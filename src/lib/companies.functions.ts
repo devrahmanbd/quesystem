@@ -37,7 +37,7 @@ export const getCompanyBySlug = createServerFn({ method: "GET" })
     const { data: company, error } = await sb
       .from("companies")
       .select(
-        "id, slug, name, tagline, description, logo_url, hero_image_url, accent_color, phone, email, address, is_published",
+        "id, slug, name, tagline, description, logo_url, hero_image_url, accent_color, secondary_color, font_heading, font_body, custom_css, template_key, phone, email, address, is_published",
       )
       .eq("slug", data.slug)
       .eq("is_published", true)
@@ -120,6 +120,12 @@ export const updateMyCompany = createServerFn({ method: "POST" })
       tagline: z.string().max(200).nullable().optional(),
       description: z.string().max(2000).nullable().optional(),
       accent_color: z.string().regex(HEX).nullable().optional(),
+      secondary_color: z.string().regex(HEX).nullable().optional(),
+      font_heading: z.string().max(80).nullable().optional(),
+      font_body: z.string().max(80).nullable().optional(),
+      custom_css: z.string().max(20000).nullable().optional(),
+      custom_domain: z.string().max(253).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i).nullable().optional().or(z.literal("").transform(() => null)),
+      template_key: z.enum(["editorial", "minimal", "bold"]).optional(),
       phone: z.string().max(40).nullable().optional(),
       email: z.string().email().nullable().optional().or(z.literal("").transform(() => null)),
       address: z.string().max(400).nullable().optional(),

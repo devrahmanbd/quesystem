@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage } from "@/lib/pages.public.functions";
 import { BlockRenderer } from "@/cms/renderer";
+import { BrandStyle } from "@/components/brand-style";
 
 type Fetcher = (args: { data: { slug: string; pageSlug?: string } }) => Promise<Awaited<ReturnType<typeof getTenantPage>>>;
 
@@ -66,8 +67,19 @@ function TenantHome() {
   if (!data) return null;
   const { company, blocks, services, staff, gallery, hasPage } = data;
   const accent = company.accent_color || "#af3003";
+  const c = company as typeof company & {
+    secondary_color?: string | null; font_heading?: string | null; font_body?: string | null;
+    custom_css?: string | null; template_key?: string | null;
+  };
   return (
-    <div className="min-h-screen bg-background">
+    <div className="que-brand min-h-screen bg-background">
+      <BrandStyle
+        accent={c.accent_color}
+        secondary={c.secondary_color}
+        fontHeading={c.font_heading}
+        fontBody={c.font_body}
+        customCss={c.custom_css}
+      />
       <header className="border-b border-border bg-background">
         <nav className="container-editorial flex h-20 items-center justify-between">
           <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold tracking-tight">{company.name}</Link>
