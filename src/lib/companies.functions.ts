@@ -132,6 +132,18 @@ export const updateMyCompany = createServerFn({ method: "POST" })
       logo_url: z.string().max(500).nullable().optional(),
       hero_image_url: z.string().max(500).nullable().optional(),
       is_published: z.boolean().optional(),
+      notify_email_enabled: z.boolean().optional(),
+      notify_sms_enabled: z.boolean().optional(),
+      notify_whatsapp_enabled: z.boolean().optional(),
+      notify_from_email: z.string().email().nullable().optional().or(z.literal("").transform(() => null)),
+      notify_from_name: z.string().max(120).nullable().optional(),
+      resend_api_key: z.string().max(200).nullable().optional(),
+      twilio_account_sid: z.string().max(200).nullable().optional(),
+      twilio_auth_token: z.string().max(200).nullable().optional(),
+      twilio_from_number: z.string().max(40).nullable().optional(),
+      ultramsg_instance_id: z.string().max(80).nullable().optional(),
+      ultramsg_token: z.string().max(200).nullable().optional(),
+      reminder_hours_before: z.number().int().min(1).max(168).optional(),
     }).parse(data),
   )
   .handler(async ({ data, context }) => {
