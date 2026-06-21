@@ -1,76 +1,88 @@
-# Phase 7 — Hosted CMS (production-grade)
 
-Goal: every tenant gets a CMS-driven public site. Pages composed of typed blocks stored as JSON, rendered via a closed block registry. Must serve 10k+ concurrent readers.
+# QUE → TypeScript Port Roadmap
 
-## Architecture decisions
+Source: `devrahmanbd/que` (Apache-2.0). Target: this TanStack Start + React 19 + TypeScript + Lovable Cloud (Supabase) project.
 
-- **Block contract is locked first.** One TypeScript + Zod registry in `src/cms/blocks/registry.ts`. Every block kind ships: React component, Zod schema, default props, AI description. Same registry powers SSR renderer, CMS editor (Phase 8), and AI composer (Phase 9). New visual capability = one new registry entry.
-- **Storage shape:**
-  - `pages` — one row per page (company_id, slug, title, status `draft|published`, seo jsonb, published_version_id, timestamps).
-  - `page_versions` — immutable snapshots (page_id, version_no, blocks jsonb, seo jsonb, created_by, created_at). Publishing = set `pages.published_version_id`. Enables rollback and atomic publish.
-  - `media_assets` — Storage-backed (path, mime, width, height, alt, company_id).
-  - `navigation` — ordered links per company (label, href, parent_id).
-  - Unique `(company_id, slug)` on pages. Reserved slugs: `book`, `api`, `auth`.
-- **Read path (the 10k-user bit):**
-  - Public route `/u/$slug` and `/u/$slug/$pageSlug` read ONLY the published version via a **publishable-key server fn** with narrow `TO anon` SELECT policy on `pages` (status=published) and `page_versions` (only the row referenced by `published_version_id`).
-  - Loader uses `ensureQueryData` with `staleTime: 60_000`; HTTP `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` set via `setResponseHeader`. Cloudflare edge absorbs the load — origin sees ~1 request per page per minute regardless of traffic.
-  - Zero admin client, zero auth middleware on the public path → no per-request JWT verification cost.
-- **Write path:** authenticated server fns (`requireSupabaseAuth` + `is_company_member`): `savePageDraft`, `publishPage`, `revertToVersion`, `deletePage`, media upload signed URLs. Mutations invalidate the page query key + call `router.invalidate()`.
-- **SSR renderer:** `<BlockRenderer blocks={...} />` validates with `z.array(BlockSchema).safeParse` once at the boundary. Unknown/invalid blocks render nothing in prod, a visible error in dev — never crash the page.
-- **SEO:** route `head()` derives title/description/og from page.seo + first Hero block fallback. Per-page og:image from media_assets.
+The PHP codebase is ~200k file entries. A literal file-for-file port is neither possible nor useful — PHP/CodeIgniter routing, Blade-like views, and MySQL schemas don't map 1:1 to React/Postgres/RLS. The faithful equivalent is **feature parity**: every behavior in `FEATURE.md` works the same way for end users, built natively on this stack.
 
-## Block registry (v1, 8 blocks — enough to render a full marketing site)
+## Phase 0 — License & attribution (1 step, immediate)
+- Add `LICENSE` (Apache-2.0) at repo root.
+- Add `NOTICE` crediting `devrahmanbd/que` (required by Apache-2.0 §4).
+- Add `THIRD_PARTY.md` documenting which subsystems are ported.
 
-Hero, RichText, FeatureGrid, ServicesList (pulls from existing `services`), StaffList (pulls from `staff_members`), Gallery (pulls from `gallery_items`), FAQ, CTA, BookingWidget (links to `/u/$slug/book`). Pricing + Testimonials deferred to keep v1 tight.
+## Phase 1 — Booking engine parity
+- Pre/post buffer minutes on services.
+- Group bookings (capacity + per-slot headcount).
+- Recurring services (daily/weekly/monthly rules).
+- Cancellation window enforcement (server-side).
+- Slot generator server fn: business hours × staff availability × bookings × buffers × holidays.
+- Customer-facing booking page polish + confirmation states.
 
-## Migration (one file)
+## Phase 2 — Embeddable booking widget
+- `/api/public/embed/$companySlug.js` — small loader script.
+- `/embed/$companySlug` iframe route with postMessage resize.
+- Snippet generator in dashboard.
 
-```
-pages (id, company_id fk, slug, title, status, published_version_id fk, seo jsonb, created_at, updated_at)
-page_versions (id, page_id fk, version_no, blocks jsonb not null default '[]', seo jsonb, created_by, created_at)
-navigation (id, company_id fk, label, href, position, parent_id)
-+ GRANTs (authenticated + service_role; anon SELECT only on published pages and their referenced versions)
-+ RLS policies scoped via is_company_member for writes; anon read policy uses status='published'
-+ indexes: (company_id, slug) unique; (page_id, version_no) unique; published_version_id
-+ trigger touch_updated_at on pages
-+ seed: on company create, insert a default "home" page with a Hero+ServicesList+CTA version (handled in app code, not migration, so existing companies also get backfilled on first dashboard visit)
-```
+## Phase 3 — White-labeling & tenant routing
+- Per-company logo, favicon, brand colors (OKLCH tokens), typography pair.
+- Subdomain detection middleware + custom domain mapping table.
+- Multi-template landing pages (Modern / Corporate / Aesthetic) selectable per tenant.
+- Custom CSS injection field (sanitized).
 
-`media_assets` deferred — Phase 8 needs it for the builder UI; v1 uses direct Storage uploads from existing dashboard.
+## Phase 4 — Notifications
+- Email via Resend (booking confirm, reminder, cancellation, staff notify).
+- SMS via Twilio.
+- WhatsApp via UltraMsg.
+- Cron worker (pg_cron → `/api/public/cron/reminders`) for T-24h / T-1h reminders.
+- Per-company channel toggles + templates.
 
-## Files
+## Phase 5 — Payments & money
+- Stripe deposits (fixed or %), full payment on booking.
+- Coupon engine (code, % or fixed, usage caps, expiry).
+- Wallet ledger table (earnings, payouts, refunds).
+- Razorpay / Paystack / PayPal / MercadoPago providers behind a common interface (Stripe first, others stubbed).
 
-- `src/cms/blocks/registry.ts` — closed map, exports `BlockSchema`, `Block` type, `blockRegistry`
-- `src/cms/blocks/*.tsx` — 8 block components, each colocated with its Zod schema
-- `src/cms/renderer.tsx` — `<BlockRenderer>` with safeParse boundary
-- `src/lib/pages.public.functions.ts` — `getPublishedPage` (publishable-key client, no auth middleware, cacheable)
-- `src/lib/pages.functions.ts` — authenticated CRUD: list, getDraft, saveDraft, publish, revert, delete
-- `src/routes/u.$slug.tsx` — switch from current hard-coded layout to `<BlockRenderer blocks={page.blocks} />`; keep existing fallback if no published page
-- `src/routes/u.$slug.$pageSlug.tsx` — new, child pages
-- `src/routes/_authenticated/dashboard.pages.tsx` — list pages, create/delete, "edit raw JSON" textarea + publish/revert buttons (no drag-drop yet — that's Phase 8). Validates against `BlockSchema` before save.
-- `src/components/dashboard-shell.tsx` — add "Pages" nav item
+## Phase 6 — Calendar sync
+- Google OAuth per staff member.
+- Two-way sync worker: pull busy blocks → staff_availability; push bookings → Google events.
 
-## What "production grade for 10k concurrent" means here
+## Phase 7 — Reviews & ratings
+- `reviews` table (service_id, staff_id, booking_id, rating, body).
+- Post-booking review email + public review submit page.
+- Aggregate rating display on service/staff cards.
 
-1. **Edge cacheable public reads** — `Cache-Control: s-maxage=60, swr=600` on `/u/$slug*`. Cloudflare serves cached HTML; origin scales horizontally.
-2. **Publishable key for public path** — no service-role, no per-request auth verification. RLS policy is the only gate.
-3. **Versioned writes are atomic** — publish is a single UPDATE setting `published_version_id`; readers never see a half-written page.
-4. **Zod-validated at the SSR boundary** — a corrupt blocks JSON renders empty, never throws and 500s.
-5. **DB indexes on every lookup column** — slug, company_id, version pointers.
-6. **No N+1** — ServicesList/StaffList/Gallery blocks declare their data needs; loader batches them in one server fn that joins via the published version's metadata.
-7. **Stale-while-revalidate in Query** — `staleTime: 60_000`, `gcTime: 30 * 60_000`. Client-side navigation is instant.
+## Phase 8 — Operations
+- Multi-location (`locations` table; service & staff scoped per location).
+- Holidays (company-wide) + staff time-off.
+- Auto-generated QR business card per company.
+- Staff portal polish (own schedule, payouts, performance).
 
-## What's explicitly out of scope (later phases)
+## Phase 9 — Admin & global
+- Subscription plans for tenants (Stripe-backed), trial periods, expiry jobs.
+- REST API (`/api/public/v1/*`) with API-key auth per company.
+- Auto-login token endpoint (HMAC-signed) for CRM hand-off.
+- i18n (i18next) + locale switcher.
+- Google Analytics tag per company.
+- Social login: Google (already configured), Facebook (requires connected Supabase project — flagged, not blocked).
 
-- Drag-and-drop builder UI → Phase 8
-- AI composer → Phase 9
-- Blog (`posts`, `categories`, `tags`) → Phase 7.5, after v1 stabilizes
-- Custom domains → Phase 6
-- Multilingual content fields → Phase 6
-- Per-tenant theme token overrides → Phase 7.5
+## Phase 10 — Bug pass
+- Walk QUE's `BUG.md` and validate each item in the ported app.
 
-## Deliverable this turn
+## Technical notes (for engineer reference)
 
-Schema migration + block registry + 8 blocks + renderer + public read path with edge caching + minimal authenticated JSON-edit page editor under `/dashboard/pages`. Public `/u/$slug` switches to render published page if one exists, falls back to current hard-coded layout otherwise (no regression for existing tenants).
+- **Architecture**: TanStack Start (Cloudflare Workers SSR) + React 19 + Tailwind v4 + shadcn/ui + Lovable Cloud (Supabase Postgres + Auth + Storage). All server logic in `createServerFn` (auth'd via `requireSupabaseAuth`) or `/api/public/*` server routes (webhooks/embeds/cron).
+- **Data model**: extend existing tables (`companies`, `services`, `staff_members`, `bookings`) with new columns rather than parallel tables. Add: `locations`, `coupons`, `wallet_ledger`, `reviews`, `notification_templates`, `subscription_plans`, `tenant_subscriptions`, `calendar_tokens`, `api_keys`, `custom_domains`.
+- **No PHP runtime, no MySQL**: Cloudflare Workers cannot run PHP. Postgres + RLS replaces the PHP/MySQL access layer; RLS policies enforce per-tenant isolation that PHP did in code.
+- **Workers-incompatible PHP deps** (Twilio PHP SDK, GuzzleHTTP, etc.) → replaced by `fetch`-based calls to provider REST APIs from server functions.
+- **Cron**: pg_cron in Supabase hits `/api/public/cron/*` routes (HMAC-verified).
+- **Each phase ships independently** with its own migration + UI; nothing is half-wired between phases.
 
-Reply **"go"** to build, or tell me which blocks/scope to adjust.
+## Estimate
+
+Each phase is roughly 1–3 chat turns of focused work. Total ~25–35 turns to reach feature parity. We do **not** attempt multiple phases per turn — that's how regressions sneak in.
+
+## Recommended start
+
+Phase 0 + Phase 1 in the next turn (license/attribution is mandatory; booking engine is the product's core and extends what's already built).
+
+After you approve this plan, reply "go" and I'll execute Phase 0 + Phase 1.

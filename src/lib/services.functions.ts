@@ -28,6 +28,12 @@ const serviceInput = z.object({
   price_cents: z.number().int().min(0).max(10_000_000),
   is_active: z.boolean().default(true),
   sort_order: z.number().int().min(0).default(0),
+  buffer_before_min: z.number().int().min(0).max(240).default(0),
+  buffer_after_min: z.number().int().min(0).max(240).default(0),
+  capacity: z.number().int().min(1).max(500).default(1),
+  is_recurring: z.boolean().default(false),
+  recurrence_rule: z.string().max(200).nullable().optional(),
+  cancellation_window_hours: z.number().int().min(0).max(720).default(24),
 });
 
 export const upsertMyService = createServerFn({ method: "POST" })
