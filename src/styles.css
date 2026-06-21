@@ -99,6 +99,21 @@
 :root {
   --radius: 0.75rem;
 
+  /* QUE marketing palette — light defaults (overridden inside .que-landing) */
+  --que-canvas: #fcfcfc;
+  --que-surface-1: #ffffff;
+  --que-surface-2: #f4f4f5;
+  --que-surface-3: #e4e4e7;
+  --que-surface-4: #d4d4d8;
+  --que-ink: #18181b;
+  --que-ink-muted: #52525b;
+  --que-ink-subtle: #71717a;
+  --que-ink-disabled: #a1a1aa;
+  --que-hairline: #e4e4e7;
+  --que-hairline-strong: #a1a1aa;
+  --que-primary: #4f46e5;
+  --que-primary-hover: #4338ca;
+
   --background: #f9f9f9;
   --foreground: #1a1c1c;
   --card: #ffffff;
