@@ -29,6 +29,7 @@ export type Database = {
           google_calendar_id: string | null
           google_event_id: string | null
           id: string
+          location_id: string | null
           notes: string | null
           paid_at: string | null
           party_size: number
@@ -56,6 +57,7 @@ export type Database = {
           google_calendar_id?: string | null
           google_event_id?: string | null
           id?: string
+          location_id?: string | null
           notes?: string | null
           paid_at?: string | null
           party_size?: number
@@ -83,6 +85,7 @@ export type Database = {
           google_calendar_id?: string | null
           google_event_id?: string | null
           id?: string
+          location_id?: string | null
           notes?: string | null
           paid_at?: string | null
           party_size?: number
@@ -102,6 +105,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
             referencedColumns: ["id"]
           },
           {
@@ -466,6 +476,53 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "gallery_items_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      locations: {
+        Row: {
+          address: string | null
+          company_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          phone: string | null
+          sort_order: number
+          timezone: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          phone?: string | null
+          sort_order?: number
+          timezone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          phone?: string | null
+          sort_order?: number
+          timezone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locations_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -876,6 +933,7 @@ export type Database = {
           id: string
           is_active: boolean
           is_recurring: boolean
+          location_id: string | null
           name: string
           payment_mode: string
           price_cents: number
@@ -898,6 +956,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_recurring?: boolean
+          location_id?: string | null
           name: string
           payment_mode?: string
           price_cents?: number
@@ -920,6 +979,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_recurring?: boolean
+          location_id?: string | null
           name?: string
           payment_mode?: string
           price_cents?: number
@@ -933,6 +993,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "services_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
             referencedColumns: ["id"]
           },
         ]
@@ -1046,6 +1113,7 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          location_id: string | null
           sort_order: number
           title: string | null
           updated_at: string
@@ -1058,6 +1126,7 @@ export type Database = {
           created_at?: string
           display_name: string
           id?: string
+          location_id?: string | null
           sort_order?: number
           title?: string | null
           updated_at?: string
@@ -1070,6 +1139,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          location_id?: string | null
           sort_order?: number
           title?: string | null
           updated_at?: string
@@ -1081,6 +1151,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_members_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
             referencedColumns: ["id"]
           },
         ]
