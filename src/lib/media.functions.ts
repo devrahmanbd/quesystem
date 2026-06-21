@@ -1,0 +1,97 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+// -----------------------------------------------------------------------------
+// Media library (Phase 8). Files live in private 'media' bucket under
+// {company_id}/{uuid}-{name}. Uploads happen client-side via the browser
+// supabase client (storage RLS enforces company membership); these server fns
+// own listing, registration, and deletion of the DB row + storage object.
+//
+// Public rendering uses the /api/public/m/$ proxy route which streams bytes
+// via supabaseAdmin with long Cache-Control — works regardless of bucket
+// privacy and stays edge-cacheable for the 10k-user path.
+// -----------------------------------------------------------------------------
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function assertMember(context: any, companyId: string) {
+  const { data: ok, error } = await context.supabase.rpc("is_company_member", { _company: companyId, _user: context.userId });
+  if (error) throw error;
+  if (!ok) throw new Error("Forbidden");
+}
+
+export const listMedia = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertMember(context, data.companyId);
+    const { data: rows, error } = await context.supabase
+      .from("media_assets")
+      .select("id, storage_path, mime_type, size_bytes, width, height, alt, created_at")
+      .eq("company_id", data.companyId)
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    return rows ?? [];
+  });
+
+export const registerMediaAsset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      companyId: z.string().uuid(),
+      storagePath: z.string().min(3).max(500),
+      mimeType: z.string().max(120).optional(),
+      sizeBytes: z.number().int().nonnegative().optional(),
+      width: z.number().int().nonnegative().optional(),
+      height: z.number().int().nonnegative().optional(),
+      alt: z.string().max(200).optional(),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMember(context, data.companyId);
+    // Path MUST start with the company id — storage RLS enforces this too, but
+    // we double-check so the proxy route's auth scoping stays sound.
+    if (!data.storagePath.startsWith(`${data.companyId}/`)) {
+      throw new Error("storagePath must live under the company folder");
+    }
+    const { data: row, error } = await context.supabase
+      .from("media_assets")
+      .insert({
+        company_id: data.companyId,
+        storage_path: data.storagePath,
+        mime_type: data.mimeType ?? null,
+        size_bytes: data.sizeBytes ?? null,
+        width: data.width ?? null,
+        height: data.height ?? null,
+        alt: data.alt ?? null,
+        created_by: context.userId,
+      })
+      .select("id, storage_path, mime_type, size_bytes, width, height, alt, created_at")
+      .single();
+    if (error) throw error;
+    return row;
+  });
+
+export const deleteMediaAsset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ assetId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: asset, error } = await context.supabase
+      .from("media_assets")
+      .select("id, company_id, storage_path")
+      .eq("id", data.assetId)
+      .single();
+    if (error) throw error;
+    await assertMember(context, asset.company_id);
+
+    // Remove the storage object first so we don't leak bytes if the DB delete succeeds
+    // but storage removal later fails. RLS already gates this remove.
+    const { error: sErr } = await context.supabase.storage.from("media").remove([asset.storage_path]);
+    if (sErr && !sErr.message.toLowerCase().includes("not found")) throw sErr;
+
+    const { error: dErr } = await context.supabase.from("media_assets").delete().eq("id", asset.id);
+    if (dErr) throw dErr;
+    return { ok: true };
+  });
