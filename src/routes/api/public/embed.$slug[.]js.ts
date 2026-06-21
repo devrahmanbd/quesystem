@@ -16,7 +16,8 @@ export const Route = createFileRoute("/api/public/embed/$slug.js")({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
-        const slug = (params as { slug: string }).slug.replace(/[^a-z0-9-]/gi, "");
+        const raw = (params as unknown as Record<string, string>).slug ?? (params as unknown as Record<string, string>)["slug.js"] ?? "";
+        const slug = raw.replace(/\.js$/i, "").replace(/[^a-z0-9-]/gi, "");
         const origin = new URL(request.url).origin;
         const src = `${origin}/u/${slug}/book?embed=1`;
 
