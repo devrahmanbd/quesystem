@@ -1,9 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage } from "@/lib/pages.public.functions";
+import { listPublicReviews } from "@/lib/reviews.functions";
 import { BlockRenderer } from "@/cms/renderer";
 import { BrandStyle } from "@/components/brand-style";
+
 
 type Fetcher = (args: { data: { slug: string; pageSlug?: string } }) => Promise<Awaited<ReturnType<typeof getTenantPage>>>;
 
@@ -169,6 +171,8 @@ function TenantHome() {
               </div>
             </section>
           )}
+          <ReviewsSection slug={slug} />
+
 
           <section className="bg-signature-coral text-white">
             <div className="container-editorial py-16">
