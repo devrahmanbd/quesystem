@@ -68,9 +68,9 @@ function CompanyPage() {
             <a href="#staff" className="text-muted-foreground hover:text-foreground">Staff</a>
             <a href="#gallery" className="text-muted-foreground hover:text-foreground">Gallery</a>
           </div>
-          <a href="#book" className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+          <Link to="/u/$slug/book" params={{ slug }} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
             Book Appointment
-          </a>
+          </Link>
         </nav>
       </header>
 
@@ -82,9 +82,9 @@ function CompanyPage() {
         <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground md:text-lg">
           {company.description ?? "Experience a booking interface that respects clarity, structure, and your time."}
         </p>
-        <a href="#book" className="mt-10 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90">
+        <Link to="/u/$slug/book" params={{ slug }} className="mt-10 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90">
           Book an Appointment
-        </a>
+        </Link>
       </section>
 
       {/* Booking strip */}
