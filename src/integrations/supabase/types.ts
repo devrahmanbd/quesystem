@@ -16,6 +16,8 @@ export type Database = {
     Tables: {
       bookings: {
         Row: {
+          cancel_reason: string | null
+          cancelled_at: string | null
           company_id: string
           created_at: string
           customer_email: string | null
@@ -23,6 +25,7 @@ export type Database = {
           customer_phone: string | null
           id: string
           notes: string | null
+          party_size: number
           scheduled_at: string
           service_id: string | null
           staff_id: string | null
@@ -30,6 +33,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           company_id: string
           created_at?: string
           customer_email?: string | null
@@ -37,6 +42,7 @@ export type Database = {
           customer_phone?: string | null
           id?: string
           notes?: string | null
+          party_size?: number
           scheduled_at: string
           service_id?: string | null
           staff_id?: string | null
@@ -44,6 +50,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           company_id?: string
           created_at?: string
           customer_email?: string | null
@@ -51,6 +59,7 @@ export type Database = {
           customer_phone?: string | null
           id?: string
           notes?: string | null
+          party_size?: number
           scheduled_at?: string
           service_id?: string | null
           staff_id?: string | null
@@ -137,6 +146,41 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      company_holidays: {
+        Row: {
+          company_id: string
+          created_at: string
+          holiday_date: string
+          id: string
+          label: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          holiday_date: string
+          id?: string
+          label?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          holiday_date?: string
+          id?: string
+          label?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_holidays_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       company_members: {
         Row: {
@@ -499,38 +543,56 @@ export type Database = {
       }
       services: {
         Row: {
+          buffer_after_min: number
+          buffer_before_min: number
+          cancellation_window_hours: number
+          capacity: number
           company_id: string
           created_at: string
           description: string | null
           duration_minutes: number
           id: string
           is_active: boolean
+          is_recurring: boolean
           name: string
           price_cents: number
+          recurrence_rule: string | null
           sort_order: number
           updated_at: string
         }
         Insert: {
+          buffer_after_min?: number
+          buffer_before_min?: number
+          cancellation_window_hours?: number
+          capacity?: number
           company_id: string
           created_at?: string
           description?: string | null
           duration_minutes?: number
           id?: string
           is_active?: boolean
+          is_recurring?: boolean
           name: string
           price_cents?: number
+          recurrence_rule?: string | null
           sort_order?: number
           updated_at?: string
         }
         Update: {
+          buffer_after_min?: number
+          buffer_before_min?: number
+          cancellation_window_hours?: number
+          capacity?: number
           company_id?: string
           created_at?: string
           description?: string | null
           duration_minutes?: number
           id?: string
           is_active?: boolean
+          is_recurring?: boolean
           name?: string
           price_cents?: number
+          recurrence_rule?: string | null
           sort_order?: number
           updated_at?: string
         }
@@ -625,6 +687,44 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_time_off: {
+        Row: {
+          created_at: string
+          ends_at: string
+          id: string
+          reason: string | null
+          staff_id: string
+          starts_at: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          ends_at: string
+          id?: string
+          reason?: string | null
+          staff_id: string
+          starts_at: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          id?: string
+          reason?: string | null
+          staff_id?: string
+          starts_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_time_off_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
             referencedColumns: ["id"]
           },
         ]
