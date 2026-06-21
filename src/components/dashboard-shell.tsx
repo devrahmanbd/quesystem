@@ -11,6 +11,8 @@ const links = [
   { to: "/dashboard/coupons", label: "Coupons" },
   { to: "/dashboard/wallet", label: "Wallet" },
   { to: "/dashboard/calendar", label: "Calendar" },
+  { to: "/dashboard/reviews", label: "Reviews" },
+
   { to: "/staff", label: "Staff queue" },
   { to: "/admin", label: "Admin" },
 ] as const;
