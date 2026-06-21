@@ -1,97 +1,76 @@
-# Que SAAS Rebuild — Roadmap (SaaS + Hosted CMS Platform)
+# Phase 7 — Hosted CMS (production-grade)
 
-The existing `devrahmanbd/que` PHP/CodeIgniter project is the source of truth for booking business logic. This rebuild is **not just a port** — it is a full SaaS platform for any booking-based business (clinics, lawyers, consultants, conferences, tutors, edtech classes, salons, coaches) with a **hosted CMS / page-builder layer** for premium and enterprise tenants.
+Goal: every tenant gets a CMS-driven public site. Pages composed of typed blocks stored as JSON, rendered via a closed block registry. Must serve 10k+ concurrent readers.
 
-The `que-landing` / Stitch files remain visual reference for the default public booking page only.
+## Architecture decisions
 
-## Product pillars
+- **Block contract is locked first.** One TypeScript + Zod registry in `src/cms/blocks/registry.ts`. Every block kind ships: React component, Zod schema, default props, AI description. Same registry powers SSR renderer, CMS editor (Phase 8), and AI composer (Phase 9). New visual capability = one new registry entry.
+- **Storage shape:**
+  - `pages` — one row per page (company_id, slug, title, status `draft|published`, seo jsonb, published_version_id, timestamps).
+  - `page_versions` — immutable snapshots (page_id, version_no, blocks jsonb, seo jsonb, created_by, created_at). Publishing = set `pages.published_version_id`. Enables rollback and atomic publish.
+  - `media_assets` — Storage-backed (path, mime, width, height, alt, company_id).
+  - `navigation` — ordered links per company (label, href, parent_id).
+  - Unique `(company_id, slug)` on pages. Reserved slugs: `book`, `api`, `auth`.
+- **Read path (the 10k-user bit):**
+  - Public route `/u/$slug` and `/u/$slug/$pageSlug` read ONLY the published version via a **publishable-key server fn** with narrow `TO anon` SELECT policy on `pages` (status=published) and `page_versions` (only the row referenced by `published_version_id`).
+  - Loader uses `ensureQueryData` with `staleTime: 60_000`; HTTP `Cache-Control: public, s-maxage=60, stale-while-revalidate=600` set via `setResponseHeader`. Cloudflare edge absorbs the load — origin sees ~1 request per page per minute regardless of traffic.
+  - Zero admin client, zero auth middleware on the public path → no per-request JWT verification cost.
+- **Write path:** authenticated server fns (`requireSupabaseAuth` + `is_company_member`): `savePageDraft`, `publishPage`, `revertToVersion`, `deletePage`, media upload signed URLs. Mutations invalidate the page query key + call `router.invalidate()`.
+- **SSR renderer:** `<BlockRenderer blocks={...} />` validates with `z.array(BlockSchema).safeParse` once at the boundary. Unknown/invalid blocks render nothing in prod, a visible error in dev — never crash the page.
+- **SEO:** route `head()` derives title/description/og from page.seo + first Hero block fallback. Per-page og:image from media_assets.
 
-1. **Multi-tenant booking SaaS** — port full PHP feature set (services, staff, bookings, payments, notifications, calendar sync, multi-location, coupons, subscriptions, POS, events, reviews, workflows).
-2. **Tenant resolution** — `/:slug`, `:slug.<domain>`, mapped custom domain (Cal.com / Calendly style).
-3. **Hosted CMS** — every tenant gets a default themed public site; premium tenants unlock page builder, blog, media library, custom routes, SEO controls, multilingual content.
-4. **Page builder (premium/enterprise)** — drag-and-drop composition of existing design-system blocks (hero, services grid, staff grid, gallery, testimonials, FAQ, pricing, CTA, booking widget). Not a free-form HTML editor.
-5. **AI-assisted builder (future)** — chat interface that arranges, restyles, and re-copies existing blocks via the Lovable AI Gateway. It composes from the registry; it does not invent new React components at runtime.
-6. **Plan gating** — free / pro / premium / enterprise feature flags drive what each tenant sees (page builder, custom domain, AI, white-label, API, SSO).
+## Block registry (v1, 8 blocks — enough to render a full marketing site)
 
-## Target architecture
+Hero, RichText, FeatureGrid, ServicesList (pulls from existing `services`), StaffList (pulls from `staff_members`), Gallery (pulls from `gallery_items`), FAQ, CTA, BookingWidget (links to `/u/$slug/book`). Pricing + Testimonials deferred to keep v1 tight.
 
-- **Frontend/SSR:** TanStack Start
-- **Backend:** Lovable Cloud (Postgres + Auth + Storage + server fns)
-- **Auth:** Email/password + Google; SSO/SAML at enterprise tier
-- **Roles:** `super_admin`, `owner`, `staff`, public `customer`
-- **CMS storage:** `pages`, `page_blocks` (typed JSON per block kind), `media_assets`, `navigation`, `themes`, `domains`, `plans`, `subscriptions`, `feature_flags`
-- **Block contract:** each block = `{ type, props, children? }` validated by Zod; renderer maps `type` → existing React component. Same registry powers manual builder, AI agent, and SSR.
+## Migration (one file)
 
-## Phases
-
-### Phase 0 — PHP Audit ✅
-Routes, controllers, models, dashboards, and feature catalog mapped from the CodeIgniter app.
-
-### Phase 1 — Foundation (current)
-- Lovable Cloud schema + RLS: `companies`, `profiles`, `user_roles` + `has_role`, `company_members`, `services`, `staff_members`, `bookings`, `gallery_items`
-- Auth (email + Google), `_authenticated/` gate
-- Onboarding wizard (claim slug, create company)
-- Public `/u/$slug` rendered from tenant data
-- Design tokens in `src/styles.css`
-
-### Phase 2 — Owner Dashboard
-Company profile, theme, logo (Storage), services/staff/bookings/gallery CRUD, calendar + list views.
-
-### Phase 3 — Staff Dashboard
-Assigned bookings, status updates, personal availability.
-
-### Phase 4 — Public Booking Flow
-Service → staff → slot → customer details → confirm; transactional email.
-
-### Phase 5 — Payments & Notifications
-Stripe (default via Lovable), then Razorpay/Paystack/PayPal; deposits, coupons, wallet/payouts; SMS + WhatsApp via connector.
-
-### Phase 6 — Multi-tenant Hosting
-Subdomain resolver, custom-domain mapping table + verification, per-tenant SEO (head() from loader data), PWA manifest per tenant, multilingual content fields.
-
-### Phase 7 — Hosted CMS (Pro tier)
-- `pages` (slug, title, status, seo) + `page_blocks` (ordered, typed JSON, validated)
-- Block registry: Hero, FeatureGrid, ServicesList, StaffList, Gallery, Testimonials, FAQ, Pricing, CTA, RichText, BookingWidget, EmbedForm
-- Media library on Lovable Storage with image transforms
-- Blog (`posts`, `categories`, `tags`), navigation editor, theme tokens override per tenant
-- SSR renderer reads `page_blocks` → renders typed components
-
-### Phase 8 — Page Builder (Premium tier)
-- Drag-and-drop block canvas (dnd-kit) over the same block registry
-- Inspector panel binds to each block's Zod schema (auto-generated form)
-- Section presets, undo/redo, draft vs published, preview as device sizes
-- Plan gate: only Premium+ tenants see the `/dashboard/pages` builder
-
-### Phase 9 — AI Composer (Premium/Enterprise)
-- Chat panel calls Lovable AI Gateway with the block registry as a tool schema
-- AI can: add/remove/reorder blocks, edit props, swap variants, rewrite copy, suggest themes
-- Hard rule: AI only emits block JSON validated against the registry — never raw JSX/HTML
-- Diff-preview before apply; full version history per page
-
-### Phase 10 — Plans, Billing, Feature Flags
-- `plans` (free/pro/premium/enterprise), `subscriptions`, `feature_flags`
-- Stripe billing via Lovable Stripe; usage metering for bookings/staff/storage/AI calls
-- Gates enforced in server fns + UI
-
-### Phase 11 — Enterprise
-- SAML SSO, audit log, role granularity, API tokens + REST API, white-label (remove badge, custom email domain), data export, SLA-tier infra
-
-### Phase 12 — Super Admin
-- `/admin` (super_admin): tenants, suspend, impersonate, usage stats, plan overrides, global content moderation
-
-## Block contract (locked early so CMS + builder + AI all share it)
-
-```ts
-type Block = {
-  id: string;
-  type: keyof typeof blockRegistry; // closed set
-  props: z.infer<typeof blockRegistry[type].schema>;
-  children?: Block[]; // only for container blocks
-};
+```
+pages (id, company_id fk, slug, title, status, published_version_id fk, seo jsonb, created_at, updated_at)
+page_versions (id, page_id fk, version_no, blocks jsonb not null default '[]', seo jsonb, created_by, created_at)
+navigation (id, company_id fk, label, href, position, parent_id)
++ GRANTs (authenticated + service_role; anon SELECT only on published pages and their referenced versions)
++ RLS policies scoped via is_company_member for writes; anon read policy uses status='published'
++ indexes: (company_id, slug) unique; (page_id, version_no) unique; published_version_id
++ trigger touch_updated_at on pages
++ seed: on company create, insert a default "home" page with a Hero+ServicesList+CTA version (handled in app code, not migration, so existing companies also get backfilled on first dashboard visit)
 ```
 
-Every block kind ships: React component + Zod schema + default props + inspector hints + AI description. New visual capability = new entry in this one registry, picked up automatically by SSR, builder, and AI.
+`media_assets` deferred — Phase 8 needs it for the builder UI; v1 uses direct Storage uploads from existing dashboard.
 
-## What ships this turn
+## Files
 
-Phase 1 deliverable (already scaffolded): schema, auth, onboarding, `/u/$slug`, stub dashboards. Subsequent phases land on explicit request — reply "Phase N" to proceed.
+- `src/cms/blocks/registry.ts` — closed map, exports `BlockSchema`, `Block` type, `blockRegistry`
+- `src/cms/blocks/*.tsx` — 8 block components, each colocated with its Zod schema
+- `src/cms/renderer.tsx` — `<BlockRenderer>` with safeParse boundary
+- `src/lib/pages.public.functions.ts` — `getPublishedPage` (publishable-key client, no auth middleware, cacheable)
+- `src/lib/pages.functions.ts` — authenticated CRUD: list, getDraft, saveDraft, publish, revert, delete
+- `src/routes/u.$slug.tsx` — switch from current hard-coded layout to `<BlockRenderer blocks={page.blocks} />`; keep existing fallback if no published page
+- `src/routes/u.$slug.$pageSlug.tsx` — new, child pages
+- `src/routes/_authenticated/dashboard.pages.tsx` — list pages, create/delete, "edit raw JSON" textarea + publish/revert buttons (no drag-drop yet — that's Phase 8). Validates against `BlockSchema` before save.
+- `src/components/dashboard-shell.tsx` — add "Pages" nav item
+
+## What "production grade for 10k concurrent" means here
+
+1. **Edge cacheable public reads** — `Cache-Control: s-maxage=60, swr=600` on `/u/$slug*`. Cloudflare serves cached HTML; origin scales horizontally.
+2. **Publishable key for public path** — no service-role, no per-request auth verification. RLS policy is the only gate.
+3. **Versioned writes are atomic** — publish is a single UPDATE setting `published_version_id`; readers never see a half-written page.
+4. **Zod-validated at the SSR boundary** — a corrupt blocks JSON renders empty, never throws and 500s.
+5. **DB indexes on every lookup column** — slug, company_id, version pointers.
+6. **No N+1** — ServicesList/StaffList/Gallery blocks declare their data needs; loader batches them in one server fn that joins via the published version's metadata.
+7. **Stale-while-revalidate in Query** — `staleTime: 60_000`, `gcTime: 30 * 60_000`. Client-side navigation is instant.
+
+## What's explicitly out of scope (later phases)
+
+- Drag-and-drop builder UI → Phase 8
+- AI composer → Phase 9
+- Blog (`posts`, `categories`, `tags`) → Phase 7.5, after v1 stabilizes
+- Custom domains → Phase 6
+- Multilingual content fields → Phase 6
+- Per-tenant theme token overrides → Phase 7.5
+
+## Deliverable this turn
+
+Schema migration + block registry + 8 blocks + renderer + public read path with edge caching + minimal authenticated JSON-edit page editor under `/dashboard/pages`. Public `/u/$slug` switches to render published page if one exists, falls back to current hard-coded layout otherwise (no regression for existing tenants).
+
+Reply **"go"** to build, or tell me which blocks/scope to adjust.
