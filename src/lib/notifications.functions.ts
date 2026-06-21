@@ -59,9 +59,11 @@ export async function dispatchBookingNotification(
       notes: b.notes ?? "",
     };
 
+    const companyId = c.id;
+    const bookingIdLocal = b.id;
     async function logAttempt(channel: string, recipient: string, status: string, error?: string) {
       await supabaseAdmin.from("notification_log").insert({
-        company_id: c.id, booking_id: b.id, event_key: eventKey, channel, recipient, status, error: error ?? null,
+        company_id: companyId, booking_id: bookingIdLocal, event_key: eventKey, channel, recipient, status, error: error ?? null,
       });
     }
 
