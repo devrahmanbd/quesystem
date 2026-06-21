@@ -231,6 +231,89 @@ function BookingWidgetBlock(props: Extract<Block, { type: "bookingWidget" }>["pr
   );
 }
 
+function FormBlock({ id, props }: { id: string; props: Extract<Block, { type: "form" }>["props"] }) {
+  const { company } = useTenant();
+  const submit = useServerFn(submitForm);
+  const [state, setState] = useState<"idle" | "submitting" | "done" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [values, setValues] = useState<Record<string, string>>({});
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setState("submitting");
+    setError(null);
+    try {
+      const pageSlug = typeof window !== "undefined"
+        ? (window.location.pathname.split(`/u/${company.slug}/`)[1] ?? "home").replace(/\/$/, "")
+        : undefined;
+      await submit({
+        data: {
+          companySlug: company.slug,
+          pageSlug: pageSlug || "home",
+          blockId: id,
+          formName: props.formName,
+          fields: values,
+        },
+      });
+      setState("done");
+      setValues({});
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Submission failed");
+      setState("error");
+    }
+  }
+
+  return (
+    <section className="container-editorial py-20">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-8 md:p-10">
+        {props.eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">{props.eyebrow}</p>}
+        {props.title && <h2 className="mt-2 font-display text-3xl md:text-4xl">{props.title}</h2>}
+        {props.description && <p className="mt-3 text-sm text-muted-foreground">{props.description}</p>}
+        {state === "done" ? (
+          <p className="mt-8 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{props.successMessage}</p>
+        ) : (
+          <form onSubmit={onSubmit} className="mt-8 space-y-4">
+            {props.fields.map((f) => (
+              <div key={f.name}>
+                <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">{f.label}{f.required ? " *" : ""}</label>
+                {f.type === "textarea" ? (
+                  <textarea
+                    required={f.required}
+                    placeholder={f.placeholder}
+                    value={values[f.name] ?? ""}
+                    onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                    rows={5}
+                    maxLength={5000}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                  />
+                ) : (
+                  <input
+                    type={f.type}
+                    required={f.required}
+                    placeholder={f.placeholder}
+                    value={values[f.name] ?? ""}
+                    onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                    maxLength={500}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                  />
+                )}
+              </div>
+            ))}
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <button
+              type="submit"
+              disabled={state === "submitting"}
+              className="w-full rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              {state === "submitting" ? "Sending…" : props.submitLabel}
+            </button>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
 // =============================================================================
 // Dispatcher
 // =============================================================================
@@ -246,6 +329,7 @@ function renderBlock(block: Block) {
     case "faq": return <FAQBlock {...block.props} />;
     case "cta": return <CTABlock {...block.props} />;
     case "bookingWidget": return <BookingWidgetBlock {...block.props} />;
+    case "form": return <FormBlock id={block.id} props={block.props} />;
   }
 }
 
