@@ -4,7 +4,9 @@ import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage } from "@/lib/pages.public.functions";
 import { BlockRenderer } from "@/cms/renderer";
 
-const tenantPageQuery = (slug: string, pageSlug: string | undefined, fetcher: typeof getTenantPage) =>
+type Fetcher = (args: { data: { slug: string; pageSlug?: string } }) => Promise<Awaited<ReturnType<typeof getTenantPage>>>;
+
+const tenantPageQuery = (slug: string, pageSlug: string | undefined, fetcher: Fetcher) =>
   queryOptions({
     queryKey: ["tenant-page", slug, pageSlug ?? "home"],
     queryFn: () => fetcher({ data: { slug, pageSlug } }),
@@ -59,7 +61,7 @@ function NotFound() {
 
 function TenantPage() {
   const { slug } = Route.useParams();
-  const fetcher = useServerFn(getTenantPage);
+  const fetcher = useServerFn(getTenantPage) as Fetcher;
   const { data } = useSuspenseQuery(tenantPageQuery(slug, undefined, fetcher));
   if (!data) return null;
   return <TenantPageView data={data} slug={slug} />;

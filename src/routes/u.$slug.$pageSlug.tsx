@@ -4,7 +4,9 @@ import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage } from "@/lib/pages.public.functions";
 import { BlockRenderer } from "@/cms/renderer";
 
-const childPageQuery = (slug: string, pageSlug: string, fetcher: typeof getTenantPage) =>
+type Fetcher = (args: { data: { slug: string; pageSlug?: string } }) => Promise<Awaited<ReturnType<typeof getTenantPage>>>;
+
+const childPageQuery = (slug: string, pageSlug: string, fetcher: Fetcher) =>
   queryOptions({
     queryKey: ["tenant-page", slug, pageSlug],
     queryFn: () => fetcher({ data: { slug, pageSlug } }),
@@ -56,7 +58,7 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
 
 function ChildPage() {
   const { slug, pageSlug } = Route.useParams();
-  const fetcher = useServerFn(getTenantPage);
+  const fetcher = useServerFn(getTenantPage) as Fetcher;
   const { data } = useSuspenseQuery(childPageQuery(slug, pageSlug, fetcher));
   if (!data) return null;
   const { company, blocks, services, staff, gallery } = data;
