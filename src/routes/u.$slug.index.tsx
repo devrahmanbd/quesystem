@@ -24,19 +24,37 @@ export const Route = createFileRoute("/u/$slug/")({
     context.queryClient.setQueryData(["tenant-page", params.slug, "home"], data);
     return data;
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
     const { company, page } = loaderData;
     const title = page?.seoTitle ?? `${company.name} — Que`;
     const description = page?.seoDescription ?? company.tagline ?? company.description ?? `${company.name} on Que.`;
     const ogImage = page?.seoOgImage ?? company.hero_image_url;
+    const url = `/u/${params.slug}`;
+    const ld: Record<string, unknown> = {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: company.name,
+      description,
+      url,
+      ...(company.hero_image_url ? { image: company.hero_image_url } : {}),
+      ...((company as { phone?: string | null }).phone ? { telephone: (company as { phone?: string | null }).phone } : {}),
+      ...((company as { email?: string | null }).email ? { email: (company as { email?: string | null }).email } : {}),
+      ...((company as { address?: string | null }).address ? { address: (company as { address?: string | null }).address } : {}),
+    };
     return {
       meta: [
         { title },
         { name: "description", content: description },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: url },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
+      ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: [
+        { type: "application/ld+json", children: JSON.stringify(ld) },
       ],
     };
   },
