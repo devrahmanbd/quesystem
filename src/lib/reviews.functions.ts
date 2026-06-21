@@ -105,7 +105,7 @@ export const updateReview = createServerFn({ method: "POST" })
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    const patch: Record<string, unknown> = {};
+    const patch: Database["public"]["Tables"]["reviews"]["Update"] = {};
     if (data.ownerReply !== undefined) {
       patch.owner_reply = data.ownerReply;
       patch.owner_replied_at = data.ownerReply ? new Date().toISOString() : null;
@@ -115,3 +115,4 @@ export const updateReview = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
