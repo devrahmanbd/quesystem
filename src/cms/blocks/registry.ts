@@ -130,6 +130,20 @@ export const blockRegistry = {
     description: "Inline booking entry-point card.",
     default: { title: "Book an appointment" } satisfies z.infer<typeof BookingWidgetProps>,
   },
+  form: {
+    schema: FormBlockProps,
+    description: "Contact form. Submissions land in your dashboard inbox.",
+    default: {
+      title: "Get in touch",
+      submitLabel: "Send",
+      successMessage: "Thanks — we'll be in touch shortly.",
+      fields: [
+        { name: "name", label: "Your name", type: "text", required: true },
+        { name: "email", label: "Email", type: "email", required: true },
+        { name: "message", label: "Message", type: "textarea", required: true },
+      ],
+    } satisfies z.infer<typeof FormBlockProps>,
+  },
 } as const;
 
 export type BlockKind = keyof typeof blockRegistry;
