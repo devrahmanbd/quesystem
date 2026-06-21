@@ -40,20 +40,21 @@
   --color-signature-cream: #fdfaf5;
   --color-outline-soft: #c6c6cc;
 
-  /* QUE marketing tokens (used by / landing — devrahmanbd/que) */
-  --color-canvas: #fcfcfc;
-  --color-surface-1: #ffffff;
-  --color-surface-2: #f4f4f5;
-  --color-surface-3: #e4e4e7;
-  --color-surface-4: #d4d4d8;
-  --color-ink: #18181b;
-  --color-ink-muted: #52525b;
-  --color-ink-subtle: #71717a;
-  --color-ink-disabled: #a1a1aa;
-  --color-hairline: #e4e4e7;
-  --color-hairline-strong: #a1a1aa;
-  --color-que-primary: #4f46e5;
-  --color-que-primary-hover: #4338ca;
+  /* QUE marketing tokens (used by / landing) — indirect through :root vars
+     so .que-landing can override the palette without re-emitting utilities. */
+  --color-canvas: var(--que-canvas);
+  --color-surface-1: var(--que-surface-1);
+  --color-surface-2: var(--que-surface-2);
+  --color-surface-3: var(--que-surface-3);
+  --color-surface-4: var(--que-surface-4);
+  --color-ink: var(--que-ink);
+  --color-ink-muted: var(--que-ink-muted);
+  --color-ink-subtle: var(--que-ink-subtle);
+  --color-ink-disabled: var(--que-ink-disabled);
+  --color-hairline: var(--que-hairline);
+  --color-hairline-strong: var(--que-hairline-strong);
+  --color-que-primary: var(--que-primary);
+  --color-que-primary-hover: var(--que-primary-hover);
 
   /* Typography */
   --font-display: "Inter", "SF Pro Display", system-ui, sans-serif;
