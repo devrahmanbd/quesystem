@@ -9,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
+type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
+
 export const Route = createFileRoute("/u/$slug/book")({
   loader: async ({ params }) => {
     const config = await getBookingConfig({ data: { slug: params.slug } });
@@ -46,7 +48,7 @@ type Step = "service" | "staff" | "slot" | "details" | "done";
 
 function BookingPage() {
   const { slug } = Route.useParams();
-  const config = Route.useLoaderData();
+  const config = Route.useLoaderData() as Config;
   const slotsFn = useServerFn(getAvailableSlots);
   const createFn = useServerFn(createPublicBooking);
 
