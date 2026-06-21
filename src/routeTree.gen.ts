@@ -24,6 +24,7 @@ import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authe
 import { Route as AuthenticatedDashboardServicesRouteImport } from './routes/_authenticated/dashboard.services'
 import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
 import { Route as AuthenticatedDashboardPagesRouteImport } from './routes/_authenticated/dashboard.pages'
+import { Route as AuthenticatedDashboardNotificationsRouteImport } from './routes/_authenticated/dashboard.notifications'
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
 import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_authenticated/dashboard.gallery'
 import { Route as AuthenticatedDashboardEmbedRouteImport } from './routes/_authenticated/dashboard.embed'
@@ -32,6 +33,7 @@ import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_au
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 import { Route as ApiPublicEmbedSlugDotjsRouteImport } from './routes/api/public/embed.$slug[.]js'
+import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -112,6 +114,12 @@ const AuthenticatedDashboardPagesRoute =
     path: '/pages',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardNotificationsRoute =
+  AuthenticatedDashboardNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardInboxRoute =
   AuthenticatedDashboardInboxRouteImport.update({
     id: '/inbox',
@@ -158,6 +166,11 @@ const ApiPublicEmbedSlugDotjsRoute = ApiPublicEmbedSlugDotjsRouteImport.update({
   path: '/api/public/embed/$slug.js',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronRemindersRoute = ApiPublicCronRemindersRouteImport.update({
+  id: '/api/public/cron/reminders',
+  path: '/api/public/cron/reminders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -172,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
+  '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
@@ -180,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
+  '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
 }
@@ -194,6 +209,7 @@ export interface FileRoutesByTo {
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
+  '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
@@ -202,6 +218,7 @@ export interface FileRoutesByTo {
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug': typeof USlugIndexRoute
+  '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
 }
@@ -220,6 +237,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/_authenticated/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
+  '/_authenticated/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/_authenticated/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/_authenticated/dashboard/services': typeof AuthenticatedDashboardServicesRoute
@@ -228,6 +246,7 @@ export interface FileRoutesById {
   '/u/$slug/book': typeof USlugBookRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
+  '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
 }
@@ -246,6 +265,7 @@ export interface FileRouteTypes {
     | '/dashboard/embed'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
+    | '/dashboard/notifications'
     | '/dashboard/pages'
     | '/dashboard/profile'
     | '/dashboard/services'
@@ -254,6 +274,7 @@ export interface FileRouteTypes {
     | '/u/$slug/book'
     | '/dashboard/'
     | '/u/$slug/'
+    | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
   fileRoutesByTo: FileRoutesByTo
@@ -268,6 +289,7 @@ export interface FileRouteTypes {
     | '/dashboard/embed'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
+    | '/dashboard/notifications'
     | '/dashboard/pages'
     | '/dashboard/profile'
     | '/dashboard/services'
@@ -276,6 +298,7 @@ export interface FileRouteTypes {
     | '/u/$slug/book'
     | '/dashboard'
     | '/u/$slug'
+    | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
   id:
@@ -293,6 +316,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/embed'
     | '/_authenticated/dashboard/gallery'
     | '/_authenticated/dashboard/inbox'
+    | '/_authenticated/dashboard/notifications'
     | '/_authenticated/dashboard/pages'
     | '/_authenticated/dashboard/profile'
     | '/_authenticated/dashboard/services'
@@ -301,6 +325,7 @@ export interface FileRouteTypes {
     | '/u/$slug/book'
     | '/_authenticated/dashboard/'
     | '/u/$slug/'
+    | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
   fileRoutesById: FileRoutesById
@@ -310,6 +335,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   USlugRoute: typeof USlugRouteWithChildren
+  ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
 }
@@ -421,6 +447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardPagesRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/notifications': {
+      id: '/_authenticated/dashboard/notifications'
+      path: '/notifications'
+      fullPath: '/dashboard/notifications'
+      preLoaderRoute: typeof AuthenticatedDashboardNotificationsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/inbox': {
       id: '/_authenticated/dashboard/inbox'
       path: '/inbox'
@@ -477,6 +510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicEmbedSlugDotjsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/reminders': {
+      id: '/api/public/cron/reminders'
+      path: '/api/public/cron/reminders'
+      fullPath: '/api/public/cron/reminders'
+      preLoaderRoute: typeof ApiPublicCronRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -486,6 +526,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardEmbedRoute: typeof AuthenticatedDashboardEmbedRoute
   AuthenticatedDashboardGalleryRoute: typeof AuthenticatedDashboardGalleryRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
+  AuthenticatedDashboardNotificationsRoute: typeof AuthenticatedDashboardNotificationsRoute
   AuthenticatedDashboardPagesRoute: typeof AuthenticatedDashboardPagesRoute
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
   AuthenticatedDashboardServicesRoute: typeof AuthenticatedDashboardServicesRoute
@@ -500,6 +541,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardEmbedRoute: AuthenticatedDashboardEmbedRoute,
     AuthenticatedDashboardGalleryRoute: AuthenticatedDashboardGalleryRoute,
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,
+    AuthenticatedDashboardNotificationsRoute:
+      AuthenticatedDashboardNotificationsRoute,
     AuthenticatedDashboardPagesRoute: AuthenticatedDashboardPagesRoute,
     AuthenticatedDashboardProfileRoute: AuthenticatedDashboardProfileRoute,
     AuthenticatedDashboardServicesRoute: AuthenticatedDashboardServicesRoute,
@@ -548,19 +591,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   USlugRoute: USlugRouteWithChildren,
+  ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -7,6 +7,7 @@ const links = [
   { to: "/dashboard", label: "Overview" },
   { to: "/dashboard/branding", label: "Branding" },
   { to: "/dashboard/embed", label: "Embed" },
+  { to: "/dashboard/notifications", label: "Notifications" },
   { to: "/staff", label: "Staff queue" },
   { to: "/admin", label: "Admin" },
 ] as const;
