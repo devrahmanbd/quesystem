@@ -389,7 +389,7 @@ function BlockCard({
     const candidate = { ...block, props } as unknown;
     const parsed = BlockSchema.safeParse(candidate);
     if (parsed.success) onChange(parsed.data);
-    else onChange({ ...block, props: props as Block["props"] }); // surface error via save validation
+    else onChange({ ...block, props } as Block); // surface error via save validation
   };
 
   return (
