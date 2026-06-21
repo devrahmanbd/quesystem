@@ -1,0 +1,176 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { createClient } from "@supabase/supabase-js";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { getRequestHost } from "@tanstack/react-start/server";
+import type { Database } from "@/integrations/supabase/types";
+
+function publicClient() {
+  return createClient<Database>(
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
+  );
+}
+
+/** Validate a coupon code against a company. Returns null if invalid. */
+export const validateCoupon = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({ companyId: z.string().uuid(), code: z.string().min(1).max(64) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const sb = publicClient();
+    const { data: c } = await (sb as any)
+      .from("coupons")
+      .select("id, code, discount_type, discount_value, max_uses, used_count, expires_at, is_active")
+      .eq("company_id", data.companyId)
+      .ilike("code", data.code)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (!c) return null;
+    if (c.expires_at && new Date(c.expires_at) < new Date()) return null;
+    if (c.max_uses != null && c.used_count >= c.max_uses) return null;
+    return {
+      code: c.code,
+      discountType: c.discount_type as "percent" | "fixed",
+      discountValue: c.discount_value as number,
+    };
+  });
+
+/** Create a Stripe Checkout session for a booking and return the URL. */
+export const createBookingCheckout = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({ bookingId: z.string().uuid() }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getStripe } = await import("./payments.server");
+
+    const { data: booking } = await (supabaseAdmin as any)
+      .from("bookings")
+      .select("id, company_id, customer_email, customer_name, total_cents, deposit_cents, payment_status, scheduled_at")
+      .eq("id", data.bookingId)
+      .maybeSingle();
+    if (!booking) throw new Error("Booking not found");
+    if (booking.payment_status === "paid") throw new Error("Already paid");
+
+    const { data: company } = await (supabaseAdmin as any)
+      .from("companies")
+      .select("id, name, slug, stripe_secret_key, default_currency")
+      .eq("id", booking.company_id)
+      .maybeSingle();
+
+    const stripe = getStripe(company?.stripe_secret_key);
+    if (!stripe) throw new Error("Payments not configured for this business.");
+
+    const due = booking.deposit_cents > 0 ? booking.deposit_cents : booking.total_cents;
+    if (due <= 0) throw new Error("Nothing to charge.");
+
+    const host = getRequestHost();
+    const proto = host.includes("localhost") ? "http" : "https";
+    const origin = `${proto}://${host}`;
+
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      customer_email: booking.customer_email ?? undefined,
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: (company?.default_currency || "usd"),
+          unit_amount: due,
+          product_data: {
+            name: `${company?.name ?? "Booking"} — ${new Date(booking.scheduled_at).toLocaleString()}`,
+          },
+        },
+      }],
+      metadata: { booking_id: booking.id, company_id: booking.company_id },
+      success_url: `${origin}/u/${company?.slug}/book?paid=1&booking=${booking.id}`,
+      cancel_url: `${origin}/u/${company?.slug}/book?canceled=1&booking=${booking.id}`,
+    });
+
+    await (supabaseAdmin as any)
+      .from("bookings")
+      .update({ stripe_session_id: session.id, payment_status: "pending" })
+      .eq("id", booking.id);
+
+    return { url: session.url };
+  });
+
+/* ---------------- Dashboard: coupons CRUD ---------------- */
+
+export const listCoupons = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ companyId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await (context.supabase as any)
+      .from("coupons")
+      .select("*")
+      .eq("company_id", data.companyId)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return rows ?? [];
+  });
+
+export const upsertCoupon = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({
+      id: z.string().uuid().optional(),
+      companyId: z.string().uuid(),
+      code: z.string().min(1).max(64),
+      discountType: z.enum(["percent", "fixed"]),
+      discountValue: z.number().int().min(1),
+      maxUses: z.number().int().min(1).optional().nullable(),
+      expiresAt: z.string().optional().nullable(),
+      isActive: z.boolean().default(true),
+    }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const payload = {
+      company_id: data.companyId,
+      code: data.code.toUpperCase(),
+      discount_type: data.discountType,
+      discount_value: data.discountValue,
+      max_uses: data.maxUses ?? null,
+      expires_at: data.expiresAt || null,
+      is_active: data.isActive,
+    };
+    const q = data.id
+      ? (context.supabase as any).from("coupons").update(payload).eq("id", data.id).select().single()
+      : (context.supabase as any).from("coupons").insert(payload).select().single();
+    const { data: row, error } = await q;
+    if (error) throw error;
+    return row;
+  });
+
+export const deleteCoupon = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { error } = await (context.supabase as any).from("coupons").delete().eq("id", data.id);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+/* ---------------- Dashboard: wallet ledger ---------------- */
+
+export const listWalletLedger = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ companyId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await (context.supabase as any)
+      .from("wallet_ledger")
+      .select("*")
+      .eq("company_id", data.companyId)
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    const totals = (rows ?? []).reduce(
+      (acc: Record<string, number>, r: any) => {
+        acc[r.kind] = (acc[r.kind] ?? 0) + r.amount_cents;
+        return acc;
+      },
+      {} as Record<string, number>,
+    );
+    return { rows: rows ?? [], totals };
+  });

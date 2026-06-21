@@ -20,6 +20,7 @@ import { Route as USlugIndexRouteImport } from './routes/u.$slug.index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
+import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
 import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authenticated/dashboard.staff'
 import { Route as AuthenticatedDashboardServicesRouteImport } from './routes/_authenticated/dashboard.services'
 import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
@@ -28,9 +29,11 @@ import { Route as AuthenticatedDashboardNotificationsRouteImport } from './route
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
 import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_authenticated/dashboard.gallery'
 import { Route as AuthenticatedDashboardEmbedRouteImport } from './routes/_authenticated/dashboard.embed'
+import { Route as AuthenticatedDashboardCouponsRouteImport } from './routes/_authenticated/dashboard.coupons'
 import { Route as AuthenticatedDashboardBrandingRouteImport } from './routes/_authenticated/dashboard.branding'
 import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_authenticated/dashboard.bookings'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
+import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/webhook.stripe'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 import { Route as ApiPublicEmbedSlugDotjsRouteImport } from './routes/api/public/embed.$slug[.]js'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
@@ -90,6 +93,12 @@ const USlugPageSlugRoute = USlugPageSlugRouteImport.update({
   path: '/$pageSlug',
   getParentRoute: () => USlugRoute,
 } as any)
+const AuthenticatedDashboardWalletRoute =
+  AuthenticatedDashboardWalletRouteImport.update({
+    id: '/wallet',
+    path: '/wallet',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardStaffRoute =
   AuthenticatedDashboardStaffRouteImport.update({
     id: '/staff',
@@ -138,6 +147,12 @@ const AuthenticatedDashboardEmbedRoute =
     path: '/embed',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardCouponsRoute =
+  AuthenticatedDashboardCouponsRouteImport.update({
+    id: '/coupons',
+    path: '/coupons',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardBrandingRoute =
   AuthenticatedDashboardBrandingRouteImport.update({
     id: '/branding',
@@ -156,6 +171,11 @@ const AuthenticatedAccountBookingsRoute =
     path: '/account/bookings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicWebhookStripeRoute = ApiPublicWebhookStripeRouteImport.update({
+  id: '/api/public/webhook/stripe',
+  path: '/api/public/webhook/stripe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMSplatRoute = ApiPublicMSplatRouteImport.update({
   id: '/api/public/m/$',
   path: '/api/public/m/$',
@@ -182,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
+  '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
@@ -190,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
+  '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -197,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
+  '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -206,6 +229,7 @@ export interface FileRoutesByTo {
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
+  '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
@@ -214,6 +238,7 @@ export interface FileRoutesByTo {
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
+  '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
@@ -221,6 +246,7 @@ export interface FileRoutesByTo {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
+  '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -234,6 +260,7 @@ export interface FileRoutesById {
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/_authenticated/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/_authenticated/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
+  '/_authenticated/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/_authenticated/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/_authenticated/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
@@ -242,6 +269,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/_authenticated/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/_authenticated/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
+  '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -249,6 +277,7 @@ export interface FileRoutesById {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
+  '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -262,6 +291,7 @@ export interface FileRouteTypes {
     | '/account/bookings'
     | '/dashboard/bookings'
     | '/dashboard/branding'
+    | '/dashboard/coupons'
     | '/dashboard/embed'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
@@ -270,6 +300,7 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/services'
     | '/dashboard/staff'
+    | '/dashboard/wallet'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard/'
@@ -277,6 +308,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
+    | '/api/public/webhook/stripe'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -286,6 +318,7 @@ export interface FileRouteTypes {
     | '/account/bookings'
     | '/dashboard/bookings'
     | '/dashboard/branding'
+    | '/dashboard/coupons'
     | '/dashboard/embed'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
@@ -294,6 +327,7 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/services'
     | '/dashboard/staff'
+    | '/dashboard/wallet'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard'
@@ -301,6 +335,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
+    | '/api/public/webhook/stripe'
   id:
     | '__root__'
     | '/'
@@ -313,6 +348,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/bookings'
     | '/_authenticated/dashboard/bookings'
     | '/_authenticated/dashboard/branding'
+    | '/_authenticated/dashboard/coupons'
     | '/_authenticated/dashboard/embed'
     | '/_authenticated/dashboard/gallery'
     | '/_authenticated/dashboard/inbox'
@@ -321,6 +357,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/profile'
     | '/_authenticated/dashboard/services'
     | '/_authenticated/dashboard/staff'
+    | '/_authenticated/dashboard/wallet'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/_authenticated/dashboard/'
@@ -328,6 +365,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
+    | '/api/public/webhook/stripe'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -338,6 +376,7 @@ export interface RootRouteChildren {
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
+  ApiPublicWebhookStripeRoute: typeof ApiPublicWebhookStripeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -419,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof USlugPageSlugRouteImport
       parentRoute: typeof USlugRoute
     }
+    '/_authenticated/dashboard/wallet': {
+      id: '/_authenticated/dashboard/wallet'
+      path: '/wallet'
+      fullPath: '/dashboard/wallet'
+      preLoaderRoute: typeof AuthenticatedDashboardWalletRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/staff': {
       id: '/_authenticated/dashboard/staff'
       path: '/staff'
@@ -475,6 +521,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardEmbedRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/coupons': {
+      id: '/_authenticated/dashboard/coupons'
+      path: '/coupons'
+      fullPath: '/dashboard/coupons'
+      preLoaderRoute: typeof AuthenticatedDashboardCouponsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/branding': {
       id: '/_authenticated/dashboard/branding'
       path: '/branding'
@@ -495,6 +548,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/account/bookings'
       preLoaderRoute: typeof AuthenticatedAccountBookingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/webhook/stripe': {
+      id: '/api/public/webhook/stripe'
+      path: '/api/public/webhook/stripe'
+      fullPath: '/api/public/webhook/stripe'
+      preLoaderRoute: typeof ApiPublicWebhookStripeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/m/$': {
       id: '/api/public/m/$'
@@ -523,6 +583,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardBookingsRoute: typeof AuthenticatedDashboardBookingsRoute
   AuthenticatedDashboardBrandingRoute: typeof AuthenticatedDashboardBrandingRoute
+  AuthenticatedDashboardCouponsRoute: typeof AuthenticatedDashboardCouponsRoute
   AuthenticatedDashboardEmbedRoute: typeof AuthenticatedDashboardEmbedRoute
   AuthenticatedDashboardGalleryRoute: typeof AuthenticatedDashboardGalleryRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
@@ -531,6 +592,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
   AuthenticatedDashboardServicesRoute: typeof AuthenticatedDashboardServicesRoute
   AuthenticatedDashboardStaffRoute: typeof AuthenticatedDashboardStaffRoute
+  AuthenticatedDashboardWalletRoute: typeof AuthenticatedDashboardWalletRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
 }
 
@@ -538,6 +600,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
     AuthenticatedDashboardBookingsRoute: AuthenticatedDashboardBookingsRoute,
     AuthenticatedDashboardBrandingRoute: AuthenticatedDashboardBrandingRoute,
+    AuthenticatedDashboardCouponsRoute: AuthenticatedDashboardCouponsRoute,
     AuthenticatedDashboardEmbedRoute: AuthenticatedDashboardEmbedRoute,
     AuthenticatedDashboardGalleryRoute: AuthenticatedDashboardGalleryRoute,
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,
@@ -547,6 +610,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardProfileRoute: AuthenticatedDashboardProfileRoute,
     AuthenticatedDashboardServicesRoute: AuthenticatedDashboardServicesRoute,
     AuthenticatedDashboardStaffRoute: AuthenticatedDashboardStaffRoute,
+    AuthenticatedDashboardWalletRoute: AuthenticatedDashboardWalletRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
   }
 
@@ -594,6 +658,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
+  ApiPublicWebhookStripeRoute: ApiPublicWebhookStripeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -19,51 +19,75 @@ export type Database = {
           cancel_reason: string | null
           cancelled_at: string | null
           company_id: string
+          coupon_code: string | null
           created_at: string
           customer_email: string | null
           customer_name: string
           customer_phone: string | null
+          deposit_cents: number
+          discount_cents: number
           id: string
           notes: string | null
+          paid_at: string | null
           party_size: number
+          payment_status: string
           scheduled_at: string
           service_id: string | null
           staff_id: string | null
           status: Database["public"]["Enums"]["booking_status"]
+          stripe_payment_intent: string | null
+          stripe_session_id: string | null
+          total_cents: number
           updated_at: string
         }
         Insert: {
           cancel_reason?: string | null
           cancelled_at?: string | null
           company_id: string
+          coupon_code?: string | null
           created_at?: string
           customer_email?: string | null
           customer_name: string
           customer_phone?: string | null
+          deposit_cents?: number
+          discount_cents?: number
           id?: string
           notes?: string | null
+          paid_at?: string | null
           party_size?: number
+          payment_status?: string
           scheduled_at: string
           service_id?: string | null
           staff_id?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
+          stripe_payment_intent?: string | null
+          stripe_session_id?: string | null
+          total_cents?: number
           updated_at?: string
         }
         Update: {
           cancel_reason?: string | null
           cancelled_at?: string | null
           company_id?: string
+          coupon_code?: string | null
           created_at?: string
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string | null
+          deposit_cents?: number
+          discount_cents?: number
           id?: string
           notes?: string | null
+          paid_at?: string | null
           party_size?: number
+          payment_status?: string
           scheduled_at?: string
           service_id?: string | null
           staff_id?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
+          stripe_payment_intent?: string | null
+          stripe_session_id?: string | null
+          total_cents?: number
           updated_at?: string
         }
         Relationships: [
@@ -97,6 +121,7 @@ export type Database = {
           created_at: string
           custom_css: string | null
           custom_domain: string | null
+          default_currency: string
           description: string | null
           email: string | null
           font_body: string | null
@@ -117,6 +142,8 @@ export type Database = {
           resend_api_key: string | null
           secondary_color: string | null
           slug: string
+          stripe_secret_key: string | null
+          stripe_webhook_secret: string | null
           tagline: string | null
           template_key: string
           timezone: string
@@ -133,6 +160,7 @@ export type Database = {
           created_at?: string
           custom_css?: string | null
           custom_domain?: string | null
+          default_currency?: string
           description?: string | null
           email?: string | null
           font_body?: string | null
@@ -153,6 +181,8 @@ export type Database = {
           resend_api_key?: string | null
           secondary_color?: string | null
           slug: string
+          stripe_secret_key?: string | null
+          stripe_webhook_secret?: string | null
           tagline?: string | null
           template_key?: string
           timezone?: string
@@ -169,6 +199,7 @@ export type Database = {
           created_at?: string
           custom_css?: string | null
           custom_domain?: string | null
+          default_currency?: string
           description?: string | null
           email?: string | null
           font_body?: string | null
@@ -189,6 +220,8 @@ export type Database = {
           resend_api_key?: string | null
           secondary_color?: string | null
           slug?: string
+          stripe_secret_key?: string | null
+          stripe_webhook_secret?: string | null
           tagline?: string | null
           template_key?: string
           timezone?: string
@@ -261,6 +294,56 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "company_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupons: {
+        Row: {
+          code: string
+          company_id: string
+          created_at: string
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_uses: number | null
+          updated_at: string
+          used_count: number
+        }
+        Insert: {
+          code: string
+          company_id: string
+          created_at?: string
+          discount_type?: string
+          discount_value: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          updated_at?: string
+          used_count?: number
+        }
+        Update: {
+          code?: string
+          company_id?: string
+          created_at?: string
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          updated_at?: string
+          used_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupons_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -698,12 +781,16 @@ export type Database = {
           capacity: number
           company_id: string
           created_at: string
+          currency: string
+          deposit_amount_cents: number
+          deposit_percent: number
           description: string | null
           duration_minutes: number
           id: string
           is_active: boolean
           is_recurring: boolean
           name: string
+          payment_mode: string
           price_cents: number
           recurrence_rule: string | null
           sort_order: number
@@ -716,12 +803,16 @@ export type Database = {
           capacity?: number
           company_id: string
           created_at?: string
+          currency?: string
+          deposit_amount_cents?: number
+          deposit_percent?: number
           description?: string | null
           duration_minutes?: number
           id?: string
           is_active?: boolean
           is_recurring?: boolean
           name: string
+          payment_mode?: string
           price_cents?: number
           recurrence_rule?: string | null
           sort_order?: number
@@ -734,12 +825,16 @@ export type Database = {
           capacity?: number
           company_id?: string
           created_at?: string
+          currency?: string
+          deposit_amount_cents?: number
+          deposit_percent?: number
           description?: string | null
           duration_minutes?: number
           id?: string
           is_active?: boolean
           is_recurring?: boolean
           name?: string
+          payment_mode?: string
           price_cents?: number
           recurrence_rule?: string | null
           sort_order?: number
@@ -895,6 +990,57 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      wallet_ledger: {
+        Row: {
+          amount_cents: number
+          booking_id: string | null
+          company_id: string
+          created_at: string
+          currency: string
+          description: string | null
+          external_ref: string | null
+          id: string
+          kind: string
+        }
+        Insert: {
+          amount_cents: number
+          booking_id?: string | null
+          company_id: string
+          created_at?: string
+          currency?: string
+          description?: string | null
+          external_ref?: string | null
+          id?: string
+          kind: string
+        }
+        Update: {
+          amount_cents?: number
+          booking_id?: string | null
+          company_id?: string
+          created_at?: string
+          currency?: string
+          description?: string | null
+          external_ref?: string | null
+          id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_ledger_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_ledger_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
