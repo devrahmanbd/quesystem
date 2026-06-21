@@ -64,6 +64,25 @@ export const BookingWidgetProps = z.object({
   body: z.string().max(400).optional(),
 });
 
+export const FormFieldSchema = z.object({
+  name: z.string().min(1).max(40).regex(/^[a-z][a-z0-9_]*$/i, "letters, numbers, underscore"),
+  label: z.string().min(1).max(80),
+  type: z.enum(["text", "email", "tel", "textarea"]),
+  required: z.boolean().optional(),
+  placeholder: z.string().max(120).optional(),
+});
+export type FormField = z.infer<typeof FormFieldSchema>;
+
+export const FormBlockProps = z.object({
+  title: z.string().max(120).optional(),
+  eyebrow: z.string().max(80).optional(),
+  description: z.string().max(400).optional(),
+  submitLabel: z.string().min(1).max(40).default("Send"),
+  successMessage: z.string().max(200).default("Thanks — we'll be in touch shortly."),
+  formName: z.string().max(60).optional(),
+  fields: z.array(FormFieldSchema).min(1).max(12),
+});
+
 // Closed registry. AI/builder must pick from this map.
 export const blockRegistry = {
   hero: {
@@ -111,6 +130,20 @@ export const blockRegistry = {
     description: "Inline booking entry-point card.",
     default: { title: "Book an appointment" } satisfies z.infer<typeof BookingWidgetProps>,
   },
+  form: {
+    schema: FormBlockProps,
+    description: "Contact form. Submissions land in your dashboard inbox.",
+    default: {
+      title: "Get in touch",
+      submitLabel: "Send",
+      successMessage: "Thanks — we'll be in touch shortly.",
+      fields: [
+        { name: "name", label: "Your name", type: "text", required: true },
+        { name: "email", label: "Email", type: "email", required: true },
+        { name: "message", label: "Message", type: "textarea", required: true },
+      ],
+    } satisfies z.infer<typeof FormBlockProps>,
+  },
 } as const;
 
 export type BlockKind = keyof typeof blockRegistry;
@@ -125,6 +158,7 @@ export const BlockSchema = z.discriminatedUnion("type", [
   z.object({ id: z.string().min(1), type: z.literal("faq"), props: FAQProps }),
   z.object({ id: z.string().min(1), type: z.literal("cta"), props: CTAProps }),
   z.object({ id: z.string().min(1), type: z.literal("bookingWidget"), props: BookingWidgetProps }),
+  z.object({ id: z.string().min(1), type: z.literal("form"), props: FormBlockProps }),
 ]);
 
 export type Block = z.infer<typeof BlockSchema>;

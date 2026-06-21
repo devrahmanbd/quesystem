@@ -526,6 +526,36 @@ function BlockForm({ block, onChange, openMediaPicker }: { block: Block; onChang
         </FormGrid>
       );
     }
+    case "form": {
+      const p = block.props;
+      const set = (next: Partial<typeof p>) => onChange({ ...p, ...next });
+      return (
+        <FormGrid>
+          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => set({ eyebrow: v || undefined })} /></Field>
+          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => set({ title: v || undefined })} /></Field>
+          <Field label="Description" full><TextArea value={p.description ?? ""} onChange={(v) => set({ description: v || undefined })} /></Field>
+          <Field label="Submit button label"><Text value={p.submitLabel} onChange={(v) => set({ submitLabel: v })} /></Field>
+          <Field label="Form name (internal)"><Text value={p.formName ?? ""} onChange={(v) => set({ formName: v || undefined })} /></Field>
+          <Field label="Success message" full><TextArea value={p.successMessage} onChange={(v) => set({ successMessage: v })} /></Field>
+          <Field label="Fields" full>
+            <RepeatList items={p.fields} onChange={(items) => set({ fields: items })}
+              empty={{ name: "field", label: "Field", type: "text" as const }} max={12}
+              render={(item, set2) => (
+                <div className="grid gap-2 sm:grid-cols-[1fr_1.5fr_120px_80px]">
+                  <Text value={item.name} onChange={(v) => set2({ ...item, name: v })} placeholder="name (key)" />
+                  <Text value={item.label} onChange={(v) => set2({ ...item, label: v })} placeholder="Label" />
+                  <Select value={item.type} onChange={(v) => set2({ ...item, type: v as typeof item.type })}
+                    options={[["text", "Text"], ["email", "Email"], ["tel", "Phone"], ["textarea", "Textarea"]]} />
+                  <label className="flex items-center gap-1 text-xs">
+                    <input type="checkbox" checked={!!item.required} onChange={(e) => set2({ ...item, required: e.target.checked })} />
+                    Required
+                  </label>
+                </div>
+              )} />
+          </Field>
+        </FormGrid>
+      );
+    }
   }
 }
 
