@@ -63,6 +63,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "Que — Editorial booking for modern brands" },
       { property: "og:description", content: "Spin up a beautiful, editorial public profile and start taking bookings in minutes." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Que" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
@@ -71,6 +72,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" },
       { rel: "stylesheet", href: "/mingcute/MingCute.css" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Que",
+          description: "Editorial booking platform for modern service businesses.",
+          url: "/",
+        }),
+      },
     ],
   }),
   shellComponent: RootShell,
