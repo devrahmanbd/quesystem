@@ -194,3 +194,35 @@ function TenantHome() {
     </div>
   );
 }
+
+function ReviewsSection({ slug }: { slug: string }) {
+  const fetcher = useServerFn(listPublicReviews);
+  const { data } = useQuery({
+    queryKey: ["tenant-reviews", slug],
+    queryFn: () => fetcher({ data: { slug, limit: 12 } }),
+    staleTime: 60_000,
+  });
+  if (!data || data.count === 0) return null;
+  return (
+    <section className="container-editorial pb-24">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Reviews</p>
+      <h2 className="mt-3 font-display text-4xl">{data.avg.toFixed(1)} ★ · {data.count} reviews</h2>
+      <div className="mt-10 grid gap-4 md:grid-cols-2">
+        {data.reviews.map((r) => (
+          <article key={r.id} className="rounded-lg border border-border bg-card p-5">
+            <p className="text-amber-500" aria-label={`${r.rating} stars`}>{"★".repeat(r.rating)}<span className="text-muted-foreground">{"★".repeat(5 - r.rating)}</span></p>
+            {r.title && <h3 className="mt-2 font-display text-xl">{r.title}</h3>}
+            {r.body && <p className="mt-2 text-sm text-muted-foreground">{r.body}</p>}
+            {r.owner_reply && (
+              <div className="mt-3 border-l-2 border-border pl-3 text-sm">
+                <p className="text-xs uppercase tracking-widest text-muted-foreground">Owner reply</p>
+                <p className="mt-1">{r.owner_reply}</p>
+              </div>
+            )}
+            <p className="mt-3 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
