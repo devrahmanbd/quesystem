@@ -1,0 +1,277 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+
+type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
+
+export const Route = createFileRoute("/u/$slug/book")({
+  loader: async ({ params }) => {
+    const config = await getBookingConfig({ data: { slug: params.slug } });
+    if (!config) throw notFound();
+    return config;
+  },
+  head: ({ params }) => ({
+    meta: [
+      { title: `Book — ${params.slug}` },
+      { name: "description", content: `Book an appointment with ${params.slug}.` },
+    ],
+  }),
+  errorComponent: () => <Centered title="Something went wrong" body="Please try again." />,
+  notFoundComponent: () => <Centered title="Not found" body="This profile is unavailable." />,
+  component: BookingPage,
+});
+
+function Centered({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center px-4 text-center">
+      <div>
+        <h1 className="font-display text-3xl">{title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+      </div>
+    </div>
+  );
+}
+
+function todayISO() {
+  const d = new Date();
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+type Step = "service" | "staff" | "slot" | "details" | "done";
+
+function BookingPage() {
+  const { slug } = Route.useParams();
+  const config = Route.useLoaderData() as Config;
+  const slotsFn = useServerFn(getAvailableSlots);
+  const createFn = useServerFn(createPublicBooking);
+
+  const [step, setStep] = useState<Step>("service");
+  const [serviceId, setServiceId] = useState<string>("");
+  const [staffId, setStaffId] = useState<string>("");
+  const [date, setDate] = useState<string>(todayISO());
+  const [slot, setSlot] = useState<string>("");
+  const [customerName, setName] = useState("");
+  const [customerEmail, setEmail] = useState("");
+  const [customerPhone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmation, setConfirmation] = useState<{ id: string; scheduled_at: string } | null>(null);
+
+  const service = useMemo(() => config.services.find((s) => s.id === serviceId), [config.services, serviceId]);
+  const staffWithAvail = useMemo(() => {
+    const ids = new Set(config.availability.map((a) => a.staff_id));
+    return config.staff.filter((s) => ids.has(s.id));
+  }, [config.staff, config.availability]);
+
+  const slotsQuery = useQuery({
+    queryKey: ["slots", config.company.id, staffId, serviceId, date],
+    queryFn: () => slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date } }),
+    enabled: step === "slot" && !!serviceId && !!staffId && !!date,
+  });
+
+  const accent = config.company.accent_color || "#af3003";
+
+  async function submit() {
+    if (!serviceId || !staffId || !slot || !customerName) return;
+    setSubmitting(true);
+    try {
+      const res = await createFn({
+        data: {
+          companyId: config.company.id,
+          serviceId,
+          staffId,
+          scheduledAt: slot,
+          customerName,
+          customerEmail: customerEmail || undefined,
+          customerPhone: customerPhone || undefined,
+          notes: notes || undefined,
+        },
+      });
+      setConfirmation(res);
+      setStep("done");
+    } catch (e: any) {
+      toast.error(e?.message ?? "Could not create booking.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border">
+        <nav className="container-editorial flex h-20 items-center justify-between">
+          <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold">
+            {config.company.name}
+          </Link>
+          <Link to="/u/$slug" params={{ slug }} className="text-sm text-muted-foreground hover:text-foreground">
+            ← Back
+          </Link>
+        </nav>
+      </header>
+
+      <main className="container-editorial max-w-3xl py-12">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
+          Reservation
+        </p>
+        <h1 className="mt-3 font-display text-4xl">Book an appointment</h1>
+
+        <ol className="mt-8 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+          {(["service", "staff", "slot", "details"] as Step[]).map((s, i) => (
+            <li key={s} className={step === s ? "text-foreground" : ""}>
+              {i + 1}. {s}
+              {i < 3 && <span className="mx-2">/</span>}
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-8 rounded-2xl border border-border bg-card p-6 md:p-8">
+          {step === "service" && (
+            <section>
+              <h2 className="font-display text-2xl">Pick a service</h2>
+              {config.services.length === 0 ? (
+                <p className="mt-4 text-sm text-muted-foreground">No services available.</p>
+              ) : (
+                <ul className="mt-6 grid gap-3">
+                  {config.services.map((s) => (
+                    <li key={s.id}>
+                      <button
+                        onClick={() => { setServiceId(s.id); setStep("staff"); }}
+                        className={`flex w-full items-start justify-between gap-4 rounded-lg border p-5 text-left transition hover:border-foreground ${serviceId === s.id ? "border-foreground" : "border-border"}`}
+                      >
+                        <div>
+                          <h3 className="font-display text-xl">{s.name}</h3>
+                          {s.description && <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>}
+                          <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">{s.duration_minutes} min</p>
+                        </div>
+                        <span className="font-display text-2xl tabular-nums">${(s.price_cents / 100).toFixed(0)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {step === "staff" && (
+            <section>
+              <h2 className="font-display text-2xl">Choose your provider</h2>
+              {staffWithAvail.length === 0 ? (
+                <p className="mt-4 text-sm text-muted-foreground">No providers are accepting bookings yet.</p>
+              ) : (
+                <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {staffWithAvail.map((m) => (
+                    <li key={m.id}>
+                      <button
+                        onClick={() => { setStaffId(m.id); setStep("slot"); }}
+                        className={`w-full rounded-lg border p-5 text-left transition hover:border-foreground ${staffId === m.id ? "border-foreground" : "border-border"}`}
+                      >
+                        <h3 className="font-display text-xl">{m.display_name}</h3>
+                        {m.title && <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">{m.title}</p>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-6">
+                <Button variant="ghost" onClick={() => setStep("service")}>← Back</Button>
+              </div>
+            </section>
+          )}
+
+          {step === "slot" && (
+            <section>
+              <h2 className="font-display text-2xl">Choose a time</h2>
+              <div className="mt-4">
+                <Label htmlFor="date">Date</Label>
+                <Input id="date" type="date" value={date} min={todayISO()} onChange={(e) => { setDate(e.target.value); setSlot(""); }} className="mt-1 max-w-xs" />
+              </div>
+              <div className="mt-6">
+                {slotsQuery.isLoading && <p className="text-sm text-muted-foreground">Loading slots…</p>}
+                {slotsQuery.data && slotsQuery.data.length === 0 && (
+                  <p className="text-sm text-muted-foreground">No availability on this date. Try another day.</p>
+                )}
+                {slotsQuery.data && slotsQuery.data.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                    {slotsQuery.data.map((iso) => {
+                      const label = new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                      return (
+                        <button
+                          key={iso}
+                          onClick={() => setSlot(iso)}
+                          className={`rounded-lg border p-3 text-sm tabular-nums transition hover:border-foreground ${slot === iso ? "border-foreground bg-muted" : "border-border"}`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              <div className="mt-6 flex items-center justify-between">
+                <Button variant="ghost" onClick={() => setStep("staff")}>← Back</Button>
+                <Button disabled={!slot} onClick={() => setStep("details")}>Continue</Button>
+              </div>
+            </section>
+          )}
+
+          {step === "details" && (
+            <section>
+              <h2 className="font-display text-2xl">Your details</h2>
+              <div className="mt-6 grid gap-4">
+                <div>
+                  <Label htmlFor="name">Full name</Label>
+                  <Input id="name" required value={customerName} onChange={(e) => setName(e.target.value)} />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" type="email" value={customerEmail} onChange={(e) => setEmail(e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input id="phone" value={customerPhone} onChange={(e) => setPhone(e.target.value)} />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="notes">Notes (optional)</Label>
+                  <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                </div>
+              </div>
+              <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
+                <p><span className="text-muted-foreground">Service:</span> {service?.name}</p>
+                <p><span className="text-muted-foreground">When:</span> {slot && new Date(slot).toLocaleString()}</p>
+              </div>
+              <div className="mt-6 flex items-center justify-between">
+                <Button variant="ghost" onClick={() => setStep("slot")}>← Back</Button>
+                <Button disabled={!customerName || submitting} onClick={submit}>
+                  {submitting ? "Booking…" : "Confirm booking"}
+                </Button>
+              </div>
+            </section>
+          )}
+
+          {step === "done" && confirmation && (
+            <section className="text-center">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>Confirmed</p>
+              <h2 className="mt-3 font-display text-3xl">You're booked.</h2>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {new Date(confirmation.scheduled_at).toLocaleString()} · {service?.name}
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">Reference: {confirmation.id.slice(0, 8)}</p>
+              <Link to="/u/$slug" params={{ slug }} className="mt-8 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90">
+                Back to profile
+              </Link>
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
