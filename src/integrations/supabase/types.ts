@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          metadata: Json
+          target_id: string | null
+          target_type: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           cancel_reason: string | null
@@ -145,6 +175,7 @@ export type Database = {
           hero_image_url: string | null
           id: string
           is_published: boolean
+          is_suspended: boolean
           logo_url: string | null
           name: string
           notify_email_enabled: boolean
@@ -160,6 +191,8 @@ export type Database = {
           slug: string
           stripe_secret_key: string | null
           stripe_webhook_secret: string | null
+          suspended_at: string | null
+          suspended_reason: string | null
           tagline: string | null
           template_key: string
           timezone: string
@@ -184,6 +217,7 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           is_published?: boolean
+          is_suspended?: boolean
           logo_url?: string | null
           name: string
           notify_email_enabled?: boolean
@@ -199,6 +233,8 @@ export type Database = {
           slug: string
           stripe_secret_key?: string | null
           stripe_webhook_secret?: string | null
+          suspended_at?: string | null
+          suspended_reason?: string | null
           tagline?: string | null
           template_key?: string
           timezone?: string
@@ -223,6 +259,7 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           is_published?: boolean
+          is_suspended?: boolean
           logo_url?: string | null
           name?: string
           notify_email_enabled?: boolean
@@ -238,6 +275,8 @@ export type Database = {
           slug?: string
           stripe_secret_key?: string | null
           stripe_webhook_secret?: string | null
+          suspended_at?: string | null
+          suspended_reason?: string | null
           tagline?: string | null
           template_key?: string
           timezone?: string
@@ -833,6 +872,51 @@ export type Database = {
           },
         ]
       }
+      plans: {
+        Row: {
+          code: string
+          created_at: string
+          currency: string
+          features: Json
+          id: string
+          is_active: boolean
+          max_bookings_per_month: number | null
+          max_staff: number | null
+          name: string
+          price_cents: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          currency?: string
+          features?: Json
+          id?: string
+          is_active?: boolean
+          max_bookings_per_month?: number | null
+          max_staff?: number | null
+          name: string
+          price_cents?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          currency?: string
+          features?: Json
+          id?: string
+          is_active?: boolean
+          max_bookings_per_month?: number | null
+          max_staff?: number | null
+          name?: string
+          price_cents?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1196,6 +1280,63 @@ export type Database = {
             columns: ["staff_id"]
             isOneToOne: false
             referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          company_id: string
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          plan_id: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          company_id: string
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          plan_id: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          company_id?: string
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          plan_id?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
             referencedColumns: ["id"]
           },
         ]

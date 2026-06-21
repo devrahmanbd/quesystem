@@ -13,6 +13,7 @@ const links = [
   { to: "/dashboard/calendar", label: "Calendar" },
   { to: "/dashboard/reviews", label: "Reviews" },
   { to: "/dashboard/locations", label: "Locations" },
+  { to: "/dashboard/billing", label: "Billing" },
 
 
   { to: "/staff", label: "Staff queue" },
