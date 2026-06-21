@@ -1,20 +1,29 @@
-# Que SAAS Rebuild — Phased Plan
+# Que SAAS Rebuild — Corrected Phased Plan
 
-The existing `devrahmanbd/que` repo is a PHP/CodeIgniter monolith and cannot be "ported" — it has to be rewritten. I'll model the new system on its feature set (companies, staff, services, bookings, customers) but build it cleanly on the current stack. The attached Stitch HTML files become the design reference for the public tenant page.
+The existing `devrahmanbd/que` PHP/CodeIgniter project is the source of truth for the product, workflows, roles, data model, dashboards, and booking rules. The `que-landing` / Stitch files are **not** the main app; they are only the visual reference for each tenant's public booking/profile page.
+
+This rebuild should therefore audit the PHP app first, then recreate the SaaS as a modern multi-tenant system. The public tenant page should behave like Cal.com/Calendly: available at `example.com/company_identifier_username`, `subdomain.example.com`, and eventually a mapped custom domain.
 
 ## Target architecture
 
+- **Source product:** existing PHP/CodeIgniter `que` app feature set and business logic
+- **Public-page theme:** `que-landing` / Stitch files only
 - **Frontend/SSR:** TanStack Start (already scaffolded here)
 - **Backend:** Lovable Cloud (Postgres + Auth + Storage + server fns)
 - **Auth:** Email/password + Google
-- **Tenancy model:** every signed-up user owns a `company` (their tenant). Public page is reachable at both `/u/:slug` (path) and `:slug.<domain>` (subdomain — wired in middleware, activated once a custom domain is connected).
+- **Tenancy model:** each tenant/company has a globally unique identifier. Public page is reachable at `/u/:slug` now, with the product target of `/:company_identifier_username`, `:slug.<domain>`, and mapped custom domains.
 - **Roles:** `super_admin` (platform), `owner` (company), `staff` (company-scoped), plus public `customer` bookings (no login required to book).
 
 ## Phases
 
-### Phase 1 — Foundation (THIS TURN)
+### Phase 0 — PHP Product Audit
+1. Analyze the PHP/CodeIgniter app first: routes/controllers, models, migrations/schema, auth, roles, dashboards, booking flow, payment/settings modules, and public-page behavior.
+2. Extract the real feature map and business rules before expanding dashboards.
+3. Treat `que-landing` only as public-page UI inspiration, not application architecture.
+
+### Phase 1 — Foundation
 1. Enable Lovable Cloud.
-2. Database schema + RLS:
+2. Database schema + RLS based on the audited PHP product model:
    - `companies` (slug, name, description, logo, theme json, owner_id)
    - `profiles` (linked to auth.users)
    - `user_roles` + `app_role` enum + `has_role()` security-definer fn
@@ -25,11 +34,11 @@ The existing `devrahmanbd/que` repo is a PHP/CodeIgniter monolith and cannot be 
    - `gallery_items` (company-scoped)
 3. Auth: email/password + Google sign-in via Lovable broker; `/auth` page; `_authenticated/` gate (managed by integration).
 4. Onboarding: first-login wizard creates the user's company + slug.
-5. Public route `/u/$slug` rendered with the Stitch `home_que_booking_portfolio` design, fully dynamic from `companies` data.
-6. Subdomain routing: a small request-side resolver in `__root.tsx` that maps `slug.host` → same page as `/u/$slug`.
+5. Public route `/u/$slug` rendered with the Stitch `home_que_booking_portfolio` design, fully dynamic from tenant data.
+6. Public routing target: support `/u/$slug` immediately, then add `/:company_identifier_username`, subdomain resolution, and custom-domain mapping.
 7. Design system tokens lifted from the Stitch theme (typography, color, spacing) into `src/styles.css`.
 
-### Phase 2 — User (Owner) Dashboard
+### Phase 2 — User (Owner) Dashboard, based on PHP app
 - `/dashboard` (under `_authenticated/`)
 - Edit company profile, theme, logo upload (Lovable Storage)
 - Manage services CRUD
@@ -37,16 +46,16 @@ The existing `devrahmanbd/que` repo is a PHP/CodeIgniter monolith and cannot be 
 - View/manage bookings (calendar + list)
 - Gallery upload
 
-### Phase 3 — Staff Dashboard
+### Phase 3 — Staff Dashboard, based on PHP app
 - `/staff` scoped to company memberships where role=staff
 - See own assigned bookings, mark complete/no-show
 - Personal availability
 
 ### Phase 4 — Public booking flow
-- `/u/$slug/book` — service pick → staff pick → time slot → customer details → confirm
+- `/u/$slug/book` and `/:company_identifier_username/book` — service pick → staff pick → time slot → customer details → confirm
 - Email notifications (Lovable Email)
 
-### Phase 5 — Admin (Super Admin) Dashboard
+### Phase 5 — Admin (Super Admin) Dashboard, based on PHP app
 - `/admin` gated by `super_admin` role
 - List companies, suspend, impersonate, usage stats
 
