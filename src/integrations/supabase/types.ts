@@ -26,6 +26,8 @@ export type Database = {
           customer_phone: string | null
           deposit_cents: number
           discount_cents: number
+          google_calendar_id: string | null
+          google_event_id: string | null
           id: string
           notes: string | null
           paid_at: string | null
@@ -51,6 +53,8 @@ export type Database = {
           customer_phone?: string | null
           deposit_cents?: number
           discount_cents?: number
+          google_calendar_id?: string | null
+          google_event_id?: string | null
           id?: string
           notes?: string | null
           paid_at?: string | null
@@ -76,6 +80,8 @@ export type Database = {
           customer_phone?: string | null
           deposit_cents?: number
           discount_cents?: number
+          google_calendar_id?: string | null
+          google_event_id?: string | null
           id?: string
           notes?: string | null
           paid_at?: string | null
@@ -660,6 +666,27 @@ export type Database = {
           },
         ]
       }
+      oauth_state: {
+        Row: {
+          created_at: string
+          staff_id: string
+          state: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          staff_id: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          staff_id?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       page_versions: {
         Row: {
           blocks: Json
@@ -881,6 +908,69 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "staff_availability_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_calendar_connections: {
+        Row: {
+          access_token: string
+          calendar_id: string
+          company_id: string
+          created_at: string
+          google_email: string | null
+          id: string
+          last_sync_at: string | null
+          provider: string
+          refresh_token: string
+          staff_id: string
+          sync_token: string | null
+          token_expires_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          access_token: string
+          calendar_id?: string
+          company_id: string
+          created_at?: string
+          google_email?: string | null
+          id?: string
+          last_sync_at?: string | null
+          provider?: string
+          refresh_token: string
+          staff_id: string
+          sync_token?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          calendar_id?: string
+          company_id?: string
+          created_at?: string
+          google_email?: string | null
+          id?: string
+          last_sync_at?: string | null
+          provider?: string
+          refresh_token?: string
+          staff_id?: string
+          sync_token?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_calendar_connections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_calendar_connections_staff_id_fkey"
             columns: ["staff_id"]
             isOneToOne: false
             referencedRelation: "staff_members"
