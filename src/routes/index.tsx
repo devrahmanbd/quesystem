@@ -67,7 +67,7 @@ const sub = "text-lg lg:text-[20px] leading-relaxed text-ink-muted";
 /* ------------------------------------------------------------------ */
 function Landing() {
   return (
-    <div className="min-h-screen bg-canvas text-ink antialiased">
+    <div className="que-landing min-h-screen bg-canvas text-ink antialiased">
       <Nav />
       <main>
         <Hero />
