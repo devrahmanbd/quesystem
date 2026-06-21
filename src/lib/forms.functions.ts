@@ -40,7 +40,12 @@ export const updateSubmission = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
-    const patch: Record<string, unknown> = {};
+    const patch: {
+      status?: "new" | "read" | "replied" | "archived";
+      reply?: string;
+      replied_at?: string;
+      replied_by?: string;
+    } = {};
     if (data.status) patch.status = data.status;
     if (data.reply !== undefined) {
       patch.reply = data.reply;
