@@ -119,19 +119,21 @@ function BookingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border">
-        <nav className="container-editorial flex h-20 items-center justify-between">
-          <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold">
-            {config.company.name}
-          </Link>
-          <Link to="/u/$slug" params={{ slug }} className="text-sm text-muted-foreground hover:text-foreground">
-            ← Back
-          </Link>
-        </nav>
-      </header>
+    <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
+      {!isEmbed && (
+        <header className="border-b border-border">
+          <nav className="container-editorial flex h-20 items-center justify-between">
+            <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold">
+              {config.company.name}
+            </Link>
+            <Link to="/u/$slug" params={{ slug }} className="text-sm text-muted-foreground hover:text-foreground">
+              ← Back
+            </Link>
+          </nav>
+        </header>
+      )}
 
-      <main className="container-editorial max-w-3xl py-12">
+      <main className={isEmbed ? "container-editorial max-w-3xl py-6" : "container-editorial max-w-3xl py-12"}>
         <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
           Reservation
         </p>
