@@ -13,19 +13,19 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
         const secret = process.env.STRIPE_WEBHOOK_SECRET || process.env.STRIPE_SECRET_KEY!;
         const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: "2025-08-27.basil" as any });
 
-        let event: Stripe.Event;
+        let event: StripeNS.Event;
         try {
           if (process.env.STRIPE_WEBHOOK_SECRET && sig) {
             event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET);
           } else {
-            event = JSON.parse(body) as Stripe.Event;
+            event = JSON.parse(body) as StripeNS.Event;
           }
         } catch (err: any) {
           return new Response(`Bad signature: ${err.message}`, { status: 400 });
         }
 
         if (event.type === "checkout.session.completed") {
-          const session = event.data.object as Stripe.Checkout.Session;
+          const session = event.data.object as StripeNS.Checkout.Session;
           const bookingId = session.metadata?.booking_id;
           const companyId = session.metadata?.company_id;
           if (bookingId) {
@@ -53,7 +53,7 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
         }
 
         if (event.type === "charge.refunded") {
-          const charge = event.data.object as Stripe.Charge;
+          const charge = event.data.object as StripeNS.Charge;
           const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : null;
           if (pi) {
             const { data: b } = await (supabaseAdmin as any)
