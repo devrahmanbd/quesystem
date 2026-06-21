@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { DashboardShell } from "@/components/dashboard-shell";
 import { checkSlugAvailable, createMyCompany, getMyCompany } from "@/lib/companies.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
