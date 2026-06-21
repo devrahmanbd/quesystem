@@ -13,6 +13,11 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> {
+  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
+  return data ? "/admin" : "/dashboard";
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
@@ -22,8 +27,8 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard" });
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (data.session) navigate({ to: await destinationFor(data.session.user.id) });
     });
   }, [navigate]);
 
@@ -38,14 +43,14 @@ function AuthPage() {
         });
         if (error) throw error;
         if (data.session) {
-          navigate({ to: "/dashboard" });
+          navigate({ to: await destinationFor(data.session.user.id) });
         } else {
           toast.success("Check your inbox to confirm your email.");
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        navigate({ to: "/dashboard" });
+        navigate({ to: await destinationFor(data.user.id) });
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Auth failed");
@@ -63,7 +68,8 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    navigate({ to: "/dashboard" });
+    const { data } = await supabase.auth.getSession();
+    navigate({ to: data.session ? await destinationFor(data.session.user.id) : "/dashboard" });
   }
 
   return (
