@@ -1,18 +1,26 @@
-# Que SAAS Rebuild — Corrected Phased Plan
+# Que SAAS Rebuild — Roadmap (SaaS + Hosted CMS Platform)
 
-The existing `devrahmanbd/que` PHP/CodeIgniter project is the source of truth for the product, workflows, roles, data model, dashboards, and booking rules. The `que-landing` / Stitch files are **not** the main app; they are only the visual reference for each tenant's public booking/profile page.
+The existing `devrahmanbd/que` PHP/CodeIgniter project is the source of truth for booking business logic. This rebuild is **not just a port** — it is a full SaaS platform for any booking-based business (clinics, lawyers, consultants, conferences, tutors, edtech classes, salons, coaches) with a **hosted CMS / page-builder layer** for premium and enterprise tenants.
 
-This rebuild should therefore audit the PHP app first, then recreate the SaaS as a modern multi-tenant system. The public tenant page should behave like Cal.com/Calendly: available at `example.com/company_identifier_username`, `subdomain.example.com`, and eventually a mapped custom domain.
+The `que-landing` / Stitch files remain visual reference for the default public booking page only.
+
+## Product pillars
+
+1. **Multi-tenant booking SaaS** — port full PHP feature set (services, staff, bookings, payments, notifications, calendar sync, multi-location, coupons, subscriptions, POS, events, reviews, workflows).
+2. **Tenant resolution** — `/:slug`, `:slug.<domain>`, mapped custom domain (Cal.com / Calendly style).
+3. **Hosted CMS** — every tenant gets a default themed public site; premium tenants unlock page builder, blog, media library, custom routes, SEO controls, multilingual content.
+4. **Page builder (premium/enterprise)** — drag-and-drop composition of existing design-system blocks (hero, services grid, staff grid, gallery, testimonials, FAQ, pricing, CTA, booking widget). Not a free-form HTML editor.
+5. **AI-assisted builder (future)** — chat interface that arranges, restyles, and re-copies existing blocks via the Lovable AI Gateway. It composes from the registry; it does not invent new React components at runtime.
+6. **Plan gating** — free / pro / premium / enterprise feature flags drive what each tenant sees (page builder, custom domain, AI, white-label, API, SSO).
 
 ## Target architecture
 
-- **Source product:** existing PHP/CodeIgniter `que` app feature set and business logic
-- **Public-page theme:** `que-landing` / Stitch files only
-- **Frontend/SSR:** TanStack Start (already scaffolded here)
+- **Frontend/SSR:** TanStack Start
 - **Backend:** Lovable Cloud (Postgres + Auth + Storage + server fns)
-- **Auth:** Email/password + Google
-- **Tenancy model:** each tenant/company has a globally unique identifier. Public page is reachable at `/u/:slug` now, with the product target of `/:company_identifier_username`, `:slug.<domain>`, and mapped custom domains.
-- **Roles:** `super_admin` (platform), `owner` (company), `staff` (company-scoped), plus public `customer` bookings (no login required to book).
+- **Auth:** Email/password + Google; SSO/SAML at enterprise tier
+- **Roles:** `super_admin`, `owner`, `staff`, public `customer`
+- **CMS storage:** `pages`, `page_blocks` (typed JSON per block kind), `media_assets`, `navigation`, `themes`, `domains`, `plans`, `subscriptions`, `feature_flags`
+- **Block contract:** each block = `{ type, props, children? }` validated by Zod; renderer maps `type` → existing React component. Same registry powers manual builder, AI agent, and SSR.
 
 ## Phases
 
