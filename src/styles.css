@@ -163,3 +163,31 @@
   margin-inline: auto;
   padding-inline: var(--spacing-gutter);
 }
+
+/* ============================================================
+   QUE landing scope — mirrors devrahmanbd/que tailwind.config.js.
+   Redefines `primary` so bg-primary / text-primary / border-primary
+   resolve to QUE indigo (#4f46e5) inside the landing, while leaving
+   the global shadcn primary (dark slate) intact for dashboards.
+   ============================================================ */
+.que-landing {
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-primary-focus: rgba(79, 70, 229, 0.2);
+  --color-background: var(--color-canvas);
+  --color-foreground: var(--color-ink);
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+.que-landing .text-gradient {
+  background-image: linear-gradient(
+    to right,
+    var(--color-primary),
+    #6366f1,
+    #a855f7
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
