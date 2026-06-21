@@ -119,7 +119,7 @@ export const getTenantPage = createServerFn({ method: "GET" })
     return {
       hasPage,
       company: { ...company, logo_url: logo, hero_image_url: hero },
-      page: hasPage && page ? { id: page.id, slug: page.slug, title: page.title, seo: pageSeo } : null,
+      page: hasPage && page ? { id: page.id, slug: page.slug, title: page.title, seoTitle: pageSeoTitle, seoDescription: pageSeoDescription, seoOgImage: pageSeoOgImage } : null,
       blocks,
       services: servicesRes.data ?? [],
       staff: staffSigned,
