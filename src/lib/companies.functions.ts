@@ -19,6 +19,16 @@ function publicClient() {
   );
 }
 
+/** Sign a storage path with the admin client (long-lived for public-page rendering). */
+async function signMedia(path: string | null | undefined): Promise<string | null> {
+  if (!path) return null;
+  // Already a full URL — pass through.
+  if (/^https?:\/\//i.test(path)) return path;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.storage.from("media").createSignedUrl(path, 60 * 60 * 24 * 7);
+  return data?.signedUrl ?? null;
+}
+
 /** Public: fetch a published company by slug with its services, staff and gallery. */
 export const getCompanyBySlug = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ slug: z.string().min(1) }).parse(data))
@@ -44,10 +54,21 @@ export const getCompanyBySlug = createServerFn({ method: "GET" })
         .eq("company_id", company.id).order("sort_order"),
     ]);
 
-    return { company, services: services ?? [], staff: staff ?? [], gallery: gallery ?? [] };
+    const [logo, hero, staffSigned, gallerySigned] = await Promise.all([
+      signMedia(company.logo_url),
+      signMedia(company.hero_image_url),
+      Promise.all((staff ?? []).map(async (s) => ({ ...s, avatar_url: await signMedia(s.avatar_url) }))),
+      Promise.all((gallery ?? []).map(async (g) => ({ ...g, image_url: (await signMedia(g.image_url)) ?? "" }))),
+    ]);
+
+    return {
+      company: { ...company, logo_url: logo, hero_image_url: hero },
+      services: services ?? [],
+      staff: staffSigned,
+      gallery: gallerySigned,
+    };
   });
 
-/** Public: check if a slug is available. */
 export const checkSlugAvailable = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ slug: slugSchema }).parse(data))
   .handler(async ({ data }) => {
@@ -56,20 +77,15 @@ export const checkSlugAvailable = createServerFn({ method: "GET" })
     return { available: (count ?? 0) === 0 };
   });
 
-/** Authenticated: get the signed-in user's company (if any). */
 export const getMyCompany = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
-      .from("companies")
-      .select("*")
-      .eq("owner_id", context.userId)
-      .maybeSingle();
+      .from("companies").select("*").eq("owner_id", context.userId).maybeSingle();
     if (error) throw error;
     return data;
   });
 
-/** Authenticated: create the user's company on first login. */
 export const createMyCompany = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
@@ -92,4 +108,33 @@ export const createMyCompany = createServerFn({ method: "POST" })
       .single();
     if (error) throw error;
     return created;
+  });
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+export const updateMyCompany = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({
+      name: z.string().min(1).max(120),
+      tagline: z.string().max(200).nullable().optional(),
+      description: z.string().max(2000).nullable().optional(),
+      accent_color: z.string().regex(HEX).nullable().optional(),
+      phone: z.string().max(40).nullable().optional(),
+      email: z.string().email().nullable().optional().or(z.literal("").transform(() => null)),
+      address: z.string().max(400).nullable().optional(),
+      logo_url: z.string().max(500).nullable().optional(),
+      hero_image_url: z.string().max(500).nullable().optional(),
+      is_published: z.boolean().optional(),
+    }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: updated, error } = await context.supabase
+      .from("companies")
+      .update(data)
+      .eq("owner_id", context.userId)
+      .select()
+      .single();
+    if (error) throw error;
+    return updated;
   });
