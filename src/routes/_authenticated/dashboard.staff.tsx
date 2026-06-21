@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Plus, Save, Trash2 } from "lucide-react";
-import { listMyStaff, upsertMyStaff, deleteMyStaff } from "@/lib/staff.functions";
+import { listMyStaff, upsertMyStaff, deleteMyStaff, linkStaffByEmail } from "@/lib/staff.functions";
 import { getMyCompany } from "@/lib/companies.functions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -77,12 +77,46 @@ function Staff() {
 
 function EditableRow({ row, onSave, onDelete, saving, onUpload }: { row: Row; onSave: (r: Row) => void; onDelete: (id: string) => void; saving: boolean; onUpload: (f: File, cb: (p: string) => void) => void }) {
   const [v, setV] = useState<Row>(row);
+  const link = useServerFn(linkStaffByEmail);
+  const qc = useQueryClient();
+  const [email, setEmail] = useState("");
+  const linked = (row as any).user_id as string | null | undefined;
+  const linkMut = useMutation({
+    mutationFn: (e: string | null) => link({ data: { id: row.id!, email: e } }),
+    onSuccess: () => { toast.success(email ? "Linked" : "Unlinked"); qc.invalidateQueries({ queryKey: ["my-staff"] }); setEmail(""); },
+    onError: (e: Error) => toast.error(e.message),
+  });
   return (
     <div className="rounded-xl border border-border bg-card p-6">
       <StaffForm value={v} onChange={setV} onUpload={(f) => onUpload(f, (p) => setV((d) => ({ ...d, avatar_url: p })))} />
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         <button onClick={() => onSave(v)} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"><Save className="h-3.5 w-3.5" /> Save</button>
         <button onClick={() => { if (confirm("Remove this staff member?") && v.id) onDelete(v.id); }} className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/10"><Trash2 className="h-3.5 w-3.5" /> Remove</button>
+      </div>
+      <div className="mt-4 rounded-md border border-dashed border-border p-3">
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Staff portal access</p>
+        {linked ? (
+          <div className="mt-2 flex items-center gap-2 text-xs">
+            <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-emerald-600">Linked to user</span>
+            <button onClick={() => linkMut.mutate(null)} disabled={linkMut.isPending} className="text-muted-foreground hover:text-destructive">Unlink</button>
+          </div>
+        ) : (
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              type="email" placeholder="staff@email.com"
+              className="flex-1 min-w-[200px] rounded-md border border-input bg-background px-3 py-1.5 text-xs"
+              value={email} onChange={(e) => setEmail(e.target.value)}
+            />
+            <button
+              onClick={() => email && linkMut.mutate(email)}
+              disabled={!email || linkMut.isPending}
+              className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50"
+            >
+              Link user
+            </button>
+          </div>
+        )}
+        <p className="mt-2 text-[10px] text-muted-foreground">The user must already have a QUE account. After linking, they'll see this profile in their staff portal at /staff.</p>
       </div>
     </div>
   );
