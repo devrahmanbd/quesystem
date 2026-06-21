@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { DashboardShell } from "@/components/dashboard-shell";
-import { listCompanies } from "@/lib/companies.functions";
+import { getMyCompany } from "@/lib/companies.functions";
 import { listWalletLedger } from "@/lib/payments.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/wallet")({
@@ -16,7 +16,7 @@ function fmt(cents: number, ccy = "usd") {
 }
 
 function WalletPage() {
-  const list = useServerFn(listCompanies);
+  const list = useServerFn(getMyCompany);
   const ledger = useServerFn(listWalletLedger);
   const { data: companies } = useQuery({ queryKey: ["companies"], queryFn: () => list() });
   const company = companies?.[0];

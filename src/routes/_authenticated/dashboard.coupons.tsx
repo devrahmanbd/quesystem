@@ -6,7 +6,7 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { listCompanies } from "@/lib/companies.functions";
+import { getMyCompany } from "@/lib/companies.functions";
 import { listCoupons, upsertCoupon, deleteCoupon } from "@/lib/payments.functions";
 import { toast } from "sonner";
 
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/coupons")({
 });
 
 function CouponsPage() {
-  const list = useServerFn(listCompanies);
+  const list = useServerFn(getMyCompany);
   const { data: companies } = useQuery({ queryKey: ["companies"], queryFn: () => list() });
   const company = companies?.[0];
   if (!company) return <DashboardShell><p>Create a business first.</p></DashboardShell>;
