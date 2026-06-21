@@ -800,6 +800,66 @@ export type Database = {
         }
         Relationships: []
       }
+      reviews: {
+        Row: {
+          body: string | null
+          booking_id: string
+          company_id: string
+          created_at: string
+          customer_id: string
+          id: string
+          is_published: boolean
+          owner_replied_at: string | null
+          owner_reply: string | null
+          rating: number
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          booking_id: string
+          company_id: string
+          created_at?: string
+          customer_id: string
+          id?: string
+          is_published?: boolean
+          owner_replied_at?: string | null
+          owner_reply?: string | null
+          rating: number
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          booking_id?: string
+          company_id?: string
+          created_at?: string
+          customer_id?: string
+          id?: string
+          is_published?: boolean
+          owner_replied_at?: string | null
+          owner_reply?: string | null
+          rating?: number
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           buffer_after_min: number
