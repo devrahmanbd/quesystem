@@ -64,6 +64,25 @@ export const BookingWidgetProps = z.object({
   body: z.string().max(400).optional(),
 });
 
+export const FormFieldSchema = z.object({
+  name: z.string().min(1).max(40).regex(/^[a-z][a-z0-9_]*$/i, "letters, numbers, underscore"),
+  label: z.string().min(1).max(80),
+  type: z.enum(["text", "email", "tel", "textarea"]),
+  required: z.boolean().optional(),
+  placeholder: z.string().max(120).optional(),
+});
+export type FormField = z.infer<typeof FormFieldSchema>;
+
+export const FormBlockProps = z.object({
+  title: z.string().max(120).optional(),
+  eyebrow: z.string().max(80).optional(),
+  description: z.string().max(400).optional(),
+  submitLabel: z.string().min(1).max(40).default("Send"),
+  successMessage: z.string().max(200).default("Thanks — we'll be in touch shortly."),
+  formName: z.string().max(60).optional(),
+  fields: z.array(FormFieldSchema).min(1).max(12),
+});
+
 // Closed registry. AI/builder must pick from this map.
 export const blockRegistry = {
   hero: {
