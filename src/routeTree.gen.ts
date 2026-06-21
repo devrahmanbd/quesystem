@@ -18,9 +18,11 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
+import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authenticated/dashboard.staff'
 import { Route as AuthenticatedDashboardServicesRouteImport } from './routes/_authenticated/dashboard.services'
 import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
+import { Route as AuthenticatedDashboardPagesRouteImport } from './routes/_authenticated/dashboard.pages'
 import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_authenticated/dashboard.gallery'
 import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_authenticated/dashboard.bookings'
 
@@ -69,6 +71,11 @@ const USlugBookRoute = USlugBookRouteImport.update({
   path: '/book',
   getParentRoute: () => USlugRoute,
 } as any)
+const USlugPageSlugRoute = USlugPageSlugRouteImport.update({
+  id: '/$pageSlug',
+  path: '/$pageSlug',
+  getParentRoute: () => USlugRoute,
+} as any)
 const AuthenticatedDashboardStaffRoute =
   AuthenticatedDashboardStaffRouteImport.update({
     id: '/staff',
@@ -85,6 +92,12 @@ const AuthenticatedDashboardProfileRoute =
   AuthenticatedDashboardProfileRouteImport.update({
     id: '/profile',
     path: '/profile',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardPagesRoute =
+  AuthenticatedDashboardPagesRouteImport.update({
+    id: '/pages',
+    path: '/pages',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardGalleryRoute =
@@ -109,9 +122,11 @@ export interface FileRoutesByFullPath {
   '/u/$slug': typeof USlugRouteWithChildren
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
+  '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
+  '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
 }
@@ -123,9 +138,11 @@ export interface FileRoutesByTo {
   '/u/$slug': typeof USlugRouteWithChildren
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
+  '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
+  '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
 }
@@ -140,9 +157,11 @@ export interface FileRoutesById {
   '/u/$slug': typeof USlugRouteWithChildren
   '/_authenticated/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/_authenticated/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
+  '/_authenticated/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/_authenticated/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/_authenticated/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
+  '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
 }
@@ -157,9 +176,11 @@ export interface FileRouteTypes {
     | '/u/$slug'
     | '/dashboard/bookings'
     | '/dashboard/gallery'
+    | '/dashboard/pages'
     | '/dashboard/profile'
     | '/dashboard/services'
     | '/dashboard/staff'
+    | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
@@ -171,9 +192,11 @@ export interface FileRouteTypes {
     | '/u/$slug'
     | '/dashboard/bookings'
     | '/dashboard/gallery'
+    | '/dashboard/pages'
     | '/dashboard/profile'
     | '/dashboard/services'
     | '/dashboard/staff'
+    | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard'
   id:
@@ -187,9 +210,11 @@ export interface FileRouteTypes {
     | '/u/$slug'
     | '/_authenticated/dashboard/bookings'
     | '/_authenticated/dashboard/gallery'
+    | '/_authenticated/dashboard/pages'
     | '/_authenticated/dashboard/profile'
     | '/_authenticated/dashboard/services'
     | '/_authenticated/dashboard/staff'
+    | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/_authenticated/dashboard/'
   fileRoutesById: FileRoutesById
@@ -266,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof USlugBookRouteImport
       parentRoute: typeof USlugRoute
     }
+    '/u/$slug/$pageSlug': {
+      id: '/u/$slug/$pageSlug'
+      path: '/$pageSlug'
+      fullPath: '/u/$slug/$pageSlug'
+      preLoaderRoute: typeof USlugPageSlugRouteImport
+      parentRoute: typeof USlugRoute
+    }
     '/_authenticated/dashboard/staff': {
       id: '/_authenticated/dashboard/staff'
       path: '/staff'
@@ -285,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/dashboard/profile'
       preLoaderRoute: typeof AuthenticatedDashboardProfileRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/pages': {
+      id: '/_authenticated/dashboard/pages'
+      path: '/pages'
+      fullPath: '/dashboard/pages'
+      preLoaderRoute: typeof AuthenticatedDashboardPagesRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/gallery': {
@@ -307,6 +346,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardBookingsRoute: typeof AuthenticatedDashboardBookingsRoute
   AuthenticatedDashboardGalleryRoute: typeof AuthenticatedDashboardGalleryRoute
+  AuthenticatedDashboardPagesRoute: typeof AuthenticatedDashboardPagesRoute
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
   AuthenticatedDashboardServicesRoute: typeof AuthenticatedDashboardServicesRoute
   AuthenticatedDashboardStaffRoute: typeof AuthenticatedDashboardStaffRoute
@@ -317,6 +357,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
     AuthenticatedDashboardBookingsRoute: AuthenticatedDashboardBookingsRoute,
     AuthenticatedDashboardGalleryRoute: AuthenticatedDashboardGalleryRoute,
+    AuthenticatedDashboardPagesRoute: AuthenticatedDashboardPagesRoute,
     AuthenticatedDashboardProfileRoute: AuthenticatedDashboardProfileRoute,
     AuthenticatedDashboardServicesRoute: AuthenticatedDashboardServicesRoute,
     AuthenticatedDashboardStaffRoute: AuthenticatedDashboardStaffRoute,
@@ -344,10 +385,12 @@ const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 interface USlugRouteChildren {
+  USlugPageSlugRoute: typeof USlugPageSlugRoute
   USlugBookRoute: typeof USlugBookRoute
 }
 
 const USlugRouteChildren: USlugRouteChildren = {
+  USlugPageSlugRoute: USlugPageSlugRoute,
   USlugBookRoute: USlugBookRoute,
 }
 
@@ -362,13 +405,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
