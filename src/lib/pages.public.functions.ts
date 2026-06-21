@@ -1,0 +1,130 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+
+import type { Database } from "@/integrations/supabase/types";
+import { BlocksSchema, blocksNeed, type Block } from "@/cms/blocks/registry";
+
+// -----------------------------------------------------------------------------
+// PUBLIC, edge-cacheable read path. Uses the publishable key (no JWT verify per
+// request) and respects narrow `TO anon` RLS policies on pages/page_versions.
+// HTML Cache-Control is set on the SSR response; Cloudflare absorbs the load.
+// -----------------------------------------------------------------------------
+
+function publicClient() {
+  return createClient<Database>(
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
+  );
+}
+
+async function setEdgeCache() {
+  if (typeof window !== "undefined") return;
+  try {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("cache-control", "public, s-maxage=60, stale-while-revalidate=600");
+  } catch {
+    /* Not in a server-request context (e.g. preview build). Safe to ignore. */
+  }
+}
+
+async function signMedia(path: string | null | undefined): Promise<string | null> {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.storage.from("media").createSignedUrl(path, 60 * 60 * 24 * 7);
+  return data?.signedUrl ?? null;
+}
+
+export const getTenantPage = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) =>
+    z.object({
+      slug: z.string().min(1).max(64),
+      pageSlug: z.string().min(1).max(120).optional(),
+    }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    await setEdgeCache();
+    const sb = publicClient();
+
+    const { data: company, error: companyErr } = await sb
+      .from("companies")
+      .select("id, slug, name, tagline, description, logo_url, hero_image_url, accent_color, phone, email, address, is_published")
+      .eq("slug", data.slug)
+      .eq("is_published", true)
+      .maybeSingle();
+    if (companyErr) throw companyErr;
+    if (!company) return null;
+
+    const pageSlug = data.pageSlug ?? "home";
+
+    const { data: page, error: pageErr } = await sb
+      .from("pages")
+      .select("id, slug, title, status, published_version_id, seo")
+      .eq("company_id", company.id)
+      .eq("slug", pageSlug)
+      .eq("status", "published")
+      .maybeSingle();
+    if (pageErr) throw pageErr;
+
+    let blocks: Block[] = [];
+    let pageSeoTitle: string | null = null;
+    let pageSeoDescription: string | null = null;
+    let pageSeoOgImage: string | null = null;
+    let hasPage = false;
+    if (page && page.published_version_id) {
+      const { data: version, error: vErr } = await sb
+        .from("page_versions")
+        .select("blocks, seo")
+        .eq("id", page.published_version_id)
+        .maybeSingle();
+      if (vErr) throw vErr;
+      if (version) {
+        const parsed = BlocksSchema.safeParse(version.blocks);
+        blocks = parsed.success ? parsed.data : [];
+        const seo = (version.seo ?? page.seo ?? {}) as { title?: unknown; description?: unknown; ogImage?: unknown };
+        pageSeoTitle = typeof seo.title === "string" ? seo.title : null;
+        pageSeoDescription = typeof seo.description === "string" ? seo.description : null;
+        pageSeoOgImage = typeof seo.ogImage === "string" ? seo.ogImage : null;
+        hasPage = true;
+      }
+    }
+
+    // Decide which ambient tenant data we need based on block usage.
+    const needs = hasPage ? blocksNeed(blocks) : { services: true, staff: true, gallery: true };
+
+    const [servicesRes, staffRes, galleryRes] = await Promise.all([
+      needs.services
+        ? sb.from("services").select("id, name, description, duration_minutes, price_cents")
+            .eq("company_id", company.id).eq("is_active", true).order("sort_order")
+        : Promise.resolve({ data: [], error: null as null }),
+      needs.staff
+        ? sb.from("staff_members").select("id, display_name, title, bio, avatar_url")
+            .eq("company_id", company.id).order("sort_order")
+        : Promise.resolve({ data: [], error: null as null }),
+      needs.gallery
+        ? sb.from("gallery_items").select("id, title, caption, image_url")
+            .eq("company_id", company.id).order("sort_order")
+        : Promise.resolve({ data: [], error: null as null }),
+    ]);
+
+    const [logo, hero, staffSigned, gallerySigned] = await Promise.all([
+      signMedia(company.logo_url),
+      signMedia(company.hero_image_url),
+      Promise.all((staffRes.data ?? []).map(async (s) => ({ ...s, avatar_url: await signMedia(s.avatar_url) }))),
+      Promise.all((galleryRes.data ?? []).map(async (g) => ({ ...g, image_url: (await signMedia(g.image_url)) ?? "" }))),
+    ]);
+
+    return {
+      hasPage,
+      company: { ...company, logo_url: logo, hero_image_url: hero },
+      page: hasPage && page ? { id: page.id, slug: page.slug, title: page.title, seoTitle: pageSeoTitle, seoDescription: pageSeoDescription, seoOgImage: pageSeoOgImage } : null,
+      blocks,
+      services: servicesRes.data ?? [],
+      staff: staffSigned,
+      gallery: gallerySigned,
+    };
+  });
+
+export type TenantPageData = NonNullable<Awaited<ReturnType<typeof getTenantPage>>>;
