@@ -22,7 +22,7 @@ import {
   XCircle,
   AlertCircle,
   CheckCircle2,
-} from "lucide-react";
+} from "@/components/icons";
 
 export const Route = createFileRoute("/")({
   head: () => ({
