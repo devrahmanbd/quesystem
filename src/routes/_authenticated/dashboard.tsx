@@ -1,0 +1,40 @@
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { DashboardShell } from "@/components/dashboard-shell";
+
+export const Route = createFileRoute("/_authenticated/dashboard")({
+  component: DashboardLayout,
+});
+
+const tabs = [
+  { to: "/dashboard", label: "Overview", exact: true },
+  { to: "/dashboard/profile", label: "Profile" },
+  { to: "/dashboard/services", label: "Services" },
+  { to: "/dashboard/staff", label: "Staff" },
+  { to: "/dashboard/gallery", label: "Gallery" },
+  { to: "/dashboard/bookings", label: "Bookings" },
+] as const;
+
+function DashboardLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return (
+    <DashboardShell>
+      <div className="mb-8 flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1">
+        {tabs.map((t) => {
+          const active = t.exact ? pathname === t.to : pathname.startsWith(t.to);
+          return (
+            <Link
+              key={t.to}
+              to={t.to}
+              className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+                active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
+              }`}
+            >
+              {t.label}
+            </Link>
+          );
+        })}
+      </div>
+      <Outlet />
+    </DashboardShell>
+  );
+}
