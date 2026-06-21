@@ -24,69 +24,74 @@ The `que-landing` / Stitch files remain visual reference for the default public 
 
 ## Phases
 
-### Phase 0 — PHP Product Audit
-1. Analyze the PHP/CodeIgniter app first: routes/controllers, models, migrations/schema, auth, roles, dashboards, booking flow, payment/settings modules, and public-page behavior.
-2. Extract the real feature map and business rules before expanding dashboards.
-3. Treat `que-landing` only as public-page UI inspiration, not application architecture.
+### Phase 0 — PHP Audit ✅
+Routes, controllers, models, dashboards, and feature catalog mapped from the CodeIgniter app.
 
-### Phase 1 — Foundation
-1. Enable Lovable Cloud.
-2. Database schema + RLS based on the audited PHP product model:
-   - `companies` (slug, name, description, logo, theme json, owner_id)
-   - `profiles` (linked to auth.users)
-   - `user_roles` + `app_role` enum + `has_role()` security-definer fn
-   - `company_members` (user_id, company_id, role: owner|staff)
-   - `services` (company-scoped)
-   - `staff_members` (company-scoped)
-   - `bookings` (company-scoped, customer info embedded)
-   - `gallery_items` (company-scoped)
-3. Auth: email/password + Google sign-in via Lovable broker; `/auth` page; `_authenticated/` gate (managed by integration).
-4. Onboarding: first-login wizard creates the user's company + slug.
-5. Public route `/u/$slug` rendered with the Stitch `home_que_booking_portfolio` design, fully dynamic from tenant data.
-6. Public routing target: support `/u/$slug` immediately, then add `/:company_identifier_username`, subdomain resolution, and custom-domain mapping.
-7. Design system tokens lifted from the Stitch theme (typography, color, spacing) into `src/styles.css`.
+### Phase 1 — Foundation (current)
+- Lovable Cloud schema + RLS: `companies`, `profiles`, `user_roles` + `has_role`, `company_members`, `services`, `staff_members`, `bookings`, `gallery_items`
+- Auth (email + Google), `_authenticated/` gate
+- Onboarding wizard (claim slug, create company)
+- Public `/u/$slug` rendered from tenant data
+- Design tokens in `src/styles.css`
 
-### Phase 2 — User (Owner) Dashboard, based on PHP app
-- `/dashboard` (under `_authenticated/`)
-- Edit company profile, theme, logo upload (Lovable Storage)
-- Manage services CRUD
-- Manage staff CRUD (invite by email)
-- View/manage bookings (calendar + list)
-- Gallery upload
+### Phase 2 — Owner Dashboard
+Company profile, theme, logo (Storage), services/staff/bookings/gallery CRUD, calendar + list views.
 
-### Phase 3 — Staff Dashboard, based on PHP app
-- `/staff` scoped to company memberships where role=staff
-- See own assigned bookings, mark complete/no-show
-- Personal availability
+### Phase 3 — Staff Dashboard
+Assigned bookings, status updates, personal availability.
 
-### Phase 4 — Public booking flow
-- `/u/$slug/book` and `/:company_identifier_username/book` — service pick → staff pick → time slot → customer details → confirm
-- Email notifications (Lovable Email)
+### Phase 4 — Public Booking Flow
+Service → staff → slot → customer details → confirm; transactional email.
 
-### Phase 5 — Admin (Super Admin) Dashboard, based on PHP app
-- `/admin` gated by `super_admin` role
-- List companies, suspend, impersonate, usage stats
+### Phase 5 — Payments & Notifications
+Stripe (default via Lovable), then Razorpay/Paystack/PayPal; deposits, coupons, wallet/payouts; SMS + WhatsApp via connector.
 
-### Phase 6 — Polish
-- Other Stitch screens (`staff_que_collective`, `gallery_que_portfolio`) wired in
-- SEO per tenant (head() with company name/desc/og:image)
-- Subdomain custom domain docs
+### Phase 6 — Multi-tenant Hosting
+Subdomain resolver, custom-domain mapping table + verification, per-tenant SEO (head() from loader data), PWA manifest per tenant, multilingual content fields.
 
-## What ships this turn (Phase 1 deliverable)
+### Phase 7 — Hosted CMS (Pro tier)
+- `pages` (slug, title, status, seo) + `page_blocks` (ordered, typed JSON, validated)
+- Block registry: Hero, FeatureGrid, ServicesList, StaffList, Gallery, Testimonials, FAQ, Pricing, CTA, RichText, BookingWidget, EmbedForm
+- Media library on Lovable Storage with image transforms
+- Blog (`posts`, `categories`, `tags`), navigation editor, theme tokens override per tenant
+- SSR renderer reads `page_blocks` → renders typed components
 
-- Lovable Cloud enabled with full schema + RLS + grants
-- Auth flow working (email + Google)
-- Owner onboarding (claim a slug, create company)
-- Public `/u/$slug` page rendering Stitch design from real DB data
-- Subdomain resolver in root route
-- Minimal `/dashboard` stub showing "your company" + link to public page (full dashboard = Phase 2)
-- `/auth`, `/admin` and `/staff` are stubs that gate correctly but show "coming in Phase N"
+### Phase 8 — Page Builder (Premium tier)
+- Drag-and-drop block canvas (dnd-kit) over the same block registry
+- Inspector panel binds to each block's Zod schema (auto-generated form)
+- Section presets, undo/redo, draft vs published, preview as device sizes
+- Plan gate: only Premium+ tenants see the `/dashboard/pages` builder
 
-I will NOT attempt Phases 2–6 in this turn. Trying to land all dashboards + booking flow + admin + email in one pass produces the same broken result you're already trying to leave behind. After Phase 1 you reply with "Phase 2" (or specific changes) and I build the next slice.
+### Phase 9 — AI Composer (Premium/Enterprise)
+- Chat panel calls Lovable AI Gateway with the block registry as a tool schema
+- AI can: add/remove/reorder blocks, edit props, swap variants, rewrite copy, suggest themes
+- Hard rule: AI only emits block JSON validated against the registry — never raw JSX/HTML
+- Diff-preview before apply; full version history per page
 
-## Open question I'll assume unless you say otherwise
+### Phase 10 — Plans, Billing, Feature Flags
+- `plans` (free/pro/premium/enterprise), `subscriptions`, `feature_flags`
+- Stripe billing via Lovable Stripe; usage metering for bookings/staff/storage/AI calls
+- Gates enforced in server fns + UI
 
-- Slug format: lowercase alphanumeric + hyphens, 3–32 chars, globally unique. User picks on onboarding; defaults to a slugified version of their company name.
-- For Google sign-in I'll call `configure_social_auth` so the provider actually works; you may still need to add your own OAuth credentials in Cloud → Users → Providers if the default Lovable broker isn't enough for production.
+### Phase 11 — Enterprise
+- SAML SSO, audit log, role granularity, API tokens + REST API, white-label (remove badge, custom email domain), data export, SLA-tier infra
 
-Reply "approve" (or with edits) to start Phase 1.
+### Phase 12 — Super Admin
+- `/admin` (super_admin): tenants, suspend, impersonate, usage stats, plan overrides, global content moderation
+
+## Block contract (locked early so CMS + builder + AI all share it)
+
+```ts
+type Block = {
+  id: string;
+  type: keyof typeof blockRegistry; // closed set
+  props: z.infer<typeof blockRegistry[type].schema>;
+  children?: Block[]; // only for container blocks
+};
+```
+
+Every block kind ships: React component + Zod schema + default props + inspector hints + AI description. New visual capability = new entry in this one registry, picked up automatically by SSR, builder, and AI.
+
+## What ships this turn
+
+Phase 1 deliverable (already scaffolded): schema, auth, onboarding, `/u/$slug`, stub dashboards. Subsequent phases land on explicit request — reply "Phase N" to proceed.
