@@ -24,7 +24,7 @@ function DashboardLayout() {
           return (
             <Link
               key={t.to}
-              to={t.to}
+              to={t.to as "/dashboard"}
               className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
                 active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
               }`}
