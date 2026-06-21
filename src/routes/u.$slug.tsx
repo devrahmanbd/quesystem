@@ -1,36 +1,47 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { getCompanyBySlug } from "@/lib/companies.functions";
+import { getTenantPage } from "@/lib/pages.public.functions";
+import { BlockRenderer } from "@/cms/renderer";
 
-const companyQuery = (slug: string, fetcher: (args: { data: { slug: string } }) => Promise<unknown>) =>
+const tenantPageQuery = (slug: string, pageSlug: string | undefined, fetcher: typeof getTenantPage) =>
   queryOptions({
-    queryKey: ["company", slug],
-    queryFn: () => fetcher({ data: { slug } }) as ReturnType<typeof getCompanyBySlug>,
+    queryKey: ["tenant-page", slug, pageSlug ?? "home"],
+    queryFn: () => fetcher({ data: { slug, pageSlug } }),
+    staleTime: 60_000,
+    gcTime: 30 * 60_000,
   });
 
 export const Route = createFileRoute("/u/$slug")({
   loader: async ({ params, context }) => {
-    const data = await getCompanyBySlug({ data: { slug: params.slug } });
+    const data = await getTenantPage({ data: { slug: params.slug } });
     if (!data) throw notFound();
-    context.queryClient.setQueryData(["company", params.slug], data);
+    context.queryClient.setQueryData(["tenant-page", params.slug, "home"], data);
     return data;
   },
   head: ({ loaderData }) => {
-    const c = loaderData?.company;
-    if (!c) return { meta: [{ title: "Not found" }] };
+    if (!loaderData) return { meta: [{ title: "Not found" }] };
+    const { company, page } = loaderData;
+    const title = page?.seoTitle ?? `${company.name} — Que`;
+    const description = page?.seoDescription ?? company.tagline ?? company.description ?? `${company.name} on Que.`;
+    const ogImage = page?.seoOgImage ?? company.hero_image_url;
     return {
       meta: [
-        { title: `${c.name} — Que` },
-        { name: "description", content: c.tagline ?? c.description ?? `${c.name} on Que.` },
-        { property: "og:title", content: c.name },
-        { property: "og:description", content: c.tagline ?? c.description ?? `${c.name} on Que.` },
-        ...(c.hero_image_url ? [{ property: "og:image" as const, content: c.hero_image_url }] : []),
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
       ],
     };
   },
   notFoundComponent: NotFound,
-  component: CompanyPage,
+  errorComponent: ({ error }) => (
+    <div className="container-editorial py-20 text-center text-sm text-destructive" role="alert">
+      Failed to load: {error.message}
+    </div>
+  ),
+  component: TenantPage,
 });
 
 function NotFound() {
@@ -46,36 +57,47 @@ function NotFound() {
   );
 }
 
-function CompanyPage() {
+function TenantPage() {
   const { slug } = Route.useParams();
-  const fetcher = useServerFn(getCompanyBySlug);
-  const { data } = useSuspenseQuery(companyQuery(slug, fetcher as never));
+  const fetcher = useServerFn(getTenantPage);
+  const { data } = useSuspenseQuery(tenantPageQuery(slug, undefined, fetcher));
   if (!data) return null;
-  const { company, services, staff, gallery } = data;
+  return <TenantPageView data={data} slug={slug} />;
+}
 
-  const accent = company.accent_color || "#af3003";
-
+export function TenantPageView({ data, slug }: { data: NonNullable<Awaited<ReturnType<typeof getTenantPage>>>; slug: string }) {
+  const { company, blocks, services, staff, gallery, hasPage } = data;
   return (
     <div className="min-h-screen bg-background">
-      {/* Tenant nav */}
       <header className="border-b border-border bg-background">
         <nav className="container-editorial flex h-20 items-center justify-between">
-          <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold tracking-tight">
-            {company.name}
-          </Link>
-          <div className="hidden items-center gap-8 md:flex text-sm">
-            <a href="#home" className="border-b-2 border-primary pb-1 font-medium">Home</a>
-            <a href="#staff" className="text-muted-foreground hover:text-foreground">Staff</a>
-            <a href="#gallery" className="text-muted-foreground hover:text-foreground">Gallery</a>
-          </div>
+          <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold tracking-tight">{company.name}</Link>
           <Link to="/u/$slug/book" params={{ slug }} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
             Book Appointment
           </Link>
         </nav>
       </header>
 
-      {/* Hero */}
-      <section id="home" className="container-editorial py-24 text-center md:py-32">
+      {hasPage ? (
+        <BlockRenderer blocks={blocks} tenant={{ company: { id: company.id, slug: company.slug, name: company.name, accent_color: company.accent_color }, services, staff, gallery }} />
+      ) : (
+        <LegacyTenantBody data={data} slug={slug} />
+      )}
+
+      <footer className="container-editorial py-12 text-sm text-muted-foreground">
+        © {new Date().getFullYear()} {company.name} · Powered by <Link to="/" className="underline">Que</Link>
+      </footer>
+    </div>
+  );
+}
+
+// Fallback layout for tenants that haven't published a CMS page yet — same look as before.
+function LegacyTenantBody({ data, slug }: { data: NonNullable<Awaited<ReturnType<typeof getTenantPage>>>; slug: string }) {
+  const { company, services, staff, gallery } = data;
+  const accent = company.accent_color || "#af3003";
+  return (
+    <>
+      <section className="container-editorial py-24 text-center md:py-32">
         <h1 className="mx-auto max-w-4xl font-display text-5xl leading-[1.05] tracking-tight md:text-7xl">
           {company.tagline ?? "Editorial Standards for Your Daily Schedule."}
         </h1>
@@ -87,13 +109,12 @@ function CompanyPage() {
         </Link>
       </section>
 
-      {/* Booking strip */}
-      <section id="book" className="container-editorial pb-24">
+      <section className="container-editorial pb-24">
         <div className="rounded-2xl border border-border bg-muted p-8 md:p-12">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reservation details</p>
           <h2 className="mt-3 font-display text-3xl md:text-4xl">Available services</h2>
           {services.length === 0 ? (
-            <p className="mt-6 text-sm text-muted-foreground">No services published yet. Bookings open in Phase 4.</p>
+            <p className="mt-6 text-sm text-muted-foreground">No services published yet.</p>
           ) : (
             <ul className="mt-6 grid gap-3 md:grid-cols-2">
               {services.map((s) => (
@@ -111,23 +132,16 @@ function CompanyPage() {
         </div>
       </section>
 
-      {/* Staff */}
-      <section id="staff" className="container-editorial pb-24">
-        <div className="mb-10 flex items-end justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">The Collective</p>
-            <h2 className="mt-3 font-display text-4xl">Meet the staff</h2>
-          </div>
-        </div>
-        {staff.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Staff profiles will appear here.</p>
-        ) : (
-          <div className="grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
+      {staff.length > 0 && (
+        <section className="container-editorial pb-24">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">The Collective</p>
+          <h2 className="mt-3 font-display text-4xl">Meet the staff</h2>
+          <div className="mt-10 grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
             {staff.map((m) => (
               <article key={m.id} className="group">
                 <div className="aspect-[4/5] overflow-hidden border border-border bg-muted">
                   {m.avatar_url ? (
-                    <img src={m.avatar_url} alt={m.display_name} className="h-full w-full object-cover grayscale transition-all duration-500 group-hover:grayscale-0" />
+                    <img src={m.avatar_url} alt={m.display_name} loading="lazy" className="h-full w-full object-cover grayscale transition-all duration-500 group-hover:grayscale-0" />
                   ) : (
                     <div className="flex h-full items-center justify-center font-display text-6xl text-muted-foreground/40">
                       {m.display_name.slice(0, 1)}
@@ -142,18 +156,17 @@ function CompanyPage() {
               </article>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Gallery */}
       {gallery.length > 0 && (
-        <section id="gallery" className="container-editorial pb-24">
+        <section className="container-editorial pb-24">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Gallery</p>
           <h2 className="mt-3 font-display text-4xl">Selected work</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {gallery.map((g) => (
               <figure key={g.id} className="overflow-hidden rounded-lg border border-border bg-muted">
-                <img src={g.image_url} alt={g.title ?? ""} className="h-72 w-full object-cover" />
+                <img src={g.image_url} alt={g.title ?? ""} loading="lazy" className="h-72 w-full object-cover" />
                 {g.caption && <figcaption className="p-4 text-sm text-muted-foreground">{g.caption}</figcaption>}
               </figure>
             ))}
@@ -161,7 +174,6 @@ function CompanyPage() {
         </section>
       )}
 
-      {/* Signature coral footer band */}
       <section className="bg-signature-coral text-white">
         <div className="container-editorial py-16">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">Get in touch</p>
@@ -173,10 +185,6 @@ function CompanyPage() {
           </div>
         </div>
       </section>
-
-      <footer className="container-editorial py-12 text-sm text-muted-foreground">
-        © {new Date().getFullYear()} {company.name} · Powered by <Link to="/" className="underline">Que</Link>
-      </footer>
-    </div>
+    </>
   );
 }

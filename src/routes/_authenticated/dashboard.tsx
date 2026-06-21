@@ -8,6 +8,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 const tabs: { to: string; label: string; exact?: boolean }[] = [
   { to: "/dashboard", label: "Overview", exact: true },
   { to: "/dashboard/profile", label: "Profile" },
+  { to: "/dashboard/pages", label: "Pages" },
   { to: "/dashboard/services", label: "Services" },
   { to: "/dashboard/staff", label: "Staff" },
   { to: "/dashboard/gallery", label: "Gallery" },
