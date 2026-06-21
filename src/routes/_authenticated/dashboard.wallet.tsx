@@ -18,8 +18,7 @@ function fmt(cents: number, ccy = "usd") {
 function WalletPage() {
   const list = useServerFn(getMyCompany);
   const ledger = useServerFn(listWalletLedger);
-  const { data: companies } = useQuery({ queryKey: ["companies"], queryFn: () => list() });
-  const company = companies?.[0];
+  const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => list() });
   const { data } = useQuery({
     queryKey: ["wallet", company?.id],
     queryFn: () => ledger({ data: { companyId: company!.id } }),
