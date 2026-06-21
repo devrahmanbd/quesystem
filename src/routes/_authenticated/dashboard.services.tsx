@@ -101,6 +101,20 @@ function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => vo
       <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Sort</span>
         <input type="number" min={0} className={inp} value={value.sort_order} onChange={(e) => onChange({ ...value, sort_order: Number(e.target.value) })} /></label>
       <label className="flex items-center gap-2 self-end pb-2"><input type="checkbox" checked={value.is_active} onChange={(e) => onChange({ ...value, is_active: e.target.checked })} className="h-4 w-4" /><span className="text-sm">Active</span></label>
+
+      <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Buffer before (min)</span>
+        <input type="number" min={0} max={240} className={inp} value={value.buffer_before_min} onChange={(e) => onChange({ ...value, buffer_before_min: Number(e.target.value) })} /></label>
+      <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Buffer after (min)</span>
+        <input type="number" min={0} max={240} className={inp} value={value.buffer_after_min} onChange={(e) => onChange({ ...value, buffer_after_min: Number(e.target.value) })} /></label>
+      <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Capacity (group size)</span>
+        <input type="number" min={1} max={500} className={inp} value={value.capacity} onChange={(e) => onChange({ ...value, capacity: Number(e.target.value) })} /></label>
+      <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Cancellation window (hours)</span>
+        <input type="number" min={0} max={720} className={inp} value={value.cancellation_window_hours} onChange={(e) => onChange({ ...value, cancellation_window_hours: Number(e.target.value) })} /></label>
+      <label className="sm:col-span-2 flex items-center gap-2"><input type="checkbox" checked={value.is_recurring} onChange={(e) => onChange({ ...value, is_recurring: e.target.checked })} className="h-4 w-4" /><span className="text-sm">Recurring service</span></label>
+      {value.is_recurring && (
+        <label className="sm:col-span-2"><span className="text-xs uppercase tracking-widest text-muted-foreground">Recurrence rule (RRULE / human)</span>
+          <input className={inp} placeholder="e.g. FREQ=WEEKLY;BYDAY=MO,WE,FR" value={value.recurrence_rule ?? ""} onChange={(e) => onChange({ ...value, recurrence_rule: e.target.value || null })} /></label>
+      )}
     </div>
   );
 }
