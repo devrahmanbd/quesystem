@@ -32,19 +32,33 @@
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
 
-  /* Editorial signature surfaces */
+  /* Editorial signature surfaces (Stitch — used by /u/$slug tenant page) */
   --color-signature-coral: #af3003;
   --color-signature-coral-bright: #ff693c;
   --color-signature-forest: #2b4f2b;
   --color-signature-navy: #181d26;
   --color-signature-cream: #fdfaf5;
-  --color-ink: #1a1c1c;
-  --color-canvas: #f9f9f9;
   --color-outline-soft: #c6c6cc;
 
+  /* QUE marketing tokens (used by / landing — devrahmanbd/que) */
+  --color-canvas: #fcfcfc;
+  --color-surface-1: #ffffff;
+  --color-surface-2: #f4f4f5;
+  --color-surface-3: #e4e4e7;
+  --color-surface-4: #d4d4d8;
+  --color-ink: #18181b;
+  --color-ink-muted: #52525b;
+  --color-ink-subtle: #71717a;
+  --color-ink-disabled: #a1a1aa;
+  --color-hairline: #e4e4e7;
+  --color-hairline-strong: #a1a1aa;
+  --color-que-primary: #4f46e5;
+  --color-que-primary-hover: #4338ca;
+
   /* Typography */
-  --font-display: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
-  --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-display: "Inter", "SF Pro Display", system-ui, sans-serif;
+  --font-body: "Inter", "SF Pro Text", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --text-display-lg: 72px;
   --text-display-lg--line-height: 80px;
