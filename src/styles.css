@@ -187,30 +187,28 @@
    the global shadcn primary (dark slate) intact for dashboards.
    ============================================================ */
 .que-landing {
-  /* Midnight Indigo palette — dark, productive, Linear/Vercel territory.
-     Overrides the indirection vars defined in :root so all bg-canvas /
-     bg-surface-* / text-ink utilities flip to dark inside the landing. */
-  --que-canvas: #0a0a1a;
-  --que-surface-1: #0f0f24;
-  --que-surface-2: #141432;
-  --que-surface-3: #1e1e5a;
-  --que-surface-4: #2a2a6e;
-  --que-ink: #f8f8ff;
-  --que-ink-muted: #a0a0b8;
-  --que-ink-subtle: #6b6b85;
-  --que-ink-disabled: #45456a;
-  --que-hairline: #1e1e5a;
-  --que-hairline-strong: #2a2a6e;
-  --que-primary: #4f46e5;
-  --que-primary-hover: #6366f1;
+  /* Cloud White palette — airy modern SaaS, light surfaces, blue accent. */
+  --que-canvas: #fafbfc;
+  --que-surface-1: #ffffff;
+  --que-surface-2: #f4f6f9;
+  --que-surface-3: #e8ecf1;
+  --que-surface-4: #d6dde6;
+  --que-ink: #0f172a;
+  --que-ink-muted: #475569;
+  --que-ink-subtle: #94a3b8;
+  --que-ink-disabled: #cbd5e1;
+  --que-hairline: #e8ecf1;
+  --que-hairline-strong: #cbd5e1;
+  --que-primary: #3b82f6;
+  --que-primary-hover: #2563eb;
 
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-primary-focus: rgba(79, 70, 229, 0.25);
+  --color-primary: #3b82f6;
+  --color-primary-hover: #2563eb;
+  --color-primary-focus: rgba(59, 130, 246, 0.25);
   background-color: var(--que-canvas);
   color: var(--que-ink);
 
-  /* Typography flip — Space Grotesk display, DM Sans body */
+  /* Typography — Space Grotesk display, DM Sans body */
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-body: "DM Sans", system-ui, sans-serif;
   font-family: var(--font-body);
@@ -229,14 +227,15 @@
 .que-landing .bg-gradient-to-r.from-que-primary {
   background-image: linear-gradient(
     to right,
-    #818cf8,
-    #4f46e5,
-    #6366f1
+    #60a5fa,
+    #3b82f6,
+    #2563eb
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
+
 
 
 /* MingCute icon font — force currentColor so icons inherit text color. */
