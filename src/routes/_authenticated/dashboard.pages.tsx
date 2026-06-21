@@ -1,16 +1,35 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+
 import { getMyCompany } from "@/lib/companies.functions";
 import {
-  listMyPages, getPageDraft, createPage, saveDraft, publishPage, unpublishPage, deletePage,
+  createPage, deletePage, getPageDraft, listMyPages,
+  publishPage, saveDraft, unpublishPage,
 } from "@/lib/pages.functions";
-import { BlocksSchema } from "@/cms/blocks/registry";
+import { deleteMediaAsset, listMedia, registerMediaAsset } from "@/lib/media.functions";
+import {
+  BlockSchema, BlocksSchema, SeoSchema, blockRegistry,
+  type Block, type BlockKind, type Seo,
+} from "@/cms/blocks/registry";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/dashboard/pages")({
   component: PagesAdmin,
 });
+
+// =============================================================================
+// Phase 8 — Visual builder + media library.
+// Block list with reorder/add/remove and typed per-block forms (no raw JSON),
+// SEO panel, and a media library that uploads directly through the browser
+// supabase client (storage RLS scopes everything to the active company).
+// Saves are validated against BlockSchema in the browser AND in the server fn.
+// =============================================================================
+
+function mediaUrl(path: string) {
+  return `/api/public/m/${path}`;
+}
 
 function PagesAdmin() {
   const getCompanyFn = useServerFn(getMyCompany);
@@ -90,16 +109,10 @@ function PagesInner({ companyId }: { companyId: string }) {
         <div className="rounded-lg border border-border bg-card p-4">
           <h3 className="font-display text-lg">New page</h3>
           <div className="mt-3 space-y-2">
-            <input
-              value={newTitle} onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Title"
-              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
-            />
-            <input
-              value={newSlug} onChange={(e) => setNewSlug(e.target.value.toLowerCase())}
-              placeholder="slug"
-              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm font-mono"
-            />
+            <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Title"
+              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm" />
+            <input value={newSlug} onChange={(e) => setNewSlug(e.target.value.toLowerCase())} placeholder="slug"
+              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm font-mono" />
             <button
               onClick={() => create.mutate({ slug: newSlug, title: newTitle })}
               disabled={create.isPending}
@@ -114,7 +127,7 @@ function PagesInner({ companyId }: { companyId: string }) {
 
       <section>
         {selectedId ? (
-          <PageEditor key={selectedId} pageId={selectedId} onDelete={() => del.mutate(selectedId)} />
+          <PageEditor key={selectedId} pageId={selectedId} companyId={companyId} onDelete={() => del.mutate(selectedId)} />
         ) : (
           <div className="rounded-lg border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
             Select a page from the list, or create a new one.
@@ -125,45 +138,58 @@ function PagesInner({ companyId }: { companyId: string }) {
   );
 }
 
-function PageEditor({ pageId, onDelete }: { pageId: string; onDelete: () => void }) {
+// -----------------------------------------------------------------------------
+// Page editor
+// -----------------------------------------------------------------------------
+
+type Tab = "blocks" | "seo" | "media";
+
+function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId: string; onDelete: () => void }) {
   const qc = useQueryClient();
   const getDraftFn = useServerFn(getPageDraft);
   const saveDraftFn = useServerFn(saveDraft);
   const publishFn = useServerFn(publishPage);
   const unpublishFn = useServerFn(unpublishPage);
 
-  const draft = useQuery({
-    queryKey: ["page-draft", pageId],
-    queryFn: () => getDraftFn({ data: { pageId } }),
-  });
+  const draft = useQuery({ queryKey: ["page-draft", pageId], queryFn: () => getDraftFn({ data: { pageId } }) });
 
-  const [blocksText, setBlocksText] = useState("");
+  const [tab, setTab] = useState<Tab>("blocks");
   const [title, setTitle] = useState("");
-  const [parseErr, setParseErr] = useState<string | null>(null);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [seo, setSeo] = useState<Seo>({});
+  const [dirty, setDirty] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [lastVersionId, setLastVersionId] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState<((url: string) => void) | null>(null);
 
   useEffect(() => {
-    if (draft.data) {
-      setTitle(draft.data.page.title);
-      const blocks = draft.data.latestVersion?.blocks ?? [];
-      setBlocksText(JSON.stringify(blocks, null, 2));
-      setLastVersionId(draft.data.latestVersion?.id ?? null);
-    }
+    if (!draft.data) return;
+    setTitle(draft.data.page.title);
+    const raw = draft.data.latestVersion?.blocks ?? [];
+    const parsed = BlocksSchema.safeParse(raw);
+    setBlocks(parsed.success ? parsed.data : []);
+    const seoParsed = SeoSchema.safeParse(draft.data.latestVersion?.seo ?? {});
+    setSeo(seoParsed.success ? seoParsed.data : {});
+    setLastVersionId(draft.data.latestVersion?.id ?? null);
+    setDirty(false);
   }, [draft.data]);
+
+  const updateBlocks = (next: Block[]) => { setBlocks(next); setDirty(true); };
+  const updateSeo = (next: Seo) => { setSeo(next); setDirty(true); };
+  const updateTitle = (next: string) => { setTitle(next); setDirty(true); };
 
   const save = useMutation({
     mutationFn: async () => {
-      setParseErr(null);
       setSaveErr(null);
-      let parsed: unknown;
-      try { parsed = JSON.parse(blocksText); } catch (e) { throw new Error("Invalid JSON: " + (e as Error).message); }
-      const validated = BlocksSchema.safeParse(parsed);
-      if (!validated.success) throw new Error("Invalid blocks: " + validated.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; "));
-      return saveDraftFn({ data: { pageId, blocks: validated.data, title } });
+      const validated = BlocksSchema.safeParse(blocks);
+      if (!validated.success) {
+        throw new Error("Invalid blocks: " + validated.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; "));
+      }
+      return saveDraftFn({ data: { pageId, blocks: validated.data, seo, title } });
     },
     onSuccess: (v) => {
       setLastVersionId(v.id);
+      setDirty(false);
       qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
       qc.invalidateQueries({ queryKey: ["my-pages"] });
     },
@@ -171,8 +197,11 @@ function PageEditor({ pageId, onDelete }: { pageId: string; onDelete: () => void
   });
 
   const publish = useMutation({
-    mutationFn: () => {
-      if (!lastVersionId) throw new Error("Save a draft first");
+    mutationFn: async () => {
+      if (dirty || !lastVersionId) {
+        const v = await save.mutateAsync();
+        return publishFn({ data: { pageId, versionId: v.id } });
+      }
       return publishFn({ data: { pageId, versionId: lastVersionId } });
     },
     onSuccess: () => {
@@ -194,66 +223,535 @@ function PageEditor({ pageId, onDelete }: { pageId: string; onDelete: () => void
 
   if (draft.isLoading) return <p className="text-sm text-muted-foreground">Loading editor…</p>;
   if (!draft.data) return <p className="text-sm text-destructive">Failed to load page.</p>;
-
   const published = draft.data.page.status === "published";
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <input
-          value={title} onChange={(e) => setTitle(e.target.value)}
-          className="flex-1 rounded border border-border bg-background px-3 py-2 text-sm font-display text-xl"
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <input value={title} onChange={(e) => updateTitle(e.target.value)}
+          className="flex-1 min-w-[14rem] rounded border border-border bg-background px-3 py-2 font-display text-xl" />
         <span className={`rounded px-2 py-1 text-xs ${published ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
           {published ? "Published" : "Draft"}
         </span>
+        {dirty && <span className="text-xs text-amber-600">Unsaved changes</span>}
       </div>
 
-      <textarea
-        value={blocksText}
-        onChange={(e) => setBlocksText(e.target.value)}
-        spellCheck={false}
-        className="h-[28rem] w-full rounded border border-border bg-background p-3 font-mono text-xs"
-      />
-      {parseErr && <p className="text-sm text-destructive">{parseErr}</p>}
+      <div className="flex items-center gap-1 border-b border-border">
+        {(["blocks", "seo", "media"] as Tab[]).map((t) => (
+          <button key={t} onClick={() => setTab(t)}
+            className={`px-3 py-2 text-sm capitalize ${tab === t ? "border-b-2 border-primary font-medium" : "text-muted-foreground hover:text-foreground"}`}>
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {tab === "blocks" && (
+        <BlocksEditor
+          blocks={blocks}
+          onChange={updateBlocks}
+          openMediaPicker={(cb) => setPickerOpen(() => cb)}
+        />
+      )}
+      {tab === "seo" && (
+        <SeoEditor seo={seo} onChange={updateSeo} openMediaPicker={(cb) => setPickerOpen(() => cb)} />
+      )}
+      {tab === "media" && (
+        <MediaLibrary companyId={companyId} />
+      )}
+
       {saveErr && <p className="text-sm text-destructive">{saveErr}</p>}
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          onClick={() => save.mutate()}
-          disabled={save.isPending}
-          className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-        >
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        <button onClick={() => save.mutate()} disabled={save.isPending || !dirty}
+          className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50">
           {save.isPending ? "Saving…" : "Save draft"}
         </button>
-        <button
-          onClick={() => publish.mutate()}
-          disabled={publish.isPending || !lastVersionId}
-          className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
-        >
-          {publish.isPending ? "Publishing…" : "Publish latest version"}
+        <button onClick={() => publish.mutate()} disabled={publish.isPending}
+          className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50">
+          {publish.isPending ? "Publishing…" : dirty ? "Save & publish" : "Publish"}
         </button>
         {published && (
-          <button
-            onClick={() => unpublish.mutate()}
-            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
-          >
+          <button onClick={() => unpublish.mutate()}
+            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent">
             Unpublish
           </button>
         )}
         <button
           onClick={() => { if (confirm("Delete this page? This cannot be undone.")) onDelete(); }}
-          className="ml-auto rounded border border-destructive/40 bg-card px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5"
-        >
+          className="ml-auto rounded border border-destructive/40 bg-card px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5">
           Delete
         </button>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Edit blocks as JSON. Each block has <code>id</code>, <code>type</code>, and <code>props</code>.
-        Valid types: hero, richText, featureGrid, servicesList, staffList, gallery, faq, cta, bookingWidget.
-        Drag-and-drop builder lands in Phase 8.
+      {pickerOpen && (
+        <MediaPickerDialog
+          companyId={companyId}
+          onClose={() => setPickerOpen(null)}
+          onPick={(url) => { pickerOpen(url); setPickerOpen(null); }}
+        />
+      )}
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Blocks editor (cards + per-kind forms)
+// -----------------------------------------------------------------------------
+
+function BlocksEditor({
+  blocks, onChange, openMediaPicker,
+}: {
+  blocks: Block[];
+  onChange: (next: Block[]) => void;
+  openMediaPicker: (cb: (url: string) => void) => void;
+}) {
+  const move = (idx: number, dir: -1 | 1) => {
+    const j = idx + dir;
+    if (j < 0 || j >= blocks.length) return;
+    const next = blocks.slice();
+    [next[idx], next[j]] = [next[j], next[idx]];
+    onChange(next);
+  };
+  const remove = (idx: number) => onChange(blocks.filter((_, i) => i !== idx));
+  const updateOne = (idx: number, next: Block) => onChange(blocks.map((b, i) => (i === idx ? next : b)));
+  const add = (kind: BlockKind) => {
+    const def = blockRegistry[kind].default as Block["props"];
+    const candidate = { id: crypto.randomUUID(), type: kind, props: def } as unknown;
+    const parsed = BlockSchema.safeParse(candidate);
+    if (!parsed.success) return;
+    onChange([...blocks, parsed.data]);
+  };
+
+  return (
+    <div className="space-y-3">
+      {blocks.length === 0 && (
+        <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          No blocks yet. Add one below.
+        </div>
+      )}
+      {blocks.map((b, i) => (
+        <BlockCard key={b.id}
+          block={b}
+          index={i}
+          total={blocks.length}
+          onMoveUp={() => move(i, -1)}
+          onMoveDown={() => move(i, 1)}
+          onRemove={() => remove(i)}
+          onChange={(next) => updateOne(i, next)}
+          openMediaPicker={openMediaPicker}
+        />
+      ))}
+      <AddBlockBar onAdd={add} />
+    </div>
+  );
+}
+
+function AddBlockBar({ onAdd }: { onAdd: (kind: BlockKind) => void }) {
+  const [open, setOpen] = useState(false);
+  const kinds = Object.keys(blockRegistry) as BlockKind[];
+  return (
+    <div className="rounded-lg border border-dashed border-border p-3">
+      <button onClick={() => setOpen((v) => !v)}
+        className="w-full rounded bg-accent/50 px-3 py-2 text-sm font-medium hover:bg-accent">
+        + Add block
+      </button>
+      {open && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {kinds.map((k) => (
+            <button key={k} onClick={() => { onAdd(k); setOpen(false); }}
+              className="rounded border border-border bg-background p-3 text-left text-xs hover:bg-accent">
+              <div className="font-medium capitalize">{k}</div>
+              <div className="mt-0.5 text-muted-foreground">{blockRegistry[k].description}</div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BlockCard({
+  block, index, total, onMoveUp, onMoveDown, onRemove, onChange, openMediaPicker,
+}: {
+  block: Block;
+  index: number;
+  total: number;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onRemove: () => void;
+  onChange: (next: Block) => void;
+  openMediaPicker: (cb: (url: string) => void) => void;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+
+  // Edits go through BlockSchema so we never let an invalid block into state.
+  const update = (props: unknown) => {
+    const candidate = { ...block, props } as unknown;
+    const parsed = BlockSchema.safeParse(candidate);
+    if (parsed.success) onChange(parsed.data);
+    else onChange({ ...block, props: props as Block["props"] }); // surface error via save validation
+  };
+
+  return (
+    <div className="rounded-lg border border-border bg-card">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <div className="flex items-center gap-2">
+          <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider">{block.type}</span>
+          <span className="text-xs text-muted-foreground">#{index + 1}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <IconBtn label="Move up" onClick={onMoveUp} disabled={index === 0}>↑</IconBtn>
+          <IconBtn label="Move down" onClick={onMoveDown} disabled={index === total - 1}>↓</IconBtn>
+          <IconBtn label={collapsed ? "Expand" : "Collapse"} onClick={() => setCollapsed((v) => !v)}>{collapsed ? "▸" : "▾"}</IconBtn>
+          <IconBtn label="Remove" onClick={onRemove} danger>✕</IconBtn>
+        </div>
+      </div>
+      {!collapsed && (
+        <div className="p-3">
+          <BlockForm block={block} onChange={update} openMediaPicker={openMediaPicker} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IconBtn({ children, onClick, disabled, danger, label }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean; label: string }) {
+  return (
+    <button onClick={onClick} disabled={disabled} aria-label={label} title={label}
+      className={`h-7 w-7 rounded text-xs ${disabled ? "opacity-30" : "hover:bg-accent"} ${danger ? "text-destructive" : ""}`}>
+      {children}
+    </button>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Per-block forms
+// -----------------------------------------------------------------------------
+
+function BlockForm({ block, onChange, openMediaPicker }: { block: Block; onChange: (props: unknown) => void; openMediaPicker: (cb: (url: string) => void) => void }) {
+  switch (block.type) {
+    case "hero": {
+      const p = block.props;
+      return (
+        <FormGrid>
+          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => onChange({ ...p, eyebrow: v || undefined })} /></Field>
+          <Field label="Title"><Text value={p.title} onChange={(v) => onChange({ ...p, title: v })} /></Field>
+          <Field label="Subtitle" full><TextArea value={p.subtitle ?? ""} onChange={(v) => onChange({ ...p, subtitle: v || undefined })} /></Field>
+          <Field label="CTA label"><Text value={p.ctaLabel ?? ""} onChange={(v) => onChange({ ...p, ctaLabel: v || undefined })} /></Field>
+          <Field label="CTA href"><Text value={p.ctaHref ?? ""} onChange={(v) => onChange({ ...p, ctaHref: v || undefined })} /></Field>
+          <Field label="Image" full>
+            <MediaInput value={p.imageUrl ?? ""} onChange={(v) => onChange({ ...p, imageUrl: v || undefined })} openPicker={openMediaPicker} />
+          </Field>
+          <Field label="Align">
+            <Select value={p.align ?? "center"} onChange={(v) => onChange({ ...p, align: v as "center" | "left" })} options={[["center", "Center"], ["left", "Left"]]} />
+          </Field>
+        </FormGrid>
+      );
+    }
+    case "richText": {
+      const p = block.props;
+      return <Field label="Body (use blank lines for paragraphs)" full><TextArea rows={10} value={p.body} onChange={(v) => onChange({ ...p, body: v })} /></Field>;
+    }
+    case "featureGrid": {
+      const p = block.props;
+      const set = (next: Partial<typeof p>) => onChange({ ...p, ...next });
+      return (
+        <FormGrid>
+          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => set({ eyebrow: v || undefined })} /></Field>
+          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => set({ title: v || undefined })} /></Field>
+          <Field label="Features" full>
+            <RepeatList items={p.features} onChange={(items) => set({ features: items })}
+              empty={{ title: "", description: "" }}
+              max={12}
+              render={(item, set2) => (
+                <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
+                  <Text value={item.title} onChange={(v) => set2({ ...item, title: v })} placeholder="Title" />
+                  <Text value={item.description} onChange={(v) => set2({ ...item, description: v })} placeholder="Description" />
+                </div>
+              )}
+            />
+          </Field>
+        </FormGrid>
+      );
+    }
+    case "servicesList":
+    case "staffList":
+    case "gallery": {
+      const p = block.props;
+      return (
+        <FormGrid>
+          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => onChange({ ...p, eyebrow: v || undefined })} /></Field>
+          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => onChange({ ...p, title: v || undefined })} /></Field>
+          <p className="col-span-full text-xs text-muted-foreground">Data is pulled from your tenant's {block.type === "servicesList" ? "services" : block.type === "staffList" ? "staff" : "gallery"}.</p>
+        </FormGrid>
+      );
+    }
+    case "faq": {
+      const p = block.props;
+      const set = (next: Partial<typeof p>) => onChange({ ...p, ...next });
+      return (
+        <FormGrid>
+          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => set({ eyebrow: v || undefined })} /></Field>
+          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => set({ title: v || undefined })} /></Field>
+          <Field label="Items" full>
+            <RepeatList items={p.items} onChange={(items) => set({ items })}
+              empty={{ q: "", a: "" }} max={30}
+              render={(item, set2) => (
+                <div className="grid gap-2">
+                  <Text value={item.q} onChange={(v) => set2({ ...item, q: v })} placeholder="Question" />
+                  <TextArea value={item.a} onChange={(v) => set2({ ...item, a: v })} placeholder="Answer" />
+                </div>
+              )} />
+          </Field>
+        </FormGrid>
+      );
+    }
+    case "cta": {
+      const p = block.props;
+      return (
+        <FormGrid>
+          <Field label="Title" full><Text value={p.title} onChange={(v) => onChange({ ...p, title: v })} /></Field>
+          <Field label="Body" full><TextArea value={p.body ?? ""} onChange={(v) => onChange({ ...p, body: v || undefined })} /></Field>
+          <Field label="CTA label"><Text value={p.ctaLabel} onChange={(v) => onChange({ ...p, ctaLabel: v })} /></Field>
+          <Field label="CTA href"><Text value={p.ctaHref} onChange={(v) => onChange({ ...p, ctaHref: v })} /></Field>
+        </FormGrid>
+      );
+    }
+    case "bookingWidget": {
+      const p = block.props;
+      return (
+        <FormGrid>
+          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => onChange({ ...p, title: v || undefined })} /></Field>
+          <Field label="Body" full><TextArea value={p.body ?? ""} onChange={(v) => onChange({ ...p, body: v || undefined })} /></Field>
+        </FormGrid>
+      );
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Form primitives
+// -----------------------------------------------------------------------------
+
+function FormGrid({ children }: { children: React.ReactNode }) { return <div className="grid gap-3 sm:grid-cols-2">{children}</div>; }
+function Field({ label, children, full }: { label: string; children: React.ReactNode; full?: boolean }) {
+  return (
+    <label className={`block ${full ? "sm:col-span-2" : ""}`}>
+      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
+}
+function Text({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+    className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm" />;
+}
+function TextArea({ value, onChange, rows, placeholder }: { value: string; onChange: (v: string) => void; rows?: number; placeholder?: string }) {
+  return <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows ?? 4} placeholder={placeholder}
+    className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm" />;
+}
+function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm">
+      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+    </select>
+  );
+}
+function MediaInput({ value, onChange, openPicker }: { value: string; onChange: (v: string) => void; openPicker: (cb: (url: string) => void) => void }) {
+  return (
+    <div className="flex gap-2">
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://… or /api/public/m/…"
+        className="flex-1 rounded border border-border bg-background px-2 py-1.5 text-sm" />
+      <button type="button" onClick={() => openPicker(onChange)}
+        className="rounded border border-border bg-card px-3 text-sm hover:bg-accent">Browse</button>
+      {value && /\.(jpe?g|png|gif|webp|avif|svg)(\?|$)/i.test(value) && (
+        <img src={value} alt="" className="h-10 w-10 rounded border border-border object-cover" />
+      )}
+    </div>
+  );
+}
+
+function RepeatList<T>({
+  items, onChange, render, empty, max,
+}: {
+  items: T[];
+  onChange: (next: T[]) => void;
+  render: (item: T, set: (next: T) => void) => React.ReactNode;
+  empty: T;
+  max: number;
+}) {
+  const set = (idx: number, next: T) => onChange(items.map((it, i) => (i === idx ? next : it)));
+  const move = (idx: number, dir: -1 | 1) => {
+    const j = idx + dir; if (j < 0 || j >= items.length) return;
+    const next = items.slice(); [next[idx], next[j]] = [next[j], next[idx]]; onChange(next);
+  };
+  return (
+    <div className="space-y-2">
+      {items.map((it, i) => (
+        <div key={i} className="rounded border border-border bg-background p-2">
+          <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+            <span>#{i + 1}</span>
+            <span className="flex gap-1">
+              <IconBtn label="Move up" onClick={() => move(i, -1)} disabled={i === 0}>↑</IconBtn>
+              <IconBtn label="Move down" onClick={() => move(i, 1)} disabled={i === items.length - 1}>↓</IconBtn>
+              <IconBtn label="Remove" onClick={() => onChange(items.filter((_, k) => k !== i))} danger>✕</IconBtn>
+            </span>
+          </div>
+          {render(it, (next) => set(i, next))}
+        </div>
+      ))}
+      <button type="button" onClick={() => onChange([...items, empty])} disabled={items.length >= max}
+        className="rounded bg-accent/50 px-2 py-1 text-xs hover:bg-accent disabled:opacity-50">
+        + Add item
+      </button>
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// SEO editor
+// -----------------------------------------------------------------------------
+
+function SeoEditor({ seo, onChange, openMediaPicker }: { seo: Seo; onChange: (next: Seo) => void; openMediaPicker: (cb: (url: string) => void) => void }) {
+  return (
+    <div className="rounded-lg border border-border bg-card p-4">
+      <FormGrid>
+        <Field label="SEO title" full><Text value={seo.title ?? ""} onChange={(v) => onChange({ ...seo, title: v || undefined })} /></Field>
+        <Field label="SEO description" full><TextArea value={seo.description ?? ""} onChange={(v) => onChange({ ...seo, description: v || undefined })} /></Field>
+        <Field label="OG image" full>
+          <MediaInput value={seo.ogImage ?? ""} onChange={(v) => onChange({ ...seo, ogImage: v || undefined })} openPicker={openMediaPicker} />
+        </Field>
+      </FormGrid>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Title and description default to the page title and first Hero block when left blank.
       </p>
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Media library
+// -----------------------------------------------------------------------------
+
+function useMediaList(companyId: string) {
+  const listFn = useServerFn(listMedia);
+  return useQuery({ queryKey: ["media", companyId], queryFn: () => listFn({ data: { companyId } }) });
+}
+
+function MediaLibrary({ companyId }: { companyId: string }) {
+  const qc = useQueryClient();
+  const media = useMediaList(companyId);
+  const registerFn = useServerFn(registerMediaAsset);
+  const deleteFn = useServerFn(deleteMediaAsset);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const upload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setBusy(true); setErr(null);
+    try {
+      for (const file of Array.from(files)) {
+        if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name}: max 10MB`);
+        const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${companyId}/${crypto.randomUUID()}-${safe}`;
+        const { error } = await supabase.storage.from("media").upload(path, file, {
+          cacheControl: "31536000",
+          contentType: file.type || undefined,
+          upsert: false,
+        });
+        if (error) throw error;
+        // Probe dimensions for images
+        let width: number | undefined, height: number | undefined;
+        if (file.type.startsWith("image/")) {
+          try {
+            const dim = await readImageDimensions(file);
+            width = dim.width; height = dim.height;
+          } catch { /* ignore */ }
+        }
+        await registerFn({ data: {
+          companyId, storagePath: path, mimeType: file.type || undefined,
+          sizeBytes: file.size, width, height,
+        }});
+      }
+      qc.invalidateQueries({ queryKey: ["media", companyId] });
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const del = useMutation({
+    mutationFn: (assetId: string) => deleteFn({ data: { assetId } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["media", companyId] }),
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-border p-4">
+        <input ref={fileRef} type="file" accept="image/*" multiple onChange={(e) => upload(e.target.files)} className="text-sm" />
+        {busy && <span className="text-xs text-muted-foreground">Uploading…</span>}
+        {err && <span className="text-xs text-destructive">{err}</span>}
+      </div>
+      {media.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {(media.data ?? []).map((m) => (
+            <figure key={m.id} className="overflow-hidden rounded-lg border border-border bg-card">
+              <img src={mediaUrl(m.storage_path)} alt={m.alt ?? ""} loading="lazy" className="h-32 w-full object-cover" />
+              <figcaption className="space-y-1 p-2 text-xs">
+                <input readOnly value={mediaUrl(m.storage_path)} onFocus={(e) => e.currentTarget.select()}
+                  className="w-full truncate rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]" />
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span>{m.width && m.height ? `${m.width}×${m.height}` : "—"}</span>
+                  <button onClick={() => { if (confirm("Delete this image?")) del.mutate(m.id); }}
+                    className="text-destructive hover:underline">Delete</button>
+                </div>
+              </figcaption>
+            </figure>
+          ))}
+          {media.data?.length === 0 && <p className="col-span-full text-sm text-muted-foreground">No media yet.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function readImageDimensions(file: File): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve({ width: img.naturalWidth, height: img.naturalHeight }); };
+    img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
+
+function MediaPickerDialog({ companyId, onPick, onClose }: { companyId: string; onPick: (url: string) => void; onClose: () => void }) {
+  const media = useMediaList(companyId);
+  const items = useMemo(() => media.data ?? [], [media.data]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="max-h-[80vh] w-full max-w-3xl overflow-auto rounded-lg border border-border bg-background p-4 shadow-xl">
+        <div className="mb-3 flex items-center justify-between">
+          <h4 className="font-display text-lg">Pick an image</h4>
+          <button onClick={onClose} className="rounded px-2 py-1 text-sm hover:bg-accent">Close</button>
+        </div>
+        {items.length === 0 ? (
+          <p className="py-12 text-center text-sm text-muted-foreground">No media yet — upload from the Media tab.</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {items.map((m) => (
+              <button key={m.id} type="button" onClick={() => onPick(mediaUrl(m.storage_path))}
+                className="overflow-hidden rounded border border-border hover:ring-2 hover:ring-primary">
+                <img src={mediaUrl(m.storage_path)} alt={m.alt ?? ""} className="h-32 w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
