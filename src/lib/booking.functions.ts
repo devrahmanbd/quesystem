@@ -105,8 +105,21 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     }).parse(data),
   )
   .handler(async ({ data }) => {
-    const sb = publicClient();
-    const { data: created, error } = await sb
+    // Use admin client for the insert: anon RLS allows INSERT but not SELECT-back,
+    // and PostgREST's representation read would fail with "violates RLS" otherwise.
+    // We still enforce the same checks (published company + matching service/staff) here.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: company } = await supabaseAdmin
+      .from("companies").select("id, is_published").eq("id", data.companyId).maybeSingle();
+    if (!company || !company.is_published) throw new Error("Company not available for booking.");
+    const { data: svc } = await supabaseAdmin
+      .from("services").select("id").eq("id", data.serviceId).eq("company_id", data.companyId).maybeSingle();
+    if (!svc) throw new Error("Service not available.");
+    const { data: st } = await supabaseAdmin
+      .from("staff_members").select("id").eq("id", data.staffId).eq("company_id", data.companyId).maybeSingle();
+    if (!st) throw new Error("Staff member not available.");
+
+    const { data: created, error } = await supabaseAdmin
       .from("bookings")
       .insert({
         company_id: data.companyId,
@@ -124,3 +137,4 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (error) throw error;
     return created;
   });
+
