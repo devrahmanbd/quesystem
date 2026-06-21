@@ -18,8 +18,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/coupons")({
 
 function CouponsPage() {
   const list = useServerFn(getMyCompany);
-  const { data: companies } = useQuery({ queryKey: ["companies"], queryFn: () => list() });
-  const company = companies?.[0];
+  const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => list() });
   if (!company) return <DashboardShell><p>Create a business first.</p></DashboardShell>;
   return <DashboardShell><CouponManager companyId={company.id} /></DashboardShell>;
 }
