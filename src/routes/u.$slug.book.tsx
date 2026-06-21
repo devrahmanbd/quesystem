@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +51,21 @@ function BookingPage() {
   const config = Route.useLoaderData() as Config;
   const slotsFn = useServerFn(getAvailableSlots);
   const createFn = useServerFn(createPublicBooking);
+
+  const isEmbed = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("embed") === "1";
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isEmbed || typeof window === "undefined") return;
+    const post = () => {
+      const h = rootRef.current?.scrollHeight ?? document.documentElement.scrollHeight;
+      window.parent?.postMessage({ type: "que:height", slug, height: h }, "*");
+    };
+    post();
+    const ro = new ResizeObserver(post);
+    if (rootRef.current) ro.observe(rootRef.current);
+    return () => ro.disconnect();
+  }, [isEmbed, slug]);
 
   const [step, setStep] = useState<Step>("service");
   const [serviceId, setServiceId] = useState<string>("");
@@ -104,19 +119,21 @@ function BookingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border">
-        <nav className="container-editorial flex h-20 items-center justify-between">
-          <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold">
-            {config.company.name}
-          </Link>
-          <Link to="/u/$slug" params={{ slug }} className="text-sm text-muted-foreground hover:text-foreground">
-            ← Back
-          </Link>
-        </nav>
-      </header>
+    <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
+      {!isEmbed && (
+        <header className="border-b border-border">
+          <nav className="container-editorial flex h-20 items-center justify-between">
+            <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold">
+              {config.company.name}
+            </Link>
+            <Link to="/u/$slug" params={{ slug }} className="text-sm text-muted-foreground hover:text-foreground">
+              ← Back
+            </Link>
+          </nav>
+        </header>
+      )}
 
-      <main className="container-editorial max-w-3xl py-12">
+      <main className={isEmbed ? "container-editorial max-w-3xl py-6" : "container-editorial max-w-3xl py-12"}>
         <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
           Reservation
         </p>
