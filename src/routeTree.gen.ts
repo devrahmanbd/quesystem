@@ -27,6 +27,7 @@ import { Route as AuthenticatedDashboardReviewsRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
 import { Route as AuthenticatedDashboardPagesRouteImport } from './routes/_authenticated/dashboard.pages'
 import { Route as AuthenticatedDashboardNotificationsRouteImport } from './routes/_authenticated/dashboard.notifications'
+import { Route as AuthenticatedDashboardLocationsRouteImport } from './routes/_authenticated/dashboard.locations'
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
 import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_authenticated/dashboard.gallery'
 import { Route as AuthenticatedDashboardEmbedRouteImport } from './routes/_authenticated/dashboard.embed'
@@ -139,6 +140,12 @@ const AuthenticatedDashboardNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardLocationsRoute =
+  AuthenticatedDashboardLocationsRouteImport.update({
+    id: '/locations',
+    path: '/locations',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardInboxRoute =
   AuthenticatedDashboardInboxRouteImport.update({
     id: '/inbox',
@@ -236,6 +243,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
+  '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
@@ -267,6 +275,7 @@ export interface FileRoutesByTo {
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
+  '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
@@ -302,6 +311,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/_authenticated/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
+  '/_authenticated/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/_authenticated/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/_authenticated/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
@@ -337,6 +347,7 @@ export interface FileRouteTypes {
     | '/dashboard/embed'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
+    | '/dashboard/locations'
     | '/dashboard/notifications'
     | '/dashboard/pages'
     | '/dashboard/profile'
@@ -368,6 +379,7 @@ export interface FileRouteTypes {
     | '/dashboard/embed'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
+    | '/dashboard/locations'
     | '/dashboard/notifications'
     | '/dashboard/pages'
     | '/dashboard/profile'
@@ -402,6 +414,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/embed'
     | '/_authenticated/dashboard/gallery'
     | '/_authenticated/dashboard/inbox'
+    | '/_authenticated/dashboard/locations'
     | '/_authenticated/dashboard/notifications'
     | '/_authenticated/dashboard/pages'
     | '/_authenticated/dashboard/profile'
@@ -560,6 +573,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardNotificationsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/locations': {
+      id: '/_authenticated/dashboard/locations'
+      path: '/locations'
+      fullPath: '/dashboard/locations'
+      preLoaderRoute: typeof AuthenticatedDashboardLocationsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/inbox': {
       id: '/_authenticated/dashboard/inbox'
       path: '/inbox'
@@ -669,6 +689,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardEmbedRoute: typeof AuthenticatedDashboardEmbedRoute
   AuthenticatedDashboardGalleryRoute: typeof AuthenticatedDashboardGalleryRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
+  AuthenticatedDashboardLocationsRoute: typeof AuthenticatedDashboardLocationsRoute
   AuthenticatedDashboardNotificationsRoute: typeof AuthenticatedDashboardNotificationsRoute
   AuthenticatedDashboardPagesRoute: typeof AuthenticatedDashboardPagesRoute
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
@@ -688,6 +709,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardEmbedRoute: AuthenticatedDashboardEmbedRoute,
     AuthenticatedDashboardGalleryRoute: AuthenticatedDashboardGalleryRoute,
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,
+    AuthenticatedDashboardLocationsRoute: AuthenticatedDashboardLocationsRoute,
     AuthenticatedDashboardNotificationsRoute:
       AuthenticatedDashboardNotificationsRoute,
     AuthenticatedDashboardPagesRoute: AuthenticatedDashboardPagesRoute,
