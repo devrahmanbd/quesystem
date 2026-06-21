@@ -53,7 +53,8 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) => {
     const sb = publicClient();
-    const [{ data: service }, { data: avail }, { data: bookings }] = await Promise.all([
+    const [{ data: company }, { data: service }, { data: avail }, { data: bookings }] = await Promise.all([
+      sb.from("companies").select("timezone").eq("id", data.companyId).maybeSingle(),
       sb.from("services").select("duration_minutes").eq("id", data.serviceId).maybeSingle(),
       sb.from("staff_availability").select("weekday, start_time, end_time").eq("staff_id", data.staffId),
       sb.from("bookings").select("scheduled_at, service:services(duration_minutes)")
@@ -63,11 +64,36 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     ]);
     if (!service) return [];
 
+    const tz = (company?.timezone as string | undefined) || "UTC";
     const duration = service.duration_minutes;
     const [y, m, d] = data.date.split("-").map(Number);
-    const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+
+    // weekday in the company's timezone for the given local date
+    const weekdayName = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" })
+      .format(new Date(Date.UTC(y, m - 1, d, 12, 0)));
+    const weekdayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const weekday = weekdayMap[weekdayName] ?? new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+
     const windows = (avail ?? []).filter((w) => w.weekday === weekday);
     if (windows.length === 0) return [];
+
+    // Wall-clock (y,m,d,hh,mm) in `tz` → UTC epoch ms
+    const tzOffsetMs = (when: Date): number => {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz, hour12: false,
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+      }).formatToParts(when);
+      const p: Record<string, string> = {};
+      for (const x of parts) if (x.type !== "literal") p[x.type] = x.value;
+      const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour === 24 ? 0 : +p.hour, +p.minute, +p.second);
+      return asUtc - when.getTime();
+    };
+    const zonedToUtcMs = (hh: number, mm: number): number => {
+      const guess = Date.UTC(y, m - 1, d, hh, mm);
+      const offset = tzOffsetMs(new Date(guess));
+      return guess - offset;
+    };
 
     const taken = (bookings ?? []).map((b: any) => {
       const start = new Date(b.scheduled_at).getTime();
@@ -76,12 +102,12 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     });
 
     const slots: string[] = [];
-    const step = 15; // minute granularity
+    const step = 15;
     for (const w of windows) {
       const [sh, sm] = w.start_time.split(":").map(Number);
       const [eh, em] = w.end_time.split(":").map(Number);
-      const winStart = Date.UTC(y, m - 1, d, sh, sm);
-      const winEnd = Date.UTC(y, m - 1, d, eh, em);
+      const winStart = zonedToUtcMs(sh, sm);
+      const winEnd = zonedToUtcMs(eh, em);
       for (let t = winStart; t + duration * 60_000 <= winEnd; t += step * 60_000) {
         const slotEnd = t + duration * 60_000;
         const overlaps = taken.some((b) => t < b.end && slotEnd > b.start);
