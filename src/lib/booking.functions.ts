@@ -254,6 +254,11 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       .select("id, scheduled_at")
       .single();
     if (error) throw error;
+    if (created) {
+      const { dispatchBookingNotification } = await import("./notifications.functions");
+      await dispatchBookingNotification(created.id, "booking_confirmed");
+      await dispatchBookingNotification(created.id, "staff_notify");
+    }
     return created;
   });
 
@@ -288,5 +293,7 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
       .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancel_reason: data.reason ?? null })
       .eq("id", data.bookingId);
     if (error) throw error;
+    const { dispatchBookingNotification } = await import("./notifications.functions");
+    await dispatchBookingNotification(data.bookingId, "booking_cancelled");
     return { ok: true };
   });
