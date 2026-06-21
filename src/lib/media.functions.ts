@@ -14,7 +14,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 // privacy and stays edge-cacheable for the 10k-user path.
 // -----------------------------------------------------------------------------
 
-async function assertMember(context: { supabase: { rpc: (n: string, a: unknown) => Promise<{ data: unknown; error: unknown }> }; userId: string }, companyId: string) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function assertMember(context: any, companyId: string) {
   const { data: ok, error } = await context.supabase.rpc("is_company_member", { _company: companyId, _user: context.userId });
   if (error) throw error;
   if (!ok) throw new Error("Forbidden");
