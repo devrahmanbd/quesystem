@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Trash2, Plus, Save } from "lucide-react";
+import { Trash2, Plus, Save } from "@/components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/services")({

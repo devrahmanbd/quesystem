@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Calendar, List } from "lucide-react";
+import { Calendar, List } from "@/components/icons";
 import { listMyBookings, updateBookingStatus } from "@/lib/bookings.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/bookings")({
