@@ -97,6 +97,7 @@ export type Database = {
           phone: string | null
           slug: string
           tagline: string | null
+          timezone: string
           updated_at: string
         }
         Insert: {
@@ -114,6 +115,7 @@ export type Database = {
           phone?: string | null
           slug: string
           tagline?: string | null
+          timezone?: string
           updated_at?: string
         }
         Update: {
@@ -131,6 +133,7 @@ export type Database = {
           phone?: string | null
           slug?: string
           tagline?: string | null
+          timezone?: string
           updated_at?: string
         }
         Relationships: []
