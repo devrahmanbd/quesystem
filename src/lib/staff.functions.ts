@@ -51,3 +51,31 @@ export const deleteMyStaff = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ok: true };
   });
+
+export const linkStaffByEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ id: z.string().uuid(), email: z.string().email().nullable() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const companyId = await myCompanyId(context.supabase, context.userId);
+    let userId: string | null = null;
+    if (data.email) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      // Look up the auth user by email using the Admin API
+      const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+      if (error) throw error;
+      const match = list.users.find((u) => (u.email ?? "").toLowerCase() === data.email!.toLowerCase());
+      if (!match) throw new Error("No user found with that email. They must sign up first.");
+      userId = match.id;
+    }
+    const { data: updated, error } = await context.supabase
+      .from("staff_members")
+      .update({ user_id: userId })
+      .eq("id", data.id)
+      .eq("company_id", companyId)
+      .select()
+      .single();
+    if (error) throw error;
+    return updated;
+  });
