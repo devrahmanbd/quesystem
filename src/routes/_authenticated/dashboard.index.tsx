@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
 import { checkSlugAvailable, createMyCompany, getMyCompany } from "@/lib/companies.functions";
-import { DashboardShell } from "@/components/dashboard-shell";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   component: Dashboard,
