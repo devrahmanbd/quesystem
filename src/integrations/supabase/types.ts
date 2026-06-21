@@ -106,13 +106,25 @@ export type Database = {
           is_published: boolean
           logo_url: string | null
           name: string
+          notify_email_enabled: boolean
+          notify_from_email: string | null
+          notify_from_name: string | null
+          notify_sms_enabled: boolean
+          notify_whatsapp_enabled: boolean
           owner_id: string
           phone: string | null
+          reminder_hours_before: number
+          resend_api_key: string | null
           secondary_color: string | null
           slug: string
           tagline: string | null
           template_key: string
           timezone: string
+          twilio_account_sid: string | null
+          twilio_auth_token: string | null
+          twilio_from_number: string | null
+          ultramsg_instance_id: string | null
+          ultramsg_token: string | null
           updated_at: string
         }
         Insert: {
@@ -130,13 +142,25 @@ export type Database = {
           is_published?: boolean
           logo_url?: string | null
           name: string
+          notify_email_enabled?: boolean
+          notify_from_email?: string | null
+          notify_from_name?: string | null
+          notify_sms_enabled?: boolean
+          notify_whatsapp_enabled?: boolean
           owner_id: string
           phone?: string | null
+          reminder_hours_before?: number
+          resend_api_key?: string | null
           secondary_color?: string | null
           slug: string
           tagline?: string | null
           template_key?: string
           timezone?: string
+          twilio_account_sid?: string | null
+          twilio_auth_token?: string | null
+          twilio_from_number?: string | null
+          ultramsg_instance_id?: string | null
+          ultramsg_token?: string | null
           updated_at?: string
         }
         Update: {
@@ -154,13 +178,25 @@ export type Database = {
           is_published?: boolean
           logo_url?: string | null
           name?: string
+          notify_email_enabled?: boolean
+          notify_from_email?: string | null
+          notify_from_name?: string | null
+          notify_sms_enabled?: boolean
+          notify_whatsapp_enabled?: boolean
           owner_id?: string
           phone?: string | null
+          reminder_hours_before?: number
+          resend_api_key?: string | null
           secondary_color?: string | null
           slug?: string
           tagline?: string | null
           template_key?: string
           timezone?: string
+          twilio_account_sid?: string | null
+          twilio_auth_token?: string | null
+          twilio_from_number?: string | null
+          ultramsg_instance_id?: string | null
+          ultramsg_token?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -442,6 +478,101 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "navigation"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_log: {
+        Row: {
+          booking_id: string | null
+          channel: string
+          company_id: string
+          created_at: string
+          error: string | null
+          event_key: string
+          id: string
+          recipient: string
+          status: string
+        }
+        Insert: {
+          booking_id?: string | null
+          channel: string
+          company_id: string
+          created_at?: string
+          error?: string | null
+          event_key: string
+          id?: string
+          recipient: string
+          status?: string
+        }
+        Update: {
+          booking_id?: string | null
+          channel?: string
+          company_id?: string
+          created_at?: string
+          error?: string | null
+          event_key?: string
+          id?: string
+          recipient?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_log_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_templates: {
+        Row: {
+          body: string
+          channel: string
+          company_id: string
+          created_at: string
+          enabled: boolean
+          event_key: string
+          id: string
+          subject: string | null
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          channel: string
+          company_id: string
+          created_at?: string
+          enabled?: boolean
+          event_key: string
+          id?: string
+          subject?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          channel?: string
+          company_id?: string
+          created_at?: string
+          enabled?: boolean
+          event_key?: string
+          id?: string
+          subject?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_templates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
