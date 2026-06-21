@@ -5,14 +5,14 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
 });
 
-const tabs = [
+const tabs: { to: string; label: string; exact?: boolean }[] = [
   { to: "/dashboard", label: "Overview", exact: true },
   { to: "/dashboard/profile", label: "Profile" },
   { to: "/dashboard/services", label: "Services" },
   { to: "/dashboard/staff", label: "Staff" },
   { to: "/dashboard/gallery", label: "Gallery" },
   { to: "/dashboard/bookings", label: "Bookings" },
-] as const;
+];
 
 function DashboardLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
