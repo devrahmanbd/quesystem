@@ -95,8 +95,12 @@ export type Database = {
           accent_color: string | null
           address: string | null
           created_at: string
+          custom_css: string | null
+          custom_domain: string | null
           description: string | null
           email: string | null
+          font_body: string | null
+          font_heading: string | null
           hero_image_url: string | null
           id: string
           is_published: boolean
@@ -104,8 +108,10 @@ export type Database = {
           name: string
           owner_id: string
           phone: string | null
+          secondary_color: string | null
           slug: string
           tagline: string | null
+          template_key: string
           timezone: string
           updated_at: string
         }
@@ -113,8 +119,12 @@ export type Database = {
           accent_color?: string | null
           address?: string | null
           created_at?: string
+          custom_css?: string | null
+          custom_domain?: string | null
           description?: string | null
           email?: string | null
+          font_body?: string | null
+          font_heading?: string | null
           hero_image_url?: string | null
           id?: string
           is_published?: boolean
@@ -122,8 +132,10 @@ export type Database = {
           name: string
           owner_id: string
           phone?: string | null
+          secondary_color?: string | null
           slug: string
           tagline?: string | null
+          template_key?: string
           timezone?: string
           updated_at?: string
         }
@@ -131,8 +143,12 @@ export type Database = {
           accent_color?: string | null
           address?: string | null
           created_at?: string
+          custom_css?: string | null
+          custom_domain?: string | null
           description?: string | null
           email?: string | null
+          font_body?: string | null
+          font_heading?: string | null
           hero_image_url?: string | null
           id?: string
           is_published?: boolean
@@ -140,8 +156,10 @@ export type Database = {
           name?: string
           owner_id?: string
           phone?: string | null
+          secondary_color?: string | null
           slug?: string
           tagline?: string | null
+          template_key?: string
           timezone?: string
           updated_at?: string
         }

@@ -27,6 +27,7 @@ import { Route as AuthenticatedDashboardPagesRouteImport } from './routes/_authe
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
 import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_authenticated/dashboard.gallery'
 import { Route as AuthenticatedDashboardEmbedRouteImport } from './routes/_authenticated/dashboard.embed'
+import { Route as AuthenticatedDashboardBrandingRouteImport } from './routes/_authenticated/dashboard.branding'
 import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_authenticated/dashboard.bookings'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
@@ -129,6 +130,12 @@ const AuthenticatedDashboardEmbedRoute =
     path: '/embed',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardBrandingRoute =
+  AuthenticatedDashboardBrandingRouteImport.update({
+    id: '/branding',
+    path: '/branding',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardBookingsRoute =
   AuthenticatedDashboardBookingsRouteImport.update({
     id: '/bookings',
@@ -161,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug': typeof USlugRouteWithChildren
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
+  '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
@@ -182,6 +190,7 @@ export interface FileRoutesByTo {
   '/staff': typeof AuthenticatedStaffRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
+  '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
@@ -207,6 +216,7 @@ export interface FileRoutesById {
   '/u/$slug': typeof USlugRouteWithChildren
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/_authenticated/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
+  '/_authenticated/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
   '/_authenticated/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/_authenticated/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/u/$slug'
     | '/account/bookings'
     | '/dashboard/bookings'
+    | '/dashboard/branding'
     | '/dashboard/embed'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/account/bookings'
     | '/dashboard/bookings'
+    | '/dashboard/branding'
     | '/dashboard/embed'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
@@ -277,6 +289,7 @@ export interface FileRouteTypes {
     | '/u/$slug'
     | '/_authenticated/account/bookings'
     | '/_authenticated/dashboard/bookings'
+    | '/_authenticated/dashboard/branding'
     | '/_authenticated/dashboard/embed'
     | '/_authenticated/dashboard/gallery'
     | '/_authenticated/dashboard/inbox'
@@ -429,6 +442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardEmbedRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/branding': {
+      id: '/_authenticated/dashboard/branding'
+      path: '/branding'
+      fullPath: '/dashboard/branding'
+      preLoaderRoute: typeof AuthenticatedDashboardBrandingRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/bookings': {
       id: '/_authenticated/dashboard/bookings'
       path: '/bookings'
@@ -462,6 +482,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardBookingsRoute: typeof AuthenticatedDashboardBookingsRoute
+  AuthenticatedDashboardBrandingRoute: typeof AuthenticatedDashboardBrandingRoute
   AuthenticatedDashboardEmbedRoute: typeof AuthenticatedDashboardEmbedRoute
   AuthenticatedDashboardGalleryRoute: typeof AuthenticatedDashboardGalleryRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
@@ -475,6 +496,7 @@ interface AuthenticatedDashboardRouteChildren {
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
     AuthenticatedDashboardBookingsRoute: AuthenticatedDashboardBookingsRoute,
+    AuthenticatedDashboardBrandingRoute: AuthenticatedDashboardBrandingRoute,
     AuthenticatedDashboardEmbedRoute: AuthenticatedDashboardEmbedRoute,
     AuthenticatedDashboardGalleryRoute: AuthenticatedDashboardGalleryRoute,
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,

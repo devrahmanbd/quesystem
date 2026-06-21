@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { getRequestHost } from "@tanstack/react-start/server";
+import { resolveTenantByHost } from "@/lib/tenant.functions";
 import { useMemo, useState } from "react";
 import {
   Calendar,
@@ -25,6 +27,23 @@ import {
 } from "@/components/icons";
 
 export const Route = createFileRoute("/")({
+  beforeLoad: async () => {
+    // Custom-domain / subdomain tenants land on "/" but should see their public profile.
+    // Skip on the client (host is the platform once mounted) and on platform hosts.
+    if (typeof window !== "undefined") return;
+    let host = "";
+    try { host = getRequestHost(); } catch { return; }
+    if (!host) return;
+    const bare = host.split(":")[0].toLowerCase();
+    if (
+      bare === "localhost" ||
+      bare.endsWith(".lovable.app") ||
+      bare.endsWith(".lovableproject.com") ||
+      bare.endsWith(".vercel.app")
+    ) return;
+    const match = await resolveTenantByHost({ data: { host: bare } });
+    if (match) throw redirect({ to: "/u/$slug", params: { slug: match.slug } });
+  },
   head: () => ({
     meta: [
       { title: "QUE — Scheduling clarity for modern business" },
