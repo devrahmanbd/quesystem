@@ -18,6 +18,19 @@ type Row = {
   price_cents: number;
   is_active: boolean;
   sort_order: number;
+  buffer_before_min: number;
+  buffer_after_min: number;
+  capacity: number;
+  is_recurring: boolean;
+  recurrence_rule: string | null;
+  cancellation_window_hours: number;
+};
+
+const emptyRow: Row = {
+  name: "", description: "", duration_minutes: 30, price_cents: 0,
+  is_active: true, sort_order: 0,
+  buffer_before_min: 0, buffer_after_min: 0, capacity: 1,
+  is_recurring: false, recurrence_rule: null, cancellation_window_hours: 24,
 };
 
 function Services() {
@@ -27,9 +40,7 @@ function Services() {
   const qc = useQueryClient();
   const { data: rows = [], isLoading } = useQuery({ queryKey: ["my-services"], queryFn: () => list() });
 
-  const [draft, setDraft] = useState<Row>({
-    name: "", description: "", duration_minutes: 30, price_cents: 0, is_active: true, sort_order: 0,
-  });
+  const [draft, setDraft] = useState<Row>(emptyRow);
 
   const save = useMutation({
     mutationFn: (row: Row) => upsert({ data: row }),
