@@ -13,6 +13,7 @@ const tabs: { to: string; label: string; exact?: boolean }[] = [
   { to: "/dashboard/staff", label: "Staff" },
   { to: "/dashboard/gallery", label: "Gallery" },
   { to: "/dashboard/bookings", label: "Bookings" },
+  { to: "/dashboard/inbox", label: "Inbox" },
 ];
 
 function DashboardLayout() {
