@@ -3,11 +3,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { QRCodeSVG } from "qrcode.react";
 import { checkSlugAvailable, createMyCompany, getMyCompany } from "@/lib/companies.functions";
+import { DashboardShell } from "@/components/dashboard-shell";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   component: Dashboard,
 });
+
 
 function Dashboard() {
   const getMine = useServerFn(getMyCompany);
@@ -20,6 +23,7 @@ function Dashboard() {
 
 function Overview({ company }: { company: { slug: string; name: string; tagline: string | null } }) {
   const publicPath = `/u/${company.slug}`;
+  const publicUrl = typeof window !== "undefined" ? `${window.location.origin}${publicPath}` : publicPath;
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <section className="lg:col-span-2 rounded-xl border border-border bg-card p-8">
@@ -32,21 +36,19 @@ function Overview({ company }: { company: { slug: string; name: string; tagline:
           </Link>
           <a href={publicPath} className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium hover:bg-accent">Copy link</a>
         </div>
-        <div className="mt-8 rounded-md bg-muted p-4 text-xs text-muted-foreground">
-          Phase 1 deliverable. Services, staff, gallery editing and bookings management land in Phase 2. Reply "Phase 2" to continue.
-        </div>
       </section>
-      <aside className="rounded-xl border border-border bg-card p-8">
-        <h3 className="font-display text-xl">Quick links</h3>
-        <ul className="mt-4 space-y-3 text-sm">
-          <li><Link to="/staff" className="text-muted-foreground hover:text-foreground">Staff queue (Phase 3)</Link></li>
-          <li><Link to="/admin" className="text-muted-foreground hover:text-foreground">Admin (Phase 5)</Link></li>
-          <li><a href={publicPath} target="_blank" rel="noreferrer" className="text-signature-coral hover:underline">Open public page ↗</a></li>
-        </ul>
+      <aside className="rounded-xl border border-border bg-card p-8 flex flex-col items-center text-center">
+        <h3 className="font-display text-xl">Business card</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Scan to open your public page</p>
+        <div className="mt-4 rounded-lg bg-white p-3">
+          <QRCodeSVG value={publicUrl} size={160} />
+        </div>
+        <a href={publicUrl} target="_blank" rel="noreferrer" className="mt-3 text-xs text-signature-coral hover:underline break-all">{publicUrl}</a>
       </aside>
     </div>
   );
 }
+
 
 function slugify(s: string) {
   return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
