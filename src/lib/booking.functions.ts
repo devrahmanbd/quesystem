@@ -258,6 +258,8 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       const { dispatchBookingNotification } = await import("./notifications.functions");
       await dispatchBookingNotification(created.id, "booking_confirmed");
       await dispatchBookingNotification(created.id, "staff_notify");
+      const { pushBookingToCalendar } = await import("./calendar.functions");
+      await pushBookingToCalendar(created.id);
     }
     return created;
   });
@@ -295,5 +297,7 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
     if (error) throw error;
     const { dispatchBookingNotification } = await import("./notifications.functions");
     await dispatchBookingNotification(data.bookingId, "booking_cancelled");
+    const { removeBookingFromCalendar } = await import("./calendar.functions");
+    await removeBookingFromCalendar(data.bookingId);
     return { ok: true };
   });
