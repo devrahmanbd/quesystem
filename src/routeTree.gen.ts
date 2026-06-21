@@ -16,6 +16,7 @@ import { Route as USlugRouteImport } from './routes/u.$slug'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as USlugIndexRouteImport } from './routes/u.$slug.index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
@@ -60,6 +61,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const USlugIndexRoute = USlugIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => USlugRoute,
 } as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/u/$slug/': typeof USlugIndexRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
 }
 export interface FileRoutesByTo {
@@ -142,7 +149,6 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/staff': typeof AuthenticatedStaffRoute
-  '/u/$slug': typeof USlugRouteWithChildren
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
@@ -152,6 +158,7 @@ export interface FileRoutesByTo {
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/u/$slug': typeof USlugIndexRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
 }
 export interface FileRoutesById {
@@ -172,6 +179,7 @@ export interface FileRoutesById {
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/u/$slug/': typeof USlugIndexRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
 }
 export interface FileRouteTypes {
@@ -192,6 +200,7 @@ export interface FileRouteTypes {
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard/'
+    | '/u/$slug/'
     | '/api/public/m/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -199,7 +208,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/admin'
     | '/staff'
-    | '/u/$slug'
     | '/dashboard/bookings'
     | '/dashboard/gallery'
     | '/dashboard/pages'
@@ -209,6 +217,7 @@ export interface FileRouteTypes {
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard'
+    | '/u/$slug'
     | '/api/public/m/$'
   id:
     | '__root__'
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/_authenticated/dashboard/'
+    | '/u/$slug/'
     | '/api/public/m/$'
   fileRoutesById: FileRoutesById
 }
@@ -289,6 +299,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/u/$slug/': {
+      id: '/u/$slug/'
+      path: '/'
+      fullPath: '/u/$slug/'
+      preLoaderRoute: typeof USlugIndexRouteImport
+      parentRoute: typeof USlugRoute
     }
     '/_authenticated/dashboard/': {
       id: '/_authenticated/dashboard/'
@@ -407,11 +424,13 @@ const AuthenticatedRouteRouteWithChildren =
 interface USlugRouteChildren {
   USlugPageSlugRoute: typeof USlugPageSlugRoute
   USlugBookRoute: typeof USlugBookRoute
+  USlugIndexRoute: typeof USlugIndexRoute
 }
 
 const USlugRouteChildren: USlugRouteChildren = {
   USlugPageSlugRoute: USlugPageSlugRoute,
   USlugBookRoute: USlugBookRoute,
+  USlugIndexRoute: USlugIndexRoute,
 }
 
 const USlugRouteWithChildren = USlugRoute._addFileChildren(USlugRouteChildren)
@@ -426,13 +445,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
