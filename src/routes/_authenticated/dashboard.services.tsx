@@ -44,7 +44,7 @@ function Services() {
 
   const save = useMutation({
     mutationFn: (row: Row) => upsert({ data: row }),
-    onSuccess: () => { toast.success("Saved"); qc.invalidateQueries({ queryKey: ["my-services"] }); setDraft({ name: "", description: "", duration_minutes: 30, price_cents: 0, is_active: true, sort_order: 0 }); },
+    onSuccess: () => { toast.success("Saved"); qc.invalidateQueries({ queryKey: ["my-services"] }); setDraft(emptyRow); },
     onError: (e: Error) => toast.error(e.message),
   });
   const remove = useMutation({
