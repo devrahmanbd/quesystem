@@ -52,6 +52,21 @@ function BookingPage() {
   const slotsFn = useServerFn(getAvailableSlots);
   const createFn = useServerFn(createPublicBooking);
 
+  const isEmbed = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("embed") === "1";
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isEmbed || typeof window === "undefined") return;
+    const post = () => {
+      const h = rootRef.current?.scrollHeight ?? document.documentElement.scrollHeight;
+      window.parent?.postMessage({ type: "que:height", slug, height: h }, "*");
+    };
+    post();
+    const ro = new ResizeObserver(post);
+    if (rootRef.current) ro.observe(rootRef.current);
+    return () => ro.disconnect();
+  }, [isEmbed, slug]);
+
   const [step, setStep] = useState<Step>("service");
   const [serviceId, setServiceId] = useState<string>("");
   const [staffId, setStaffId] = useState<string>("");
