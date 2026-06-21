@@ -69,7 +69,9 @@ export const getTenantPage = createServerFn({ method: "GET" })
     if (pageErr) throw pageErr;
 
     let blocks: Block[] = [];
-    let pageSeo: Record<string, unknown> = {};
+    let pageSeoTitle: string | null = null;
+    let pageSeoDescription: string | null = null;
+    let pageSeoOgImage: string | null = null;
     let hasPage = false;
     if (page && page.published_version_id) {
       const { data: version, error: vErr } = await sb
@@ -81,7 +83,10 @@ export const getTenantPage = createServerFn({ method: "GET" })
       if (version) {
         const parsed = BlocksSchema.safeParse(version.blocks);
         blocks = parsed.success ? parsed.data : [];
-        pageSeo = (version.seo as Record<string, unknown>) ?? (page.seo as Record<string, unknown>) ?? {};
+        const seo = (version.seo ?? page.seo ?? {}) as { title?: unknown; description?: unknown; ogImage?: unknown };
+        pageSeoTitle = typeof seo.title === "string" ? seo.title : null;
+        pageSeoDescription = typeof seo.description === "string" ? seo.description : null;
+        pageSeoOgImage = typeof seo.ogImage === "string" ? seo.ogImage : null;
         hasPage = true;
       }
     }
