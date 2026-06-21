@@ -5,7 +5,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { BlocksSchema, SeoSchema, blockRegistry } from "@/cms/blocks/registry";
 
 // -----------------------------------------------------------------------------
-// Authenticated CMS authoring. RLS scopes every write to company members.
+// Authenticated CMS authoring. RLS scopes every write to company members; the
+// is_company_member() RPC is the single source of truth for that check.
 // -----------------------------------------------------------------------------
 
 const slugSchema = z
@@ -15,19 +16,13 @@ const slugSchema = z
   .regex(/^[a-z0-9][a-z0-9-]*$/i, "Lowercase letters, numbers, and hyphens only.")
   .refine((s) => !["api", "auth", "book"].includes(s), "Reserved slug.");
 
-async function assertCompanyMember(supabase: Awaited<ReturnType<typeof getOwnerSupabase>>, companyId: string, userId: string) {
-  const { data, error } = await supabase.rpc("is_company_member", { _company: companyId, _user: userId });
-  if (error) throw error;
-  if (!data) throw new Error("Forbidden");
-}
-type Ctx = { supabase: any; userId: string };
-async function getOwnerSupabase() { return null as never; }
-
 export const listMyPages = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }: { data: { companyId: string }; context: Ctx }) => {
-    await assertCompanyMember(context.supabase, data.companyId, context.userId);
+  .handler(async ({ data, context }) => {
+    const { data: ok, error: rErr } = await context.supabase.rpc("is_company_member", { _company: data.companyId, _user: context.userId });
+    if (rErr) throw rErr;
+    if (!ok) throw new Error("Forbidden");
     const { data: rows, error } = await context.supabase
       .from("pages")
       .select("id, slug, title, status, published_version_id, updated_at")
@@ -40,16 +35,16 @@ export const listMyPages = createServerFn({ method: "GET" })
 export const getPageDraft = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }: { data: { pageId: string }; context: Ctx }) => {
+  .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
       .from("pages")
       .select("id, company_id, slug, title, status, published_version_id, seo")
       .eq("id", data.pageId)
       .single();
     if (error) throw error;
-    await assertCompanyMember(context.supabase, page.company_id, context.userId);
+    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    if (!ok) throw new Error("Forbidden");
 
-    // Return the latest version (published or draft) so the editor has something to load.
     const { data: latest, error: vErr } = await context.supabase
       .from("page_versions")
       .select("id, version_no, blocks, seo, created_at")
@@ -70,8 +65,10 @@ export const createPage = createServerFn({ method: "POST" })
       title: z.string().min(1).max(120),
     }).parse(input),
   )
-  .handler(async ({ data, context }: { data: { companyId: string; slug: string; title: string }; context: Ctx }) => {
-    await assertCompanyMember(context.supabase, data.companyId, context.userId);
+  .handler(async ({ data, context }) => {
+    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: data.companyId, _user: context.userId });
+    if (!ok) throw new Error("Forbidden");
+
     const { data: page, error } = await context.supabase
       .from("pages")
       .insert({
@@ -84,7 +81,6 @@ export const createPage = createServerFn({ method: "POST" })
       .single();
     if (error) throw error;
 
-    // Seed an initial version so the editor has a valid starting point.
     const seedBlocks = [
       { id: crypto.randomUUID(), type: "hero", props: { ...blockRegistry.hero.default, title: data.title } },
       { id: crypto.randomUUID(), type: "servicesList", props: blockRegistry.servicesList.default },
@@ -111,13 +107,13 @@ export const saveDraft = createServerFn({ method: "POST" })
       title: z.string().min(1).max(120).optional(),
     }).parse(input),
   )
-  .handler(async ({ data, context }: { data: any; context: Ctx }) => {
+  .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
       .from("pages").select("id, company_id").eq("id", data.pageId).single();
     if (error) throw error;
-    await assertCompanyMember(context.supabase, page.company_id, context.userId);
+    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    if (!ok) throw new Error("Forbidden");
 
-    // Next version number — versions are append-only.
     const { data: maxRow, error: mErr } = await context.supabase
       .from("page_versions").select("version_no").eq("page_id", page.id)
       .order("version_no", { ascending: false }).limit(1).maybeSingle();
@@ -150,13 +146,13 @@ export const publishPage = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z.object({ pageId: z.string().uuid(), versionId: z.string().uuid() }).parse(input),
   )
-  .handler(async ({ data, context }: { data: { pageId: string; versionId: string }; context: Ctx }) => {
+  .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
       .from("pages").select("id, company_id").eq("id", data.pageId).single();
     if (error) throw error;
-    await assertCompanyMember(context.supabase, page.company_id, context.userId);
+    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    if (!ok) throw new Error("Forbidden");
 
-    // Verify the version belongs to this page.
     const { data: version, error: vErr } = await context.supabase
       .from("page_versions").select("id, page_id").eq("id", data.versionId).single();
     if (vErr) throw vErr;
@@ -173,11 +169,12 @@ export const publishPage = createServerFn({ method: "POST" })
 export const unpublishPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }: { data: { pageId: string }; context: Ctx }) => {
+  .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
       .from("pages").select("id, company_id").eq("id", data.pageId).single();
     if (error) throw error;
-    await assertCompanyMember(context.supabase, page.company_id, context.userId);
+    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    if (!ok) throw new Error("Forbidden");
     const { error: uErr } = await context.supabase
       .from("pages").update({ status: "draft" }).eq("id", page.id);
     if (uErr) throw uErr;
@@ -187,11 +184,12 @@ export const unpublishPage = createServerFn({ method: "POST" })
 export const deletePage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }: { data: { pageId: string }; context: Ctx }) => {
+  .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
       .from("pages").select("id, company_id").eq("id", data.pageId).single();
     if (error) throw error;
-    await assertCompanyMember(context.supabase, page.company_id, context.userId);
+    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    if (!ok) throw new Error("Forbidden");
     const { error: dErr } = await context.supabase.from("pages").delete().eq("id", page.id);
     if (dErr) throw dErr;
     return { ok: true };
