@@ -25,6 +25,7 @@ import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardPagesRouteImport } from './routes/_authenticated/dashboard.pages'
 import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_authenticated/dashboard.gallery'
 import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_authenticated/dashboard.bookings'
+import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -112,6 +113,11 @@ const AuthenticatedDashboardBookingsRoute =
     path: '/bookings',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiPublicMSplatRoute = ApiPublicMSplatRouteImport.update({
+  id: '/api/public/m/$',
+  path: '/api/public/m/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/api/public/m/$': typeof ApiPublicMSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/api/public/m/$': typeof ApiPublicMSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/api/public/m/$': typeof ApiPublicMSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -183,6 +192,7 @@ export interface FileRouteTypes {
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard/'
+    | '/api/public/m/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard'
+    | '/api/public/m/$'
   id:
     | '__root__'
     | '/'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/_authenticated/dashboard/'
+    | '/api/public/m/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -224,6 +236,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   USlugRoute: typeof USlugRouteWithChildren
+  ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -340,6 +353,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardBookingsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/public/m/$': {
+      id: '/api/public/m/$'
+      path: '/api/public/m/$'
+      fullPath: '/api/public/m/$'
+      preLoaderRoute: typeof ApiPublicMSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -401,6 +421,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   USlugRoute: USlugRouteWithChildren,
+  ApiPublicMSplatRoute: ApiPublicMSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
