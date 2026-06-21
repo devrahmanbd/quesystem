@@ -14,13 +14,9 @@ function Dashboard() {
   const getMine = useServerFn(getMyCompany);
   const { data: company, isLoading, refetch } = useQuery({ queryKey: ["my-company"], queryFn: () => getMine() });
 
-  if (isLoading) {
-    return <DashboardShell><p className="text-muted-foreground">Loading…</p></DashboardShell>;
-  }
-  if (!company) {
-    return <DashboardShell><Onboarding onCreated={() => refetch()} /></DashboardShell>;
-  }
-  return <DashboardShell><Overview company={company} /></DashboardShell>;
+  if (isLoading) return <p className="text-muted-foreground">Loading…</p>;
+  if (!company) return <Onboarding onCreated={() => refetch()} />;
+  return <Overview company={company} />;
 }
 
 function Overview({ company }: { company: { slug: string; name: string; tagline: string | null } }) {
