@@ -170,6 +170,84 @@ export type Database = {
           },
         ]
       }
+      form_submissions: {
+        Row: {
+          block_id: string | null
+          company_id: string
+          created_at: string
+          email: string | null
+          fields: Json
+          form_name: string | null
+          id: string
+          message: string | null
+          name: string | null
+          page_id: string | null
+          phone: string | null
+          replied_at: string | null
+          replied_by: string | null
+          reply: string | null
+          status: string
+          subject: string | null
+          updated_at: string
+          user_agent: string | null
+        }
+        Insert: {
+          block_id?: string | null
+          company_id: string
+          created_at?: string
+          email?: string | null
+          fields?: Json
+          form_name?: string | null
+          id?: string
+          message?: string | null
+          name?: string | null
+          page_id?: string | null
+          phone?: string | null
+          replied_at?: string | null
+          replied_by?: string | null
+          reply?: string | null
+          status?: string
+          subject?: string | null
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Update: {
+          block_id?: string | null
+          company_id?: string
+          created_at?: string
+          email?: string | null
+          fields?: Json
+          form_name?: string | null
+          id?: string
+          message?: string | null
+          name?: string | null
+          page_id?: string | null
+          phone?: string | null
+          replied_at?: string | null
+          replied_by?: string | null
+          reply?: string | null
+          status?: string
+          subject?: string | null
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "form_submissions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "form_submissions_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gallery_items: {
         Row: {
           caption: string | null
