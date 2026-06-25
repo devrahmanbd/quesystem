@@ -178,6 +178,13 @@ type PlanRow = {
   max_bookings_per_month: number | null; max_staff: number | null;
   max_forms: number | null; max_submissions_per_month: number | null;
   max_pages: number | null; max_locations: number | null;
+  max_customers: number | null; max_branches: number | null;
+  max_blog_posts: number | null; max_newsletter_subscribers: number | null;
+  media_storage_mb: number | null;
+  allow_remove_branding: boolean; allow_custom_domain: boolean;
+  allow_white_label: boolean; allow_priority_support: boolean;
+  billing_interval: "month" | "year" | "week" | "one_time";
+  trial_days: number; stripe_price_id?: string | null;
   features: Record<string, boolean | string | number>;
 };
 
@@ -186,8 +193,14 @@ const blankPlan = (): PlanRow => ({
   is_active: true, highlight: false, sort_order: 0,
   max_bookings_per_month: null, max_staff: null, max_forms: null,
   max_submissions_per_month: null, max_pages: null, max_locations: null,
+  max_customers: null, max_branches: null, max_blog_posts: null,
+  max_newsletter_subscribers: null, media_storage_mb: null,
+  allow_remove_branding: false, allow_custom_domain: false,
+  allow_white_label: false, allow_priority_support: false,
+  billing_interval: "month", trial_days: 0, stripe_price_id: "",
   features: {},
 });
+
 
 function PlansPanel() {
   const qc = useQueryClient();
