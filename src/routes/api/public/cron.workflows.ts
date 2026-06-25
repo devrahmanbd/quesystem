@@ -1,0 +1,93 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+export const Route = createFileRoute("/api/public/cron/workflows")({
+  server: {
+    handlers: {
+      POST: async () => {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { sendNotification } = await import("@/lib/notifications.server");
+
+        // 1. Schedule new runs for upcoming bookings against before_booking workflows
+        const horizon = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+        const { data: wfs } = await supabaseAdmin
+          .from("workflows").select("*").eq("enabled", true);
+
+        for (const w of wfs ?? []) {
+          if (!["before_booking", "after_booking"].includes(w.trigger)) continue;
+          const { data: bookings } = await supabaseAdmin
+            .from("bookings").select("id, scheduled_at, company_id, service_id, customer_email, customer_name")
+            .eq("company_id", w.company_id)
+            .gte("scheduled_at", new Date().toISOString())
+            .lte("scheduled_at", horizon)
+            .in("status", ["confirmed", "pending"]);
+          for (const b of bookings ?? []) {
+            if (w.service_id && b.service_id !== w.service_id) continue;
+            const due = new Date(new Date(b.scheduled_at).getTime() +
+              (w.trigger === "before_booking" ? -1 : 1) * w.offset_minutes * 60_000);
+            const { data: existing } = await supabaseAdmin
+              .from("workflow_runs").select("id")
+              .eq("workflow_id", w.id).eq("booking_id", b.id).maybeSingle();
+            if (existing) continue;
+            await supabaseAdmin.from("workflow_runs").insert({
+              workflow_id: w.id, booking_id: b.id, scheduled_for: due.toISOString(),
+            });
+          }
+        }
+
+        // 2. Dispatch due pending runs
+        const { data: due } = await supabaseAdmin
+          .from("workflow_runs").select("*, workflow:workflows(*), booking:bookings(*)")
+          .eq("status", "pending").lte("scheduled_for", new Date().toISOString()).limit(100);
+
+        let sent = 0;
+        for (const r of due ?? []) {
+          const wf = (r as { workflow?: { body: string; subject?: string; channel: string } }).workflow;
+          const bk = (r as { booking?: { customer_email?: string; customer_phone?: string } }).booking;
+          if (!wf || !bk) {
+            await supabaseAdmin.from("workflow_runs").update({ status: "skipped" }).eq("id", r.id);
+            continue;
+          }
+          try {
+            await sendNotification({
+              channel: wf.channel as "email" | "sms",
+              to: wf.channel === "sms" ? bk.customer_phone ?? "" : bk.customer_email ?? "",
+              subject: wf.subject ?? "Reminder",
+              body: wf.body,
+            });
+            await supabaseAdmin.from("workflow_runs").update({
+              status: "sent", sent_at: new Date().toISOString(),
+            }).eq("id", r.id);
+            sent++;
+          } catch (e) {
+            await supabaseAdmin.from("workflow_runs").update({
+              status: "failed", error: (e as Error).message,
+            }).eq("id", r.id);
+          }
+        }
+
+        // 3. Auto-promote waitlist: find recent cancellations and notify first waiter
+        const since = new Date(Date.now() - 10 * 60_000).toISOString();
+        const { data: cancels } = await supabaseAdmin
+          .from("bookings").select("id, company_id, service_id, scheduled_at")
+          .eq("status", "cancelled").gte("updated_at", since);
+        for (const c of cancels ?? []) {
+          const { data: waiter } = await supabaseAdmin
+            .from("waitlist").select("*")
+            .eq("company_id", c.company_id).eq("service_id", c.service_id)
+            .eq("status", "waiting").order("created_at").limit(1).maybeSingle();
+          if (!waiter) continue;
+          await sendNotification({
+            channel: "email", to: waiter.customer_email,
+            subject: "A spot just opened up",
+            body: `A slot opened for your requested service. Book now: /book?wl=${waiter.notify_token}`,
+          }).catch(() => null);
+          await supabaseAdmin.from("waitlist").update({
+            status: "notified", notified_at: new Date().toISOString(),
+          }).eq("id", waiter.id);
+        }
+
+        return Response.json({ ok: true, sent, scheduled: (wfs ?? []).length });
+      },
+    },
+  },
+});
