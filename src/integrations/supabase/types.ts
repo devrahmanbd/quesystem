@@ -1053,6 +1053,7 @@ export type Database = {
       external_calendar_feeds: {
         Row: {
           busy_blocks: Json
+          caldav_home: string | null
           company_id: string
           created_at: string
           etag: string | null
@@ -1068,9 +1069,11 @@ export type Database = {
           updated_at: string
           url: string
           username: string | null
+          writable: boolean
         }
         Insert: {
           busy_blocks?: Json
+          caldav_home?: string | null
           company_id: string
           created_at?: string
           etag?: string | null
@@ -1086,9 +1089,11 @@ export type Database = {
           updated_at?: string
           url: string
           username?: string | null
+          writable?: boolean
         }
         Update: {
           busy_blocks?: Json
+          caldav_home?: string | null
           company_id?: string
           created_at?: string
           etag?: string | null
@@ -1104,6 +1109,7 @@ export type Database = {
           updated_at?: string
           url?: string
           username?: string | null
+          writable?: boolean
         }
         Relationships: [
           {

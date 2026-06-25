@@ -66,7 +66,7 @@ export const listExternalFeeds = createServerFn({ method: "GET" })
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("external_calendar_feeds")
-      .select("id, staff_id, label, kind, url, sync_status, last_sync_at, last_sync_error, last_event_count")
+      .select("id, staff_id, label, kind, url, sync_status, last_sync_at, last_sync_error, last_event_count, writable, caldav_home")
       .eq("company_id", companyId)
       .order("created_at");
     if (error) throw error;
@@ -80,6 +80,8 @@ const feedInput = z.object({
   url: z.string().min(8).max(2000),
   username: z.string().max(200).optional().nullable(),
   password: z.string().max(500).optional().nullable(),
+  writable: z.boolean().default(false),
+  caldav_home: z.string().max(2000).optional().nullable(),
 });
 
 export const addExternalFeed = createServerFn({ method: "POST" })
@@ -97,6 +99,8 @@ export const addExternalFeed = createServerFn({ method: "POST" })
         url: data.url,
         username: data.username ?? null,
         password: data.password ?? null,
+        writable: data.kind === "caldav" ? data.writable : false,
+        caldav_home: data.caldav_home ?? null,
       })
       .select()
       .single();
@@ -239,6 +243,12 @@ export async function pushBookingToCalendar(bookingId: string) {
       .from("bookings")
       .update({ google_event_id: ev.id, google_calendar_id: conn.calendar_id })
       .eq("id", b.id);
+
+    // Best-effort CalDAV write-back to writable feeds for this staff
+    try {
+      const { pushBookingToCalDAVFeeds } = await import("./caldav.server");
+      await pushBookingToCalDAVFeeds(b.id);
+    } catch (e) { console.error("caldav push failed", e); }
   } catch (err) {
     console.error("pushBookingToCalendar failed", err);
   }
