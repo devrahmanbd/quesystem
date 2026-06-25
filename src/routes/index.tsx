@@ -14,7 +14,6 @@ import {
   Layers,
   CreditCard,
   ShieldCheck,
-  ShieldCheck,
   Star,
   Plus,
   Minus,
