@@ -143,6 +143,38 @@ function BuilderIndex() {
               </CardContent>
             </Card>
 
+            <Card>
+              <CardHeader>
+                <CardTitle>Start from a theme</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Pre-built industry sites. Click one to clone into a new page you can edit.
+                </p>
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {themes.data?.map((t) => (
+                    <div
+                      key={t.key}
+                      className="rounded-lg border bg-card p-4 transition hover:border-primary/60"
+                    >
+                      <Badge variant="outline" className="mb-2">{t.industry}</Badge>
+                      <h3 className="font-display text-lg font-semibold">{t.name}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">{t.tagline}</p>
+                      <Button
+                        size="sm"
+                        className="mt-3 w-full"
+                        disabled={pagesLocked || useTheme.isPending}
+                        onClick={() => useTheme.mutate(t.key)}
+                      >
+                        {pagesLocked ? "Quota reached" : "Use this theme"}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+
             <section className="space-y-3">
               <h2 className="font-display text-xl font-semibold">Your pages</h2>
               <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
