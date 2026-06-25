@@ -58,7 +58,9 @@ jobs:
         run: bun run build
 
       - name: Start server
-        run: bun run dev &
+        run: |
+          nohup bun run preview --port 8080 --host > /tmp/server.log 2>&1 &
+          echo $! > /tmp/server.pid
 
       - name: Wait for server
         run: |
@@ -66,6 +68,8 @@ jobs:
             curl -sf http://localhost:8080/api/public/healthz && exit 0
             sleep 2
           done
+          echo "---- server log ----"
+          cat /tmp/server.log || true
           exit 1
 
       - name: Playwright E2E
