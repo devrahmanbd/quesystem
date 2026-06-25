@@ -70,3 +70,5 @@ export const CreditCard = makeIcon("mgc_bank_card_line");
 export const Globe = makeIcon("mgc_earth_line");
 export const Star = makeIcon("mgc_star_fill");
 export const Minus = makeIcon("mgc_minus_line");
+export const ChevronLeft = makeIcon("mgc_left_line");
+export const ChevronRight = makeIcon("mgc_right_line");
