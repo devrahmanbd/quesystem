@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { BlocksSchema, type Block } from "./blocks/registry";
 import { submitForm } from "@/lib/forms.public.functions";
+import { sanitizeHtml } from "@/lib/markdown";
 
 // =============================================================================
 // Tenant context — ambient data the data-driven blocks (ServicesList etc) read.
