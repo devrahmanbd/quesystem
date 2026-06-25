@@ -47,7 +47,7 @@ function AdminPage() {
 }
 
 function AdminConsole() {
-  const [tab, setTab] = useState<"tenants" | "plans" | "audit">("tenants");
+  const [tab, setTab] = useState<"tenants" | "plans" | "audit" | "observability">("tenants");
   return (
     <div className="space-y-6">
       <div>
@@ -55,7 +55,7 @@ function AdminConsole() {
         <h1 className="mt-2 font-display text-3xl">Super admin console</h1>
       </div>
       <div className="flex gap-2 border-b border-border">
-        {(["tenants", "plans", "audit"] as const).map((t) => (
+        {(["tenants", "plans", "audit", "observability"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -68,6 +68,7 @@ function AdminConsole() {
       {tab === "tenants" && <TenantsPanel />}
       {tab === "plans" && <PlansPanel />}
       {tab === "audit" && <AuditPanel />}
+      {tab === "observability" && <ObservabilityPanel />}
     </div>
   );
 }
