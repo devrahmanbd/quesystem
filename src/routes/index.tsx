@@ -585,37 +585,41 @@ function Pricing() {
 
 /* ------------------------------- FAQ ------------------------------ */
 function Faq() {
-  const items = [
-    { q: "Can I bring my own domain?", a: "Yes — every paid plan supports custom subdomains and apex domains with automatic SSL provisioning." },
-    { q: "How do you handle payments?", a: "Stripe is built in. Take deposits, full payment or no-card holds. Coupons, refunds and reconciliation are included." },
-    { q: "Will reminders actually reduce no-shows?", a: "Our scheduler sends email, SMS or WhatsApp 24h and 1h ahead of every appointment. Customers typically see a 40–60% reduction in no-shows." },
-    { q: "Is there a free trial?", a: "Yes. Professional includes a 14-day trial with no card required. Enterprise begins with a guided pilot." },
-    { q: "Can I migrate from another tool?", a: "Yes — import via CSV or our API. Enterprise customers get a hands-on migration partner during onboarding." },
-  ];
+  const items = FAQ_ITEMS;
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" className="border-t border-slate-100 py-20 lg:py-28">
+    <section id="faq" aria-labelledby="faq-heading" className="border-t border-slate-100 py-20 lg:py-28">
       <div className="mx-auto max-w-3xl px-6">
         <Reveal className="mb-12 text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Questions</p>
-          <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
+          <h2 id="faq-heading" style={serif} className="text-4xl text-slate-900 md:text-5xl">
             Common questions, answered.
           </h2>
         </Reveal>
         <div className="border-t border-slate-200">
           {items.map((it, i) => {
             const isOpen = open === i;
+            const panelId = `faq-panel-${i}`;
+            const buttonId = `faq-button-${i}`;
             return (
               <div key={it.q} className="border-b border-slate-200">
-                <button
-                  onClick={() => setOpen(isOpen ? null : i)}
-                  className="flex w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-slate-600"
-                  aria-expanded={isOpen}
-                >
-                  <span className="text-base font-semibold text-slate-900">{it.q}</span>
-                  {isOpen ? <Minus className="h-4 w-4 shrink-0 text-slate-900" /> : <Plus className="h-4 w-4 shrink-0 text-slate-400" />}
-                </button>
+                <h3>
+                  <button
+                    id={buttonId}
+                    onClick={() => setOpen(isOpen ? null : i)}
+                    className="flex min-h-11 w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                  >
+                    <span className="text-base font-semibold text-slate-900">{it.q}</span>
+                    {isOpen ? <Minus className="h-4 w-4 shrink-0 text-slate-900" /> : <Plus className="h-4 w-4 shrink-0 text-slate-400" />}
+                  </button>
+                </h3>
                 <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={buttonId}
+                  hidden={!isOpen}
                   className="grid transition-all duration-300"
                   style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
                 >
