@@ -32,7 +32,7 @@ function AdminSupportPage() {
   useEffect(() => { load(); }, [filter]);
 
   async function updateStatus(id: string, status: string) {
-    const { error } = await supabase.from("support_tickets").update({ status }).eq("id", id);
+    const { error } = await supabase.from("support_tickets").update({ status: status as "open" | "in_progress" | "resolved" | "closed" }).eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Status updated.");
     load();
