@@ -170,6 +170,7 @@ export const BlockSchema = z.discriminatedUnion("type", [
   z.object({ id: z.string().min(1), type: z.literal("cta"), props: CTAProps }),
   z.object({ id: z.string().min(1), type: z.literal("bookingWidget"), props: BookingWidgetProps }),
   z.object({ id: z.string().min(1), type: z.literal("form"), props: FormBlockProps }),
+  z.object({ id: z.string().min(1), type: z.literal("shortcode"), props: ShortcodeProps }),
 ]);
 
 export type Block = z.infer<typeof BlockSchema>;
