@@ -110,10 +110,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { gtmId } = Route.useLoaderData() ?? ({} as { gtmId?: string });
   return (
     <html lang="en">
       <head><HeadContent /></head>
       <body>
+        {gtmId && (
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+              height="0" width="0" style={{ display: "none", visibility: "hidden" }}
+              title="gtm"
+            />
+          </noscript>
+        )}
         {children}
         <Scripts />
       </body>
