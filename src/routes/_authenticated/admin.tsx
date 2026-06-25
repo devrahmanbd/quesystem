@@ -638,9 +638,18 @@ function SettingsPanel() {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-        Edit runtime configuration. Values are read by the server with a 10-second cache, so changes propagate within seconds without a redeploy. Secret values are masked; type a new value and Save to overwrite.
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+        <p className="max-w-2xl">Edit runtime configuration. Values are read by the server with a 10-second cache, so changes propagate within seconds without a redeploy. Secret values are masked; type a new value and Save to overwrite. Infra keys (database, Supabase, service role) stay in the deployment environment.</p>
+        <button
+          type="button"
+          className="rounded bg-foreground px-3 py-1.5 text-xs text-background disabled:opacity-50"
+          disabled={seedMut.isPending}
+          onClick={() => seedMut.mutate()}
+        >
+          {seedMut.isPending ? "Seeding…" : "Seed default keys"}
+        </button>
       </div>
+
 
       {Object.entries(groups).map(([cat, rows]) => (
         <div key={cat} className="space-y-2">
