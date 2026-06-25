@@ -162,8 +162,10 @@ function BookingPage() {
           partySize,
           repeatCount: !service?.is_event && repeatCount > 0 ? repeatCount : undefined,
           repeatIntervalDays: !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
+          questionAnswers: Object.keys(answers).length ? answers : undefined,
         },
       });
+
       setConfirmation(res);
       setStepState("done");
       track("checkout_completed", {
