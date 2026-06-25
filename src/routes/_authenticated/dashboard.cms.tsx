@@ -12,6 +12,8 @@ import {
   adminRestoreVersion,
   adminListCmsAudit,
   adminUploadCmsMedia,
+  adminListRegenJobs,
+  adminTriggerRegen,
   checkCmsAccess,
 } from "@/lib/cms.functions";
 import { renderMarkdown } from "@/lib/markdown";
