@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { Database } from "@/integrations/supabase/types";
 import { BlocksSchema, blocksNeed, type Block } from "@/cms/blocks/registry";
+import { normalizeBuilderTree } from "@/lib/builder-normalize";
 
 // -----------------------------------------------------------------------------
 // PUBLIC, edge-cacheable read path. Uses the publishable key (no JWT verify per
