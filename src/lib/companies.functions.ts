@@ -137,17 +137,12 @@ export const updateMyCompany = createServerFn({ method: "POST" })
       notify_whatsapp_enabled: z.boolean().optional(),
       notify_from_email: z.string().email().nullable().optional().or(z.literal("").transform(() => null)),
       notify_from_name: z.string().max(120).nullable().optional(),
-      resend_api_key: z.string().max(200).nullable().optional(),
-      twilio_account_sid: z.string().max(200).nullable().optional(),
-      twilio_auth_token: z.string().max(200).nullable().optional(),
-      twilio_from_number: z.string().max(40).nullable().optional(),
-      ultramsg_instance_id: z.string().max(80).nullable().optional(),
-      ultramsg_token: z.string().max(200).nullable().optional(),
       reminder_hours_before: z.number().int().min(1).max(168).optional(),
+
     }).parse(data),
   )
   .handler(async ({ data, context }) => {
-    const { data: updated, error } = await context.supabase
+    const { data: updated, error } = await (context.supabase as any)
       .from("companies")
       .update(data)
       .eq("owner_id", context.userId)
@@ -156,3 +151,43 @@ export const updateMyCompany = createServerFn({ method: "POST" })
     if (error) throw error;
     return updated;
   });
+
+/* ---------------- Company secrets (private credentials) ---------------- */
+
+export const getMyCompanySecrets = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: company } = await (context.supabase as any)
+      .from("companies").select("id").eq("owner_id", context.userId).maybeSingle();
+    if (!company) return null;
+    const { data } = await (context.supabase as any)
+      .from("company_secrets").select("*").eq("company_id", company.id).maybeSingle();
+    return data ?? { company_id: company.id };
+  });
+
+export const updateMyCompanySecrets = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({
+      resend_api_key: z.string().max(200).nullable().optional(),
+      twilio_account_sid: z.string().max(200).nullable().optional(),
+      twilio_auth_token: z.string().max(200).nullable().optional(),
+      twilio_from_number: z.string().max(40).nullable().optional(),
+      ultramsg_instance_id: z.string().max(80).nullable().optional(),
+      ultramsg_token: z.string().max(200).nullable().optional(),
+      stripe_secret_key: z.string().max(200).nullable().optional(),
+      stripe_webhook_secret: z.string().max(200).nullable().optional(),
+    }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: company } = await (context.supabase as any)
+      .from("companies").select("id").eq("owner_id", context.userId).maybeSingle();
+    if (!company) throw new Error("No company");
+    const { data: updated, error } = await (context.supabase as any)
+      .from("company_secrets")
+      .upsert({ company_id: company.id, ...data }, { onConflict: "company_id" })
+      .select().single();
+    if (error) throw error;
+    return updated;
+  });
+
