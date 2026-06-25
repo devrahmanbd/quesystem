@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandStyle } from "@/components/brand-style";
+import { getSeoSettings, saveSeoSettings } from "@/lib/seo.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/branding")({
   component: BrandingPage,
@@ -153,7 +154,11 @@ function BrandingPage() {
             </div>
           </div>
         </div>
+
+        <SeoDefaultsCard companyId={company.id} />
       </section>
+
+
 
       <aside className="rounded-xl border border-border bg-card p-6">
         <h3 className="font-display text-xl">Live preview</h3>
