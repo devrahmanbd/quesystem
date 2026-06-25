@@ -16,6 +16,7 @@ import {
   listBuilderSites,
   createBuilderSite,
 } from "@/lib/builder.functions";
+import { listBuilderThemes, createBuilderFromTheme } from "@/lib/builder-themes.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/builder/")({
   component: BuilderIndex,
@@ -30,10 +31,13 @@ function BuilderIndex() {
   const createFn = useServerFn(createBuilderDocument);
   const deleteFn = useServerFn(deleteBuilderDocument);
   const createSiteFn = useServerFn(createBuilderSite);
+  const themesFn = useServerFn(listBuilderThemes);
+  const fromThemeFn = useServerFn(createBuilderFromTheme);
 
   const quota = useQuery({ queryKey: ["builder-quota"], queryFn: () => quotaFn() });
   const docs = useQuery({ queryKey: ["builder-docs"], queryFn: () => listFn() });
   const sites = useQuery({ queryKey: ["builder-sites"], queryFn: () => sitesFn() });
+  const themes = useQuery({ queryKey: ["builder-themes"], queryFn: () => themesFn() });
 
   const [newName, setNewName] = useState("");
   const [newKind, setNewKind] = useState("standalone");
