@@ -1,0 +1,43 @@
+name: RBAC Matrix
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  rbac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SUPABASE_PROJECT_ID: ${{ secrets.VITE_SUPABASE_PROJECT_ID }}
+      SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      PORT: 8080
+      BASE_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: latest }
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - name: Start dev server
+        run: bun run dev &
+      - name: Wait for server
+        run: |
+          for i in {1..60}; do
+            curl -sf http://localhost:8080/api/public/healthz >/dev/null && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Run E2E suite
+        run: bunx playwright test
+      - name: Run RBAC matrix
+        run: bunx playwright test tests/e2e/rbac.spec.ts --reporter=list
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rbac-report
+          path: tests/.artifacts/report
+          retention-days: 14

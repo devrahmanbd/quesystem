@@ -126,7 +126,8 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
-    void import("@/lib/sentry.client").then(({ initSentry }) => initSentry());
+    if (typeof window === "undefined") return;
+    void import("@/lib/sentry-init").then(({ initSentry }) => initSentry());
   }, []);
 
   useEffect(() => {
