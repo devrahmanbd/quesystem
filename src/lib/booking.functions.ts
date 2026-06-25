@@ -345,3 +345,124 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
     await removeBookingFromCalendar(data.bookingId);
     return { ok: true };
   });
+
+/** Look up a booking by its private management token (no email required). */
+export const getBookingByToken = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => z.object({ token: z.string().uuid() }).parse(data))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: b } = await supabaseAdmin
+      .from("bookings")
+      .select(
+        "id, scheduled_at, status, customer_name, customer_email, party_size, notes, company_id, service_id, staff_id, " +
+          "service:services(name, duration_minutes, cancellation_window_hours, min_notice_minutes, booking_window_days, is_event), " +
+          "staff:staff_members(display_name), " +
+          "company:companies(name, slug, timezone)",
+      )
+      .eq("management_token", data.token)
+      .maybeSingle();
+    if (!b) return null;
+    return b;
+  });
+
+/** Cancel a booking using its management token (enforces cancellation window). */
+export const cancelByToken = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({ token: z.string().uuid(), reason: z.string().max(500).optional() }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: b } = await supabaseAdmin
+      .from("bookings")
+      .select("id, scheduled_at, status, service:services(cancellation_window_hours)")
+      .eq("management_token", data.token)
+      .maybeSingle();
+    if (!b) throw new Error("Booking not found.");
+    if (b.status === "cancelled") return { ok: true };
+    const windowHours = (b.service as any)?.cancellation_window_hours ?? 24;
+    const cutoff = new Date(b.scheduled_at).getTime() - windowHours * 3_600_000;
+    if (Date.now() > cutoff) {
+      throw new Error(`Cancellations must be made at least ${windowHours}h in advance.`);
+    }
+    const { error } = await supabaseAdmin
+      .from("bookings")
+      .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancel_reason: data.reason ?? null })
+      .eq("id", b.id);
+    if (error) throw error;
+    const { dispatchBookingNotification } = await import("./notifications.functions");
+    await dispatchBookingNotification(b.id, "booking_cancelled");
+    const { removeBookingFromCalendar } = await import("./calendar.functions");
+    await removeBookingFromCalendar(b.id);
+    return { ok: true };
+  });
+
+/** Reschedule a booking using its management token. Re-validates capacity + notice. */
+export const rescheduleByToken = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({ token: z.string().uuid(), scheduledAt: z.string().min(10) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: b } = await supabaseAdmin
+      .from("bookings")
+      .select(
+        "id, scheduled_at, status, company_id, service_id, staff_id, party_size, " +
+          "service:services(duration_minutes, buffer_before_min, buffer_after_min, capacity, cancellation_window_hours, min_notice_minutes, booking_window_days, is_event)",
+      )
+      .eq("management_token", data.token)
+      .maybeSingle();
+    if (!b) throw new Error("Booking not found.");
+    if (b.status === "cancelled") throw new Error("Cancelled bookings cannot be rescheduled.");
+    const svc: any = b.service;
+    if (svc?.is_event) throw new Error("Events cannot be rescheduled.");
+
+    const windowHours = svc?.cancellation_window_hours ?? 24;
+    if (Date.now() > new Date(b.scheduled_at).getTime() - windowHours * 3_600_000) {
+      throw new Error(`Changes must be made at least ${windowHours}h in advance.`);
+    }
+    const newStart = new Date(data.scheduledAt).getTime();
+    if (Number.isNaN(newStart)) throw new Error("Invalid time.");
+    const minNoticeMs = (svc?.min_notice_minutes ?? 0) * 60_000;
+    const windowMs = (svc?.booking_window_days ?? 60) * 86_400_000;
+    if (newStart < Date.now() + minNoticeMs) throw new Error("Too close to the new time.");
+    if (newStart > Date.now() + windowMs) throw new Error("Outside the booking window.");
+
+    // Capacity overlap on the same staff (exclude this booking).
+    const dayStart = new Date(newStart); dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(newStart); dayEnd.setUTCHours(23, 59, 59, 999);
+    const { data: existing } = await supabaseAdmin
+      .from("bookings")
+      .select("id, scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
+      .eq("staff_id", b.staff_id).neq("status", "cancelled")
+      .gte("scheduled_at", dayStart.toISOString())
+      .lt("scheduled_at", dayEnd.toISOString());
+    const dur = svc?.duration_minutes ?? 30;
+    const bb = (svc?.buffer_before_min ?? 0) * 60_000;
+    const ba = (svc?.buffer_after_min ?? 0) * 60_000;
+    const capacity = Math.max(1, svc?.capacity ?? 1);
+    const partySize = b.party_size ?? 1;
+    const ns = newStart - bb;
+    const ne = newStart + dur * 60_000 + ba;
+    let overlap = 0;
+    for (const x of existing ?? []) {
+      if (x.id === b.id) continue;
+      const xs = new Date(x.scheduled_at).getTime();
+      const xb = ((x.service as any)?.buffer_before_min ?? 0) * 60_000;
+      const xa = ((x.service as any)?.buffer_after_min ?? 0) * 60_000;
+      const xd = (x.service as any)?.duration_minutes ?? 30;
+      if (ns < xs + xd * 60_000 + xa && ne > xs - xb) overlap += x.party_size ?? 1;
+    }
+    if (overlap + partySize > capacity) throw new Error("That slot is already full.");
+
+    const { error } = await supabaseAdmin
+      .from("bookings")
+      .update({ scheduled_at: new Date(newStart).toISOString(), status: "pending" })
+      .eq("id", b.id);
+    if (error) throw error;
+    const { dispatchBookingNotification } = await import("./notifications.functions");
+    await dispatchBookingNotification(b.id, "booking_confirmed");
+    const { pushBookingToCalendar } = await import("./calendar.functions");
+    await pushBookingToCalendar(b.id);
+    return { ok: true };
+  });
+
