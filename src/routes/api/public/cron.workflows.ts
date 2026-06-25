@@ -5,7 +5,7 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
     handlers: {
       POST: async () => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { sendEmailResend, sendSmsTwilio } = await import("@/lib/notifications.server");
+        const { sendEmail, sendSmsTwilio } = await import("@/lib/notifications.server");
         const { getPlatformSetting } = await import("@/lib/platform-settings.server");
 
         async function send(channel: "email" | "sms", to: string, subject: string, body: string) {
@@ -13,8 +13,7 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
           if (channel === "email") {
             const apiKey = await getPlatformSetting("RESEND_API_KEY");
             const from = (await getPlatformSetting("RESEND_FROM")) || "no-reply@example.com";
-            if (!apiKey) throw new Error("RESEND_API_KEY not set");
-            await sendEmailResend({ apiKey, from, to, subject, text: body });
+            await sendEmail({ apiKey, from, to, subject, text: body });
           } else {
             const sid = await getPlatformSetting("TWILIO_ACCOUNT_SID");
             const token = await getPlatformSetting("TWILIO_AUTH_TOKEN");
