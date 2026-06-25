@@ -243,6 +243,12 @@ export async function pushBookingToCalendar(bookingId: string) {
       .from("bookings")
       .update({ google_event_id: ev.id, google_calendar_id: conn.calendar_id })
       .eq("id", b.id);
+
+    // Best-effort CalDAV write-back to writable feeds for this staff
+    try {
+      const { pushBookingToCalDAVFeeds } = await import("./caldav.server");
+      await pushBookingToCalDAVFeeds(b.id);
+    } catch (e) { console.error("caldav push failed", e); }
   } catch (err) {
     console.error("pushBookingToCalendar failed", err);
   }
