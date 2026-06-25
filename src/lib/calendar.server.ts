@@ -71,15 +71,23 @@ type EventBody = {
   start: { dateTime: string; timeZone?: string };
   end: { dateTime: string; timeZone?: string };
   attendees?: { email: string; displayName?: string }[];
+  conferenceData?: {
+    createRequest: { requestId: string; conferenceSolutionKey: { type: "hangoutsMeet" } };
+  };
 };
 
 export async function gcalCreateEvent(
   accessToken: string,
   calendarId: string,
   body: EventBody,
+  opts: { conferenceDataVersion?: 0 | 1; sendUpdates?: "all" | "none" } = {},
 ) {
+  const params = new URLSearchParams();
+  if (opts.conferenceDataVersion) params.set("conferenceDataVersion", String(opts.conferenceDataVersion));
+  if (opts.sendUpdates) params.set("sendUpdates", opts.sendUpdates);
+  const qs = params.toString();
   const res = await fetch(
-    `${API_BASE}/calendars/${encodeURIComponent(calendarId)}/events`,
+    `${API_BASE}/calendars/${encodeURIComponent(calendarId)}/events${qs ? `?${qs}` : ""}`,
     {
       method: "POST",
       headers: {
@@ -90,8 +98,38 @@ export async function gcalCreateEvent(
     },
   );
   if (!res.ok) throw new Error(`gcal create failed: ${await res.text()}`);
-  return res.json() as Promise<{ id: string; htmlLink: string }>;
+  return res.json() as Promise<{
+    id: string;
+    htmlLink: string;
+    hangoutLink?: string;
+    conferenceData?: { entryPoints?: Array<{ entryPointType: string; uri: string }> };
+  }>;
 }
+
+// ─── Zoom (Server-to-Server OAuth) ────────────────────────────────────────────
+export async function zoomGetAccessToken(accountId: string, clientId: string, clientSecret: string) {
+  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+  const res = await fetch(
+    `https://zoom.us/oauth/token?grant_type=account_credentials&account_id=${encodeURIComponent(accountId)}`,
+    { method: "POST", headers: { Authorization: `Basic ${basic}` } },
+  );
+  if (!res.ok) throw new Error(`zoom token failed: ${await res.text()}`);
+  return res.json() as Promise<{ access_token: string; expires_in: number }>;
+}
+
+export async function zoomCreateMeeting(
+  accessToken: string,
+  body: { topic: string; start_time: string; duration: number; timezone?: string; agenda?: string },
+) {
+  const res = await fetch("https://api.zoom.us/v2/users/me/meetings", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ type: 2, ...body }),
+  });
+  if (!res.ok) throw new Error(`zoom create failed: ${await res.text()}`);
+  return res.json() as Promise<{ id: number; join_url: string; start_url: string }>;
+}
+
 
 export async function gcalDeleteEvent(
   accessToken: string,

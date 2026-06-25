@@ -17,6 +17,7 @@ const links: NavLink[] = [
   { to: "/dashboard/wallet", label: "Wallet", roles: ["owner", "super_admin"] },
   { to: "/dashboard/payments", label: "Payments", roles: ["owner", "super_admin"] },
   { to: "/dashboard/calendar", label: "Calendar", roles: ["owner", "super_admin", "staff"], staffAllowed: true },
+  { to: "/dashboard/meetings", label: "Meetings", roles: ["owner", "super_admin", "staff"], staffAllowed: true },
   { to: "/dashboard/reviews", label: "Reviews", roles: ["owner", "super_admin"] },
   { to: "/dashboard/locations", label: "Locations", roles: ["owner", "super_admin"] },
   { to: "/dashboard/billing", label: "Billing", roles: ["owner", "super_admin"] },
