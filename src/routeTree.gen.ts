@@ -65,6 +65,7 @@ import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_aut
 import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authenticated/account.reviews'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
 import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
+import { Route as USlugBookingTokenRouteImport } from './routes/u.$slug.booking.$token'
 import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/webhook.stripe'
 import { Route as ApiPublicNewsletterSubscribeRouteImport } from './routes/api/public/newsletter.subscribe'
 import { Route as ApiPublicMarketingLeadRouteImport } from './routes/api/public/marketing.lead'
@@ -382,6 +383,11 @@ const AuthenticatedDashboardBuilderIndexRoute =
     path: '/builder/',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const USlugBookingTokenRoute = USlugBookingTokenRouteImport.update({
+  id: '/booking/$token',
+  path: '/booking/$token',
+  getParentRoute: () => USlugRoute,
+} as any)
 const ApiPublicWebhookStripeRoute = ApiPublicWebhookStripeRouteImport.update({
   id: '/api/public/webhook/stripe',
   path: '/api/public/webhook/stripe',
@@ -494,6 +500,7 @@ export interface FileRoutesByFullPath {
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
+  '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
 }
@@ -558,6 +565,7 @@ export interface FileRoutesByTo {
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
+  '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
 }
@@ -626,6 +634,7 @@ export interface FileRoutesById {
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
+  '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
 }
@@ -694,6 +703,7 @@ export interface FileRouteTypes {
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
     | '/api/public/webhook/stripe'
+    | '/u/$slug/booking/$token'
     | '/dashboard/builder/'
     | '/api/public/oauth/google/callback'
   fileRoutesByTo: FileRoutesByTo
@@ -758,6 +768,7 @@ export interface FileRouteTypes {
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
     | '/api/public/webhook/stripe'
+    | '/u/$slug/booking/$token'
     | '/dashboard/builder'
     | '/api/public/oauth/google/callback'
   id:
@@ -825,6 +836,7 @@ export interface FileRouteTypes {
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
     | '/api/public/webhook/stripe'
+    | '/u/$slug/booking/$token'
     | '/_authenticated/dashboard/builder/'
     | '/api/public/oauth/google/callback'
   fileRoutesById: FileRoutesById
@@ -1254,6 +1266,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardBuilderIndexRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/u/$slug/booking/$token': {
+      id: '/u/$slug/booking/$token'
+      path: '/booking/$token'
+      fullPath: '/u/$slug/booking/$token'
+      preLoaderRoute: typeof USlugBookingTokenRouteImport
+      parentRoute: typeof USlugRoute
+    }
     '/api/public/webhook/stripe': {
       id: '/api/public/webhook/stripe'
       path: '/api/public/webhook/stripe'
@@ -1442,12 +1461,14 @@ interface USlugRouteChildren {
   USlugPageSlugRoute: typeof USlugPageSlugRoute
   USlugBookRoute: typeof USlugBookRoute
   USlugIndexRoute: typeof USlugIndexRoute
+  USlugBookingTokenRoute: typeof USlugBookingTokenRoute
 }
 
 const USlugRouteChildren: USlugRouteChildren = {
   USlugPageSlugRoute: USlugPageSlugRoute,
   USlugBookRoute: USlugBookRoute,
   USlugIndexRoute: USlugIndexRoute,
+  USlugBookingTokenRoute: USlugBookingTokenRoute,
 }
 
 const USlugRouteWithChildren = USlugRoute._addFileChildren(USlugRouteChildren)
