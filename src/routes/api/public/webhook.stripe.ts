@@ -10,16 +10,18 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
 
         const sig = request.headers.get("stripe-signature");
         const body = await request.text();
-        const secret = process.env.STRIPE_WEBHOOK_SECRET || process.env.STRIPE_SECRET_KEY!;
+        const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+        if (!webhookSecret) {
+          return new Response("Webhook not configured", { status: 503 });
+        }
+        if (!sig) {
+          return new Response("Missing stripe-signature", { status: 400 });
+        }
         const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: "2025-08-27.basil" as any });
 
         let event: StripeNS.Event;
         try {
-          if (process.env.STRIPE_WEBHOOK_SECRET && sig) {
-            event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET);
-          } else {
-            event = JSON.parse(body) as StripeNS.Event;
-          }
+          event = await stripe.webhooks.constructEventAsync(body, sig, webhookSecret);
         } catch (err: any) {
           return new Response(`Bad signature: ${err.message}`, { status: 400 });
         }
