@@ -315,7 +315,7 @@ function BookingPage() {
                 {slotsQuery.data && slotsQuery.data.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
                     {slotsQuery.data.map((iso) => {
-                      const label = new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                      const label = fmtTime(iso);
                       return (
                         <button
                           key={iso}
