@@ -156,6 +156,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ErrorTracker />
       <Outlet />
+      <CookieConsent />
       <Toaster richColors position="top-right" />
     </QueryClientProvider>
   );
