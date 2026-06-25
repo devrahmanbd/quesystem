@@ -212,16 +212,30 @@ function BookingPage() {
                 <p className="mt-4 text-sm text-muted-foreground">No services available.</p>
               ) : (
                 <ul className="mt-6 grid gap-3">
-                  {config.services.map((s) => (
+                  {config.services.map((s: any) => (
                     <li key={s.id}>
                       <button
-                        onClick={() => { setServiceId(s.id); setStep("staff"); }}
+                        onClick={() => pickService(s)}
                         className={`flex w-full items-start justify-between gap-4 rounded-lg border p-5 text-left transition hover:border-foreground ${serviceId === s.id ? "border-foreground" : "border-border"}`}
                       >
                         <div>
-                          <h3 className="font-display text-xl">{s.name}</h3>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display text-xl">{s.name}</h3>
+                            {s.is_event && (
+                              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest">Event</span>
+                            )}
+                            {s.allow_group && (
+                              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest">Group</span>
+                            )}
+                          </div>
                           {s.description && <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>}
-                          <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">{s.duration_minutes} min</p>
+                          {s.is_event && s.event_start_at ? (
+                            <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
+                              {new Date(s.event_start_at).toLocaleString()}
+                            </p>
+                          ) : (
+                            <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">{s.duration_minutes} min</p>
+                          )}
                         </div>
                         <span className="font-display text-2xl tabular-nums">${(s.price_cents / 100).toFixed(0)}</span>
                       </button>
@@ -231,6 +245,7 @@ function BookingPage() {
               )}
             </section>
           )}
+
 
           {step === "staff" && (
             <section>
