@@ -30,7 +30,8 @@ export const Route = createFileRoute("/u/$slug/")({
     const baseTitle = page?.seoTitle ?? `${company.name} — Que`;
     const tpl = seoSettings?.title_template ?? null;
     const title = tpl ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name) : baseTitle;
-    const description = page?.seoDescription ?? company.tagline ?? company.description ?? `${company.name} on Que.`;
+    const rawDesc = page?.seoDescription || company.tagline || company.description || "";
+    const description = rawDesc && rawDesc.length >= 10 ? rawDesc : `${company.name} — bookings, services and updates on Que.`;
     const ogImage = page?.seoOgImage ?? seoSettings?.default_og_image ?? company.hero_image_url;
     const url = seoMeta?.canonical ?? `/u/${params.slug}`;
     const robotsParts: string[] = [];
