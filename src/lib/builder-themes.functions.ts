@@ -19,7 +19,8 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
     if (!theme) throw new Error("Unknown theme");
 
     // Quota check — match createBuilderDocument
-    const { data: roleRow } = await context.supabase
+    const sb: any = context.supabase;
+    const { data: roleRow } = await sb
       .from("user_roles")
       .select("role")
       .eq("user_id", context.userId)
@@ -27,14 +28,14 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
       .maybeSingle();
     let pagesMax = 999;
     if (!roleRow) {
-      const { data: sub } = await context.supabase
+      const { data: sub } = await sb
         .from("subscriptions")
         .select("plan_id")
         .eq("user_id", context.userId)
         .eq("status", "active")
         .maybeSingle();
       const { data: plan } = sub?.plan_id
-        ? await context.supabase
+        ? await sb
             .from("plans")
             .select("builder_pages_max")
             .eq("id", sub.plan_id)
