@@ -238,17 +238,30 @@ function PlansPanel() {
             </div>
             <p className="mt-2 text-2xl font-semibold">
               ${(p.price_cents / 100).toFixed(0)}
-              <span className="text-sm font-normal text-muted-foreground">/mo</span>
+              <span className="text-sm font-normal text-muted-foreground">/{p.billing_interval ?? "month"}</span>
+              {p.trial_days > 0 && <span className="ml-2 text-xs text-primary">· {p.trial_days}d trial</span>}
             </p>
             {p.description && <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>}
             <ul className="mt-4 space-y-1 text-xs text-muted-foreground">
-              <li>Bookings/mo: {p.max_bookings_per_month ?? "Unlimited"}</li>
-              <li>Staff: {p.max_staff ?? "Unlimited"}</li>
-              <li>Forms: {p.max_forms ?? "Unlimited"}</li>
-              <li>Submissions/mo: {p.max_submissions_per_month ?? "Unlimited"}</li>
-              <li>Pages: {p.max_pages ?? "Unlimited"}</li>
-              <li>Locations: {p.max_locations ?? "Unlimited"}</li>
+              <li>Bookings/mo: {p.max_bookings_per_month ?? "∞"}</li>
+              <li>Staff: {p.max_staff ?? "∞"} · Branches: {p.max_branches ?? "∞"}</li>
+              <li>Customers: {p.max_customers ?? "∞"} · Locations: {p.max_locations ?? "∞"}</li>
+              <li>Pages: {p.max_pages ?? "∞"} · Blog: {p.max_blog_posts ?? "∞"}</li>
+              <li>Forms: {p.max_forms ?? "∞"} · Submissions/mo: {p.max_submissions_per_month ?? "∞"}</li>
+              <li>Newsletter subs: {p.max_newsletter_subscribers ?? "∞"}</li>
+              <li>Media storage: {p.media_storage_mb ? `${p.media_storage_mb} MB` : "∞"}</li>
+              <li className="pt-1 text-foreground/70">
+                {p.allow_remove_branding ? "✓" : "·"} Remove branding{"  "}
+                {p.allow_custom_domain ? "✓" : "·"} Custom domain{"  "}
+                {p.allow_white_label ? "✓" : "·"} White-label{"  "}
+                {p.allow_priority_support ? "✓" : "·"} Priority support
+              </li>
             </ul>
+            <div className="mt-4 flex gap-3">
+              <button onClick={() => setEditing(p)} className="text-xs underline">Edit</button>
+              <button onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)} className="text-xs text-destructive underline">Delete</button>
+            </div>
+
             <div className="mt-4 flex gap-3">
               <button onClick={() => setEditing(p)} className="text-xs underline">Edit</button>
               <button onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)} className="text-xs text-destructive underline">Delete</button>
