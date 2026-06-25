@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
 import { track } from "@/lib/analytics";
+import { makeT, resolveLocale, type BookerLocale } from "@/lib/i18n-booker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,8 +54,30 @@ function BookingPage() {
   const slotsFn = useServerFn(getAvailableSlots);
   const createFn = useServerFn(createPublicBooking);
 
-  const isEmbed = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("embed") === "1";
+  // ---------------------------------------------------------------------------
+  // URL-driven config: ?embed=1, ?lang=es, prefill (?name, ?email, ?phone,
+  // ?service, ?staff, ?notes), and UTM passthrough (?utm_source=…).
+  // ---------------------------------------------------------------------------
+  const urlParams = useMemo(() => {
+    if (typeof window === "undefined") return new URLSearchParams();
+    return new URLSearchParams(window.location.search);
+  }, []);
+  const isEmbed = urlParams.get("embed") === "1";
   const rootRef = useRef<HTMLDivElement>(null);
+
+  const locale: BookerLocale = useMemo(
+    () =>
+      resolveLocale(
+        urlParams.get("lang") ||
+          (typeof navigator !== "undefined" ? navigator.language : undefined),
+      ),
+    [urlParams],
+  );
+  const t = useMemo(() => makeT(locale), [locale]);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") document.documentElement.lang = locale;
+  }, [locale]);
 
   useEffect(() => {
     if (!isEmbed || typeof window === "undefined") return;
@@ -69,14 +92,14 @@ function BookingPage() {
   }, [isEmbed, slug]);
 
   const [step, setStepState] = useState<Step>("service");
-  const [serviceId, setServiceId] = useState<string>("");
-  const [staffId, setStaffId] = useState<string>("");
+  const [serviceId, setServiceId] = useState<string>(() => urlParams.get("service") ?? "");
+  const [staffId, setStaffId] = useState<string>(() => urlParams.get("staff") ?? "");
   const [date, setDate] = useState<string>(todayISO());
   const [slot, setSlot] = useState<string>("");
-  const [customerName, setName] = useState("");
-  const [customerEmail, setEmail] = useState("");
-  const [customerPhone, setPhone] = useState("");
-  const [notes, setNotes] = useState("");
+  const [customerName, setName] = useState(() => urlParams.get("name") ?? "");
+  const [customerEmail, setEmail] = useState(() => urlParams.get("email") ?? "");
+  const [customerPhone, setPhone] = useState(() => urlParams.get("phone") ?? "");
+  const [notes, setNotes] = useState(() => urlParams.get("notes") ?? "");
   const [partySize, setPartySize] = useState(1);
   const [repeatCount, setRepeatCount] = useState(0);
   const [repeatIntervalDays, setRepeatIntervalDays] = useState(7);
@@ -86,10 +109,26 @@ function BookingPage() {
     typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
   );
   const [answers, setAnswers] = useState<Record<string, any>>({});
+
+  // Capture UTM + referrer once on mount so we ship them to the booking row
+  // via question_answers.__utm. No schema change required.
+  const utmRef = useRef<Record<string, string> | null>(null);
+  useEffect(() => {
+    if (utmRef.current || typeof window === "undefined") return;
+    const u: Record<string, string> = {};
+    ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "ref"].forEach((k) => {
+      const v = urlParams.get(k);
+      if (v) u[k] = v.slice(0, 120);
+    });
+    if (document.referrer) u.referrer = document.referrer.slice(0, 200);
+    if (locale) u.locale = locale;
+    utmRef.current = Object.keys(u).length ? u : null;
+  }, [urlParams, locale]);
+
   const fmtTime = (iso: string) =>
-    new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: timezone });
+    new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: timezone });
   const fmtDateTime = (iso: string) =>
-    new Date(iso).toLocaleString([], { timeZone: timezone, dateStyle: "medium", timeStyle: "short" });
+    new Date(iso).toLocaleString(locale, { timeZone: timezone, dateStyle: "medium", timeStyle: "short" });
 
 
   const startedRef = useRef(false);
@@ -162,7 +201,11 @@ function BookingPage() {
           partySize,
           repeatCount: !service?.is_event && repeatCount > 0 ? repeatCount : undefined,
           repeatIntervalDays: !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
-          questionAnswers: Object.keys(answers).length ? answers : undefined,
+          questionAnswers: (() => {
+            const merged: Record<string, any> = { ...answers };
+            if (utmRef.current) merged.__utm = utmRef.current;
+            return Object.keys(merged).length ? merged : undefined;
+          })(),
         },
       });
 
@@ -202,15 +245,18 @@ function BookingPage() {
 
       <main className={isEmbed ? "container-editorial max-w-3xl py-6" : "container-editorial max-w-3xl py-12"}>
         <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
-          Reservation
+          {t("book.reservation")}
         </p>
-        <h1 className="mt-3 font-display text-4xl">Book an appointment</h1>
+        <h1 className="mt-3 font-display text-4xl">{t("book.title")}</h1>
 
-        <ol className="mt-8 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+        <ol
+          className="mt-8 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground"
+          aria-label="Booking progress"
+        >
           {(["service", "staff", "slot", "details"] as Step[]).map((s, i) => (
-            <li key={s} className={step === s ? "text-foreground" : ""}>
-              {i + 1}. {s}
-              {i < 3 && <span className="mx-2">/</span>}
+            <li key={s} className={step === s ? "text-foreground" : ""} aria-current={step === s ? "step" : undefined}>
+              {i + 1}. {t(`book.step.${s}` as any)}
+              {i < 3 && <span className="mx-2" aria-hidden="true">/</span>}
             </li>
           ))}
         </ol>
@@ -308,19 +354,28 @@ function BookingPage() {
               </div>
 
               <div className="mt-6">
-                {slotsQuery.isLoading && <p className="text-sm text-muted-foreground">Loading slots…</p>}
+                {slotsQuery.isLoading && <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{t("book.loading_slots")}</p>}
                 {slotsQuery.data && slotsQuery.data.length === 0 && (
-                  <p className="text-sm text-muted-foreground">No availability on this date. Try another day.</p>
+                  <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{t("book.no_avail")}</p>
                 )}
                 {slotsQuery.data && slotsQuery.data.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                  <div
+                    role="radiogroup"
+                    aria-label={t("book.choose_time")}
+                    className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5"
+                  >
                     {slotsQuery.data.map((iso) => {
                       const label = fmtTime(iso);
+                      const selected = slot === iso;
                       return (
                         <button
                           key={iso}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          aria-label={fmtDateTime(iso)}
                           onClick={() => setSlot(iso)}
-                          className={`rounded-lg border p-3 text-sm tabular-nums transition hover:border-foreground ${slot === iso ? "border-foreground bg-muted" : "border-border"}`}
+                          className={`rounded-lg border p-3 text-sm tabular-nums transition hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground ${selected ? "border-foreground bg-muted" : "border-border"}`}
                         >
                           {label}
                         </button>
@@ -330,8 +385,8 @@ function BookingPage() {
                 )}
               </div>
               <div className="mt-6 flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setStep("staff")}>← Back</Button>
-                <Button disabled={!slot} onClick={() => setStep("details")}>Continue</Button>
+                <Button variant="ghost" onClick={() => setStep("staff")}>{t("book.back")}</Button>
+                <Button disabled={!slot} onClick={() => setStep("details")}>{t("book.continue")}</Button>
               </div>
             </section>
           )}
