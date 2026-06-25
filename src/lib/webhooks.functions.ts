@@ -55,7 +55,7 @@ export const testWebhook = createServerFn({ method: "POST" })
     const { data: hook, error } = await context.supabase
       .from("outbound_webhooks").select("*").eq("id", data.id).single();
     if (error || !hook) throw error ?? new Error("Not found");
-    const { deliverWebhook } = await import("./webhooks.server");
+    const { deliverWebhook } = await import(/* @vite-ignore */ "./webhooks.server");
     const result = await deliverWebhook({
       webhook: {
         id: hook.id, url: hook.url, secret: hook.secret,
