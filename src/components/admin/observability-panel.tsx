@@ -7,6 +7,7 @@ import {
   listPlatformErrors,
   getErrorMetrics,
 } from "@/lib/observability.functions";
+import { BackupHealthWidget } from "@/components/admin/backups-panel";
 
 export function ObservabilityPanel() {
   const qc = useQueryClient();
