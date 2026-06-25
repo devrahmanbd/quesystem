@@ -69,6 +69,7 @@ import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/
 import { Route as ApiPublicNewsletterSubscribeRouteImport } from './routes/api/public/newsletter.subscribe'
 import { Route as ApiPublicMarketingLeadRouteImport } from './routes/api/public/marketing.lead'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
+import { Route as ApiPublicHooksBackupRouteImport } from './routes/api/public/hooks/backup'
 import { Route as ApiPublicEmbedSlugDotjsRouteImport } from './routes/api/public/embed.$slug[.]js'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
@@ -402,6 +403,11 @@ const ApiPublicMSplatRoute = ApiPublicMSplatRouteImport.update({
   path: '/api/public/m/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksBackupRoute = ApiPublicHooksBackupRouteImport.update({
+  id: '/api/public/hooks/backup',
+  path: '/api/public/hooks/backup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicEmbedSlugDotjsRoute = ApiPublicEmbedSlugDotjsRouteImport.update({
   id: '/api/public/embed/$slug.js',
   path: '/api/public/embed/$slug.js',
@@ -483,6 +489,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
+  '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
@@ -546,6 +553,7 @@ export interface FileRoutesByTo {
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
+  '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
@@ -613,6 +621,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
+  '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
@@ -680,6 +689,7 @@ export interface FileRouteTypes {
     | '/dashboard/builder/$id'
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
+    | '/api/public/hooks/backup'
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
@@ -743,6 +753,7 @@ export interface FileRouteTypes {
     | '/dashboard/builder/$id'
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
+    | '/api/public/hooks/backup'
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
@@ -809,6 +820,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/builder/$id'
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
+    | '/api/public/hooks/backup'
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
@@ -840,6 +852,7 @@ export interface RootRouteChildren {
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
+  ApiPublicHooksBackupRoute: typeof ApiPublicHooksBackupRoute
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
   ApiPublicMarketingLeadRoute: typeof ApiPublicMarketingLeadRoute
   ApiPublicNewsletterSubscribeRoute: typeof ApiPublicNewsletterSubscribeRoute
@@ -1269,6 +1282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/backup': {
+      id: '/api/public/hooks/backup'
+      path: '/api/public/hooks/backup'
+      fullPath: '/api/public/hooks/backup'
+      preLoaderRoute: typeof ApiPublicHooksBackupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/embed/$slug.js': {
       id: '/api/public/embed/$slug.js'
       path: '/api/public/embed/$slug.js'
@@ -1455,6 +1475,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTrackRoute: ApiPublicTrackRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
+  ApiPublicHooksBackupRoute: ApiPublicHooksBackupRoute,
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
   ApiPublicMarketingLeadRoute: ApiPublicMarketingLeadRoute,
   ApiPublicNewsletterSubscribeRoute: ApiPublicNewsletterSubscribeRoute,
