@@ -63,7 +63,7 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     const [{ data: company }, { data: service }, { data: avail }, { data: bookings }, { data: holidays }, { data: timeOff }] = await Promise.all([
       sb.from("companies").select("timezone").eq("id", data.companyId).maybeSingle(),
       sb.from("services")
-        .select("duration_minutes, buffer_before_min, buffer_after_min, capacity")
+        .select("duration_minutes, buffer_before_min, buffer_after_min, capacity, min_notice_minutes, booking_window_days")
         .eq("id", data.serviceId).maybeSingle(),
       sb.from("staff_availability").select("weekday, start_time, end_time").eq("staff_id", data.staffId),
       sb.from("bookings")
