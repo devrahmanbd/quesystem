@@ -354,8 +354,11 @@ function ShortcodeBlock({ id, props }: { id: string; props: Extract<Block, { typ
             return <GalleryBlock key={key} title={t.attrs.title} eyebrow={t.attrs.eyebrow} />;
           case "cta":
             return <CTABlock key={key} title={t.attrs.title ?? "Ready?"} body={t.attrs.body} ctaLabel={t.attrs.label ?? "Get started"} ctaHref={t.attrs.href ?? "#"} />;
-          case "html":
-            return <section key={key} className="container-editorial py-8" dangerouslySetInnerHTML={{ __html: t.body ?? "" }} />;
+          case "html": {
+            // Sanitise to prevent stored XSS from CMS operators or supply-chain edits.
+            const safe = sanitizeHtml(t.body ?? "");
+            return <section key={key} className="container-editorial py-8" dangerouslySetInnerHTML={{ __html: safe }} />;
+          }
           default:
             return import.meta.env.DEV ? <div key={key} className="container-editorial py-2 text-xs text-destructive">[unknown shortcode: {t.name}]</div> : null;
         }
