@@ -78,9 +78,10 @@ export const submitForm = createServerFn({ method: "POST" })
     if (error) throw error;
 
     if (formId) {
-      await supabaseAdmin.rpc("noop").catch(() => {});
+      const { data: cur } = await supabaseAdmin
+        .from("forms").select("submission_count").eq("id", formId).single();
       await supabaseAdmin.from("forms").update({
-        submission_count: (await supabaseAdmin.from("forms").select("submission_count").eq("id", formId).single()).data?.submission_count + 1 || 1,
+        submission_count: (cur?.submission_count ?? 0) + 1,
       }).eq("id", formId);
     }
 
