@@ -38,7 +38,7 @@ export const getPageDraft = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
       .from("pages")
-      .select("id, company_id, slug, title, status, published_version_id, seo")
+      .select("id, company_id, slug, title, status, published_version_id, scheduled_version_id, scheduled_for, published_at, seo")
       .eq("id", data.pageId)
       .single();
     if (error) throw error;
@@ -47,7 +47,7 @@ export const getPageDraft = createServerFn({ method: "GET" })
 
     const { data: latest, error: vErr } = await context.supabase
       .from("page_versions")
-      .select("id, version_no, blocks, seo, created_at")
+      .select("id, version_no, blocks, seo, note, created_at")
       .eq("page_id", page.id)
       .order("version_no", { ascending: false })
       .limit(1)
@@ -55,6 +55,7 @@ export const getPageDraft = createServerFn({ method: "GET" })
     if (vErr) throw vErr;
     return { page, latestVersion: latest };
   });
+
 
 export const createPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
