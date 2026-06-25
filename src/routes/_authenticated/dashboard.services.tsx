@@ -24,6 +24,11 @@ type Row = {
   is_recurring: boolean;
   recurrence_rule: string | null;
   cancellation_window_hours: number;
+  is_event: boolean;
+  event_start_at: string | null;
+  event_end_at: string | null;
+  allow_group: boolean;
+  max_party_size: number;
 };
 
 const emptyRow: Row = {
@@ -31,7 +36,10 @@ const emptyRow: Row = {
   is_active: true, sort_order: 0,
   buffer_before_min: 0, buffer_after_min: 0, capacity: 1,
   is_recurring: false, recurrence_rule: null, cancellation_window_hours: 24,
+  is_event: false, event_start_at: null, event_end_at: null,
+  allow_group: false, max_party_size: 1,
 };
+
 
 function Services() {
   const list = useServerFn(listMyServices);
