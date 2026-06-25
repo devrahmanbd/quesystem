@@ -25,7 +25,7 @@ function AdminSupportPage() {
 
   async function load() {
     const q = supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200);
-    const { data, error } = filter === "all" ? await q : await q.eq("status", filter);
+    const { data, error } = filter === "all" ? await q : await q.eq("status", filter as Ticket["status"] extends string ? any : never);
     if (error) return toast.error(error.message);
     setTickets((data ?? []) as Ticket[]);
   }
