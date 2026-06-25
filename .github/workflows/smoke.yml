@@ -1,0 +1,36 @@
+name: Smoke (published)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"   # every 15 minutes
+  workflow_run:
+    workflows: ["E2E + RBAC"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: ${{ vars.PUBLISHED_URL || 'https://project--29cf85d3-6b6e-4f88-9982-71224f6623b8.lovable.app' }}
+    steps:
+      - name: Health endpoint
+        run: |
+          set -e
+          code=$(curl -s -o /tmp/h.json -w "%{http_code}" "$BASE_URL/api/public/healthz")
+          echo "status=$code"; cat /tmp/h.json; echo
+          test "$code" = "200"
+      - name: Sitemap reachable
+        run: |
+          curl -sfI "$BASE_URL/sitemap.xml" >/dev/null
+      - name: Homepage 200
+        run: |
+          curl -sfI "$BASE_URL/" >/dev/null
+      - name: Track endpoint accepts events
+        run: |
+          curl -sf -X POST "$BASE_URL/api/public/track" \
+            -H "Content-Type: application/json" \
+            -d '{"session_id":"ci-smoke-1234","event_type":"smoke"}' \
+            -o /dev/null -w "%{http_code}\n" | grep -E "^(204|429)$"
