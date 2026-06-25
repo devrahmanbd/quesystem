@@ -5,7 +5,24 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
     handlers: {
       POST: async () => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { sendNotification } = await import("@/lib/notifications.server");
+        const { sendEmailResend, sendSmsTwilio } = await import("@/lib/notifications.server");
+        const { getPlatformSetting } = await import("@/lib/platform-settings.server");
+
+        async function send(channel: "email" | "sms", to: string, subject: string, body: string) {
+          if (!to) throw new Error("missing recipient");
+          if (channel === "email") {
+            const apiKey = await getPlatformSetting("RESEND_API_KEY");
+            const from = (await getPlatformSetting("RESEND_FROM")) || "no-reply@example.com";
+            if (!apiKey) throw new Error("RESEND_API_KEY not set");
+            await sendEmailResend({ apiKey, from, to, subject, text: body });
+          } else {
+            const sid = await getPlatformSetting("TWILIO_ACCOUNT_SID");
+            const token = await getPlatformSetting("TWILIO_AUTH_TOKEN");
+            const from = await getPlatformSetting("TWILIO_FROM");
+            if (!sid || !token || !from) throw new Error("Twilio not configured");
+            await sendSmsTwilio({ sid, token, from, to, body });
+          }
+        }
 
         // 1. Schedule new runs for upcoming bookings against before_booking workflows
         const horizon = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
