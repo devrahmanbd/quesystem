@@ -173,10 +173,12 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       customerPhone: z.string().max(40).optional(),
       notes: z.string().max(1000).optional(),
       partySize: z.number().int().min(1).max(500).optional(),
+      questionAnswers: z.record(z.any()).optional(),
       // Recurring: book this same slot N more times, every `repeatIntervalDays` days.
       repeatCount: z.number().int().min(0).max(52).optional(),
       repeatIntervalDays: z.number().int().min(1).max(180).optional(),
     }).parse(data),
+
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -185,7 +187,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
     const { data: svc } = await supabaseAdmin
       .from("services")
-      .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days")
+      .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days, assignment_mode, assigned_staff_ids, daily_booking_cap, weekly_booking_cap, booking_questions")
       .eq("id", data.serviceId).eq("company_id", data.companyId).maybeSingle();
     if (!svc) throw new Error("Service not available.");
     const { data: st } = await supabaseAdmin
@@ -197,6 +199,17 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     const maxParty = svc.allow_group ? Math.max(1, svc.max_party_size ?? 1) : 1;
     if (partySize > maxParty) throw new Error(`Party size exceeds maximum (${maxParty}).`);
     if (partySize > capacity) throw new Error(`Party size exceeds capacity (${capacity}).`);
+
+    // Validate required booking questions
+    const questions = Array.isArray(svc.booking_questions) ? (svc.booking_questions as any[]) : [];
+    const answers = data.questionAnswers ?? {};
+    for (const q of questions) {
+      const visible = !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
+      if (visible && q.required && (answers[q.id] === undefined || answers[q.id] === "" || answers[q.id] === null)) {
+        throw new Error(`Please answer: ${q.label}`);
+      }
+    }
+
 
     // Events: lock the scheduled time to the event's fixed start; ignore client clock.
     const scheduledAt = svc.is_event && svc.event_start_at ? svc.event_start_at : data.scheduledAt;
@@ -263,10 +276,64 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       throw new Error(svc.is_event ? "This event is sold out." : "That slot is already full.");
     }
 
+    // Daily / weekly caps per service
+    if (svc.daily_booking_cap || svc.weekly_booking_cap) {
+      const d = new Date(slotStart);
+      if (svc.daily_booking_cap) {
+        const ds = new Date(d); ds.setUTCHours(0, 0, 0, 0);
+        const de = new Date(ds.getTime() + 86_400_000);
+        const { data: cnt } = await supabaseAdmin.rpc("count_service_bookings", {
+          _service_id: data.serviceId, _from: ds.toISOString(), _to: de.toISOString(),
+        });
+        if ((cnt ?? 0) >= svc.daily_booking_cap) throw new Error("Daily booking limit reached for this service.");
+      }
+      if (svc.weekly_booking_cap) {
+        const ws = new Date(d); ws.setUTCHours(0, 0, 0, 0);
+        ws.setUTCDate(ws.getUTCDate() - ws.getUTCDay());
+        const we = new Date(ws.getTime() + 7 * 86_400_000);
+        const { data: cnt } = await supabaseAdmin.rpc("count_service_bookings", {
+          _service_id: data.serviceId, _from: ws.toISOString(), _to: we.toISOString(),
+        });
+        if ((cnt ?? 0) >= svc.weekly_booking_cap) throw new Error("Weekly booking limit reached for this service.");
+      }
+    }
+
+    // Team assignment: round-robin picks least-loaded; collective requires all free.
+    let assignedStaffIds: string[] = [data.staffId];
+    let primaryStaffId = data.staffId;
+    const team: string[] = Array.isArray(svc.assigned_staff_ids) ? svc.assigned_staff_ids : [];
+    if (svc.assignment_mode === "round_robin" && team.length > 0) {
+      const { data: loads } = await supabaseAdmin
+        .from("bookings").select("staff_id")
+        .in("staff_id", team).neq("status", "cancelled")
+        .gte("scheduled_at", new Date(Date.now() - 30 * 86_400_000).toISOString());
+      const counts: Record<string, number> = Object.fromEntries(team.map((id) => [id, 0]));
+      for (const row of loads ?? []) counts[(row as any).staff_id] = (counts[(row as any).staff_id] ?? 0) + 1;
+      primaryStaffId = team.slice().sort((a, b) => (counts[a] ?? 0) - (counts[b] ?? 0))[0] ?? data.staffId;
+      assignedStaffIds = [primaryStaffId];
+    } else if (svc.assignment_mode === "collective" && team.length > 0) {
+      const { data: clash } = await supabaseAdmin.from("bookings")
+        .select("staff_id, scheduled_at, service:services(duration_minutes)")
+        .in("staff_id", team).neq("status", "cancelled")
+        .gte("scheduled_at", dayStart.toISOString())
+        .lt("scheduled_at", dayEnd.toISOString());
+      for (const b of clash ?? []) {
+        const bs = new Date(b.scheduled_at).getTime();
+        const bDur = ((b as any).service?.duration_minutes ?? 30) * 60_000;
+        if (newStart < bs + bDur && newEnd > bs) {
+          throw new Error("One or more team members are not available at that time.");
+        }
+      }
+      assignedStaffIds = team;
+      primaryStaffId = team[0];
+    }
+
     const baseRow = {
       company_id: data.companyId,
       service_id: data.serviceId,
-      staff_id: data.staffId,
+      staff_id: primaryStaffId,
+      assigned_staff_ids: assignedStaffIds,
+      question_answers: answers,
       customer_name: data.customerName,
       customer_email: data.customerEmail ?? null,
       customer_phone: data.customerPhone ?? null,
@@ -274,6 +341,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       party_size: partySize,
       status: "pending" as const,
     };
+
     const { data: created, error } = await supabaseAdmin
       .from("bookings")
       .insert({ ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 })
