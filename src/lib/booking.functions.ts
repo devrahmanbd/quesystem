@@ -185,7 +185,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
     const { data: svc } = await supabaseAdmin
       .from("services")
-      .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size")
+      .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days")
       .eq("id", data.serviceId).eq("company_id", data.companyId).maybeSingle();
     if (!svc) throw new Error("Service not available.");
     const { data: st } = await supabaseAdmin
