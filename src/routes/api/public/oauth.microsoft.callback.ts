@@ -21,12 +21,17 @@ export const Route = createFileRoute("/api/public/oauth/microsoft/callback")({
         const staffId = (stateRow as { staff_id?: string }).staff_id;
         if (!staffId) return new Response("missing staff", { status: 400 });
 
+        const { data: staffRow } = await supabaseAdmin
+          .from("staff_members").select("company_id").eq("id", staffId).maybeSingle();
+        if (!staffRow?.company_id) return new Response("staff company missing", { status: 400 });
+
         await supabaseAdmin.from("staff_calendar_connections").upsert({
           staff_id: staffId,
+          company_id: staffRow.company_id,
           provider: "microsoft",
           access_token: tok.access_token,
           refresh_token: tok.refresh_token ?? "",
-          expires_at: new Date(Date.now() + tok.expires_in * 1000).toISOString(),
+          token_expires_at: new Date(Date.now() + tok.expires_in * 1000).toISOString(),
           calendar_id: "primary",
           sync_status: "ok",
         }, { onConflict: "staff_id,provider" });
