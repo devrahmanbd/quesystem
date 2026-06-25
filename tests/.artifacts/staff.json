@@ -1,0 +1,14 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:8080",
+      "localStorage": [
+        {
+          "name": "sb-nzgmqackjfylqsldfssv-auth-token",
+          "value": "{\"access_token\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6ImViNDUzMjgyLTZiMTUtNDc2Yi1hYTYwLTNmMDAzM2RmZmFkMCIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL256Z21xYWNramZ5bHFzbGRmc3N2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiI0NDQ0NDQ0NC00NDQ0LTQ0NDQtNDQ0NC00NDQ0NDQ0NDQ0NDQiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzgyNDE3NjAzLCJpYXQiOjE3ODI0MTQwMDMsImVtYWlsIjoic3RhZmYtYUB0ZXN0LmxvdmFibGUuZGV2IiwicGhvbmUiOiIiLCJhcHBfbWV0YWRhdGEiOnsicHJvdmlkZXIiOiJlbWFpbCIsInByb3ZpZGVycyI6WyJlbWFpbCJdfSwidXNlcl9tZXRhZGF0YSI6eyJmdWxsX25hbWUiOiJzdGFmZi1hIn0sInJvbGUiOiJhdXRoZW50aWNhdGVkIiwiYWFsIjoiYWFsMSIsImFtciI6W3sibWV0aG9kIjoicGFzc3dvcmQiLCJ0aW1lc3RhbXAiOjE3ODI0MTQwMDN9XSwic2Vzc2lvbl9pZCI6ImJjZjljMDcyLTg0OTAtNDdiMC04OGYzLTZjMzU3OGNkN2IzZiIsImlzX2Fub255bW91cyI6ZmFsc2V9.e1xbFvwJA2QoHfhMK3ACvGkA3I-iMYEc4Ye3p8F8ccuTPjZGparBt6hpJVDUJF7lsW6TWOtBU8VLy6c82kNKzQ\",\"token_type\":\"bearer\",\"expires_in\":3600,\"expires_at\":1782417603,\"refresh_token\":\"t4faapdybu6n\",\"user\":{\"id\":\"44444444-4444-4444-4444-444444444444\",\"aud\":\"authenticated\",\"role\":\"authenticated\",\"email\":\"staff-a@test.lovable.dev\",\"email_confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"phone\":\"\",\"confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"last_sign_in_at\":\"2026-06-25T19:00:03.885260746Z\",\"app_metadata\":{\"provider\":\"email\",\"providers\":[\"email\"]},\"user_metadata\":{\"full_name\":\"staff-a\"},\"identities\":[],\"created_at\":\"2026-06-25T06:35:59.169669Z\",\"updated_at\":\"2026-06-25T19:00:03.88746Z\",\"is_anonymous\":false},\"weak_password\":{\"message\":\"Password is known to be weak and easy to guess, please choose a different one.\",\"reasons\":[\"pwned\"]}}"
+        }
+      ]
+    }
+  ]
+}
