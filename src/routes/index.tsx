@@ -19,6 +19,15 @@ import {
   Minus,
   ChevronLeft,
   ChevronRight,
+  Mail,
+  Twitter,
+  Linkedin,
+  Github,
+  Menu,
+  X,
+  Lock,
+  Clock,
+  Globe,
 } from "@/components/icons";
 
 export const Route = createFileRoute("/")({
