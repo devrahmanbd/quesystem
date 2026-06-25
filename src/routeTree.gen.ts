@@ -74,8 +74,10 @@ import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 import { Route as ApiPublicHooksBackupRouteImport } from './routes/api/public/hooks/backup'
 import { Route as ApiPublicEmbedSlugDotjsRouteImport } from './routes/api/public/embed.$slug[.]js'
 import { Route as ApiPublicCronWorkflowsRouteImport } from './routes/api/public/cron.workflows'
+import { Route as ApiPublicCronWebhooksRouteImport } from './routes/api/public/cron.webhooks'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
+import { Route as ApiPublicOauthMicrosoftCallbackRouteImport } from './routes/api/public/oauth.microsoft.callback'
 import { Route as ApiPublicOauthGoogleCallbackRouteImport } from './routes/api/public/oauth.google.callback'
 
 const SupportRoute = SupportRouteImport.update({
@@ -432,6 +434,11 @@ const ApiPublicCronWorkflowsRoute = ApiPublicCronWorkflowsRouteImport.update({
   path: '/api/public/cron/workflows',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronWebhooksRoute = ApiPublicCronWebhooksRouteImport.update({
+  id: '/api/public/cron/webhooks',
+  path: '/api/public/cron/webhooks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronRemindersRoute = ApiPublicCronRemindersRouteImport.update({
   id: '/api/public/cron/reminders',
   path: '/api/public/cron/reminders',
@@ -442,6 +449,12 @@ const AuthenticatedDashboardBuilderIdRoute =
     id: '/builder/$id',
     path: '/builder/$id',
     getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const ApiPublicOauthMicrosoftCallbackRoute =
+  ApiPublicOauthMicrosoftCallbackRouteImport.update({
+    id: '/api/public/oauth/microsoft/callback',
+    path: '/api/public/oauth/microsoft/callback',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicOauthGoogleCallbackRoute =
   ApiPublicOauthGoogleCallbackRouteImport.update({
@@ -508,6 +521,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug/': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
@@ -518,6 +532,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
+  '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -575,6 +590,7 @@ export interface FileRoutesByTo {
   '/u/$slug': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
@@ -585,6 +601,7 @@ export interface FileRoutesByTo {
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
+  '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -646,6 +663,7 @@ export interface FileRoutesById {
   '/u/$slug/': typeof USlugIndexRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
@@ -656,6 +674,7 @@ export interface FileRoutesById {
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
+  '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -717,6 +736,7 @@ export interface FileRouteTypes {
     | '/u/$slug/'
     | '/dashboard/builder/$id'
     | '/api/public/cron/reminders'
+    | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
     | '/api/public/embed/$slug.js'
     | '/api/public/hooks/backup'
@@ -727,6 +747,7 @@ export interface FileRouteTypes {
     | '/u/$slug/booking/$token'
     | '/dashboard/builder/'
     | '/api/public/oauth/google/callback'
+    | '/api/public/oauth/microsoft/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -784,6 +805,7 @@ export interface FileRouteTypes {
     | '/u/$slug'
     | '/dashboard/builder/$id'
     | '/api/public/cron/reminders'
+    | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
     | '/api/public/embed/$slug.js'
     | '/api/public/hooks/backup'
@@ -794,6 +816,7 @@ export interface FileRouteTypes {
     | '/u/$slug/booking/$token'
     | '/dashboard/builder'
     | '/api/public/oauth/google/callback'
+    | '/api/public/oauth/microsoft/callback'
   id:
     | '__root__'
     | '/'
@@ -854,6 +877,7 @@ export interface FileRouteTypes {
     | '/u/$slug/'
     | '/_authenticated/dashboard/builder/$id'
     | '/api/public/cron/reminders'
+    | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
     | '/api/public/embed/$slug.js'
     | '/api/public/hooks/backup'
@@ -864,6 +888,7 @@ export interface FileRouteTypes {
     | '/u/$slug/booking/$token'
     | '/_authenticated/dashboard/builder/'
     | '/api/public/oauth/google/callback'
+    | '/api/public/oauth/microsoft/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -888,6 +913,7 @@ export interface RootRouteChildren {
   ApiPublicMetricsRoute: typeof ApiPublicMetricsRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
+  ApiPublicCronWebhooksRoute: typeof ApiPublicCronWebhooksRoute
   ApiPublicCronWorkflowsRoute: typeof ApiPublicCronWorkflowsRoute
   ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
   ApiPublicHooksBackupRoute: typeof ApiPublicHooksBackupRoute
@@ -896,6 +922,7 @@ export interface RootRouteChildren {
   ApiPublicNewsletterSubscribeRoute: typeof ApiPublicNewsletterSubscribeRoute
   ApiPublicWebhookStripeRoute: typeof ApiPublicWebhookStripeRoute
   ApiPublicOauthGoogleCallbackRoute: typeof ApiPublicOauthGoogleCallbackRoute
+  ApiPublicOauthMicrosoftCallbackRoute: typeof ApiPublicOauthMicrosoftCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1355,6 +1382,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronWorkflowsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/webhooks': {
+      id: '/api/public/cron/webhooks'
+      path: '/api/public/cron/webhooks'
+      fullPath: '/api/public/cron/webhooks'
+      preLoaderRoute: typeof ApiPublicCronWebhooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/reminders': {
       id: '/api/public/cron/reminders'
       path: '/api/public/cron/reminders'
@@ -1368,6 +1402,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/builder/$id'
       preLoaderRoute: typeof AuthenticatedDashboardBuilderIdRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/api/public/oauth/microsoft/callback': {
+      id: '/api/public/oauth/microsoft/callback'
+      path: '/api/public/oauth/microsoft/callback'
+      fullPath: '/api/public/oauth/microsoft/callback'
+      preLoaderRoute: typeof ApiPublicOauthMicrosoftCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/oauth/google/callback': {
       id: '/api/public/oauth/google/callback'
@@ -1537,6 +1578,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMetricsRoute: ApiPublicMetricsRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
+  ApiPublicCronWebhooksRoute: ApiPublicCronWebhooksRoute,
   ApiPublicCronWorkflowsRoute: ApiPublicCronWorkflowsRoute,
   ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
   ApiPublicHooksBackupRoute: ApiPublicHooksBackupRoute,
@@ -1545,6 +1587,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicNewsletterSubscribeRoute: ApiPublicNewsletterSubscribeRoute,
   ApiPublicWebhookStripeRoute: ApiPublicWebhookStripeRoute,
   ApiPublicOauthGoogleCallbackRoute: ApiPublicOauthGoogleCallbackRoute,
+  ApiPublicOauthMicrosoftCallbackRoute: ApiPublicOauthMicrosoftCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
