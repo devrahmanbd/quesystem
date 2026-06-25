@@ -98,7 +98,9 @@ export const upsertRoutingForm = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const payload = {
       company_id: data.companyId, slug: data.slug, name: data.name,
-      enabled: data.enabled, questions: data.questions, routes: data.routes,
+      enabled: data.enabled,
+      questions: data.questions as unknown as never,
+      routes: data.routes as unknown as never,
     };
     if (data.id) {
       const { error } = await context.supabase.from("routing_forms").update(payload).eq("id", data.id);
