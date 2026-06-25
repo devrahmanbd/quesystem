@@ -19,8 +19,8 @@ export const validateCoupon = createServerFn({ method: "POST" })
     z.object({ companyId: z.string().uuid(), code: z.string().min(1).max(64) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const sb = publicClient();
-    const { data: c } = await (sb as any)
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: c } = await (supabaseAdmin as any)
       .from("coupons")
       .select("id, code, discount_type, discount_value, max_uses, used_count, expires_at, is_active")
       .eq("company_id", data.companyId)
@@ -28,6 +28,7 @@ export const validateCoupon = createServerFn({ method: "POST" })
       .eq("is_active", true)
       .maybeSingle();
     if (!c) return null;
+
     if (c.expires_at && new Date(c.expires_at) < new Date()) return null;
     if (c.max_uses != null && c.used_count >= c.max_uses) return null;
     return {

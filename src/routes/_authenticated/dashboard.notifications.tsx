@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { getMyCompany, updateMyCompany } from "@/lib/companies.functions";
+import { getMyCompany, updateMyCompany, getMyCompanySecrets, updateMyCompanySecrets } from "@/lib/companies.functions";
 import {
   listMyTemplates,
   listMyNotificationLog,
