@@ -703,12 +703,40 @@ function Footer() {
   ];
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
-  const onSubmit = (e: React.FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
-    setSent(true);
-    setEmail("");
-    setTimeout(() => setSent(false), 4000);
+    if (!email || busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
+      const res = await fetch("/api/public/marketing/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          source: "footer_newsletter",
+          page: typeof window !== "undefined" ? window.location.pathname : "/",
+          referrer: typeof document !== "undefined" ? document.referrer || undefined : undefined,
+          utm_source: params.get("utm_source") || undefined,
+          utm_medium: params.get("utm_medium") || undefined,
+          utm_campaign: params.get("utm_campaign") || undefined,
+          utm_term: params.get("utm_term") || undefined,
+          utm_content: params.get("utm_content") || undefined,
+          consent_marketing: true,
+        }),
+      });
+      if (!res.ok) throw new Error("network");
+      setSent(true);
+      setEmail("");
+      setTimeout(() => setSent(false), 5000);
+    } catch {
+      setErr("Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <footer className="border-t border-slate-200 bg-white" aria-labelledby="footer-heading">
