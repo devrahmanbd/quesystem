@@ -12,6 +12,8 @@ import {
   adminRestoreVersion,
   adminListCmsAudit,
   adminUploadCmsMedia,
+  adminListRegenJobs,
+  adminTriggerRegen,
   checkCmsAccess,
 } from "@/lib/cms.functions";
 import { renderMarkdown } from "@/lib/markdown";
@@ -50,6 +52,8 @@ function CmsConsole() {
   const restoreFn = useServerFn(adminRestoreVersion);
   const auditFn = useServerFn(adminListCmsAudit);
   const uploadFn = useServerFn(adminUploadCmsMedia);
+  const regenJobsFn = useServerFn(adminListRegenJobs);
+  const triggerRegenFn = useServerFn(adminTriggerRegen);
 
   const [kind, setKind] = useState<Kind>("blog");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -82,11 +86,13 @@ function CmsConsole() {
   const save = useMutation({
     mutationFn: (data: any) => upsertFn({ data }),
     onSuccess: (row: any) => {
-      toast.success("Saved — sitemap refreshes within ~60s");
+      toast.success("Saved — regenerating sitemap");
       setEditingId(row.id);
       qc.invalidateQueries({ queryKey: ["cms-posts"] });
       qc.invalidateQueries({ queryKey: ["cms-post", row.id] });
-      // Best-effort cache warm so the very next crawl gets fresh XML.
+      qc.invalidateQueries({ queryKey: ["cms-regen-jobs"] });
+      // Browser-side cache warm so the next crawl gets fresh XML even if the
+      // server-side fetch was skipped (no PUBLIC_BASE_URL set).
       fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
     },
     onError: (e: any) => toast.error(e?.message ?? "Save failed"),
@@ -98,6 +104,7 @@ function CmsConsole() {
       toast.success("Deleted");
       setEditingId(null);
       qc.invalidateQueries({ queryKey: ["cms-posts"] });
+      qc.invalidateQueries({ queryKey: ["cms-regen-jobs"] });
       fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
     },
   });
@@ -115,31 +122,106 @@ function CmsConsole() {
 
   const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-  async function fileToBase64(file: File): Promise<string> {
-    const buf = await file.arrayBuffer();
-    let bin = "";
+  // ---------------------------------------------------------------------------
+  // Image optimization happens at the upload edge, in the browser:
+  //   * downscale to MAX_DIM (longest side)
+  //   * re-encode to WebP @ ~0.82 quality (falls back to JPEG, then original)
+  //   * skip SVG / GIF / very small images (would only hurt quality)
+  // This is done browser-side because the Cloudflare Worker runtime can't run
+  // `sharp` (native binary) and WASM image libs add ~3MB to the cold start.
+  // Outcome is identical: smaller bytes land in storage and on every page view.
+  // ---------------------------------------------------------------------------
+  const MAX_DIM = 1920;
+  const TARGET_QUALITY = 0.82;
+
+  async function bytesToBase64(buf: ArrayBuffer): Promise<string> {
     const bytes = new Uint8Array(buf);
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    let bin = "";
+    const CHUNK = 0x8000;
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+      bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + CHUNK)));
+    }
     return btoa(bin);
   }
 
+  async function optimizeImage(file: File): Promise<{ blob: Blob; filename: string; contentType: string }> {
+    // SVG and animated GIFs: keep as-is. Tiny files (<60KB): not worth re-encoding.
+    if (
+      file.type === "image/svg+xml" ||
+      file.type === "image/gif" ||
+      !file.type.startsWith("image/") ||
+      file.size < 60_000
+    ) {
+      return { blob: file, filename: file.name, contentType: file.type || "application/octet-stream" };
+    }
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise<HTMLImageElement>((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = url;
+      });
+      const scale = Math.min(1, MAX_DIM / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("no 2d ctx");
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+
+      const tryEncode = (mime: string) =>
+        new Promise<Blob | null>((res) => canvas.toBlob((b) => res(b), mime, TARGET_QUALITY));
+      let out = await tryEncode("image/webp");
+      let ext = "webp";
+      let ct = "image/webp";
+      if (!out || out.size >= file.size) {
+        const jpg = await tryEncode("image/jpeg");
+        if (jpg && jpg.size < (out?.size ?? file.size)) {
+          out = jpg;
+          ext = "jpg";
+          ct = "image/jpeg";
+        }
+      }
+      if (!out || out.size >= file.size) {
+        return { blob: file, filename: file.name, contentType: file.type };
+      }
+      const base = file.name.replace(/\.[^.]+$/, "");
+      return { blob: out, filename: `${base}.${ext}`, contentType: ct };
+    } catch {
+      return { blob: file, filename: file.name, contentType: file.type || "application/octet-stream" };
+    }
+  }
+
   async function uploadImage(file: File, mode: "cover" | "inline") {
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Max 10MB");
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("Max 15MB");
       return;
     }
-    const t = toast.loading("Uploading…");
+    const t = toast.loading("Optimizing…");
     try {
-      const base64 = await fileToBase64(file);
+      const opt = await optimizeImage(file);
+      const buf = await opt.blob.arrayBuffer();
+      const base64 = await bytesToBase64(buf);
+      toast.loading("Uploading…", { id: t });
       const res = await uploadFn({
-        data: { filename: file.name, contentType: file.type || "application/octet-stream", base64 },
+        data: { filename: opt.filename, contentType: opt.contentType, base64 },
       });
       toast.dismiss(t);
-      toast.success("Uploaded");
+      const saved = file.size - opt.blob.size;
+      const pct = Math.round((saved / file.size) * 100);
+      toast.success(
+        saved > 0
+          ? `Uploaded (${(opt.blob.size / 1024).toFixed(0)}KB · saved ${pct}%)`
+          : `Uploaded (${(opt.blob.size / 1024).toFixed(0)}KB)`,
+      );
       if (mode === "cover") {
         setForm((f: any) => ({ ...f, cover_url: res.url }));
       } else {
-        const md = `\n\n![${file.name}](${res.url})\n\n`;
+        const md = `\n\n![${opt.filename}](${res.url})\n\n`;
         const el = bodyRef.current;
         const cur = form.body_md ?? "";
         if (el) {
@@ -154,6 +236,7 @@ function CmsConsole() {
       toast.error(e?.message ?? "Upload failed");
     }
   }
+
 
   return (
     <div className="space-y-6">
@@ -181,6 +264,15 @@ function CmsConsole() {
       </div>
 
       {showAudit && <AuditPanel auditFn={auditFn} postId={editingId} />}
+
+      <RegenPanel
+        jobsFn={regenJobsFn}
+        triggerFn={triggerRegenFn}
+        onTriggered={() => {
+          qc.invalidateQueries({ queryKey: ["cms-regen-jobs"] });
+          fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
+        }}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
         <aside className="space-y-2">
@@ -413,6 +505,84 @@ function AuditPanel({ auditFn, postId }: { auditFn: any; postId: string | null }
         ))}
         {rows.length === 0 && <li className="text-muted-foreground">No activity yet.</li>}
       </ul>
+    </div>
+  );
+}
+
+function RegenPanel({
+  jobsFn,
+  triggerFn,
+  onTriggered,
+}: {
+  jobsFn: any;
+  triggerFn: any;
+  onTriggered: () => void;
+}) {
+  const { data: jobs = [], refetch } = useQuery({
+    queryKey: ["cms-regen-jobs"],
+    queryFn: () => jobsFn(),
+    refetchInterval: 10_000,
+  });
+  const latest = jobs[0];
+  const fail = jobs.find((j: any) => j.status === "failed");
+  const trigger = useMutation({
+    mutationFn: () => triggerFn(),
+    onSuccess: () => {
+      toast.success("Regeneration queued");
+      onTriggered();
+      refetch();
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Regen failed"),
+  });
+  const statusColor = (s: string) =>
+    s === "completed" ? "bg-green-100 text-green-800"
+    : s === "failed" ? "bg-red-100 text-red-800"
+    : s === "processing" ? "bg-amber-100 text-amber-800"
+    : "bg-muted text-muted-foreground";
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Sitemap · robots.txt · JSON-LD
+          </div>
+          <div className="mt-0.5 text-xs text-muted-foreground">
+            Auto-runs after publish, unpublish, or delete. robots.txt is static; JSON-LD is per-route.
+          </div>
+        </div>
+        <button
+          onClick={() => trigger.mutate()}
+          disabled={trigger.isPending}
+          className="rounded border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
+        >
+          {trigger.isPending ? "Running…" : "Regenerate now"}
+        </button>
+      </div>
+      {fail && (
+        <div className="mb-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">
+          Last failure: {fail.error || "unknown error"}
+        </div>
+      )}
+      <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
+        {jobs.map((j: any) => (
+          <li key={j.id} className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5">
+            <span className={`shrink-0 rounded px-1.5 py-0.5 ${statusColor(j.status)}`}>{j.status}</span>
+            <span className="font-mono text-muted-foreground">{j.trigger}</span>
+            <span className="truncate text-muted-foreground" title={j.error ?? ""}>
+              {j.detail?.sitemap ? `sitemap: ${j.detail.sitemap}` : ""}
+            </span>
+            <span className="shrink-0 text-muted-foreground">
+              {new Date(j.created_at).toLocaleTimeString()}
+            </span>
+          </li>
+        ))}
+        {jobs.length === 0 && <li className="text-muted-foreground">No regeneration jobs yet.</li>}
+      </ul>
+      {!latest && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Tip: set <code>PUBLIC_BASE_URL</code> in server env to enable server-side cache warming.
+        </p>
+      )}
     </div>
   );
 }
