@@ -4,6 +4,16 @@
 import { reportLovableError } from "./lovable-error-reporting";
 
 const DSN = (import.meta.env.VITE_SENTRY_DSN as string | undefined) || "";
+const RELEASE =
+  (import.meta.env.VITE_SENTRY_RELEASE as string | undefined) ||
+  (import.meta.env.VITE_APP_VERSION as string | undefined) ||
+  "unknown";
+const ENVIRONMENT =
+  (import.meta.env.VITE_SENTRY_ENVIRONMENT as string | undefined) ||
+  (import.meta.env.MODE as string | undefined) ||
+  "production";
+const PROJECT_NAME =
+  (import.meta.env.VITE_PROJECT_NAME as string | undefined) || "que";
 
 export function initSentry() {
   if (typeof window === "undefined") return;
@@ -12,15 +22,20 @@ export function initSentry() {
 }
 
 export function captureClientError(err: unknown, context: Record<string, unknown> = {}) {
+  const enriched = { ...context, project: PROJECT_NAME, release: RELEASE, environment: ENVIRONMENT };
   try {
-    reportLovableError(err instanceof Error ? err : new Error(String(err)), context);
+    reportLovableError(err instanceof Error ? err : new Error(String(err)), enriched);
   } catch { /* noop */ }
   if (!DSN || typeof fetch === "undefined") return;
   try {
     const payload = {
       message: err instanceof Error ? err.message : String(err),
       stack: err instanceof Error ? err.stack : undefined,
-      context,
+      context: enriched,
+      release: RELEASE,
+      environment: ENVIRONMENT,
+      project: PROJECT_NAME,
+      tags: { project: PROJECT_NAME, release: RELEASE, environment: ENVIRONMENT },
       ts: new Date().toISOString(),
       url: typeof location !== "undefined" ? location.href : "",
     };
