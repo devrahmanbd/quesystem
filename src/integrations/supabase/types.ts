@@ -676,21 +676,13 @@ export type Database = {
           payments_enabled: boolean
           phone: string | null
           reminder_hours_before: number
-          resend_api_key: string | null
           secondary_color: string | null
           slug: string
-          stripe_secret_key: string | null
-          stripe_webhook_secret: string | null
           suspended_at: string | null
           suspended_reason: string | null
           tagline: string | null
           template_key: string
           timezone: string
-          twilio_account_sid: string | null
-          twilio_auth_token: string | null
-          twilio_from_number: string | null
-          ultramsg_instance_id: string | null
-          ultramsg_token: string | null
           updated_at: string
         }
         Insert: {
@@ -721,21 +713,13 @@ export type Database = {
           payments_enabled?: boolean
           phone?: string | null
           reminder_hours_before?: number
-          resend_api_key?: string | null
           secondary_color?: string | null
           slug: string
-          stripe_secret_key?: string | null
-          stripe_webhook_secret?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
           tagline?: string | null
           template_key?: string
           timezone?: string
-          twilio_account_sid?: string | null
-          twilio_auth_token?: string | null
-          twilio_from_number?: string | null
-          ultramsg_instance_id?: string | null
-          ultramsg_token?: string | null
           updated_at?: string
         }
         Update: {
@@ -766,21 +750,13 @@ export type Database = {
           payments_enabled?: boolean
           phone?: string | null
           reminder_hours_before?: number
-          resend_api_key?: string | null
           secondary_color?: string | null
           slug?: string
-          stripe_secret_key?: string | null
-          stripe_webhook_secret?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
           tagline?: string | null
           template_key?: string
           timezone?: string
-          twilio_account_sid?: string | null
-          twilio_auth_token?: string | null
-          twilio_from_number?: string | null
-          ultramsg_instance_id?: string | null
-          ultramsg_token?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -847,6 +823,56 @@ export type Database = {
             foreignKeyName: "company_members_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_secrets: {
+        Row: {
+          company_id: string
+          created_at: string
+          resend_api_key: string | null
+          stripe_secret_key: string | null
+          stripe_webhook_secret: string | null
+          twilio_account_sid: string | null
+          twilio_auth_token: string | null
+          twilio_from_number: string | null
+          ultramsg_instance_id: string | null
+          ultramsg_token: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          resend_api_key?: string | null
+          stripe_secret_key?: string | null
+          stripe_webhook_secret?: string | null
+          twilio_account_sid?: string | null
+          twilio_auth_token?: string | null
+          twilio_from_number?: string | null
+          ultramsg_instance_id?: string | null
+          ultramsg_token?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          resend_api_key?: string | null
+          stripe_secret_key?: string | null
+          stripe_webhook_secret?: string | null
+          twilio_account_sid?: string | null
+          twilio_auth_token?: string | null
+          twilio_from_number?: string | null
+          ultramsg_instance_id?: string | null
+          ultramsg_token?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_secrets_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
