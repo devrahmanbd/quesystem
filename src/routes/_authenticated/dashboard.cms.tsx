@@ -1,14 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DashboardShell } from "@/components/dashboard-shell";
-import { checkIsAdmin } from "@/lib/admin.functions";
 import {
   adminListPosts,
   adminGetPost,
   adminUpsertPost,
   adminDeletePost,
+  adminListVersions,
+  adminRestoreVersion,
+  adminListCmsAudit,
+  adminUploadCmsMedia,
+  checkCmsAccess,
 } from "@/lib/cms.functions";
 import { renderMarkdown } from "@/lib/markdown";
 import { toast } from "sonner";
@@ -18,15 +22,17 @@ export const Route = createFileRoute("/_authenticated/dashboard/cms")({ componen
 type Kind = "blog" | "doc" | "legal";
 
 function CmsPage() {
-  const check = useServerFn(checkIsAdmin);
-  const { data: access, isLoading } = useQuery({ queryKey: ["is-admin"], queryFn: () => check() });
+  const check = useServerFn(checkCmsAccess);
+  const { data: access, isLoading } = useQuery({ queryKey: ["cms-access"], queryFn: () => check() });
   if (isLoading) return <DashboardShell><p className="text-sm text-muted-foreground">Checking access…</p></DashboardShell>;
-  if (!access?.isAdmin) {
+  if (!access?.canEdit) {
     return (
       <DashboardShell>
         <div className="rounded-xl border border-border bg-card p-10 text-center">
           <h1 className="font-display text-2xl">Restricted</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Super admin access required.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            CMS access is limited to platform admins and company owners.
+          </p>
         </div>
       </DashboardShell>
     );
@@ -40,9 +46,16 @@ function CmsConsole() {
   const upsertFn = useServerFn(adminUpsertPost);
   const deleteFn = useServerFn(adminDeletePost);
   const getFn = useServerFn(adminGetPost);
+  const versionsFn = useServerFn(adminListVersions);
+  const restoreFn = useServerFn(adminRestoreVersion);
+  const auditFn = useServerFn(adminListCmsAudit);
+  const uploadFn = useServerFn(adminUploadCmsMedia);
 
   const [kind, setKind] = useState<Kind>("blog");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showAudit, setShowAudit] = useState(false);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const { data: posts = [] } = useQuery({
     queryKey: ["cms-posts", kind],
@@ -69,10 +82,12 @@ function CmsConsole() {
   const save = useMutation({
     mutationFn: (data: any) => upsertFn({ data }),
     onSuccess: (row: any) => {
-      toast.success("Saved");
+      toast.success("Saved — sitemap refreshes within ~60s");
       setEditingId(row.id);
       qc.invalidateQueries({ queryKey: ["cms-posts"] });
       qc.invalidateQueries({ queryKey: ["cms-post", row.id] });
+      // Best-effort cache warm so the very next crawl gets fresh XML.
+      fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
     },
     onError: (e: any) => toast.error(e?.message ?? "Save failed"),
   });
@@ -83,33 +98,91 @@ function CmsConsole() {
       toast.success("Deleted");
       setEditingId(null);
       qc.invalidateQueries({ queryKey: ["cms-posts"] });
+      fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
     },
   });
 
+  const restore = useMutation({
+    mutationFn: (versionId: string) => restoreFn({ data: { versionId } }),
+    onSuccess: () => {
+      toast.success("Restored");
+      qc.invalidateQueries({ queryKey: ["cms-post", editingId] });
+      qc.invalidateQueries({ queryKey: ["cms-versions", editingId] });
+      setShowHistory(false);
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Restore failed"),
+  });
+
   const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  async function fileToBase64(file: File): Promise<string> {
+    const buf = await file.arrayBuffer();
+    let bin = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  async function uploadImage(file: File, mode: "cover" | "inline") {
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Max 10MB");
+      return;
+    }
+    const t = toast.loading("Uploading…");
+    try {
+      const base64 = await fileToBase64(file);
+      const res = await uploadFn({
+        data: { filename: file.name, contentType: file.type || "application/octet-stream", base64 },
+      });
+      toast.dismiss(t);
+      toast.success("Uploaded");
+      if (mode === "cover") {
+        setForm((f: any) => ({ ...f, cover_url: res.url }));
+      } else {
+        const md = `\n\n![${file.name}](${res.url})\n\n`;
+        const el = bodyRef.current;
+        const cur = form.body_md ?? "";
+        if (el) {
+          const start = el.selectionStart ?? cur.length;
+          setForm((f: any) => ({ ...f, body_md: cur.slice(0, start) + md + cur.slice(start) }));
+        } else {
+          setForm((f: any) => ({ ...f, body_md: cur + md }));
+        }
+      }
+    } catch (e: any) {
+      toast.dismiss(t);
+      toast.error(e?.message ?? "Upload failed");
+    }
+  }
 
   return (
     <div className="space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Content</p>
         <h1 className="mt-2 font-display text-3xl">CMS — Blog, Docs & Legal</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Write in Markdown. SEO, sitemap & schema are auto-generated.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Write in Markdown. SEO, sitemap & schema auto-regenerate.</p>
       </div>
 
-      <div className="flex gap-2 border-b border-border">
-        {(["blog", "doc", "legal"] as const).map((k) => (
-          <button
-            key={k}
-            onClick={() => { setKind(k); setEditingId(null); }}
-            className={`px-4 py-2 text-sm capitalize ${kind === k ? "border-b-2 border-foreground font-medium" : "text-muted-foreground"}`}
-          >
-            {k}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border">
+        <div className="flex gap-2">
+          {(["blog", "doc", "legal"] as const).map((k) => (
+            <button
+              key={k}
+              onClick={() => { setKind(k); setEditingId(null); }}
+              className={`px-4 py-2 text-sm capitalize ${kind === k ? "border-b-2 border-foreground font-medium" : "text-muted-foreground"}`}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+        <button onClick={() => setShowAudit((v) => !v)} className="text-xs text-muted-foreground underline">
+          {showAudit ? "Hide" : "Show"} activity log
+        </button>
       </div>
+
+      {showAudit && <AuditPanel auditFn={auditFn} postId={editingId} />}
 
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        {/* List */}
         <aside className="space-y-2">
           <button
             onClick={() => { setEditingId(null); setForm(blank); }}
@@ -138,21 +211,62 @@ function CmsConsole() {
           </ul>
         </aside>
 
-        {/* Editor */}
         <section className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div className="grid gap-3 md:grid-cols-2">
             <Field label="Title" value={form.title} onChange={(v) => setForm((f: any) => ({ ...f, title: v, slug: f.slug || slugify(v) }))} />
             <Field label="Slug" value={form.slug} onChange={(v) => setForm((f: any) => ({ ...f, slug: slugify(v) }))} />
-            <Field label="Cover image URL" value={form.cover_url ?? ""} onChange={(v) => setForm((f: any) => ({ ...f, cover_url: v }))} className="md:col-span-2" />
+
+            <div className="md:col-span-2">
+              <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Cover image</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={form.cover_url ?? ""}
+                  onChange={(e) => setForm((f: any) => ({ ...f, cover_url: e.target.value }))}
+                  placeholder="https://… or upload"
+                  className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                />
+                <label className="cursor-pointer rounded-md border border-border bg-background px-3 py-2 text-xs hover:bg-accent">
+                  Upload
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) uploadImage(f, "cover");
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {form.cover_url && <img src={form.cover_url} alt="" className="h-10 w-16 rounded object-cover" />}
+              </div>
+            </div>
+
             <Field label="Excerpt" value={form.excerpt ?? ""} onChange={(v) => setForm((f: any) => ({ ...f, excerpt: v }))} className="md:col-span-2" />
             <Field label="SEO title" value={form.seo_title ?? ""} onChange={(v) => setForm((f: any) => ({ ...f, seo_title: v }))} />
             <Field label="SEO description" value={form.seo_description ?? ""} onChange={(v) => setForm((f: any) => ({ ...f, seo_description: v }))} />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Markdown</label>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">Markdown</label>
+              <label className="cursor-pointer text-xs text-signature-coral underline">
+                Insert image
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) uploadImage(f, "inline");
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
             <div className="grid gap-3 md:grid-cols-2">
               <textarea
+                ref={bodyRef}
                 value={form.body_md ?? ""}
                 onChange={(e) => setForm((f: any) => ({ ...f, body_md: e.target.value }))}
                 className="min-h-[420px] w-full rounded-md border border-border bg-background p-3 font-mono text-sm"
@@ -179,6 +293,12 @@ function CmsConsole() {
             </button>
             {editingId && (
               <>
+                <button
+                  onClick={() => setShowHistory(true)}
+                  className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-accent"
+                >
+                  History
+                </button>
                 <a
                   href={`/${kind === "doc" ? "docs" : kind === "legal" ? "legal" : "blog"}/${form.slug}`}
                   target="_blank"
@@ -198,6 +318,16 @@ function CmsConsole() {
           </div>
         </section>
       </div>
+
+      {showHistory && editingId && (
+        <HistoryDrawer
+          postId={editingId}
+          versionsFn={versionsFn}
+          onClose={() => setShowHistory(false)}
+          onRestore={(id) => restore.mutate(id)}
+          isRestoring={restore.isPending}
+        />
+      )}
     </div>
   );
 }
@@ -212,5 +342,77 @@ function Field({ label, value, onChange, className = "" }: { label: string; valu
         className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
       />
     </label>
+  );
+}
+
+function HistoryDrawer({
+  postId,
+  versionsFn,
+  onClose,
+  onRestore,
+  isRestoring,
+}: {
+  postId: string;
+  versionsFn: any;
+  onClose: () => void;
+  onRestore: (id: string) => void;
+  isRestoring: boolean;
+}) {
+  const { data: versions = [] } = useQuery({
+    queryKey: ["cms-versions", postId],
+    queryFn: () => versionsFn({ data: { postId } }),
+  });
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
+      <div className="h-full w-full max-w-md overflow-y-auto bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-display text-xl">Version history</h2>
+          <button onClick={onClose} className="text-sm text-muted-foreground">✕</button>
+        </div>
+        <ul className="space-y-2">
+          {versions.map((v: any) => (
+            <li key={v.id} className="rounded-md border border-border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">v{v.version_number}</span>
+                <span className="text-xs text-muted-foreground">{new Date(v.created_at).toLocaleString()}</span>
+              </div>
+              <div className="mt-1 truncate text-xs text-muted-foreground">{v.snapshot?.title}</div>
+              <button
+                disabled={isRestoring}
+                onClick={() => { if (confirm(`Restore v${v.version_number}?`)) onRestore(v.id); }}
+                className="mt-2 rounded border border-border px-2 py-1 text-xs hover:bg-accent disabled:opacity-50"
+              >
+                Restore
+              </button>
+            </li>
+          ))}
+          {versions.length === 0 && <li className="text-xs text-muted-foreground">No versions yet.</li>}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function AuditPanel({ auditFn, postId }: { auditFn: any; postId: string | null }) {
+  const { data: rows = [] } = useQuery({
+    queryKey: ["cms-audit", postId],
+    queryFn: () => auditFn({ data: postId ? { postId } : {} }),
+  });
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {postId ? "Activity for this post" : "Recent CMS activity"}
+      </div>
+      <ul className="max-h-60 space-y-1 overflow-y-auto text-xs">
+        {rows.map((r: any) => (
+          <li key={r.id} className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5">
+            <span className="font-mono">{r.action}</span>
+            <span className="truncate text-muted-foreground">{r.metadata?.title} (/{r.metadata?.slug})</span>
+            <span className="shrink-0 text-muted-foreground">{new Date(r.created_at).toLocaleString()}</span>
+          </li>
+        ))}
+        {rows.length === 0 && <li className="text-muted-foreground">No activity yet.</li>}
+      </ul>
+    </div>
   );
 }

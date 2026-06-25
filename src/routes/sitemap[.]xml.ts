@@ -87,7 +87,8 @@ export const Route = createFileRoute("/sitemap.xml")({
         return new Response(xml, {
           headers: {
             "Content-Type": "application/xml",
-            "Cache-Control": "public, max-age=3600",
+            // Short TTL so newly published / deleted CMS posts surface quickly.
+            "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
           },
         });
       },
