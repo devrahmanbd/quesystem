@@ -186,9 +186,13 @@ export type Seo = z.infer<typeof SeoSchema>;
 // Block kinds that need ambient tenant data fetched alongside the page.
 export function blocksNeed(blocks: Block[]) {
   const kinds = new Set(blocks.map((b) => b.type));
+  const sc = blocks
+    .filter((b): b is Extract<Block, { type: "shortcode" }> => b.type === "shortcode")
+    .map((b) => b.props.code)
+    .join(" ");
   return {
-    services: kinds.has("servicesList"),
-    staff: kinds.has("staffList"),
-    gallery: kinds.has("gallery"),
+    services: kinds.has("servicesList") || /\[services\b/i.test(sc),
+    staff: kinds.has("staffList") || /\[staff\b/i.test(sc),
+    gallery: kinds.has("gallery") || /\[gallery\b/i.test(sc),
   };
 }
