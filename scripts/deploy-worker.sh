@@ -29,11 +29,18 @@ while true; do
   row=$(psql -At -F'|' "$DATABASE_URL" -c "$claim_sql" 2>/dev/null || true)
   if [[ -n "$row" ]]; then
     id="${row%%|*}"; tag="${row##*|}"
-    echo "[$(date -Is)] running deploy id=$id tag=$tag"
-    if "$ROOT/current/scripts/update.sh" "$tag"; then
+    echo "[$(date -Is)] running id=$id tag=$tag"
+    if [[ "$tag" == __rollback__:* ]]; then
+      target="${tag#__rollback__:}"
+      if "$ROOT/current/scripts/rollback.sh" $target; then
+        psql "$DATABASE_URL" -c "UPDATE system_updates SET status='rolled_back', finished_at=now() WHERE id='$id'"
+      else
+        psql "$DATABASE_URL" -c "UPDATE system_updates SET status='failed', finished_at=now(), error='rollback failed' WHERE id='$id'"
+      fi
+    elif "$ROOT/current/scripts/update.sh" "$tag"; then
       psql "$DATABASE_URL" -c "UPDATE system_updates SET status='success', finished_at=now() WHERE id='$id'"
     else
-      psql "$DATABASE_URL" -c "UPDATE system_updates SET status='failed', finished_at=now(), error='deploy script failed (auto-rollback ran)' WHERE id='$id'"
+      psql "$DATABASE_URL" -c "UPDATE system_updates SET status='failed', finished_at=now(), error='deploy failed (auto-rollback ran)' WHERE id='$id'"
     fi
   else
     sleep "$INTERVAL"
