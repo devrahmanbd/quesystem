@@ -85,6 +85,9 @@ export async function sendEmail(opts: {
     return;
   }
   throw new Error("No email transport configured (set SMTP_* or provide Resend apiKey).");
+}
+
+
 
 export async function sendSmsTwilio(opts: {
   sid: string;
