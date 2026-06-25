@@ -670,17 +670,17 @@ function CtaBand() {
 function Footer() {
   const cols: { t: string; l: { label: string; to: string; external?: boolean }[] }[] = [
     { t: "Platform", l: [
-      { label: "Booking engine", to: "/features" },
-      { label: "Headless CMS", to: "/features" },
-      { label: "Payments", to: "/features" },
-      { label: "Analytics", to: "/features" },
-      { label: "Integrations", to: "/features" },
+      { label: "Booking engine", to: "/platform/booking-engine" },
+      { label: "Headless CMS", to: "/platform/headless-cms" },
+      { label: "Payments", to: "/platform/payments" },
+      { label: "Analytics", to: "/platform/analytics" },
+      { label: "Integrations", to: "/platform/integrations" },
     ]},
     { t: "Solutions", l: [
-      { label: "Clinics & medspas", to: "/features" },
-      { label: "Studios & salons", to: "/features" },
-      { label: "Multi-location teams", to: "/features" },
-      { label: "Enterprise", to: "/contact" },
+      { label: "Clinics & medspas", to: "/solutions/clinics-medspas" },
+      { label: "Studios & salons", to: "/solutions/studios-salons" },
+      { label: "Multi-location teams", to: "/solutions/multi-location-teams" },
+      { label: "Enterprise", to: "/solutions/enterprise" },
     ]},
     { t: "Company", l: [
       { label: "About", to: "/about" },
@@ -690,15 +690,15 @@ function Footer() {
     ]},
     { t: "Resources", l: [
       { label: "Documentation", to: "/docs" },
-      { label: "Status", to: "/docs" },
-      { label: "Security", to: "/legal/privacy" },
-      { label: "Support", to: "/contact" },
+      { label: "Status", to: "/status" },
+      { label: "Security", to: "/security" },
+      { label: "Support", to: "/support" },
     ]},
     { t: "Legal", l: [
       { label: "Privacy", to: "/legal/privacy" },
       { label: "Terms", to: "/legal/terms" },
-      { label: "Cookies", to: "/legal/privacy" },
-      { label: "DPA", to: "/legal/privacy" },
+      { label: "Cookies", to: "/legal/cookies" },
+      { label: "DPA", to: "/legal/dpa" },
     ]},
   ];
   const [email, setEmail] = useState("");
