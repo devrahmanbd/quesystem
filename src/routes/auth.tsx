@@ -9,6 +9,7 @@ const searchSchema = z.object({ mode: z.enum(["signin", "signup"]).optional() })
 
 export const Route = createFileRoute("/auth")({
   validateSearch: searchSchema,
+  ssr: false,
   head: () => ({ meta: [{ title: "Sign in — Que" }, { name: "description", content: "Sign in or create a Que account." }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AuthPage,
 });
