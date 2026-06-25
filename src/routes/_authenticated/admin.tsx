@@ -17,6 +17,7 @@ import {
 import { ObservabilityPanel } from "@/components/admin/observability-panel";
 import { listAllTestimonials, upsertTestimonial, deleteTestimonial } from "@/lib/testimonials.functions";
 import { listCommissionSettings, updateCommissionSetting, listPayouts } from "@/lib/payments-accounts.functions";
+import { listPlatformSettings, upsertPlatformSetting, deletePlatformSetting } from "@/lib/platform-settings.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({ component: AdminPage });
 
@@ -49,7 +50,7 @@ function AdminPage() {
 }
 
 function AdminConsole() {
-  const [tab, setTab] = useState<"tenants" | "plans" | "commission" | "payouts" | "testimonials" | "audit" | "observability">("tenants");
+  const [tab, setTab] = useState<"tenants" | "plans" | "commission" | "payouts" | "testimonials" | "settings" | "audit" | "observability">("tenants");
   return (
     <div className="space-y-6">
       <div>
@@ -57,7 +58,7 @@ function AdminConsole() {
         <h1 className="mt-2 font-display text-3xl">Super admin console</h1>
       </div>
       <div className="flex flex-wrap gap-2 border-b border-border">
-        {(["tenants", "plans", "commission", "payouts", "testimonials", "audit", "observability"] as const).map((t) => (
+        {(["tenants", "plans", "commission", "payouts", "testimonials", "settings", "audit", "observability"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -72,6 +73,7 @@ function AdminConsole() {
       {tab === "commission" && <CommissionPanel />}
       {tab === "payouts" && <PayoutsPanel />}
       {tab === "testimonials" && <TestimonialsPanel />}
+      {tab === "settings" && <SettingsPanel />}
       {tab === "audit" && <AuditPanel />}
       {tab === "observability" && <ObservabilityPanel />}
     </div>
@@ -593,6 +595,140 @@ function TestimonialsPanel() {
         {items.length === 0 && (
           <div className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">No testimonials yet.</div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function SettingsPanel() {
+  const qc = useQueryClient();
+  const list = useServerFn(listPlatformSettings);
+  const save = useServerFn(upsertPlatformSetting);
+  const remove = useServerFn(deletePlatformSetting);
+  const { data: items = [], isLoading } = useQuery({
+    queryKey: ["platform-settings"],
+    queryFn: () => list(),
+    refetchInterval: 10_000,
+  });
+  const saveMut = useMutation({
+    mutationFn: (input: { key: string; value: string; is_secret?: boolean; category?: string; description?: string }) =>
+      save({ data: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["platform-settings"] }),
+  });
+  const delMut = useMutation({
+    mutationFn: (key: string) => remove({ data: { key } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["platform-settings"] }),
+  });
+
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [reveal, setReveal] = useState<Record<string, boolean>>({});
+  const [newRow, setNewRow] = useState({ key: "", value: "", category: "general", is_secret: false, description: "" });
+
+  if (isLoading) return <p className="text-sm text-muted-foreground">Loading settings…</p>;
+
+  const groups = (items as any[]).reduce<Record<string, any[]>>((acc, it) => {
+    (acc[it.category] ||= []).push(it);
+    return acc;
+  }, {});
+
+  return (
+    <div className="space-y-8">
+      <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+        Edit runtime configuration. Values are read by the server with a 10-second cache, so changes propagate within seconds without a redeploy. Secret values are masked; type a new value and Save to overwrite.
+      </div>
+
+      {Object.entries(groups).map(([cat, rows]) => (
+        <div key={cat} className="space-y-2">
+          <h3 className="font-display text-lg capitalize">{cat}</h3>
+          <div className="overflow-hidden rounded-xl border border-border bg-card">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/30 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2">Key</th>
+                  <th className="px-3 py-2">Value</th>
+                  <th className="px-3 py-2 w-40">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((it) => {
+                  const isSecret = it.is_secret;
+                  const showReveal = reveal[it.key];
+                  const current = draft[it.key] ?? (isSecret && !showReveal ? "" : it.value ?? "");
+                  return (
+                    <tr key={it.key} className="border-t border-border">
+                      <td className="px-3 py-2 align-top">
+                        <div className="font-mono text-xs">{it.key}</div>
+                        {it.description && <div className="mt-1 text-xs text-muted-foreground">{it.description}</div>}
+                        {isSecret && <span className="mt-1 inline-block rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] uppercase text-amber-600">secret</span>}
+                      </td>
+                      <td className="px-3 py-2">
+                        <input
+                          type={isSecret && !showReveal ? "password" : "text"}
+                          className="w-full rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                          placeholder={isSecret && it.has_value ? "•••••••• (set — type to replace)" : ""}
+                          value={current}
+                          onChange={(e) => setDraft((d) => ({ ...d, [it.key]: e.target.value }))}
+                        />
+                      </td>
+                      <td className="px-3 py-2 align-top">
+                        <div className="flex flex-wrap gap-1">
+                          {isSecret && (
+                            <button
+                              type="button"
+                              className="rounded border border-border px-2 py-1 text-xs"
+                              onClick={() => setReveal((r) => ({ ...r, [it.key]: !r[it.key] }))}
+                            >
+                              {showReveal ? "Hide" : "Show"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="rounded bg-foreground px-2 py-1 text-xs text-background disabled:opacity-50"
+                            disabled={draft[it.key] === undefined || saveMut.isPending}
+                            onClick={() => {
+                              saveMut.mutate({ key: it.key, value: draft[it.key] ?? "" });
+                              setDraft((d) => { const n = { ...d }; delete n[it.key]; return n; });
+                            }}
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded border border-border px-2 py-1 text-xs text-destructive"
+                            onClick={() => { if (confirm(`Delete ${it.key}?`)) delMut.mutate(it.key); }}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+
+      <div className="rounded-xl border border-border bg-card p-4">
+        <h3 className="font-display text-lg">Add new setting</h3>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <input className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs" placeholder="KEY_NAME" value={newRow.key} onChange={(e) => setNewRow({ ...newRow, key: e.target.value.toUpperCase() })} />
+          <input className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs" placeholder="Value" value={newRow.value} onChange={(e) => setNewRow({ ...newRow, value: e.target.value })} />
+          <input className="rounded border border-border bg-background px-2 py-1.5 text-xs" placeholder="Category" value={newRow.category} onChange={(e) => setNewRow({ ...newRow, category: e.target.value })} />
+          <input className="rounded border border-border bg-background px-2 py-1.5 text-xs" placeholder="Description" value={newRow.description} onChange={(e) => setNewRow({ ...newRow, description: e.target.value })} />
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={newRow.is_secret} onChange={(e) => setNewRow({ ...newRow, is_secret: e.target.checked })} /> Secret value (mask)</label>
+        </div>
+        <button
+          className="mt-3 rounded bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-50"
+          disabled={!newRow.key || saveMut.isPending}
+          onClick={() => {
+            saveMut.mutate(newRow);
+            setNewRow({ key: "", value: "", category: "general", is_secret: false, description: "" });
+          }}
+        >
+          Add setting
+        </button>
       </div>
     </div>
   );
