@@ -205,18 +205,15 @@ function HeroBento() {
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-que-primary opacity-60" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-que-primary" />
                 </span>
-                SaaS Booking + CMS
+                Built for service businesses
               </span>
               <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-ink md:text-6xl lg:text-[68px]">
-                Manage bookings <br className="hidden sm:block" /> with surgical{" "}
-                <span className="bg-gradient-to-r from-blue-500 to-blue-700 bg-clip-text text-transparent">precision.</span>
+                Bookings, beautifully <br className="hidden sm:block" /> on{" "}
+                <span className="bg-gradient-to-r from-blue-500 to-blue-700 bg-clip-text text-transparent">autopilot.</span>
               </h1>
               <p className="mt-6 max-w-lg text-base text-ink-muted md:text-lg">
-                Que combines powerful scheduling with a headless CMS — so you can deliver a seamless client experience from first visit to repeat booking.
+                Give your clients a calm, effortless way to book — while reminders, payments and follow-ups quietly take care of themselves.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  to="/auth"
                   className="inline-flex items-center gap-2 rounded-xl bg-que-primary px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-que-primary-hover hover:shadow-xl hover:shadow-blue-500/30"
                 >
                   Get started <ArrowRight className="h-4 w-4" />
