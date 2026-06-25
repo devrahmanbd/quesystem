@@ -159,14 +159,21 @@ function Reveal({
 /* ------------------------------------------------------------------ */
 function Landing() {
   return (
-    <div className="min-h-screen bg-white font-['Inter',system-ui,sans-serif] text-slate-900 antialiased">
+    <div className="min-h-dvh bg-white font-['Inter',system-ui,sans-serif] text-slate-900 antialiased">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-sm focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
       <Nav />
-      <main>
+      <main id="main">
         <Hero />
         <TrustCues />
         <Features />
         <HowItWorks />
         <Testimonials />
+        <TrustSecurity />
         <Pricing />
         <Faq />
         <CtaBand />
