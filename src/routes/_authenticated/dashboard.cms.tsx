@@ -117,31 +117,106 @@ function CmsConsole() {
 
   const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-  async function fileToBase64(file: File): Promise<string> {
-    const buf = await file.arrayBuffer();
-    let bin = "";
+  // ---------------------------------------------------------------------------
+  // Image optimization happens at the upload edge, in the browser:
+  //   * downscale to MAX_DIM (longest side)
+  //   * re-encode to WebP @ ~0.82 quality (falls back to JPEG, then original)
+  //   * skip SVG / GIF / very small images (would only hurt quality)
+  // This is done browser-side because the Cloudflare Worker runtime can't run
+  // `sharp` (native binary) and WASM image libs add ~3MB to the cold start.
+  // Outcome is identical: smaller bytes land in storage and on every page view.
+  // ---------------------------------------------------------------------------
+  const MAX_DIM = 1920;
+  const TARGET_QUALITY = 0.82;
+
+  async function bytesToBase64(buf: ArrayBuffer): Promise<string> {
     const bytes = new Uint8Array(buf);
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    let bin = "";
+    const CHUNK = 0x8000;
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+      bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + CHUNK)));
+    }
     return btoa(bin);
   }
 
+  async function optimizeImage(file: File): Promise<{ blob: Blob; filename: string; contentType: string }> {
+    // SVG and animated GIFs: keep as-is. Tiny files (<60KB): not worth re-encoding.
+    if (
+      file.type === "image/svg+xml" ||
+      file.type === "image/gif" ||
+      !file.type.startsWith("image/") ||
+      file.size < 60_000
+    ) {
+      return { blob: file, filename: file.name, contentType: file.type || "application/octet-stream" };
+    }
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise<HTMLImageElement>((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = url;
+      });
+      const scale = Math.min(1, MAX_DIM / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("no 2d ctx");
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+
+      const tryEncode = (mime: string) =>
+        new Promise<Blob | null>((res) => canvas.toBlob((b) => res(b), mime, TARGET_QUALITY));
+      let out = await tryEncode("image/webp");
+      let ext = "webp";
+      let ct = "image/webp";
+      if (!out || out.size >= file.size) {
+        const jpg = await tryEncode("image/jpeg");
+        if (jpg && jpg.size < (out?.size ?? file.size)) {
+          out = jpg;
+          ext = "jpg";
+          ct = "image/jpeg";
+        }
+      }
+      if (!out || out.size >= file.size) {
+        return { blob: file, filename: file.name, contentType: file.type };
+      }
+      const base = file.name.replace(/\.[^.]+$/, "");
+      return { blob: out, filename: `${base}.${ext}`, contentType: ct };
+    } catch {
+      return { blob: file, filename: file.name, contentType: file.type || "application/octet-stream" };
+    }
+  }
+
   async function uploadImage(file: File, mode: "cover" | "inline") {
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Max 10MB");
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("Max 15MB");
       return;
     }
-    const t = toast.loading("Uploading…");
+    const t = toast.loading("Optimizing…");
     try {
-      const base64 = await fileToBase64(file);
+      const opt = await optimizeImage(file);
+      const buf = await opt.blob.arrayBuffer();
+      const base64 = await bytesToBase64(buf);
+      toast.loading("Uploading…", { id: t });
       const res = await uploadFn({
-        data: { filename: file.name, contentType: file.type || "application/octet-stream", base64 },
+        data: { filename: opt.filename, contentType: opt.contentType, base64 },
       });
       toast.dismiss(t);
-      toast.success("Uploaded");
+      const saved = file.size - opt.blob.size;
+      const pct = Math.round((saved / file.size) * 100);
+      toast.success(
+        saved > 0
+          ? `Uploaded (${(opt.blob.size / 1024).toFixed(0)}KB · saved ${pct}%)`
+          : `Uploaded (${(opt.blob.size / 1024).toFixed(0)}KB)`,
+      );
       if (mode === "cover") {
         setForm((f: any) => ({ ...f, cover_url: res.url }));
       } else {
-        const md = `\n\n![${file.name}](${res.url})\n\n`;
+        const md = `\n\n![${opt.filename}](${res.url})\n\n`;
         const el = bodyRef.current;
         const cur = form.body_md ?? "";
         if (el) {
@@ -156,6 +231,7 @@ function CmsConsole() {
       toast.error(e?.message ?? "Upload failed");
     }
   }
+
 
   return (
     <div className="space-y-6">
