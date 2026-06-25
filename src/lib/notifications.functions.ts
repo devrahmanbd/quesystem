@@ -29,14 +29,19 @@ export async function dispatchBookingNotification(
       .maybeSingle();
     if (!b) return;
 
-    const { data: c } = await supabaseAdmin
+    const { data: cRow } = await (supabaseAdmin as any)
       .from("companies")
-      .select(
-        "id, name, slug, timezone, owner_id, notify_email_enabled, notify_sms_enabled, notify_whatsapp_enabled, notify_from_email, notify_from_name, resend_api_key, twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token",
-      )
+      .select("id, name, slug, timezone, owner_id, notify_email_enabled, notify_sms_enabled, notify_whatsapp_enabled, notify_from_email, notify_from_name")
       .eq("id", b.company_id)
       .maybeSingle();
-    if (!c) return;
+    if (!cRow) return;
+    const { data: secrets } = await (supabaseAdmin as any)
+      .from("company_secrets")
+      .select("resend_api_key, twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token")
+      .eq("company_id", cRow.id)
+      .maybeSingle();
+    const c: any = { ...cRow, ...(secrets ?? {}) };
+
 
     const { data: templates } = await supabaseAdmin
       .from("notification_templates")
