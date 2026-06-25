@@ -47,7 +47,7 @@ export const Route = createFileRoute("/api/public/cron/reminders")({
             results.push({ id: b.id, status: "dispatched" });
           }
         }
-        return Response.json({ ok: true, count: results.length, results });
+        return Response.json({ ok: true, count: results.length, promotedPages: promoted ?? 0, results });
       },
       GET: async () => Response.json({ ok: true, hint: "POST with Bearer secret to trigger" }),
     },
