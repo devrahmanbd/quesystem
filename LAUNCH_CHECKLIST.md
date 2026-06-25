@@ -38,20 +38,26 @@ Set in **Workspace Settings → Secrets** (runtime) and GitHub Actions (CI).
 - `SENTRY_DSN`, `SENTRY_RELEASE`, `SENTRY_ENVIRONMENT`
 - `GTM_CONTAINER_ID` (also editable from Admin → Observability)
 
-### Backup destinations (set what you use)
-- **S3 / S3-compatible** (R2, Backblaze, Wasabi): `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`
-- **FTP / SFTP**: `BACKUP_FTP_HOST`, `BACKUP_FTP_PORT`, `BACKUP_FTP_USER`, `BACKUP_FTP_PASS`, `BACKUP_FTP_PATH`
-- **OneDrive**: connect via Microsoft OAuth in Admin → Backups (no manual secret needed when `microsoft_onedrive` connector is linked)
+### Backup destinations (set on the **host**, consumed by `scripts/backup-sync.sh`)
+- **S3 / S3-compatible** (R2, B2, Wasabi, MinIO): `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`
+- **FTP / SFTP**: `BACKUP_FTP_URL` (e.g. `sftp://user:pass@host:22/path`)
+- **OneDrive**: pre-configure an `rclone` remote (`rclone config` → Microsoft OneDrive) and set `BACKUP_ONEDRIVE_REMOTE=onedrive:que-backups`
+- Optional: `APP_BACKUP_HOOK_URL` + `BACKUP_CRON_SECRET` so the script POSTs status to the in-app Backup Health widget
 
 ---
 
-## 2. Connectors (Lovable App Connectors)
+## 2. Host Requirements (self-hosted runtime)
 
-Link via Admin → Integrations. Recommended:
-- `microsoft_onedrive` — OneDrive backup destination
-- `aws_s3` — S3 backup (alternative to raw keys)
-- `google_calendar`, `microsoft_calendar` — 2-way sync
-- `slack` — alert routing
+Update + backup scripts run on the host, **not** in the Cloudflare Worker.
+
+- `bash`, `git`, `bun`, `systemd` (service unit `que`)
+- `postgresql-client` (`pg_dump`, `psql`), `gzip`
+- `awscli` (for S3-compatible), `lftp` (for FTP/SFTP), `rclone` (for OneDrive)
+- `jq`, `curl`
+- Cron entries (example):
+  ```cron
+  0 3 * * *  /srv/que/scripts/backup-sync.sh nightly
+  ```
 
 ---
 
@@ -59,33 +65,32 @@ Link via Admin → Integrations. Recommended:
 
 - [ ] All public tables have GRANTs + RLS policies (run `supabase--linter`)
 - [ ] `has_role`, `has_permission`, `check_rate_limit` security-definer functions present
-- [ ] `pg_cron` schedules: `mark_abandoned_checkouts`, `promote_scheduled_pages`, daily backup hook
+- [ ] `pg_cron`: `mark_abandoned_checkouts`, `promote_scheduled_pages`
 - [ ] Seed: super admin user + default plan (see `CREDS.md`)
-- [ ] Backups table has `checksum_sha256`, `destinations[]`, `status`
 
 ---
 
-## 4. Backup, Restore & Sync
+## 4. Backup, Restore & Sync (`scripts/backup-sync.sh`, `scripts/restore.sh`)
 
-Implemented in `src/lib/backup.functions.ts` + `/api/public/hooks/backup.ts`.
-
-- [ ] Nightly `pg_cron` POSTs to `/api/public/hooks/backup` with `BACKUP_CRON_SECRET`
-- [ ] Each backup writes to **every configured destination** (S3 + FTP + OneDrive) and records SHA-256
-- [ ] Verification step re-reads each destination and matches checksum; mismatch ⇒ `status=failed` + `audit_log`
-- [ ] Admin → Backups widget shows last 7 runs + per-destination status + alerts (email/Slack) on fail/skip
-- [ ] **Restore**: `/dashboard/admin/backups → Restore` requires super-admin + 2nd-factor confirm; pulls latest verified snapshot and runs `pg_restore` in a transaction
+- [ ] `scripts/backup-sync.sh nightly` runs daily via host cron
+- [ ] Dumps Postgres with `pg_dump | gzip` and writes a sidecar `.sha256`
+- [ ] Uploads to **every configured destination** (S3 + FTP + OneDrive), re-downloads each, and verifies SHA-256
+- [ ] Any destination mismatch ⇒ exit non-zero, Slack alert, and POST `ok:false` to `APP_BACKUP_HOOK_URL`
+- [ ] Admin → Backups widget surfaces the last 7 runs + per-destination status (fed by the hook above)
+- [ ] **Restore**: `sudo ./scripts/restore.sh <path|s3://...|onedrive:...>` — verifies checksum, prompts for `RESTORE` confirmation, applies in a single transaction
+- [ ] Quarterly restore drill executed and logged
 
 ---
 
-## 5. Updates, Self-Healing & Rollback
+## 5. Updates, Self-Healing & Rollback (`scripts/update.sh`, `scripts/rollback.sh`)
 
-Managed from Admin → System → Updates.
-
-- [ ] GitHub release webhook → `/api/public/hooks/release` (HMAC verified)
-- [ ] Super admin clicks **Apply update** → runs `git fetch && checkout <tag>`, `bun install`, migrations, build
-- [ ] **Health gate**: post-deploy probe hits `/api/public/healthz` + smoke test set; 3 consecutive failures triggers auto-rollback to previous tag
-- [ ] Auto-rollback restores previous `dist/`, reverts migrations marked `reversible=true`, and posts to audit log
-- [ ] Daily self-heal cron: restarts unhealthy workers, re-queues failed webhook deliveries, retries failed backup destinations
+- [ ] Super admin triggers `sudo ./scripts/update.sh <git-tag>` via SSH or a sudoers-restricted endpoint
+- [ ] Script flow: pre-update backup → `git checkout <tag>` → `bun install` → migrate → `bun run build` → `systemctl restart que`
+- [ ] **Health gate**: polls `HEALTH_URL` until 3 consecutive 200s, else triggers `rollback`
+- [ ] **Auto-rollback** on any failure (ERR trap): re-checkout previous SHA, reinstall, rebuild, restart, Slack alert
+- [ ] **Manual rollback**: `sudo ./scripts/rollback.sh <tag-or-sha>`
+- [ ] Logs written to `/var/log/que/update-<ts>.log` for audit
+- [ ] systemd `Restart=on-failure` + `WatchdogSec=30` on the `que` unit for in-process self-heal
 
 ---
 
