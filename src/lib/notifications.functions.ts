@@ -58,7 +58,7 @@ export async function dispatchBookingNotification(
     const origin = (process.env.PUBLIC_SITE_URL as string | undefined)
       || (process.env.VITE_PUBLIC_SITE_URL as string | undefined)
       || "https://app.lovable.dev";
-    const bookingLink = `${origin.replace(/\/$/, "")}/u/${c.slug}/booking/${b.id}`;
+    const bookingLink = `${origin.replace(/\/$/, "")}/u/${c.slug}/booking/${(b as any).management_token ?? b.id}`;
 
     const ctx = {
       customer_name: b.customer_name ?? "",
