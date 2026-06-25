@@ -123,6 +123,8 @@ export type Database = {
           paid_at: string | null
           party_size: number
           payment_status: string
+          recurrence_index: number | null
+          recurrence_parent_id: string | null
           scheduled_at: string
           service_id: string | null
           staff_id: string | null
@@ -151,6 +153,8 @@ export type Database = {
           paid_at?: string | null
           party_size?: number
           payment_status?: string
+          recurrence_index?: number | null
+          recurrence_parent_id?: string | null
           scheduled_at: string
           service_id?: string | null
           staff_id?: string | null
@@ -179,6 +183,8 @@ export type Database = {
           paid_at?: string | null
           party_size?: number
           payment_status?: string
+          recurrence_index?: number | null
+          recurrence_parent_id?: string | null
           scheduled_at?: string
           service_id?: string | null
           staff_id?: string | null
@@ -201,6 +207,13 @@ export type Database = {
             columns: ["location_id"]
             isOneToOne: false
             referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_recurrence_parent_id_fkey"
+            columns: ["recurrence_parent_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
             referencedColumns: ["id"]
           },
           {
@@ -1475,6 +1488,7 @@ export type Database = {
       }
       services: {
         Row: {
+          allow_group: boolean
           buffer_after_min: number
           buffer_before_min: number
           cancellation_window_hours: number
@@ -1486,10 +1500,14 @@ export type Database = {
           deposit_percent: number
           description: string | null
           duration_minutes: number
+          event_end_at: string | null
+          event_start_at: string | null
           id: string
           is_active: boolean
+          is_event: boolean
           is_recurring: boolean
           location_id: string | null
+          max_party_size: number
           name: string
           payment_mode: string
           price_cents: number
@@ -1498,6 +1516,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          allow_group?: boolean
           buffer_after_min?: number
           buffer_before_min?: number
           cancellation_window_hours?: number
@@ -1509,10 +1528,14 @@ export type Database = {
           deposit_percent?: number
           description?: string | null
           duration_minutes?: number
+          event_end_at?: string | null
+          event_start_at?: string | null
           id?: string
           is_active?: boolean
+          is_event?: boolean
           is_recurring?: boolean
           location_id?: string | null
+          max_party_size?: number
           name: string
           payment_mode?: string
           price_cents?: number
@@ -1521,6 +1544,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allow_group?: boolean
           buffer_after_min?: number
           buffer_before_min?: number
           cancellation_window_hours?: number
@@ -1532,10 +1556,14 @@ export type Database = {
           deposit_percent?: number
           description?: string | null
           duration_minutes?: number
+          event_end_at?: string | null
+          event_start_at?: string | null
           id?: string
           is_active?: boolean
+          is_event?: boolean
           is_recurring?: boolean
           location_id?: string | null
+          max_party_size?: number
           name?: string
           payment_mode?: string
           price_cents?: number
