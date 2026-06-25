@@ -40,7 +40,8 @@ type Block =
   | { id: string; type: "copyright"; text: string }
   // Page-level controls
   | { id: string; type: "custom_css"; css: string }
-  | { id: string; type: "disable_context_menu"; enabled: boolean };
+  | { id: string; type: "disable_context_menu"; enabled: boolean }
+  | { id: string; type: "shortcode"; code: string };
 
 type Tree = { sections: Block[] };
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -96,6 +97,7 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
     items: [
       { label: "Custom CSS", make: () => ({ id: uid(), type: "custom_css", css: "/* page-level CSS */" }) },
       { label: "Disable right-click", make: () => ({ id: uid(), type: "disable_context_menu", enabled: true }) },
+      { label: "Shortcode", make: () => ({ id: uid(), type: "shortcode", code: "[booking]" }) },
     ],
   },
 ];
@@ -423,6 +425,21 @@ function BlockEditor({ block, forms, onChange }: { block: Block; forms: any[]; o
           <input type="checkbox" checked={block.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
           Disable right-click on the published page
         </label>
+      );
+    case "shortcode":
+      return (
+        <div className="space-y-2">
+          <textarea
+            className={`${input} font-mono`}
+            rows={4}
+            value={block.code}
+            onChange={(e) => set({ code: e.target.value })}
+            placeholder="[booking]&#10;[services title=&quot;Our menu&quot;]&#10;[faq]"
+          />
+          <p className="text-xs text-muted-foreground">
+            Supported: <code>[booking]</code>, <code>[services]</code>, <code>[staff]</code>, <code>[gallery]</code>, <code>[cta label="Book" href="/book"]</code>, <code>[html]…[/html]</code>. One per line.
+          </p>
+        </div>
       );
   }
   return null;
