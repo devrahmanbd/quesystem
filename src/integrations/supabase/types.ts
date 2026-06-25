@@ -14,6 +14,65 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_events: {
+        Row: {
+          country: string | null
+          created_at: string
+          event_type: string
+          id: number
+          path: string | null
+          props: Json
+          referrer: string | null
+          session_id: string
+          tenant_id: string | null
+          user_agent: string | null
+          user_id: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+        }
+        Insert: {
+          country?: string | null
+          created_at?: string
+          event_type: string
+          id?: number
+          path?: string | null
+          props?: Json
+          referrer?: string | null
+          session_id: string
+          tenant_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          event_type?: string
+          id?: number
+          path?: string | null
+          props?: Json
+          referrer?: string | null
+          session_id?: string
+          tenant_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -159,6 +218,127 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      checkout_sessions: {
+        Row: {
+          abandoned_at: string | null
+          amount_cents: number | null
+          booking_id: string | null
+          completed_at: string | null
+          created_at: string
+          customer_email: string | null
+          id: string
+          last_path: string | null
+          service_id: string | null
+          session_id: string
+          step: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          abandoned_at?: string | null
+          amount_cents?: number | null
+          booking_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          last_path?: string | null
+          service_id?: string | null
+          session_id: string
+          step?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          abandoned_at?: string | null
+          amount_cents?: number | null
+          booking_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          last_path?: string | null
+          service_id?: string | null
+          session_id?: string
+          step?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_sessions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_sessions_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cms_posts: {
+        Row: {
+          author_id: string | null
+          body_md: string
+          cover_url: string | null
+          created_at: string
+          excerpt: string | null
+          id: string
+          kind: Database["public"]["Enums"]["cms_kind"]
+          published: boolean
+          published_at: string | null
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_id?: string | null
+          body_md?: string
+          cover_url?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["cms_kind"]
+          published?: boolean
+          published_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string | null
+          body_md?: string
+          cover_url?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["cms_kind"]
+          published?: boolean
+          published_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       companies: {
         Row: {
@@ -1495,6 +1675,7 @@ export type Database = {
         Args: { _company: string; _user: string }
         Returns: boolean
       }
+      mark_abandoned_checkouts: { Args: never; Returns: number }
       promote_scheduled_pages: { Args: never; Returns: number }
       slugify: { Args: { input: string }; Returns: string }
     }
@@ -1506,6 +1687,7 @@ export type Database = {
         | "completed"
         | "cancelled"
         | "no_show"
+      cms_kind: "blog" | "doc" | "legal"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1641,6 +1823,7 @@ export const Constants = {
         "cancelled",
         "no_show",
       ],
+      cms_kind: ["blog", "doc", "legal"],
     },
   },
 } as const
