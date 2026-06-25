@@ -605,6 +605,11 @@ function SettingsPanel() {
   const list = useServerFn(listPlatformSettings);
   const save = useServerFn(upsertPlatformSetting);
   const remove = useServerFn(deletePlatformSetting);
+  const seed = useServerFn(seedPlatformSettings);
+  const seedMut = useMutation({
+    mutationFn: () => seed(),
+    onSuccess: (r: any) => { qc.invalidateQueries({ queryKey: ["platform-settings"] }); alert(`Seeded ${r?.inserted ?? 0} new keys.`); },
+  });
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["platform-settings"],
     queryFn: () => list(),
