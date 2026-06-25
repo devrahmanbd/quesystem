@@ -23,7 +23,7 @@ export async function dispatchBookingNotification(
     const { data: b } = await supabaseAdmin
       .from("bookings")
       .select(
-        "id, scheduled_at, customer_name, customer_email, customer_phone, notes, company_id, service:services(name), staff:staff_members(display_name)",
+        "id, scheduled_at, customer_name, customer_email, customer_phone, notes, company_id, staff_id, service:services(name), staff:staff_members(display_name, user_id)",
       )
       .eq("id", bookingId)
       .maybeSingle();
@@ -32,7 +32,7 @@ export async function dispatchBookingNotification(
     const { data: c } = await supabaseAdmin
       .from("companies")
       .select(
-        "id, name, timezone, notify_email_enabled, notify_sms_enabled, notify_whatsapp_enabled, notify_from_email, notify_from_name, resend_api_key, twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token",
+        "id, name, slug, timezone, owner_id, notify_email_enabled, notify_sms_enabled, notify_whatsapp_enabled, notify_from_email, notify_from_name, resend_api_key, twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token",
       )
       .eq("id", b.company_id)
       .maybeSingle();
@@ -49,6 +49,12 @@ export async function dispatchBookingNotification(
       timeZone: tz, dateStyle: "full", timeStyle: "short",
     }).format(new Date(b.scheduled_at));
 
+    // Build a public booking link (used by SMS + email)
+    const origin = (process.env.PUBLIC_SITE_URL as string | undefined)
+      || (process.env.VITE_PUBLIC_SITE_URL as string | undefined)
+      || "https://app.lovable.dev";
+    const bookingLink = `${origin.replace(/\/$/, "")}/u/${c.slug}/booking/${b.id}`;
+
     const ctx = {
       customer_name: b.customer_name ?? "",
       company_name: c.name ?? "",
@@ -57,6 +63,7 @@ export async function dispatchBookingNotification(
       scheduled_at_local: localTime,
       scheduled_at_iso: b.scheduled_at,
       notes: b.notes ?? "",
+      booking_link: bookingLink,
     };
 
     const companyId = c.id;
@@ -74,30 +81,58 @@ export async function dispatchBookingNotification(
       return { subject: def?.subject, body: def?.body ?? "", enabled: true };
     }
 
-    // Email
-    if (c.notify_email_enabled && c.resend_api_key && c.notify_from_email && b.customer_email) {
+    // Resolve owner + staff emails via auth admin
+    async function emailForUser(uid?: string | null): Promise<string | null> {
+      if (!uid) return null;
+      try {
+        const { data } = await supabaseAdmin.auth.admin.getUserById(uid);
+        return data?.user?.email ?? null;
+      } catch { return null; }
+    }
+    const ownerEmail = await emailForUser(c.owner_id as any);
+    const staffEmail = await emailForUser((b.staff as any)?.user_id);
+
+    const emailRecipients: Array<{ to: string; role: "client" | "owner" | "staff" }> = [];
+    if (b.customer_email) emailRecipients.push({ to: b.customer_email, role: "client" });
+    if (ownerEmail && ownerEmail !== b.customer_email) emailRecipients.push({ to: ownerEmail, role: "owner" });
+    if (staffEmail && staffEmail !== ownerEmail && staffEmail !== b.customer_email) {
+      emailRecipients.push({ to: staffEmail, role: "staff" });
+    }
+
+    // Email — send to client, owner, and assigned staff
+    if (c.notify_email_enabled && c.resend_api_key && c.notify_from_email && emailRecipients.length) {
       const t = pickTemplate("email");
       if (t.enabled && t.body) {
         const from = c.notify_from_name ? `${c.notify_from_name} <${c.notify_from_email}>` : c.notify_from_email;
-        try {
-          await sendEmailResend({
-            apiKey: c.resend_api_key, from, to: b.customer_email,
-            subject: renderTemplate(t.subject ?? "", ctx), text: renderTemplate(t.body, ctx),
-          });
-          await logAttempt("email", b.customer_email, "sent");
-        } catch (e: any) {
-          await logAttempt("email", b.customer_email, "failed", String(e?.message ?? e));
+        const subject = renderTemplate(t.subject ?? "", ctx);
+        const body = renderTemplate(t.body, ctx);
+        const bodyWithLink = body.includes("{{booking_link}}") || body.includes(bookingLink)
+          ? body
+          : `${body}\n\nView booking: ${bookingLink}`;
+        for (const r of emailRecipients) {
+          const prefixedSubject = r.role === "client" ? subject : `[${r.role.toUpperCase()}] ${subject}`;
+          try {
+            await sendEmailResend({
+              apiKey: c.resend_api_key, from, to: r.to,
+              subject: prefixedSubject, text: bodyWithLink,
+            });
+            await logAttempt("email", r.to, "sent");
+          } catch (e: any) {
+            await logAttempt("email", r.to, "failed", String(e?.message ?? e));
+          }
         }
       }
     }
-    // SMS
+    // SMS — to client with link
     if (c.notify_sms_enabled && c.twilio_account_sid && c.twilio_auth_token && c.twilio_from_number && b.customer_phone) {
       const t = pickTemplate("sms");
       if (t.enabled && t.body) {
+        const rendered = renderTemplate(t.body, ctx);
+        const withLink = rendered.includes(bookingLink) ? rendered : `${rendered} ${bookingLink}`;
         try {
           await sendSmsTwilio({
             sid: c.twilio_account_sid, token: c.twilio_auth_token, from: c.twilio_from_number,
-            to: b.customer_phone, body: renderTemplate(t.body, ctx),
+            to: b.customer_phone, body: withLink,
           });
           await logAttempt("sms", b.customer_phone, "sent");
         } catch (e: any) {
@@ -105,14 +140,16 @@ export async function dispatchBookingNotification(
         }
       }
     }
-    // WhatsApp
+    // WhatsApp — to client
     if (c.notify_whatsapp_enabled && c.ultramsg_instance_id && c.ultramsg_token && b.customer_phone) {
       const t = pickTemplate("whatsapp");
       if (t.enabled && t.body) {
+        const rendered = renderTemplate(t.body, ctx);
+        const withLink = rendered.includes(bookingLink) ? rendered : `${rendered}\n${bookingLink}`;
         try {
           await sendWhatsAppUltraMsg({
             instanceId: c.ultramsg_instance_id, token: c.ultramsg_token,
-            to: b.customer_phone, body: renderTemplate(t.body, ctx),
+            to: b.customer_phone, body: withLink,
           });
           await logAttempt("whatsapp", b.customer_phone, "sent");
         } catch (e: any) {
@@ -120,6 +157,7 @@ export async function dispatchBookingNotification(
         }
       }
     }
+
   } catch {
     // swallow — notifications must not break the booking flow
   }
