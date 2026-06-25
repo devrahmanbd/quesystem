@@ -18,8 +18,12 @@ export const Route = createFileRoute("/api/public/cron/reminders")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { dispatchBookingNotification } = await import("@/lib/notifications.functions");
 
+        // Promote any scheduled pages whose time has come.
+        const { data: promoted } = await supabaseAdmin.rpc("promote_scheduled_pages");
+
         const { data: companies } = await supabaseAdmin
           .from("companies").select("id, reminder_hours_before");
+
         const results: Array<{ id: string; status: string }> = [];
 
         for (const c of companies ?? []) {
