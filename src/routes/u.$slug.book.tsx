@@ -441,7 +441,7 @@ function BookingPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>Confirmed</p>
               <h2 className="mt-3 font-display text-3xl">You're booked.</h2>
               <p className="mt-3 text-sm text-muted-foreground">
-                {new Date(confirmation.scheduled_at).toLocaleString()} · {service?.name}
+                {fmtDateTime(confirmation.scheduled_at)} ({timezone}) · {service?.name}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">Reference: {confirmation.id.slice(0, 8)}</p>
               <Link to="/u/$slug" params={{ slug }} className="mt-8 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90">
