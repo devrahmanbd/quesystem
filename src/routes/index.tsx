@@ -214,6 +214,9 @@ function HeroBento() {
               <p className="mt-6 max-w-lg text-base text-ink-muted md:text-lg">
                 Give your clients a calm, effortless way to book — while reminders, payments and follow-ups quietly take care of themselves.
               </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link
+                  to="/auth"
                   className="inline-flex items-center gap-2 rounded-xl bg-que-primary px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-que-primary-hover hover:shadow-xl hover:shadow-blue-500/30"
                 >
                   Get started <ArrowRight className="h-4 w-4" />
