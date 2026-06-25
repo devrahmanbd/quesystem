@@ -164,11 +164,18 @@ export const publishPage = createServerFn({ method: "POST" })
 
     const { error: uErr } = await context.supabase
       .from("pages")
-      .update({ status: "published", published_version_id: data.versionId })
+      .update({
+        status: "published",
+        published_version_id: data.versionId,
+        published_at: new Date().toISOString(),
+        scheduled_for: null,
+        scheduled_version_id: null,
+      })
       .eq("id", page.id);
     if (uErr) throw uErr;
     return { ok: true };
   });
+
 
 export const unpublishPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
