@@ -37,18 +37,21 @@ export const validateCoupon = createServerFn({ method: "POST" })
     };
   });
 
-/** Create a Stripe Checkout session for a booking and return the URL. */
+/** Create a hosted checkout session for a booking, routed via tenant's payment provider. */
 export const createBookingCheckout = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
-    z.object({ bookingId: z.string().uuid() }).parse(data),
+    z.object({
+      bookingId: z.string().uuid(),
+      provider: z.enum(["stripe", "paypal", "twocheckout", "authorizenet"]).optional(),
+    }).parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { getStripe } = await import("./payments.server");
+    const { getProvider } = await import("./payments/registry");
 
     const { data: booking } = await (supabaseAdmin as any)
       .from("bookings")
-      .select("id, company_id, customer_email, customer_name, total_cents, deposit_cents, payment_status, scheduled_at")
+      .select("id, company_id, customer_email, total_cents, deposit_cents, payment_status, scheduled_at")
       .eq("id", data.bookingId)
       .maybeSingle();
     if (!booking) throw new Error("Booking not found");
@@ -56,12 +59,25 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
 
     const { data: company } = await (supabaseAdmin as any)
       .from("companies")
-      .select("id, name, slug, stripe_secret_key, default_currency")
+      .select("id, name, slug, default_currency, payments_enabled, default_payment_provider")
       .eq("id", booking.company_id)
       .maybeSingle();
+    if (!company?.payments_enabled) throw new Error("This business hasn't enabled payments yet.");
 
-    const stripe = getStripe(company?.stripe_secret_key);
-    if (!stripe) throw new Error("Payments not configured for this business.");
+    const providerId = data.provider || company.default_payment_provider || "stripe";
+    const { data: account } = await (supabaseAdmin as any)
+      .from("payment_accounts")
+      .select("*")
+      .eq("company_id", booking.company_id)
+      .eq("provider", providerId)
+      .maybeSingle();
+    if (!account) throw new Error(`No ${providerId} account connected.`);
+
+    const { data: commission } = await (supabaseAdmin as any)
+      .from("platform_payment_settings")
+      .select("*")
+      .eq("provider", providerId)
+      .maybeSingle();
 
     const due = booking.deposit_cents > 0 ? booking.deposit_cents : booking.total_cents;
     if (due <= 0) throw new Error("Nothing to charge.");
@@ -70,30 +86,26 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
     const proto = host.includes("localhost") ? "http" : "https";
     const origin = `${proto}://${host}`;
 
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      customer_email: booking.customer_email ?? undefined,
-      line_items: [{
-        quantity: 1,
-        price_data: {
-          currency: (company?.default_currency || "usd"),
-          unit_amount: due,
-          product_data: {
-            name: `${company?.name ?? "Booking"} — ${new Date(booking.scheduled_at).toLocaleString()}`,
-          },
-        },
-      }],
-      metadata: { booking_id: booking.id, company_id: booking.company_id },
-      success_url: `${origin}/u/${company?.slug}/book?paid=1&booking=${booking.id}`,
-      cancel_url: `${origin}/u/${company?.slug}/book?canceled=1&booking=${booking.id}`,
+    const provider = getProvider(providerId);
+    const result = await provider.createCheckout(account, commission, {
+      bookingId: booking.id,
+      companyId: booking.company_id,
+      companySlug: company.slug,
+      companyName: company.name,
+      amountCents: due,
+      currency: company.default_currency || "usd",
+      customerEmail: booking.customer_email ?? undefined,
+      description: `${company.name} — ${new Date(booking.scheduled_at).toLocaleString()}`,
+      successUrl: `${origin}/u/${company.slug}/book?paid=1&booking=${booking.id}`,
+      cancelUrl: `${origin}/u/${company.slug}/book?canceled=1&booking=${booking.id}`,
     });
 
     await (supabaseAdmin as any)
       .from("bookings")
-      .update({ stripe_session_id: session.id, payment_status: "pending" })
+      .update({ stripe_session_id: result.externalRef, payment_status: "pending" })
       .eq("id", booking.id);
 
-    return { url: session.url };
+    return { url: result.url, provider: providerId };
   });
 
 /* ---------------- Dashboard: coupons CRUD ---------------- */
