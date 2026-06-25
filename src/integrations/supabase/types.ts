@@ -1262,6 +1262,7 @@ export type Database = {
         Row: {
           grafana_dashboard_url: string | null
           grafana_url: string | null
+          gtm_container_id: string | null
           id: boolean
           prometheus_pushgateway_url: string | null
           prometheus_scrape_token: string | null
@@ -1278,6 +1279,7 @@ export type Database = {
         Insert: {
           grafana_dashboard_url?: string | null
           grafana_url?: string | null
+          gtm_container_id?: string | null
           id?: boolean
           prometheus_pushgateway_url?: string | null
           prometheus_scrape_token?: string | null
@@ -1294,6 +1296,7 @@ export type Database = {
         Update: {
           grafana_dashboard_url?: string | null
           grafana_url?: string | null
+          gtm_container_id?: string | null
           id?: boolean
           prometheus_pushgateway_url?: string | null
           prometheus_scrape_token?: string | null
@@ -1829,6 +1832,7 @@ export type Database = {
       }
     }
     Functions: {
+      get_gtm_id: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
