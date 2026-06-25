@@ -1,0 +1,194 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+export type Permission = { key: string; category: string; description: string };
+
+export const listPermissions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("permissions")
+      .select("key, category, description")
+      .order("category")
+      .order("key");
+    if (error) throw error;
+    return (data ?? []) as Permission[];
+  });
+
+export const getMyPermissions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: roles } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+    const roleSet = new Set((roles ?? []).map((r: any) => r.role));
+    if (roleSet.has("super_admin")) {
+      const { data: all } = await context.supabase.from("permissions").select("key");
+      return { permissions: (all ?? []).map((p: any) => p.key), isSuperAdmin: true };
+    }
+    const { data: rp } = await context.supabase
+      .from("role_permissions")
+      .select("permission_key, role")
+      .in("role", Array.from(roleSet));
+    const { data: ucr } = await context.supabase
+      .from("user_custom_roles")
+      .select("custom_role_id, custom_role_permissions(permission_key)")
+      .eq("user_id", context.userId);
+    const perms = new Set<string>();
+    (rp ?? []).forEach((r: any) => perms.add(r.permission_key));
+    (ucr ?? []).forEach((row: any) =>
+      (row.custom_role_permissions ?? []).forEach((p: any) => perms.add(p.permission_key)),
+    );
+    return { permissions: Array.from(perms), isSuperAdmin: false };
+  });
+
+export const listRolePermissions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "super_admin",
+    });
+    if (!isAdmin) throw new Error("Forbidden");
+    const { data, error } = await context.supabase
+      .from("role_permissions")
+      .select("role, permission_key");
+    if (error) throw error;
+    return data ?? [];
+  });
+
+export const setRolePermission = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { role: "owner" | "staff"; permission_key: string; granted: boolean }) => d)
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "super_admin",
+    });
+    if (!isAdmin) throw new Error("Forbidden");
+    if (data.granted) {
+      const { error } = await context.supabase
+        .from("role_permissions")
+        .upsert({ role: data.role, permission_key: data.permission_key });
+      if (error) throw error;
+    } else {
+      const { error } = await context.supabase
+        .from("role_permissions")
+        .delete()
+        .eq("role", data.role)
+        .eq("permission_key", data.permission_key);
+      if (error) throw error;
+    }
+    return { ok: true };
+  });
+
+// Custom roles (Team / Enterprise)
+async function assertCustomRolesEnabled(supabase: any, userId: string, companyId: string) {
+  const { data: company } = await supabase
+    .from("companies")
+    .select("owner_id")
+    .eq("id", companyId)
+    .single();
+  if (!company || company.owner_id !== userId) {
+    const { data: isAdmin } = await supabase.rpc("has_role", {
+      _user_id: userId,
+      _role: "super_admin",
+    });
+    if (!isAdmin) throw new Error("Forbidden");
+  }
+  const { data: sub } = await supabase
+    .from("subscriptions")
+    .select("plan_id, plans(custom_roles_enabled)")
+    .eq("user_id", company?.owner_id ?? userId)
+    .eq("status", "active")
+    .maybeSingle();
+  const enabled = (sub as any)?.plans?.custom_roles_enabled;
+  if (!enabled) throw new Error("Custom roles require a Team or Enterprise plan.");
+}
+
+export const listCustomRoles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { company_id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("custom_roles")
+      .select("id, name, description, custom_role_permissions(permission_key)")
+      .eq("company_id", data.company_id)
+      .order("name");
+    if (error) throw error;
+    return (rows ?? []).map((r: any) => ({
+      id: r.id,
+      name: r.name,
+      description: r.description,
+      permissions: (r.custom_role_permissions ?? []).map((p: any) => p.permission_key),
+    }));
+  });
+
+export const createCustomRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { company_id: string; name: string; description?: string }) => d)
+  .handler(async ({ data, context }) => {
+    await assertCustomRolesEnabled(context.supabase, context.userId, data.company_id);
+    const { data: row, error } = await context.supabase
+      .from("custom_roles")
+      .insert({
+        company_id: data.company_id,
+        name: data.name,
+        description: data.description ?? null,
+        created_by: context.userId,
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return { id: row.id };
+  });
+
+export const setCustomRolePermission = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { custom_role_id: string; permission_key: string; granted: boolean }) => d)
+  .handler(async ({ data, context }) => {
+    if (data.granted) {
+      const { error } = await context.supabase
+        .from("custom_role_permissions")
+        .upsert({ custom_role_id: data.custom_role_id, permission_key: data.permission_key });
+      if (error) throw error;
+    } else {
+      const { error } = await context.supabase
+        .from("custom_role_permissions")
+        .delete()
+        .eq("custom_role_id", data.custom_role_id)
+        .eq("permission_key", data.permission_key);
+      if (error) throw error;
+    }
+    return { ok: true };
+  });
+
+export const deleteCustomRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("custom_roles").delete().eq("id", data.id);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const assignCustomRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { user_id: string; custom_role_id: string; assign: boolean }) => d)
+  .handler(async ({ data, context }) => {
+    if (data.assign) {
+      const { error } = await context.supabase
+        .from("user_custom_roles")
+        .upsert({ user_id: data.user_id, custom_role_id: data.custom_role_id });
+      if (error) throw error;
+    } else {
+      const { error } = await context.supabase
+        .from("user_custom_roles")
+        .delete()
+        .eq("user_id", data.user_id)
+        .eq("custom_role_id", data.custom_role_id);
+      if (error) throw error;
+    }
+    return { ok: true };
+  });
