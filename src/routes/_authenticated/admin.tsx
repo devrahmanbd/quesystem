@@ -51,7 +51,7 @@ function AdminPage() {
 }
 
 function AdminConsole() {
-  const [tab, setTab] = useState<"tenants" | "plans" | "commission" | "payouts" | "testimonials" | "settings" | "audit" | "observability">("tenants");
+  const [tab, setTab] = useState<"tenants" | "plans" | "commission" | "payouts" | "testimonials" | "settings" | "audit" | "observability" | "backups">("tenants");
   return (
     <div className="space-y-6">
       <div>
