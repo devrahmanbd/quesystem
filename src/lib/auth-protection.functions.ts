@@ -1,0 +1,45 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequestIP, getRequestHeader } from "@tanstack/react-start/server";
+import { z } from "zod";
+
+/**
+ * Brute-force protection for credential-based auth.
+ * Uses the `check_rate_limit` RPC (5 attempts / 15 min per email+IP).
+ * Returns { allowed, retryInSeconds } — non-throwing for UX.
+ */
+export const checkAuthRateLimit = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z.object({
+      email: z.string().email().max(320),
+      action: z.enum(["signin", "signup", "reset"]).default("signin"),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ip =
+      getRequestHeader("cf-connecting-ip") ??
+      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
+      getRequestIP({ xForwardedFor: true }) ??
+      "unknown";
+    const key = `${data.email.toLowerCase()}|${ip}`;
+    const bucket = `auth.${data.action}`;
+    const WINDOW = 900; // 15 min
+    const LIMIT = 5;
+    const { data: ok, error } = await supabaseAdmin.rpc("check_rate_limit", {
+      _bucket: bucket,
+      _key: key,
+      _limit: LIMIT,
+      _window_seconds: WINDOW,
+    });
+    if (error) {
+      console.error("rate limit rpc failed", error);
+      return { allowed: true as const };
+    }
+    return ok
+      ? { allowed: true as const }
+      : {
+          allowed: false as const,
+          retryInSeconds: WINDOW,
+          message: `Too many ${data.action} attempts. Please wait 15 minutes.`,
+        };
+  });
