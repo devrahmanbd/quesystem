@@ -32,6 +32,60 @@ export async function sendEmailResend(opts: {
   if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
 }
 
+/**
+ * Send an email via SMTP using worker-mailer. Reads SMTP_HOST/PORT/USER/PASS/FROM.
+ * Throws if credentials are missing.
+ */
+export async function sendEmailSmtp(opts: {
+  from?: string;
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+}): Promise<void> {
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!host || !user || !pass) throw new Error("SMTP env not configured");
+  const port = Number(process.env.SMTP_PORT ?? "465");
+  const from = opts.from ?? process.env.SMTP_FROM ?? user;
+  const { WorkerMailer } = await import("worker-mailer");
+  const mailer = await WorkerMailer.connect({
+    credentials: { username: user, password: pass },
+    authType: "plain",
+    host,
+    port,
+    secure: port === 465,
+  });
+  try {
+    await mailer.send({ from, to: opts.to, subject: opts.subject, html: opts.html, text: opts.text });
+  } finally {
+    await mailer.close().catch(() => {});
+  }
+}
+
+/**
+ * Send an email using the best available transport.
+ * Prefers SMTP when SMTP_HOST/USER/PASS are set; otherwise uses Resend if an
+ * apiKey is provided. Throws when nothing is configured.
+ */
+export async function sendEmail(opts: {
+  apiKey?: string | null; // Resend API key (tenant or platform)
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+}): Promise<void> {
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    await sendEmailSmtp({ from: opts.from, to: opts.to, subject: opts.subject, text: opts.text });
+    return;
+  }
+  if (opts.apiKey) {
+    await sendEmailResend({ apiKey: opts.apiKey, from: opts.from, to: opts.to, subject: opts.subject, text: opts.text });
+    return;
+  }
+  throw new Error("No email transport configured (set SMTP_* or provide Resend apiKey).");
+
 export async function sendSmsTwilio(opts: {
   sid: string;
   token: string;
