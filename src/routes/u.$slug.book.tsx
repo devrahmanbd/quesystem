@@ -385,10 +385,43 @@ function BookingPage() {
                     )}
                   </div>
                 )}
+                {Array.isArray(service?.booking_questions) && service.booking_questions.length > 0 && (
+                  <div className="grid gap-4 border-t border-border pt-4">
+                    <p className="text-sm font-medium">A few questions</p>
+                    {service.booking_questions.map((q: any) => {
+                      const visible = !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
+                      if (!visible) return null;
+                      const val = answers[q.id] ?? "";
+                      const set = (v: any) => setAnswers((a) => ({ ...a, [q.id]: v }));
+                      return (
+                        <div key={q.id}>
+                          <Label htmlFor={`q-${q.id}`}>{q.label}{q.required ? " *" : ""}</Label>
+                          {q.type === "textarea" ? (
+                            <Textarea id={`q-${q.id}`} rows={3} value={val} onChange={(e) => set(e.target.value)} />
+                          ) : q.type === "select" ? (
+                            <select id={`q-${q.id}`} value={val} onChange={(e) => set(e.target.value)}
+                              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                              <option value="">Select…</option>
+                              {(q.options ?? []).map((o: string) => <option key={o} value={o}>{o}</option>)}
+                            </select>
+                          ) : q.type === "checkbox" ? (
+                            <label className="mt-1 flex items-center gap-2 text-sm">
+                              <input type="checkbox" checked={!!val} onChange={(e) => set(e.target.checked)} /> Yes
+                            </label>
+                          ) : (
+                            <Input id={`q-${q.id}`} type={q.type === "number" ? "number" : "text"}
+                              value={val} onChange={(e) => set(e.target.value)} />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
               <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
                 <p><span className="text-muted-foreground">Service:</span> {service?.name}</p>
-                <p><span className="text-muted-foreground">When:</span> {(service?.is_event ? service.event_start_at : slot) && new Date(service?.is_event ? service.event_start_at : slot).toLocaleString()}</p>
+                <p><span className="text-muted-foreground">When:</span> {(service?.is_event ? service.event_start_at : slot) && fmtDateTime(service?.is_event ? service.event_start_at : slot)} <span className="text-muted-foreground">({timezone})</span></p>
+
                 {service?.allow_group && <p><span className="text-muted-foreground">Party:</span> {partySize}</p>}
                 {!service?.is_event && repeatCount > 0 && (
                   <p><span className="text-muted-foreground">Repeats:</span> +{repeatCount} every {repeatIntervalDays}d</p>
