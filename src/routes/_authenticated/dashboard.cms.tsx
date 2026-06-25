@@ -13,7 +13,7 @@ import {
 import { renderMarkdown } from "@/lib/markdown";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/admin/cms")({ component: CmsPage });
+export const Route = createFileRoute("/_authenticated/dashboard/cms")({ component: CmsPage });
 
 type Kind = "blog" | "doc" | "legal";
 
