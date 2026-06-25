@@ -24,6 +24,11 @@ type Row = {
   is_recurring: boolean;
   recurrence_rule: string | null;
   cancellation_window_hours: number;
+  is_event: boolean;
+  event_start_at: string | null;
+  event_end_at: string | null;
+  allow_group: boolean;
+  max_party_size: number;
 };
 
 const emptyRow: Row = {
@@ -31,7 +36,10 @@ const emptyRow: Row = {
   is_active: true, sort_order: 0,
   buffer_before_min: 0, buffer_after_min: 0, capacity: 1,
   is_recurring: false, recurrence_rule: null, cancellation_window_hours: 24,
+  is_event: false, event_start_at: null, event_end_at: null,
+  allow_group: false, max_party_size: 1,
 };
+
 
 function Services() {
   const list = useServerFn(listMyServices);
@@ -114,6 +122,22 @@ function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => vo
       {value.is_recurring && (
         <label className="sm:col-span-2"><span className="text-xs uppercase tracking-widest text-muted-foreground">Recurrence rule (RRULE / human)</span>
           <input className={inp} placeholder="e.g. FREQ=WEEKLY;BYDAY=MO,WE,FR" value={value.recurrence_rule ?? ""} onChange={(e) => onChange({ ...value, recurrence_rule: e.target.value || null })} /></label>
+      )}
+
+      <label className="sm:col-span-2 flex items-center gap-2"><input type="checkbox" checked={value.allow_group} onChange={(e) => onChange({ ...value, allow_group: e.target.checked })} className="h-4 w-4" /><span className="text-sm">Allow group bookings (party size &gt; 1)</span></label>
+      {value.allow_group && (
+        <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Max party size</span>
+          <input type="number" min={1} max={500} className={inp} value={value.max_party_size} onChange={(e) => onChange({ ...value, max_party_size: Number(e.target.value) })} /></label>
+      )}
+
+      <label className="sm:col-span-2 flex items-center gap-2"><input type="checkbox" checked={value.is_event} onChange={(e) => onChange({ ...value, is_event: e.target.checked })} className="h-4 w-4" /><span className="text-sm">Event (fixed date/time, ticketed capacity)</span></label>
+      {value.is_event && (
+        <>
+          <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Event starts</span>
+            <input type="datetime-local" className={inp} value={value.event_start_at?.slice(0, 16) ?? ""} onChange={(e) => onChange({ ...value, event_start_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
+          <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Event ends</span>
+            <input type="datetime-local" className={inp} value={value.event_end_at?.slice(0, 16) ?? ""} onChange={(e) => onChange({ ...value, event_end_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
+        </>
       )}
     </div>
   );
