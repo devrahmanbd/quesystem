@@ -1441,6 +1441,78 @@ export type Database = {
           },
         ]
       }
+      meetings: {
+        Row: {
+          attendees: Json
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          duration_minutes: number
+          gcal_calendar_id: string | null
+          gcal_event_id: string | null
+          host_staff_id: string | null
+          id: string
+          join_url: string | null
+          provider: string
+          scheduled_at: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          attendees?: Json
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_minutes?: number
+          gcal_calendar_id?: string | null
+          gcal_event_id?: string | null
+          host_staff_id?: string | null
+          id?: string
+          join_url?: string | null
+          provider?: string
+          scheduled_at: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          attendees?: Json
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_minutes?: number
+          gcal_calendar_id?: string | null
+          gcal_event_id?: string | null
+          host_staff_id?: string | null
+          id?: string
+          join_url?: string | null
+          provider?: string
+          scheduled_at?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meetings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meetings_host_staff_id_fkey"
+            columns: ["host_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       navigation: {
         Row: {
           company_id: string
