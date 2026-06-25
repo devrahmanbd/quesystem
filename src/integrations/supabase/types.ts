@@ -893,6 +893,74 @@ export type Database = {
           },
         ]
       }
+      custom_role_permissions: {
+        Row: {
+          custom_role_id: string
+          permission_key: string
+        }
+        Insert: {
+          custom_role_id: string
+          permission_key: string
+        }
+        Update: {
+          custom_role_id?: string
+          permission_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_role_permissions_custom_role_id_fkey"
+            columns: ["custom_role_id"]
+            isOneToOne: false
+            referencedRelation: "custom_roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "custom_role_permissions_permission_key_fkey"
+            columns: ["permission_key"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      custom_roles: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_roles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       form_submissions: {
         Row: {
           block_id: string | null
@@ -1463,6 +1531,27 @@ export type Database = {
           },
         ]
       }
+      permissions: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          key: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description: string
+          key: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          key?: string
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           builder_custom_css: boolean | null
@@ -1473,6 +1562,7 @@ export type Database = {
           code: string
           created_at: string
           currency: string
+          custom_roles_enabled: boolean | null
           description: string | null
           features: Json
           highlight: boolean
@@ -1498,6 +1588,7 @@ export type Database = {
           code: string
           created_at?: string
           currency?: string
+          custom_roles_enabled?: boolean | null
           description?: string | null
           features?: Json
           highlight?: boolean
@@ -1523,6 +1614,7 @@ export type Database = {
           code?: string
           created_at?: string
           currency?: string
+          custom_roles_enabled?: boolean | null
           description?: string | null
           features?: Json
           highlight?: boolean
@@ -1715,6 +1807,29 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      role_permissions: {
+        Row: {
+          permission_key: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Insert: {
+          permission_key: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Update: {
+          permission_key?: string
+          role?: Database["public"]["Enums"]["app_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_key_fkey"
+            columns: ["permission_key"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["key"]
           },
         ]
       }
@@ -2345,6 +2460,32 @@ export type Database = {
         }
         Relationships: []
       }
+      user_custom_roles: {
+        Row: {
+          assigned_at: string
+          custom_role_id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          custom_role_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          custom_role_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_custom_roles_custom_role_id_fkey"
+            columns: ["custom_role_id"]
+            isOneToOne: false
+            referencedRelation: "custom_roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -2443,6 +2584,10 @@ export type Database = {
     Functions: {
       can_edit_cms: { Args: { _user_id: string }; Returns: boolean }
       get_gtm_id: { Args: never; Returns: string }
+      has_permission: {
+        Args: { _company_id?: string; _permission: string; _user_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
