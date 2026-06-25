@@ -22,38 +22,13 @@ const InputSchema = z.object({
 export const sendSmtpEmail = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => InputSchema.parse(data))
   .handler(async ({ data }) => {
-    const { WorkerMailer } = await import("worker-mailer");
-
-    const host = process.env.SMTP_HOST!;
-    const port = Number(process.env.SMTP_PORT ?? "465");
-    const user = process.env.SMTP_USER!;
-    const pass = process.env.SMTP_PASS!;
-    const from = data.from ?? process.env.SMTP_FROM ?? user;
-
-    if (!host || !user || !pass) {
-      throw new Error("SMTP env not configured (SMTP_HOST/USER/PASS).");
-    }
-
-    const secure = port === 465; // 465 = implicit TLS, 587 = STARTTLS
-    const mailer = await WorkerMailer.connect({
-      credentials: { username: user, password: pass },
-      authType: "plain",
-      host,
-      port,
-      secure,
+    const { sendEmailSmtp } = await import(/* @vite-ignore */ "./notifications.server");
+    await sendEmailSmtp({
+      from: data.from,
+      to: data.to,
+      subject: data.subject,
+      html: data.html,
+      text: data.text ?? (data.html ? data.html.replace(/<[^>]+>/g, "") : ""),
     });
-
-    try {
-      await mailer.send({
-        from,
-        to: data.to,
-        reply: data.replyTo,
-        subject: data.subject,
-        html: data.html,
-        text: data.text ?? (data.html ? data.html.replace(/<[^>]+>/g, "") : ""),
-      });
-      return { ok: true as const };
-    } finally {
-      await mailer.close().catch(() => {});
-    }
+    return { ok: true as const };
   });
