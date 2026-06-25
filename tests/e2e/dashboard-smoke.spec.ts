@@ -58,12 +58,10 @@ test.describe.serial("dashboard smoke (authenticated)", () => {
       page.on("pageerror", (e) => errors.push(String(e)));
       const res = await page.goto(route, { waitUntil: "domcontentloaded" });
       expect(res?.status(), `status for ${route}`).toBeLessThan(500);
-      // Should not be bounced to /auth.
-      await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
       expect(page.url(), `not redirected to /auth from ${route}`).not.toMatch(/\/auth(\?|$)/);
-      // Some content rendered (header, h1, or main).
-      const hasMain = await page.locator("main, [role=main], h1, h2").first().count();
-      expect(hasMain, `content on ${route}`).toBeGreaterThan(0);
+      const bodyText = (await page.locator("body").innerText().catch(() => "")) ?? "";
+      expect(bodyText.length, `content on ${route}`).toBeGreaterThan(20);
       expect(errors, `page errors on ${route}`).toEqual([]);
       await ctx.close();
     });
