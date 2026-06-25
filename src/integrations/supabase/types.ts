@@ -289,6 +289,44 @@ export type Database = {
           },
         ]
       }
+      cms_post_versions: {
+        Row: {
+          change_note: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          post_id: string
+          snapshot: Json
+          version_number: number
+        }
+        Insert: {
+          change_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          post_id: string
+          snapshot: Json
+          version_number: number
+        }
+        Update: {
+          change_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          post_id?: string
+          snapshot?: Json
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cms_post_versions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "cms_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cms_posts: {
         Row: {
           author_id: string | null
@@ -1832,6 +1870,7 @@ export type Database = {
       }
     }
     Functions: {
+      can_edit_cms: { Args: { _user_id: string }; Returns: boolean }
       get_gtm_id: { Args: never; Returns: string }
       has_role: {
         Args: {
