@@ -15,6 +15,7 @@ import {
   deletePlan,
 } from "@/lib/admin.functions";
 import { ObservabilityPanel } from "@/components/admin/observability-panel";
+import { BackupsPanel } from "@/components/admin/backups-panel";
 import { listAllTestimonials, upsertTestimonial, deleteTestimonial } from "@/lib/testimonials.functions";
 import { listCommissionSettings, updateCommissionSetting, listPayouts } from "@/lib/payments-accounts.functions";
 import { listPlatformSettings, upsertPlatformSetting, deletePlatformSetting, seedPlatformSettings } from "@/lib/platform-settings.functions";
@@ -50,7 +51,7 @@ function AdminPage() {
 }
 
 function AdminConsole() {
-  const [tab, setTab] = useState<"tenants" | "plans" | "commission" | "payouts" | "testimonials" | "settings" | "audit" | "observability">("tenants");
+  const [tab, setTab] = useState<"tenants" | "plans" | "commission" | "payouts" | "testimonials" | "settings" | "audit" | "observability" | "backups">("tenants");
   return (
     <div className="space-y-6">
       <div>
@@ -58,7 +59,7 @@ function AdminConsole() {
         <h1 className="mt-2 font-display text-3xl">Super admin console</h1>
       </div>
       <div className="flex flex-wrap gap-2 border-b border-border">
-        {(["tenants", "plans", "commission", "payouts", "testimonials", "settings", "audit", "observability"] as const).map((t) => (
+        {(["tenants", "plans", "commission", "payouts", "testimonials", "settings", "audit", "observability", "backups"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -76,6 +77,7 @@ function AdminConsole() {
       {tab === "settings" && <SettingsPanel />}
       {tab === "audit" && <AuditPanel />}
       {tab === "observability" && <ObservabilityPanel />}
+      {tab === "backups" && <BackupsPanel />}
     </div>
   );
 }
