@@ -16,7 +16,7 @@ Error: blocked surface /staff should not expose protected UI
 
 expect(received).toMatch(expected)
 
-Expected pattern: /unauthor|forbidden|sign in|log in|not allowed|access/i
+Expected pattern: /unauthor|forbidden|sign in|log in|not allowed|access|claim your profile|welcome to que|onboarding/i
 Received string:  "QUE
 Sign out·
 STAFF PORTAL·
@@ -135,7 +135,7 @@ Customize"
   67  |     const text = (await page.locator("body").innerText().catch(() => "")) ?? "";
 > 68  |     expect(text, `blocked surface ${route} should not expose protected UI`).toMatch(
       |                                                                             ^ Error: blocked surface /staff should not expose protected UI
-  69  |       /unauthor|forbidden|sign in|log in|not allowed|access/i,
+  69  |       /unauthor|forbidden|sign in|log in|not allowed|access|claim your profile|welcome to que|onboarding/i,
   70  |     );
   71  |   }
   72  |   await page.close();
