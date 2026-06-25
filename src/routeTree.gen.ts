@@ -65,6 +65,7 @@ import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_auth
 import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
 import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/webhook.stripe'
 import { Route as ApiPublicNewsletterSubscribeRouteImport } from './routes/api/public/newsletter.subscribe'
+import { Route as ApiPublicMarketingLeadRouteImport } from './routes/api/public/marketing.lead'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 import { Route as ApiPublicEmbedSlugDotjsRouteImport } from './routes/api/public/embed.$slug[.]js'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
@@ -377,6 +378,11 @@ const ApiPublicNewsletterSubscribeRoute =
     path: '/api/public/newsletter/subscribe',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMarketingLeadRoute = ApiPublicMarketingLeadRouteImport.update({
+  id: '/api/public/marketing/lead',
+  path: '/api/public/marketing/lead',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMSplatRoute = ApiPublicMSplatRouteImport.update({
   id: '/api/public/m/$',
   path: '/api/public/m/$',
@@ -462,6 +468,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
+  '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
@@ -522,6 +529,7 @@ export interface FileRoutesByTo {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
+  '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
@@ -586,6 +594,7 @@ export interface FileRoutesById {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
+  '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
@@ -650,6 +659,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
+    | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
     | '/api/public/webhook/stripe'
     | '/dashboard/builder/'
@@ -710,6 +720,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
+    | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
     | '/api/public/webhook/stripe'
     | '/dashboard/builder'
@@ -773,6 +784,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
+    | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
     | '/api/public/webhook/stripe'
     | '/_authenticated/dashboard/builder/'
@@ -803,6 +815,7 @@ export interface RootRouteChildren {
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
+  ApiPublicMarketingLeadRoute: typeof ApiPublicMarketingLeadRoute
   ApiPublicNewsletterSubscribeRoute: typeof ApiPublicNewsletterSubscribeRoute
   ApiPublicWebhookStripeRoute: typeof ApiPublicWebhookStripeRoute
   ApiPublicOauthGoogleCallbackRoute: typeof ApiPublicOauthGoogleCallbackRoute
@@ -1202,6 +1215,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicNewsletterSubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/marketing/lead': {
+      id: '/api/public/marketing/lead'
+      path: '/api/public/marketing/lead'
+      fullPath: '/api/public/marketing/lead'
+      preLoaderRoute: typeof ApiPublicMarketingLeadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/m/$': {
       id: '/api/public/m/$'
       path: '/api/public/m/$'
@@ -1391,6 +1411,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
+  ApiPublicMarketingLeadRoute: ApiPublicMarketingLeadRoute,
   ApiPublicNewsletterSubscribeRoute: ApiPublicNewsletterSubscribeRoute,
   ApiPublicWebhookStripeRoute: ApiPublicWebhookStripeRoute,
   ApiPublicOauthGoogleCallbackRoute: ApiPublicOauthGoogleCallbackRoute,
