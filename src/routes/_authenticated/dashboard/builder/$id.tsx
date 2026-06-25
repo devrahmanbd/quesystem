@@ -426,6 +426,21 @@ function BlockEditor({ block, forms, onChange }: { block: Block; forms: any[]; o
           Disable right-click on the published page
         </label>
       );
+    case "shortcode":
+      return (
+        <div className="space-y-2">
+          <textarea
+            className={`${input} font-mono`}
+            rows={4}
+            value={block.code}
+            onChange={(e) => set({ code: e.target.value })}
+            placeholder="[booking]&#10;[services title=&quot;Our menu&quot;]&#10;[faq]"
+          />
+          <p className="text-xs text-muted-foreground">
+            Supported: <code>[booking]</code>, <code>[services]</code>, <code>[staff]</code>, <code>[gallery]</code>, <code>[cta label="Book" href="/book"]</code>, <code>[html]…[/html]</code>. One per line.
+          </p>
+        </div>
+      );
   }
   return null;
 }
