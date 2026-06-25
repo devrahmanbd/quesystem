@@ -2,30 +2,33 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useRoles, type AppRole } from "@/hooks/use-roles";
 
-const links = [
+type NavLink = { to: string; label: string; roles?: AppRole[] };
+
+// roles undefined = visible to any authenticated user (owner/staff/super_admin)
+const links: NavLink[] = [
   { to: "/dashboard", label: "Overview" },
-  { to: "/dashboard/analytics", label: "Analytics" },
-  { to: "/dashboard/branding", label: "Branding" },
-  { to: "/dashboard/embed", label: "Embed" },
-  { to: "/dashboard/notifications", label: "Notifications" },
-  { to: "/dashboard/coupons", label: "Coupons" },
-  { to: "/dashboard/wallet", label: "Wallet" },
+  { to: "/dashboard/analytics", label: "Analytics", roles: ["owner", "super_admin"] },
+  { to: "/dashboard/branding", label: "Branding", roles: ["owner", "super_admin"] },
+  { to: "/dashboard/embed", label: "Embed", roles: ["owner", "super_admin"] },
+  { to: "/dashboard/notifications", label: "Notifications", roles: ["owner", "super_admin"] },
+  { to: "/dashboard/coupons", label: "Coupons", roles: ["owner", "super_admin"] },
+  { to: "/dashboard/wallet", label: "Wallet", roles: ["owner", "super_admin"] },
   { to: "/dashboard/calendar", label: "Calendar" },
-  { to: "/dashboard/reviews", label: "Reviews" },
-  { to: "/dashboard/locations", label: "Locations" },
-  { to: "/dashboard/billing", label: "Billing" },
-
-
-  { to: "/staff", label: "Staff queue" },
-  { to: "/dashboard/cms", label: "CMS (Blog)" },
-  { to: "/admin", label: "Admin" },
-] as const;
+  { to: "/dashboard/reviews", label: "Reviews", roles: ["owner", "super_admin"] },
+  { to: "/dashboard/locations", label: "Locations", roles: ["owner", "super_admin"] },
+  { to: "/dashboard/billing", label: "Billing", roles: ["owner", "super_admin"] },
+  { to: "/staff", label: "Staff queue", roles: ["staff", "owner", "super_admin"] },
+  { to: "/dashboard/cms", label: "CMS (Blog)", roles: ["owner", "super_admin"] },
+  { to: "/admin", label: "Admin", roles: ["super_admin"] },
+];
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { hasAnyRole, loading: rolesLoading } = useRoles();
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -34,13 +37,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     navigate({ to: "/auth", replace: true });
   }
 
+  const visibleLinks = links.filter((l) => {
+    if (!l.roles) return true;
+    if (rolesLoading) return false;
+    return hasAnyRole(l.roles);
+  });
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
         <div className="container-editorial flex h-16 items-center justify-between">
           <Link to="/" className="font-display text-xl font-bold">QUE</Link>
           <nav className="hidden gap-6 md:flex">
-            {links.map((l) => (
+            {visibleLinks.map((l) => (
               <Link key={l.to} to={l.to} className={`text-sm ${pathname === l.to ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground"}`}>
                 {l.label}
               </Link>
