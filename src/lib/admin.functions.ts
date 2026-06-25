@@ -128,6 +128,7 @@ export const listAllPlans = createServerFn({ method: "GET" })
     return data ?? [];
   });
 
+const nInt = z.number().int().nullable().optional();
 const planSchema = z.object({
   id: z.string().uuid().optional(),
   code: z.string().min(1).max(40).regex(/^[a-z0-9_-]+$/),
@@ -138,14 +139,23 @@ const planSchema = z.object({
   is_active: z.boolean().default(true),
   highlight: z.boolean().default(false),
   sort_order: z.number().int().default(0),
-  max_bookings_per_month: z.number().int().nullable().optional(),
-  max_staff: z.number().int().nullable().optional(),
-  max_forms: z.number().int().nullable().optional(),
-  max_submissions_per_month: z.number().int().nullable().optional(),
-  max_pages: z.number().int().nullable().optional(),
-  max_locations: z.number().int().nullable().optional(),
+  // Quotas
+  max_bookings_per_month: nInt, max_staff: nInt, max_forms: nInt,
+  max_submissions_per_month: nInt, max_pages: nInt, max_locations: nInt,
+  max_customers: nInt, max_branches: nInt, max_blog_posts: nInt,
+  max_newsletter_subscribers: nInt, media_storage_mb: nInt,
+  // Branding & feature flags
+  allow_remove_branding: z.boolean().default(false),
+  allow_custom_domain: z.boolean().default(false),
+  allow_white_label: z.boolean().default(false),
+  allow_priority_support: z.boolean().default(false),
+  // Billing
+  billing_interval: z.enum(["month", "year", "week", "one_time"]).default("month"),
+  trial_days: z.number().int().min(0).default(0),
+  stripe_price_id: z.string().max(120).nullable().optional(),
   features: z.record(z.string(), z.union([z.boolean(), z.string(), z.number()])).default({}),
 });
+
 
 export const upsertPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
