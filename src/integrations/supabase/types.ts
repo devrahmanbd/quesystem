@@ -593,6 +593,7 @@ export type Database = {
           created_at: string
           email: string | null
           fields: Json
+          form_id: string | null
           form_name: string | null
           id: string
           message: string | null
@@ -613,6 +614,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           fields?: Json
+          form_id?: string | null
           form_name?: string | null
           id?: string
           message?: string | null
@@ -633,6 +635,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           fields?: Json
+          form_id?: string | null
           form_name?: string | null
           id?: string
           message?: string | null
@@ -656,6 +659,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "form_submissions_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "forms"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "form_submissions_page_id_fkey"
             columns: ["page_id"]
             isOneToOne: false
@@ -668,6 +678,53 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "published_pages"
             referencedColumns: ["page_id"]
+          },
+        ]
+      }
+      forms: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          schema: Json
+          settings: Json
+          slug: string
+          submission_count: number
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          schema?: Json
+          settings?: Json
+          slug: string
+          submission_count?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          schema?: Json
+          settings?: Json
+          slug?: string
+          submission_count?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forms_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1104,11 +1161,17 @@ export type Database = {
           code: string
           created_at: string
           currency: string
+          description: string | null
           features: Json
+          highlight: boolean
           id: string
           is_active: boolean
           max_bookings_per_month: number | null
+          max_forms: number | null
+          max_locations: number | null
+          max_pages: number | null
           max_staff: number | null
+          max_submissions_per_month: number | null
           name: string
           price_cents: number
           sort_order: number
@@ -1118,11 +1181,17 @@ export type Database = {
           code: string
           created_at?: string
           currency?: string
+          description?: string | null
           features?: Json
+          highlight?: boolean
           id?: string
           is_active?: boolean
           max_bookings_per_month?: number | null
+          max_forms?: number | null
+          max_locations?: number | null
+          max_pages?: number | null
           max_staff?: number | null
+          max_submissions_per_month?: number | null
           name: string
           price_cents?: number
           sort_order?: number
@@ -1132,11 +1201,17 @@ export type Database = {
           code?: string
           created_at?: string
           currency?: string
+          description?: string | null
           features?: Json
+          highlight?: boolean
           id?: string
           is_active?: boolean
           max_bookings_per_month?: number | null
+          max_forms?: number | null
+          max_locations?: number | null
+          max_pages?: number | null
           max_staff?: number | null
+          max_submissions_per_month?: number | null
           name?: string
           price_cents?: number
           sort_order?: number
