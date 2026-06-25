@@ -82,6 +82,15 @@ function BookingPage() {
   const [repeatIntervalDays, setRepeatIntervalDays] = useState(7);
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<{ id: string; scheduled_at: string } | null>(null);
+  const [timezone, setTimezone] = useState<string>(() =>
+    typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
+  );
+  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const fmtTime = (iso: string) =>
+    new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: timezone });
+  const fmtDateTime = (iso: string) =>
+    new Date(iso).toLocaleString([], { timeZone: timezone, dateStyle: "medium", timeStyle: "short" });
+
 
   const startedRef = useRef(false);
   function setStep(next: Step) {
@@ -153,8 +162,10 @@ function BookingPage() {
           partySize,
           repeatCount: !service?.is_event && repeatCount > 0 ? repeatCount : undefined,
           repeatIntervalDays: !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
+          questionAnswers: Object.keys(answers).length ? answers : undefined,
         },
       });
+
       setConfirmation(res);
       setStepState("done");
       track("checkout_completed", {
@@ -276,10 +287,26 @@ function BookingPage() {
           {step === "slot" && (
             <section>
               <h2 className="font-display text-2xl">Choose a time</h2>
-              <div className="mt-4">
-                <Label htmlFor="date">Date</Label>
-                <Input id="date" type="date" value={date} min={todayISO()} onChange={(e) => { setDate(e.target.value); setSlot(""); }} className="mt-1 max-w-xs" />
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="date">Date</Label>
+                  <Input id="date" type="date" value={date} min={todayISO()} onChange={(e) => { setDate(e.target.value); setSlot(""); }} className="mt-1" />
+                </div>
+                <div>
+                  <Label htmlFor="tz">Your timezone</Label>
+                  <select
+                    id="tz"
+                    value={timezone}
+                    onChange={(e) => setTimezone(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    {[timezone, "UTC", "America/New_York", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney"]
+                      .filter((tz, i, a) => a.indexOf(tz) === i)
+                      .map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+                  </select>
+                </div>
               </div>
+
               <div className="mt-6">
                 {slotsQuery.isLoading && <p className="text-sm text-muted-foreground">Loading slots…</p>}
                 {slotsQuery.data && slotsQuery.data.length === 0 && (
@@ -288,7 +315,7 @@ function BookingPage() {
                 {slotsQuery.data && slotsQuery.data.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
                     {slotsQuery.data.map((iso) => {
-                      const label = new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                      const label = fmtTime(iso);
                       return (
                         <button
                           key={iso}
@@ -358,10 +385,43 @@ function BookingPage() {
                     )}
                   </div>
                 )}
+                {Array.isArray(service?.booking_questions) && service.booking_questions.length > 0 && (
+                  <div className="grid gap-4 border-t border-border pt-4">
+                    <p className="text-sm font-medium">A few questions</p>
+                    {service.booking_questions.map((q: any) => {
+                      const visible = !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
+                      if (!visible) return null;
+                      const val = answers[q.id] ?? "";
+                      const set = (v: any) => setAnswers((a) => ({ ...a, [q.id]: v }));
+                      return (
+                        <div key={q.id}>
+                          <Label htmlFor={`q-${q.id}`}>{q.label}{q.required ? " *" : ""}</Label>
+                          {q.type === "textarea" ? (
+                            <Textarea id={`q-${q.id}`} rows={3} value={val} onChange={(e) => set(e.target.value)} />
+                          ) : q.type === "select" ? (
+                            <select id={`q-${q.id}`} value={val} onChange={(e) => set(e.target.value)}
+                              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                              <option value="">Select…</option>
+                              {(q.options ?? []).map((o: string) => <option key={o} value={o}>{o}</option>)}
+                            </select>
+                          ) : q.type === "checkbox" ? (
+                            <label className="mt-1 flex items-center gap-2 text-sm">
+                              <input type="checkbox" checked={!!val} onChange={(e) => set(e.target.checked)} /> Yes
+                            </label>
+                          ) : (
+                            <Input id={`q-${q.id}`} type={q.type === "number" ? "number" : "text"}
+                              value={val} onChange={(e) => set(e.target.value)} />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
               <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
                 <p><span className="text-muted-foreground">Service:</span> {service?.name}</p>
-                <p><span className="text-muted-foreground">When:</span> {(service?.is_event ? service.event_start_at : slot) && new Date(service?.is_event ? service.event_start_at : slot).toLocaleString()}</p>
+                <p><span className="text-muted-foreground">When:</span> {(service?.is_event ? service.event_start_at : slot) && fmtDateTime(service?.is_event ? service.event_start_at : slot)} <span className="text-muted-foreground">({timezone})</span></p>
+
                 {service?.allow_group && <p><span className="text-muted-foreground">Party:</span> {partySize}</p>}
                 {!service?.is_event && repeatCount > 0 && (
                   <p><span className="text-muted-foreground">Repeats:</span> +{repeatCount} every {repeatIntervalDays}d</p>
@@ -381,7 +441,7 @@ function BookingPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>Confirmed</p>
               <h2 className="mt-3 font-display text-3xl">You're booked.</h2>
               <p className="mt-3 text-sm text-muted-foreground">
-                {new Date(confirmation.scheduled_at).toLocaleString()} · {service?.name}
+                {fmtDateTime(confirmation.scheduled_at)} ({timezone}) · {service?.name}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">Reference: {confirmation.id.slice(0, 8)}</p>
               <Link to="/u/$slug" params={{ slug }} className="mt-8 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90">
