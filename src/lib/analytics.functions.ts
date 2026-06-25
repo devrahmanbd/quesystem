@@ -108,5 +108,16 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
       topReferrers: top(topReferrers),
       topCountries: top(topCountries),
       utm: top(utm),
+      abandonment: {
+        total: checkouts.length,
+        abandoned: abandoned.length,
+        completed: completed.length,
+        inProgress: inProgress.length,
+        rate: checkouts.length > 0 ? Math.round((abandoned.length / checkouts.length) * 1000) / 10 : 0,
+        lostRevenueCents,
+        byStep: Object.entries(abandonByStep)
+          .sort((a, b) => b[1] - a[1])
+          .map(([key, count]) => ({ key, count })),
+      },
     };
   });
