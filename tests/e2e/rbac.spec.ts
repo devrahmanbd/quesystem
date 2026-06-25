@@ -218,10 +218,10 @@ test.describe("RLS: media assets (media_assets)", () => {
   });
 
   test("owner B cannot delete owner A's media_assets", async () => {
-    const reader = freshClient();
-    const a = await reader.from("companies").select("id").eq("slug", "acme-studio").maybeSingle();
+    const ownerARead = await signIn(USERS.ownerA);
+    const a = await ownerARead.client.from("companies").select("id").eq("slug", "acme-studio").maybeSingle();
     if (!a.data?.id) test.skip(true, "tenant A not seeded");
-    const someAsset = await reader.from("media_assets").select("id").eq("company_id", a.data!.id).limit(1).maybeSingle();
+    const someAsset = await ownerARead.client.from("media_assets").select("id").eq("company_id", a.data!.id).limit(1).maybeSingle();
     if (!someAsset.data?.id) test.skip(true, "no media seeded for tenant A");
     const { client } = await signIn(USERS.ownerB);
     const { data, error } = await client.from("media_assets").delete().eq("id", someAsset.data!.id).select();
