@@ -442,14 +442,17 @@ export const cancelByToken = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: b } = await supabaseAdmin
       .from("bookings")
-      .select("id, scheduled_at, status, service:services(cancellation_window_hours)")
+      .select("id, scheduled_at, status, service:services(cancellation_window_hours, cancellation_cutoff_hours, allow_self_cancel, cancellation_fee_cents)")
       .eq("management_token", data.token)
       .maybeSingle();
     if (!b) throw new Error("Booking not found.");
-    if (b.status === "cancelled") return { ok: true };
-    const windowHours = (b.service as any)?.cancellation_window_hours ?? 24;
+    if (b.status === "cancelled") return { ok: true, fee: 0 };
+    const svc = (b.service as any) ?? {};
+    if (svc.allow_self_cancel === false) throw new Error("Self-cancellation is disabled for this service.");
+    const windowHours = svc.cancellation_cutoff_hours ?? svc.cancellation_window_hours ?? 24;
     const cutoff = new Date(b.scheduled_at).getTime() - windowHours * 3_600_000;
-    if (Date.now() > cutoff) {
+    const lateFee = Date.now() > cutoff ? (svc.cancellation_fee_cents ?? 0) : 0;
+    if (Date.now() > cutoff && lateFee === 0) {
       throw new Error(`Cancellations must be made at least ${windowHours}h in advance.`);
     }
     const { error } = await supabaseAdmin
@@ -461,7 +464,7 @@ export const cancelByToken = createServerFn({ method: "POST" })
     await dispatchBookingNotification(b.id, "booking_cancelled");
     const { removeBookingFromCalendar } = await import("./calendar.functions");
     await removeBookingFromCalendar(b.id);
-    return { ok: true };
+    return { ok: true, fee: lateFee };
   });
 
 /** Reschedule a booking using its management token. Re-validates capacity + notice. */
@@ -475,7 +478,7 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
       .from("bookings")
       .select(
         "id, scheduled_at, status, company_id, service_id, staff_id, party_size, " +
-          "service:services(duration_minutes, buffer_before_min, buffer_after_min, capacity, cancellation_window_hours, min_notice_minutes, booking_window_days, is_event)",
+          "service:services(duration_minutes, buffer_before_min, buffer_after_min, capacity, cancellation_window_hours, cancellation_cutoff_hours, reschedule_cutoff_hours, allow_self_reschedule, min_notice_minutes, booking_window_days, is_event)",
       )
       .eq("management_token", data.token)
       .maybeSingle();
@@ -484,8 +487,9 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
     if (b.status === "cancelled") throw new Error("Cancelled bookings cannot be rescheduled.");
     const svc: any = b.service;
     if (svc?.is_event) throw new Error("Events cannot be rescheduled.");
+    if (svc?.allow_self_reschedule === false) throw new Error("Self-reschedule is disabled for this service.");
 
-    const windowHours = svc?.cancellation_window_hours ?? 24;
+    const windowHours = svc?.reschedule_cutoff_hours ?? svc?.cancellation_window_hours ?? 24;
     if (Date.now() > new Date(b.scheduled_at).getTime() - windowHours * 3_600_000) {
       throw new Error(`Changes must be made at least ${windowHours}h in advance.`);
     }
