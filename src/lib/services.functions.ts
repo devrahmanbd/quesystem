@@ -20,6 +20,15 @@ export const listMyServices = createServerFn({ method: "GET" })
     return data ?? [];
   });
 
+const questionSchema = z.object({
+  key: z.string().min(1).max(60),
+  label: z.string().min(1).max(200),
+  type: z.enum(["text", "textarea", "select", "checkbox", "number"]).default("text"),
+  required: z.boolean().default(false),
+  options: z.array(z.string()).optional(),
+  visibleIf: z.object({ key: z.string(), equals: z.string() }).optional(),
+});
+
 const serviceInput = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(1).max(120),
@@ -36,13 +45,16 @@ const serviceInput = z.object({
   cancellation_window_hours: z.number().int().min(0).max(720).default(24),
   min_notice_minutes: z.number().int().min(0).max(20160).default(0),
   booking_window_days: z.number().int().min(1).max(365).default(60),
-  // Event: fixed start/end time, ticket-style booking
   is_event: z.boolean().default(false),
   event_start_at: z.string().nullable().optional(),
   event_end_at: z.string().nullable().optional(),
-  // Group: allow party size > 1 per booking (separate from capacity stacking)
   allow_group: z.boolean().default(false),
   max_party_size: z.number().int().min(1).max(500).default(1),
+  assignment_mode: z.enum(["single", "round_robin", "collective"]).default("single"),
+  assigned_staff_ids: z.array(z.string().uuid()).default([]),
+  daily_booking_cap: z.number().int().min(0).max(10000).default(0),
+  weekly_booking_cap: z.number().int().min(0).max(70000).default(0),
+  booking_questions: z.array(questionSchema).default([]),
 });
 
 
