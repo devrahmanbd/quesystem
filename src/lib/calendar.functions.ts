@@ -128,7 +128,7 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
       .update({ sync_status: "syncing", last_sync_error: null }).eq("id", feed.id);
     try {
       const { fetchIcalFeed, parseIcal } = await import("./ical-parser.server");
-      const { body } = await fetchIcalFeed(feed.url, { username: feed.username, password: feed.password });
+      const { body } = await fetchIcalFeed(feed.url, { username: feed.username ?? undefined, password: feed.password ?? undefined });
       const events = parseIcal(body);
       const busy = events.map(e => ({ start: e.startUtc, end: e.endUtc, title: e.summary ?? null }));
       await supabaseAdmin.from("external_calendar_feeds").update({
