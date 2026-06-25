@@ -24,9 +24,8 @@ export function useRealtime(
     const channel = supabase
       .channel(`rt:${schema}:${table}:${keySig}`)
       .on(
-        // @ts-expect-error - postgres_changes event name is a literal
-        "postgres_changes",
-        { event, schema, table, ...(filter ? { filter } : {}) },
+        "postgres_changes" as never,
+        { event, schema, table, ...(filter ? { filter } : {}) } as never,
         () => {
           qc.invalidateQueries({ queryKey: queryKey as unknown[] });
         },
