@@ -257,7 +257,7 @@ function BookingPage() {
                   {staffWithAvail.map((m) => (
                     <li key={m.id}>
                       <button
-                        onClick={() => { setStaffId(m.id); setStep("slot"); }}
+                        onClick={() => { setStaffId(m.id); setStep(service?.is_event ? "details" : "slot"); }}
                         className={`w-full rounded-lg border p-5 text-left transition hover:border-foreground ${staffId === m.id ? "border-foreground" : "border-border"}`}
                       >
                         <h3 className="font-display text-xl">{m.display_name}</h3>
