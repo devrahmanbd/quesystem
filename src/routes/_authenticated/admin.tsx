@@ -299,8 +299,30 @@ function PlanEditor({ plan, onClose, onSave, saving }: { plan: PlanRow; onClose:
           <L label="Max submissions/mo"><input className="i" placeholder="∞" value={p.max_submissions_per_month ?? ""} onChange={(e) => set("max_submissions_per_month", num(e.target.value))} /></L>
           <L label="Max pages"><input className="i" placeholder="∞" value={p.max_pages ?? ""} onChange={(e) => set("max_pages", num(e.target.value))} /></L>
           <L label="Max locations"><input className="i" placeholder="∞" value={p.max_locations ?? ""} onChange={(e) => set("max_locations", num(e.target.value))} /></L>
+          <L label="Max customers"><input className="i" placeholder="∞" value={p.max_customers ?? ""} onChange={(e) => set("max_customers", num(e.target.value))} /></L>
+          <L label="Max branches"><input className="i" placeholder="∞" value={p.max_branches ?? ""} onChange={(e) => set("max_branches", num(e.target.value))} /></L>
+          <L label="Max blog posts"><input className="i" placeholder="∞" value={p.max_blog_posts ?? ""} onChange={(e) => set("max_blog_posts", num(e.target.value))} /></L>
+          <L label="Max newsletter subscribers"><input className="i" placeholder="∞" value={p.max_newsletter_subscribers ?? ""} onChange={(e) => set("max_newsletter_subscribers", num(e.target.value))} /></L>
+          <L label="Media storage (MB)"><input className="i" placeholder="∞" value={p.media_storage_mb ?? ""} onChange={(e) => set("media_storage_mb", num(e.target.value))} /></L>
+          <L label="Billing interval">
+            <select className="i" value={p.billing_interval} onChange={(e) => set("billing_interval", e.target.value)}>
+              <option value="month">Monthly</option>
+              <option value="year">Yearly</option>
+              <option value="week">Weekly</option>
+              <option value="one_time">One-time</option>
+            </select>
+          </L>
+          <L label="Trial days"><input type="number" className="i" value={p.trial_days} onChange={(e) => set("trial_days", parseInt(e.target.value || "0", 10))} /></L>
+          <L label="Stripe price ID" full><input className="i" placeholder="price_xxx" value={p.stripe_price_id ?? ""} onChange={(e) => set("stripe_price_id", e.target.value)} /></L>
+          <div className="sm:col-span-2 grid grid-cols-2 gap-2 rounded border border-border p-3">
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.allow_remove_branding} onChange={(e) => set("allow_remove_branding", e.target.checked)} />Allow remove branding</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.allow_custom_domain} onChange={(e) => set("allow_custom_domain", e.target.checked)} />Allow custom domain</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.allow_white_label} onChange={(e) => set("allow_white_label", e.target.checked)} />White-label</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.allow_priority_support} onChange={(e) => set("allow_priority_support", e.target.checked)} />Priority support</label>
+          </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.is_active} onChange={(e) => set("is_active", e.target.checked)} />Active</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.highlight} onChange={(e) => set("highlight", e.target.checked)} />Featured</label>
+
           <L label="Feature flags JSON" full>
             <textarea
               className="i h-24 font-mono text-xs"
