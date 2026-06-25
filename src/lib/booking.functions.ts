@@ -86,6 +86,10 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     const bufBefore = service.buffer_before_min ?? 0;
     const bufAfter = service.buffer_after_min ?? 0;
     const capacity = Math.max(1, service.capacity ?? 1);
+    const minNoticeMs = (service.min_notice_minutes ?? 0) * 60_000;
+    const windowMs = (service.booking_window_days ?? 60) * 86_400_000;
+    const earliest = Date.now() + minNoticeMs;
+    const latest = Date.now() + windowMs;
     const [y, m, d] = data.date.split("-").map(Number);
 
     // weekday in the company's timezone for the given local date
