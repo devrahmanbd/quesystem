@@ -12,6 +12,15 @@ export const Route = createFileRoute("/_authenticated/dashboard/services")({
   component: Services,
 });
 
+type BookingQuestion = {
+  key: string;
+  label: string;
+  type: "text" | "textarea" | "select" | "checkbox" | "number";
+  required: boolean;
+  options?: string[];
+  visibleIf?: { key: string; equals: string };
+};
+
 type Row = {
   id?: string;
   name: string;
@@ -26,11 +35,18 @@ type Row = {
   is_recurring: boolean;
   recurrence_rule: string | null;
   cancellation_window_hours: number;
+  min_notice_minutes: number;
+  booking_window_days: number;
   is_event: boolean;
   event_start_at: string | null;
   event_end_at: string | null;
   allow_group: boolean;
   max_party_size: number;
+  assignment_mode: "single" | "round_robin" | "collective";
+  assigned_staff_ids: string[];
+  daily_booking_cap: number;
+  weekly_booking_cap: number;
+  booking_questions: BookingQuestion[];
 };
 
 const emptyRow: Row = {
@@ -38,8 +54,11 @@ const emptyRow: Row = {
   is_active: true, sort_order: 0,
   buffer_before_min: 0, buffer_after_min: 0, capacity: 1,
   is_recurring: false, recurrence_rule: null, cancellation_window_hours: 24,
+  min_notice_minutes: 0, booking_window_days: 60,
   is_event: false, event_start_at: null, event_end_at: null,
   allow_group: false, max_party_size: 1,
+  assignment_mode: "single", assigned_staff_ids: [],
+  daily_booking_cap: 0, weekly_booking_cap: 0, booking_questions: [],
 };
 
 
