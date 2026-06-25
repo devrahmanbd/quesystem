@@ -25,7 +25,7 @@ function BlogIndex() {
       <p className="mt-3 text-muted-foreground">Updates and stories from the QUE team.</p>
       <ul className="mt-12 space-y-8">
         {posts.length === 0 && <li className="text-sm text-muted-foreground">No posts yet.</li>}
-        {posts.map((p) => (
+        {posts.map((p: { slug: string; title: string; excerpt: string | null; published_at: string | null; cover_url: string | null }) => (
           <li key={p.slug} className="border-b border-border pb-8">
             <Link to="/blog/$slug" params={{ slug: p.slug }} className="block group">
               <h2 className="font-display text-2xl group-hover:underline">{p.title}</h2>
