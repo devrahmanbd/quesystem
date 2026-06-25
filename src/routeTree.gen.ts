@@ -39,6 +39,7 @@ import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
 import { Route as ApiPublicMetricsRouteImport } from './routes/api/public/metrics'
 import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/healthz'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
+import { Route as AuthenticatedDashboardStaffOverridesRouteImport } from './routes/_authenticated/dashboard.staff-overrides'
 import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authenticated/dashboard.staff'
 import { Route as AuthenticatedDashboardServicesRouteImport } from './routes/_authenticated/dashboard.services'
 import { Route as AuthenticatedDashboardReviewsRouteImport } from './routes/_authenticated/dashboard.reviews'
@@ -229,6 +230,12 @@ const AuthenticatedDashboardWalletRoute =
   AuthenticatedDashboardWalletRouteImport.update({
     id: '/wallet',
     path: '/wallet',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardStaffOverridesRoute =
+  AuthenticatedDashboardStaffOverridesRouteImport.update({
+    id: '/staff-overrides',
+    path: '/staff-overrides',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardStaffRoute =
@@ -511,6 +518,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
+  '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
@@ -580,6 +588,7 @@ export interface FileRoutesByTo {
   '/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
+  '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
@@ -653,6 +662,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/_authenticated/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/_authenticated/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
+  '/_authenticated/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
@@ -726,6 +736,7 @@ export interface FileRouteTypes {
     | '/dashboard/reviews'
     | '/dashboard/services'
     | '/dashboard/staff'
+    | '/dashboard/staff-overrides'
     | '/dashboard/wallet'
     | '/api/public/healthz'
     | '/api/public/metrics'
@@ -795,6 +806,7 @@ export interface FileRouteTypes {
     | '/dashboard/reviews'
     | '/dashboard/services'
     | '/dashboard/staff'
+    | '/dashboard/staff-overrides'
     | '/dashboard/wallet'
     | '/api/public/healthz'
     | '/api/public/metrics'
@@ -867,6 +879,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/reviews'
     | '/_authenticated/dashboard/services'
     | '/_authenticated/dashboard/staff'
+    | '/_authenticated/dashboard/staff-overrides'
     | '/_authenticated/dashboard/wallet'
     | '/api/public/healthz'
     | '/api/public/metrics'
@@ -1135,6 +1148,13 @@ declare module '@tanstack/react-router' {
       path: '/wallet'
       fullPath: '/dashboard/wallet'
       preLoaderRoute: typeof AuthenticatedDashboardWalletRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/staff-overrides': {
+      id: '/_authenticated/dashboard/staff-overrides'
+      path: '/staff-overrides'
+      fullPath: '/dashboard/staff-overrides'
+      preLoaderRoute: typeof AuthenticatedDashboardStaffOverridesRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/staff': {
@@ -1455,6 +1475,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardReviewsRoute: typeof AuthenticatedDashboardReviewsRoute
   AuthenticatedDashboardServicesRoute: typeof AuthenticatedDashboardServicesRoute
   AuthenticatedDashboardStaffRoute: typeof AuthenticatedDashboardStaffRoute
+  AuthenticatedDashboardStaffOverridesRoute: typeof AuthenticatedDashboardStaffOverridesRoute
   AuthenticatedDashboardWalletRoute: typeof AuthenticatedDashboardWalletRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
   AuthenticatedDashboardBuilderIdRoute: typeof AuthenticatedDashboardBuilderIdRoute
@@ -1489,6 +1510,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardReviewsRoute: AuthenticatedDashboardReviewsRoute,
     AuthenticatedDashboardServicesRoute: AuthenticatedDashboardServicesRoute,
     AuthenticatedDashboardStaffRoute: AuthenticatedDashboardStaffRoute,
+    AuthenticatedDashboardStaffOverridesRoute:
+      AuthenticatedDashboardStaffOverridesRoute,
     AuthenticatedDashboardWalletRoute: AuthenticatedDashboardWalletRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
     AuthenticatedDashboardBuilderIdRoute: AuthenticatedDashboardBuilderIdRoute,
