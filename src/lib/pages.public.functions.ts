@@ -92,6 +92,29 @@ export const getTenantPage = createServerFn({ method: "GET" })
       }
     }
 
+    // Fallback: render a published Page Builder document for this slug.
+    // builder_documents store a `tree` of legacy block types — normalize first.
+    if (!hasPage) {
+      const { data: bdoc } = await sb
+        .from("builder_documents")
+        .select("id, published_version_id, name")
+        .eq("company_id", company.id)
+        .eq("slug", pageSlug)
+        .eq("status", "published")
+        .maybeSingle();
+      if (bdoc?.published_version_id) {
+        const { data: bv } = await sb
+          .from("builder_versions")
+          .select("tree")
+          .eq("id", bdoc.published_version_id)
+          .maybeSingle();
+        if (bv?.tree) {
+          blocks = normalizeBuilderTree(bv.tree);
+          hasPage = blocks.length > 0;
+        }
+      }
+    }
+
     // SEO meta override (per-page) + tenant SEO settings (defaults)
     const seoEntityType = page ? (page.slug === "home" ? "tenant_home" : "tenant_page") : "tenant_home";
     const seoEntityId = page?.id ?? company.id;
