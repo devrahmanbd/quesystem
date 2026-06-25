@@ -18,11 +18,11 @@ export const Route = createFileRoute("/api/public/oauth/microsoft/callback")({
 
         const redirectUri = `${url.origin}/api/public/oauth/microsoft/callback`;
         const tok = await msftExchangeCode(code, redirectUri);
-        const meta = (stateRow.meta as { staffId?: string }) ?? {};
-        if (!meta.staffId) return new Response("missing staff", { status: 400 });
+        const staffId = (stateRow as { staff_id?: string }).staff_id;
+        if (!staffId) return new Response("missing staff", { status: 400 });
 
         await supabaseAdmin.from("staff_calendar_connections").upsert({
-          staff_id: meta.staffId,
+          staff_id: staffId,
           provider: "microsoft",
           access_token: tok.access_token,
           refresh_token: tok.refresh_token ?? null,
