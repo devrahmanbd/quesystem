@@ -287,10 +287,26 @@ function BookingPage() {
           {step === "slot" && (
             <section>
               <h2 className="font-display text-2xl">Choose a time</h2>
-              <div className="mt-4">
-                <Label htmlFor="date">Date</Label>
-                <Input id="date" type="date" value={date} min={todayISO()} onChange={(e) => { setDate(e.target.value); setSlot(""); }} className="mt-1 max-w-xs" />
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="date">Date</Label>
+                  <Input id="date" type="date" value={date} min={todayISO()} onChange={(e) => { setDate(e.target.value); setSlot(""); }} className="mt-1" />
+                </div>
+                <div>
+                  <Label htmlFor="tz">Your timezone</Label>
+                  <select
+                    id="tz"
+                    value={timezone}
+                    onChange={(e) => setTimezone(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    {[timezone, "UTC", "America/New_York", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney"]
+                      .filter((tz, i, a) => a.indexOf(tz) === i)
+                      .map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+                  </select>
+                </div>
               </div>
+
               <div className="mt-6">
                 {slotsQuery.isLoading && <p className="text-sm text-muted-foreground">Loading slots…</p>}
                 {slotsQuery.data && slotsQuery.data.length === 0 && (
