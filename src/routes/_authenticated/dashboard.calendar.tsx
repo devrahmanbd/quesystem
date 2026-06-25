@@ -238,7 +238,7 @@ function AddFeedForm({
   staff, submit, onAdded,
 }: {
   staff: any[];
-  submit: (v: { staffId: string; label: string; kind: "ical" | "caldav"; url: string; username?: string; password?: string }) => Promise<void>;
+  submit: (v: { staffId: string; label: string; kind: "ical" | "caldav"; url: string; username?: string; password?: string; writable?: boolean; caldav_home?: string }) => Promise<void>;
   onAdded: () => void;
 }) {
   const [staffId, setStaffId] = useState("");
@@ -247,6 +247,8 @@ function AddFeedForm({
   const [kind, setKind] = useState<"ical" | "caldav">("ical");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [writable, setWritable] = useState(false);
+  const [caldavHome, setCaldavHome] = useState("");
   const [saving, setSaving] = useState(false);
 
   return (
@@ -271,23 +273,31 @@ function AddFeedForm({
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="ical">iCal URL</SelectItem>
-              <SelectItem value="caldav">CalDAV</SelectItem>
+              <SelectItem value="caldav">CalDAV (Apple, Fastmail, Nextcloud)</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="md:col-span-2">
           <Label>URL</Label>
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… .ics" />
+          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={kind === "caldav" ? "https://caldav.icloud.com/…/calendars/home/" : "https://… .ics"} />
         </div>
         {kind === "caldav" && (
           <>
             <div>
               <Label>Username</Label>
-              <Input value={username} onChange={(e) => setUsername(e.target.value)} />
+              <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="apple-id@icloud.com" />
             </div>
             <div>
-              <Label>Password</Label>
+              <Label>App-specific password</Label>
               <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+            <div className="md:col-span-2">
+              <Label>Write-back collection URL (optional)</Label>
+              <Input value={caldavHome} onChange={(e) => setCaldavHome(e.target.value)} placeholder="Defaults to URL above" />
+            </div>
+            <div className="flex items-center gap-2 md:col-span-1 pt-6">
+              <input id="writable" type="checkbox" checked={writable} onChange={(e) => setWritable(e.target.checked)} />
+              <Label htmlFor="writable">Push bookings back</Label>
             </div>
           </>
         )}
@@ -301,8 +311,10 @@ function AddFeedForm({
                   staffId, label, url, kind,
                   username: username || undefined,
                   password: password || undefined,
+                  writable: kind === "caldav" ? writable : false,
+                  caldav_home: caldavHome || undefined,
                 });
-                setLabel(""); setUrl(""); setUsername(""); setPassword("");
+                setLabel(""); setUrl(""); setUsername(""); setPassword(""); setCaldavHome(""); setWritable(false);
                 toast.success("Feed added — click Sync to pull events");
                 onAdded();
               } catch (e: any) { toast.error(e.message ?? "Failed"); }
@@ -311,6 +323,12 @@ function AddFeedForm({
           >Add feed</Button>
         </div>
       </div>
+      {kind === "caldav" && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          iCloud: use an <strong>app-specific password</strong> (appleid.apple.com → Sign-In & Security).
+          Write-back puts confirmed bookings into the selected collection.
+        </p>
+      )}
     </Card>
   );
 }
