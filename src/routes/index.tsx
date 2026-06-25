@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { resolveTenantByRequestHost } from "@/lib/tenant.functions";
+import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import {
   Calendar,
