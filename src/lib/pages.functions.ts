@@ -106,6 +106,7 @@ export const saveDraft = createServerFn({ method: "POST" })
       blocks: BlocksSchema,
       seo: SeoSchema.optional(),
       title: z.string().min(1).max(120).optional(),
+      note: z.string().max(200).optional(),
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -128,6 +129,7 @@ export const saveDraft = createServerFn({ method: "POST" })
         version_no: nextVersion,
         blocks: data.blocks,
         seo: data.seo ?? {},
+        note: data.note ?? null,
         created_by: context.userId,
       })
       .select("id, version_no")
@@ -141,6 +143,7 @@ export const saveDraft = createServerFn({ method: "POST" })
     }
     return version;
   });
+
 
 export const publishPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
