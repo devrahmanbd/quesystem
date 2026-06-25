@@ -1219,6 +1219,96 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_errors: {
+        Row: {
+          company_id: string | null
+          context: Json | null
+          id: string
+          level: string
+          message: string
+          occurred_at: string
+          source: string
+          stack: string | null
+          url: string | null
+          user_id: string | null
+        }
+        Insert: {
+          company_id?: string | null
+          context?: Json | null
+          id?: string
+          level?: string
+          message: string
+          occurred_at?: string
+          source?: string
+          stack?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          context?: Json | null
+          id?: string
+          level?: string
+          message?: string
+          occurred_at?: string
+          source?: string
+          stack?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      platform_observability: {
+        Row: {
+          grafana_dashboard_url: string | null
+          grafana_url: string | null
+          id: boolean
+          prometheus_pushgateway_url: string | null
+          prometheus_scrape_token: string | null
+          prometheus_url: string | null
+          sentry_dsn: string | null
+          sentry_environment: string | null
+          sentry_org_slug: string | null
+          sentry_project_slug: string | null
+          sentry_traces_sample_rate: number | null
+          tracking_enabled: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          grafana_dashboard_url?: string | null
+          grafana_url?: string | null
+          id?: boolean
+          prometheus_pushgateway_url?: string | null
+          prometheus_scrape_token?: string | null
+          prometheus_url?: string | null
+          sentry_dsn?: string | null
+          sentry_environment?: string | null
+          sentry_org_slug?: string | null
+          sentry_project_slug?: string | null
+          sentry_traces_sample_rate?: number | null
+          tracking_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          grafana_dashboard_url?: string | null
+          grafana_url?: string | null
+          id?: boolean
+          prometheus_pushgateway_url?: string | null
+          prometheus_scrape_token?: string | null
+          prometheus_url?: string | null
+          sentry_dsn?: string | null
+          sentry_environment?: string | null
+          sentry_org_slug?: string | null
+          sentry_project_slug?: string | null
+          sentry_traces_sample_rate?: number | null
+          tracking_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

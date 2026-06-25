@@ -1,0 +1,105 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+async function assertAdmin(context: { supabase: any; userId: string }) {
+  const { data } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "super_admin",
+  });
+  if (!data) throw new Response("Forbidden", { status: 403 });
+}
+
+export const getObservability = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("platform_observability")
+      .select("*")
+      .eq("id", true)
+      .maybeSingle();
+    if (error) throw new Response(error.message, { status: 500 });
+    return data;
+  });
+
+const settingsSchema = z.object({
+  sentry_dsn: z.string().nullable().optional(),
+  sentry_org_slug: z.string().nullable().optional(),
+  sentry_project_slug: z.string().nullable().optional(),
+  sentry_environment: z.string().nullable().optional(),
+  sentry_traces_sample_rate: z.number().min(0).max(1).nullable().optional(),
+  grafana_url: z.string().nullable().optional(),
+  grafana_dashboard_url: z.string().nullable().optional(),
+  prometheus_url: z.string().nullable().optional(),
+  prometheus_pushgateway_url: z.string().nullable().optional(),
+  prometheus_scrape_token: z.string().nullable().optional(),
+  tracking_enabled: z.boolean().optional(),
+});
+
+export const saveObservability = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => settingsSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("platform_observability")
+      .update({ ...data, updated_at: new Date().toISOString(), updated_by: context.userId })
+      .eq("id", true);
+    if (error) throw new Response(error.message, { status: 500 });
+    return { ok: true };
+  });
+
+export const listPlatformErrors = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data, error } = await context.supabase
+      .from("platform_errors")
+      .select("*")
+      .order("occurred_at", { ascending: false })
+      .limit(100);
+    if (error) throw new Response(error.message, { status: 500 });
+    return data ?? [];
+  });
+
+export const getErrorMetrics = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await context.supabase
+      .from("platform_errors")
+      .select("level, occurred_at")
+      .gte("occurred_at", since);
+    if (error) throw new Response(error.message, { status: 500 });
+    const total = data?.length ?? 0;
+    const byLevel: Record<string, number> = {};
+    for (const row of data ?? []) byLevel[row.level] = (byLevel[row.level] ?? 0) + 1;
+    return { total, byLevel, since };
+  });
+
+export const reportClientError = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    z
+      .object({
+        message: z.string().max(2000),
+        stack: z.string().max(8000).optional(),
+        url: z.string().max(500).optional(),
+        level: z.enum(["error", "warning", "info"]).default("error"),
+        context: z.record(z.string(), z.any()).optional(),
+      })
+      .parse(d)
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("platform_errors").insert({
+      message: data.message,
+      stack: data.stack,
+      url: data.url,
+      level: data.level,
+      source: "client",
+      context: data.context ?? null,
+    });
+    return { ok: true };
+  });

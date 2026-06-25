@@ -27,6 +27,7 @@ import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authe
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
+import { Route as ApiPublicMetricsRouteImport } from './routes/api/public/metrics'
 import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/healthz'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
 import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authenticated/dashboard.staff'
@@ -143,6 +144,11 @@ const USlugPageSlugRoute = USlugPageSlugRouteImport.update({
 const ApiPublicTrackRoute = ApiPublicTrackRouteImport.update({
   id: '/api/public/track',
   path: '/api/public/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMetricsRoute = ApiPublicMetricsRouteImport.update({
+  id: '/api/public/metrics',
+  path: '/api/public/metrics',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHealthzRoute = ApiPublicHealthzRouteImport.update({
@@ -338,6 +344,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
+  '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -382,6 +389,7 @@ export interface FileRoutesByTo {
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
+  '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -430,6 +438,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
+  '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -478,6 +487,7 @@ export interface FileRouteTypes {
     | '/dashboard/staff'
     | '/dashboard/wallet'
     | '/api/public/healthz'
+    | '/api/public/metrics'
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
@@ -522,6 +532,7 @@ export interface FileRouteTypes {
     | '/dashboard/staff'
     | '/dashboard/wallet'
     | '/api/public/healthz'
+    | '/api/public/metrics'
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
@@ -569,6 +580,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/staff'
     | '/_authenticated/dashboard/wallet'
     | '/api/public/healthz'
+    | '/api/public/metrics'
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
@@ -591,6 +603,7 @@ export interface RootRouteChildren {
   LegalSlugRoute: typeof LegalSlugRoute
   USlugRoute: typeof USlugRouteWithChildren
   ApiPublicHealthzRoute: typeof ApiPublicHealthzRoute
+  ApiPublicMetricsRoute: typeof ApiPublicMetricsRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
@@ -725,6 +738,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/track'
       fullPath: '/api/public/track'
       preLoaderRoute: typeof ApiPublicTrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/metrics': {
+      id: '/api/public/metrics'
+      path: '/api/public/metrics'
+      fullPath: '/api/public/metrics'
+      preLoaderRoute: typeof ApiPublicMetricsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/healthz': {
@@ -1035,6 +1055,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalSlugRoute: LegalSlugRoute,
   USlugRoute: USlugRouteWithChildren,
   ApiPublicHealthzRoute: ApiPublicHealthzRoute,
+  ApiPublicMetricsRoute: ApiPublicMetricsRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
