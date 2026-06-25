@@ -4,22 +4,22 @@ import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles, type AppRole } from "@/hooks/use-roles";
 
-type NavLink = { to: string; label: string; roles?: AppRole[] };
+type NavLink = { to: string; label: string; roles?: AppRole[]; staffAllowed?: boolean };
 
-// roles undefined = visible to any authenticated user (owner/staff/super_admin)
+// roles undefined = visible to any authenticated user; staffAllowed = visible to staff-only users
 const links: NavLink[] = [
-  { to: "/dashboard", label: "Overview" },
+  { to: "/dashboard", label: "Overview", roles: ["owner", "super_admin"] },
   { to: "/dashboard/analytics", label: "Analytics", roles: ["owner", "super_admin"] },
   { to: "/dashboard/branding", label: "Branding", roles: ["owner", "super_admin"] },
   { to: "/dashboard/embed", label: "Embed", roles: ["owner", "super_admin"] },
   { to: "/dashboard/notifications", label: "Notifications", roles: ["owner", "super_admin"] },
   { to: "/dashboard/coupons", label: "Coupons", roles: ["owner", "super_admin"] },
   { to: "/dashboard/wallet", label: "Wallet", roles: ["owner", "super_admin"] },
-  { to: "/dashboard/calendar", label: "Calendar" },
+  { to: "/dashboard/calendar", label: "Calendar", roles: ["owner", "super_admin", "staff"], staffAllowed: true },
   { to: "/dashboard/reviews", label: "Reviews", roles: ["owner", "super_admin"] },
   { to: "/dashboard/locations", label: "Locations", roles: ["owner", "super_admin"] },
   { to: "/dashboard/billing", label: "Billing", roles: ["owner", "super_admin"] },
-  { to: "/staff", label: "Staff queue", roles: ["staff", "owner", "super_admin"] },
+  { to: "/staff", label: "Staff queue", roles: ["staff", "owner", "super_admin"], staffAllowed: true },
   { to: "/dashboard/cms", label: "CMS (Blog)", roles: ["owner", "super_admin"] },
   { to: "/admin", label: "Admin", roles: ["super_admin"] },
 ];
@@ -28,7 +28,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { hasAnyRole, loading: rolesLoading } = useRoles();
+  const { hasAnyRole, isOwner, isSuperAdmin, isStaff, loading: rolesLoading } = useRoles();
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -37,11 +37,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     navigate({ to: "/auth", replace: true });
   }
 
+  // Staff-only users (no owner/super_admin) see a restricted nav.
+  const staffOnly = isStaff && !isOwner && !isSuperAdmin;
+
   const visibleLinks = links.filter((l) => {
-    if (!l.roles) return true;
     if (rolesLoading) return false;
+    if (staffOnly) return l.staffAllowed === true;
+    if (!l.roles) return true;
     return hasAnyRole(l.roles);
   });
+
 
   return (
     <div className="min-h-screen bg-background">

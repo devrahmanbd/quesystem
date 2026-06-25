@@ -176,3 +176,104 @@ test.describe("RLS: anon access to protected tables", () => {
     expect(error).not.toBeNull();
   });
 });
+
+test.describe("RLS: CMS posts (cms_posts)", () => {
+  test("customer cannot insert a cms_post", async () => {
+    const { client } = await signIn(USERS.customerA);
+    const { error } = await client.from("cms_posts").insert({
+      slug: `rbac-cms-${Date.now()}`,
+      title: "RBAC probe",
+      kind: "blog",
+      body_md: "nope",
+    } as never);
+    expect(error, "customer must not insert cms_posts").not.toBeNull();
+  });
+
+  test("staff cannot insert a cms_post (CMS gated to owner/super_admin)", async () => {
+    const { client } = await signIn(USERS.staffA);
+    const { error } = await client.from("cms_posts").insert({
+      slug: `rbac-cms-staff-${Date.now()}`,
+      title: "RBAC probe",
+      kind: "blog",
+      body_md: "nope",
+    } as never);
+    expect(error, "staff must not insert cms_posts").not.toBeNull();
+  });
+
+  test("anon cannot read unpublished cms_posts", async () => {
+    const c = freshClient();
+    const { data } = await c.from("cms_posts").select("id, published").eq("published", false).limit(5);
+    expect((data ?? []).length, "anon must not see drafts").toBe(0);
+  });
+});
+
+test.describe("RLS: media assets (media_assets)", () => {
+  test("anon cannot insert media_assets", async () => {
+    const c = freshClient();
+    const { error } = await c.from("media_assets").insert({
+      path: `rbac-${Date.now()}.png`,
+      bucket: "media",
+    } as never);
+    expect(error).not.toBeNull();
+  });
+
+  test("owner B cannot delete owner A's media_assets", async () => {
+    const reader = freshClient();
+    const a = await reader.from("companies").select("id").eq("slug", "acme-studio").maybeSingle();
+    if (!a.data?.id) test.skip(true, "tenant A not seeded");
+    const someAsset = await reader.from("media_assets").select("id").eq("company_id", a.data!.id).limit(1).maybeSingle();
+    if (!someAsset.data?.id) test.skip(true, "no media seeded for tenant A");
+    const { client } = await signIn(USERS.ownerB);
+    const { data, error } = await client.from("media_assets").delete().eq("id", someAsset.data!.id).select();
+    const blocked = !!error || !data || data.length === 0;
+    expect(blocked).toBe(true);
+  });
+});
+
+test.describe("RLS: observability + admin tables", () => {
+  test("owner cannot read platform_observability", async () => {
+    const { client } = await signIn(USERS.ownerA);
+    const { data, error } = await client.from("platform_observability").select("*").limit(1);
+    const blocked = !!error || !data || data.length === 0;
+    expect(blocked, "platform_observability is super_admin only").toBe(true);
+  });
+
+  test("owner cannot update platform_observability", async () => {
+    const { client } = await signIn(USERS.ownerA);
+    const { data, error } = await client
+      .from("platform_observability")
+      .update({ gtm_container_id: "GTM-HACK" } as never)
+      .neq("id", "00000000-0000-0000-0000-000000000000")
+      .select();
+    const blocked = !!error || !data || data.length === 0;
+    expect(blocked).toBe(true);
+  });
+
+  test("owner cannot read platform_errors", async () => {
+    const { client } = await signIn(USERS.ownerA);
+    const { data, error } = await client.from("platform_errors").select("*").limit(1);
+    const blocked = !!error || !data || data.length === 0;
+    expect(blocked).toBe(true);
+  });
+
+  test("owner cannot mutate plans", async () => {
+    const { client } = await signIn(USERS.ownerA);
+    const { error } = await client.from("plans").insert({
+      slug: `rbac-plan-${Date.now()}`,
+      name: "RBAC probe",
+      price_cents: 0,
+    } as never);
+    expect(error, "plans table is super_admin only").not.toBeNull();
+  });
+
+  test("owner cannot write audit_log directly", async () => {
+    const { client } = await signIn(USERS.ownerA);
+    const { error } = await client.from("audit_log").insert({
+      action: "rbac.probe",
+      target_type: "test",
+      target_id: "00000000-0000-0000-0000-000000000000",
+    } as never);
+    expect(error).not.toBeNull();
+  });
+});
+
