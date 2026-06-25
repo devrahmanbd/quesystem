@@ -1050,6 +1050,47 @@ export type Database = {
           },
         ]
       }
+      customer_accounts: {
+        Row: {
+          company_id: string
+          created_at: string
+          display_name: string | null
+          email: string
+          id: string
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          display_name?: string | null
+          email: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          display_name?: string | null
+          email?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_accounts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       external_calendar_feeds: {
         Row: {
           busy_blocks: Json
@@ -3320,6 +3361,56 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      tenant_tickets: {
+        Row: {
+          assigned_to: string | null
+          body: string | null
+          company_id: string
+          created_at: string
+          created_by: string
+          customer_email: string | null
+          id: string
+          priority: string
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          body?: string | null
+          company_id: string
+          created_at?: string
+          created_by: string
+          customer_email?: string | null
+          id?: string
+          priority?: string
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          body?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          customer_email?: string | null
+          id?: string
+          priority?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_tickets_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       testimonials: {
         Row: {
