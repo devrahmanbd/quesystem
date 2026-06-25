@@ -45,6 +45,7 @@ import { Route as AuthenticatedDashboardReviewsRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
 import { Route as AuthenticatedDashboardPaymentsRouteImport } from './routes/_authenticated/dashboard.payments'
 import { Route as AuthenticatedDashboardPagesRouteImport } from './routes/_authenticated/dashboard.pages'
+import { Route as AuthenticatedDashboardOnboardingRouteImport } from './routes/_authenticated/dashboard.onboarding'
 import { Route as AuthenticatedDashboardNotificationsRouteImport } from './routes/_authenticated/dashboard.notifications'
 import { Route as AuthenticatedDashboardNewsletterRouteImport } from './routes/_authenticated/dashboard.newsletter'
 import { Route as AuthenticatedDashboardLocationsRouteImport } from './routes/_authenticated/dashboard.locations'
@@ -260,6 +261,12 @@ const AuthenticatedDashboardPagesRoute =
     path: '/pages',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardOnboardingRoute =
+  AuthenticatedDashboardOnboardingRouteImport.update({
+    id: '/onboarding',
+    path: '/onboarding',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardNotificationsRoute =
   AuthenticatedDashboardNotificationsRouteImport.update({
     id: '/notifications',
@@ -458,6 +465,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
+  '/dashboard/onboarding': typeof AuthenticatedDashboardOnboardingRoute
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/payments': typeof AuthenticatedDashboardPaymentsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
@@ -520,6 +528,7 @@ export interface FileRoutesByTo {
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
+  '/dashboard/onboarding': typeof AuthenticatedDashboardOnboardingRoute
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/payments': typeof AuthenticatedDashboardPaymentsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
@@ -586,6 +595,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/_authenticated/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/_authenticated/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
+  '/_authenticated/dashboard/onboarding': typeof AuthenticatedDashboardOnboardingRoute
   '/_authenticated/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/_authenticated/dashboard/payments': typeof AuthenticatedDashboardPaymentsRoute
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
@@ -652,6 +662,7 @@ export interface FileRouteTypes {
     | '/dashboard/locations'
     | '/dashboard/newsletter'
     | '/dashboard/notifications'
+    | '/dashboard/onboarding'
     | '/dashboard/pages'
     | '/dashboard/payments'
     | '/dashboard/profile'
@@ -714,6 +725,7 @@ export interface FileRouteTypes {
     | '/dashboard/locations'
     | '/dashboard/newsletter'
     | '/dashboard/notifications'
+    | '/dashboard/onboarding'
     | '/dashboard/pages'
     | '/dashboard/payments'
     | '/dashboard/profile'
@@ -779,6 +791,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/locations'
     | '/_authenticated/dashboard/newsletter'
     | '/_authenticated/dashboard/notifications'
+    | '/_authenticated/dashboard/onboarding'
     | '/_authenticated/dashboard/pages'
     | '/_authenticated/dashboard/payments'
     | '/_authenticated/dashboard/profile'
@@ -1088,6 +1101,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardPagesRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/onboarding': {
+      id: '/_authenticated/dashboard/onboarding'
+      path: '/onboarding'
+      fullPath: '/dashboard/onboarding'
+      preLoaderRoute: typeof AuthenticatedDashboardOnboardingRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/notifications': {
       id: '/_authenticated/dashboard/notifications'
       path: '/notifications'
@@ -1307,6 +1327,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardLocationsRoute: typeof AuthenticatedDashboardLocationsRoute
   AuthenticatedDashboardNewsletterRoute: typeof AuthenticatedDashboardNewsletterRoute
   AuthenticatedDashboardNotificationsRoute: typeof AuthenticatedDashboardNotificationsRoute
+  AuthenticatedDashboardOnboardingRoute: typeof AuthenticatedDashboardOnboardingRoute
   AuthenticatedDashboardPagesRoute: typeof AuthenticatedDashboardPagesRoute
   AuthenticatedDashboardPaymentsRoute: typeof AuthenticatedDashboardPaymentsRoute
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
@@ -1338,6 +1359,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardNewsletterRoute,
     AuthenticatedDashboardNotificationsRoute:
       AuthenticatedDashboardNotificationsRoute,
+    AuthenticatedDashboardOnboardingRoute:
+      AuthenticatedDashboardOnboardingRoute,
     AuthenticatedDashboardPagesRoute: AuthenticatedDashboardPagesRoute,
     AuthenticatedDashboardPaymentsRoute: AuthenticatedDashboardPaymentsRoute,
     AuthenticatedDashboardProfileRoute: AuthenticatedDashboardProfileRoute,
