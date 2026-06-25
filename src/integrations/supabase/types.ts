@@ -232,6 +232,223 @@ export type Database = {
           },
         ]
       }
+      builder_documents: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          current_version_id: string | null
+          id: string
+          kind: string
+          name: string
+          owner_id: string
+          published_version_id: string | null
+          site_id: string | null
+          slug: string | null
+          status: string
+          thumbnail_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          current_version_id?: string | null
+          id?: string
+          kind: string
+          name: string
+          owner_id: string
+          published_version_id?: string | null
+          site_id?: string | null
+          slug?: string | null
+          status?: string
+          thumbnail_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          current_version_id?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          owner_id?: string
+          published_version_id?: string | null
+          site_id?: string | null
+          slug?: string | null
+          status?: string
+          thumbnail_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builder_documents_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "builder_documents_current_version_fk"
+            columns: ["current_version_id"]
+            isOneToOne: false
+            referencedRelation: "builder_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "builder_documents_published_version_fk"
+            columns: ["published_version_id"]
+            isOneToOne: false
+            referencedRelation: "builder_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "builder_documents_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "builder_sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      builder_sites: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          footer: Json
+          home_document_id: string | null
+          id: string
+          is_published: boolean
+          name: string
+          nav: Json
+          owner_id: string
+          slug: string
+          theme: Json
+          updated_at: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          footer?: Json
+          home_document_id?: string | null
+          id?: string
+          is_published?: boolean
+          name: string
+          nav?: Json
+          owner_id: string
+          slug: string
+          theme?: Json
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          footer?: Json
+          home_document_id?: string | null
+          id?: string
+          is_published?: boolean
+          name?: string
+          nav?: Json
+          owner_id?: string
+          slug?: string
+          theme?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builder_sites_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "builder_sites_home_doc_fk"
+            columns: ["home_document_id"]
+            isOneToOne: false
+            referencedRelation: "builder_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      builder_templates: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          is_system: boolean
+          kind: string
+          name: string
+          owner_id: string | null
+          thumbnail_url: string | null
+          tree: Json
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          kind: string
+          name: string
+          owner_id?: string | null
+          thumbnail_url?: string | null
+          tree: Json
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          kind?: string
+          name?: string
+          owner_id?: string | null
+          thumbnail_url?: string | null
+          tree?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      builder_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          document_id: string
+          id: string
+          kind: string
+          label: string | null
+          tree: Json
+          version_number: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          document_id: string
+          id?: string
+          kind?: string
+          label?: string | null
+          tree?: Json
+          version_number: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          document_id?: string
+          id?: string
+          kind?: string
+          label?: string | null
+          tree?: Json
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builder_versions_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "builder_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkout_sessions: {
         Row: {
           abandoned_at: string | null
@@ -1248,6 +1465,11 @@ export type Database = {
       }
       plans: {
         Row: {
+          builder_custom_css: boolean | null
+          builder_export_enabled: boolean | null
+          builder_pages_max: number | null
+          builder_sites_max: number | null
+          builder_widgets_premium: boolean | null
           code: string
           created_at: string
           currency: string
@@ -1268,6 +1490,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          builder_custom_css?: boolean | null
+          builder_export_enabled?: boolean | null
+          builder_pages_max?: number | null
+          builder_sites_max?: number | null
+          builder_widgets_premium?: boolean | null
           code: string
           created_at?: string
           currency?: string
@@ -1288,6 +1515,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          builder_custom_css?: boolean | null
+          builder_export_enabled?: boolean | null
+          builder_pages_max?: number | null
+          builder_sites_max?: number | null
+          builder_widgets_premium?: boolean | null
           code?: string
           created_at?: string
           currency?: string
