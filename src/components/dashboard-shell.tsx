@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 const links = [
   { to: "/dashboard", label: "Overview" },
+  { to: "/dashboard/analytics", label: "Analytics" },
   { to: "/dashboard/branding", label: "Branding" },
   { to: "/dashboard/embed", label: "Embed" },
   { to: "/dashboard/notifications", label: "Notifications" },
