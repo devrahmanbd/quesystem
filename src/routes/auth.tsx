@@ -1,9 +1,11 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import { checkAuthRateLimit } from "@/lib/auth-protection.functions";
 
 const searchSchema = z.object({ mode: z.enum(["signin", "signup"]).optional() });
 
@@ -26,6 +28,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const checkLimit = useServerFn(checkAuthRateLimit);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -37,6 +40,9 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
+      // Brute-force throttle (server-side, IP+email scoped)
+      const limit = await checkLimit({ data: { email, action: mode === "signup" ? "signup" : "signin" } });
+      if (!limit.allowed) throw new Error(limit.message ?? "Too many attempts");
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email, password,
