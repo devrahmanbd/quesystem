@@ -208,9 +208,9 @@
   background-color: var(--que-canvas);
   color: var(--que-ink);
 
-  /* Typography — Space Grotesk display, DM Sans body */
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-body: "DM Sans", system-ui, sans-serif;
+  /* Typography — Sora display, Manrope body */
+  --font-display: "Sora", system-ui, sans-serif;
+  --font-body: "Manrope", system-ui, sans-serif;
   font-family: var(--font-body);
 }
 
