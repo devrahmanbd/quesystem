@@ -17,6 +17,7 @@ import {
 import { ObservabilityPanel } from "@/components/admin/observability-panel";
 import { listAllTestimonials, upsertTestimonial, deleteTestimonial } from "@/lib/testimonials.functions";
 import { listCommissionSettings, updateCommissionSetting, listPayouts } from "@/lib/payments-accounts.functions";
+import { listPlatformSettings, upsertPlatformSetting, deletePlatformSetting } from "@/lib/platform-settings.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({ component: AdminPage });
 
