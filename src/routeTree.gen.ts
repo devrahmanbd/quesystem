@@ -40,6 +40,7 @@ import { Route as AuthenticatedDashboardReviewsRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
 import { Route as AuthenticatedDashboardPagesRouteImport } from './routes/_authenticated/dashboard.pages'
 import { Route as AuthenticatedDashboardNotificationsRouteImport } from './routes/_authenticated/dashboard.notifications'
+import { Route as AuthenticatedDashboardNewsletterRouteImport } from './routes/_authenticated/dashboard.newsletter'
 import { Route as AuthenticatedDashboardLocationsRouteImport } from './routes/_authenticated/dashboard.locations'
 import { Route as AuthenticatedDashboardLeadsRouteImport } from './routes/_authenticated/dashboard.leads'
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
@@ -58,6 +59,7 @@ import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authe
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
 import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
 import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/webhook.stripe'
+import { Route as ApiPublicNewsletterSubscribeRouteImport } from './routes/api/public/newsletter.subscribe'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 import { Route as ApiPublicEmbedSlugDotjsRouteImport } from './routes/api/public/embed.$slug[.]js'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
@@ -226,6 +228,12 @@ const AuthenticatedDashboardNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardNewsletterRoute =
+  AuthenticatedDashboardNewsletterRouteImport.update({
+    id: '/newsletter',
+    path: '/newsletter',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardLocationsRoute =
   AuthenticatedDashboardLocationsRouteImport.update({
     id: '/locations',
@@ -333,6 +341,12 @@ const ApiPublicWebhookStripeRoute = ApiPublicWebhookStripeRouteImport.update({
   path: '/api/public/webhook/stripe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicNewsletterSubscribeRoute =
+  ApiPublicNewsletterSubscribeRouteImport.update({
+    id: '/api/public/newsletter/subscribe',
+    path: '/api/public/newsletter/subscribe',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMSplatRoute = ApiPublicMSplatRouteImport.update({
   id: '/api/public/m/$',
   path: '/api/public/m/$',
@@ -394,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
+  '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
@@ -412,6 +427,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
+  '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
@@ -447,6 +463,7 @@ export interface FileRoutesByTo {
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
+  '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
@@ -465,6 +482,7 @@ export interface FileRoutesByTo {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
+  '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
@@ -504,6 +522,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/_authenticated/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
+  '/_authenticated/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/_authenticated/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/_authenticated/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
@@ -522,6 +541,7 @@ export interface FileRoutesById {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
+  '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
@@ -561,6 +581,7 @@ export interface FileRouteTypes {
     | '/dashboard/inbox'
     | '/dashboard/leads'
     | '/dashboard/locations'
+    | '/dashboard/newsletter'
     | '/dashboard/notifications'
     | '/dashboard/pages'
     | '/dashboard/profile'
@@ -579,6 +600,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
+    | '/api/public/newsletter/subscribe'
     | '/api/public/webhook/stripe'
     | '/dashboard/builder/'
     | '/api/public/oauth/google/callback'
@@ -614,6 +636,7 @@ export interface FileRouteTypes {
     | '/dashboard/inbox'
     | '/dashboard/leads'
     | '/dashboard/locations'
+    | '/dashboard/newsletter'
     | '/dashboard/notifications'
     | '/dashboard/pages'
     | '/dashboard/profile'
@@ -632,6 +655,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
+    | '/api/public/newsletter/subscribe'
     | '/api/public/webhook/stripe'
     | '/dashboard/builder'
     | '/api/public/oauth/google/callback'
@@ -670,6 +694,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/inbox'
     | '/_authenticated/dashboard/leads'
     | '/_authenticated/dashboard/locations'
+    | '/_authenticated/dashboard/newsletter'
     | '/_authenticated/dashboard/notifications'
     | '/_authenticated/dashboard/pages'
     | '/_authenticated/dashboard/profile'
@@ -688,6 +713,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
+    | '/api/public/newsletter/subscribe'
     | '/api/public/webhook/stripe'
     | '/_authenticated/dashboard/builder/'
     | '/api/public/oauth/google/callback'
@@ -712,6 +738,7 @@ export interface RootRouteChildren {
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
+  ApiPublicNewsletterSubscribeRoute: typeof ApiPublicNewsletterSubscribeRoute
   ApiPublicWebhookStripeRoute: typeof ApiPublicWebhookStripeRoute
   ApiPublicOauthGoogleCallbackRoute: typeof ApiPublicOauthGoogleCallbackRoute
 }
@@ -935,6 +962,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardNotificationsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/newsletter': {
+      id: '/_authenticated/dashboard/newsletter'
+      path: '/newsletter'
+      fullPath: '/dashboard/newsletter'
+      preLoaderRoute: typeof AuthenticatedDashboardNewsletterRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/locations': {
       id: '/_authenticated/dashboard/locations'
       path: '/locations'
@@ -1061,6 +1095,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhookStripeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/newsletter/subscribe': {
+      id: '/api/public/newsletter/subscribe'
+      path: '/api/public/newsletter/subscribe'
+      fullPath: '/api/public/newsletter/subscribe'
+      preLoaderRoute: typeof ApiPublicNewsletterSubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/m/$': {
       id: '/api/public/m/$'
       path: '/api/public/m/$'
@@ -1124,6 +1165,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
   AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
   AuthenticatedDashboardLocationsRoute: typeof AuthenticatedDashboardLocationsRoute
+  AuthenticatedDashboardNewsletterRoute: typeof AuthenticatedDashboardNewsletterRoute
   AuthenticatedDashboardNotificationsRoute: typeof AuthenticatedDashboardNotificationsRoute
   AuthenticatedDashboardPagesRoute: typeof AuthenticatedDashboardPagesRoute
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
@@ -1151,6 +1193,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,
     AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
     AuthenticatedDashboardLocationsRoute: AuthenticatedDashboardLocationsRoute,
+    AuthenticatedDashboardNewsletterRoute:
+      AuthenticatedDashboardNewsletterRoute,
     AuthenticatedDashboardNotificationsRoute:
       AuthenticatedDashboardNotificationsRoute,
     AuthenticatedDashboardPagesRoute: AuthenticatedDashboardPagesRoute,
@@ -1242,6 +1286,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
+  ApiPublicNewsletterSubscribeRoute: ApiPublicNewsletterSubscribeRoute,
   ApiPublicWebhookStripeRoute: ApiPublicWebhookStripeRoute,
   ApiPublicOauthGoogleCallbackRoute: ApiPublicOauthGoogleCallbackRoute,
 }
