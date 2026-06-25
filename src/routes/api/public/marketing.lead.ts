@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit.server";
 
 const Body = z.object({
   email: z.string().trim().toLowerCase().email().max(255),
@@ -30,11 +31,10 @@ export const Route = createFileRoute("/api/public/marketing/lead")({
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
         try {
+          const ip = clientIp(request);
+          const rl = await rateLimit({ bucket: "marketing.lead", key: ip, limit: 10, windowSec: 60 });
+          if (!rl.ok) return tooManyRequests(CORS);
           const data = Body.parse(await request.json());
-          const ip =
-            request.headers.get("cf-connecting-ip") ||
-            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-            null;
           const ua = request.headers.get("user-agent") ?? null;
           const sb = createClient<Database>(
             process.env.SUPABASE_URL!,
