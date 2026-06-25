@@ -34,8 +34,15 @@ export const Route = createFileRoute("/api/public/hooks/backup")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apikey = request.headers.get("apikey");
-        if (apikey !== process.env.SUPABASE_PUBLISHABLE_KEY) {
+        // Dedicated cron secret — never the publishable key (which is in the client bundle).
+        const expected = process.env.BACKUP_CRON_SECRET;
+        if (!expected) {
+          return new Response("Backup cron not configured", { status: 503 });
+        }
+        const provided = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
+          ?? request.headers.get("x-backup-secret")
+          ?? "";
+        if (provided !== expected) {
           return new Response("Unauthorized", { status: 401 });
         }
 

@@ -11,12 +11,14 @@ export const Route = createFileRoute("/api/public/metrics")({
           .eq("id", true)
           .maybeSingle();
 
-        if (settings?.prometheus_scrape_token) {
-          const auth = request.headers.get("authorization") ?? "";
-          const token = auth.replace(/^Bearer\s+/i, "");
-          if (token !== settings.prometheus_scrape_token) {
-            return new Response("Unauthorized", { status: 401 });
-          }
+        // Fail closed: never expose metrics when no scrape token is configured.
+        if (!settings?.prometheus_scrape_token) {
+          return new Response("Unauthorized", { status: 401 });
+        }
+        const auth = request.headers.get("authorization") ?? "";
+        const token = auth.replace(/^Bearer\s+/i, "");
+        if (token !== settings.prometheus_scrape_token) {
+          return new Response("Unauthorized", { status: 401 });
         }
 
         const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
