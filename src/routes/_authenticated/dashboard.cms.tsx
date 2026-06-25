@@ -18,6 +18,7 @@ import {
 } from "@/lib/cms.functions";
 import { renderMarkdown } from "@/lib/markdown";
 import { toast } from "sonner";
+import { SeoPanel } from "@/components/seo/SeoPanel";
 
 export const Route = createFileRoute("/_authenticated/dashboard/cms")({ component: CmsPage });
 
