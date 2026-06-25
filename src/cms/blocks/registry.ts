@@ -83,6 +83,12 @@ export const FormBlockProps = z.object({
   fields: z.array(FormFieldSchema).min(1).max(12),
 });
 
+export const ShortcodeProps = z.object({
+  // One shortcode per line, e.g. [booking], [services title="Menu"], [faq],
+  // [staff], [gallery], [cta label="Book" href="/book"], [html]<div/>[/html]
+  code: z.string().min(1).max(4000),
+});
+
 // Closed registry. AI/builder must pick from this map.
 export const blockRegistry = {
   hero: {
