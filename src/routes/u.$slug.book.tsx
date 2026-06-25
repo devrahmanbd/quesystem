@@ -77,6 +77,9 @@ function BookingPage() {
   const [customerEmail, setEmail] = useState("");
   const [customerPhone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [partySize, setPartySize] = useState(1);
+  const [repeatCount, setRepeatCount] = useState(0);
+  const [repeatIntervalDays, setRepeatIntervalDays] = useState(7);
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<{ id: string; scheduled_at: string } | null>(null);
 
@@ -105,22 +108,36 @@ function BookingPage() {
   }, [config.company.id, slug]);
 
 
-  const service = useMemo(() => config.services.find((s) => s.id === serviceId), [config.services, serviceId]);
+  const service = useMemo(() => config.services.find((s) => s.id === serviceId) as any, [config.services, serviceId]);
   const staffWithAvail = useMemo(() => {
     const ids = new Set(config.availability.map((a) => a.staff_id));
     return config.staff.filter((s) => ids.has(s.id));
   }, [config.staff, config.availability]);
 
   const slotsQuery = useQuery({
-    queryKey: ["slots", config.company.id, staffId, serviceId, date],
-    queryFn: () => slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date } }),
-    enabled: step === "slot" && !!serviceId && !!staffId && !!date,
+    queryKey: ["slots", config.company.id, staffId, serviceId, date, partySize],
+    queryFn: () => slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date, partySize } }),
+    enabled: step === "slot" && !!serviceId && !!staffId && !!date && !service?.is_event,
   });
 
   const accent = config.company.accent_color || "#af3003";
 
+  function pickService(s: any) {
+    setServiceId(s.id);
+    setPartySize(1);
+    // For events, lock the slot to the event time and jump straight to staff → details.
+    if (s.is_event && s.event_start_at) {
+      setSlot(s.event_start_at);
+      setDate(s.event_start_at.slice(0, 10));
+    } else {
+      setSlot("");
+    }
+    setStep("staff");
+  }
+
   async function submit() {
-    if (!serviceId || !staffId || !slot || !customerName) return;
+    const effectiveSlot = service?.is_event ? service.event_start_at : slot;
+    if (!serviceId || !staffId || !effectiveSlot || !customerName) return;
     setSubmitting(true);
     try {
       const res = await createFn({
@@ -128,11 +145,14 @@ function BookingPage() {
           companyId: config.company.id,
           serviceId,
           staffId,
-          scheduledAt: slot,
+          scheduledAt: effectiveSlot,
           customerName,
           customerEmail: customerEmail || undefined,
           customerPhone: customerPhone || undefined,
           notes: notes || undefined,
+          partySize,
+          repeatCount: !service?.is_event && repeatCount > 0 ? repeatCount : undefined,
+          repeatIntervalDays: !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
         },
       });
       setConfirmation(res);
@@ -152,6 +172,7 @@ function BookingPage() {
       setSubmitting(false);
     }
   }
+
 
   return (
     <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
