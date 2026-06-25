@@ -103,6 +103,42 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_runs: {
+        Row: {
+          bytes: number
+          created_at: string
+          destinations: Json
+          error_message: string | null
+          id: string
+          object_key: string | null
+          sha256: string
+          stamp: string
+          status: string
+        }
+        Insert: {
+          bytes?: number
+          created_at?: string
+          destinations?: Json
+          error_message?: string | null
+          id?: string
+          object_key?: string | null
+          sha256: string
+          stamp: string
+          status: string
+        }
+        Update: {
+          bytes?: number
+          created_at?: string
+          destinations?: Json
+          error_message?: string | null
+          id?: string
+          object_key?: string | null
+          sha256?: string
+          stamp?: string
+          status?: string
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           cancel_reason: string | null
