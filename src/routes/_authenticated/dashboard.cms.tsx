@@ -104,6 +104,7 @@ function CmsConsole() {
       toast.success("Deleted");
       setEditingId(null);
       qc.invalidateQueries({ queryKey: ["cms-posts"] });
+      qc.invalidateQueries({ queryKey: ["cms-regen-jobs"] });
       fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
     },
   });
