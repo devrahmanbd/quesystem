@@ -37,20 +37,24 @@ export const Route = createFileRoute("/api/public/metrics")({
           bookingsByStatus[row.status] = (bookingsByStatus[row.status] ?? 0) + 1;
         }
 
+        const project = process.env.PROJECT_NAME || process.env.VITE_PROJECT_NAME || "que";
+        const env = process.env.NODE_ENV || "production";
+        const baseLabels = `project="${project}",environment="${env}"`;
+
         const lines: string[] = [];
         lines.push("# HELP app_errors_total Errors reported in the last hour by level");
         lines.push("# TYPE app_errors_total counter");
         for (const [level, n] of Object.entries(errorsByLevel)) {
-          lines.push(`app_errors_total{level="${level}"} ${n}`);
+          lines.push(`app_errors_total{${baseLabels},level="${level}"} ${n}`);
         }
         lines.push("# HELP app_bookings_total Bookings created in the last hour by status");
         lines.push("# TYPE app_bookings_total counter");
         for (const [status, n] of Object.entries(bookingsByStatus)) {
-          lines.push(`app_bookings_total{status="${status}"} ${n}`);
+          lines.push(`app_bookings_total{${baseLabels},status="${status}"} ${n}`);
         }
         lines.push("# HELP app_companies_total Total tenants");
         lines.push("# TYPE app_companies_total gauge");
-        lines.push(`app_companies_total ${companiesRes.count ?? 0}`);
+        lines.push(`app_companies_total{${baseLabels}} ${companiesRes.count ?? 0}`);
         lines.push(`# tracking_enabled ${settings?.tracking_enabled ? 1 : 0}`);
 
         return new Response(lines.join("\n") + "\n", {
