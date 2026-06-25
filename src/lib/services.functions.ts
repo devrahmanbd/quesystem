@@ -34,6 +34,8 @@ const serviceInput = z.object({
   is_recurring: z.boolean().default(false),
   recurrence_rule: z.string().max(200).nullable().optional(),
   cancellation_window_hours: z.number().int().min(0).max(720).default(24),
+  min_notice_minutes: z.number().int().min(0).max(20160).default(0),
+  booking_window_days: z.number().int().min(1).max(365).default(60),
   // Event: fixed start/end time, ticket-style booking
   is_event: z.boolean().default(false),
   event_start_at: z.string().nullable().optional(),
