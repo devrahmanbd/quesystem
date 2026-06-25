@@ -195,52 +195,104 @@ function Nav() {
   }, []);
   return (
     <nav
+      aria-label="Primary"
       className={`sticky top-0 z-50 border-b transition-colors ${
         scrolled ? "border-slate-200 bg-white/85 backdrop-blur-md" : "border-transparent bg-white"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-sm bg-slate-900" />
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link to="/" className="flex shrink-0 items-center gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900" aria-label="Que home">
+          <div className="h-7 w-7 rounded-sm bg-slate-900" aria-hidden="true" />
           <span className="text-lg font-semibold tracking-tight text-slate-900">Que.</span>
         </Link>
         <div className="hidden items-center gap-8 md:flex">
-          <a href="#features" className="text-sm font-medium text-slate-600 hover:text-slate-900">Product</a>
-          <a href="#workflow" className="text-sm font-medium text-slate-600 hover:text-slate-900">How it works</a>
-          <a href="#pricing" className="text-sm font-medium text-slate-600 hover:text-slate-900">Pricing</a>
-          <a href="#faq" className="text-sm font-medium text-slate-600 hover:text-slate-900">FAQ</a>
+          <a href="#features" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">Product</a>
+          <a href="#workflow" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">How it works</a>
+          <a href="#pricing" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">Pricing</a>
+          <a href="#faq" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">FAQ</a>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link to="/auth" className="hidden text-sm font-medium text-slate-900 hover:text-slate-600 sm:block">
             Sign in
           </Link>
           <Link
             to="/auth"
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
+            className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
             Request access
           </Link>
           <button
             type="button"
-            aria-label="Menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
             onClick={() => setOpen((v) => !v)}
-            className="grid h-9 w-9 place-items-center rounded-md border border-slate-200 md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-md border border-slate-200 text-slate-900 md:hidden"
           >
-            <span className="text-lg leading-none">≡</span>
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
       {open && (
-        <div className="border-t border-slate-200 bg-white px-6 py-4 md:hidden">
-          <div className="flex flex-col gap-3 text-sm font-medium text-slate-700">
-            <a href="#features" onClick={() => setOpen(false)}>Product</a>
-            <a href="#workflow" onClick={() => setOpen(false)}>How it works</a>
-            <a href="#pricing" onClick={() => setOpen(false)}>Pricing</a>
-            <a href="#faq" onClick={() => setOpen(false)}>FAQ</a>
+        <div id="mobile-menu" className="border-t border-slate-200 bg-white px-4 py-4 sm:px-6 md:hidden">
+          <div className="flex flex-col text-base font-medium text-slate-700">
+            <a href="#features" onClick={() => setOpen(false)} className="min-h-11 py-3">Product</a>
+            <a href="#workflow" onClick={() => setOpen(false)} className="min-h-11 py-3">How it works</a>
+            <a href="#pricing" onClick={() => setOpen(false)} className="min-h-11 py-3">Pricing</a>
+            <a href="#faq" onClick={() => setOpen(false)} className="min-h-11 py-3">FAQ</a>
+            <Link to="/auth" onClick={() => setOpen(false)} className="min-h-11 py-3 text-slate-900">Sign in</Link>
           </div>
         </div>
       )}
     </nav>
+  );
+}
+
+/* --------------------------- TRUST / SECURITY --------------------- */
+function TrustSecurity() {
+  const stats = [
+    { v: "99.99%", l: "Uptime over last 12 months" },
+    { v: "<200ms", l: "Median booking response time" },
+    { v: "SOC 2", l: "Type II controls in progress" },
+    { v: "TLS 1.3", l: "Encryption in transit & at rest" },
+  ];
+  const pillars = [
+    { icon: Lock, t: "Encrypted by default", d: "All customer data is encrypted at rest with AES-256 and in transit with TLS 1.3." },
+    { icon: ShieldCheck, t: "Role-based access", d: "Granular permissions, SSO and tamper-proof audit logs across every action." },
+    { icon: Clock, t: "Daily backups", d: "Point-in-time recovery with geo-redundant backups stored across regions." },
+    { icon: Globe, t: "Global infrastructure", d: "Edge-deployed worldwide for low latency, hosted on enterprise cloud providers." },
+  ];
+  return (
+    <section id="security" aria-labelledby="security-heading" className="border-t border-slate-100 py-20 lg:py-28">
+      <div className="mx-auto max-w-7xl px-6">
+        <Reveal className="mb-12 max-w-2xl">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Security & reliability</p>
+          <h2 id="security-heading" style={serif} className="text-4xl text-slate-900 md:text-5xl">
+            Trust, built into every layer.
+          </h2>
+          <p className="mt-5 text-base leading-relaxed text-slate-600 md:text-lg">
+            Your clients expect flawless service. We give you the infrastructure to deliver it — without sleepless nights.
+          </p>
+        </Reveal>
+        <dl className="mb-16 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.l} className="bg-white p-6 lg:p-8">
+              <dt style={serif} className="text-3xl text-slate-900 md:text-4xl">{s.v}</dt>
+              <dd className="mt-2 text-xs leading-relaxed text-slate-500 md:text-sm">{s.l}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="grid gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-4">
+          {pillars.map(({ icon: Icon, t, d }) => (
+            <div key={t} className="bg-white p-6 lg:p-8">
+              <Icon className="h-5 w-5 text-slate-900" />
+              <h3 className="mt-5 text-base font-semibold text-slate-900">{t}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-500">{d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
