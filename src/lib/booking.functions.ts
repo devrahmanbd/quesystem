@@ -27,13 +27,14 @@ export const getBookingConfig = createServerFn({ method: "GET" })
     const [{ data: services }, { data: staff }, { data: availability }] = await Promise.all([
       sb.from("services")
         .select(
-          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours",
+          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size",
         )
         .eq("company_id", company.id).eq("is_active", true).order("sort_order"),
       sb.from("staff_members").select("id, display_name, title")
         .eq("company_id", company.id).order("sort_order"),
       sb.from("staff_availability").select("staff_id, weekday, start_time, end_time"),
     ]);
+
 
     const staffIds = new Set((staff ?? []).map((s) => s.id));
     return {
