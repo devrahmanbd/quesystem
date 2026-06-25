@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { ErrorTracker } from "@/components/error-tracker";
+import { CookieConsent } from "@/components/cookie-consent";
 
 function NotFoundComponent() {
   return (
@@ -155,6 +156,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ErrorTracker />
       <Outlet />
+      <CookieConsent />
       <Toaster richColors position="top-right" />
     </QueryClientProvider>
   );
