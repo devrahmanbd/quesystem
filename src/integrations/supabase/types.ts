@@ -1188,6 +1188,63 @@ export type Database = {
           },
         ]
       }
+      marketing_leads: {
+        Row: {
+          consent_marketing: boolean
+          created_at: string
+          email: string
+          id: string
+          ip: string | null
+          metadata: Json
+          name: string | null
+          page: string | null
+          referrer: string | null
+          source: string | null
+          user_agent: string | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        Insert: {
+          consent_marketing?: boolean
+          created_at?: string
+          email: string
+          id?: string
+          ip?: string | null
+          metadata?: Json
+          name?: string | null
+          page?: string | null
+          referrer?: string | null
+          source?: string | null
+          user_agent?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          consent_marketing?: boolean
+          created_at?: string
+          email?: string
+          id?: string
+          ip?: string | null
+          metadata?: Json
+          name?: string | null
+          page?: string | null
+          referrer?: string | null
+          source?: string | null
+          user_agent?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Relationships: []
+      }
       media_assets: {
         Row: {
           alt: string | null
