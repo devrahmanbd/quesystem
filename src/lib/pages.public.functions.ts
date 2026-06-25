@@ -91,6 +91,23 @@ export const getTenantPage = createServerFn({ method: "GET" })
       }
     }
 
+    // SEO meta override (per-page) + tenant SEO settings (defaults)
+    const seoEntityType = page ? (page.slug === "home" ? "tenant_home" : "tenant_page") : "tenant_home";
+    const seoEntityId = page?.id ?? company.id;
+    const [seoMetaRes, seoSettingsRes] = await Promise.all([
+      sb.from("seo_meta")
+        .select("title, description, og_title, og_description, og_image, canonical, twitter_card, robots_index, robots_follow, schema_type, schema_json")
+        .eq("entity_type", seoEntityType)
+        .eq("entity_id", seoEntityId)
+        .maybeSingle(),
+      sb.from("seo_settings")
+        .select("site_name, title_template, default_og_image, twitter_handle, organization_json, enable_breadcrumbs")
+        .eq("company_id", company.id)
+        .maybeSingle(),
+    ]);
+    const seoMeta = seoMetaRes.data ?? null;
+    const seoSettings = seoSettingsRes.data ?? null;
+
     // Decide which ambient tenant data we need based on block usage.
     const needs = hasPage ? blocksNeed(blocks) : { services: true, staff: true, gallery: true };
 
@@ -116,10 +133,21 @@ export const getTenantPage = createServerFn({ method: "GET" })
       Promise.all((galleryRes.data ?? []).map(async (g) => ({ ...g, image_url: (await signMedia(g.image_url)) ?? "" }))),
     ]);
 
+    // Apply page-level SEO meta overrides on top of block-level seo
+    const finalSeoTitle = seoMeta?.title ?? pageSeoTitle;
+    const finalSeoDescription = seoMeta?.description ?? pageSeoDescription;
+    const finalSeoOgImage = seoMeta?.og_image ?? pageSeoOgImage;
+
     return {
       hasPage,
       company: { ...company, logo_url: logo, hero_image_url: hero },
-      page: hasPage && page ? { id: page.id, slug: page.slug, title: page.title, seoTitle: pageSeoTitle, seoDescription: pageSeoDescription, seoOgImage: pageSeoOgImage } : null,
+      page: hasPage && page
+        ? { id: page.id, slug: page.slug, title: page.title, seoTitle: finalSeoTitle, seoDescription: finalSeoDescription, seoOgImage: finalSeoOgImage }
+        : (seoMeta
+            ? { id: company.id, slug: "home", title: company.name, seoTitle: finalSeoTitle, seoDescription: finalSeoDescription, seoOgImage: finalSeoOgImage }
+            : null),
+      seoMeta,
+      seoSettings,
       blocks,
       services: servicesRes.data ?? [],
       staff: staffSigned,
