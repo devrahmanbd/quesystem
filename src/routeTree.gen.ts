@@ -38,6 +38,7 @@ import { Route as AuthenticatedDashboardNotificationsRouteImport } from './route
 import { Route as AuthenticatedDashboardLocationsRouteImport } from './routes/_authenticated/dashboard.locations'
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
 import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_authenticated/dashboard.gallery'
+import { Route as AuthenticatedDashboardFormsRouteImport } from './routes/_authenticated/dashboard.forms'
 import { Route as AuthenticatedDashboardEmbedRouteImport } from './routes/_authenticated/dashboard.embed'
 import { Route as AuthenticatedDashboardCouponsRouteImport } from './routes/_authenticated/dashboard.coupons'
 import { Route as AuthenticatedDashboardCalendarRouteImport } from './routes/_authenticated/dashboard.calendar'
@@ -208,6 +209,12 @@ const AuthenticatedDashboardGalleryRoute =
     path: '/gallery',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardFormsRoute =
+  AuthenticatedDashboardFormsRouteImport.update({
+    id: '/forms',
+    path: '/forms',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardEmbedRoute =
   AuthenticatedDashboardEmbedRouteImport.update({
     id: '/embed',
@@ -311,6 +318,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
+  '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
@@ -353,6 +361,7 @@ export interface FileRoutesByTo {
   '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
+  '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
@@ -399,6 +408,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
   '/_authenticated/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/_authenticated/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
+  '/_authenticated/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/_authenticated/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/_authenticated/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
@@ -445,6 +455,7 @@ export interface FileRouteTypes {
     | '/dashboard/calendar'
     | '/dashboard/coupons'
     | '/dashboard/embed'
+    | '/dashboard/forms'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
     | '/dashboard/locations'
@@ -487,6 +498,7 @@ export interface FileRouteTypes {
     | '/dashboard/calendar'
     | '/dashboard/coupons'
     | '/dashboard/embed'
+    | '/dashboard/forms'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
     | '/dashboard/locations'
@@ -532,6 +544,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/calendar'
     | '/_authenticated/dashboard/coupons'
     | '/_authenticated/dashboard/embed'
+    | '/_authenticated/dashboard/forms'
     | '/_authenticated/dashboard/gallery'
     | '/_authenticated/dashboard/inbox'
     | '/_authenticated/dashboard/locations'
@@ -778,6 +791,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardGalleryRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/forms': {
+      id: '/_authenticated/dashboard/forms'
+      path: '/forms'
+      fullPath: '/dashboard/forms'
+      preLoaderRoute: typeof AuthenticatedDashboardFormsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/embed': {
       id: '/_authenticated/dashboard/embed'
       path: '/embed'
@@ -887,6 +907,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardCalendarRoute: typeof AuthenticatedDashboardCalendarRoute
   AuthenticatedDashboardCouponsRoute: typeof AuthenticatedDashboardCouponsRoute
   AuthenticatedDashboardEmbedRoute: typeof AuthenticatedDashboardEmbedRoute
+  AuthenticatedDashboardFormsRoute: typeof AuthenticatedDashboardFormsRoute
   AuthenticatedDashboardGalleryRoute: typeof AuthenticatedDashboardGalleryRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
   AuthenticatedDashboardLocationsRoute: typeof AuthenticatedDashboardLocationsRoute
@@ -909,6 +930,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardCalendarRoute: AuthenticatedDashboardCalendarRoute,
     AuthenticatedDashboardCouponsRoute: AuthenticatedDashboardCouponsRoute,
     AuthenticatedDashboardEmbedRoute: AuthenticatedDashboardEmbedRoute,
+    AuthenticatedDashboardFormsRoute: AuthenticatedDashboardFormsRoute,
     AuthenticatedDashboardGalleryRoute: AuthenticatedDashboardGalleryRoute,
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,
     AuthenticatedDashboardLocationsRoute: AuthenticatedDashboardLocationsRoute,
