@@ -101,7 +101,7 @@ function Reveal({
   children,
   delay = 0,
 }: {
-  as?: keyof JSX.IntrinsicElements;
+  as?: React.ElementType;
   className?: string;
   children: React.ReactNode;
   delay?: number;
@@ -109,7 +109,6 @@ function Reveal({
   const ref = useReveal<HTMLDivElement>();
   const style = delay ? { transitionDelay: `${delay}ms` } : undefined;
   return (
-    // @ts-expect-error dynamic tag
     <Tag ref={ref} className={className} style={style}>
       {children}
     </Tag>
