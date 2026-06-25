@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
 import { checkSlugAvailable, createMyCompany, getMyCompany } from "@/lib/companies.functions";
+import { QuotaPanel } from "@/components/quota-panel";
 
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
@@ -21,7 +22,7 @@ function Dashboard() {
   return <Overview company={company} />;
 }
 
-function Overview({ company }: { company: { slug: string; name: string; tagline: string | null } }) {
+function Overview({ company }: { company: { id: string; slug: string; name: string; tagline: string | null } }) {
   const publicPath = `/u/${company.slug}`;
   const publicUrl = typeof window !== "undefined" ? `${window.location.origin}${publicPath}` : publicPath;
   return (
@@ -45,6 +46,9 @@ function Overview({ company }: { company: { slug: string; name: string; tagline:
         </div>
         <a href={publicUrl} target="_blank" rel="noreferrer" className="mt-3 text-xs text-signature-coral hover:underline break-all">{publicUrl}</a>
       </aside>
+      <div className="lg:col-span-3">
+        <QuotaPanel companyId={company.id} />
+      </div>
     </div>
   );
 }
