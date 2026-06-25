@@ -5,9 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getMyCompany } from "@/lib/companies.functions";
 import {
-  createPage, deletePage, getPageDraft, listMyPages,
-  publishPage, saveDraft, unpublishPage,
+  cancelSchedule, createPage, deletePage, getPageDraft, listMyPages, listVersions,
+  publishPage, revertToVersion, saveDraft, schedulePage, unpublishPage,
 } from "@/lib/pages.functions";
+
 import { deleteMediaAsset, listMedia, registerMediaAsset } from "@/lib/media.functions";
 import {
   BlockSchema, BlocksSchema, SeoSchema, blockRegistry,
