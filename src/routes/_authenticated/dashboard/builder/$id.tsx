@@ -40,7 +40,8 @@ type Block =
   | { id: string; type: "copyright"; text: string }
   // Page-level controls
   | { id: string; type: "custom_css"; css: string }
-  | { id: string; type: "disable_context_menu"; enabled: boolean };
+  | { id: string; type: "disable_context_menu"; enabled: boolean }
+  | { id: string; type: "shortcode"; code: string };
 
 type Tree = { sections: Block[] };
 const uid = () => Math.random().toString(36).slice(2, 10);
