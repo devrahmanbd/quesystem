@@ -14,6 +14,7 @@ import {
   upsertPlan,
   deletePlan,
 } from "@/lib/admin.functions";
+import { ObservabilityPanel } from "@/components/admin/observability-panel";
 
 export const Route = createFileRoute("/_authenticated/admin")({ component: AdminPage });
 
