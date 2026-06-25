@@ -1610,6 +1610,11 @@ export type Database = {
       }
       plans: {
         Row: {
+          allow_custom_domain: boolean
+          allow_priority_support: boolean
+          allow_remove_branding: boolean
+          allow_white_label: boolean
+          billing_interval: string
           builder_custom_css: boolean | null
           builder_export_enabled: boolean | null
           builder_pages_max: number | null
@@ -1624,18 +1629,30 @@ export type Database = {
           highlight: boolean
           id: string
           is_active: boolean
+          max_blog_posts: number | null
           max_bookings_per_month: number | null
+          max_branches: number | null
+          max_customers: number | null
           max_forms: number | null
           max_locations: number | null
+          max_newsletter_subscribers: number | null
           max_pages: number | null
           max_staff: number | null
           max_submissions_per_month: number | null
+          media_storage_mb: number | null
           name: string
           price_cents: number
           sort_order: number
+          stripe_price_id: string | null
+          trial_days: number
           updated_at: string
         }
         Insert: {
+          allow_custom_domain?: boolean
+          allow_priority_support?: boolean
+          allow_remove_branding?: boolean
+          allow_white_label?: boolean
+          billing_interval?: string
           builder_custom_css?: boolean | null
           builder_export_enabled?: boolean | null
           builder_pages_max?: number | null
@@ -1650,18 +1667,30 @@ export type Database = {
           highlight?: boolean
           id?: string
           is_active?: boolean
+          max_blog_posts?: number | null
           max_bookings_per_month?: number | null
+          max_branches?: number | null
+          max_customers?: number | null
           max_forms?: number | null
           max_locations?: number | null
+          max_newsletter_subscribers?: number | null
           max_pages?: number | null
           max_staff?: number | null
           max_submissions_per_month?: number | null
+          media_storage_mb?: number | null
           name: string
           price_cents?: number
           sort_order?: number
+          stripe_price_id?: string | null
+          trial_days?: number
           updated_at?: string
         }
         Update: {
+          allow_custom_domain?: boolean
+          allow_priority_support?: boolean
+          allow_remove_branding?: boolean
+          allow_white_label?: boolean
+          billing_interval?: string
           builder_custom_css?: boolean | null
           builder_export_enabled?: boolean | null
           builder_pages_max?: number | null
@@ -1676,15 +1705,22 @@ export type Database = {
           highlight?: boolean
           id?: string
           is_active?: boolean
+          max_blog_posts?: number | null
           max_bookings_per_month?: number | null
+          max_branches?: number | null
+          max_customers?: number | null
           max_forms?: number | null
           max_locations?: number | null
+          max_newsletter_subscribers?: number | null
           max_pages?: number | null
           max_staff?: number | null
           max_submissions_per_month?: number | null
+          media_storage_mb?: number | null
           name?: string
           price_cents?: number
           sort_order?: number
+          stripe_price_id?: string | null
+          trial_days?: number
           updated_at?: string
         }
         Relationships: []
