@@ -7,9 +7,18 @@ import {
   listStaffCalendarConnections,
   startGoogleCalendarConnect,
   disconnectGoogleCalendar,
+  syncGoogleCalendarNow,
+  listExternalFeeds,
+  addExternalFeed,
+  removeExternalFeed,
+  syncExternalFeed,
 } from "@/lib/calendar.functions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard/calendar")({
@@ -17,25 +26,57 @@ export const Route = createFileRoute("/_authenticated/dashboard/calendar")({
   component: CalendarPage,
 });
 
+function StatusBadge({ status, error }: { status?: string | null; error?: string | null }) {
+  const map: Record<string, string> = {
+    ok: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
+    syncing: "bg-blue-500/15 text-blue-700 border-blue-500/30",
+    error: "bg-red-500/15 text-red-700 border-red-500/30",
+    idle: "bg-muted text-muted-foreground border-border",
+  };
+  const s = status ?? "idle";
+  return (
+    <Badge variant="outline" className={map[s] ?? map.idle} title={error ?? undefined}>
+      {s}
+    </Badge>
+  );
+}
+
+function relTime(iso?: string | null) {
+  if (!iso) return "never";
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
 function CalendarPage() {
   const search = useSearch({ from: "/_authenticated/dashboard/calendar" }) as { connected?: string };
   const fetchStaff = useServerFn(listMyStaff);
   const fetchConns = useServerFn(listStaffCalendarConnections);
   const startConnect = useServerFn(startGoogleCalendarConnect);
   const disconnect = useServerFn(disconnectGoogleCalendar);
+  const syncGoogle = useServerFn(syncGoogleCalendarNow);
+  const fetchFeeds = useServerFn(listExternalFeeds);
+  const addFeed = useServerFn(addExternalFeed);
+  const removeFeed = useServerFn(removeExternalFeed);
+  const syncFeed = useServerFn(syncExternalFeed);
 
   const staffQ = useQuery({ queryKey: ["staff"], queryFn: () => fetchStaff() });
-  const connsQ = useQuery({ queryKey: ["staff-calendar-conns"], queryFn: () => fetchConns() });
+  const connsQ = useQuery({ queryKey: ["staff-calendar-conns"], queryFn: () => fetchConns(), refetchInterval: 15000 });
+  const feedsQ = useQuery({ queryKey: ["external-feeds"], queryFn: () => fetchFeeds(), refetchInterval: 15000 });
   const [busy, setBusy] = useState<string | null>(null);
 
   const connByStaff = new Map(((connsQ.data ?? []) as any[]).map((c) => [c.staff_id, c]));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <header>
         <h1 className="font-display text-3xl font-bold">Calendar sync</h1>
         <p className="text-muted-foreground text-sm">
-          Each staff member connects their own Google Calendar. Confirmed bookings push automatically.
+          Two-way Google Calendar plus read-only iCal / CalDAV feeds (Apple, Outlook, Fastmail…) for conflict-free booking.
         </p>
         {search.connected === "1" && (
           <div className="mt-3 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">
@@ -44,60 +85,232 @@ function CalendarPage() {
         )}
       </header>
 
-      <Card className="divide-y">
-        {(staffQ.data ?? []).length === 0 && (
-          <div className="p-6 text-sm text-muted-foreground">No staff members yet.</div>
-        )}
-        {(staffQ.data ?? []).map((s: any) => {
-          const c = connByStaff.get(s.id);
-          return (
-            <div key={s.id} className="flex items-center justify-between p-4">
-              <div>
-                <div className="font-medium">{s.display_name}</div>
-                <div className="text-xs text-muted-foreground">
-                  {c ? `Connected: ${c.google_email ?? c.calendar_id}` : "Not connected"}
+      <section className="space-y-3">
+        <h2 className="font-display text-lg">Google Calendar (two-way)</h2>
+        <Card className="divide-y">
+          {(staffQ.data ?? []).length === 0 && (
+            <div className="p-6 text-sm text-muted-foreground">No staff members yet.</div>
+          )}
+          {(staffQ.data ?? []).map((s: any) => {
+            const c = connByStaff.get(s.id);
+            return (
+              <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{s.display_name}</span>
+                    {c && <StatusBadge status={c.sync_status} error={c.last_sync_error} />}
+                  </div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    {c
+                      ? `${c.google_email ?? c.calendar_id} · last sync ${relTime(c.last_sync_at)} · ${c.last_sync_event_count ?? 0} events`
+                      : "Not connected"}
+                  </div>
+                  {c?.last_sync_error && (
+                    <div className="mt-1 text-xs text-red-600 truncate max-w-md">{c.last_sync_error}</div>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  {c && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy === `sync-${s.id}`}
+                      onClick={async () => {
+                        setBusy(`sync-${s.id}`);
+                        try {
+                          const r = await syncGoogle({ data: { staffId: s.id } });
+                          toast.success(`Synced ${r.count} events`);
+                          connsQ.refetch();
+                        } catch (e: any) { toast.error(e.message ?? "Sync failed"); }
+                        finally { setBusy(null); }
+                      }}
+                    >Sync now</Button>
+                  )}
+                  {c ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy === s.id}
+                      onClick={async () => {
+                        setBusy(s.id);
+                        try {
+                          await disconnect({ data: { staffId: s.id } });
+                          toast.success("Disconnected");
+                          connsQ.refetch();
+                        } catch (e: any) { toast.error(e.message ?? "Failed"); }
+                        finally { setBusy(null); }
+                      }}
+                    >Disconnect</Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      disabled={busy === s.id}
+                      onClick={async () => {
+                        setBusy(s.id);
+                        try {
+                          const { url } = await startConnect({ data: { staffId: s.id } });
+                          window.location.href = url;
+                        } catch (e: any) {
+                          toast.error(e.message ?? "Failed");
+                          setBusy(null);
+                        }
+                      }}
+                    >Connect Google</Button>
+                  )}
                 </div>
               </div>
-              {c ? (
-                <Button
-                  variant="outline"
-                  disabled={busy === s.id}
-                  onClick={async () => {
-                    setBusy(s.id);
-                    try {
-                      await disconnect({ data: { staffId: s.id } });
-                      toast.success("Disconnected");
-                      connsQ.refetch();
-                    } catch (e: any) {
-                      toast.error(e.message ?? "Failed");
-                    } finally {
-                      setBusy(null);
-                    }
-                  }}
-                >
-                  Disconnect
-                </Button>
-              ) : (
-                <Button
-                  disabled={busy === s.id}
-                  onClick={async () => {
-                    setBusy(s.id);
-                    try {
-                      const { url } = await startConnect({ data: { staffId: s.id } });
-                      window.location.href = url;
-                    } catch (e: any) {
-                      toast.error(e.message ?? "Failed");
-                      setBusy(null);
-                    }
-                  }}
-                >
-                  Connect Google
-                </Button>
-              )}
-            </div>
-          );
-        })}
-      </Card>
+            );
+          })}
+        </Card>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-lg">External calendars (read-only)</h2>
+        <p className="text-xs text-muted-foreground">
+          Paste an iCal subscription URL (Apple iCloud "Public Calendar", Outlook "Publish", Fastmail, etc.).
+          Events block availability but are not modified.
+        </p>
+        <AddFeedForm
+          staff={staffQ.data ?? []}
+          onAdded={() => feedsQ.refetch()}
+          submit={async (v) => { await addFeed({ data: v }); }}
+        />
+        <Card className="divide-y">
+          {(feedsQ.data ?? []).length === 0 && (
+            <div className="p-6 text-sm text-muted-foreground">No feeds yet.</div>
+          )}
+          {(feedsQ.data ?? []).map((f: any) => {
+            const s = (staffQ.data ?? []).find((x: any) => x.id === f.staff_id);
+            return (
+              <div key={f.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{f.label}</span>
+                    <Badge variant="outline">{f.kind}</Badge>
+                    <StatusBadge status={f.sync_status} error={f.last_sync_error} />
+                  </div>
+                  <div className="text-xs text-muted-foreground truncate max-w-lg">
+                    {s?.display_name ?? "—"} · {f.url}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    last sync {relTime(f.last_sync_at)} · {f.last_event_count} events
+                  </div>
+                  {f.last_sync_error && (
+                    <div className="mt-1 text-xs text-red-600 truncate max-w-lg">{f.last_sync_error}</div>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline" size="sm" disabled={busy === `sf-${f.id}`}
+                    onClick={async () => {
+                      setBusy(`sf-${f.id}`);
+                      try {
+                        const r = await syncFeed({ data: { id: f.id } });
+                        toast.success(`Pulled ${r.count} events`);
+                        feedsQ.refetch();
+                      } catch (e: any) { toast.error(e.message ?? "Sync failed"); }
+                      finally { setBusy(null); }
+                    }}
+                  >Sync</Button>
+                  <Button
+                    variant="ghost" size="sm" disabled={busy === `rm-${f.id}`}
+                    onClick={async () => {
+                      if (!confirm("Remove this feed?")) return;
+                      setBusy(`rm-${f.id}`);
+                      try {
+                        await removeFeed({ data: { id: f.id } });
+                        feedsQ.refetch();
+                      } catch (e: any) { toast.error(e.message ?? "Failed"); }
+                      finally { setBusy(null); }
+                    }}
+                  >Remove</Button>
+                </div>
+              </div>
+            );
+          })}
+        </Card>
+      </section>
     </div>
+  );
+}
+
+function AddFeedForm({
+  staff, submit, onAdded,
+}: {
+  staff: any[];
+  submit: (v: { staffId: string; label: string; kind: "ical" | "caldav"; url: string; username?: string; password?: string }) => Promise<void>;
+  onAdded: () => void;
+}) {
+  const [staffId, setStaffId] = useState("");
+  const [label, setLabel] = useState("");
+  const [url, setUrl] = useState("");
+  const [kind, setKind] = useState<"ical" | "caldav">("ical");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <Card className="p-4">
+      <div className="grid gap-3 md:grid-cols-5">
+        <div>
+          <Label>Staff</Label>
+          <Select value={staffId} onValueChange={setStaffId}>
+            <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+            <SelectContent>
+              {staff.map((s) => <SelectItem key={s.id} value={s.id}>{s.display_name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label>Label</Label>
+          <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="My iCloud" />
+        </div>
+        <div>
+          <Label>Type</Label>
+          <Select value={kind} onValueChange={(v) => setKind(v as any)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ical">iCal URL</SelectItem>
+              <SelectItem value="caldav">CalDAV</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="md:col-span-2">
+          <Label>URL</Label>
+          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… .ics" />
+        </div>
+        {kind === "caldav" && (
+          <>
+            <div>
+              <Label>Username</Label>
+              <Input value={username} onChange={(e) => setUsername(e.target.value)} />
+            </div>
+            <div>
+              <Label>Password</Label>
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+          </>
+        )}
+        <div className="md:col-span-5 flex justify-end">
+          <Button
+            disabled={saving || !staffId || !label || !url}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await submit({
+                  staffId, label, url, kind,
+                  username: username || undefined,
+                  password: password || undefined,
+                });
+                setLabel(""); setUrl(""); setUsername(""); setPassword("");
+                toast.success("Feed added — click Sync to pull events");
+                onAdded();
+              } catch (e: any) { toast.error(e.message ?? "Failed"); }
+              finally { setSaving(false); }
+            }}
+          >Add feed</Button>
+        </div>
+      </div>
+    </Card>
   );
 }

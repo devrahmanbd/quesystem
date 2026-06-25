@@ -1032,6 +1032,78 @@ export type Database = {
           },
         ]
       }
+      external_calendar_feeds: {
+        Row: {
+          busy_blocks: Json
+          company_id: string
+          created_at: string
+          etag: string | null
+          id: string
+          kind: string
+          label: string
+          last_event_count: number
+          last_sync_at: string | null
+          last_sync_error: string | null
+          password: string | null
+          staff_id: string
+          sync_status: string
+          updated_at: string
+          url: string
+          username: string | null
+        }
+        Insert: {
+          busy_blocks?: Json
+          company_id: string
+          created_at?: string
+          etag?: string | null
+          id?: string
+          kind?: string
+          label: string
+          last_event_count?: number
+          last_sync_at?: string | null
+          last_sync_error?: string | null
+          password?: string | null
+          staff_id: string
+          sync_status?: string
+          updated_at?: string
+          url: string
+          username?: string | null
+        }
+        Update: {
+          busy_blocks?: Json
+          company_id?: string
+          created_at?: string
+          etag?: string | null
+          id?: string
+          kind?: string
+          label?: string
+          last_event_count?: number
+          last_sync_at?: string | null
+          last_sync_error?: string | null
+          password?: string | null
+          staff_id?: string
+          sync_status?: string
+          updated_at?: string
+          url?: string
+          username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_calendar_feeds_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_calendar_feeds_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       form_submissions: {
         Row: {
           block_id: string | null
@@ -2640,9 +2712,12 @@ export type Database = {
           google_email: string | null
           id: string
           last_sync_at: string | null
+          last_sync_error: string | null
+          last_sync_event_count: number
           provider: string
           refresh_token: string
           staff_id: string
+          sync_status: string
           sync_token: string | null
           token_expires_at: string | null
           updated_at: string
@@ -2655,9 +2730,12 @@ export type Database = {
           google_email?: string | null
           id?: string
           last_sync_at?: string | null
+          last_sync_error?: string | null
+          last_sync_event_count?: number
           provider?: string
           refresh_token: string
           staff_id: string
+          sync_status?: string
           sync_token?: string | null
           token_expires_at?: string | null
           updated_at?: string
@@ -2670,9 +2748,12 @@ export type Database = {
           google_email?: string | null
           id?: string
           last_sync_at?: string | null
+          last_sync_error?: string | null
+          last_sync_event_count?: number
           provider?: string
           refresh_token?: string
           staff_id?: string
+          sync_status?: string
           sync_token?: string | null
           token_expires_at?: string | null
           updated_at?: string
