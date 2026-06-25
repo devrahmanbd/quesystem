@@ -86,11 +86,13 @@ function CmsConsole() {
   const save = useMutation({
     mutationFn: (data: any) => upsertFn({ data }),
     onSuccess: (row: any) => {
-      toast.success("Saved — sitemap refreshes within ~60s");
+      toast.success("Saved — regenerating sitemap");
       setEditingId(row.id);
       qc.invalidateQueries({ queryKey: ["cms-posts"] });
       qc.invalidateQueries({ queryKey: ["cms-post", row.id] });
-      // Best-effort cache warm so the very next crawl gets fresh XML.
+      qc.invalidateQueries({ queryKey: ["cms-regen-jobs"] });
+      // Browser-side cache warm so the next crawl gets fresh XML even if the
+      // server-side fetch was skipped (no PUBLIC_BASE_URL set).
       fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
     },
     onError: (e: any) => toast.error(e?.message ?? "Save failed"),
