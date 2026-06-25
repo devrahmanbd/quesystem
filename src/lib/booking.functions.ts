@@ -153,7 +153,7 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
           (acc, b) => (slotStart < b.end && slotEnd > b.start ? acc + b.party : acc),
           0,
         );
-        if (overlappingParty + partySize <= capacity && t > Date.now()) {
+        if (overlappingParty + partySize <= capacity && t >= earliest && t <= latest) {
           slots.push(new Date(t).toISOString());
         }
       }
