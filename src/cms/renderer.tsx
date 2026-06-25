@@ -318,6 +318,52 @@ function FormBlock({ id, props }: { id: string; props: Extract<Block, { type: "f
 // Dispatcher
 // =============================================================================
 
+// Tiny shortcode parser. Supports [name attr="val" attr2='v'] and [html]...[/html].
+// Unknown tags render as a small inline notice in dev; ignored in prod.
+function parseShortcodes(src: string): { name: string; attrs: Record<string, string>; body?: string }[] {
+  const out: { name: string; attrs: Record<string, string>; body?: string }[] = [];
+  const re = /\[([a-z_][a-z0-9_]*)([^\]]*)\](?:([\s\S]*?)\[\/\1\])?/gi;
+  const attrRe = /(\w+)\s*=\s*"([^"]*)"|(\w+)\s*=\s*'([^']*)'/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    const attrs: Record<string, string> = {};
+    let am: RegExpExecArray | null;
+    while ((am = attrRe.exec(m[2] ?? ""))) attrs[am[1] ?? am[3]] = am[2] ?? am[4];
+    out.push({ name: m[1].toLowerCase(), attrs, body: m[3] });
+  }
+  return out;
+}
+
+function ShortcodeBlock({ id, props }: { id: string; props: Extract<Block, { type: "shortcode" }>["props"] }) {
+  const tokens = useMemo(() => parseShortcodes(props.code), [props.code]);
+  if (tokens.length === 0) {
+    return import.meta.env.DEV ? <div className="container-editorial py-4 text-xs text-muted-foreground">[shortcode: no tags found]</div> : null;
+  }
+  return (
+    <>
+      {tokens.map((t, i) => {
+        const key = `${id}-${i}`;
+        switch (t.name) {
+          case "booking":
+            return <BookingWidgetBlock key={key} title={t.attrs.title} body={t.attrs.body} />;
+          case "services":
+            return <ServicesListBlock key={key} title={t.attrs.title} eyebrow={t.attrs.eyebrow} />;
+          case "staff":
+            return <StaffListBlock key={key} title={t.attrs.title} eyebrow={t.attrs.eyebrow} />;
+          case "gallery":
+            return <GalleryBlock key={key} title={t.attrs.title} eyebrow={t.attrs.eyebrow} />;
+          case "cta":
+            return <CTABlock key={key} title={t.attrs.title ?? "Ready?"} body={t.attrs.body} ctaLabel={t.attrs.label ?? "Get started"} ctaHref={t.attrs.href ?? "#"} />;
+          case "html":
+            return <section key={key} className="container-editorial py-8" dangerouslySetInnerHTML={{ __html: t.body ?? "" }} />;
+          default:
+            return import.meta.env.DEV ? <div key={key} className="container-editorial py-2 text-xs text-destructive">[unknown shortcode: {t.name}]</div> : null;
+        }
+      })}
+    </>
+  );
+}
+
 function renderBlock(block: Block) {
   switch (block.type) {
     case "hero": return <HeroBlock {...block.props} />;
@@ -330,6 +376,7 @@ function renderBlock(block: Block) {
     case "cta": return <CTABlock {...block.props} />;
     case "bookingWidget": return <BookingWidgetBlock {...block.props} />;
     case "form": return <FormBlock id={block.id} props={block.props} />;
+    case "shortcode": return <ShortcodeBlock id={block.id} props={block.props} />;
   }
 }
 
