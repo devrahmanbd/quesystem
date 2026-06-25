@@ -70,6 +70,7 @@ import { Route as AuthenticatedDashboardBrandingRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_authenticated/dashboard.bookings'
 import { Route as AuthenticatedDashboardBillingRouteImport } from './routes/_authenticated/dashboard.billing'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
+import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
 import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
 import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authenticated/account.reviews'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
@@ -421,6 +422,12 @@ const AuthenticatedDashboardAnalyticsRoute =
     path: '/analytics',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedAdminSystemRoute =
+  AuthenticatedAdminSystemRouteImport.update({
+    id: '/system',
+    path: '/system',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminPermissionsRoute =
   AuthenticatedAdminPermissionsRouteImport.update({
     id: '/permissions',
@@ -542,6 +549,7 @@ export interface FileRoutesByFullPath {
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
+  '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
@@ -619,6 +627,7 @@ export interface FileRoutesByTo {
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
+  '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
@@ -700,6 +709,7 @@ export interface FileRoutesById {
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
+  '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/_authenticated/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
@@ -781,6 +791,7 @@ export interface FileRouteTypes {
     | '/account/bookings'
     | '/account/reviews'
     | '/admin/permissions'
+    | '/admin/system'
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/bookings'
@@ -858,6 +869,7 @@ export interface FileRouteTypes {
     | '/account/bookings'
     | '/account/reviews'
     | '/admin/permissions'
+    | '/admin/system'
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/bookings'
@@ -938,6 +950,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/bookings'
     | '/_authenticated/account/reviews'
     | '/_authenticated/admin/permissions'
+    | '/_authenticated/admin/system'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/billing'
     | '/_authenticated/dashboard/bookings'
@@ -1456,6 +1469,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardAnalyticsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/admin/system': {
+      id: '/_authenticated/admin/system'
+      path: '/system'
+      fullPath: '/admin/system'
+      preLoaderRoute: typeof AuthenticatedAdminSystemRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/permissions': {
       id: '/_authenticated/admin/permissions'
       path: '/permissions'
@@ -1580,10 +1600,12 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
+  AuthenticatedAdminSystemRoute: typeof AuthenticatedAdminSystemRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
+  AuthenticatedAdminSystemRoute: AuthenticatedAdminSystemRoute,
 }
 
 const AuthenticatedAdminRouteWithChildren =
