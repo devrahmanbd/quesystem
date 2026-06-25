@@ -203,6 +203,16 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     const slotStart = new Date(scheduledAt).getTime();
     if (Number.isNaN(slotStart)) throw new Error("Invalid scheduled time.");
     if (slotStart < Date.now()) throw new Error("Cannot book in the past.");
+    if (!svc.is_event) {
+      const minNoticeMs = (svc.min_notice_minutes ?? 0) * 60_000;
+      const windowMs = (svc.booking_window_days ?? 60) * 86_400_000;
+      if (slotStart < Date.now() + minNoticeMs) {
+        throw new Error(`Bookings require at least ${Math.ceil(minNoticeMs / 60_000)} minutes notice.`);
+      }
+      if (slotStart > Date.now() + windowMs) {
+        throw new Error(`Bookings can only be made up to ${svc.booking_window_days} days in advance.`);
+      }
+    }
     const duration = svc.is_event && svc.event_end_at
       ? Math.max(5, Math.round((new Date(svc.event_end_at).getTime() - slotStart) / 60_000))
       : svc.duration_minutes;
