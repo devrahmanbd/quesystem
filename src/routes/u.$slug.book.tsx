@@ -245,15 +245,18 @@ function BookingPage() {
 
       <main className={isEmbed ? "container-editorial max-w-3xl py-6" : "container-editorial max-w-3xl py-12"}>
         <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
-          Reservation
+          {t("book.reservation")}
         </p>
-        <h1 className="mt-3 font-display text-4xl">Book an appointment</h1>
+        <h1 className="mt-3 font-display text-4xl">{t("book.title")}</h1>
 
-        <ol className="mt-8 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+        <ol
+          className="mt-8 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground"
+          aria-label="Booking progress"
+        >
           {(["service", "staff", "slot", "details"] as Step[]).map((s, i) => (
-            <li key={s} className={step === s ? "text-foreground" : ""}>
-              {i + 1}. {s}
-              {i < 3 && <span className="mx-2">/</span>}
+            <li key={s} className={step === s ? "text-foreground" : ""} aria-current={step === s ? "step" : undefined}>
+              {i + 1}. {t(`book.step.${s}` as any)}
+              {i < 3 && <span className="mx-2" aria-hidden="true">/</span>}
             </li>
           ))}
         </ol>
