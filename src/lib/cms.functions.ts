@@ -87,22 +87,31 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
     };
     if (data.published) payload.published_at = new Date().toISOString();
 
+    let row: any;
+    let wasPublished = false;
     if (data.id) {
-      const { data: row, error } = await context.supabase
-        .from("cms_posts")
-        .update(payload)
-        .eq("id", data.id)
-        .select()
-        .single();
-      if (error) throw new Response(error.message, { status: 500 });
-      return row;
+      const { data: prev } = await context.supabase
+        .from("cms_posts").select("published").eq("id", data.id).maybeSingle();
+      wasPublished = !!prev?.published;
+      const r = await context.supabase
+        .from("cms_posts").update(payload).eq("id", data.id).select().single();
+      if (r.error) throw new Response(r.error.message, { status: 500 });
+      row = r.data;
+    } else {
+      const r = await context.supabase.from("cms_posts").insert(payload).select().single();
+      if (r.error) throw new Response(r.error.message, { status: 500 });
+      row = r.data;
     }
-    const { data: row, error } = await context.supabase
-      .from("cms_posts")
-      .insert(payload)
-      .select()
-      .single();
-    if (error) throw new Response(error.message, { status: 500 });
+    // Only regenerate when the public surface actually changed.
+    const publishStateChanged = wasPublished !== !!data.published;
+    if (data.published || publishStateChanged) {
+      const trig = !data.id
+        ? "create"
+        : publishStateChanged
+        ? (data.published ? "publish" : "unpublish")
+        : "update";
+      await runRegen(context, trig as any, row.id);
+    }
     return row;
   });
 
