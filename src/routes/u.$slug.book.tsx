@@ -331,13 +331,44 @@ function BookingPage() {
                   <Label htmlFor="notes">Notes (optional)</Label>
                   <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
                 </div>
+                {service?.allow_group && (
+                  <div>
+                    <Label htmlFor="party">Party size</Label>
+                    <Input id="party" type="number" min={1} max={service.max_party_size ?? 1}
+                      value={partySize}
+                      onChange={(e) => setPartySize(Math.max(1, Math.min(service.max_party_size ?? 1, Number(e.target.value) || 1)))}
+                      className="max-w-[8rem]" />
+                    <p className="mt-1 text-xs text-muted-foreground">Up to {service.max_party_size} per booking.</p>
+                  </div>
+                )}
+                {!service?.is_event && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label htmlFor="repeat">Repeat (extra dates)</Label>
+                      <Input id="repeat" type="number" min={0} max={52} value={repeatCount}
+                        onChange={(e) => setRepeatCount(Math.max(0, Math.min(52, Number(e.target.value) || 0)))} />
+                      <p className="mt-1 text-xs text-muted-foreground">0 = single booking. Add weekly/biweekly visits.</p>
+                    </div>
+                    {repeatCount > 0 && (
+                      <div>
+                        <Label htmlFor="interval">Every (days)</Label>
+                        <Input id="interval" type="number" min={1} max={180} value={repeatIntervalDays}
+                          onChange={(e) => setRepeatIntervalDays(Math.max(1, Math.min(180, Number(e.target.value) || 7)))} />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
                 <p><span className="text-muted-foreground">Service:</span> {service?.name}</p>
-                <p><span className="text-muted-foreground">When:</span> {slot && new Date(slot).toLocaleString()}</p>
+                <p><span className="text-muted-foreground">When:</span> {(service?.is_event ? service.event_start_at : slot) && new Date(service?.is_event ? service.event_start_at : slot).toLocaleString()}</p>
+                {service?.allow_group && <p><span className="text-muted-foreground">Party:</span> {partySize}</p>}
+                {!service?.is_event && repeatCount > 0 && (
+                  <p><span className="text-muted-foreground">Repeats:</span> +{repeatCount} every {repeatIntervalDays}d</p>
+                )}
               </div>
               <div className="mt-6 flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setStep("slot")}>← Back</Button>
+                <Button variant="ghost" onClick={() => setStep(service?.is_event ? "staff" : "slot")}>← Back</Button>
                 <Button disabled={!customerName || submitting} onClick={submit}>
                   {submitting ? "Booking…" : "Confirm booking"}
                 </Button>
