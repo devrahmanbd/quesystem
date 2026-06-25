@@ -25,7 +25,7 @@ export const Route = createFileRoute("/api/public/oauth/microsoft/callback")({
           staff_id: staffId,
           provider: "microsoft",
           access_token: tok.access_token,
-          refresh_token: tok.refresh_token ?? null,
+          refresh_token: tok.refresh_token ?? "",
           expires_at: new Date(Date.now() + tok.expires_in * 1000).toISOString(),
           calendar_id: "primary",
           sync_status: "ok",
