@@ -155,6 +155,7 @@ export type Database = {
           google_event_id: string | null
           id: string
           location_id: string | null
+          management_token: string
           notes: string | null
           paid_at: string | null
           party_size: number
@@ -185,6 +186,7 @@ export type Database = {
           google_event_id?: string | null
           id?: string
           location_id?: string | null
+          management_token?: string
           notes?: string | null
           paid_at?: string | null
           party_size?: number
@@ -215,6 +217,7 @@ export type Database = {
           google_event_id?: string | null
           id?: string
           location_id?: string | null
+          management_token?: string
           notes?: string | null
           paid_at?: string | null
           party_size?: number
@@ -2566,6 +2569,7 @@ export type Database = {
       services: {
         Row: {
           allow_group: boolean
+          booking_window_days: number
           buffer_after_min: number
           buffer_before_min: number
           cancellation_window_hours: number
@@ -2585,6 +2589,7 @@ export type Database = {
           is_recurring: boolean
           location_id: string | null
           max_party_size: number
+          min_notice_minutes: number
           name: string
           payment_mode: string
           price_cents: number
@@ -2594,6 +2599,7 @@ export type Database = {
         }
         Insert: {
           allow_group?: boolean
+          booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
           cancellation_window_hours?: number
@@ -2613,6 +2619,7 @@ export type Database = {
           is_recurring?: boolean
           location_id?: string | null
           max_party_size?: number
+          min_notice_minutes?: number
           name: string
           payment_mode?: string
           price_cents?: number
@@ -2622,6 +2629,7 @@ export type Database = {
         }
         Update: {
           allow_group?: boolean
+          booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
           cancellation_window_hours?: number
@@ -2641,6 +2649,7 @@ export type Database = {
           is_recurring?: boolean
           location_id?: string | null
           max_party_size?: number
+          min_notice_minutes?: number
           name?: string
           payment_mode?: string
           price_cents?: number
