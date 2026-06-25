@@ -18,6 +18,7 @@ import {
 } from "@/lib/cms.functions";
 import { renderMarkdown } from "@/lib/markdown";
 import { toast } from "sonner";
+import { SeoPanel } from "@/components/seo/SeoPanel";
 
 export const Route = createFileRoute("/_authenticated/dashboard/cms")({ component: CmsPage });
 
@@ -408,6 +409,18 @@ function CmsConsole() {
               </>
             )}
           </div>
+
+          {editingId && (
+            <SeoPanel
+              entityType="cms_post"
+              entityId={editingId}
+              liveTitle={form.seo_title || form.title}
+              liveDescription={form.seo_description || form.excerpt}
+              liveSlug={form.slug}
+              liveContent={form.body_md}
+              defaultSchemaType={kind === "blog" ? "BlogPosting" : "Article"}
+            />
+          )}
         </section>
       </div>
 
