@@ -68,7 +68,7 @@ function BookingPage() {
     return () => ro.disconnect();
   }, [isEmbed, slug]);
 
-  const [step, setStep] = useState<Step>("service");
+  const [step, setStepState] = useState<Step>("service");
   const [serviceId, setServiceId] = useState<string>("");
   const [staffId, setStaffId] = useState<string>("");
   const [date, setDate] = useState<string>(todayISO());
@@ -79,6 +79,31 @@ function BookingPage() {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<{ id: string; scheduled_at: string } | null>(null);
+
+  const startedRef = useRef(false);
+  function setStep(next: Step) {
+    setStepState(next);
+    if (next !== "done") {
+      track("checkout_step", {
+        step: next,
+        tenant_id: config.company.id,
+        tenant_slug: slug,
+        service_id: serviceId || undefined,
+        staff_id: staffId || undefined,
+        slot: slot || undefined,
+      });
+    }
+  }
+
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    track("checkout_started", {
+      tenant_id: config.company.id,
+      tenant_slug: slug,
+    });
+  }, [config.company.id, slug]);
+
 
   const service = useMemo(() => config.services.find((s) => s.id === serviceId), [config.services, serviceId]);
   const staffWithAvail = useMemo(() => {
