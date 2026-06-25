@@ -1,5 +1,8 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { resolveTenantByRequestHost } from "@/lib/tenant.functions";
+import { listPublicTestimonials } from "@/lib/testimonials.functions";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -15,10 +18,11 @@ import {
   Users,
   Zap,
   ShieldCheck,
-  Clock,
   Star,
   Plus,
   Minus,
+  ChevronLeft,
+  ChevronRight,
 } from "@/components/icons";
 
 export const Route = createFileRoute("/")({
