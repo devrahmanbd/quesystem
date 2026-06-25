@@ -10,10 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as DocsRouteImport } from './routes/docs'
+import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as USlugRouteImport } from './routes/u.$slug'
+import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
+import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -21,6 +26,8 @@ import { Route as USlugIndexRouteImport } from './routes/u.$slug.index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
+import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
+import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/healthz'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
 import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authenticated/dashboard.staff'
 import { Route as AuthenticatedDashboardServicesRouteImport } from './routes/_authenticated/dashboard.services'
@@ -50,6 +57,16 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogRoute = BlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -68,6 +85,21 @@ const USlugRoute = USlugRouteImport.update({
   id: '/u/$slug',
   path: '/u/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const LegalSlugRoute = LegalSlugRouteImport.update({
+  id: '/legal/$slug',
+  path: '/legal/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsSlugRoute = DocsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => DocsRoute,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => BlogRoute,
 } as any)
 const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
   id: '/staff',
@@ -104,6 +136,16 @@ const USlugPageSlugRoute = USlugPageSlugRouteImport.update({
   id: '/$pageSlug',
   path: '/$pageSlug',
   getParentRoute: () => USlugRoute,
+} as any)
+const ApiPublicTrackRoute = ApiPublicTrackRouteImport.update({
+  id: '/api/public/track',
+  path: '/api/public/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHealthzRoute = ApiPublicHealthzRouteImport.update({
+  id: '/api/public/healthz',
+  path: '/api/public/healthz',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedDashboardWalletRoute =
   AuthenticatedDashboardWalletRouteImport.update({
@@ -243,10 +285,15 @@ const ApiPublicOauthGoogleCallbackRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
+  '/docs': typeof DocsRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/staff': typeof AuthenticatedStaffRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/docs/$slug': typeof DocsSlugRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
@@ -266,6 +313,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/api/public/healthz': typeof ApiPublicHealthzRoute
+  '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -279,9 +328,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
+  '/docs': typeof DocsRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/docs/$slug': typeof DocsSlugRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
@@ -300,6 +354,8 @@ export interface FileRoutesByTo {
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/api/public/healthz': typeof ApiPublicHealthzRoute
+  '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
@@ -315,10 +371,15 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
+  '/docs': typeof DocsRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/docs/$slug': typeof DocsSlugRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
@@ -338,6 +399,8 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/_authenticated/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/api/public/healthz': typeof ApiPublicHealthzRoute
+  '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -353,10 +416,15 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/blog'
+    | '/docs'
     | '/sitemap.xml'
     | '/admin'
     | '/dashboard'
     | '/staff'
+    | '/blog/$slug'
+    | '/docs/$slug'
+    | '/legal/$slug'
     | '/u/$slug'
     | '/account/bookings'
     | '/account/reviews'
@@ -376,6 +444,8 @@ export interface FileRouteTypes {
     | '/dashboard/services'
     | '/dashboard/staff'
     | '/dashboard/wallet'
+    | '/api/public/healthz'
+    | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard/'
@@ -389,9 +459,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/blog'
+    | '/docs'
     | '/sitemap.xml'
     | '/admin'
     | '/staff'
+    | '/blog/$slug'
+    | '/docs/$slug'
+    | '/legal/$slug'
     | '/account/bookings'
     | '/account/reviews'
     | '/dashboard/billing'
@@ -410,6 +485,8 @@ export interface FileRouteTypes {
     | '/dashboard/services'
     | '/dashboard/staff'
     | '/dashboard/wallet'
+    | '/api/public/healthz'
+    | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/dashboard'
@@ -424,10 +501,15 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/blog'
+    | '/docs'
     | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
     | '/_authenticated/staff'
+    | '/blog/$slug'
+    | '/docs/$slug'
+    | '/legal/$slug'
     | '/u/$slug'
     | '/_authenticated/account/bookings'
     | '/_authenticated/account/reviews'
@@ -447,6 +529,8 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/services'
     | '/_authenticated/dashboard/staff'
     | '/_authenticated/dashboard/wallet'
+    | '/api/public/healthz'
+    | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
     | '/_authenticated/dashboard/'
@@ -462,8 +546,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  BlogRoute: typeof BlogRouteWithChildren
+  DocsRoute: typeof DocsRouteWithChildren
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  LegalSlugRoute: typeof LegalSlugRoute
   USlugRoute: typeof USlugRouteWithChildren
+  ApiPublicHealthzRoute: typeof ApiPublicHealthzRoute
+  ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
@@ -478,6 +567,20 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog': {
+      id: '/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -507,6 +610,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/u/$slug'
       preLoaderRoute: typeof USlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/legal/$slug': {
+      id: '/legal/$slug'
+      path: '/legal/$slug'
+      fullPath: '/legal/$slug'
+      preLoaderRoute: typeof LegalSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/$slug': {
+      id: '/docs/$slug'
+      path: '/$slug'
+      fullPath: '/docs/$slug'
+      preLoaderRoute: typeof DocsSlugRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof BlogRoute
     }
     '/_authenticated/staff': {
       id: '/_authenticated/staff'
@@ -556,6 +680,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/u/$slug/$pageSlug'
       preLoaderRoute: typeof USlugPageSlugRouteImport
       parentRoute: typeof USlugRoute
+    }
+    '/api/public/track': {
+      id: '/api/public/track'
+      path: '/api/public/track'
+      fullPath: '/api/public/track'
+      preLoaderRoute: typeof ApiPublicTrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/healthz': {
+      id: '/api/public/healthz'
+      path: '/api/public/healthz'
+      fullPath: '/api/public/healthz'
+      preLoaderRoute: typeof ApiPublicHealthzRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard/wallet': {
       id: '/_authenticated/dashboard/wallet'
@@ -787,6 +925,26 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface BlogRouteChildren {
+  BlogSlugRoute: typeof BlogSlugRoute
+}
+
+const BlogRouteChildren: BlogRouteChildren = {
+  BlogSlugRoute: BlogSlugRoute,
+}
+
+const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
+
+interface DocsRouteChildren {
+  DocsSlugRoute: typeof DocsSlugRoute
+}
+
+const DocsRouteChildren: DocsRouteChildren = {
+  DocsSlugRoute: DocsSlugRoute,
+}
+
+const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
+
 interface USlugRouteChildren {
   USlugPageSlugRoute: typeof USlugPageSlugRoute
   USlugBookRoute: typeof USlugBookRoute
@@ -805,8 +963,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  BlogRoute: BlogRouteWithChildren,
+  DocsRoute: DocsRouteWithChildren,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  LegalSlugRoute: LegalSlugRoute,
   USlugRoute: USlugRouteWithChildren,
+  ApiPublicHealthzRoute: ApiPublicHealthzRoute,
+  ApiPublicTrackRoute: ApiPublicTrackRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
