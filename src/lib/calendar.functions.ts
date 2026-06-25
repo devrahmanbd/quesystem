@@ -213,6 +213,42 @@ export async function pushBookingToCalendar(bookingId: string) {
       .maybeSingle();
     if (!conn) return;
 
+    const duration = (b.service as any)?.duration_minutes ?? 60;
+    const start = new Date(b.scheduled_at);
+    const end = new Date(start.getTime() + duration * 60_000);
+    const tz = (b.company as any)?.timezone ?? "UTC";
+    const summary = `${(b.service as any)?.name ?? "Booking"} — ${b.customer_name}`;
+
+    if (conn.provider === "microsoft") {
+      const { msftRefresh, msftCreateEvent, msftDeleteEvent } = await import("./calendar-msft.server");
+      const { access_token, expires_in, refresh_token } = await msftRefresh(conn.refresh_token);
+      await supabaseAdmin
+        .from("staff_calendar_connections")
+        .update({
+          access_token,
+          refresh_token: refresh_token ?? conn.refresh_token,
+          token_expires_at: new Date(Date.now() + expires_in * 1000).toISOString(),
+        })
+        .eq("id", conn.id);
+      if (b.google_event_id) {
+        try { await msftDeleteEvent(access_token, b.google_event_id); } catch { /* ignore */ }
+      }
+      const ev = await msftCreateEvent(access_token, {
+        subject: summary,
+        bodyText: b.notes ?? "",
+        start: { dateTime: start.toISOString(), timeZone: tz },
+        end: { dateTime: end.toISOString(), timeZone: tz },
+        attendees: b.customer_email
+          ? [{ emailAddress: { address: b.customer_email, name: b.customer_name }, type: "required" }]
+          : undefined,
+      });
+      await supabaseAdmin
+        .from("bookings")
+        .update({ google_event_id: ev.id, google_calendar_id: conn.calendar_id ?? "outlook" })
+        .eq("id", b.id);
+      return;
+    }
+
     const { refreshAccessToken, gcalCreateEvent, gcalDeleteEvent } = await import("./calendar.server");
     // Always refresh — simpler than tracking expiry precisely
     const { access_token, expires_in } = await refreshAccessToken(conn.refresh_token);
@@ -224,16 +260,11 @@ export async function pushBookingToCalendar(bookingId: string) {
       })
       .eq("id", conn.id);
 
-    const duration = (b.service as any)?.duration_minutes ?? 60;
-    const start = new Date(b.scheduled_at);
-    const end = new Date(start.getTime() + duration * 60_000);
-    const tz = (b.company as any)?.timezone ?? "UTC";
-
     if (b.google_event_id) {
       await gcalDeleteEvent(access_token, conn.calendar_id, b.google_event_id);
     }
     const ev = await gcalCreateEvent(access_token, conn.calendar_id, {
-      summary: `${(b.service as any)?.name ?? "Booking"} — ${b.customer_name}`,
+      summary,
       description: b.notes ?? "",
       start: { dateTime: start.toISOString(), timeZone: tz },
       end: { dateTime: end.toISOString(), timeZone: tz },

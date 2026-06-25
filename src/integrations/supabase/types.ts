@@ -147,6 +147,7 @@ export type Database = {
           company_id: string
           coupon_code: string | null
           created_at: string
+          customer_account_id: string | null
           customer_email: string | null
           customer_name: string
           customer_phone: string | null
@@ -183,6 +184,7 @@ export type Database = {
           company_id: string
           coupon_code?: string | null
           created_at?: string
+          customer_account_id?: string | null
           customer_email?: string | null
           customer_name: string
           customer_phone?: string | null
@@ -219,6 +221,7 @@ export type Database = {
           company_id?: string
           coupon_code?: string | null
           created_at?: string
+          customer_account_id?: string | null
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string | null
@@ -254,6 +257,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_customer_account_id_fkey"
+            columns: ["customer_account_id"]
+            isOneToOne: false
+            referencedRelation: "customer_accounts"
             referencedColumns: ["id"]
           },
           {

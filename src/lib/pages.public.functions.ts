@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { Database } from "@/integrations/supabase/types";
 import { BlocksSchema, blocksNeed, type Block } from "@/cms/blocks/registry";
+import { normalizeBuilderTree } from "@/lib/builder-normalize";
 
 // -----------------------------------------------------------------------------
 // PUBLIC, edge-cacheable read path. Uses the publishable key (no JWT verify per
@@ -88,6 +89,29 @@ export const getTenantPage = createServerFn({ method: "GET" })
         pageSeoDescription = typeof seo.description === "string" ? seo.description : null;
         pageSeoOgImage = typeof seo.ogImage === "string" ? seo.ogImage : null;
         hasPage = true;
+      }
+    }
+
+    // Fallback: render a published Page Builder document for this slug.
+    // builder_documents store a `tree` of legacy block types — normalize first.
+    if (!hasPage) {
+      const { data: bdoc } = await sb
+        .from("builder_documents")
+        .select("id, published_version_id, name")
+        .eq("company_id", company.id)
+        .eq("slug", pageSlug)
+        .eq("status", "published")
+        .maybeSingle();
+      if (bdoc?.published_version_id) {
+        const { data: bv } = await sb
+          .from("builder_versions")
+          .select("tree")
+          .eq("id", bdoc.published_version_id)
+          .maybeSingle();
+        if (bv?.tree) {
+          blocks = normalizeBuilderTree(bv.tree);
+          hasPage = blocks.length > 0;
+        }
       }
     }
 
