@@ -34,7 +34,15 @@ const serviceInput = z.object({
   is_recurring: z.boolean().default(false),
   recurrence_rule: z.string().max(200).nullable().optional(),
   cancellation_window_hours: z.number().int().min(0).max(720).default(24),
+  // Event: fixed start/end time, ticket-style booking
+  is_event: z.boolean().default(false),
+  event_start_at: z.string().nullable().optional(),
+  event_end_at: z.string().nullable().optional(),
+  // Group: allow party size > 1 per booking (separate from capacity stacking)
+  allow_group: z.boolean().default(false),
+  max_party_size: z.number().int().min(1).max(500).default(1),
 });
+
 
 export const upsertMyService = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

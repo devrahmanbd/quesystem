@@ -77,6 +77,9 @@ function BookingPage() {
   const [customerEmail, setEmail] = useState("");
   const [customerPhone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [partySize, setPartySize] = useState(1);
+  const [repeatCount, setRepeatCount] = useState(0);
+  const [repeatIntervalDays, setRepeatIntervalDays] = useState(7);
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<{ id: string; scheduled_at: string } | null>(null);
 
@@ -105,22 +108,36 @@ function BookingPage() {
   }, [config.company.id, slug]);
 
 
-  const service = useMemo(() => config.services.find((s) => s.id === serviceId), [config.services, serviceId]);
+  const service = useMemo(() => config.services.find((s) => s.id === serviceId) as any, [config.services, serviceId]);
   const staffWithAvail = useMemo(() => {
     const ids = new Set(config.availability.map((a) => a.staff_id));
     return config.staff.filter((s) => ids.has(s.id));
   }, [config.staff, config.availability]);
 
   const slotsQuery = useQuery({
-    queryKey: ["slots", config.company.id, staffId, serviceId, date],
-    queryFn: () => slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date } }),
-    enabled: step === "slot" && !!serviceId && !!staffId && !!date,
+    queryKey: ["slots", config.company.id, staffId, serviceId, date, partySize],
+    queryFn: () => slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date, partySize } }),
+    enabled: step === "slot" && !!serviceId && !!staffId && !!date && !service?.is_event,
   });
 
   const accent = config.company.accent_color || "#af3003";
 
+  function pickService(s: any) {
+    setServiceId(s.id);
+    setPartySize(1);
+    // For events, lock the slot to the event time and jump straight to staff → details.
+    if (s.is_event && s.event_start_at) {
+      setSlot(s.event_start_at);
+      setDate(s.event_start_at.slice(0, 10));
+    } else {
+      setSlot("");
+    }
+    setStep("staff");
+  }
+
   async function submit() {
-    if (!serviceId || !staffId || !slot || !customerName) return;
+    const effectiveSlot = service?.is_event ? service.event_start_at : slot;
+    if (!serviceId || !staffId || !effectiveSlot || !customerName) return;
     setSubmitting(true);
     try {
       const res = await createFn({
@@ -128,11 +145,14 @@ function BookingPage() {
           companyId: config.company.id,
           serviceId,
           staffId,
-          scheduledAt: slot,
+          scheduledAt: effectiveSlot,
           customerName,
           customerEmail: customerEmail || undefined,
           customerPhone: customerPhone || undefined,
           notes: notes || undefined,
+          partySize,
+          repeatCount: !service?.is_event && repeatCount > 0 ? repeatCount : undefined,
+          repeatIntervalDays: !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
         },
       });
       setConfirmation(res);
@@ -152,6 +172,7 @@ function BookingPage() {
       setSubmitting(false);
     }
   }
+
 
   return (
     <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
@@ -191,16 +212,30 @@ function BookingPage() {
                 <p className="mt-4 text-sm text-muted-foreground">No services available.</p>
               ) : (
                 <ul className="mt-6 grid gap-3">
-                  {config.services.map((s) => (
+                  {config.services.map((s: any) => (
                     <li key={s.id}>
                       <button
-                        onClick={() => { setServiceId(s.id); setStep("staff"); }}
+                        onClick={() => pickService(s)}
                         className={`flex w-full items-start justify-between gap-4 rounded-lg border p-5 text-left transition hover:border-foreground ${serviceId === s.id ? "border-foreground" : "border-border"}`}
                       >
                         <div>
-                          <h3 className="font-display text-xl">{s.name}</h3>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display text-xl">{s.name}</h3>
+                            {s.is_event && (
+                              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest">Event</span>
+                            )}
+                            {s.allow_group && (
+                              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest">Group</span>
+                            )}
+                          </div>
                           {s.description && <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>}
-                          <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">{s.duration_minutes} min</p>
+                          {s.is_event && s.event_start_at ? (
+                            <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
+                              {new Date(s.event_start_at).toLocaleString()}
+                            </p>
+                          ) : (
+                            <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">{s.duration_minutes} min</p>
+                          )}
                         </div>
                         <span className="font-display text-2xl tabular-nums">${(s.price_cents / 100).toFixed(0)}</span>
                       </button>
@@ -210,6 +245,7 @@ function BookingPage() {
               )}
             </section>
           )}
+
 
           {step === "staff" && (
             <section>
@@ -221,7 +257,7 @@ function BookingPage() {
                   {staffWithAvail.map((m) => (
                     <li key={m.id}>
                       <button
-                        onClick={() => { setStaffId(m.id); setStep("slot"); }}
+                        onClick={() => { setStaffId(m.id); setStep(service?.is_event ? "details" : "slot"); }}
                         className={`w-full rounded-lg border p-5 text-left transition hover:border-foreground ${staffId === m.id ? "border-foreground" : "border-border"}`}
                       >
                         <h3 className="font-display text-xl">{m.display_name}</h3>
@@ -295,13 +331,44 @@ function BookingPage() {
                   <Label htmlFor="notes">Notes (optional)</Label>
                   <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
                 </div>
+                {service?.allow_group && (
+                  <div>
+                    <Label htmlFor="party">Party size</Label>
+                    <Input id="party" type="number" min={1} max={service.max_party_size ?? 1}
+                      value={partySize}
+                      onChange={(e) => setPartySize(Math.max(1, Math.min(service.max_party_size ?? 1, Number(e.target.value) || 1)))}
+                      className="max-w-[8rem]" />
+                    <p className="mt-1 text-xs text-muted-foreground">Up to {service.max_party_size} per booking.</p>
+                  </div>
+                )}
+                {!service?.is_event && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label htmlFor="repeat">Repeat (extra dates)</Label>
+                      <Input id="repeat" type="number" min={0} max={52} value={repeatCount}
+                        onChange={(e) => setRepeatCount(Math.max(0, Math.min(52, Number(e.target.value) || 0)))} />
+                      <p className="mt-1 text-xs text-muted-foreground">0 = single booking. Add weekly/biweekly visits.</p>
+                    </div>
+                    {repeatCount > 0 && (
+                      <div>
+                        <Label htmlFor="interval">Every (days)</Label>
+                        <Input id="interval" type="number" min={1} max={180} value={repeatIntervalDays}
+                          onChange={(e) => setRepeatIntervalDays(Math.max(1, Math.min(180, Number(e.target.value) || 7)))} />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
                 <p><span className="text-muted-foreground">Service:</span> {service?.name}</p>
-                <p><span className="text-muted-foreground">When:</span> {slot && new Date(slot).toLocaleString()}</p>
+                <p><span className="text-muted-foreground">When:</span> {(service?.is_event ? service.event_start_at : slot) && new Date(service?.is_event ? service.event_start_at : slot).toLocaleString()}</p>
+                {service?.allow_group && <p><span className="text-muted-foreground">Party:</span> {partySize}</p>}
+                {!service?.is_event && repeatCount > 0 && (
+                  <p><span className="text-muted-foreground">Repeats:</span> +{repeatCount} every {repeatIntervalDays}d</p>
+                )}
               </div>
               <div className="mt-6 flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setStep("slot")}>← Back</Button>
+                <Button variant="ghost" onClick={() => setStep(service?.is_event ? "staff" : "slot")}>← Back</Button>
                 <Button disabled={!customerName || submitting} onClick={submit}>
                   {submitting ? "Booking…" : "Confirm booking"}
                 </Button>
