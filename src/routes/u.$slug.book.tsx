@@ -201,7 +201,11 @@ function BookingPage() {
           partySize,
           repeatCount: !service?.is_event && repeatCount > 0 ? repeatCount : undefined,
           repeatIntervalDays: !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
-          questionAnswers: Object.keys(answers).length ? answers : undefined,
+          questionAnswers: (() => {
+            const merged: Record<string, any> = { ...answers };
+            if (utmRef.current) merged.__utm = utmRef.current;
+            return Object.keys(merged).length ? merged : undefined;
+          })(),
         },
       });
 
