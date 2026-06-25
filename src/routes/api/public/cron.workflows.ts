@@ -65,12 +65,12 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
             continue;
           }
           try {
-            await sendNotification({
-              channel: wf.channel as "email" | "sms",
-              to: wf.channel === "sms" ? bk.customer_phone ?? "" : bk.customer_email ?? "",
-              subject: wf.subject ?? "Reminder",
-              body: wf.body,
-            });
+            await send(
+              wf.channel as "email" | "sms",
+              wf.channel === "sms" ? bk.customer_phone ?? "" : bk.customer_email ?? "",
+              wf.subject ?? "Reminder",
+              wf.body,
+            );
             await supabaseAdmin.from("workflow_runs").update({
               status: "sent", sent_at: new Date().toISOString(),
             }).eq("id", r.id);
@@ -90,14 +90,14 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
         for (const c of cancels ?? []) {
           const { data: waiter } = await supabaseAdmin
             .from("waitlist").select("*")
-            .eq("company_id", c.company_id).eq("service_id", c.service_id)
+            .eq("company_id", c.company_id).eq("service_id", c.service_id!)
             .eq("status", "waiting").order("created_at").limit(1).maybeSingle();
           if (!waiter) continue;
-          await sendNotification({
-            channel: "email", to: waiter.customer_email,
-            subject: "A spot just opened up",
-            body: `A slot opened for your requested service. Book now: /book?wl=${waiter.notify_token}`,
-          }).catch(() => null);
+          await send(
+            "email", waiter.customer_email,
+            "A spot just opened up",
+            `A slot opened for your requested service. Book now: /book?wl=${waiter.notify_token}`,
+          ).catch(() => null);
           await supabaseAdmin.from("waitlist").update({
             status: "notified", notified_at: new Date().toISOString(),
           }).eq("id", waiter.id);
