@@ -1,94 +1,66 @@
-# Complete the SaaS + CMS layer
+# Big batch plan — SEO, content pages, analytics, monitoring, E2E
 
-Four focused phases. Each ends with a working, reviewable surface. I'll ship them in order so the database changes land once per phase and the UI follows.
+This is a large request spanning ~6 distinct workstreams. I'll do it in ordered chunks so each is testable and you can stop me between chunks if priorities change.
 
----
+## Chunk 1 — SEO/OG + sitemap + robots (no DB)
+- Add per-route `head()` (title, description, og:title/description/url/type, twitter card) to every public route: `/`, `/auth`, `/u/$slug`, `/u/$slug/book`, `/u/$slug/$pageSlug`.
+- Sitewide defaults + WebSite/Organization JSON-LD in `__root.tsx`.
+- Replace `public/sitemap.xml` (if static) with dynamic `src/routes/sitemap[.]xml.ts` that enumerates static routes + every published tenant page + blog/docs once those exist.
+- Add `public/robots.txt` (Allow: /, Disallow: /dashboard, /admin, /account, /staff, /api/).
+- Self-referencing canonical on every leaf.
+- "GEO" interpretation: add `LocalBusiness` JSON-LD on `/u/$slug` using `companies` address/geo + `hreflang` defaults. Confirm if you meant something else.
 
-## Phase 1 — CMS editor
+## Chunk 2 — Public content pages
+- New routes: `/blog`, `/blog/$slug`, `/docs`, `/docs/$slug`, `/legal/privacy`, `/legal/terms`, `/legal/refunds`.
+- DB: `cms_posts` (kind: 'blog'|'doc'|'legal', slug, title, excerpt, body_md, cover_url, seo_title, seo_description, published, published_at, author_id). Global (not per-tenant) — these are platform pages. RLS: anon SELECT where published; authenticated super_admin write.
+- Dashboard editor under `/admin/content` (super_admin only) — list/create/edit/publish.
+- Markdown render via existing renderer or `react-markdown` (will add if missing).
+- Article/FAQPage JSON-LD per post.
 
-**Schema (one migration)**
-- `pages`: add `seo_title`, `seo_description`, `og_image`, `status` (`draft|published|scheduled`), `published_at`, `scheduled_for`, `current_version_id`.
-- `page_versions`: ensure `blocks jsonb`, `created_by`, `note`; add index on `(page_id, created_at desc)`.
-- View `published_pages` joining `pages` + latest published `page_versions`.
+## Chunk 3 — Analytics + cart abandonment
+- DB: `analytics_events` (session_id, user_id?, tenant_id?, event_type, path, referrer, utm_*, country, props jsonb, created_at). Index on (tenant_id, created_at), (event_type, created_at).
+- DB: `checkout_sessions` (session_id, tenant_id, service_id, step, last_path, abandoned_at, completed_at, customer_email?, amount). Updated as the user moves through `/u/$slug/book`.
+- Client tracker `src/lib/analytics.ts`: auto page_view on route change, custom `track(event, props)`, beacon via `navigator.sendBeacon` to `/api/public/track`.
+- Route `/api/public/track` (rate-limited, no PII echo, country from CF header).
+- Booking flow: emit `checkout_started`, `checkout_step`, `checkout_completed`. A `pg_cron` job marks `abandoned_at` after 30 min idle.
+- Dashboard widget `/dashboard/analytics`: visitors, top pages, abandonment funnel by page.
 
-**Server fns (`src/lib/pages.functions.ts`, `pages.public.functions.ts`)**
-- `listPages`, `getPageDraft`, `savePageDraft` (writes new `page_versions` row, bumps `pages.updated_at`), `publishPage`, `schedulePage`, `revertToVersion`, `listVersions`.
-- Public read uses `published_pages` view via publishable client. Scheduled→published promotion handled in `cron.reminders.ts` tick.
+## Chunk 4 — Monitoring (Sentry + uptime)
+- Sentry: client + server init via `@sentry/react` + `@sentry/tanstackstart-react`. Needs `SENTRY_DSN` secret — I'll request it via add_secret. Releases tagged via build commit.
+- Prometheus/Grafana: not feasible inside the Lovable runtime (no persistent metrics scrape target on Workers). Practical substitute:
+  - `/api/public/healthz` (db ping + version) — point UptimeRobot/BetterStack free at it.
+  - `/api/public/metrics` (basic counters from `analytics_events` aggregated) gated by a shared `METRICS_TOKEN` if you want Grafana Cloud to scrape via the synthetic-monitor URL pull.
+- Tell me if you have a Grafana Cloud account already; otherwise I'll wire Sentry + UptimeRobot-ready endpoint and skip the Grafana push.
 
-**Editor (`dashboard.pages.tsx` + new `dashboard.pages.$id.tsx`)**
-- Two-pane: left = sortable block list (dnd-kit) using `src/cms/blocks/registry.ts`; right = live preview via `src/cms/renderer.tsx`.
-- Block library drawer (Hero, RichText, Image, Gallery, CTA, FAQ, Form, Embed, Spacer).
-- Inline block settings (per-block schema in registry).
-- SEO panel: title/desc/og_image/slug/canonical.
-- Media picker modal pulling `media_assets` with upload-to-bucket flow.
-- Top bar: Save draft / Preview (token) / Publish / Schedule / Version history drawer.
+## Chunk 5 — E2E + reusable test script
+- `tests/e2e/` Playwright specs:
+  - `auth.spec.ts` — signup, login, logout, guarded redirects.
+  - `tenant-isolation.spec.ts` — owner A cannot see owner B data (pages, bookings, wallet).
+  - `cms.spec.ts` — create draft → schedule → publish → revert.
+  - `public.spec.ts` — `/`, `/u/$slug`, `/blog`, `/legal/*` render + no console errors + valid og/canonical + 200 status.
+  - `crawl.spec.ts` — read sitemap.xml, hit every URL, assert 200, assert non-empty `<title>` and `meta[name=description]`, fail on console errors.
+- `scripts/smoke.sh` — boots dev server if not running, runs all specs headless, dumps junit + screenshots to `tests/.artifacts/`.
+- `playwright.config.ts` with project = chromium, baseURL from env.
 
----
-
-## Phase 2 — Plan enforcement & quotas
-
-**Schema**
-- `plans`: ensure `features jsonb` (e.g. `{ staff_max, locations_max, pages_max, sms: true }`) and `monthly_quota` columns.
-- `wallet_ledger`: add `kind` index; helper view `usage_current_period` (sum by company_id since current period start from `subscriptions`).
-- DB fn `current_plan_for(company uuid) returns plans` and `check_quota(company uuid, key text, delta int)`.
-
-**Server middleware (`src/lib/billing.functions.ts`)**
-- `requirePlanFeature(key)` middleware composed after `requireSupabaseAuth`: loads active subscription, throws `PlanLimitError` with upgrade URL when the feature is off or quota exceeded.
-- Apply to: `createStaff`, `createLocation`, `savePageDraft` (page count), SMS notification dispatch.
-
-**UI**
-- `dashboard.billing.tsx`: usage bars (staff x/y, pages x/y, SMS x/y) from `usage_current_period`.
-- Reusable `<UpgradeGate feature="…" />` component for client-side hide/disable.
-- Toast + modal handler that catches `PlanLimitError` → "Upgrade plan" CTA.
-
----
-
-## Phase 3 — Org invitations & seat management
-
-**Schema**
-- New table `company_invitations` (`company_id`, `email`, `role`, `token`, `invited_by`, `expires_at`, `accepted_at`). GRANTs + RLS (company members can manage; invitee reads by token).
-- `company_members`: add `role` if missing (`owner|admin|member`), `seat_active boolean`.
-
-**Server fns (`src/lib/invitations.functions.ts`)**
-- `inviteMember(email, role)` — checks seat quota from plan, inserts row, sends email via existing `notifications.server.ts`.
-- `acceptInvitation(token)` — validates, attaches `auth.uid()` to `company_members`.
-- `revokeInvitation`, `removeMember`, `changeMemberRole`.
-
-**UI**
-- `dashboard.team.tsx` (new route): members table + pending invites + invite dialog.
-- Public route `invite.$token.tsx`: accept flow; if signed out, redirect to `/auth` then back.
-
----
-
-## Phase 4 — Super-admin console
-
-**Schema**
-- `admin_metrics_daily` materialized view (signups, active companies, MRR proxy, bookings).
-- Audit log already exists — surface it.
-
-**Server fns (`src/lib/admin.functions.ts`)**
-- All gated by `has_role('super_admin')` check inside handler.
-- `getGlobalMetrics`, `listTenants(filters)`, `getTenant(id)`, `impersonateTenant(id)` (issues short-lived session cookie scoping queries to that company via context), `listAuditLog(filters)`.
-
-**UI under `_authenticated/admin.*`**
-- `admin.index.tsx`: KPI grid + 30-day charts (recharts).
-- `admin.tenants.tsx`: searchable table, row → drawer with members, subscription, recent bookings, "View as tenant" button.
-- `admin.audit.tsx`: filterable log viewer.
-- Impersonation banner component shown app-wide when active.
-
----
+## Chunk 6 — Seed test customers
+- Migration creates: `owner-a@test.lovable.dev` + `owner-b@test.lovable.dev` (different tenants, different plans for quota-isolation testing), `staff-a@test.lovable.dev`, `customer-a@test.lovable.dev`, `super@test.lovable.dev`.
+- Passwords minted in the migration via `auth.users` direct insert + `crypt()` (deterministic) — committed to `CREDS.md` in repo root as you requested (repo is private + disposable).
+- Each tenant seeded with: 1 service, 1 location, 1 staff member, 2 pages (draft + published), 1 booking, wallet ledger entries.
 
 ## Technical notes
+- All new tables get the GRANT block + RLS policies in the same migration.
+- `/api/public/track` and `/healthz` bypass auth (public prefix) — track endpoint validates payload with zod, rate-limits by IP.
+- Sentry init goes in `src/start.ts` + `src/router.tsx` only (no module-scope reads of `process.env` in client files).
+- Canonical/og:url use relative paths until you publish a custom domain.
+- `og:image` only on routes where one exists in DB (tenant cover, blog cover); skipped elsewhere to avoid generic placeholders.
 
-- All new public-schema tables follow the GRANT → RLS → POLICY order.
-- New server fns live in `*.functions.ts` (client-reachable); `supabaseAdmin` only loaded inside handlers via dynamic import, and only after a role check.
-- New deps: `@dnd-kit/core @dnd-kit/sortable` (Phase 1), `recharts` already present, no others required.
-- Each phase is self-contained — you can stop after any phase and the app stays consistent.
+## Order of execution
+1, 2, 6, 3, 4, 5 — content + seed first so analytics/E2E have real data to assert against.
 
----
+## Confirm before I start
+- **Sentry DSN**: do you have one, or should I provision via Sentry free tier? (You'd paste the DSN — I'll request via add_secret.)
+- **Grafana**: skip unless you have a Grafana Cloud workspace ready.
+- **GEO**: confirm you meant `LocalBusiness` schema + hreflang (vs. geo-IP routing or multi-region deploy — different work).
+- **CREDS.md in repo**: confirmed OK since repo is private + disposable. I'll also add it to `.gitignore.example` with a warning so it doesn't follow you to a public fork.
 
-## What I need from you
-
-1. **Confirm phase order** (1 → 4) or reorder.
-2. **Phase 1 only first?** Recommended — it's the biggest single chunk (~10–15 files + migration). I'll deliver it, you review, then I move to Phase 2.
-3. Any block types you specifically want in the CMS library beyond the list above?
+Reply "go" (or "go, skip chunk N") and I'll execute end-to-end.

@@ -117,6 +117,24 @@ function RootComponent() {
     return () => subscription.unsubscribe();
   }, [router, queryClient]);
 
+  // Fire page_view on every client-side route change.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    void import("@/lib/analytics").then(({ trackPageView }) => {
+      if (cancelled) return;
+      trackPageView();
+      const unsub = router.subscribe("onResolved", () => trackPageView());
+      (window as unknown as { __queTrackerUnsub?: () => void }).__queTrackerUnsub = unsub;
+    });
+    return () => {
+      cancelled = true;
+      const w = window as unknown as { __queTrackerUnsub?: () => void };
+      w.__queTrackerUnsub?.();
+      w.__queTrackerUnsub = undefined;
+    };
+  }, [router]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
