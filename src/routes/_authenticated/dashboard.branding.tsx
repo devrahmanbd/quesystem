@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandStyle } from "@/components/brand-style";
+import { getSeoSettings, saveSeoSettings } from "@/lib/seo.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/branding")({
   component: BrandingPage,
@@ -153,7 +154,11 @@ function BrandingPage() {
             </div>
           </div>
         </div>
+
+        <SeoDefaultsCard companyId={company.id} />
       </section>
+
+
 
       <aside className="rounded-xl border border-border bg-card p-6">
         <h3 className="font-display text-xl">Live preview</h3>
@@ -177,6 +182,98 @@ function BrandingPage() {
           </div>
         </div>
       </aside>
+    </div>
+  );
+}
+
+function SeoDefaultsCard({ companyId }: { companyId: string }) {
+  const qc = useQueryClient();
+  const getFn = useServerFn(getSeoSettings);
+  const saveFn = useServerFn(saveSeoSettings);
+  const { data, isLoading } = useQuery({
+    queryKey: ["seo-settings", companyId],
+    queryFn: () => getFn({ data: { company_id: companyId } }),
+  });
+  const [form, setForm] = useState({
+    site_name: "", title_template: "%title% | %site%",
+    default_og_image: "", twitter_handle: "",
+    organization_json: "", enable_breadcrumbs: true, enable_faq_schema: true,
+  });
+  useEffect(() => {
+    if (!data) return;
+    setForm({
+      site_name: data.site_name ?? "",
+      title_template: data.title_template ?? "%title% | %site%",
+      default_og_image: data.default_og_image ?? "",
+      twitter_handle: data.twitter_handle ?? "",
+      organization_json: data.organization_json ? JSON.stringify(data.organization_json, null, 2) : "",
+      enable_breadcrumbs: data.enable_breadcrumbs ?? true,
+      enable_faq_schema: data.enable_faq_schema ?? true,
+    });
+  }, [data]);
+  const save = useMutation({
+    mutationFn: async () => {
+      let orgJson: any = null;
+      if (form.organization_json.trim()) {
+        try { orgJson = JSON.parse(form.organization_json); }
+        catch { throw new Error("Organization JSON is invalid"); }
+      }
+      return saveFn({ data: {
+        company_id: companyId,
+        site_name: form.site_name || null,
+        title_template: form.title_template || null,
+        default_og_image: form.default_og_image || null,
+        twitter_handle: form.twitter_handle || null,
+        organization_json: orgJson,
+        enable_breadcrumbs: form.enable_breadcrumbs,
+        enable_faq_schema: form.enable_faq_schema,
+      } });
+    },
+    onSuccess: () => { toast.success("SEO defaults saved"); qc.invalidateQueries({ queryKey: ["seo-settings", companyId] }); },
+    onError: (e: any) => toast.error(e?.message ?? "Could not save"),
+  });
+
+  if (isLoading) return null;
+  return (
+    <div className="rounded-xl border border-border bg-card p-8">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">SEO defaults</p>
+      <h2 className="mt-2 font-display text-2xl">Search engine defaults</h2>
+      <p className="mt-2 text-sm text-muted-foreground">Sitewide values used when a page doesn't set its own.</p>
+      <div className="mt-6 grid gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label>Site name</Label>
+            <Input value={form.site_name} onChange={(e) => setForm({ ...form, site_name: e.target.value })} placeholder="Acme Studio" />
+          </div>
+          <div>
+            <Label>Title template</Label>
+            <Input value={form.title_template} onChange={(e) => setForm({ ...form, title_template: e.target.value })} placeholder="%title% | %site%" />
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label>Default share image URL</Label>
+            <Input value={form.default_og_image} onChange={(e) => setForm({ ...form, default_og_image: e.target.value })} placeholder="https://…" />
+          </div>
+          <div>
+            <Label>Twitter handle</Label>
+            <Input value={form.twitter_handle} onChange={(e) => setForm({ ...form, twitter_handle: e.target.value })} placeholder="@acme" />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-6">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.enable_breadcrumbs} onChange={(e) => setForm({ ...form, enable_breadcrumbs: e.target.checked })} /> Breadcrumb schema</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.enable_faq_schema} onChange={(e) => setForm({ ...form, enable_faq_schema: e.target.checked })} /> FAQ schema</label>
+        </div>
+        <div>
+          <Label>Organization JSON-LD (optional)</Label>
+          <Textarea rows={6} className="font-mono text-xs" value={form.organization_json} onChange={(e) => setForm({ ...form, organization_json: e.target.value })} placeholder='{ "@context":"https://schema.org", "@type":"Organization", "name":"Acme" }' />
+        </div>
+        <div>
+          <Button onClick={() => save.mutate()} disabled={save.isPending}>
+            {save.isPending ? "Saving…" : "Save SEO defaults"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

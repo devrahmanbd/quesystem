@@ -23,20 +23,33 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
     context.queryClient.setQueryData(["tenant-page", params.slug, params.pageSlug], data);
     return data;
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const { company, page } = loaderData;
-    const title = page?.seoTitle ?? `${page?.title ?? "Page"} — ${company.name}`;
+    const { company, page, seoMeta, seoSettings } = loaderData;
+    const baseTitle = page?.seoTitle ?? `${page?.title ?? "Page"} — ${company.name}`;
+    const tpl = seoSettings?.title_template ?? null;
+    const title = tpl ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name) : baseTitle;
     const description = page?.seoDescription ?? company.tagline ?? `${company.name}`;
-    const ogImage = page?.seoOgImage ?? company.hero_image_url;
+    const ogImage = page?.seoOgImage ?? seoSettings?.default_og_image ?? company.hero_image_url;
+    const url = seoMeta?.canonical ?? `/u/${params.slug}/${params.pageSlug}`;
+    const robotsParts: string[] = [];
+    if (seoMeta && seoMeta.robots_index === false) robotsParts.push("noindex");
+    if (seoMeta && seoMeta.robots_follow === false) robotsParts.push("nofollow");
+    const robots = robotsParts.length ? robotsParts.join(",") : null;
+    const schemaLd = seoMeta?.schema_json as Record<string, unknown> | null;
     return {
       meta: [
         { title },
         { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
+        ...(robots ? [{ name: "robots" as const, content: robots }] : []),
+        { property: "og:title", content: seoMeta?.og_title ?? title },
+        { property: "og:description", content: seoMeta?.og_description ?? description },
+        { property: "og:url", content: url },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
+        ...(seoMeta?.twitter_card ? [{ name: "twitter:card" as const, content: seoMeta.twitter_card }] : []),
       ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: schemaLd ? [{ type: "application/ld+json", children: JSON.stringify(schemaLd) }] : [],
     };
   },
   notFoundComponent: () => (
