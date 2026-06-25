@@ -34,17 +34,25 @@ function NotificationsPage() {
   const listLog = useServerFn(listMyNotificationLog);
   const updateFn = useServerFn(updateMyCompany);
   const upsertFn = useServerFn(upsertMyTemplate);
+  const getSecretsFn = useServerFn(getMyCompanySecrets);
+  const updateSecretsFn = useServerFn(updateMyCompanySecrets);
 
   const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => getMine() });
   const { data: templates } = useQuery({ queryKey: ["notif-templates"], queryFn: () => listTpl() });
   const { data: log } = useQuery({ queryKey: ["notif-log"], queryFn: () => listLog() });
+  const { data: secrets } = useQuery({ queryKey: ["my-company-secrets"], queryFn: () => getSecretsFn() });
 
   const [form, setForm] = useState<any>({});
-  useEffect(() => { if (company) setForm(company); }, [company]);
+  useEffect(() => { if (company) setForm({ ...company, ...(secrets ?? {}) }); }, [company, secrets]);
 
   const save = useMutation({
     mutationFn: async (patch: any) => updateFn({ data: { name: form.name ?? company?.name, ...patch } }),
     onSuccess: () => { toast.success("Saved"); qc.invalidateQueries({ queryKey: ["my-company"] }); },
+    onError: (e: any) => toast.error(e?.message ?? "Save failed"),
+  });
+  const saveSecrets = useMutation({
+    mutationFn: async (patch: any) => updateSecretsFn({ data: patch }),
+    onSuccess: () => { toast.success("Credentials saved"); qc.invalidateQueries({ queryKey: ["my-company-secrets"] }); },
     onError: (e: any) => toast.error(e?.message ?? "Save failed"),
   });
 
@@ -98,15 +106,20 @@ function NotificationsPage() {
               onChange={(e) => setForm({ ...form, reminder_hours_before: Number(e.target.value) })} />
           </div>
         </div>
-        <Button onClick={() => save.mutate({
-          notify_from_name: form.notify_from_name, notify_from_email: form.notify_from_email,
-          resend_api_key: form.resend_api_key,
-          twilio_account_sid: form.twilio_account_sid, twilio_auth_token: form.twilio_auth_token,
-          twilio_from_number: form.twilio_from_number,
-          ultramsg_instance_id: form.ultramsg_instance_id, ultramsg_token: form.ultramsg_token,
-          reminder_hours_before: form.reminder_hours_before,
-        })}>Save provider settings</Button>
+        <div className="flex gap-2">
+          <Button onClick={() => save.mutate({
+            notify_from_name: form.notify_from_name, notify_from_email: form.notify_from_email,
+            reminder_hours_before: form.reminder_hours_before,
+          })}>Save channel settings</Button>
+          <Button variant="outline" onClick={() => saveSecrets.mutate({
+            resend_api_key: form.resend_api_key,
+            twilio_account_sid: form.twilio_account_sid, twilio_auth_token: form.twilio_auth_token,
+            twilio_from_number: form.twilio_from_number,
+            ultramsg_instance_id: form.ultramsg_instance_id, ultramsg_token: form.ultramsg_token,
+          })}>Save credentials</Button>
+        </div>
       </section>
+
 
       <section className="space-y-6">
         <h2 className="font-display text-xl font-semibold">Templates</h2>
