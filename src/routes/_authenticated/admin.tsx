@@ -10,6 +10,9 @@ import {
   listPlans,
   setTenantPlan,
   listAuditLog,
+  listAllPlans,
+  upsertPlan,
+  deletePlan,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({ component: AdminPage });
