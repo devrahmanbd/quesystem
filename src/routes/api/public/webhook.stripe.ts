@@ -39,11 +39,17 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
               .eq("id", bookingId);
 
             if (companyId && session.amount_total) {
+              const fee = Number(session.metadata?.platform_fee ?? 0);
+              const net = session.amount_total - fee;
               await (supabaseAdmin as any).from("wallet_ledger").insert({
                 company_id: companyId,
                 booking_id: bookingId,
                 kind: "earning",
                 amount_cents: session.amount_total,
+                gross_cents: session.amount_total,
+                platform_fee_cents: fee,
+                net_to_tenant_cents: net,
+                provider: session.metadata?.provider ?? "stripe",
                 currency: session.currency || "usd",
                 description: "Booking payment",
                 external_ref: session.id,

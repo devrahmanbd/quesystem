@@ -655,6 +655,7 @@ export type Database = {
           custom_css: string | null
           custom_domain: string | null
           default_currency: string
+          default_payment_provider: string | null
           description: string | null
           email: string | null
           font_body: string | null
@@ -663,6 +664,7 @@ export type Database = {
           id: string
           is_published: boolean
           is_suspended: boolean
+          kyc_status: string
           logo_url: string | null
           name: string
           notify_email_enabled: boolean
@@ -671,6 +673,7 @@ export type Database = {
           notify_sms_enabled: boolean
           notify_whatsapp_enabled: boolean
           owner_id: string
+          payments_enabled: boolean
           phone: string | null
           reminder_hours_before: number
           resend_api_key: string | null
@@ -697,6 +700,7 @@ export type Database = {
           custom_css?: string | null
           custom_domain?: string | null
           default_currency?: string
+          default_payment_provider?: string | null
           description?: string | null
           email?: string | null
           font_body?: string | null
@@ -705,6 +709,7 @@ export type Database = {
           id?: string
           is_published?: boolean
           is_suspended?: boolean
+          kyc_status?: string
           logo_url?: string | null
           name: string
           notify_email_enabled?: boolean
@@ -713,6 +718,7 @@ export type Database = {
           notify_sms_enabled?: boolean
           notify_whatsapp_enabled?: boolean
           owner_id: string
+          payments_enabled?: boolean
           phone?: string | null
           reminder_hours_before?: number
           resend_api_key?: string | null
@@ -739,6 +745,7 @@ export type Database = {
           custom_css?: string | null
           custom_domain?: string | null
           default_currency?: string
+          default_payment_provider?: string | null
           description?: string | null
           email?: string | null
           font_body?: string | null
@@ -747,6 +754,7 @@ export type Database = {
           id?: string
           is_published?: boolean
           is_suspended?: boolean
+          kyc_status?: string
           logo_url?: string | null
           name?: string
           notify_email_enabled?: boolean
@@ -755,6 +763,7 @@ export type Database = {
           notify_sms_enabled?: boolean
           notify_whatsapp_enabled?: boolean
           owner_id?: string
+          payments_enabled?: boolean
           phone?: string | null
           reminder_hours_before?: number
           resend_api_key?: string | null
@@ -1644,6 +1653,124 @@ export type Database = {
           },
         ]
       }
+      payment_accounts: {
+        Row: {
+          account_id: string | null
+          charges_enabled: boolean
+          commission_bps: number | null
+          commission_flat_cents: number | null
+          company_id: string
+          created_at: string
+          credentials: Json
+          details_submitted: boolean
+          id: string
+          is_default: boolean
+          mode: string
+          payouts_enabled: boolean
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          account_id?: string | null
+          charges_enabled?: boolean
+          commission_bps?: number | null
+          commission_flat_cents?: number | null
+          company_id: string
+          created_at?: string
+          credentials?: Json
+          details_submitted?: boolean
+          id?: string
+          is_default?: boolean
+          mode?: string
+          payouts_enabled?: boolean
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          charges_enabled?: boolean
+          commission_bps?: number | null
+          commission_flat_cents?: number | null
+          company_id?: string
+          created_at?: string
+          credentials?: Json
+          details_submitted?: boolean
+          id?: string
+          is_default?: boolean
+          mode?: string
+          payouts_enabled?: boolean
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_accounts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payouts: {
+        Row: {
+          amount_cents: number
+          commission_cents: number
+          company_id: string
+          created_at: string
+          currency: string
+          external_ref: string | null
+          id: string
+          net_cents: number
+          notes: string | null
+          paid_at: string | null
+          provider: string
+          scheduled_for: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          commission_cents?: number
+          company_id: string
+          created_at?: string
+          currency?: string
+          external_ref?: string | null
+          id?: string
+          net_cents: number
+          notes?: string | null
+          paid_at?: string | null
+          provider: string
+          scheduled_for?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          commission_cents?: number
+          company_id?: string
+          created_at?: string
+          currency?: string
+          external_ref?: string | null
+          id?: string
+          net_cents?: number
+          notes?: string | null
+          paid_at?: string | null
+          provider?: string
+          scheduled_for?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payouts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       permissions: {
         Row: {
           category: string
@@ -1872,6 +1999,39 @@ export type Database = {
           tracking_enabled?: boolean
           updated_at?: string
           updated_by?: string | null
+        }
+        Relationships: []
+      }
+      platform_payment_settings: {
+        Row: {
+          commission_bps: number
+          commission_flat_cents: number
+          enabled: boolean
+          id: string
+          min_fee_cents: number
+          notes: string | null
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          commission_bps?: number
+          commission_flat_cents?: number
+          enabled?: boolean
+          id?: string
+          min_fee_cents?: number
+          notes?: string | null
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          commission_bps?: number
+          commission_flat_cents?: number
+          enabled?: boolean
+          id?: string
+          min_fee_cents?: number
+          notes?: string | null
+          provider?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -2662,8 +2822,14 @@ export type Database = {
           currency: string
           description: string | null
           external_ref: string | null
+          gross_cents: number | null
           id: string
           kind: string
+          net_to_tenant_cents: number | null
+          payout_id: string | null
+          payout_status: string
+          platform_fee_cents: number
+          provider: string | null
         }
         Insert: {
           amount_cents: number
@@ -2673,8 +2839,14 @@ export type Database = {
           currency?: string
           description?: string | null
           external_ref?: string | null
+          gross_cents?: number | null
           id?: string
           kind: string
+          net_to_tenant_cents?: number | null
+          payout_id?: string | null
+          payout_status?: string
+          platform_fee_cents?: number
+          provider?: string | null
         }
         Update: {
           amount_cents?: number
@@ -2684,8 +2856,14 @@ export type Database = {
           currency?: string
           description?: string | null
           external_ref?: string | null
+          gross_cents?: number | null
           id?: string
           kind?: string
+          net_to_tenant_cents?: number | null
+          payout_id?: string | null
+          payout_status?: string
+          platform_fee_cents?: number
+          provider?: string | null
         }
         Relationships: [
           {
@@ -2700,6 +2878,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_ledger_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "payouts"
             referencedColumns: ["id"]
           },
         ]
