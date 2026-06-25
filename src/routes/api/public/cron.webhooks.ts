@@ -4,7 +4,12 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/public/cron/webhooks")({
   server: {
     handlers: {
-      POST: async () => {
+      POST: async ({ request }) => {
+        const secret = process.env.NOTIFICATIONS_CRON_SECRET;
+        if (!secret) return new Response("Cron not configured", { status: 503 });
+        if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+          return new Response("Unauthorized", { status: 401 });
+        }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { deliverWebhook } = await import(/* @vite-ignore */ "@/lib/webhooks.server");
         const { data: due } = await supabaseAdmin
