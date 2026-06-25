@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin.functions";
 import { ObservabilityPanel } from "@/components/admin/observability-panel";
 import { listAllTestimonials, upsertTestimonial, deleteTestimonial } from "@/lib/testimonials.functions";
+import { listCommissionSettings, updateCommissionSetting, listPayouts } from "@/lib/payments-accounts.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({ component: AdminPage });
 
@@ -48,15 +49,15 @@ function AdminPage() {
 }
 
 function AdminConsole() {
-  const [tab, setTab] = useState<"tenants" | "plans" | "testimonials" | "audit" | "observability">("tenants");
+  const [tab, setTab] = useState<"tenants" | "plans" | "commission" | "payouts" | "testimonials" | "audit" | "observability">("tenants");
   return (
     <div className="space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Platform admin</p>
         <h1 className="mt-2 font-display text-3xl">Super admin console</h1>
       </div>
-      <div className="flex gap-2 border-b border-border">
-        {(["tenants", "plans", "testimonials", "audit", "observability"] as const).map((t) => (
+      <div className="flex flex-wrap gap-2 border-b border-border">
+        {(["tenants", "plans", "commission", "payouts", "testimonials", "audit", "observability"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -68,9 +69,123 @@ function AdminConsole() {
       </div>
       {tab === "tenants" && <TenantsPanel />}
       {tab === "plans" && <PlansPanel />}
+      {tab === "commission" && <CommissionPanel />}
+      {tab === "payouts" && <PayoutsPanel />}
       {tab === "testimonials" && <TestimonialsPanel />}
       {tab === "audit" && <AuditPanel />}
       {tab === "observability" && <ObservabilityPanel />}
+    </div>
+  );
+}
+
+function CommissionPanel() {
+  const qc = useQueryClient();
+  const list = useServerFn(listCommissionSettings);
+  const update = useServerFn(updateCommissionSetting);
+  const { data: rows } = useQuery({ queryKey: ["commission"], queryFn: () => list() });
+  const m = useMutation({
+    mutationFn: (v: any) => update({ data: v }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["commission"] }),
+  });
+  return (
+    <div className="rounded-xl border border-border bg-card p-6">
+      <h2 className="font-display text-xl">Commission per provider</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Set your cut. Stripe & PayPal split at the gateway (application_fee). 2Checkout & Authorize.net settle via invoice.
+      </p>
+      <div className="mt-4 grid gap-3">
+        {(rows ?? []).map((r: any) => (
+          <form
+            key={r.provider}
+            className="grid gap-3 rounded-lg border border-border p-4 md:grid-cols-[120px_1fr_1fr_1fr_120px_auto]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              m.mutate({
+                provider: r.provider,
+                commission_bps: Number(f.get("bps")),
+                commission_flat_cents: Number(f.get("flat")),
+                min_fee_cents: Number(f.get("min")),
+                enabled: f.get("enabled") === "on",
+              });
+            }}
+          >
+            <div className="font-medium capitalize">{r.provider}</div>
+            <label className="text-xs">% (bps, 100 = 1%)
+              <input name="bps" type="number" min={0} max={5000} defaultValue={r.commission_bps}
+                className="mt-1 w-full rounded border border-border bg-background px-2 py-1" />
+            </label>
+            <label className="text-xs">Flat (cents)
+              <input name="flat" type="number" min={0} defaultValue={r.commission_flat_cents}
+                className="mt-1 w-full rounded border border-border bg-background px-2 py-1" />
+            </label>
+            <label className="text-xs">Min fee (cents)
+              <input name="min" type="number" min={0} defaultValue={r.min_fee_cents}
+                className="mt-1 w-full rounded border border-border bg-background px-2 py-1" />
+            </label>
+            <label className="flex items-center gap-2 text-xs">
+              <input name="enabled" type="checkbox" defaultChecked={r.enabled} />
+              Enabled
+            </label>
+            <button className="rounded bg-foreground px-3 py-1.5 text-xs text-background">Save</button>
+          </form>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PayoutsPanel() {
+  const list = useServerFn(listPayouts);
+  const { data: rows } = useQuery({ queryKey: ["payouts-all"], queryFn: () => list({ data: {} }) });
+  const total = (rows ?? []).reduce(
+    (a: any, r: any) => ({
+      gross: a.gross + r.amount_cents,
+      fee: a.fee + r.commission_cents,
+      net: a.net + r.net_cents,
+    }),
+    { gross: 0, fee: 0, net: 0 },
+  );
+  const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-3">
+        <Stat label="Gross processed" value={money(total.gross)} />
+        <Stat label="Commission earned" value={money(total.fee)} />
+        <Stat label="Net paid out" value={money(total.net)} />
+      </div>
+      <div className="rounded-xl border border-border bg-card">
+        <table className="w-full text-sm">
+          <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
+            <tr><th className="p-3">Date</th><th>Tenant</th><th>Provider</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {(rows ?? []).map((p: any) => (
+              <tr key={p.id} className="border-b border-border">
+                <td className="p-3">{new Date(p.created_at).toLocaleDateString()}</td>
+                <td className="font-mono text-xs">{p.company_id.slice(0, 8)}</td>
+                <td className="capitalize">{p.provider}</td>
+                <td>{money(p.amount_cents)}</td>
+                <td>{money(p.commission_cents)}</td>
+                <td>{money(p.net_cents)}</td>
+                <td><span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">{p.status}</span></td>
+              </tr>
+            ))}
+            {(rows ?? []).length === 0 && (
+              <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No payouts yet.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-1 font-display text-2xl">{value}</p>
     </div>
   );
 }
