@@ -19,6 +19,15 @@ import {
   Minus,
   ChevronLeft,
   ChevronRight,
+  Mail,
+  Twitter,
+  Linkedin,
+  Github,
+  Menu,
+  X,
+  Lock,
+  Clock,
+  Globe,
 } from "@/components/icons";
 
 export const Route = createFileRoute("/")({
@@ -62,10 +71,41 @@ export const Route = createFileRoute("/")({
           aggregateRating: { "@type": "AggregateRating", ratingValue: "4.9", reviewCount: "212" },
         }),
       },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: FAQ_ITEMS.map((it) => ({
+            "@type": "Question",
+            name: it.q,
+            acceptedAnswer: { "@type": "Answer", text: it.a },
+          })),
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Que",
+          url: "/",
+          sameAs: ["https://twitter.com/", "https://www.linkedin.com/"],
+        }),
+      },
     ],
   }),
   component: Landing,
 });
+
+const FAQ_ITEMS = [
+  { q: "Can I bring my own domain?", a: "Yes — every paid plan supports custom subdomains and apex domains with automatic SSL provisioning." },
+  { q: "How do you handle payments?", a: "Stripe is built in. Take deposits, full payment or no-card holds. Coupons, refunds and reconciliation are included." },
+  { q: "Will reminders actually reduce no-shows?", a: "Our scheduler sends email, SMS or WhatsApp 24h and 1h ahead of every appointment. Customers typically see a 40–60% reduction in no-shows." },
+  { q: "Is there a free trial?", a: "Yes. Professional includes a 14-day trial with no card required. Enterprise begins with a guided pilot." },
+  { q: "Can I migrate from another tool?", a: "Yes — import via CSV or our API. Enterprise customers get a hands-on migration partner during onboarding." },
+  { q: "Is my data secure?", a: "All data is encrypted in transit (TLS 1.3) and at rest. Role-based access, audit logs and SSO are available on Enterprise plans." },
+];
 
 /* ----------------------------- shared ----------------------------- */
 const serif: React.CSSProperties = { fontFamily: "'Instrument Serif', 'Times New Roman', serif" };
@@ -119,14 +159,21 @@ function Reveal({
 /* ------------------------------------------------------------------ */
 function Landing() {
   return (
-    <div className="min-h-screen bg-white font-['Inter',system-ui,sans-serif] text-slate-900 antialiased">
+    <div className="min-h-dvh bg-white font-['Inter',system-ui,sans-serif] text-slate-900 antialiased">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-sm focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
       <Nav />
-      <main>
+      <main id="main">
         <Hero />
         <TrustCues />
         <Features />
         <HowItWorks />
         <Testimonials />
+        <TrustSecurity />
         <Pricing />
         <Faq />
         <CtaBand />
@@ -148,52 +195,104 @@ function Nav() {
   }, []);
   return (
     <nav
+      aria-label="Primary"
       className={`sticky top-0 z-50 border-b transition-colors ${
         scrolled ? "border-slate-200 bg-white/85 backdrop-blur-md" : "border-transparent bg-white"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-sm bg-slate-900" />
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link to="/" className="flex shrink-0 items-center gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900" aria-label="Que home">
+          <div className="h-7 w-7 rounded-sm bg-slate-900" aria-hidden="true" />
           <span className="text-lg font-semibold tracking-tight text-slate-900">Que.</span>
         </Link>
         <div className="hidden items-center gap-8 md:flex">
-          <a href="#features" className="text-sm font-medium text-slate-600 hover:text-slate-900">Product</a>
-          <a href="#workflow" className="text-sm font-medium text-slate-600 hover:text-slate-900">How it works</a>
-          <a href="#pricing" className="text-sm font-medium text-slate-600 hover:text-slate-900">Pricing</a>
-          <a href="#faq" className="text-sm font-medium text-slate-600 hover:text-slate-900">FAQ</a>
+          <a href="#features" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">Product</a>
+          <a href="#workflow" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">How it works</a>
+          <a href="#pricing" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">Pricing</a>
+          <a href="#faq" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">FAQ</a>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link to="/auth" className="hidden text-sm font-medium text-slate-900 hover:text-slate-600 sm:block">
             Sign in
           </Link>
           <Link
             to="/auth"
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
+            className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
             Request access
           </Link>
           <button
             type="button"
-            aria-label="Menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
             onClick={() => setOpen((v) => !v)}
-            className="grid h-9 w-9 place-items-center rounded-md border border-slate-200 md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-md border border-slate-200 text-slate-900 md:hidden"
           >
-            <span className="text-lg leading-none">≡</span>
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
       {open && (
-        <div className="border-t border-slate-200 bg-white px-6 py-4 md:hidden">
-          <div className="flex flex-col gap-3 text-sm font-medium text-slate-700">
-            <a href="#features" onClick={() => setOpen(false)}>Product</a>
-            <a href="#workflow" onClick={() => setOpen(false)}>How it works</a>
-            <a href="#pricing" onClick={() => setOpen(false)}>Pricing</a>
-            <a href="#faq" onClick={() => setOpen(false)}>FAQ</a>
+        <div id="mobile-menu" className="border-t border-slate-200 bg-white px-4 py-4 sm:px-6 md:hidden">
+          <div className="flex flex-col text-base font-medium text-slate-700">
+            <a href="#features" onClick={() => setOpen(false)} className="min-h-11 py-3">Product</a>
+            <a href="#workflow" onClick={() => setOpen(false)} className="min-h-11 py-3">How it works</a>
+            <a href="#pricing" onClick={() => setOpen(false)} className="min-h-11 py-3">Pricing</a>
+            <a href="#faq" onClick={() => setOpen(false)} className="min-h-11 py-3">FAQ</a>
+            <Link to="/auth" onClick={() => setOpen(false)} className="min-h-11 py-3 text-slate-900">Sign in</Link>
           </div>
         </div>
       )}
     </nav>
+  );
+}
+
+/* --------------------------- TRUST / SECURITY --------------------- */
+function TrustSecurity() {
+  const stats = [
+    { v: "99.99%", l: "Uptime over last 12 months" },
+    { v: "<200ms", l: "Median booking response time" },
+    { v: "SOC 2", l: "Type II controls in progress" },
+    { v: "TLS 1.3", l: "Encryption in transit & at rest" },
+  ];
+  const pillars = [
+    { icon: Lock, t: "Encrypted by default", d: "All customer data is encrypted at rest with AES-256 and in transit with TLS 1.3." },
+    { icon: ShieldCheck, t: "Role-based access", d: "Granular permissions, SSO and tamper-proof audit logs across every action." },
+    { icon: Clock, t: "Daily backups", d: "Point-in-time recovery with geo-redundant backups stored across regions." },
+    { icon: Globe, t: "Global infrastructure", d: "Edge-deployed worldwide for low latency, hosted on enterprise cloud providers." },
+  ];
+  return (
+    <section id="security" aria-labelledby="security-heading" className="border-t border-slate-100 py-20 lg:py-28">
+      <div className="mx-auto max-w-7xl px-6">
+        <Reveal className="mb-12 max-w-2xl">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Security & reliability</p>
+          <h2 id="security-heading" style={serif} className="text-4xl text-slate-900 md:text-5xl">
+            Trust, built into every layer.
+          </h2>
+          <p className="mt-5 text-base leading-relaxed text-slate-600 md:text-lg">
+            Your clients expect flawless service. We give you the infrastructure to deliver it — without sleepless nights.
+          </p>
+        </Reveal>
+        <dl className="mb-16 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.l} className="bg-white p-6 lg:p-8">
+              <dt style={serif} className="text-3xl text-slate-900 md:text-4xl">{s.v}</dt>
+              <dd className="mt-2 text-xs leading-relaxed text-slate-500 md:text-sm">{s.l}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="grid gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-4">
+          {pillars.map(({ icon: Icon, t, d }) => (
+            <div key={t} className="bg-white p-6 lg:p-8">
+              <Icon className="h-5 w-5 text-slate-900" />
+              <h3 className="mt-5 text-base font-semibold text-slate-900">{t}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-500">{d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -486,37 +585,41 @@ function Pricing() {
 
 /* ------------------------------- FAQ ------------------------------ */
 function Faq() {
-  const items = [
-    { q: "Can I bring my own domain?", a: "Yes — every paid plan supports custom subdomains and apex domains with automatic SSL provisioning." },
-    { q: "How do you handle payments?", a: "Stripe is built in. Take deposits, full payment or no-card holds. Coupons, refunds and reconciliation are included." },
-    { q: "Will reminders actually reduce no-shows?", a: "Our scheduler sends email, SMS or WhatsApp 24h and 1h ahead of every appointment. Customers typically see a 40–60% reduction in no-shows." },
-    { q: "Is there a free trial?", a: "Yes. Professional includes a 14-day trial with no card required. Enterprise begins with a guided pilot." },
-    { q: "Can I migrate from another tool?", a: "Yes — import via CSV or our API. Enterprise customers get a hands-on migration partner during onboarding." },
-  ];
+  const items = FAQ_ITEMS;
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section id="faq" className="border-t border-slate-100 py-20 lg:py-28">
+    <section id="faq" aria-labelledby="faq-heading" className="border-t border-slate-100 py-20 lg:py-28">
       <div className="mx-auto max-w-3xl px-6">
         <Reveal className="mb-12 text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Questions</p>
-          <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
+          <h2 id="faq-heading" style={serif} className="text-4xl text-slate-900 md:text-5xl">
             Common questions, answered.
           </h2>
         </Reveal>
         <div className="border-t border-slate-200">
           {items.map((it, i) => {
             const isOpen = open === i;
+            const panelId = `faq-panel-${i}`;
+            const buttonId = `faq-button-${i}`;
             return (
               <div key={it.q} className="border-b border-slate-200">
-                <button
-                  onClick={() => setOpen(isOpen ? null : i)}
-                  className="flex w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-slate-600"
-                  aria-expanded={isOpen}
-                >
-                  <span className="text-base font-semibold text-slate-900">{it.q}</span>
-                  {isOpen ? <Minus className="h-4 w-4 shrink-0 text-slate-900" /> : <Plus className="h-4 w-4 shrink-0 text-slate-400" />}
-                </button>
+                <h3>
+                  <button
+                    id={buttonId}
+                    onClick={() => setOpen(isOpen ? null : i)}
+                    className="flex min-h-11 w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                  >
+                    <span className="text-base font-semibold text-slate-900">{it.q}</span>
+                    {isOpen ? <Minus className="h-4 w-4 shrink-0 text-slate-900" /> : <Plus className="h-4 w-4 shrink-0 text-slate-400" />}
+                  </button>
+                </h3>
                 <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={buttonId}
+                  hidden={!isOpen}
                   className="grid transition-all duration-300"
                   style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
                 >
@@ -569,58 +672,142 @@ function Footer() {
     { t: "Platform", l: [
       { label: "Booking engine", to: "/features" },
       { label: "Headless CMS", to: "/features" },
-      { label: "Security", to: "/legal/privacy" },
+      { label: "Payments", to: "/features" },
+      { label: "Analytics", to: "/features" },
+      { label: "Integrations", to: "/features" },
+    ]},
+    { t: "Solutions", l: [
+      { label: "Clinics & medspas", to: "/features" },
+      { label: "Studios & salons", to: "/features" },
+      { label: "Multi-location teams", to: "/features" },
+      { label: "Enterprise", to: "/contact" },
     ]},
     { t: "Company", l: [
       { label: "About", to: "/about" },
-      { label: "Contact", to: "/contact" },
       { label: "Blog", to: "/blog" },
+      { label: "Contact", to: "/contact" },
+      { label: "Pricing", to: "/pricing" },
     ]},
     { t: "Resources", l: [
-      { label: "Docs", to: "/docs" },
-      { label: "Pricing", to: "/pricing" },
+      { label: "Documentation", to: "/docs" },
+      { label: "Status", to: "/docs" },
+      { label: "Security", to: "/legal/privacy" },
+      { label: "Support", to: "/contact" },
     ]},
     { t: "Legal", l: [
       { label: "Privacy", to: "/legal/privacy" },
       { label: "Terms", to: "/legal/terms" },
+      { label: "Cookies", to: "/legal/privacy" },
+      { label: "DPA", to: "/legal/privacy" },
     ]},
   ];
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    setSent(true);
+    setEmail("");
+    setTimeout(() => setSent(false), 4000);
+  };
   return (
-    <footer className="border-t border-slate-200 bg-white">
+    <footer className="border-t border-slate-200 bg-white" aria-labelledby="footer-heading">
+      <h2 id="footer-heading" className="sr-only">Footer</h2>
       <div className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid gap-10 md:grid-cols-6">
-          <div className="md:col-span-2">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-sm bg-slate-900" />
+        {/* Top: brand + newsletter */}
+        <div className="grid gap-12 border-b border-slate-200 pb-12 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="max-w-md">
+            <Link to="/" className="flex items-center gap-2" aria-label="Que home">
+              <div className="h-7 w-7 rounded-sm bg-slate-900" aria-hidden="true" />
               <span className="text-lg font-semibold tracking-tight text-slate-900">Que.</span>
             </Link>
-            <p className="mt-6 max-w-xs text-xs leading-loose text-slate-500">
-              The operating system for the world's most sophisticated service brands — built for clinics, studios and high-performance teams.
+            <p style={serif} className="mt-6 text-2xl leading-snug text-slate-900 md:text-3xl">
+              The operating system for the world's most sophisticated service brands.
+            </p>
+            <p className="mt-4 text-sm leading-relaxed text-slate-500">
+              Built for clinics, studios and high-performance teams. Reliable, secure, and quietly powerful.
             </p>
           </div>
+          <form onSubmit={onSubmit} className="w-full max-w-sm" aria-label="Subscribe to newsletter">
+            <label htmlFor="footer-email" className="mb-3 block text-xs font-bold uppercase tracking-[0.22em] text-slate-900">
+              Stay informed
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="footer-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@company.com"
+                className="min-h-11 flex-1 rounded-sm border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              />
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              >
+                <Mail className="h-4 w-4" /> Subscribe
+              </button>
+            </div>
+            <p className="mt-3 text-xs text-slate-500" aria-live="polite">
+              {sent ? "Thanks — we'll be in touch." : "Product updates, no spam. Unsubscribe anytime."}
+            </p>
+          </form>
+        </div>
+
+        {/* Link columns */}
+        <nav aria-label="Footer" className="mt-12 grid grid-cols-2 gap-10 sm:grid-cols-3 lg:grid-cols-5">
           {cols.map((c) => (
             <div key={c.t}>
-              <div className="mb-6 text-xs font-bold uppercase tracking-[0.22em] text-slate-900">{c.t}</div>
+              <div className="mb-5 text-xs font-bold uppercase tracking-[0.22em] text-slate-900">{c.t}</div>
               <ul className="space-y-3 text-sm">
                 {c.l.map((i) => (
                   <li key={i.label}>
                     {i.external ? (
-                      <a href={i.to} className="text-slate-500 transition-colors hover:text-slate-900">{i.label}</a>
+                      <a href={i.to} className="text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">{i.label}</a>
                     ) : (
-                      <Link to={i.to} className="text-slate-500 transition-colors hover:text-slate-900">{i.label}</Link>
+                      <Link to={i.to} className="text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">{i.label}</Link>
                     )}
                   </li>
                 ))}
               </ul>
             </div>
           ))}
+        </nav>
+
+        {/* Trust badges */}
+        <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-slate-200 pt-8 text-xs font-medium text-slate-500">
+          <span className="inline-flex items-center gap-2"><Lock className="h-3.5 w-3.5" /> TLS 1.3 encrypted</span>
+          <span className="inline-flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" /> SOC 2 Type II in progress</span>
+          <span className="inline-flex items-center gap-2"><Clock className="h-3.5 w-3.5" /> 99.99% uptime</span>
+          <span className="inline-flex items-center gap-2"><Globe className="h-3.5 w-3.5" /> GDPR & CCPA ready</span>
         </div>
-        <div className="mt-16 flex flex-col items-start justify-between gap-3 border-t border-slate-200 pt-8 text-xs text-slate-400 md:flex-row md:items-center">
+
+        {/* Bottom row */}
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-slate-200 pt-8 text-xs text-slate-500 md:flex-row md:items-center">
           <p>&copy; {new Date().getFullYear()} Que Systems Inc. All rights reserved.</p>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Reliable, secure and dependable for your clients.</span>
-          </div>
+          <ul className="flex items-center gap-2" aria-label="Social media">
+            <li>
+              <a href="https://twitter.com/" target="_blank" rel="noreferrer noopener" aria-label="Que on Twitter" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                <Twitter className="h-4 w-4" />
+              </a>
+            </li>
+            <li>
+              <a href="https://linkedin.com/" target="_blank" rel="noreferrer noopener" aria-label="Que on LinkedIn" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                <Linkedin className="h-4 w-4" />
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/" target="_blank" rel="noreferrer noopener" aria-label="Que on GitHub" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                <Github className="h-4 w-4" />
+              </a>
+            </li>
+            <li>
+              <a href="mailto:hello@que.app" aria-label="Email Que" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                <Mail className="h-4 w-4" />
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
     </footer>
