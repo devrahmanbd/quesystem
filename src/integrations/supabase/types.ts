@@ -141,6 +141,7 @@ export type Database = {
       }
       bookings: {
         Row: {
+          assigned_staff_ids: string[]
           cancel_reason: string | null
           cancelled_at: string | null
           company_id: string
@@ -160,6 +161,7 @@ export type Database = {
           paid_at: string | null
           party_size: number
           payment_status: string
+          question_answers: Json
           recurrence_index: number | null
           recurrence_parent_id: string | null
           scheduled_at: string
@@ -172,6 +174,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assigned_staff_ids?: string[]
           cancel_reason?: string | null
           cancelled_at?: string | null
           company_id: string
@@ -191,6 +194,7 @@ export type Database = {
           paid_at?: string | null
           party_size?: number
           payment_status?: string
+          question_answers?: Json
           recurrence_index?: number | null
           recurrence_parent_id?: string | null
           scheduled_at: string
@@ -203,6 +207,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assigned_staff_ids?: string[]
           cancel_reason?: string | null
           cancelled_at?: string | null
           company_id?: string
@@ -222,6 +227,7 @@ export type Database = {
           paid_at?: string | null
           party_size?: number
           payment_status?: string
+          question_answers?: Json
           recurrence_index?: number | null
           recurrence_parent_id?: string | null
           scheduled_at?: string
@@ -2641,6 +2647,9 @@ export type Database = {
       services: {
         Row: {
           allow_group: boolean
+          assigned_staff_ids: string[]
+          assignment_mode: string
+          booking_questions: Json
           booking_window_days: number
           buffer_after_min: number
           buffer_before_min: number
@@ -2649,6 +2658,7 @@ export type Database = {
           company_id: string
           created_at: string
           currency: string
+          daily_booking_cap: number | null
           deposit_amount_cents: number
           deposit_percent: number
           description: string | null
@@ -2668,9 +2678,13 @@ export type Database = {
           recurrence_rule: string | null
           sort_order: number
           updated_at: string
+          weekly_booking_cap: number | null
         }
         Insert: {
           allow_group?: boolean
+          assigned_staff_ids?: string[]
+          assignment_mode?: string
+          booking_questions?: Json
           booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
@@ -2679,6 +2693,7 @@ export type Database = {
           company_id: string
           created_at?: string
           currency?: string
+          daily_booking_cap?: number | null
           deposit_amount_cents?: number
           deposit_percent?: number
           description?: string | null
@@ -2698,9 +2713,13 @@ export type Database = {
           recurrence_rule?: string | null
           sort_order?: number
           updated_at?: string
+          weekly_booking_cap?: number | null
         }
         Update: {
           allow_group?: boolean
+          assigned_staff_ids?: string[]
+          assignment_mode?: string
+          booking_questions?: Json
           booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
@@ -2709,6 +2728,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           currency?: string
+          daily_booking_cap?: number | null
           deposit_amount_cents?: number
           deposit_percent?: number
           description?: string | null
@@ -2728,6 +2748,7 @@ export type Database = {
           recurrence_rule?: string | null
           sort_order?: number
           updated_at?: string
+          weekly_booking_cap?: number | null
         }
         Relationships: [
           {
@@ -2849,6 +2870,60 @@ export type Database = {
           },
           {
             foreignKeyName: "staff_calendar_connections_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_hour_overrides: {
+        Row: {
+          company_id: string
+          created_at: string
+          end_time: string | null
+          id: string
+          is_closed: boolean
+          note: string | null
+          override_date: string
+          staff_id: string
+          start_time: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          is_closed?: boolean
+          note?: string | null
+          override_date: string
+          staff_id: string
+          start_time?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          is_closed?: boolean
+          note?: string | null
+          override_date?: string
+          staff_id?: string
+          start_time?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_hour_overrides_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_hour_overrides_staff_id_fkey"
             columns: ["staff_id"]
             isOneToOne: false
             referencedRelation: "staff_members"
@@ -3203,6 +3278,10 @@ export type Database = {
           _window_seconds: number
         }
         Returns: boolean
+      }
+      count_service_bookings: {
+        Args: { _from: string; _service_id: string; _to: string }
+        Returns: number
       }
       get_gtm_id: { Args: never; Returns: string }
       get_platform_setting: { Args: { _key: string }; Returns: string }
