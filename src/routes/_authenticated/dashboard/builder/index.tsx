@@ -74,6 +74,16 @@ function BuilderIndex() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const useTheme = useMutation({
+    mutationFn: async (themeKey: string) => fromThemeFn({ data: { themeKey } }),
+    onSuccess: (r) => {
+      toast.success("Theme applied — opening editor");
+      qc.invalidateQueries({ queryKey: ["builder-docs"] });
+      navigate({ to: "/dashboard/builder/$id", params: { id: r.id } });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const q = quota.data;
   const docsUsed = docs.data?.length ?? 0;
   const sitesUsed = sites.data?.length ?? 0;
