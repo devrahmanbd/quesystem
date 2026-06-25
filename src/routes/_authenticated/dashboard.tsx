@@ -11,6 +11,7 @@ const tabs: { to: string; label: string; exact?: boolean }[] = [
   { to: "/dashboard/pages", label: "Pages" },
   { to: "/dashboard/services", label: "Services" },
   { to: "/dashboard/staff", label: "Staff" },
+  { to: "/dashboard/staff-overrides", label: "Time off" },
   { to: "/dashboard/gallery", label: "Gallery" },
   { to: "/dashboard/bookings", label: "Bookings" },
   { to: "/dashboard/forms", label: "Forms" },
