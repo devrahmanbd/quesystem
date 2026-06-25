@@ -55,26 +55,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Que — Editorial booking for modern brands" },
-      { name: "description", content: "Que is a multi-tenant booking platform with an editorial public profile for every business." },
-      { property: "og:title", content: "Que — Editorial booking for modern brands" },
-      { property: "og:description", content: "Spin up a beautiful, editorial public profile and start taking bookings in minutes." },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "Que" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" },
-      { rel: "stylesheet", href: "/mingcute/MingCute.css" },
-    ],
-    scripts: [
+  loader: async () => {
+    const { getSiteSettings } = await import("@/lib/site-settings.public.functions");
+    return getSiteSettings();
+  },
+  head: ({ loaderData }) => {
+    const gtmId = loaderData?.gtmId;
+    const scripts: Array<Record<string, unknown>> = [
       {
         type: "application/ld+json",
         children: JSON.stringify({
@@ -85,13 +72,41 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           url: "/",
         }),
       },
-    ],
-  }),
+    ];
+    if (gtmId) {
+      scripts.unshift({
+        children: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`,
+      });
+    }
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title: "Que — Editorial booking for modern brands" },
+        { name: "description", content: "Que is a multi-tenant booking platform with an editorial public profile for every business." },
+        { property: "og:title", content: "Que — Editorial booking for modern brands" },
+        { property: "og:description", content: "Spin up a beautiful, editorial public profile and start taking bookings in minutes." },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "Que" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [
+        { rel: "stylesheet", href: appCss },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" },
+        { rel: "stylesheet", href: "/mingcute/MingCute.css" },
+      ],
+      scripts,
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
+
+
 
 function RootShell({ children }: { children: ReactNode }) {
   return (

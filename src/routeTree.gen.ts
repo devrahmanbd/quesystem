@@ -47,6 +47,7 @@ import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardFormsRouteImport } from './routes/_authenticated/dashboard.forms'
 import { Route as AuthenticatedDashboardEmbedRouteImport } from './routes/_authenticated/dashboard.embed'
 import { Route as AuthenticatedDashboardCouponsRouteImport } from './routes/_authenticated/dashboard.coupons'
+import { Route as AuthenticatedDashboardCmsRouteImport } from './routes/_authenticated/dashboard.cms'
 import { Route as AuthenticatedDashboardCalendarRouteImport } from './routes/_authenticated/dashboard.calendar'
 import { Route as AuthenticatedDashboardBrandingRouteImport } from './routes/_authenticated/dashboard.branding'
 import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_authenticated/dashboard.bookings'
@@ -264,6 +265,12 @@ const AuthenticatedDashboardCouponsRoute =
     path: '/coupons',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardCmsRoute =
+  AuthenticatedDashboardCmsRouteImport.update({
+    id: '/cms',
+    path: '/cms',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardCalendarRoute =
   AuthenticatedDashboardCalendarRouteImport.update({
     id: '/calendar',
@@ -357,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
   '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
+  '/dashboard/cms': typeof AuthenticatedDashboardCmsRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
@@ -406,6 +414,7 @@ export interface FileRoutesByTo {
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
   '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
+  '/dashboard/cms': typeof AuthenticatedDashboardCmsRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
@@ -459,6 +468,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/_authenticated/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
   '/_authenticated/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
+  '/_authenticated/dashboard/cms': typeof AuthenticatedDashboardCmsRoute
   '/_authenticated/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/_authenticated/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/_authenticated/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
@@ -512,6 +522,7 @@ export interface FileRouteTypes {
     | '/dashboard/bookings'
     | '/dashboard/branding'
     | '/dashboard/calendar'
+    | '/dashboard/cms'
     | '/dashboard/coupons'
     | '/dashboard/embed'
     | '/dashboard/forms'
@@ -561,6 +572,7 @@ export interface FileRouteTypes {
     | '/dashboard/bookings'
     | '/dashboard/branding'
     | '/dashboard/calendar'
+    | '/dashboard/cms'
     | '/dashboard/coupons'
     | '/dashboard/embed'
     | '/dashboard/forms'
@@ -613,6 +625,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/bookings'
     | '/_authenticated/dashboard/branding'
     | '/_authenticated/dashboard/calendar'
+    | '/_authenticated/dashboard/cms'
     | '/_authenticated/dashboard/coupons'
     | '/_authenticated/dashboard/embed'
     | '/_authenticated/dashboard/forms'
@@ -932,6 +945,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardCouponsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/cms': {
+      id: '/_authenticated/dashboard/cms'
+      path: '/cms'
+      fullPath: '/dashboard/cms'
+      preLoaderRoute: typeof AuthenticatedDashboardCmsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/calendar': {
       id: '/_authenticated/dashboard/calendar'
       path: '/calendar'
@@ -1025,6 +1045,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardBookingsRoute: typeof AuthenticatedDashboardBookingsRoute
   AuthenticatedDashboardBrandingRoute: typeof AuthenticatedDashboardBrandingRoute
   AuthenticatedDashboardCalendarRoute: typeof AuthenticatedDashboardCalendarRoute
+  AuthenticatedDashboardCmsRoute: typeof AuthenticatedDashboardCmsRoute
   AuthenticatedDashboardCouponsRoute: typeof AuthenticatedDashboardCouponsRoute
   AuthenticatedDashboardEmbedRoute: typeof AuthenticatedDashboardEmbedRoute
   AuthenticatedDashboardFormsRoute: typeof AuthenticatedDashboardFormsRoute
@@ -1049,6 +1070,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardBookingsRoute: AuthenticatedDashboardBookingsRoute,
     AuthenticatedDashboardBrandingRoute: AuthenticatedDashboardBrandingRoute,
     AuthenticatedDashboardCalendarRoute: AuthenticatedDashboardCalendarRoute,
+    AuthenticatedDashboardCmsRoute: AuthenticatedDashboardCmsRoute,
     AuthenticatedDashboardCouponsRoute: AuthenticatedDashboardCouponsRoute,
     AuthenticatedDashboardEmbedRoute: AuthenticatedDashboardEmbedRoute,
     AuthenticatedDashboardFormsRoute: AuthenticatedDashboardFormsRoute,

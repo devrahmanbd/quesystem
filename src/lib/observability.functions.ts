@@ -35,6 +35,7 @@ const settingsSchema = z.object({
   prometheus_pushgateway_url: z.string().nullable().optional(),
   prometheus_scrape_token: z.string().nullable().optional(),
   tracking_enabled: z.boolean().optional(),
+  gtm_container_id: z.string().nullable().optional(),
 });
 
 export const saveObservability = createServerFn({ method: "POST" })
