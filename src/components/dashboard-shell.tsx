@@ -28,6 +28,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { hasAnyRole, loading: rolesLoading } = useRoles();
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -36,13 +37,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     navigate({ to: "/auth", replace: true });
   }
 
+  const visibleLinks = links.filter((l) => {
+    if (!l.roles) return true;
+    if (rolesLoading) return false;
+    return hasAnyRole(l.roles);
+  });
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
         <div className="container-editorial flex h-16 items-center justify-between">
           <Link to="/" className="font-display text-xl font-bold">QUE</Link>
           <nav className="hidden gap-6 md:flex">
-            {links.map((l) => (
+            {visibleLinks.map((l) => (
               <Link key={l.to} to={l.to} className={`text-sm ${pathname === l.to ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground"}`}>
                 {l.label}
               </Link>
