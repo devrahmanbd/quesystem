@@ -21,6 +21,7 @@ const links: NavLink[] = [
   { to: "/dashboard/billing", label: "Billing", roles: ["owner", "super_admin"] },
   { to: "/staff", label: "Staff queue", roles: ["staff", "owner", "super_admin"], staffAllowed: true },
   { to: "/dashboard/cms", label: "CMS (Blog)", roles: ["owner", "super_admin"] },
+  { to: "/dashboard/builder", label: "Page Builder", roles: ["owner", "super_admin"] },
   { to: "/admin", label: "Admin", roles: ["super_admin"] },
 ];
 

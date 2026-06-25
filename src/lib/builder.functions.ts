@@ -171,7 +171,7 @@ export const saveBuilderDocument = createServerFn({ method: "POST" })
       .insert({
         document_id: data.id,
         version_number: nextNumber,
-        tree: data.tree,
+        tree: data.tree as any,
         kind: data.kind ?? "manual",
         label: data.label ?? null,
         created_by: context.userId,
