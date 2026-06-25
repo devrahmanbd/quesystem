@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Plus, Save } from "@/components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
+import { SeoPanel } from "@/components/seo/SeoPanel";
 
 export const Route = createFileRoute("/_authenticated/dashboard/services")({
   component: Services,
@@ -83,13 +84,32 @@ function Services() {
 
 function ServiceRow({ row, onSave, onDelete, saving }: { row: Row; onSave: (r: Row) => void; onDelete: (id: string) => void; saving: boolean }) {
   const [v, setV] = useState<Row>(row);
+  const [showSeo, setShowSeo] = useState(false);
   return (
     <div className="rounded-xl border border-border bg-card p-6">
       <ServiceForm value={v} onChange={setV} />
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={() => onSave(v)} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"><Save className="h-3.5 w-3.5" /> Save</button>
         <button onClick={() => { if (confirm("Delete this service?") && v.id) onDelete(v.id); }} className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/10"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
+        {v.id && (
+          <button onClick={() => setShowSeo((s) => !s)} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-accent">
+            {showSeo ? "Hide SEO" : "SEO"}
+          </button>
+        )}
       </div>
+      {showSeo && v.id && (
+        <div className="mt-4">
+          <SeoPanel
+            entityType="service"
+            entityId={v.id}
+            liveTitle={v.name}
+            liveDescription={v.description ?? ""}
+            liveSlug={v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+            liveContent={v.description ?? ""}
+            defaultSchemaType="Service"
+          />
+        </div>
+      )}
     </div>
   );
 }
