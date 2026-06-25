@@ -409,6 +409,18 @@ function CmsConsole() {
               </>
             )}
           </div>
+
+          {editingId && (
+            <SeoPanel
+              entityType="cms_post"
+              entityId={editingId}
+              liveTitle={form.seo_title || form.title}
+              liveDescription={form.seo_description || form.excerpt}
+              liveSlug={form.slug}
+              liveContent={form.body_md}
+              defaultSchemaType={kind === "blog" ? "BlogPosting" : "Article"}
+            />
+          )}
         </section>
       </div>
 
