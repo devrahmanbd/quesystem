@@ -2411,6 +2411,119 @@ export type Database = {
           },
         ]
       }
+      routing_forms: {
+        Row: {
+          company_id: string
+          created_at: string
+          enabled: boolean
+          id: string
+          name: string
+          questions: Json
+          routes: Json
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name: string
+          questions?: Json
+          routes?: Json
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          questions?: Json
+          routes?: Json
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routing_forms_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      routing_submissions: {
+        Row: {
+          answers: Json
+          booking_id: string | null
+          company_id: string
+          created_at: string
+          form_id: string
+          id: string
+          matched_service_id: string | null
+          matched_staff_id: string | null
+        }
+        Insert: {
+          answers?: Json
+          booking_id?: string | null
+          company_id: string
+          created_at?: string
+          form_id: string
+          id?: string
+          matched_service_id?: string | null
+          matched_staff_id?: string | null
+        }
+        Update: {
+          answers?: Json
+          booking_id?: string | null
+          company_id?: string
+          created_at?: string
+          form_id?: string
+          id?: string
+          matched_service_id?: string | null
+          matched_staff_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routing_submissions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_submissions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_submissions_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "routing_forms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_submissions_matched_service_id_fkey"
+            columns: ["matched_service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_submissions_matched_staff_id_fkey"
+            columns: ["matched_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seo_keywords: {
         Row: {
           company_id: string | null
@@ -2647,12 +2760,16 @@ export type Database = {
       services: {
         Row: {
           allow_group: boolean
+          allow_self_cancel: boolean
+          allow_self_reschedule: boolean
           assigned_staff_ids: string[]
           assignment_mode: string
           booking_questions: Json
           booking_window_days: number
           buffer_after_min: number
           buffer_before_min: number
+          cancellation_cutoff_hours: number
+          cancellation_fee_cents: number
           cancellation_window_hours: number
           capacity: number
           company_id: string
@@ -2676,18 +2793,23 @@ export type Database = {
           payment_mode: string
           price_cents: number
           recurrence_rule: string | null
+          reschedule_cutoff_hours: number
           sort_order: number
           updated_at: string
           weekly_booking_cap: number | null
         }
         Insert: {
           allow_group?: boolean
+          allow_self_cancel?: boolean
+          allow_self_reschedule?: boolean
           assigned_staff_ids?: string[]
           assignment_mode?: string
           booking_questions?: Json
           booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
+          cancellation_cutoff_hours?: number
+          cancellation_fee_cents?: number
           cancellation_window_hours?: number
           capacity?: number
           company_id: string
@@ -2711,18 +2833,23 @@ export type Database = {
           payment_mode?: string
           price_cents?: number
           recurrence_rule?: string | null
+          reschedule_cutoff_hours?: number
           sort_order?: number
           updated_at?: string
           weekly_booking_cap?: number | null
         }
         Update: {
           allow_group?: boolean
+          allow_self_cancel?: boolean
+          allow_self_reschedule?: boolean
           assigned_staff_ids?: string[]
           assignment_mode?: string
           booking_questions?: Json
           booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
+          cancellation_cutoff_hours?: number
+          cancellation_fee_cents?: number
           cancellation_window_hours?: number
           capacity?: number
           company_id?: string
@@ -2746,6 +2873,7 @@ export type Database = {
           payment_mode?: string
           price_cents?: number
           recurrence_rule?: string | null
+          reschedule_cutoff_hours?: number
           sort_order?: number
           updated_at?: string
           weekly_booking_cap?: number | null
@@ -3166,6 +3294,79 @@ export type Database = {
         }
         Relationships: []
       }
+      waitlist: {
+        Row: {
+          company_id: string
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string | null
+          id: string
+          notified_at: string | null
+          notify_token: string | null
+          preferred_from: string | null
+          preferred_to: string | null
+          service_id: string
+          staff_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone?: string | null
+          id?: string
+          notified_at?: string | null
+          notify_token?: string | null
+          preferred_from?: string | null
+          preferred_to?: string | null
+          service_id: string
+          staff_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string | null
+          id?: string
+          notified_at?: string | null
+          notify_token?: string | null
+          preferred_from?: string | null
+          preferred_to?: string | null
+          service_id?: string
+          staff_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_ledger: {
         Row: {
           amount_cents: number
@@ -3238,6 +3439,114 @@ export type Database = {
             columns: ["payout_id"]
             isOneToOne: false
             referencedRelation: "payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workflow_runs: {
+        Row: {
+          booking_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          scheduled_for: string
+          sent_at: string | null
+          status: string
+          workflow_id: string
+        }
+        Insert: {
+          booking_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          scheduled_for: string
+          sent_at?: string | null
+          status?: string
+          workflow_id: string
+        }
+        Update: {
+          booking_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          scheduled_for?: string
+          sent_at?: string | null
+          status?: string
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_runs_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflow_runs_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workflows: {
+        Row: {
+          body: string
+          channel: string
+          company_id: string
+          created_at: string
+          enabled: boolean
+          id: string
+          name: string
+          offset_minutes: number
+          service_id: string | null
+          subject: string | null
+          trigger: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          channel?: string
+          company_id: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name: string
+          offset_minutes?: number
+          service_id?: string | null
+          subject?: string | null
+          trigger: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          channel?: string
+          company_id?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          offset_minutes?: number
+          service_id?: string | null
+          subject?: string | null
+          trigger?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflows_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflows_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
             referencedColumns: ["id"]
           },
         ]
