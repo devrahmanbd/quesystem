@@ -117,7 +117,7 @@ export async function dispatchBookingNotification(
     }
 
     // Email — send to client, owner, and assigned staff
-    if (c.notify_email_enabled && c.resend_api_key && c.notify_from_email && emailRecipients.length) {
+    if (c.notify_email_enabled && c.notify_from_email && emailRecipients.length) {
       const t = pickTemplate("email");
       if (t.enabled && t.body) {
         const from = c.notify_from_name ? `${c.notify_from_name} <${c.notify_from_email}>` : c.notify_from_email;
@@ -129,7 +129,7 @@ export async function dispatchBookingNotification(
         for (const r of emailRecipients) {
           const prefixedSubject = r.role === "client" ? subject : `[${r.role.toUpperCase()}] ${subject}`;
           try {
-            await sendEmailResend({
+            await sendEmail({
               apiKey: c.resend_api_key, from, to: r.to,
               subject: prefixedSubject, text: bodyWithLink,
             });
