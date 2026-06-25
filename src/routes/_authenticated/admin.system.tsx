@@ -1,0 +1,120 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { DashboardShell } from "@/components/dashboard-shell";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { useRoles } from "@/hooks/use-roles";
+import { toast } from "sonner";
+import {
+  enqueueUpdate,
+  listUpdates,
+  enqueueRollback,
+} from "@/lib/system-updates.functions";
+
+export const Route = createFileRoute("/_authenticated/admin/system")({
+  component: SystemUpdatesPage,
+});
+
+function SystemUpdatesPage() {
+  const { isSuperAdmin, loading } = useRoles();
+  const qc = useQueryClient();
+  const listFn = useServerFn(listUpdates);
+  const enqueueFn = useServerFn(enqueueUpdate);
+  const rollbackFn = useServerFn(enqueueRollback);
+  const [tag, setTag] = useState("");
+  const [rbTag, setRbTag] = useState("");
+
+  const updates = useQuery({
+    queryKey: ["system-updates"],
+    queryFn: () => listFn(),
+    enabled: isSuperAdmin,
+    refetchInterval: 5000,
+  });
+
+  const deploy = useMutation({
+    mutationFn: (t: string) => enqueueFn({ data: { tag: t } }),
+    onSuccess: () => {
+      toast.success("Deploy queued");
+      setTag("");
+      qc.invalidateQueries({ queryKey: ["system-updates"] });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+  });
+
+  const rollback = useMutation({
+    mutationFn: (t: string) => rollbackFn({ data: t ? { tag: t } : {} }),
+    onSuccess: () => {
+      toast.success("Rollback queued");
+      setRbTag("");
+      qc.invalidateQueries({ queryKey: ["system-updates"] });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+  });
+
+  if (loading) return <DashboardShell><div className="p-6">Loading…</div></DashboardShell>;
+  if (!isSuperAdmin)
+    return <DashboardShell><div className="p-6">Super-admin only.</div></DashboardShell>;
+
+  return (
+    <DashboardShell>
+      <div className="p-6 space-y-6 max-w-4xl">
+        <div>
+          <h1 className="text-2xl font-semibold">System Updates</h1>
+          <p className="text-sm text-muted-foreground">
+            Queue an atomic release. A host worker pulls the tag, builds, health-checks, then swaps the symlink.
+          </p>
+        </div>
+
+        <Card>
+          <CardHeader><CardTitle>Deploy release tag</CardTitle></CardHeader>
+          <CardContent className="flex gap-2">
+            <Input placeholder="v1.2.3" value={tag} onChange={(e) => setTag(e.target.value)} />
+            <Button disabled={!tag || deploy.isPending} onClick={() => deploy.mutate(tag)}>
+              {deploy.isPending ? "Queuing…" : "Deploy"}
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Rollback</CardTitle></CardHeader>
+          <CardContent className="flex gap-2">
+            <Input placeholder="(blank = previous release)" value={rbTag} onChange={(e) => setRbTag(e.target.value)} />
+            <Button variant="destructive" disabled={rollback.isPending} onClick={() => rollback.mutate(rbTag)}>
+              {rollback.isPending ? "Queuing…" : "Rollback"}
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Recent jobs</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {(updates.data ?? []).map((u: any) => (
+                <div key={u.id} className="flex items-center justify-between border rounded-md p-3 text-sm">
+                  <div className="flex flex-col">
+                    <span className="font-mono">{u.target_tag}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(u.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                  <Badge variant={
+                    u.status === "succeeded" ? "default" :
+                    u.status === "failed" ? "destructive" :
+                    "secondary"
+                  }>{u.status}</Badge>
+                </div>
+              ))}
+              {updates.data?.length === 0 && (
+                <p className="text-sm text-muted-foreground">No deploys yet.</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </DashboardShell>
+  );
+}
