@@ -508,3 +508,81 @@ function AuditPanel({ auditFn, postId }: { auditFn: any; postId: string | null }
     </div>
   );
 }
+
+function RegenPanel({
+  jobsFn,
+  triggerFn,
+  onTriggered,
+}: {
+  jobsFn: any;
+  triggerFn: any;
+  onTriggered: () => void;
+}) {
+  const { data: jobs = [], refetch } = useQuery({
+    queryKey: ["cms-regen-jobs"],
+    queryFn: () => jobsFn(),
+    refetchInterval: 10_000,
+  });
+  const latest = jobs[0];
+  const fail = jobs.find((j: any) => j.status === "failed");
+  const trigger = useMutation({
+    mutationFn: () => triggerFn(),
+    onSuccess: () => {
+      toast.success("Regeneration queued");
+      onTriggered();
+      refetch();
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Regen failed"),
+  });
+  const statusColor = (s: string) =>
+    s === "completed" ? "bg-green-100 text-green-800"
+    : s === "failed" ? "bg-red-100 text-red-800"
+    : s === "processing" ? "bg-amber-100 text-amber-800"
+    : "bg-muted text-muted-foreground";
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Sitemap · robots.txt · JSON-LD
+          </div>
+          <div className="mt-0.5 text-xs text-muted-foreground">
+            Auto-runs after publish, unpublish, or delete. robots.txt is static; JSON-LD is per-route.
+          </div>
+        </div>
+        <button
+          onClick={() => trigger.mutate()}
+          disabled={trigger.isPending}
+          className="rounded border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
+        >
+          {trigger.isPending ? "Running…" : "Regenerate now"}
+        </button>
+      </div>
+      {fail && (
+        <div className="mb-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">
+          Last failure: {fail.error || "unknown error"}
+        </div>
+      )}
+      <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
+        {jobs.map((j: any) => (
+          <li key={j.id} className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5">
+            <span className={`shrink-0 rounded px-1.5 py-0.5 ${statusColor(j.status)}`}>{j.status}</span>
+            <span className="font-mono text-muted-foreground">{j.trigger}</span>
+            <span className="truncate text-muted-foreground" title={j.error ?? ""}>
+              {j.detail?.sitemap ? `sitemap: ${j.detail.sitemap}` : ""}
+            </span>
+            <span className="shrink-0 text-muted-foreground">
+              {new Date(j.created_at).toLocaleTimeString()}
+            </span>
+          </li>
+        ))}
+        {jobs.length === 0 && <li className="text-muted-foreground">No regeneration jobs yet.</li>}
+      </ul>
+      {!latest && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Tip: set <code>PUBLIC_BASE_URL</code> in server env to enable server-side cache warming.
+        </p>
+      )}
+    </div>
+  );
+}
