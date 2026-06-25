@@ -52,10 +52,144 @@ export const listStaffCalendarConnections = createServerFn({ method: "GET" })
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("staff_calendar_connections")
-      .select("staff_id, google_email, calendar_id, last_sync_at, updated_at")
+      .select("staff_id, google_email, calendar_id, last_sync_at, sync_status, last_sync_error, last_sync_event_count, updated_at")
       .eq("company_id", companyId);
     if (error) throw error;
     return data ?? [];
+  });
+
+// ─── External (iCal / CalDAV) feeds — pull only ───────────────────────────────
+
+export const listExternalFeeds = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const companyId = await ownerCompanyId(context.supabase, context.userId);
+    const { data, error } = await context.supabase
+      .from("external_calendar_feeds")
+      .select("id, staff_id, label, kind, url, sync_status, last_sync_at, last_sync_error, last_event_count")
+      .eq("company_id", companyId)
+      .order("created_at");
+    if (error) throw error;
+    return data ?? [];
+  });
+
+const feedInput = z.object({
+  staffId: z.string().uuid(),
+  label: z.string().min(1).max(80),
+  kind: z.enum(["ical", "caldav"]).default("ical"),
+  url: z.string().min(8).max(2000),
+  username: z.string().max(200).optional().nullable(),
+  password: z.string().max(500).optional().nullable(),
+});
+
+export const addExternalFeed = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => feedInput.parse(d))
+  .handler(async ({ data, context }) => {
+    const companyId = await ownerCompanyId(context.supabase, context.userId);
+    const { data: row, error } = await context.supabase
+      .from("external_calendar_feeds")
+      .insert({
+        company_id: companyId,
+        staff_id: data.staffId,
+        label: data.label,
+        kind: data.kind,
+        url: data.url,
+        username: data.username ?? null,
+        password: data.password ?? null,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return row;
+  });
+
+export const removeExternalFeed = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const companyId = await ownerCompanyId(context.supabase, context.userId);
+    const { error } = await context.supabase
+      .from("external_calendar_feeds").delete().eq("id", data.id).eq("company_id", companyId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const syncExternalFeed = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const companyId = await ownerCompanyId(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: feed } = await supabaseAdmin
+      .from("external_calendar_feeds").select("*").eq("id", data.id).eq("company_id", companyId).maybeSingle();
+    if (!feed) throw new Error("Feed not found");
+    await supabaseAdmin.from("external_calendar_feeds")
+      .update({ sync_status: "syncing", last_sync_error: null }).eq("id", feed.id);
+    try {
+      const { fetchIcalFeed, parseIcal } = await import("./ical-parser.server");
+      const { body } = await fetchIcalFeed(feed.url, { username: feed.username ?? undefined, password: feed.password ?? undefined });
+      const events = parseIcal(body);
+      const busy = events.map(e => ({ start: e.startUtc, end: e.endUtc, title: e.summary ?? null }));
+      await supabaseAdmin.from("external_calendar_feeds").update({
+        busy_blocks: busy,
+        sync_status: "ok",
+        last_sync_at: new Date().toISOString(),
+        last_event_count: events.length,
+        last_sync_error: null,
+      }).eq("id", feed.id);
+      return { ok: true, count: events.length };
+    } catch (err: any) {
+      await supabaseAdmin.from("external_calendar_feeds").update({
+        sync_status: "error",
+        last_sync_at: new Date().toISOString(),
+        last_sync_error: String(err?.message ?? err).slice(0, 500),
+      }).eq("id", feed.id);
+      throw err;
+    }
+  });
+
+export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const companyId = await ownerCompanyId(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: conn } = await supabaseAdmin
+      .from("staff_calendar_connections").select("*")
+      .eq("staff_id", data.staffId).eq("company_id", companyId).maybeSingle();
+    if (!conn) throw new Error("Not connected");
+    await supabaseAdmin.from("staff_calendar_connections")
+      .update({ sync_status: "syncing", last_sync_error: null }).eq("id", conn.id);
+    try {
+      const { refreshAccessToken, gcalListEvents } = await import("./calendar.server");
+      const { access_token, expires_in } = await refreshAccessToken(conn.refresh_token);
+      let result = await gcalListEvents(access_token, conn.calendar_id, {
+        syncToken: conn.sync_token ?? undefined,
+        timeMin: conn.sync_token ? undefined : new Date().toISOString(),
+      });
+      if ((result as any).invalidSync) {
+        result = await gcalListEvents(access_token, conn.calendar_id, { timeMin: new Date().toISOString() });
+      }
+      const r = result as any;
+      await supabaseAdmin.from("staff_calendar_connections").update({
+        access_token,
+        token_expires_at: new Date(Date.now() + expires_in * 1000).toISOString(),
+        sync_token: r.nextSyncToken ?? conn.sync_token,
+        sync_status: "ok",
+        last_sync_at: new Date().toISOString(),
+        last_sync_event_count: (r.items ?? []).length,
+        last_sync_error: null,
+      }).eq("id", conn.id);
+      return { ok: true, count: (r.items ?? []).length };
+    } catch (err: any) {
+      await supabaseAdmin.from("staff_calendar_connections").update({
+        sync_status: "error",
+        last_sync_at: new Date().toISOString(),
+        last_sync_error: String(err?.message ?? err).slice(0, 500),
+      }).eq("id", conn.id);
+      throw err;
+    }
   });
 
 /** Best-effort push of a booking to the staff member's Google Calendar. */
