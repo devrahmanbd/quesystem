@@ -73,6 +73,7 @@ import { Route as ApiPublicMarketingLeadRouteImport } from './routes/api/public/
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 import { Route as ApiPublicHooksBackupRouteImport } from './routes/api/public/hooks/backup'
 import { Route as ApiPublicEmbedSlugDotjsRouteImport } from './routes/api/public/embed.$slug[.]js'
+import { Route as ApiPublicCronWorkflowsRouteImport } from './routes/api/public/cron.workflows'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
 import { Route as ApiPublicOauthGoogleCallbackRouteImport } from './routes/api/public/oauth.google.callback'
@@ -426,6 +427,11 @@ const ApiPublicEmbedSlugDotjsRoute = ApiPublicEmbedSlugDotjsRouteImport.update({
   path: '/api/public/embed/$slug.js',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronWorkflowsRoute = ApiPublicCronWorkflowsRouteImport.update({
+  id: '/api/public/cron/workflows',
+  path: '/api/public/cron/workflows',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronRemindersRoute = ApiPublicCronRemindersRouteImport.update({
   id: '/api/public/cron/reminders',
   path: '/api/public/cron/reminders',
@@ -502,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug/': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
@@ -568,6 +575,7 @@ export interface FileRoutesByTo {
   '/u/$slug': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
@@ -638,6 +646,7 @@ export interface FileRoutesById {
   '/u/$slug/': typeof USlugIndexRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
@@ -708,6 +717,7 @@ export interface FileRouteTypes {
     | '/u/$slug/'
     | '/dashboard/builder/$id'
     | '/api/public/cron/reminders'
+    | '/api/public/cron/workflows'
     | '/api/public/embed/$slug.js'
     | '/api/public/hooks/backup'
     | '/api/public/m/$'
@@ -774,6 +784,7 @@ export interface FileRouteTypes {
     | '/u/$slug'
     | '/dashboard/builder/$id'
     | '/api/public/cron/reminders'
+    | '/api/public/cron/workflows'
     | '/api/public/embed/$slug.js'
     | '/api/public/hooks/backup'
     | '/api/public/m/$'
@@ -843,6 +854,7 @@ export interface FileRouteTypes {
     | '/u/$slug/'
     | '/_authenticated/dashboard/builder/$id'
     | '/api/public/cron/reminders'
+    | '/api/public/cron/workflows'
     | '/api/public/embed/$slug.js'
     | '/api/public/hooks/backup'
     | '/api/public/m/$'
@@ -876,6 +888,7 @@ export interface RootRouteChildren {
   ApiPublicMetricsRoute: typeof ApiPublicMetricsRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
+  ApiPublicCronWorkflowsRoute: typeof ApiPublicCronWorkflowsRoute
   ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
   ApiPublicHooksBackupRoute: typeof ApiPublicHooksBackupRoute
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
@@ -1335,6 +1348,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicEmbedSlugDotjsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/workflows': {
+      id: '/api/public/cron/workflows'
+      path: '/api/public/cron/workflows'
+      fullPath: '/api/public/cron/workflows'
+      preLoaderRoute: typeof ApiPublicCronWorkflowsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/reminders': {
       id: '/api/public/cron/reminders'
       path: '/api/public/cron/reminders'
@@ -1517,6 +1537,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMetricsRoute: ApiPublicMetricsRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
+  ApiPublicCronWorkflowsRoute: ApiPublicCronWorkflowsRoute,
   ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
   ApiPublicHooksBackupRoute: ApiPublicHooksBackupRoute,
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
