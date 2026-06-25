@@ -102,6 +102,21 @@ export function ObservabilityPanel() {
         </div>
       </Section>
 
+      {/* Google Tag Manager */}
+      <Section title="Google Tag Manager" subtitle="Inject GTM site-wide for analytics & marketing tags">
+        <Grid>
+          <Field
+            label="GTM Container ID"
+            value={form.gtm_container_id ?? ""}
+            onChange={(v) => set("gtm_container_id", v)}
+            placeholder="GTM-XXXXXXX"
+          />
+        </Grid>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Loads on every page once saved. Leave empty to disable.
+        </p>
+      </Section>
+
       {/* Tracking toggle */}
       <Section title="Tracking" subtitle="Capture client-side errors and page views">
         <label className="inline-flex items-center gap-2 text-sm">
@@ -113,6 +128,7 @@ export function ObservabilityPanel() {
           Enable platform-wide tracking
         </label>
       </Section>
+
 
       <div className="flex gap-3">
         <button
