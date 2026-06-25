@@ -638,7 +638,6 @@ function Footer() {
     ]},
     { t: "Resources", l: [
       { label: "Docs", to: "/docs" },
-      { label: "Status", to: "/api/public/healthz", external: true },
     ]},
     { t: "Legal", l: [
       { label: "Privacy", to: "/legal/privacy" },
