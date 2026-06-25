@@ -482,6 +482,13 @@ export type Database = {
             referencedRelation: "pages"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "form_submissions_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "published_pages"
+            referencedColumns: ["page_id"]
+          },
         ]
       }
       gallery_items: {
@@ -789,6 +796,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          note: string | null
           page_id: string
           seo: Json
           version_no: number
@@ -798,6 +806,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          note?: string | null
           page_id: string
           seo?: Json
           version_no: number
@@ -807,6 +816,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          note?: string | null
           page_id?: string
           seo?: Json
           version_no?: number
@@ -819,6 +829,13 @@ export type Database = {
             referencedRelation: "pages"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "page_versions_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: false
+            referencedRelation: "published_pages"
+            referencedColumns: ["page_id"]
+          },
         ]
       }
       pages: {
@@ -826,7 +843,10 @@ export type Database = {
           company_id: string
           created_at: string
           id: string
+          published_at: string | null
           published_version_id: string | null
+          scheduled_for: string | null
+          scheduled_version_id: string | null
           seo: Json
           slug: string
           status: string
@@ -837,7 +857,10 @@ export type Database = {
           company_id: string
           created_at?: string
           id?: string
+          published_at?: string | null
           published_version_id?: string | null
+          scheduled_for?: string | null
+          scheduled_version_id?: string | null
           seo?: Json
           slug: string
           status?: string
@@ -848,7 +871,10 @@ export type Database = {
           company_id?: string
           created_at?: string
           id?: string
+          published_at?: string | null
           published_version_id?: string | null
+          scheduled_for?: string | null
+          scheduled_version_id?: string | null
           seo?: Json
           slug?: string
           status?: string
@@ -869,6 +895,27 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "page_versions"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pages_published_version_fk"
+            columns: ["published_version_id"]
+            isOneToOne: false
+            referencedRelation: "published_pages"
+            referencedColumns: ["version_id"]
+          },
+          {
+            foreignKeyName: "pages_scheduled_version_id_fkey"
+            columns: ["scheduled_version_id"]
+            isOneToOne: false
+            referencedRelation: "page_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pages_scheduled_version_id_fkey"
+            columns: ["scheduled_version_id"]
+            isOneToOne: false
+            referencedRelation: "published_pages"
+            referencedColumns: ["version_id"]
           },
         ]
       }
@@ -1412,7 +1459,29 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      published_pages: {
+        Row: {
+          blocks: Json | null
+          company_id: string | null
+          page_id: string | null
+          page_seo: Json | null
+          published_at: string | null
+          slug: string | null
+          title: string | null
+          version_id: string | null
+          version_no: number | null
+          version_seo: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pages_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       has_role: {
@@ -1426,6 +1495,7 @@ export type Database = {
         Args: { _company: string; _user: string }
         Returns: boolean
       }
+      promote_scheduled_pages: { Args: never; Returns: number }
       slugify: { Args: { input: string }; Returns: string }
     }
     Enums: {

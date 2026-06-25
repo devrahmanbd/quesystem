@@ -5,9 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getMyCompany } from "@/lib/companies.functions";
 import {
-  createPage, deletePage, getPageDraft, listMyPages,
-  publishPage, saveDraft, unpublishPage,
+  cancelSchedule, createPage, deletePage, getPageDraft, listMyPages, listVersions,
+  publishPage, revertToVersion, saveDraft, schedulePage, unpublishPage,
 } from "@/lib/pages.functions";
+
 import { deleteMediaAsset, listMedia, registerMediaAsset } from "@/lib/media.functions";
 import {
   BlockSchema, BlocksSchema, SeoSchema, blockRegistry,
@@ -150,6 +151,8 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
   const saveDraftFn = useServerFn(saveDraft);
   const publishFn = useServerFn(publishPage);
   const unpublishFn = useServerFn(unpublishPage);
+  const scheduleFn = useServerFn(schedulePage);
+  const cancelScheduleFn = useServerFn(cancelSchedule);
 
   const draft = useQuery({ queryKey: ["page-draft", pageId], queryFn: () => getDraftFn({ data: { pageId } }) });
 
@@ -161,6 +164,8 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [lastVersionId, setLastVersionId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState<((url: string) => void) | null>(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   useEffect(() => {
     if (!draft.data) return;
@@ -191,6 +196,7 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
       setLastVersionId(v.id);
       setDirty(false);
       qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
+      qc.invalidateQueries({ queryKey: ["page-versions", pageId] });
       qc.invalidateQueries({ queryKey: ["my-pages"] });
     },
     onError: (e: Error) => setSaveErr(e.message),
@@ -221,17 +227,45 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
     },
   });
 
+  const schedule = useMutation({
+    mutationFn: async (scheduledFor: string) => {
+      let versionId = lastVersionId;
+      if (dirty || !versionId) {
+        const v = await save.mutateAsync();
+        versionId = v.id;
+      }
+      return scheduleFn({ data: { pageId, versionId: versionId!, scheduledFor } });
+    },
+    onSuccess: () => {
+      setScheduleOpen(false);
+      qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
+      qc.invalidateQueries({ queryKey: ["my-pages"] });
+    },
+    onError: (e: Error) => setSaveErr(e.message),
+  });
+
+  const cancelScheduleM = useMutation({
+    mutationFn: () => cancelScheduleFn({ data: { pageId } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
+      qc.invalidateQueries({ queryKey: ["my-pages"] });
+    },
+  });
+
   if (draft.isLoading) return <p className="text-sm text-muted-foreground">Loading editor…</p>;
   if (!draft.data) return <p className="text-sm text-destructive">Failed to load page.</p>;
-  const published = draft.data.page.status === "published";
+  const status = draft.data.page.status as "draft" | "published" | "scheduled";
+  const scheduledFor = draft.data.page.scheduled_for as string | null | undefined;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <input value={title} onChange={(e) => updateTitle(e.target.value)}
           className="flex-1 min-w-[14rem] rounded border border-border bg-background px-3 py-2 font-display text-xl" />
-        <span className={`rounded px-2 py-1 text-xs ${published ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
-          {published ? "Published" : "Draft"}
+        <span className={`rounded px-2 py-1 text-xs ${status === "published" ? "bg-emerald-100 text-emerald-700" : status === "scheduled" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}>
+          {status === "scheduled" && scheduledFor
+            ? `Scheduled · ${new Date(scheduledFor).toLocaleString()}`
+            : status[0].toUpperCase() + status.slice(1)}
         </span>
         {dirty && <span className="text-xs text-amber-600">Unsaved changes</span>}
       </div>
@@ -243,6 +277,10 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
             {t}
           </button>
         ))}
+        <button onClick={() => setHistoryOpen(true)}
+          className="ml-auto px-3 py-2 text-sm text-muted-foreground hover:text-foreground">
+          History
+        </button>
       </div>
 
       {tab === "blocks" && (
@@ -268,9 +306,19 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
         </button>
         <button onClick={() => publish.mutate()} disabled={publish.isPending}
           className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50">
-          {publish.isPending ? "Publishing…" : dirty ? "Save & publish" : "Publish"}
+          {publish.isPending ? "Publishing…" : dirty || status !== "published" ? "Publish now" : "Re-publish"}
         </button>
-        {published && (
+        <button onClick={() => setScheduleOpen(true)}
+          className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent">
+          Schedule…
+        </button>
+        {status === "scheduled" && (
+          <button onClick={() => cancelScheduleM.mutate()}
+            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent">
+            Cancel schedule
+          </button>
+        )}
+        {status === "published" && (
           <button onClick={() => unpublish.mutate()}
             className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent">
             Unpublish
@@ -290,9 +338,131 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
           onPick={(url) => { pickerOpen(url); setPickerOpen(null); }}
         />
       )}
+
+      {scheduleOpen && (
+        <ScheduleDialog
+          busy={schedule.isPending}
+          onClose={() => setScheduleOpen(false)}
+          onConfirm={(iso) => schedule.mutate(iso)}
+        />
+      )}
+
+      {historyOpen && (
+        <HistoryDrawer
+          pageId={pageId}
+          onClose={() => setHistoryOpen(false)}
+          onReverted={() => {
+            qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
+            qc.invalidateQueries({ queryKey: ["page-versions", pageId] });
+            setHistoryOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }
+
+// -----------------------------------------------------------------------------
+// Schedule dialog + History drawer
+// -----------------------------------------------------------------------------
+
+function ScheduleDialog({ busy, onClose, onConfirm }: { busy: boolean; onClose: () => void; onConfirm: (iso: string) => void }) {
+  // Default to 1h from now, rounded to the nearest 15min, formatted for datetime-local.
+  const defaultValue = useMemo(() => {
+    const d = new Date(Date.now() + 60 * 60_000);
+    d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }, []);
+  const [value, setValue] = useState(defaultValue);
+  const [err, setErr] = useState<string | null>(null);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-lg border border-border bg-background p-6 shadow-xl">
+        <h4 className="font-display text-lg">Schedule publish</h4>
+        <p className="mt-1 text-sm text-muted-foreground">The current draft will publish automatically at this time.</p>
+        <label className="mt-4 block text-xs font-medium text-muted-foreground">Publish at</label>
+        <input
+          type="datetime-local"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+        />
+        {err && <p className="mt-2 text-xs text-destructive">{err}</p>}
+        <div className="mt-5 flex justify-end gap-2">
+          <button onClick={onClose} className="rounded px-3 py-1.5 text-sm hover:bg-accent">Cancel</button>
+          <button
+            disabled={busy}
+            onClick={() => {
+              const d = new Date(value);
+              if (Number.isNaN(d.getTime())) { setErr("Pick a valid date and time"); return; }
+              if (d.getTime() <= Date.now()) { setErr("Time must be in the future"); return; }
+              onConfirm(d.toISOString());
+            }}
+            className="rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          >
+            {busy ? "Scheduling…" : "Schedule"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HistoryDrawer({ pageId, onClose, onReverted }: { pageId: string; onClose: () => void; onReverted: () => void }) {
+  const listFn = useServerFn(listVersions);
+  const revertFn = useServerFn(revertToVersion);
+  const versions = useQuery({
+    queryKey: ["page-versions", pageId],
+    queryFn: () => listFn({ data: { pageId } }),
+  });
+  const revert = useMutation({
+    mutationFn: (versionId: string) => revertFn({ data: { pageId, versionId } }),
+    onSuccess: () => onReverted(),
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-md overflow-auto border-l border-border bg-background p-5 shadow-xl">
+        <div className="flex items-center justify-between">
+          <h4 className="font-display text-lg">Version history</h4>
+          <button onClick={onClose} className="rounded px-2 py-1 text-sm hover:bg-accent">Close</button>
+        </div>
+        {versions.isLoading ? (
+          <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
+        ) : (
+          <ul className="mt-4 space-y-2">
+            {(versions.data ?? []).map((v) => (
+              <li key={v.id} className="rounded border border-border bg-card p-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-sm font-medium">v{v.version_no}</div>
+                    <div className="text-xs text-muted-foreground">{new Date(v.created_at).toLocaleString()}</div>
+                    {v.note && <div className="mt-1 text-xs italic text-muted-foreground">{v.note}</div>}
+                  </div>
+                  <button
+                    disabled={revert.isPending}
+                    onClick={() => {
+                      if (confirm(`Revert to v${v.version_no}? A new draft version will be created from it.`)) {
+                        revert.mutate(v.id);
+                      }
+                    }}
+                    className="rounded border border-border bg-background px-2 py-1 text-xs hover:bg-accent disabled:opacity-50"
+                  >
+                    Revert
+                  </button>
+                </div>
+              </li>
+            ))}
+            {versions.data?.length === 0 && <p className="text-sm text-muted-foreground">No versions yet.</p>}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
 
 // -----------------------------------------------------------------------------
 // Blocks editor (cards + per-kind forms)

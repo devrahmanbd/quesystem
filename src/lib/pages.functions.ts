@@ -38,7 +38,7 @@ export const getPageDraft = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
       .from("pages")
-      .select("id, company_id, slug, title, status, published_version_id, seo")
+      .select("id, company_id, slug, title, status, published_version_id, scheduled_version_id, scheduled_for, published_at, seo")
       .eq("id", data.pageId)
       .single();
     if (error) throw error;
@@ -47,7 +47,7 @@ export const getPageDraft = createServerFn({ method: "GET" })
 
     const { data: latest, error: vErr } = await context.supabase
       .from("page_versions")
-      .select("id, version_no, blocks, seo, created_at")
+      .select("id, version_no, blocks, seo, note, created_at")
       .eq("page_id", page.id)
       .order("version_no", { ascending: false })
       .limit(1)
@@ -55,6 +55,7 @@ export const getPageDraft = createServerFn({ method: "GET" })
     if (vErr) throw vErr;
     return { page, latestVersion: latest };
   });
+
 
 export const createPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -105,6 +106,7 @@ export const saveDraft = createServerFn({ method: "POST" })
       blocks: BlocksSchema,
       seo: SeoSchema.optional(),
       title: z.string().min(1).max(120).optional(),
+      note: z.string().max(200).optional(),
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -127,6 +129,7 @@ export const saveDraft = createServerFn({ method: "POST" })
         version_no: nextVersion,
         blocks: data.blocks,
         seo: data.seo ?? {},
+        note: data.note ?? null,
         created_by: context.userId,
       })
       .select("id, version_no")
@@ -140,6 +143,7 @@ export const saveDraft = createServerFn({ method: "POST" })
     }
     return version;
   });
+
 
 export const publishPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -160,11 +164,18 @@ export const publishPage = createServerFn({ method: "POST" })
 
     const { error: uErr } = await context.supabase
       .from("pages")
-      .update({ status: "published", published_version_id: data.versionId })
+      .update({
+        status: "published",
+        published_version_id: data.versionId,
+        published_at: new Date().toISOString(),
+        scheduled_for: null,
+        scheduled_version_id: null,
+      })
       .eq("id", page.id);
     if (uErr) throw uErr;
     return { ok: true };
   });
+
 
 export const unpublishPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -194,3 +205,123 @@ export const deletePage = createServerFn({ method: "POST" })
     if (dErr) throw dErr;
     return { ok: true };
   });
+
+// -----------------------------------------------------------------------------
+// Scheduling & version history (Phase 1 additions)
+// -----------------------------------------------------------------------------
+
+async function loadAuthorizedPage(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  context: any,
+  pageId: string,
+) {
+  const { data: page, error } = await context.supabase
+    .from("pages").select("id, company_id").eq("id", pageId).single();
+  if (error) throw error;
+  const { data: ok } = await context.supabase.rpc("is_company_member", {
+    _company: page.company_id,
+    _user: context.userId,
+  });
+  if (!ok) throw new Error("Forbidden");
+  return page;
+}
+
+export const schedulePage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      pageId: z.string().uuid(),
+      versionId: z.string().uuid(),
+      scheduledFor: z.string().datetime(),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const page = await loadAuthorizedPage(context, data.pageId);
+    const when = new Date(data.scheduledFor);
+    if (Number.isNaN(when.getTime())) throw new Error("Invalid scheduled time");
+    if (when.getTime() <= Date.now()) throw new Error("Scheduled time must be in the future");
+
+    const { data: version, error: vErr } = await context.supabase
+      .from("page_versions").select("id, page_id").eq("id", data.versionId).single();
+    if (vErr) throw vErr;
+    if (version.page_id !== page.id) throw new Error("Version does not belong to page");
+
+    const { error: uErr } = await context.supabase
+      .from("pages")
+      .update({
+        status: "scheduled",
+        scheduled_version_id: data.versionId,
+        scheduled_for: when.toISOString(),
+      })
+      .eq("id", page.id);
+    if (uErr) throw uErr;
+    return { ok: true };
+  });
+
+export const cancelSchedule = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const page = await loadAuthorizedPage(context, data.pageId);
+    const { data: row } = await context.supabase
+      .from("pages").select("published_version_id").eq("id", page.id).single();
+    const nextStatus = row?.published_version_id ? "published" : "draft";
+    const { error } = await context.supabase
+      .from("pages")
+      .update({ status: nextStatus, scheduled_for: null, scheduled_version_id: null })
+      .eq("id", page.id);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const listVersions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await loadAuthorizedPage(context, data.pageId);
+    const { data: rows, error } = await context.supabase
+      .from("page_versions")
+      .select("id, version_no, note, created_at, created_by")
+      .eq("page_id", data.pageId)
+      .order("version_no", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return rows ?? [];
+  });
+
+export const revertToVersion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ pageId: z.string().uuid(), versionId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const page = await loadAuthorizedPage(context, data.pageId);
+    const { data: src, error: sErr } = await context.supabase
+      .from("page_versions")
+      .select("page_id, blocks, seo")
+      .eq("id", data.versionId)
+      .single();
+    if (sErr) throw sErr;
+    if (src.page_id !== page.id) throw new Error("Version does not belong to page");
+
+    const { data: maxRow } = await context.supabase
+      .from("page_versions").select("version_no").eq("page_id", page.id)
+      .order("version_no", { ascending: false }).limit(1).maybeSingle();
+    const nextVersion = (maxRow?.version_no ?? 0) + 1;
+
+    const { data: copy, error: iErr } = await context.supabase
+      .from("page_versions")
+      .insert({
+        page_id: page.id,
+        version_no: nextVersion,
+        blocks: src.blocks,
+        seo: src.seo,
+        note: `Reverted to v${data.versionId.slice(0, 8)}`,
+        created_by: context.userId,
+      })
+      .select("id, version_no")
+      .single();
+    if (iErr) throw iErr;
+    return copy;
+  });
+
