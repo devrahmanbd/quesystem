@@ -1,5 +1,8 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { resolveTenantByRequestHost } from "@/lib/tenant.functions";
+import { listPublicTestimonials } from "@/lib/testimonials.functions";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -15,10 +18,11 @@ import {
   Users,
   Zap,
   ShieldCheck,
-  Clock,
   Star,
   Plus,
   Minus,
+  ChevronLeft,
+  ChevronRight,
 } from "@/components/icons";
 
 export const Route = createFileRoute("/")({
@@ -201,14 +205,14 @@ function HeroBento() {
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-que-primary opacity-60" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-que-primary" />
                 </span>
-                SaaS Booking + CMS
+                Built for service businesses
               </span>
               <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-ink md:text-6xl lg:text-[68px]">
-                Manage bookings <br className="hidden sm:block" /> with surgical{" "}
-                <span className="bg-gradient-to-r from-blue-500 to-blue-700 bg-clip-text text-transparent">precision.</span>
+                Bookings, beautifully <br className="hidden sm:block" /> on{" "}
+                <span className="bg-gradient-to-r from-blue-500 to-blue-700 bg-clip-text text-transparent">autopilot.</span>
               </h1>
               <p className="mt-6 max-w-lg text-base text-ink-muted md:text-lg">
-                Que combines powerful scheduling with a headless CMS — so you can deliver a seamless client experience from first visit to repeat booking.
+                Give your clients a calm, effortless way to book — while reminders, payments and follow-ups quietly take care of themselves.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
@@ -432,18 +436,35 @@ function HowItWorks() {
 
 /* --------------------------- TESTIMONIALS ------------------------- */
 function Testimonials() {
-  const items = [
-    { q: "Que cut our no-shows by 60% and gave us back a full day each week.", a: "Maya R.", r: "Owner, Halo Studio" },
-    { q: "Finally a booking tool that doesn't feel like an admin punishment.", a: "Theo K.", r: "Founder, Vertex" },
-    { q: "Our public page looks like we paid a design agency. It didn't.", a: "Léa D.", r: "Director, Resonate" },
+  const fallback = [
+    { id: "f1", quote: "We stopped chasing no-shows. Our calendar just fills itself and our clients feel cared for.", author_name: "Maya Rivera", author_role: "Owner, Halo Studio", author_avatar_url: null, rating: 5 },
+    { id: "f2", quote: "Bookings used to be a part-time job. Now it runs quietly in the background while we focus on clients.", author_name: "Theo Karlsson", author_role: "Founder, Vertex", author_avatar_url: null, rating: 5 },
+    { id: "f3", quote: "Our online presence finally matches the quality of our service. Clients notice the difference.", author_name: "Léa Dubois", author_role: "Director, Resonate", author_avatar_url: null, rating: 5 },
   ];
+  const listFn = useServerFn(listPublicTestimonials);
+  const { data } = useQuery({ queryKey: ["public-testimonials"], queryFn: () => listFn() });
+  const items = (data && data.length ? data : fallback) as typeof fallback;
+  const [index, setIndex] = useState(0);
+  const count = items.length;
+
+  useEffect(() => {
+    if (count <= 1) return;
+    const id = setInterval(() => setIndex((i) => (i + 1) % count), 6000);
+    return () => clearInterval(id);
+  }, [count]);
+
+  const go = (delta: number) => setIndex((i) => (i + delta + count) % count);
+
   return (
     <section className="py-20 lg:py-28">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl px-6 lg:px-8">
         <Reveal className="mb-12 flex items-end justify-between gap-6">
-          <h2 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
-            Loved by operators.
-          </h2>
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-que-primary">Client stories</span>
+            <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+              Loved by operators.
+            </h2>
+          </div>
           <div className="hidden items-center gap-1 text-ink-subtle md:flex">
             {[0, 1, 2, 3, 4].map((i) => (
               <Star key={i} className="h-4 w-4 fill-current text-que-primary" />
@@ -451,22 +472,67 @@ function Testimonials() {
             <span className="ml-2 text-sm font-medium text-ink">4.9 / 5</span>
           </div>
         </Reveal>
-        <div className="grid gap-4 md:grid-cols-3">
-          {items.map((t, i) => (
-            <Reveal key={t.a} delay={i * 80} className="rounded-3xl border border-hairline bg-surface-1 p-8 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/5">
-              <div className="mb-4 flex gap-0.5 text-que-primary">
-                {[0, 1, 2, 3, 4].map((s) => (
-                  <Star key={s} className="h-4 w-4 fill-current" />
-                ))}
+
+        <Reveal className="relative overflow-hidden rounded-3xl border border-hairline bg-surface-1 p-8 md:p-14">
+          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-que-primary/10 blur-[100px]" aria-hidden="true" />
+          <div
+            className="flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ transform: `translateX(-${index * 100}%)` }}
+          >
+            {items.map((t) => (
+              <div key={t.id} className="w-full shrink-0 px-1">
+                <div className="mb-5 flex gap-0.5 text-que-primary">
+                  {Array.from({ length: t.rating || 5 }).map((_, s) => (
+                    <Star key={s} className="h-4 w-4 fill-current" />
+                  ))}
+                </div>
+                <p className="font-display text-2xl leading-relaxed text-ink md:text-3xl">
+                  "{t.quote}"
+                </p>
+                <div className="mt-8 flex items-center gap-4">
+                  {t.author_avatar_url ? (
+                    <img src={t.author_avatar_url} alt={t.author_name} className="h-12 w-12 rounded-full object-cover" />
+                  ) : (
+                    <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-400 to-blue-600" />
+                  )}
+                  <div>
+                    <div className="text-sm font-semibold text-ink">{t.author_name}</div>
+                    {t.author_role && <div className="text-xs text-ink-subtle">{t.author_role}</div>}
+                  </div>
+                </div>
               </div>
-              <p className="font-display text-lg leading-relaxed text-ink">"{t.q}"</p>
-              <div className="mt-6 border-t border-hairline pt-4">
-                <div className="text-sm font-semibold text-ink">{t.a}</div>
-                <div className="text-xs text-ink-subtle">{t.r}</div>
-              </div>
-            </Reveal>
-          ))}
-        </div>
+            ))}
+          </div>
+
+          <div className="mt-10 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {items.map((_, i) => (
+                <button
+                  key={i}
+                  aria-label={`Go to testimonial ${i + 1}`}
+                  onClick={() => setIndex(i)}
+                  className={`h-1.5 rounded-full transition-all ${i === index ? "w-8 bg-que-primary" : "w-1.5 bg-ink/15"}`}
+                />
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button
+                aria-label="Previous"
+                onClick={() => go(-1)}
+                className="grid h-10 w-10 place-items-center rounded-full border border-hairline bg-surface-1 text-ink transition hover:bg-surface-2"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                aria-label="Next"
+                onClick={() => go(1)}
+                className="grid h-10 w-10 place-items-center rounded-full border border-hairline bg-surface-1 text-ink transition hover:bg-surface-2"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -634,7 +700,6 @@ function Footer() {
     ]},
     { t: "Resources", l: [
       { label: "Docs", to: "/docs" },
-      { label: "Status", to: "/api/public/healthz", external: true },
     ]},
     { t: "Legal", l: [
       { label: "Privacy", to: "/legal/privacy" },
@@ -654,8 +719,8 @@ function Footer() {
               The calm workspace for bookings, content and growth — for service businesses that care about craft.
             </p>
             <div className="mt-6 flex items-center gap-3 text-xs text-ink-subtle">
-              <Clock className="h-3.5 w-3.5" />
-              <span>All systems normal · 99.99% uptime</span>
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Reliable, secure and always there for your clients.</span>
             </div>
           </div>
           {cols.map((c) => (
