@@ -52,6 +52,8 @@ function CmsConsole() {
   const restoreFn = useServerFn(adminRestoreVersion);
   const auditFn = useServerFn(adminListCmsAudit);
   const uploadFn = useServerFn(adminUploadCmsMedia);
+  const regenJobsFn = useServerFn(adminListRegenJobs);
+  const triggerRegenFn = useServerFn(adminTriggerRegen);
 
   const [kind, setKind] = useState<Kind>("blog");
   const [editingId, setEditingId] = useState<string | null>(null);
