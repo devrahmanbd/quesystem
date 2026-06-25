@@ -23,7 +23,7 @@ export async function dispatchBookingNotification(
     const { data: b } = await supabaseAdmin
       .from("bookings")
       .select(
-        "id, scheduled_at, customer_name, customer_email, customer_phone, notes, company_id, staff_id, service:services(name), staff:staff_members(display_name, user_id)",
+        "id, scheduled_at, customer_name, customer_email, customer_phone, notes, company_id, staff_id, management_token, service:services(name), staff:staff_members(display_name, user_id)",
       )
       .eq("id", bookingId)
       .maybeSingle();
