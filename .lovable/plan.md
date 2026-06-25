@@ -1,65 +1,70 @@
-# Visual Page Builder — Build Plan
+# Subsystem Alignment Fix — P0 → P3
 
-A full Elementor-style builder takes 6–8 focused phases. Each phase ships something testable on its own. I'll wait for "next" between phases.
+Goal: connect features that were built in isolation. Each fix is a small, verifiable change — no rewrites.
 
-## Where it lives
+## P0 — Broken core (do first)
 
-- **Edits**: existing tenant `pages` (dashboard/pages), new **public pages** (portfolio, about, etc.), and a **blog-post archive** layout for `cms_posts`.
-- **New: Sites** — a thematic multi-page site composed in the builder, separate from the booking-tenant pages.
-- **Gating**: enforced by the Subscription Builder quotas (Pro / Team / Enterprise). Free/Starter blocked. Quota fields: `builder_pages_max`, `builder_sites_max`, `builder_widgets_premium`, `builder_export_enabled`.
+**1. Builder → Public site rendering**
+- Extend `u.$slug.index.tsx` + `u.$slug.$pageSlug.tsx` to look up `builder_documents` (by `company_id` + `slug`) and render via the CMS renderer when no `pages` row exists.
+- Add a `published` flag check and fall back to the existing `pages`/`page_versions` lookup.
 
-## Architecture
+**2. Theme block schema ↔ renderer schema**
+- In `src/lib/builder-themes.ts` (theme block factories) map `heading → hero` (or `richText` with heading variant), `text → richText`, `button → cta`. Output blocks must match keys in `src/cms/blocks/registry.ts`.
+- Add a one-time normalizer in `src/lib/builder.functions.ts` (`normalizeBlocks`) used both when seeding a theme and when reading legacy docs.
 
-**Document model** (stored as JSONB, versioned):
-```text
-Document
-└─ Section[]            (full-width row, bg, padding)
-   └─ Column[]          (width %, responsive)
-      └─ Widget[]       (type + content + style + animation + customCss)
-```
-Every node has `id`, `responsive: { desktop, tablet, mobile }` style overrides, `visibility`, `animation`, `customCssClass`.
+**3. RBAC enforcement on dashboard routes**
+- Add a `usePermissions` gate in each `_authenticated/dashboard.*.tsx` route's component (or wrap in `<Gate permission="…">`). Map each route to a permission key (bookings.view, services.manage, payments.manage, etc.).
+- Centralize the route → permission map in `src/hooks/use-permissions.tsx`.
 
-**Tables (new)**:
-- `builder_documents` — owner, kind (`tenant_page` | `site_page` | `cms_post` | `template`), name, slug, current_version_id, published_version_id
-- `builder_versions` — document_id, version_number, tree (jsonb), created_by, created_at
-- `builder_assets` — uploads referenced by widgets (reuses `media` bucket)
-- `builder_sites` — owner, slug, theme tokens, nav, footer, home_document_id
-- `builder_templates` — reusable section/page templates (system + user)
+## P1
 
-## Phases
+**4. Microsoft calendar push**
+- In `src/lib/calendar.functions.ts` `pushBookingToCalendar`, branch on `provider === 'microsoft'` and call the existing `calendar-msft.server.ts` helpers (same shape as Google branch).
 
-### Phase 1 — Schema, quotas, doc store
-Migrations for the 5 tables above + RLS + grants. Extend `plans` with builder quota columns. Add `builder.functions.ts` (CRUD + version snapshots). Gate access via `useBuilderQuota()`.
+**5. Bookings ↔ customer_accounts**
+- Migration: add `customer_account_id uuid` to `bookings` referencing `customer_accounts(id)`, nullable, indexed.
+- Backfill by `(company_id, email)`. On new booking insert (in booking server fn), resolve & set it when the booker is signed in.
 
-### Phase 2 — Canvas + core widgets
-`/dashboard/builder/$id` route. Three-pane shell: left widget panel, center canvas iframe, right inspector. dnd-kit drag/drop. Widgets v1: **Section, Column, Heading, Text, Image, Button, Spacer, Divider, Video, HTML**. Selection, hover outlines, delete, duplicate, reorder.
+**6. SMTP path used for notifications**
+- In `src/lib/notifications.server.ts`, when tenant or platform has SMTP configured (via `getPlatformSetting` / `company_secrets`), call `sendSmtpEmail` from `src/lib/smtp.functions.ts` instead of Resend.
 
-### Phase 3 — Style inspector + responsive
-Per-widget tabs: **Content, Style, Advanced**. Controls for typography, color, spacing (margin/padding sliders), border, radius, shadow, background (color/gradient/image), alignment. Top toolbar: Desktop / Tablet / Mobile preview — overrides cascade desktop → tablet → mobile.
+**7. Quota enforcement**
+- In `staff.functions.ts`, `locations.functions.ts`, `media.functions.ts`, `newsletter.functions.ts` create handlers, call `enforceQuota(company_id, key)` from `quota.functions.ts` before insert; throw on overage.
 
-### Phase 4 — Animations + custom CSS + global theme
-Entrance animations (fade/slide/zoom/etc with delay & duration), hover effects, scroll reveal via IntersectionObserver. Per-element CSS class + raw CSS textarea. Global **Theme tokens** panel (colors, fonts, container width) — applied via CSS variables to all builder pages of that owner/site.
+## P2
 
-### Phase 5 — Premium widgets + templates
-Widgets v2: **Columns/Grid, Tabs, Accordion, Icon Box, Counter, Countdown, Testimonial, Pricing Table, Form (reuses form builder), CTA, Gallery, Map, Embed, Posts Grid** (for blog archive). Template library (browse, insert section/page, save current as template). System templates seeded.
+**8. `template_key` honored by renderer**
+- In `u.$slug.index.tsx`, if `companies.template_key` is set and no page exists, render the matching template from `builder_templates`.
 
-### Phase 6 — Sites, themes, public rendering
-`builder_sites` editor: theme tokens, header/nav, footer, page list. Renderer route `src/routes/s.$siteSlug.$pageSlug.tsx` (SSR with loader → JSONB → React tree). Wire existing tenant routes (`u.$slug`, `u.$slug.$pageSlug`) to render builder docs when present. SEO panel already integrates via existing `seo_meta`.
+**9. BrandStyle on sub-pages**
+- Wrap `u.$slug.$pageSlug.tsx` content in `<BrandStyle company={…}>` (same as index).
 
-### Phase 7 — Undo/redo, autosave, version history
-Zustand store with command stack. Debounced autosave snapshot every 5s of dirty state → new `builder_versions` row marked `auto`. History drawer to diff/restore. Manual "Publish" promotes version → `published_version_id`.
+**10. Form submission fan-out**
+- In `forms.functions.ts` `submitForm`, after inserting `form_submissions`, also insert into `marketing_leads` (always) and `newsletter_subscribers` (if a consent checkbox field is true).
 
-### Phase 8 — Archive export/import
-Export current document or whole site as `.lovable-site.zip` containing `manifest.json`, `document(s).json`, theme tokens, and referenced media URLs (or inlined assets if user picks "bundle media"). Import accepts the same archive and creates a new document/site under the current owner. Gated by `builder_export_enabled` quota.
+**11. Onboarding wizard hand-off**
+- Extend `dashboard.onboarding.tsx` final step to: create a default builder site from the chosen template, seed branding (already), create a default `seo_meta` row.
 
-## Technical notes
+## P3
 
-- **Libraries**: `@dnd-kit/core` + `@dnd-kit/sortable` (already in stack pattern), `zustand` for editor state, `jszip` for archive export, `immer` for tree edits.
-- **Renderer**: a single `<RenderNode node={…} mode="edit"|"preview"|"public" />` recursive component shared by editor and SSR route, so what you see is what gets published.
-- **Performance**: canvas rendered in an iframe so user CSS can't leak into the dashboard chrome; widget code is the same React components, mounted via `createPortal` into the iframe.
-- **Security**: custom CSS scoped to the document root class; raw HTML widget sanitized with DOMPurify before render.
-- **Quota enforcement**: server functions check `getOwnerQuota()` before create/publish; UI disables locked widgets with upsell.
+**12. Workflow dispatcher coverage**
+- Add `dispatchWorkflows(trigger, payload)` calls in `forms.functions.ts` (form_submitted) and `newsletter.functions.ts` (newsletter_subscribed). Existing booking dispatcher stays.
 
-## What I'd build first if you say "go"
+**13. CMS posts → seo_meta**
+- In `cms.functions.ts` upsert, write/update an `seo_meta` row keyed by `(target_type='cms_post', target_id=post.id)`.
 
-Phase 1 only: migrations + quota fields + empty builder route shell. That unblocks every later phase and is reviewable on its own. Reply **"go phase 1"** (or change scope) and I'll execute.
+**14. OAuth & SMTP config via `getPlatformSetting`**
+- Replace `process.env.GOOGLE_*`, `MICROSOFT_*`, `SMTP_*` reads inside server fns with `getPlatformSetting('...')` fallback to env. Keeps env as default but lets admins override per platform.
+
+**15. CMS ↔ Pages ↔ Builder bridge**
+- Add a thin `content_index` view (SQL view) unioning `cms_posts`, `pages`, `builder_documents` by `(company_id, slug, kind)`. Used by dashboard search and slug-collision checks in all three editors.
+
+## Execution Order
+
+P0 (3 fixes) → migration for P1.5 + P1 code → P2 → P3. Each fix lands in one or two files; I'll verify with the build between batches.
+
+## Notes
+
+- No new tables except #15 view and the `bookings.customer_account_id` column.
+- All edits stay within existing files; no architectural rewrites.
+- I'll batch parallel file reads/edits per fix.
