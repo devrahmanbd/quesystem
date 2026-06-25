@@ -14,7 +14,7 @@ export async function dispatchBookingNotification(
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const {
       renderTemplate,
-      sendEmailResend,
+      sendEmail,
       sendSmsTwilio,
       sendWhatsAppUltraMsg,
       DEFAULT_TEMPLATES,
