@@ -1,76 +1,120 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { resolveTenantByRequestHost } from "@/lib/tenant.functions";
-import { useMemo, useState } from "react";
+import * as React from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Calendar,
   ArrowRight,
   Check,
   Bell,
   BarChart3,
-  Shield,
-  Smartphone,
+  Sparkles,
+  Layers,
+  CreditCard,
+  Globe,
+  Users,
   Zap,
-  Cpu,
-  Send,
-  Database,
-  Server,
-  Network,
-  HelpCircle,
-  Quote,
   ShieldCheck,
   Clock,
-  Lock,
-  XCircle,
-  AlertCircle,
-  CheckCircle2,
+  Star,
+  Plus,
+  Minus,
 } from "@/components/icons";
 
 export const Route = createFileRoute("/")({
   beforeLoad: async () => {
-    // Custom-domain / subdomain tenants land on "/" but should see their public profile.
-    // Server-side only — the server fn reads the request host directly.
     if (typeof window !== "undefined") return;
     const match = await resolveTenantByRequestHost();
     if (match) throw redirect({ to: "/u/$slug", params: { slug: match.slug } });
   },
   head: () => ({
     meta: [
-      { title: "QUE — Scheduling clarity for modern business" },
+      { title: "Que — Bookings & CMS, simplified for modern teams" },
       {
         name: "description",
         content:
-          "QUE orchestrates bookings, payments, and automated reminders in one beautiful workspace built for busy service professionals.",
+          "Que combines high-performance scheduling, a headless CMS, payments and analytics into one airy workspace built for service businesses.",
       },
-      { property: "og:title", content: "QUE — Scheduling clarity for modern business" },
+      { name: "keywords", content: "booking software, scheduling, CMS, appointments, SaaS, salon, clinic, agency" },
+      { name: "theme-color", content: "#3b82f6" },
+      { property: "og:title", content: "Que — Bookings & CMS, simplified" },
       {
         property: "og:description",
-        content: "Unified scheduling, payments, and reminders for service-based businesses.",
+        content: "Bookings, content, payments and analytics in one beautifully calm workspace.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "/" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Que — Bookings & CMS, simplified" },
+      { name: "twitter:description", content: "Schedule, publish, charge and grow — all in one place." },
+    ],
+    links: [{ rel: "canonical", href: "/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          name: "Que",
+          applicationCategory: "BusinessApplication",
+          operatingSystem: "Web",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          aggregateRating: { "@type": "AggregateRating", ratingValue: "4.9", reviewCount: "212" },
+        }),
+      },
     ],
   }),
   component: Landing,
 });
 
 /* ------------------------------------------------------------------ */
-/* Shared utility class strings (no @apply — keep utilities in JSX)   */
+/* Reveal-on-scroll hook                                              */
 /* ------------------------------------------------------------------ */
-const container = "mx-auto w-full max-w-[1440px] px-6 lg:px-12";
-const sectionPad = "py-16 lg:py-24";
-const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-md bg-ink px-5 py-2.5 text-sm font-medium text-canvas transition-all duration-200 hover:bg-que-primary hover:text-white active:scale-[0.98]";
-const btnSecondary =
-  "inline-flex items-center justify-center gap-2 rounded-md border border-hairline bg-surface-1 px-5 py-2.5 text-sm font-medium text-ink transition-all duration-200 hover:bg-surface-2 active:scale-[0.98]";
-const eyebrow =
-  "inline-flex items-center gap-2 rounded-md border border-que-primary/20 bg-que-primary/10 px-3 py-1 font-mono text-xs font-semibold text-que-primary";
-const headlineSerifGradient =
-  "italic bg-gradient-to-r from-que-primary via-indigo-500 to-purple-500 bg-clip-text text-transparent";
-const h2 =
-  "font-display text-4xl md:text-5xl lg:text-[56px] font-semibold leading-[1.1] tracking-[-0.02em] text-ink";
-const h1 =
-  "font-display text-5xl md:text-6xl lg:text-[72px] font-semibold leading-[1.0] tracking-[-0.03em] text-ink";
-const sub = "text-lg lg:text-[20px] leading-relaxed text-ink-muted";
+function useReveal<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    el.style.opacity = "0";
+    el.style.transform = "translateY(16px)";
+    el.style.transition = "opacity 700ms cubic-bezier(0.22,1,0.36,1), transform 700ms cubic-bezier(0.22,1,0.36,1)";
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            el.style.opacity = "1";
+            el.style.transform = "translateY(0)";
+            io.unobserve(el);
+          }
+        }
+      },
+      { threshold: 0.12 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return ref;
+}
+
+function Reveal({
+  as: Tag = "div",
+  className,
+  children,
+  delay = 0,
+}: {
+  as?: React.ElementType;
+  className?: string;
+  children: React.ReactNode;
+  delay?: number;
+}) {
+  const ref = useReveal<HTMLDivElement>();
+  const style = delay ? { transitionDelay: `${delay}ms` } : undefined;
+  return (
+    <Tag ref={ref} className={className} style={style}>
+      {children}
+    </Tag>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 function Landing() {
@@ -78,16 +122,14 @@ function Landing() {
     <div className="que-landing min-h-screen bg-canvas text-ink antialiased">
       <Nav />
       <main>
-        <Hero />
-        <TrustStrip />
-        <Problem />
-        <Features />
-        <Workflow />
-        <Integrations />
+        <HeroBento />
+        <LogoMarquee />
+        <FeaturesBento />
+        <HowItWorks />
         <Testimonials />
         <Pricing />
         <Faq />
-        <Cta />
+        <CtaBand />
       </main>
       <Footer />
     </div>
@@ -96,491 +138,292 @@ function Landing() {
 
 /* ------------------------------ NAV ------------------------------- */
 function Nav() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   return (
-    <nav className="fixed inset-x-0 top-0 z-50 border-b border-hairline bg-surface-1/80 py-4 backdrop-blur-xl">
-      <div className={`${container} flex items-center justify-between`}>
+    <nav
+      className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? "border-b border-hairline bg-surface-1/80 py-3 backdrop-blur-xl"
+          : "border-b border-transparent bg-transparent py-5"
+      }`}
+    >
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 lg:px-8">
         <Link to="/" className="group flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink font-bold text-canvas transition-transform group-hover:scale-105">
-            Q
-          </div>
-          <span className="font-display text-xl font-semibold tracking-tight text-ink">QUE</span>
+          <div className="h-8 w-8 rounded-lg bg-que-primary transition-transform duration-300 group-hover:rotate-6" />
+          <span className="font-display text-xl font-bold tracking-tight text-ink">Que</span>
         </Link>
-        <div className="hidden items-center gap-8 text-xs font-semibold uppercase tracking-wider md:flex">
+        <div className="hidden items-center gap-8 text-sm font-medium md:flex">
           <a href="#features" className="text-ink-muted transition-colors hover:text-que-primary">Features</a>
-          <a href="#workflow" className="text-ink-muted transition-colors hover:text-que-primary">Workflow</a>
+          <a href="#workflow" className="text-ink-muted transition-colors hover:text-que-primary">How it works</a>
           <a href="#pricing" className="text-ink-muted transition-colors hover:text-que-primary">Pricing</a>
-          <a href="#faqs" className="text-ink-muted transition-colors hover:text-que-primary">FAQ</a>
+          <a href="#faq" className="text-ink-muted transition-colors hover:text-que-primary">FAQ</a>
         </div>
-        <div className="flex items-center gap-5">
-          <Link to="/auth" className="hidden text-sm font-semibold text-ink-muted transition-colors hover:text-ink sm:block">
+        <div className="flex items-center gap-3">
+          <Link to="/auth" className="hidden text-sm font-medium text-ink-muted transition-colors hover:text-ink sm:block">
             Log in
           </Link>
-          <Link to="/auth" className={`${btnPrimary} px-4 py-2 text-xs`}>Start Free</Link>
+          <Link
+            to="/auth"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-que-primary hover:shadow-lg hover:shadow-blue-500/20"
+          >
+            Get started <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </div>
     </nav>
   );
 }
 
-/* ----------------------------- HERO ------------------------------- */
-function Hero() {
-  const days = useMemo(
-    () => [
-      { id: "Mon", date: "18", slots: [
-        { time: "09:00 AM", status: "available" as const },
-        { time: "11:00 AM", status: "booked" as const },
-        { time: "02:30 PM", status: "available" as const },
-      ]},
-      { id: "Tue", date: "19", slots: [
-        { time: "10:00 AM", status: "available" as const },
-        { time: "01:30 PM", status: "available" as const },
-        { time: "04:00 PM", status: "booked" as const },
-      ]},
-      { id: "Wed", date: "20", slots: [
-        { time: "09:30 AM", status: "booked" as const },
-        { time: "12:00 PM", status: "available" as const },
-        { time: "03:00 PM", status: "available" as const },
-      ]},
-      { id: "Thu", date: "21", slots: [
-        { time: "11:30 AM", status: "available" as const },
-        { time: "02:00 PM", status: "available" as const },
-        { time: "05:00 PM", status: "booked" as const },
-      ]},
-      { id: "Fri", date: "22", slots: [
-        { time: "09:00 AM", status: "available" as const },
-        { time: "10:30 AM", status: "available" as const },
-        { time: "01:00 PM", status: "available" as const },
-      ]},
-    ],
-    [],
-  );
-  const [dayId, setDayId] = useState("Wed");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [status, setStatus] = useState<"idle" | "processing" | "success">("idle");
-  const currentDay = days.find((d) => d.id === dayId)!;
-
-  function allocate() {
-    if (!selected) return;
-    setStatus("processing");
-    setTimeout(() => setStatus("success"), 1000);
-  }
-
+/* ----------------------------- HERO BENTO ------------------------- */
+function HeroBento() {
   return (
-    <section className={`${container} pt-32 pb-16 lg:pt-40 lg:pb-24`}>
-      <div className="grid grid-cols-12 items-center gap-8 lg:gap-16">
-        <div className="col-span-12 space-y-8 lg:col-span-6 lg:pr-8">
-          <div className={eyebrow}>
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-que-primary opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-que-primary" />
-            </span>
-            Campaign Launch 2026
-          </div>
-          <h1 className={h1}>
-            Scheduling clarity for{" "}
-            <span className={headlineSerifGradient}>modern business.</span>
-          </h1>
-          <p className={`${sub} max-w-lg`}>
-            QUE orchestrates your bookings, client payments, and automated reminders in one beautiful place.
-            A unified workspace built for busy service professionals.
-          </p>
-          <div className="flex flex-col gap-4 pt-2 sm:flex-row">
-            <Link to="/auth" className={btnPrimary}>
-              Start Free Trial <ArrowRight className="h-4 w-4" />
-            </Link>
-            <button className={btnSecondary}>Watch How It Works</button>
-          </div>
-        </div>
+    <section className="relative pt-28 pb-12 lg:pt-36 lg:pb-16">
+      {/* ambient gradient blobs */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute -left-32 top-20 h-96 w-96 rounded-full bg-que-primary/10 blur-[120px]" />
+        <div className="absolute right-0 top-60 h-[28rem] w-[28rem] rounded-full bg-blue-300/15 blur-[140px]" />
+      </div>
 
-        {/* Interactive scheduler mockup */}
-        <div className="col-span-12 mt-12 lg:col-span-6 lg:mt-0">
-          <div className="relative mx-auto max-w-md overflow-hidden rounded-lg border border-hairline bg-surface-1/80 p-6 shadow-2xl backdrop-blur-xl md:p-8 lg:max-w-none">
-            <div className="mb-6 flex items-center justify-between border-b border-hairline pb-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-que-primary/10">
-                  <Calendar className="h-5 w-5 text-que-primary" />
-                </div>
-                <div>
-                  <div className="font-display text-base font-semibold text-ink">Client Booking Calendar</div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">Smart Booking Live</div>
-                </div>
-              </div>
-              <div className="rounded-md border border-hairline bg-surface-2 px-2 py-1 font-mono text-[10px] text-ink-muted">
-                Q-MODE
-              </div>
-            </div>
-
-            {/* Day picker */}
-            <div className="mb-5 grid grid-cols-5 gap-2">
-              {days.map((d) => (
-                <button
-                  key={d.id}
-                  onClick={() => { setDayId(d.id); setSelected(null); setStatus("idle"); }}
-                  className={`rounded-md border px-2 py-3 text-center transition-all ${
-                    dayId === d.id
-                      ? "border-que-primary bg-que-primary/10 text-que-primary"
-                      : "border-hairline bg-surface-1 text-ink-muted hover:border-que-primary/40"
-                  }`}
+      <div className="relative mx-auto w-full max-w-7xl px-6 lg:px-8">
+        <Reveal className="grid auto-rows-[minmax(140px,auto)] grid-cols-1 gap-4 md:grid-cols-4 md:grid-rows-6">
+          {/* Hero Tile */}
+          <div className="group relative overflow-hidden rounded-3xl border border-white/60 bg-surface-3 p-8 md:col-span-3 md:row-span-3 md:p-12">
+            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-que-primary/10 blur-[100px]" aria-hidden="true" />
+            <div className="relative flex h-full flex-col justify-center">
+              <span className="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-que-primary">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-que-primary opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-que-primary" />
+                </span>
+                SaaS Booking + CMS
+              </span>
+              <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-ink md:text-6xl lg:text-[68px]">
+                Manage bookings <br className="hidden sm:block" /> with surgical{" "}
+                <span className="bg-gradient-to-r from-blue-500 to-blue-700 bg-clip-text text-transparent">precision.</span>
+              </h1>
+              <p className="mt-6 max-w-lg text-base text-ink-muted md:text-lg">
+                Que combines powerful scheduling with a headless CMS — so you can deliver a seamless client experience from first visit to repeat booking.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link
+                  to="/auth"
+                  className="inline-flex items-center gap-2 rounded-xl bg-que-primary px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-que-primary-hover hover:shadow-xl hover:shadow-blue-500/30"
                 >
-                  <div className="font-mono text-[10px] uppercase tracking-wider">{d.id}</div>
-                  <div className="mt-1 font-display text-lg font-semibold text-ink">{d.date}</div>
-                </button>
-              ))}
+                  Get started <ArrowRight className="h-4 w-4" />
+                </Link>
+                <a
+                  href="#workflow"
+                  className="inline-flex items-center gap-2 rounded-xl border border-hairline bg-surface-1 px-7 py-3.5 text-sm font-semibold text-ink transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-2"
+                >
+                  Live demo
+                </a>
+              </div>
             </div>
-
-            {/* Slots */}
-            <div className="mb-5 space-y-2">
-              {currentDay.slots.map((s) => {
-                const isBooked = s.status === "booked";
-                const isSelected = selected === s.time;
-                return (
-                  <button
-                    key={s.time}
-                    disabled={isBooked || status === "processing"}
-                    onClick={() => { setSelected(s.time); if (status === "success") setStatus("idle"); }}
-                    className={`flex w-full items-center justify-between rounded-md border px-4 py-3 text-left text-sm transition-all ${
-                      isBooked
-                        ? "cursor-not-allowed border-hairline bg-surface-2 text-ink-disabled line-through"
-                        : isSelected
-                        ? "border-que-primary bg-que-primary/10 text-ink"
-                        : "border-hairline bg-surface-1 text-ink hover:border-que-primary/40"
-                    }`}
-                  >
-                    <span className="font-mono font-medium">{s.time}</span>
-                    <span className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
-                      isBooked ? "bg-red-500/10 text-red-500" : "bg-emerald-500/10 text-emerald-600"
-                    }`}>
-                      {isBooked ? "Booked" : "Open"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              disabled={!selected || status === "processing"}
-              onClick={allocate}
-              className={`${btnPrimary} w-full ${(!selected || status === "processing") ? "opacity-50" : ""}`}
-            >
-              {status === "processing" && <Cpu className="h-4 w-4 animate-spin" />}
-              {status === "success" && <Check className="h-4 w-4" />}
-              {status === "idle" && <ArrowRight className="h-4 w-4" />}
-              {status === "success" ? "Booking confirmed" : status === "processing" ? "Allocating slot…" : "Allocate slot"}
-            </button>
           </div>
-        </div>
+
+          {/* Social Proof Tile */}
+          <div className="flex flex-col justify-between rounded-3xl border border-hairline bg-surface-1 p-7 md:col-span-1 md:row-span-2">
+            <div>
+              <div className="mb-4 flex -space-x-2">
+                <div className="h-10 w-10 rounded-full border-2 border-white bg-gradient-to-br from-blue-400 to-blue-600" />
+                <div className="h-10 w-10 rounded-full border-2 border-white bg-gradient-to-br from-slate-400 to-slate-600" />
+                <div className="h-10 w-10 rounded-full border-2 border-white bg-gradient-to-br from-indigo-300 to-indigo-500" />
+              </div>
+              <p className="font-display text-2xl font-bold text-ink">2.4k+</p>
+              <p className="mt-1 text-sm text-ink-subtle">Teams scaling operations on Que.</p>
+            </div>
+            <div className="border-t border-hairline pt-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-que-primary">Trusted partner</p>
+            </div>
+          </div>
+
+          {/* CMS Tile (dark) */}
+          <div className="group relative flex flex-col justify-end overflow-hidden rounded-3xl bg-ink p-7 text-white md:col-span-1 md:row-span-2">
+            <div className="absolute right-6 top-6 grid h-12 w-12 place-items-center rounded-xl bg-white/10 transition-transform duration-300 group-hover:rotate-12">
+              <Layers className="h-5 w-5 text-que-primary" />
+            </div>
+            <div className="absolute -bottom-12 -right-12 h-40 w-40 rounded-full bg-que-primary/30 blur-3xl" aria-hidden="true" />
+            <h3 className="relative font-display text-xl font-semibold">Fluid CMS</h3>
+            <p className="relative mt-1 text-sm text-slate-400">Dynamic content for every booking touchpoint.</p>
+          </div>
+
+          {/* Smart Logic Tile */}
+          <div className="flex flex-col gap-6 rounded-3xl border border-hairline bg-surface-1 p-7 md:col-span-2 md:row-span-2 md:flex-row md:items-center">
+            <div className="md:w-1/2">
+              <div className="mb-3 grid h-10 w-10 place-items-center rounded-lg bg-que-primary/10">
+                <Zap className="h-5 w-5 text-que-primary" />
+              </div>
+              <h3 className="font-display text-xl font-semibold text-ink">Smart Logic</h3>
+              <p className="mt-2 text-sm text-ink-subtle">
+                Automate timezones, buffer times, and multi-staff routing effortlessly.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 rounded-2xl border border-hairline bg-surface-2 p-4 md:w-1/2">
+              <div className="flex items-center justify-between rounded-lg bg-white p-2.5 text-xs">
+                <span className="font-mono text-ink-muted">09:30</span>
+                <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">Open</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-white p-2.5 text-xs">
+                <span className="font-mono text-ink-muted">10:00</span>
+                <span className="rounded bg-que-primary/10 px-2 py-0.5 text-[10px] font-semibold text-que-primary">Booked</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-white p-2.5 text-xs">
+                <span className="font-mono text-ink-muted">11:30</span>
+                <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">Open</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Integrations Tile */}
+          <a
+            href="#features"
+            className="group flex cursor-pointer items-center justify-between rounded-3xl bg-surface-3 px-7 transition-colors duration-300 hover:bg-que-primary md:col-span-1 md:row-span-1"
+          >
+            <span className="font-display font-bold text-ink transition-colors group-hover:text-white">
+              Integrations
+            </span>
+            <div className="grid h-8 w-8 place-items-center rounded-full bg-white">
+              <ArrowRight className="h-4 w-4 text-ink transition-transform group-hover:translate-x-0.5" />
+            </div>
+          </a>
+
+          {/* Conversion Tile */}
+          <div className="flex flex-col justify-center rounded-3xl bg-que-primary p-6 text-white md:col-span-1 md:row-span-1">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-100">Conversion</p>
+            <p className="font-display text-2xl font-bold tracking-tight">+42%</p>
+          </div>
+
+          {/* Mini-nav strip */}
+          <div className="flex items-center justify-between rounded-3xl border border-hairline bg-surface-1 px-7 py-4 md:col-span-2 md:row-span-1">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-que-primary" />
+              <span className="text-sm font-medium text-ink">Enterprise-grade security</span>
+            </div>
+            <span className="hidden text-xs text-ink-subtle sm:block">SOC 2 · GDPR</span>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
 }
 
-/* --------------------------- TRUST STRIP -------------------------- */
-function TrustStrip() {
-  const stats = [
-    { v: "1.2M+", l: "Appointments Managed" },
-    { v: "42%", l: "No-Show Reduction" },
-    { v: "15hrs", l: "Time Saved Weekly" },
-    { v: "2.5x", l: "Business Growth" },
-  ];
+/* --------------------------- LOGO MARQUEE ------------------------- */
+function LogoMarquee() {
+  const logos = ["VERTEX", "FLUX·AI", "NORDIK", "RESONATE", "HALO", "ORBIT", "ECHO", "LUMIN"];
   return (
-    <section className="relative z-10 border-y border-hairline bg-surface-1/40 py-12">
-      <div className={container}>
-        <div className="mb-10 text-center">
-          <div className="mb-6 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-            Trusted by industry leaders
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-6 opacity-40">
-            {["MODERN", "LUMIN", "VECTOR", "HALO", "ORBIT", "ECHO"].map((b) => (
-              <div key={b} className="font-display text-xl font-black tracking-tighter text-ink">{b}</div>
+    <section className="border-y border-hairline bg-surface-1/50 py-10">
+      <div className="mx-auto max-w-7xl px-6">
+        <p className="mb-6 text-center text-xs font-bold uppercase tracking-[0.22em] text-ink-subtle">
+          Trusted by the best creators
+        </p>
+        <div className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]">
+          <div className="flex animate-[marquee_30s_linear_infinite] gap-16 whitespace-nowrap">
+            {[...logos, ...logos].map((l, i) => (
+              <span
+                key={`${l}-${i}`}
+                className="font-display text-2xl font-bold tracking-tight text-ink/40 transition-colors hover:text-ink"
+              >
+                {l}
+              </span>
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-6 border-t border-hairline pt-10 md:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.l} className="text-center">
-              <div className="font-display text-3xl font-semibold text-ink">{s.v}</div>
-              <div className="mt-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                {s.l}
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
+      <style>{`@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }`}</style>
     </section>
   );
 }
 
-/* ----------------------------- PROBLEM ---------------------------- */
-function Problem() {
-  const cards = [
-    { Icon: XCircle, t: "Manual Back-and-Forth", d: "Endless email threads just to find a 30-minute window. Slow and unprofessional." },
-    { Icon: AlertCircle, t: "Missed Bookings", d: "Conflicting calendars and forgotten reminders lead to ghosted sessions and lost revenue." },
-    { Icon: XCircle, t: "Admin Overload", d: "Time spent on scheduling instead of the high-level service you actually provide." },
-  ];
+/* --------------------------- FEATURES BENTO ----------------------- */
+function FeaturesBento() {
   return (
-    <section className={`${sectionPad} overflow-hidden border-t border-hairline bg-canvas`}>
-      <div className={container}>
-        <div className="mb-16 max-w-3xl">
-          <h2 className={`${h2} mb-6`}>
-            Scheduling shouldn't feel like<br />
-            <span className={headlineSerifGradient}>friction.</span>
+    <section id="features" className="py-20 lg:py-28">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <Reveal className="mx-auto mb-14 max-w-2xl text-center">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-que-primary">
+            Everything you need
+          </span>
+          <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+            One workspace,{" "}
+            <span className="bg-gradient-to-r from-blue-500 to-blue-700 bg-clip-text text-transparent">
+              every surface.
+            </span>
           </h2>
-          <p className={`${sub} leading-relaxed`}>
-            Most businesses lose hours every week to manual booking and missed appointments. The back-and-forth isn't just annoying — it's expensive.
+          <p className="mt-4 text-base text-ink-muted md:text-lg">
+            Scheduling, content, payments, analytics, automation — composed as calm tiles instead of crowded screens.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mb-20 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {cards.map(({ Icon, t, d }) => (
-            <div key={t} className="group rounded-lg border border-hairline bg-surface-1 p-8 transition-colors hover:border-red-500/30">
-              <Icon className="mb-6 h-8 w-8 text-red-500/80 transition-transform group-hover:scale-105" />
-              <h3 className="mb-3 font-display text-2xl font-semibold text-ink">{t}</h3>
-              <p className="text-sm text-ink-muted">{d}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="relative overflow-hidden rounded-lg border border-hairline bg-surface-2 p-8 lg:p-12">
-          <div className="grid grid-cols-12 items-center gap-8">
-            <div className="col-span-12 space-y-6 lg:col-span-7">
-              <h2 className={h2}>
-                QUE brings <span className={headlineSerifGradient}>operational clarity</span> to your calendar.
-              </h2>
-              <p className={sub}>
-                We've redesigned the booking workflow from the ground up. Clean interfaces, automated reminders, seamless sync — so you can focus on growth.
-              </p>
-              <div className="flex flex-wrap gap-3 font-mono">
-                {["Automated Sync", "Frictionless Flow", "Zero Conflicts"].map((x) => (
-                  <div key={x} className="flex items-center gap-2 rounded border border-que-primary/20 bg-que-primary/10 px-3 py-1.5 text-xs font-semibold text-que-primary">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    {x}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="col-span-12 lg:col-span-5">
-              <div className="rotate-1 rounded-lg border border-hairline bg-surface-1 p-6 shadow-md transition-transform duration-300 hover:rotate-0">
-                <div className="mb-4 flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded bg-que-primary font-mono font-bold text-white">Q</div>
-                  <div>
-                    <div className="text-xs font-semibold text-ink">Next Success Co.</div>
-                    <div className="font-mono text-[10px] text-ink-subtle">5 mins ago</div>
-                  </div>
-                </div>
-                <div className="text-xs italic leading-relaxed text-ink-muted">
-                  "Since switching to QUE, we've reduced no-shows by 60% and saved 10 hours of admin work weekly."
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="grid auto-rows-[minmax(180px,auto)] grid-cols-1 gap-4 md:grid-cols-6">
+          <FeatureTile icon={Calendar} title="Smart scheduling" body="Buffers, timezones, multi-staff, multi-location — all handled by the engine." className="md:col-span-3" />
+          <FeatureTile icon={Layers} title="Headless CMS" body="Pages, services, posts and forms with scheduling and version history." className="md:col-span-3" />
+          <FeatureTile icon={CreditCard} title="Payments" body="Stripe deposits, deposits, coupons and a per-tenant earnings wallet." className="md:col-span-2" />
+          <FeatureTile icon={Bell} title="Notifications" body="Email, SMS and WhatsApp templates with cron-powered reminders." className="md:col-span-2" />
+          <FeatureTile icon={BarChart3} title="Analytics" body="Conversion funnels, abandonment recovery and revenue reporting." className="md:col-span-2" />
+          <FeatureTile icon={Globe} title="Custom domains" body="White-label every tenant with their own subdomain or apex." className="md:col-span-2" />
+          <FeatureTile icon={Users} title="Team & seats" body="Invite staff, set roles and gate features by subscription plan." className="md:col-span-2" />
+          <FeatureTile icon={Sparkles} title="Form builder" body="Drag-and-drop schemas with lead capture and CSV export." className="md:col-span-2" />
         </div>
       </div>
     </section>
   );
 }
 
-/* ----------------------------- FEATURES --------------------------- */
-function Features() {
-  return (
-    <section id="features" className={`${sectionPad} border-t border-hairline bg-canvas`}>
-      <div className={container}>
-        <div className="mx-auto mb-16 max-w-2xl text-center">
-          <h2 className={`${h2} mb-6`}>
-            Designed for<br />
-            <span className={headlineSerifGradient}>serious</span> operations.
-          </h2>
-          <p className={sub}>
-            Powerful features that feel simple. We've automated the complex parts of appointment-setting so you don't have to.
-          </p>
-        </div>
-
-        <div className="grid auto-rows-[220px] grid-cols-12 gap-6">
-          <div className="group relative col-span-12 row-span-2 overflow-hidden rounded-lg border border-hairline bg-surface-1 p-8 lg:col-span-8 lg:p-10">
-            <div className="relative z-10 max-w-md space-y-4">
-              <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-md bg-que-primary/10 text-que-primary">
-                <Calendar className="h-6 w-6" />
-              </div>
-              <h3 className="font-display text-3xl font-semibold leading-tight text-ink lg:text-[40px]">
-                Intuitive<br />Calendar Control
-              </h3>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                Manage team schedules with ease. Beautiful calendars that keep everyone in sync and ensure your business runs smoothly.
-              </p>
-            </div>
-            <div className="absolute -bottom-20 -right-20 h-96 w-96 rounded-lg border border-hairline bg-surface-2 p-6 shadow-2xl transition-transform duration-500 group-hover:-translate-x-2 group-hover:-translate-y-2">
-              <div className="mb-4 flex gap-4">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="h-32 flex-1 rounded border border-dashed border-que-primary/20 bg-que-primary/5" />
-                ))}
-              </div>
-              <div className="mb-2 h-4 w-1/3 rounded-full border border-hairline bg-surface-1" />
-              <div className="h-4 w-1/4 rounded-full border border-hairline bg-surface-1" />
-            </div>
-          </div>
-
-          {[
-            { Icon: Bell, t: "Smart Reminders", d: "Automated WhatsApp, SMS, and email alerts keep no-shows to a minimum.", bg: "bg-surface-2" },
-            { Icon: BarChart3, t: "Deep Analytics", d: "Track conversions, lifetime value, and team utilization at a glance.", bg: "bg-surface-1" },
-            { Icon: Shield, t: "Bank-Grade Security", d: "Encrypted at rest and in transit. Your client data stays yours.", bg: "bg-surface-1" },
-            { Icon: Smartphone, t: "PWA & Mobile", d: "Install on any device. Your clients book from their pocket.", bg: "bg-surface-2" },
-            { Icon: Zap, t: "Workflows", d: "Trigger custom automations when bookings, payments, or events happen.", bg: "bg-surface-1" },
-          ].map(({ Icon, t, d, bg }) => (
-            <div key={t} className={`flex flex-col justify-between rounded-lg border border-hairline ${bg} col-span-12 row-span-1 p-8 lg:col-span-4`}>
-              <Icon className="h-7 w-7 text-que-primary" />
-              <div>
-                <h3 className="mb-1 text-base font-semibold text-ink">{t}</h3>
-                <p className="text-xs leading-relaxed text-ink-muted">{d}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ----------------------------- WORKFLOW --------------------------- */
-function Workflow() {
-  const steps = [
-    { n: "01", t: "Clients Choose a Time", d: "Your clients visit your branded booking page and pick a slot — no back-and-forth emails." },
-    { n: "02", t: "Instant Confirmation", d: "The system secures the slot, updates your calendar, and handles payments on the spot." },
-    { n: "03", t: "Automatic Reminders", d: "Friendly confirmations and reminders go out via email or WhatsApp so clients never forget." },
-  ];
-  return (
-    <section id="workflow" className={`${sectionPad} relative overflow-hidden border-t border-hairline bg-canvas`}>
-      <div className={container}>
-        <div className="grid grid-cols-12 items-start gap-12">
-          <div className="col-span-12 space-y-16 lg:col-span-5">
-            <div className="space-y-6 lg:sticky lg:top-28">
-              <h2 className={h2}>
-                Effortless booking in<br />
-                <span className={headlineSerifGradient}>three simple steps.</span>
-              </h2>
-              <p className={`${sub} max-w-md`}>
-                We handle all the details in the background, making it incredibly easy for your clients to schedule time with you.
-              </p>
-            </div>
-            <div className="space-y-16 pt-8">
-              {steps.map((s) => (
-                <div key={s.n} className="space-y-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-que-primary/10 font-mono text-sm font-semibold text-que-primary">
-                    {s.n}
-                  </div>
-                  <h3 className="font-display text-2xl font-semibold text-ink">{s.t}</h3>
-                  <p className="text-sm leading-relaxed text-ink-muted">{s.d}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="col-span-12 lg:col-span-7 lg:sticky lg:top-28">
-            <div className="flex aspect-[4/5] flex-col overflow-hidden rounded-lg border border-hairline bg-surface-1/80 shadow-2xl backdrop-blur-xl lg:aspect-square">
-              <div className="flex items-center justify-between border-b border-hairline bg-surface-2 p-4">
-                <div className="flex items-center gap-2">
-                  <div className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
-                  <div className="h-2.5 w-2.5 rounded-full bg-yellow-500/80" />
-                  <div className="h-2.5 w-2.5 rounded-full bg-green-500/80" />
-                </div>
-                <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                  <Server className="h-3.5 w-3.5 animate-pulse text-que-primary" />
-                  Live Booking Stream
-                </div>
-              </div>
-              <div className="flex flex-1 flex-col justify-center space-y-4 p-6 font-mono md:p-8">
-                <TelemetryRow Icon={Cpu} tag="Client Booking" label="Consultation Session Requested" sub="Selected: Wed, May 20 @ 10:30 AM" tone="amber" spin />
-                <div className="translate-x-4 lg:translate-x-8">
-                  <TelemetryRow Icon={Send} tag="Confirmed" label="Calendar Updated & Confirmed" sub="Notification dispatched to client" tone="emerald" />
-                </div>
-                <TelemetryRow Icon={Database} tag="Reminder Sent" label="No-Show Protection Triggered" sub="Automated message delivered 24 hours prior" tone="primary" />
-              </div>
-              <div className="flex items-center justify-between border-t border-hairline bg-surface-2 p-4 font-mono text-[9px] text-ink-subtle">
-                <div>Booking Status: <span className="font-semibold text-emerald-500">Connected</span></div>
-                <div>Auto-Updates: <span className="text-ink">Synchronized</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function TelemetryRow({
-  Icon, tag, label, sub, tone, spin,
+function FeatureTile({
+  icon: Icon,
+  title,
+  body,
+  className = "",
 }: {
-  Icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
-  tag: string; label: string; sub: string;
-  tone: "amber" | "emerald" | "primary"; spin?: boolean;
+  icon: typeof Calendar;
+  title: string;
+  body: string;
+  className?: string;
 }) {
-  const toneClasses = {
-    amber: "bg-amber-500/10 text-amber-600",
-    emerald: "bg-emerald-500/10 text-emerald-600",
-    primary: "bg-que-primary/10 text-que-primary",
-  }[tone];
-  const iconColor = { amber: "text-amber-500", emerald: "text-emerald-500", primary: "text-que-primary" }[tone];
   return (
-    <div className="group rounded-md border border-hairline bg-surface-1 p-4 shadow-sm transition-all duration-200 hover:border-que-primary hover:bg-surface-2">
-      <div className="mb-2 flex items-center justify-between">
-        <span className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${toneClasses}`}>{tag}</span>
-        <span className="text-[10px] text-ink-subtle">ID • Live</span>
+    <div
+      className={`group relative overflow-hidden rounded-3xl border border-hairline bg-surface-1 p-7 transition-all duration-300 hover:-translate-y-1 hover:border-que-primary/40 hover:shadow-xl hover:shadow-blue-500/5 ${className}`}
+    >
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-que-primary/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+      <div className="mb-5 grid h-11 w-11 place-items-center rounded-xl bg-que-primary/10 transition-transform duration-300 group-hover:scale-110">
+        <Icon className="h-5 w-5 text-que-primary" />
       </div>
-      <div className="flex items-center gap-3">
-        <Icon className={`h-5 w-5 ${iconColor} ${spin ? "animate-spin" : ""}`} style={spin ? { animationDuration: "3s" } : undefined} />
-        <div className="flex-1">
-          <div className="text-xs font-semibold text-ink">{label}</div>
-          <div className="mt-0.5 text-[10px] text-ink-subtle">{sub}</div>
-        </div>
-      </div>
+      <h3 className="font-display text-lg font-semibold text-ink">{title}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">{body}</p>
     </div>
   );
 }
 
-/* --------------------------- INTEGRATIONS ------------------------- */
-function Integrations() {
+/* --------------------------- HOW IT WORKS ------------------------- */
+function HowItWorks() {
+  const steps = [
+    { n: "01", t: "Spin up your space", d: "Pick a slug, brand it in seconds and publish a beautiful public profile." },
+    { n: "02", t: "Add services & staff", d: "Configure availability, durations, locations and payment rules." },
+    { n: "03", t: "Grow on autopilot", d: "Reminders, follow-ups and analytics keep your calendar humming." },
+  ];
   return (
-    <section className={`${sectionPad} relative overflow-hidden border-y border-hairline bg-surface-1`}>
-      <div className={container}>
-        <div className="grid grid-cols-12 items-center gap-12">
-          <div className="col-span-12 space-y-6 lg:col-span-5">
-            <div className={eyebrow}>
-              <Network className="h-3.5 w-3.5" />
-              Seamless Connections
-            </div>
-            <h2 className={h2}>
-              Connects with the tools you{" "}
-              <span className={headlineSerifGradient}>already use.</span>
-            </h2>
-            <p className={`${sub} max-w-md`}>
-              QUE integrates effortlessly with your favorite applications, keeping your schedule, calendar, payments, and messaging in perfect sync.
-            </p>
-            <div className="grid grid-cols-2 gap-6 pt-4">
-              <div>
-                <div className="font-mono text-xs font-semibold uppercase text-que-primary">Payments & Deposits</div>
-                <div className="mt-1 text-xs text-ink-muted">Accept booking fees and secure payments via Stripe during reservation.</div>
-              </div>
-              <div>
-                <div className="font-mono text-xs font-semibold uppercase text-que-primary">Bi-Directional Sync</div>
-                <div className="mt-1 text-xs text-ink-muted">Automatically align your personal Google and Outlook calendars.</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="col-span-12 lg:col-span-7">
-            <div className="grid grid-cols-3 gap-4">
-              {[
-                "Google Calendar", "Outlook", "Stripe",
-                "WhatsApp", "Zoom", "Slack",
-                "Mailchimp", "Zapier", "Apple Calendar",
-              ].map((n) => (
-                <div key={n} className="flex aspect-square flex-col items-center justify-center gap-2 rounded-lg border border-hairline bg-surface-1 p-4 transition-colors hover:border-que-primary/40">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-que-primary/10 font-mono text-sm font-bold text-que-primary">
-                    {n.charAt(0)}
-                  </div>
-                  <div className="text-center font-mono text-[10px] uppercase tracking-wider text-ink-muted">{n}</div>
-                </div>
-              ))}
-            </div>
-          </div>
+    <section id="workflow" className="border-t border-hairline bg-surface-2/50 py-20 lg:py-28">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <Reveal className="mb-14 max-w-2xl">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-que-primary">How it works</span>
+          <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+            Live in minutes, not weeks.
+          </h2>
+        </Reveal>
+        <div className="grid gap-4 md:grid-cols-3">
+          {steps.map((s, i) => (
+            <Reveal key={s.n} delay={i * 100} className="rounded-3xl border border-hairline bg-surface-1 p-8">
+              <div className="font-display text-5xl font-bold text-que-primary/30">{s.n}</div>
+              <h3 className="mt-4 font-display text-xl font-semibold text-ink">{s.t}</h3>
+              <p className="mt-2 text-sm text-ink-muted">{s.d}</p>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>
@@ -590,162 +433,38 @@ function Integrations() {
 /* --------------------------- TESTIMONIALS ------------------------- */
 function Testimonials() {
   const items = [
-    { q: "QUE has completely transformed how we handle discovery calls. The automation is flawless.", n: "Sarah Jenkins", r: "CEO at ScaleUp", i: "SJ" },
-    { q: "Finally, a scheduling tool that feels like a premium product rather than a utility.", n: "Marcus Thorne", r: "Founding Partner, Thorne & Co", i: "MT" },
-    { q: "Reduced our no-show rate by 45% in the first month. The investment paid for itself in a week.", n: "Elena Rodriguez", r: "Operations Lead, Pulse Design", i: "ER" },
+    { q: "Que cut our no-shows by 60% and gave us back a full day each week.", a: "Maya R.", r: "Owner, Halo Studio" },
+    { q: "Finally a booking tool that doesn't feel like an admin punishment.", a: "Theo K.", r: "Founder, Vertex" },
+    { q: "Our public page looks like we paid a design agency. It didn't.", a: "Léa D.", r: "Director, Resonate" },
   ];
   return (
-    <section className={`${sectionPad} overflow-hidden border-t border-hairline bg-canvas`}>
-      <div className={container}>
-        <div className="mb-16 flex flex-col items-end justify-between gap-8 md:flex-row">
-          <div className="max-w-xl">
-            <h2 className={`${h2} mb-4`}>
-              Trusted by teams who value<br />
-              <span className={headlineSerifGradient}>precision.</span>
-            </h2>
-            <p className={sub}>Join hundreds of service-based businesses scaling with clarity.</p>
-          </div>
-          <Quote className="hidden h-12 w-12 text-que-primary/10 md:block" />
-        </div>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {items.map((t) => (
-            <div key={t.n} className="group rounded-lg border border-hairline bg-surface-1 p-8 transition-all duration-300 hover:border-que-primary/30">
-              <div className="mb-6">
-                <div className="mb-4 flex gap-1">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="h-2.5 w-2.5 rounded-full bg-que-primary/20" />
-                  ))}
-                </div>
-                <p className="text-sm italic leading-relaxed text-ink">"{t.q}"</p>
-              </div>
-              <div className="flex items-center gap-3 border-t border-hairline pt-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md border border-que-primary/20 bg-que-primary/10 font-mono text-xs font-bold text-que-primary">
-                  {t.i}
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-ink">{t.n}</div>
-                  <div className="font-mono text-[9px] font-semibold uppercase tracking-wider text-ink-subtle">{t.r}</div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ----------------------------- PRICING ---------------------------- */
-function Pricing() {
-  const standard = ["Unlimited Appointments", "Google/Outlook Sync", "Email Reminders", "Continuous Calendar Sync", "Standard Support"];
-  const business = ["Everything in Pro", "Ultra-fast Booking Speed", "Instant Client Notifications", "Guaranteed Reliability", "24/7 Priority Support"];
-  return (
-    <section id="pricing" className={`${sectionPad} border-t border-hairline bg-canvas`}>
-      <div className={`${container} mb-16 text-center`}>
-        <h2 className={`${h2} mb-6`}>
-          Simple, <span className={headlineSerifGradient}>transparent</span> pricing.
-        </h2>
-        <p className={`${sub} mx-auto max-w-2xl`}>
-          Everything you need to scale your booking operations. No hidden fees, no complex tiers.
-        </p>
-      </div>
-
-      <div className={`${container} mb-16`}>
-        <div className="mx-auto grid max-w-5xl items-stretch gap-8 md:grid-cols-2">
-          <PriceCard tier="Professional" desc="Perfect for independent teams and operations." price="$29" features={standard} primary={false} />
-          <PriceCard tier="Business" desc="For teams requiring high-performance queue processing." price="$79" features={business} primary />
-        </div>
-      </div>
-
-      <div className={container}>
-        <div className="mx-auto max-w-5xl rounded-lg border border-hairline bg-surface-2 p-6 md:p-8">
-          <div className="mb-6 flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 animate-pulse text-que-primary" />
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink">Built for your Peace of Mind</span>
-          </div>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {[
-              { Icon: Database, t: "Complete Data Privacy", d: "Your customer database is fully protected and never shared." },
-              { Icon: Clock, t: "Always On, Always Reliable", d: "Continuous uptime so clients can book any time, 365 days a year." },
-              { Icon: Lock, t: "Encrypted End-to-End", d: "Bank-grade encryption protects every booking and payment." },
-            ].map(({ Icon, t, d }) => (
-              <div key={t} className="flex gap-3">
-                <Icon className="mt-0.5 h-5 w-5 flex-shrink-0 text-que-primary" />
-                <div>
-                  <div className="text-xs font-semibold text-ink">{t}</div>
-                  <div className="mt-1 text-[11px] leading-relaxed text-ink-muted">{d}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function PriceCard({ tier, desc, price, features, primary }: {
-  tier: string; desc: string; price: string; features: string[]; primary: boolean;
-}) {
-  return (
-    <div className={`relative flex flex-col justify-between overflow-hidden rounded-lg bg-surface-1 p-8 md:p-12 ${primary ? "border-2 border-que-primary" : "border border-hairline"}`}>
-      {primary && (
-        <div className="absolute right-4 top-4 rounded bg-que-primary px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-white">
-          Recommended
-        </div>
-      )}
-      <div>
-        <h3 className="mb-2 font-display text-2xl font-semibold text-ink">{tier}</h3>
-        <p className="mb-8 text-sm text-ink-muted">{desc}</p>
-        <div className="mb-8 flex items-baseline gap-2">
-          <span className="font-display text-5xl font-semibold text-ink">{price}</span>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">/ month</span>
-        </div>
-        <ul className="mb-12 space-y-4">
-          {features.map((f) => (
-            <li key={f} className="flex items-center gap-3 text-sm text-ink-muted">
-              <div className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full ${primary ? "bg-que-primary" : "bg-que-primary/10"}`}>
-                <Check className={`h-3 w-3 ${primary ? "text-white" : "text-que-primary"}`} />
-              </div>
-              {f}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <Link to="/auth" className={`${primary ? btnPrimary : btnSecondary} w-full py-3`}>
-        {primary ? <>Get Business Tier <ArrowRight className="h-4 w-4" /></> : "Start 14-Day Trial"}
-      </Link>
-    </div>
-  );
-}
-
-/* ------------------------------ FAQ ------------------------------- */
-function Faq() {
-  const faqs = [
-    { q: "How long does setup take?", a: "You can be up and running in less than 5 minutes. Connect your calendar, set your hours, and share your link." },
-    { q: "Can I use QUE for my entire team?", a: "Yes. Our Business plan supports multi-team management with consolidated billing and team-wide availability rules." },
-    { q: "Does it integrate with Google Calendar?", a: "Yes, native two-way sync with Google Calendar, Outlook, and iCal ensures zero double-bookings." },
-    { q: "Can I customize the booking page?", a: "Yes. Add your brand colors, logo, and custom fields to match your business identity perfectly." },
-  ];
-  return (
-    <section id="faqs" className={`${sectionPad} border-t border-hairline bg-canvas`}>
-      <div className={`${container} grid gap-12 lg:grid-cols-12`}>
-        <div className="space-y-6 lg:col-span-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md border border-que-primary/20 bg-que-primary/10 text-que-primary">
-            <HelpCircle className="h-5 w-5" />
-          </div>
-          <h2 className={h2}>
-            Questions?<br />
-            We've got <span className={headlineSerifGradient}>answers.</span>
+    <section className="py-20 lg:py-28">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <Reveal className="mb-12 flex items-end justify-between gap-6">
+          <h2 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+            Loved by operators.
           </h2>
-          <p className={sub}>Can't find what you're looking for? Reach out to our support team and we'll get you sorted.</p>
-        </div>
-        <div className="space-y-4 lg:col-span-7">
-          {faqs.map((f) => (
-            <div key={f.q} className="rounded-lg border border-hairline bg-surface-1 p-6">
-              <h4 className="mb-2 text-sm font-semibold tracking-tight text-ink">{f.q}</h4>
-              <p className="text-xs leading-relaxed text-ink-muted">{f.a}</p>
-            </div>
+          <div className="hidden items-center gap-1 text-ink-subtle md:flex">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Star key={i} className="h-4 w-4 fill-current text-que-primary" />
+            ))}
+            <span className="ml-2 text-sm font-medium text-ink">4.9 / 5</span>
+          </div>
+        </Reveal>
+        <div className="grid gap-4 md:grid-cols-3">
+          {items.map((t, i) => (
+            <Reveal key={t.a} delay={i * 80} className="rounded-3xl border border-hairline bg-surface-1 p-8 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/5">
+              <div className="mb-4 flex gap-0.5 text-que-primary">
+                {[0, 1, 2, 3, 4].map((s) => (
+                  <Star key={s} className="h-4 w-4 fill-current" />
+                ))}
+              </div>
+              <p className="font-display text-lg leading-relaxed text-ink">"{t.q}"</p>
+              <div className="mt-6 border-t border-hairline pt-4">
+                <div className="text-sm font-semibold text-ink">{t.a}</div>
+                <div className="text-xs text-ink-subtle">{t.r}</div>
+              </div>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -753,64 +472,199 @@ function Faq() {
   );
 }
 
-/* ------------------------------ CTA ------------------------------- */
-function Cta() {
+/* ------------------------------ PRICING --------------------------- */
+function Pricing() {
+  const tiers = [
+    { n: "Starter", p: "Free", d: "Solo operators getting their first bookings.", features: ["1 location", "100 bookings/mo", "Basic CMS"], cta: "Start free" },
+    { n: "Pro", p: "$29", per: "/mo", d: "Growing studios with regular clients.", features: ["Unlimited bookings", "Payments + coupons", "Custom domain", "Email + SMS"], highlight: true, cta: "Start trial" },
+    { n: "Scale", p: "$79", per: "/mo", d: "Multi-location, multi-staff operations.", features: ["Everything in Pro", "Multi-location", "Team seats", "Priority support"], cta: "Talk to sales" },
+  ];
   return (
-    <section className={`${sectionPad} border-t border-hairline bg-ink text-canvas`}>
-      <div className={`${container} text-center`}>
-        <h2 className="font-display text-4xl font-semibold leading-[1.1] tracking-[-0.02em] text-canvas md:text-5xl lg:text-[56px]">
-          Ready for a <span className="italic text-que-primary">smarter</span> calendar?
-        </h2>
-        <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-canvas/70">
-          Spin up your branded booking page and start taking appointments in minutes.
-        </p>
-        <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <Link to="/auth" className="inline-flex items-center justify-center gap-2 rounded-md bg-canvas px-5 py-3 text-sm font-medium text-ink transition-all hover:bg-que-primary hover:text-white active:scale-[0.98]">
-            Start Free Trial <ArrowRight className="h-4 w-4" />
-          </Link>
-          <a href="#pricing" className="inline-flex items-center justify-center gap-2 rounded-md border border-canvas/20 px-5 py-3 text-sm font-medium text-canvas transition-all hover:bg-canvas/10">
-            View pricing
-          </a>
+    <section id="pricing" className="border-t border-hairline bg-surface-2/50 py-20 lg:py-28">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <Reveal className="mx-auto mb-12 max-w-2xl text-center">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-que-primary">Pricing</span>
+          <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+            Fair, transparent plans.
+          </h2>
+          <p className="mt-3 text-ink-muted">Start free. Upgrade when you outgrow it.</p>
+        </Reveal>
+        <div className="grid gap-4 md:grid-cols-3">
+          {tiers.map((t, i) => (
+            <Reveal
+              key={t.n}
+              delay={i * 80}
+              className={`relative flex flex-col rounded-3xl p-8 transition-all hover:-translate-y-1 ${
+                t.highlight
+                  ? "border border-que-primary bg-ink text-white shadow-xl shadow-blue-500/20"
+                  : "border border-hairline bg-surface-1"
+              }`}
+            >
+              {t.highlight && (
+                <span className="absolute -top-3 left-8 rounded-full bg-que-primary px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                  Most popular
+                </span>
+              )}
+              <div className={`font-display text-sm font-semibold ${t.highlight ? "text-blue-200" : "text-ink-subtle"}`}>{t.n}</div>
+              <div className="mt-2 flex items-baseline gap-1">
+                <span className="font-display text-4xl font-bold">{t.p}</span>
+                {t.per && <span className={t.highlight ? "text-blue-200" : "text-ink-subtle"}>{t.per}</span>}
+              </div>
+              <p className={`mt-2 text-sm ${t.highlight ? "text-blue-100" : "text-ink-muted"}`}>{t.d}</p>
+              <ul className="mt-6 space-y-2 text-sm">
+                {t.features.map((f) => (
+                  <li key={f} className="flex items-center gap-2">
+                    <Check className={`h-4 w-4 ${t.highlight ? "text-blue-300" : "text-que-primary"}`} />
+                    <span className={t.highlight ? "text-blue-50" : "text-ink"}>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                to="/auth"
+                className={`mt-8 inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-sm font-semibold transition-all hover:-translate-y-0.5 ${
+                  t.highlight
+                    ? "bg-que-primary text-white hover:bg-que-primary-hover"
+                    : "border border-hairline bg-surface-2 text-ink hover:bg-surface-3"
+                }`}
+              >
+                {t.cta} <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-/* ---------------------------- FOOTER ------------------------------ */
-function Footer() {
+/* ------------------------------- FAQ ------------------------------ */
+function Faq() {
+  const items = [
+    { q: "Can I bring my own domain?", a: "Yes — every plan above Starter supports custom subdomains and apex domains with automatic SSL." },
+    { q: "Do you support payments?", a: "Stripe is built in. Take deposits, full payment or no-card holds. Coupons and refunds included." },
+    { q: "Will reminders actually reduce no-shows?", a: "Our cron sends email, SMS or WhatsApp 24h and 1h ahead. Customers see ~40-60% no-show reduction." },
+    { q: "Is there a free trial?", a: "Starter is free forever. Pro and Scale include a 14-day trial with no card required." },
+    { q: "Can I migrate from another tool?", a: "Yes. Import via CSV or our API. We'll help during onboarding." },
+  ];
+  const [open, setOpen] = useState<number | null>(0);
   return (
-    <footer className="border-t border-hairline bg-surface-1 py-12">
-      <div className={`${container} grid grid-cols-2 gap-8 md:grid-cols-4`}>
-        <div className="col-span-2 md:col-span-1">
-          <div className="mb-3 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink font-bold text-canvas">Q</div>
-            <span className="font-display text-xl font-semibold tracking-tight text-ink">QUE</span>
-          </div>
-          <p className="text-xs leading-relaxed text-ink-muted">
-            Scheduling clarity for modern, service-based businesses.
-          </p>
+    <section id="faq" className="py-20 lg:py-28">
+      <div className="mx-auto max-w-3xl px-6 lg:px-8">
+        <Reveal className="mb-10 text-center">
+          <h2 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+            Questions, answered.
+          </h2>
+        </Reveal>
+        <div className="space-y-3">
+          {items.map((it, i) => {
+            const isOpen = open === i;
+            return (
+              <div key={it.q} className="overflow-hidden rounded-2xl border border-hairline bg-surface-1">
+                <button
+                  onClick={() => setOpen(isOpen ? null : i)}
+                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left transition-colors hover:bg-surface-2"
+                  aria-expanded={isOpen}
+                >
+                  <span className="font-display text-base font-semibold text-ink">{it.q}</span>
+                  {isOpen ? <Minus className="h-4 w-4 shrink-0 text-que-primary" /> : <Plus className="h-4 w-4 shrink-0 text-ink-subtle" />}
+                </button>
+                <div
+                  className="grid transition-all duration-300"
+                  style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
+                >
+                  <div className="overflow-hidden">
+                    <p className="px-6 pb-5 text-sm text-ink-muted">{it.a}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
-        {[
-          { h: "Product", l: ["Features", "Pricing", "Integrations", "Changelog"] },
-          { h: "Company", l: ["About", "Blog", "Careers", "Contact"] },
-          { h: "Legal", l: ["Privacy", "Terms", "Security", "DPA"] },
-        ].map((col) => (
-          <div key={col.h}>
-            <div className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">{col.h}</div>
-            <ul className="space-y-2">
-              {col.l.map((x) => (
-                <li key={x}>
-                  <a href="#" className="text-xs text-ink-muted transition-colors hover:text-ink">{x}</a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
       </div>
-      <div className={`${container} mt-10 flex flex-col items-center justify-between gap-4 border-t border-hairline pt-6 text-xs text-ink-subtle md:flex-row`}>
-        <div>© {new Date().getFullYear()} QUE. All rights reserved.</div>
-        <div className="font-mono uppercase tracking-wider">Built for service businesses</div>
+    </section>
+  );
+}
+
+/* ------------------------------ CTA BAND -------------------------- */
+function CtaBand() {
+  return (
+    <section className="px-6 pb-20 lg:px-8 lg:pb-28">
+      <Reveal className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-ink p-10 text-white md:p-16">
+        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-que-primary/40 blur-[120px]" aria-hidden="true" />
+        <div className="absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-blue-400/30 blur-[120px]" aria-hidden="true" />
+        <div className="relative flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
+          <div className="max-w-xl">
+            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+              Ready to manage bookings with precision?
+            </h2>
+            <p className="mt-3 text-blue-100/80">Spin up your space in under five minutes. No card required.</p>
+          </div>
+          <div className="flex gap-3">
+            <Link
+              to="/auth"
+              className="inline-flex items-center gap-2 rounded-xl bg-que-primary px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/30 transition-all hover:-translate-y-0.5 hover:bg-que-primary-hover"
+            >
+              Start free <ArrowRight className="h-4 w-4" />
+            </Link>
+            <a
+              href="#pricing"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-white/10"
+            >
+              See pricing
+            </a>
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ------------------------------ FOOTER ---------------------------- */
+function Footer() {
+  const cols = [
+    { t: "Product", l: ["Features", "Pricing", "Integrations", "Changelog"] },
+    { t: "Company", l: ["About", "Customers", "Careers", "Contact"] },
+    { t: "Resources", l: ["Docs", "Help center", "API", "Status"] },
+    { t: "Legal", l: ["Privacy", "Terms", "Security", "DPA"] },
+  ];
+  return (
+    <footer className="border-t border-hairline bg-surface-1">
+      <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-6">
+          <div className="md:col-span-2">
+            <Link to="/" className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-lg bg-que-primary" />
+              <span className="font-display text-xl font-bold tracking-tight text-ink">Que</span>
+            </Link>
+            <p className="mt-4 max-w-xs text-sm text-ink-muted">
+              The calm workspace for bookings, content and growth — for service businesses that care about craft.
+            </p>
+            <div className="mt-6 flex items-center gap-3 text-xs text-ink-subtle">
+              <Clock className="h-3.5 w-3.5" />
+              <span>All systems normal · 99.99% uptime</span>
+            </div>
+          </div>
+          {cols.map((c) => (
+            <div key={c.t}>
+              <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-subtle">{c.t}</div>
+              <ul className="space-y-2.5 text-sm">
+                {c.l.map((i) => (
+                  <li key={i}>
+                    <a href="#" className="text-ink-muted transition-colors hover:text-que-primary">{i}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-hairline pt-6 text-xs text-ink-subtle md:flex-row">
+          <div>© {new Date().getFullYear()} Que Technologies Inc. All rights reserved.</div>
+          <div className="flex items-center gap-5">
+            <a href="#" className="hover:text-que-primary">Twitter</a>
+            <a href="#" className="hover:text-que-primary">GitHub</a>
+            <a href="#" className="hover:text-que-primary">LinkedIn</a>
+          </div>
+        </div>
       </div>
     </footer>
   );
