@@ -87,22 +87,31 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
     };
     if (data.published) payload.published_at = new Date().toISOString();
 
+    let row: any;
+    let wasPublished = false;
     if (data.id) {
-      const { data: row, error } = await context.supabase
-        .from("cms_posts")
-        .update(payload)
-        .eq("id", data.id)
-        .select()
-        .single();
-      if (error) throw new Response(error.message, { status: 500 });
-      return row;
+      const { data: prev } = await context.supabase
+        .from("cms_posts").select("published").eq("id", data.id).maybeSingle();
+      wasPublished = !!prev?.published;
+      const r = await context.supabase
+        .from("cms_posts").update(payload).eq("id", data.id).select().single();
+      if (r.error) throw new Response(r.error.message, { status: 500 });
+      row = r.data;
+    } else {
+      const r = await context.supabase.from("cms_posts").insert(payload).select().single();
+      if (r.error) throw new Response(r.error.message, { status: 500 });
+      row = r.data;
     }
-    const { data: row, error } = await context.supabase
-      .from("cms_posts")
-      .insert(payload)
-      .select()
-      .single();
-    if (error) throw new Response(error.message, { status: 500 });
+    // Only regenerate when the public surface actually changed.
+    const publishStateChanged = wasPublished !== !!data.published;
+    if (data.published || publishStateChanged) {
+      const trig = !data.id
+        ? "create"
+        : publishStateChanged
+        ? (data.published ? "publish" : "unpublish")
+        : "update";
+      await runRegen(context, trig as any, row.id);
+    }
     return row;
   });
 
@@ -113,8 +122,88 @@ export const adminDeletePost = createServerFn({ method: "POST" })
     await assertCmsAccess(context);
     const { error } = await context.supabase.from("cms_posts").delete().eq("id", data.id);
     if (error) throw new Response(error.message, { status: 500 });
+    await runRegen(context, "delete", data.id);
     return { ok: true };
   });
+
+// ---- Regeneration job tracking --------------------------------------------
+// Sitemap.xml, JSON-LD and robots.txt are dynamic (per-route head() and a
+// server route for /sitemap.xml), so "regeneration" really means: warm the
+// sitemap cache so the next crawler hit sees fresh content, and record the
+// outcome so admins can see if any step failed.
+async function runRegen(
+  context: { supabase: any; userId: string },
+  trigger: "create" | "update" | "publish" | "unpublish" | "delete" | "manual",
+  postId: string | null,
+) {
+  const { data: job } = await context.supabase
+    .from("cms_regen_jobs")
+    .insert({
+      trigger,
+      post_id: postId,
+      status: "processing",
+      started_at: new Date().toISOString(),
+      created_by: context.userId,
+    })
+    .select("id")
+    .single();
+  const jobId = job?.id;
+  const steps: Record<string, string> = {};
+  try {
+    // 1. Warm /sitemap.xml so the freshly-published row is in the next crawl.
+    const base = process.env.PUBLIC_BASE_URL || "";
+    if (base) {
+      const r = await fetch(`${base.replace(/\/$/, "")}/sitemap.xml`, { cache: "reload" as any });
+      steps.sitemap = r.ok ? "ok" : `http_${r.status}`;
+    } else {
+      steps.sitemap = "deferred"; // warmed by the browser after save; see UI
+    }
+    // 2. robots.txt is a static file in /public — nothing to regenerate.
+    steps.robots = "static";
+    // 3. JSON-LD is emitted per-route via head() at render time — nothing to bake.
+    steps.jsonld = "per_route";
+    if (jobId) {
+      await context.supabase
+        .from("cms_regen_jobs")
+        .update({ status: "completed", completed_at: new Date().toISOString(), detail: steps })
+        .eq("id", jobId);
+    }
+  } catch (e: any) {
+    if (jobId) {
+      await context.supabase
+        .from("cms_regen_jobs")
+        .update({
+          status: "failed",
+          completed_at: new Date().toISOString(),
+          error: String(e?.message ?? e),
+          detail: steps,
+        })
+        .eq("id", jobId);
+    }
+  }
+}
+
+export const adminListRegenJobs = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertCmsAccess(context);
+    const { data, error } = await context.supabase
+      .from("cms_regen_jobs")
+      .select("id, trigger, post_id, status, error, detail, started_at, completed_at, created_at")
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (error) throw new Response(error.message, { status: 500 });
+    return data ?? [];
+  });
+
+export const adminTriggerRegen = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertCmsAccess(context);
+    await runRegen(context, "manual", null);
+    return { ok: true };
+  });
+
 
 // ---- Version history -------------------------------------------------------
 export const adminListVersions = createServerFn({ method: "GET" })
