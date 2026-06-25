@@ -71,10 +71,41 @@ export const Route = createFileRoute("/")({
           aggregateRating: { "@type": "AggregateRating", ratingValue: "4.9", reviewCount: "212" },
         }),
       },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: FAQ_ITEMS.map((it) => ({
+            "@type": "Question",
+            name: it.q,
+            acceptedAnswer: { "@type": "Answer", text: it.a },
+          })),
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Que",
+          url: "/",
+          sameAs: ["https://twitter.com/", "https://www.linkedin.com/"],
+        }),
+      },
     ],
   }),
   component: Landing,
 });
+
+const FAQ_ITEMS = [
+  { q: "Can I bring my own domain?", a: "Yes — every paid plan supports custom subdomains and apex domains with automatic SSL provisioning." },
+  { q: "How do you handle payments?", a: "Stripe is built in. Take deposits, full payment or no-card holds. Coupons, refunds and reconciliation are included." },
+  { q: "Will reminders actually reduce no-shows?", a: "Our scheduler sends email, SMS or WhatsApp 24h and 1h ahead of every appointment. Customers typically see a 40–60% reduction in no-shows." },
+  { q: "Is there a free trial?", a: "Yes. Professional includes a 14-day trial with no card required. Enterprise begins with a guided pilot." },
+  { q: "Can I migrate from another tool?", a: "Yes — import via CSV or our API. Enterprise customers get a hands-on migration partner during onboarding." },
+  { q: "Is my data secure?", a: "All data is encrypted in transit (TLS 1.3) and at rest. Role-based access, audit logs and SSO are available on Enterprise plans." },
+];
 
 /* ----------------------------- shared ----------------------------- */
 const serif: React.CSSProperties = { fontFamily: "'Instrument Serif', 'Times New Roman', serif" };
