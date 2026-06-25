@@ -23,6 +23,7 @@ const links: NavLink[] = [
   { to: "/dashboard/cms", label: "CMS (Blog)", roles: ["owner", "super_admin"] },
   { to: "/dashboard/builder", label: "Page Builder", roles: ["owner", "super_admin"] },
   { to: "/admin", label: "Admin", roles: ["super_admin"] },
+  { to: "/admin/permissions", label: "Permissions", roles: ["super_admin"] },
 ];
 
 export function DashboardShell({ children }: { children: ReactNode }) {
