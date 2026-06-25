@@ -55,10 +55,12 @@ import { Route as AuthenticatedDashboardBillingRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
 import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authenticated/account.reviews'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
+import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
 import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/webhook.stripe'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 import { Route as ApiPublicEmbedSlugDotjsRouteImport } from './routes/api/public/embed.$slug[.]js'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
+import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
 import { Route as ApiPublicOauthGoogleCallbackRouteImport } from './routes/api/public/oauth.google.callback'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -313,6 +315,12 @@ const AuthenticatedAccountBookingsRoute =
     path: '/account/bookings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDashboardBuilderIndexRoute =
+  AuthenticatedDashboardBuilderIndexRouteImport.update({
+    id: '/builder/',
+    path: '/builder/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const ApiPublicWebhookStripeRoute = ApiPublicWebhookStripeRouteImport.update({
   id: '/api/public/webhook/stripe',
   path: '/api/public/webhook/stripe',
@@ -333,6 +341,12 @@ const ApiPublicCronRemindersRoute = ApiPublicCronRemindersRouteImport.update({
   path: '/api/public/cron/reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedDashboardBuilderIdRoute =
+  AuthenticatedDashboardBuilderIdRouteImport.update({
+    id: '/builder/$id',
+    path: '/builder/$id',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const ApiPublicOauthGoogleCallbackRoute =
   ApiPublicOauthGoogleCallbackRouteImport.update({
     id: '/api/public/oauth/google/callback',
@@ -386,10 +400,12 @@ export interface FileRoutesByFullPath {
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
+  '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
+  '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -436,10 +452,12 @@ export interface FileRoutesByTo {
   '/u/$slug/book': typeof USlugBookRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug': typeof USlugIndexRoute
+  '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
+  '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
 }
 export interface FileRoutesById {
@@ -490,10 +508,12 @@ export interface FileRoutesById {
   '/u/$slug/book': typeof USlugBookRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
+  '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
+  '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
 }
 export interface FileRouteTypes {
@@ -544,10 +564,12 @@ export interface FileRouteTypes {
     | '/u/$slug/book'
     | '/dashboard/'
     | '/u/$slug/'
+    | '/dashboard/builder/$id'
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
     | '/api/public/webhook/stripe'
+    | '/dashboard/builder/'
     | '/api/public/oauth/google/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -594,10 +616,12 @@ export interface FileRouteTypes {
     | '/u/$slug/book'
     | '/dashboard'
     | '/u/$slug'
+    | '/dashboard/builder/$id'
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
     | '/api/public/webhook/stripe'
+    | '/dashboard/builder'
     | '/api/public/oauth/google/callback'
   id:
     | '__root__'
@@ -647,10 +671,12 @@ export interface FileRouteTypes {
     | '/u/$slug/book'
     | '/_authenticated/dashboard/'
     | '/u/$slug/'
+    | '/_authenticated/dashboard/builder/$id'
     | '/api/public/cron/reminders'
     | '/api/public/embed/$slug.js'
     | '/api/public/m/$'
     | '/api/public/webhook/stripe'
+    | '/_authenticated/dashboard/builder/'
     | '/api/public/oauth/google/callback'
   fileRoutesById: FileRoutesById
 }
@@ -1001,6 +1027,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountBookingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/dashboard/builder/': {
+      id: '/_authenticated/dashboard/builder/'
+      path: '/builder'
+      fullPath: '/dashboard/builder/'
+      preLoaderRoute: typeof AuthenticatedDashboardBuilderIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/api/public/webhook/stripe': {
       id: '/api/public/webhook/stripe'
       path: '/api/public/webhook/stripe'
@@ -1028,6 +1061,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/cron/reminders'
       preLoaderRoute: typeof ApiPublicCronRemindersRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/dashboard/builder/$id': {
+      id: '/_authenticated/dashboard/builder/$id'
+      path: '/builder/$id'
+      fullPath: '/dashboard/builder/$id'
+      preLoaderRoute: typeof AuthenticatedDashboardBuilderIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/api/public/oauth/google/callback': {
       id: '/api/public/oauth/google/callback'
@@ -1061,6 +1101,8 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardStaffRoute: typeof AuthenticatedDashboardStaffRoute
   AuthenticatedDashboardWalletRoute: typeof AuthenticatedDashboardWalletRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDashboardBuilderIdRoute: typeof AuthenticatedDashboardBuilderIdRoute
+  AuthenticatedDashboardBuilderIndexRoute: typeof AuthenticatedDashboardBuilderIndexRoute
 }
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
@@ -1087,6 +1129,9 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardStaffRoute: AuthenticatedDashboardStaffRoute,
     AuthenticatedDashboardWalletRoute: AuthenticatedDashboardWalletRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+    AuthenticatedDashboardBuilderIdRoute: AuthenticatedDashboardBuilderIdRoute,
+    AuthenticatedDashboardBuilderIndexRoute:
+      AuthenticatedDashboardBuilderIndexRoute,
   }
 
 const AuthenticatedDashboardRouteWithChildren =
