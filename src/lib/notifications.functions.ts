@@ -29,6 +29,18 @@ export async function dispatchBookingNotification(
       .maybeSingle();
     if (!b) return;
 
+    // Fan out to outbound webhooks (Zapier/Make/n8n/HubSpot/Salesforce/Slack).
+    try {
+      const { fanoutBookingEvent } = await import("./webhooks.server");
+      await fanoutBookingEvent(b.company_id, eventKey, {
+        booking_id: b.id, scheduled_at: b.scheduled_at,
+        customer_name: b.customer_name, customer_email: b.customer_email,
+        customer_phone: b.customer_phone, notes: b.notes,
+        service: (b.service as { name?: string } | null)?.name,
+        staff: (b.staff as { display_name?: string } | null)?.display_name,
+      });
+    } catch { /* never block notifications */ }
+
     const { data: cRow } = await (supabaseAdmin as any)
       .from("companies")
       .select("id, name, slug, timezone, owner_id, notify_email_enabled, notify_sms_enabled, notify_whatsapp_enabled, notify_from_email, notify_from_name")
