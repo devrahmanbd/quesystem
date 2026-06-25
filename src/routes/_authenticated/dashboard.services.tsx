@@ -123,6 +123,22 @@ function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => vo
         <label className="sm:col-span-2"><span className="text-xs uppercase tracking-widest text-muted-foreground">Recurrence rule (RRULE / human)</span>
           <input className={inp} placeholder="e.g. FREQ=WEEKLY;BYDAY=MO,WE,FR" value={value.recurrence_rule ?? ""} onChange={(e) => onChange({ ...value, recurrence_rule: e.target.value || null })} /></label>
       )}
+
+      <label className="sm:col-span-2 flex items-center gap-2"><input type="checkbox" checked={value.allow_group} onChange={(e) => onChange({ ...value, allow_group: e.target.checked })} className="h-4 w-4" /><span className="text-sm">Allow group bookings (party size &gt; 1)</span></label>
+      {value.allow_group && (
+        <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Max party size</span>
+          <input type="number" min={1} max={500} className={inp} value={value.max_party_size} onChange={(e) => onChange({ ...value, max_party_size: Number(e.target.value) })} /></label>
+      )}
+
+      <label className="sm:col-span-2 flex items-center gap-2"><input type="checkbox" checked={value.is_event} onChange={(e) => onChange({ ...value, is_event: e.target.checked })} className="h-4 w-4" /><span className="text-sm">Event (fixed date/time, ticketed capacity)</span></label>
+      {value.is_event && (
+        <>
+          <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Event starts</span>
+            <input type="datetime-local" className={inp} value={value.event_start_at?.slice(0, 16) ?? ""} onChange={(e) => onChange({ ...value, event_start_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
+          <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Event ends</span>
+            <input type="datetime-local" className={inp} value={value.event_end_at?.slice(0, 16) ?? ""} onChange={(e) => onChange({ ...value, event_end_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
+        </>
+      )}
     </div>
   );
 }
