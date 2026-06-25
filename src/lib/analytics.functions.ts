@@ -27,6 +27,20 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
       .limit(5000);
     if (error) throw new Response(error.message, { status: 500 });
 
+    const { data: checkoutRows } = await context.supabase
+      .from("checkout_sessions")
+      .select("step, abandoned_at, completed_at, amount_cents, created_at, updated_at")
+      .eq("tenant_id", tenantId)
+      .gte("created_at", since);
+    const checkouts = checkoutRows ?? [];
+    const abandoned = checkouts.filter((c: any) => c.abandoned_at && !c.completed_at);
+    const completed = checkouts.filter((c: any) => c.completed_at);
+    const inProgress = checkouts.filter((c: any) => !c.abandoned_at && !c.completed_at);
+    const lostRevenueCents = abandoned.reduce((s: number, c: any) => s + (c.amount_cents ?? 0), 0);
+    const abandonByStep: Record<string, number> = {};
+    for (const c of abandoned) abandonByStep[c.step ?? "unknown"] = (abandonByStep[c.step ?? "unknown"] ?? 0) + 1;
+
+
     const events = rows ?? [];
     const totals: Record<string, number> = {};
     const sessions = new Set<string>();
@@ -94,5 +108,16 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
       topReferrers: top(topReferrers),
       topCountries: top(topCountries),
       utm: top(utm),
+      abandonment: {
+        total: checkouts.length,
+        abandoned: abandoned.length,
+        completed: completed.length,
+        inProgress: inProgress.length,
+        rate: checkouts.length > 0 ? Math.round((abandoned.length / checkouts.length) * 1000) / 10 : 0,
+        lostRevenueCents,
+        byStep: Object.entries(abandonByStep)
+          .sort((a, b) => b[1] - a[1])
+          .map(([key, count]) => ({ key, count })),
+      },
     };
   });
