@@ -3276,6 +3276,51 @@ export type Database = {
           },
         ]
       }
+      support_tickets: {
+        Row: {
+          admin_notes: string | null
+          assigned_to: string | null
+          category: Database["public"]["Enums"]["support_ticket_category"]
+          contact_email: string
+          created_at: string
+          id: string
+          message: string
+          priority: number
+          status: Database["public"]["Enums"]["support_ticket_status"]
+          subject: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          assigned_to?: string | null
+          category?: Database["public"]["Enums"]["support_ticket_category"]
+          contact_email: string
+          created_at?: string
+          id?: string
+          message: string
+          priority?: number
+          status?: Database["public"]["Enums"]["support_ticket_status"]
+          subject: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          assigned_to?: string | null
+          category?: Database["public"]["Enums"]["support_ticket_category"]
+          contact_email?: string
+          created_at?: string
+          id?: string
+          message?: string
+          priority?: number
+          status?: Database["public"]["Enums"]["support_ticket_status"]
+          subject?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       testimonials: {
         Row: {
           author_avatar_url: string | null
@@ -3747,6 +3792,12 @@ export type Database = {
         | "event"
         | "location"
         | "blog_post"
+      support_ticket_category:
+        | "account_recovery"
+        | "billing"
+        | "technical"
+        | "other"
+      support_ticket_status: "open" | "in_progress" | "resolved" | "closed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3894,6 +3945,13 @@ export const Constants = {
         "location",
         "blog_post",
       ],
+      support_ticket_category: [
+        "account_recovery",
+        "billing",
+        "technical",
+        "other",
+      ],
+      support_ticket_status: ["open", "in_progress", "resolved", "closed"],
     },
   },
 } as const
