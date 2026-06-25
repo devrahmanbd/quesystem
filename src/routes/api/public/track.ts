@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
+import { rateLimit, clientIp } from "@/lib/rate-limit.server";
 
 const EventSchema = z.object({
   session_id: z.string().min(8).max(64),
@@ -29,6 +30,10 @@ export const Route = createFileRoute("/api/public/track")({
         }),
       POST: async ({ request }) => {
         try {
+          const rl = await rateLimit({ bucket: "track", key: clientIp(request), limit: 120, windowSec: 60 });
+          if (!rl.ok) {
+            return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
+          }
           const raw = await request.json();
           const evt = EventSchema.parse(raw);
           const sb = createClient<Database>(
