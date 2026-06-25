@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/public/cron/webhooks")({
     handlers: {
       POST: async () => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { deliverWebhook } = await import("@/lib/webhooks.server");
+        const { deliverWebhook } = await import(/* @vite-ignore */ "@/lib/webhooks.server");
         const { data: due } = await supabaseAdmin
           .from("webhook_deliveries")
           .select("*, webhook:outbound_webhooks(*)")

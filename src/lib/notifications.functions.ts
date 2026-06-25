@@ -18,7 +18,7 @@ export async function dispatchBookingNotification(
       sendSmsTwilio,
       sendWhatsAppUltraMsg,
       DEFAULT_TEMPLATES,
-    } = await import("./notifications.server");
+    } = await import(/* @vite-ignore */ "./notifications.server");
 
     const { data: b } = await supabaseAdmin
       .from("bookings")
@@ -31,7 +31,7 @@ export async function dispatchBookingNotification(
 
     // Fan out to outbound webhooks (Zapier/Make/n8n/HubSpot/Salesforce/Slack).
     try {
-      const { fanoutBookingEvent } = await import("./webhooks.server");
+      const { fanoutBookingEvent } = await import(/* @vite-ignore */ "./webhooks.server");
       await fanoutBookingEvent(b.company_id, eventKey, {
         booking_id: b.id, scheduled_at: b.scheduled_at,
         customer_name: b.customer_name, customer_email: b.customer_email,

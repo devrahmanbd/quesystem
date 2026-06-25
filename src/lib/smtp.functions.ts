@@ -22,7 +22,7 @@ const InputSchema = z.object({
 export const sendSmtpEmail = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => InputSchema.parse(data))
   .handler(async ({ data }) => {
-    const { sendEmailSmtp } = await import("./notifications.server");
+    const { sendEmailSmtp } = await import(/* @vite-ignore */ "./notifications.server");
     await sendEmailSmtp({
       from: data.from,
       to: data.to,
