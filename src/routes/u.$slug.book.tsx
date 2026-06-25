@@ -354,19 +354,28 @@ function BookingPage() {
               </div>
 
               <div className="mt-6">
-                {slotsQuery.isLoading && <p className="text-sm text-muted-foreground">Loading slots…</p>}
+                {slotsQuery.isLoading && <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{t("book.loading_slots")}</p>}
                 {slotsQuery.data && slotsQuery.data.length === 0 && (
-                  <p className="text-sm text-muted-foreground">No availability on this date. Try another day.</p>
+                  <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{t("book.no_avail")}</p>
                 )}
                 {slotsQuery.data && slotsQuery.data.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                  <div
+                    role="radiogroup"
+                    aria-label={t("book.choose_time")}
+                    className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5"
+                  >
                     {slotsQuery.data.map((iso) => {
                       const label = fmtTime(iso);
+                      const selected = slot === iso;
                       return (
                         <button
                           key={iso}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          aria-label={fmtDateTime(iso)}
                           onClick={() => setSlot(iso)}
-                          className={`rounded-lg border p-3 text-sm tabular-nums transition hover:border-foreground ${slot === iso ? "border-foreground bg-muted" : "border-border"}`}
+                          className={`rounded-lg border p-3 text-sm tabular-nums transition hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground ${selected ? "border-foreground bg-muted" : "border-border"}`}
                         >
                           {label}
                         </button>
@@ -376,8 +385,8 @@ function BookingPage() {
                 )}
               </div>
               <div className="mt-6 flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setStep("staff")}>← Back</Button>
-                <Button disabled={!slot} onClick={() => setStep("details")}>Continue</Button>
+                <Button variant="ghost" onClick={() => setStep("staff")}>{t("book.back")}</Button>
+                <Button disabled={!slot} onClick={() => setStep("details")}>{t("book.continue")}</Button>
               </div>
             </section>
           )}
