@@ -157,6 +157,9 @@ export type Database = {
           id: string
           location_id: string | null
           management_token: string
+          meeting_id: string | null
+          meeting_provider: string | null
+          meeting_url: string | null
           notes: string | null
           paid_at: string | null
           party_size: number
@@ -190,6 +193,9 @@ export type Database = {
           id?: string
           location_id?: string | null
           management_token?: string
+          meeting_id?: string | null
+          meeting_provider?: string | null
+          meeting_url?: string | null
           notes?: string | null
           paid_at?: string | null
           party_size?: number
@@ -223,6 +229,9 @@ export type Database = {
           id?: string
           location_id?: string | null
           management_token?: string
+          meeting_id?: string | null
+          meeting_provider?: string | null
+          meeting_url?: string | null
           notes?: string | null
           paid_at?: string | null
           party_size?: number
@@ -1738,6 +1747,56 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      outbound_webhooks: {
+        Row: {
+          company_id: string
+          created_at: string
+          enabled: boolean
+          events: string[]
+          headers: Json
+          id: string
+          kind: string
+          name: string
+          secret: string | null
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          enabled?: boolean
+          events?: string[]
+          headers?: Json
+          id?: string
+          kind?: string
+          name: string
+          secret?: string | null
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          enabled?: boolean
+          events?: string[]
+          headers?: Json
+          id?: string
+          kind?: string
+          name?: string
+          secret?: string | null
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outbound_webhooks_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       page_versions: {
         Row: {
@@ -3439,6 +3498,56 @@ export type Database = {
             columns: ["payout_id"]
             isOneToOne: false
             referencedRelation: "payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      webhook_deliveries: {
+        Row: {
+          attempts: number
+          created_at: string
+          delivered_at: string | null
+          error: string | null
+          event: string
+          id: string
+          next_retry_at: string | null
+          payload: Json
+          response_body: string | null
+          status_code: number | null
+          webhook_id: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          error?: string | null
+          event: string
+          id?: string
+          next_retry_at?: string | null
+          payload: Json
+          response_body?: string | null
+          status_code?: number | null
+          webhook_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          error?: string | null
+          event?: string
+          id?: string
+          next_retry_at?: string | null
+          payload?: Json
+          response_body?: string | null
+          status_code?: number | null
+          webhook_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_deliveries_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "outbound_webhooks"
             referencedColumns: ["id"]
           },
         ]
