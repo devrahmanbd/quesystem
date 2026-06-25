@@ -3372,6 +3372,42 @@ export type Database = {
         }
         Relationships: []
       }
+      system_updates: {
+        Row: {
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          previous_tag: string | null
+          requested_by: string | null
+          started_at: string | null
+          status: string
+          target_tag: string
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          previous_tag?: string | null
+          requested_by?: string | null
+          started_at?: string | null
+          status?: string
+          target_tag: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          previous_tag?: string | null
+          requested_by?: string | null
+          started_at?: string | null
+          status?: string
+          target_tag?: string
+        }
+        Relationships: []
+      }
       tenant_tickets: {
         Row: {
           assigned_to: string | null
