@@ -772,13 +772,14 @@ function Footer() {
               />
               <button
                 type="submit"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                disabled={busy}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-60"
               >
-                <Mail className="h-4 w-4" /> Subscribe
+                <Mail className="h-4 w-4" /> {busy ? "Sending…" : "Subscribe"}
               </button>
             </div>
             <p className="mt-3 text-xs text-slate-500" aria-live="polite">
-              {sent ? "Thanks — we'll be in touch." : "Product updates, no spam. Unsubscribe anytime."}
+              {err ? err : sent ? "Thanks — we'll be in touch." : "Product updates, no spam. Unsubscribe anytime."}
             </p>
           </form>
         </div>
