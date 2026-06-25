@@ -2035,6 +2035,39 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_settings: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          is_secret: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: string | null
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          is_secret?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          is_secret?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -2918,6 +2951,7 @@ export type Database = {
     Functions: {
       can_edit_cms: { Args: { _user_id: string }; Returns: boolean }
       get_gtm_id: { Args: never; Returns: string }
+      get_platform_setting: { Args: { _key: string }; Returns: string }
       has_permission: {
         Args: { _company_id?: string; _permission: string; _user_id: string }
         Returns: boolean
