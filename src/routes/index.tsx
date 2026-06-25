@@ -621,11 +621,25 @@ function CtaBand() {
 
 /* ------------------------------ FOOTER ---------------------------- */
 function Footer() {
-  const cols = [
-    { t: "Product", l: ["Features", "Pricing", "Integrations", "Changelog"] },
-    { t: "Company", l: ["About", "Customers", "Careers", "Contact"] },
-    { t: "Resources", l: ["Docs", "Help center", "API", "Status"] },
-    { t: "Legal", l: ["Privacy", "Terms", "Security", "DPA"] },
+  const cols: { t: string; l: { label: string; to: string; external?: boolean }[] }[] = [
+    { t: "Product", l: [
+      { label: "Features", to: "/features" },
+      { label: "Pricing", to: "/pricing" },
+      { label: "Blog", to: "/blog" },
+      { label: "Docs", to: "/docs" },
+    ]},
+    { t: "Company", l: [
+      { label: "About", to: "/about" },
+      { label: "Contact", to: "/contact" },
+    ]},
+    { t: "Resources", l: [
+      { label: "Docs", to: "/docs" },
+      { label: "Status", to: "/api/public/healthz", external: true },
+    ]},
+    { t: "Legal", l: [
+      { label: "Privacy", to: "/legal/privacy" },
+      { label: "Terms", to: "/legal/terms" },
+    ]},
   ];
   return (
     <footer className="border-t border-hairline bg-surface-1">
@@ -649,8 +663,12 @@ function Footer() {
               <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-subtle">{c.t}</div>
               <ul className="space-y-2.5 text-sm">
                 {c.l.map((i) => (
-                  <li key={i}>
-                    <a href="#" className="text-ink-muted transition-colors hover:text-que-primary">{i}</a>
+                  <li key={i.label}>
+                    {i.external ? (
+                      <a href={i.to} className="text-ink-muted transition-colors hover:text-que-primary">{i.label}</a>
+                    ) : (
+                      <Link to={i.to} className="text-ink-muted transition-colors hover:text-que-primary">{i.label}</Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -660,12 +678,13 @@ function Footer() {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-hairline pt-6 text-xs text-ink-subtle md:flex-row">
           <div>© {new Date().getFullYear()} Que Technologies Inc. All rights reserved.</div>
           <div className="flex items-center gap-5">
-            <a href="#" className="hover:text-que-primary">Twitter</a>
-            <a href="#" className="hover:text-que-primary">GitHub</a>
-            <a href="#" className="hover:text-que-primary">LinkedIn</a>
+            <a href="https://twitter.com/que" target="_blank" rel="noopener noreferrer" className="hover:text-que-primary">Twitter</a>
+            <a href="https://github.com/que" target="_blank" rel="noopener noreferrer" className="hover:text-que-primary">GitHub</a>
+            <a href="https://linkedin.com/company/que" target="_blank" rel="noopener noreferrer" className="hover:text-que-primary">LinkedIn</a>
           </div>
         </div>
       </div>
     </footer>
   );
 }
+
