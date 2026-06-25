@@ -18,6 +18,7 @@ const links = [
 
 
   { to: "/staff", label: "Staff queue" },
+  { to: "/dashboard/cms", label: "CMS (Blog)" },
   { to: "/admin", label: "Admin" },
 ] as const;
 
