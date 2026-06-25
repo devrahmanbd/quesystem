@@ -35,12 +35,15 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as USlugIndexRouteImport } from './routes/u.$slug.index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
+import { Route as USlugLoginRouteImport } from './routes/u.$slug.login'
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
+import { Route as USlugAccountRouteImport } from './routes/u.$slug.account'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
 import { Route as ApiPublicMetricsRouteImport } from './routes/api/public/metrics'
 import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/healthz'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
+import { Route as AuthenticatedDashboardTicketsRouteImport } from './routes/_authenticated/dashboard.tickets'
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
 import { Route as AuthenticatedDashboardStaffOverridesRouteImport } from './routes/_authenticated/dashboard.staff-overrides'
 import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authenticated/dashboard.staff'
@@ -215,9 +218,19 @@ const AuthenticatedDashboardIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const USlugLoginRoute = USlugLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => USlugRoute,
+} as any)
 const USlugBookRoute = USlugBookRouteImport.update({
   id: '/book',
   path: '/book',
+  getParentRoute: () => USlugRoute,
+} as any)
+const USlugAccountRoute = USlugAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => USlugRoute,
 } as any)
 const USlugPageSlugRoute = USlugPageSlugRouteImport.update({
@@ -244,6 +257,12 @@ const AuthenticatedDashboardWalletRoute =
   AuthenticatedDashboardWalletRouteImport.update({
     id: '/wallet',
     path: '/wallet',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardTicketsRoute =
+  AuthenticatedDashboardTicketsRouteImport.update({
+    id: '/tickets',
+    path: '/tickets',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardSupportRoute =
@@ -549,12 +568,15 @@ export interface FileRoutesByFullPath {
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
+  '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
+  '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
+  '/u/$slug/login': typeof USlugLoginRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
@@ -623,12 +645,15 @@ export interface FileRoutesByTo {
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
+  '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
+  '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
+  '/u/$slug/login': typeof USlugLoginRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
@@ -701,12 +726,15 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/_authenticated/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRoute
+  '/_authenticated/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
+  '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
+  '/u/$slug/login': typeof USlugLoginRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
@@ -779,12 +807,15 @@ export interface FileRouteTypes {
     | '/dashboard/staff'
     | '/dashboard/staff-overrides'
     | '/dashboard/support'
+    | '/dashboard/tickets'
     | '/dashboard/wallet'
     | '/api/public/healthz'
     | '/api/public/metrics'
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
+    | '/u/$slug/account'
     | '/u/$slug/book'
+    | '/u/$slug/login'
     | '/dashboard/'
     | '/u/$slug/'
     | '/dashboard/builder/$id'
@@ -853,12 +884,15 @@ export interface FileRouteTypes {
     | '/dashboard/staff'
     | '/dashboard/staff-overrides'
     | '/dashboard/support'
+    | '/dashboard/tickets'
     | '/dashboard/wallet'
     | '/api/public/healthz'
     | '/api/public/metrics'
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
+    | '/u/$slug/account'
     | '/u/$slug/book'
+    | '/u/$slug/login'
     | '/dashboard'
     | '/u/$slug'
     | '/dashboard/builder/$id'
@@ -930,12 +964,15 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/staff'
     | '/_authenticated/dashboard/staff-overrides'
     | '/_authenticated/dashboard/support'
+    | '/_authenticated/dashboard/tickets'
     | '/_authenticated/dashboard/wallet'
     | '/api/public/healthz'
     | '/api/public/metrics'
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
+    | '/u/$slug/account'
     | '/u/$slug/book'
+    | '/u/$slug/login'
     | '/_authenticated/dashboard/'
     | '/u/$slug/'
     | '/_authenticated/dashboard/builder/$id'
@@ -1174,11 +1211,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/u/$slug/login': {
+      id: '/u/$slug/login'
+      path: '/login'
+      fullPath: '/u/$slug/login'
+      preLoaderRoute: typeof USlugLoginRouteImport
+      parentRoute: typeof USlugRoute
+    }
     '/u/$slug/book': {
       id: '/u/$slug/book'
       path: '/book'
       fullPath: '/u/$slug/book'
       preLoaderRoute: typeof USlugBookRouteImport
+      parentRoute: typeof USlugRoute
+    }
+    '/u/$slug/account': {
+      id: '/u/$slug/account'
+      path: '/account'
+      fullPath: '/u/$slug/account'
+      preLoaderRoute: typeof USlugAccountRouteImport
       parentRoute: typeof USlugRoute
     }
     '/u/$slug/$pageSlug': {
@@ -1214,6 +1265,13 @@ declare module '@tanstack/react-router' {
       path: '/wallet'
       fullPath: '/dashboard/wallet'
       preLoaderRoute: typeof AuthenticatedDashboardWalletRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/tickets': {
+      id: '/_authenticated/dashboard/tickets'
+      path: '/tickets'
+      fullPath: '/dashboard/tickets'
+      preLoaderRoute: typeof AuthenticatedDashboardTicketsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/support': {
@@ -1558,6 +1616,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardStaffRoute: typeof AuthenticatedDashboardStaffRoute
   AuthenticatedDashboardStaffOverridesRoute: typeof AuthenticatedDashboardStaffOverridesRoute
   AuthenticatedDashboardSupportRoute: typeof AuthenticatedDashboardSupportRoute
+  AuthenticatedDashboardTicketsRoute: typeof AuthenticatedDashboardTicketsRoute
   AuthenticatedDashboardWalletRoute: typeof AuthenticatedDashboardWalletRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
   AuthenticatedDashboardBuilderIdRoute: typeof AuthenticatedDashboardBuilderIdRoute
@@ -1596,6 +1655,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardStaffOverridesRoute:
       AuthenticatedDashboardStaffOverridesRoute,
     AuthenticatedDashboardSupportRoute: AuthenticatedDashboardSupportRoute,
+    AuthenticatedDashboardTicketsRoute: AuthenticatedDashboardTicketsRoute,
     AuthenticatedDashboardWalletRoute: AuthenticatedDashboardWalletRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
     AuthenticatedDashboardBuilderIdRoute: AuthenticatedDashboardBuilderIdRoute,
@@ -1649,14 +1709,18 @@ const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 
 interface USlugRouteChildren {
   USlugPageSlugRoute: typeof USlugPageSlugRoute
+  USlugAccountRoute: typeof USlugAccountRoute
   USlugBookRoute: typeof USlugBookRoute
+  USlugLoginRoute: typeof USlugLoginRoute
   USlugIndexRoute: typeof USlugIndexRoute
   USlugBookingTokenRoute: typeof USlugBookingTokenRoute
 }
 
 const USlugRouteChildren: USlugRouteChildren = {
   USlugPageSlugRoute: USlugPageSlugRoute,
+  USlugAccountRoute: USlugAccountRoute,
   USlugBookRoute: USlugBookRoute,
+  USlugLoginRoute: USlugLoginRoute,
   USlugIndexRoute: USlugIndexRoute,
   USlugBookingTokenRoute: USlugBookingTokenRoute,
 }
