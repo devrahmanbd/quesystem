@@ -136,7 +136,16 @@ function BookingPage() {
         },
       });
       setConfirmation(res);
-      setStep("done");
+      setStepState("done");
+      track("checkout_completed", {
+        tenant_id: config.company.id,
+        tenant_slug: slug,
+        booking_id: res.id,
+        service_id: serviceId,
+        staff_id: staffId,
+        scheduled_at: res.scheduled_at,
+        amount_cents: service?.price_cents,
+      });
     } catch (e: any) {
       toast.error(e?.message ?? "Could not create booking.");
     } finally {
