@@ -82,6 +82,15 @@ function BookingPage() {
   const [repeatIntervalDays, setRepeatIntervalDays] = useState(7);
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<{ id: string; scheduled_at: string } | null>(null);
+  const [timezone, setTimezone] = useState<string>(() =>
+    typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
+  );
+  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const fmtTime = (iso: string) =>
+    new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: timezone });
+  const fmtDateTime = (iso: string) =>
+    new Date(iso).toLocaleString([], { timeZone: timezone, dateStyle: "medium", timeStyle: "short" });
+
 
   const startedRef = useRef(false);
   function setStep(next: Step) {
