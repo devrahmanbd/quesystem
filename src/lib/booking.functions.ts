@@ -168,19 +168,20 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       customerEmail: z.string().email().optional().or(z.literal("").transform(() => undefined)),
       customerPhone: z.string().max(40).optional(),
       notes: z.string().max(1000).optional(),
-      partySize: z.number().int().min(1).max(50).optional(),
+      partySize: z.number().int().min(1).max(500).optional(),
+      // Recurring: book this same slot N more times, every `repeatIntervalDays` days.
+      repeatCount: z.number().int().min(0).max(52).optional(),
+      repeatIntervalDays: z.number().int().min(1).max(180).optional(),
     }).parse(data),
   )
   .handler(async ({ data }) => {
-    // Use admin client for the insert: anon RLS allows INSERT but not SELECT-back.
-    // We still enforce all integrity/capacity checks here.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: company } = await supabaseAdmin
       .from("companies").select("id, is_published").eq("id", data.companyId).maybeSingle();
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
     const { data: svc } = await supabaseAdmin
       .from("services")
-      .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity")
+      .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size")
       .eq("id", data.serviceId).eq("company_id", data.companyId).maybeSingle();
     if (!svc) throw new Error("Service not available.");
     const { data: st } = await supabaseAdmin
@@ -189,39 +190,49 @@ export const createPublicBooking = createServerFn({ method: "POST" })
 
     const partySize = data.partySize ?? 1;
     const capacity = Math.max(1, svc.capacity ?? 1);
+    const maxParty = svc.allow_group ? Math.max(1, svc.max_party_size ?? 1) : 1;
+    if (partySize > maxParty) throw new Error(`Party size exceeds maximum (${maxParty}).`);
     if (partySize > capacity) throw new Error(`Party size exceeds capacity (${capacity}).`);
 
-    // Capacity-aware overlap check at the requested timestamp.
-    const slotStart = new Date(data.scheduledAt).getTime();
+    // Events: lock the scheduled time to the event's fixed start; ignore client clock.
+    const scheduledAt = svc.is_event && svc.event_start_at ? svc.event_start_at : data.scheduledAt;
+    const slotStart = new Date(scheduledAt).getTime();
     if (Number.isNaN(slotStart)) throw new Error("Invalid scheduled time.");
     if (slotStart < Date.now()) throw new Error("Cannot book in the past.");
-    const slotEnd = slotStart + svc.duration_minutes * 60_000;
+    const duration = svc.is_event && svc.event_end_at
+      ? Math.max(5, Math.round((new Date(svc.event_end_at).getTime() - slotStart) / 60_000))
+      : svc.duration_minutes;
+    const slotEnd = slotStart + duration * 60_000;
 
-    // Holiday check
-    const dateStr = new Date(slotStart).toISOString().slice(0, 10);
-    const { data: hol } = await supabaseAdmin
-      .from("company_holidays").select("id")
-      .eq("company_id", data.companyId).eq("holiday_date", dateStr).maybeSingle();
-    if (hol) throw new Error("That date is closed.");
+    // Holiday + time-off checks only apply to non-event services (events are fixed).
+    if (!svc.is_event) {
+      const dateStr = new Date(slotStart).toISOString().slice(0, 10);
+      const { data: hol } = await supabaseAdmin
+        .from("company_holidays").select("id")
+        .eq("company_id", data.companyId).eq("holiday_date", dateStr).maybeSingle();
+      if (hol) throw new Error("That date is closed.");
+      const { data: off } = await supabaseAdmin
+        .from("staff_time_off").select("id")
+        .eq("staff_id", data.staffId)
+        .lt("starts_at", new Date(slotEnd).toISOString())
+        .gt("ends_at", new Date(slotStart).toISOString())
+        .maybeSingle();
+      if (off) throw new Error("Staff unavailable at that time.");
+    }
 
-    // Staff time-off
-    const { data: off } = await supabaseAdmin
-      .from("staff_time_off").select("id")
-      .eq("staff_id", data.staffId)
-      .lt("starts_at", new Date(slotEnd).toISOString())
-      .gt("ends_at", new Date(slotStart).toISOString())
-      .maybeSingle();
-    if (off) throw new Error("Staff unavailable at that time.");
-
-    // Capacity overlap on the same staff
+    // Capacity overlap on the same staff / event
     const dayStart = new Date(slotStart); dayStart.setUTCHours(0, 0, 0, 0);
     const dayEnd = new Date(slotStart); dayEnd.setUTCHours(23, 59, 59, 999);
-    const { data: existing } = await supabaseAdmin
-      .from("bookings")
-      .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
-      .eq("staff_id", data.staffId).neq("status", "cancelled")
-      .gte("scheduled_at", dayStart.toISOString())
-      .lt("scheduled_at", dayEnd.toISOString());
+    const existingQuery = svc.is_event
+      ? supabaseAdmin.from("bookings")
+          .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
+          .eq("service_id", data.serviceId).neq("status", "cancelled")
+      : supabaseAdmin.from("bookings")
+          .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
+          .eq("staff_id", data.staffId).neq("status", "cancelled")
+          .gte("scheduled_at", dayStart.toISOString())
+          .lt("scheduled_at", dayEnd.toISOString());
+    const { data: existing } = await existingQuery;
     const newStart = slotStart - (svc.buffer_before_min ?? 0) * 60_000;
     const newEnd = slotEnd + (svc.buffer_after_min ?? 0) * 60_000;
     let overlapParty = 0;
@@ -235,26 +246,43 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       if (newStart < bEnd && newEnd > bStart) overlapParty += (b as any).party_size ?? 1;
     }
     if (overlapParty + partySize > capacity) {
-      throw new Error("That slot is already full.");
+      throw new Error(svc.is_event ? "This event is sold out." : "That slot is already full.");
     }
 
+    const baseRow = {
+      company_id: data.companyId,
+      service_id: data.serviceId,
+      staff_id: data.staffId,
+      customer_name: data.customerName,
+      customer_email: data.customerEmail ?? null,
+      customer_phone: data.customerPhone ?? null,
+      notes: data.notes ?? null,
+      party_size: partySize,
+      status: "pending" as const,
+    };
     const { data: created, error } = await supabaseAdmin
       .from("bookings")
-      .insert({
-        company_id: data.companyId,
-        service_id: data.serviceId,
-        staff_id: data.staffId,
-        scheduled_at: data.scheduledAt,
-        customer_name: data.customerName,
-        customer_email: data.customerEmail ?? null,
-        customer_phone: data.customerPhone ?? null,
-        notes: data.notes ?? null,
-        party_size: partySize,
-        status: "pending",
-      })
+      .insert({ ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 })
       .select("id, scheduled_at")
       .single();
     if (error) throw error;
+
+    // Recurring siblings (best-effort; skip failures so the primary booking still confirms).
+    const repeatCount = !svc.is_event ? Math.min(52, Math.max(0, data.repeatCount ?? 0)) : 0;
+    const repeatInterval = Math.min(180, Math.max(1, data.repeatIntervalDays ?? 7));
+    if (created && repeatCount > 0) {
+      const siblings = [];
+      for (let i = 1; i <= repeatCount; i++) {
+        siblings.push({
+          ...baseRow,
+          scheduled_at: new Date(slotStart + i * repeatInterval * 86_400_000).toISOString(),
+          recurrence_parent_id: created.id,
+          recurrence_index: i,
+        });
+      }
+      await supabaseAdmin.from("bookings").insert(siblings);
+    }
+
     if (created) {
       const { dispatchBookingNotification } = await import("./notifications.functions");
       await dispatchBookingNotification(created.id, "booking_confirmed");
@@ -264,6 +292,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     }
     return created;
   });
+
 
 /** Customer-initiated cancellation. Enforces the service's cancellation window. */
 export const cancelPublicBooking = createServerFn({ method: "POST" })
