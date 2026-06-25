@@ -658,8 +658,8 @@ function Footer() {
               The calm workspace for bookings, content and growth — for service businesses that care about craft.
             </p>
             <div className="mt-6 flex items-center gap-3 text-xs text-ink-subtle">
-              <Clock className="h-3.5 w-3.5" />
-              <span>All systems normal · 99.99% uptime</span>
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Reliable, secure and always there for your clients.</span>
             </div>
           </div>
           {cols.map((c) => (
