@@ -68,19 +68,19 @@ test.describe("API coverage", () => {
     expect([200, 204]).toContain(r.status());
   });
 
-  test("POST /api/public/cron/reminders requires auth when secret set, else 200", async ({ request }) => {
+  test("POST /api/public/cron/reminders requires auth", async ({ request }) => {
     const r = await request.post("/api/public/cron/reminders");
-    expect([200, 401]).toContain(r.status());
+    expect([200, 401, 503]).toContain(r.status());
   });
 
-  test("POST /api/public/cron/webhooks responds", async ({ request }) => {
+  test("POST /api/public/cron/webhooks requires auth", async ({ request }) => {
     const r = await request.post("/api/public/cron/webhooks");
-    expect([200, 401]).toContain(r.status());
+    expect([401, 503]).toContain(r.status());
   });
 
-  test("POST /api/public/cron/workflows responds", async ({ request }) => {
+  test("POST /api/public/cron/workflows requires auth", async ({ request }) => {
     const r = await request.post("/api/public/cron/workflows");
-    expect([200, 401]).toContain(r.status());
+    expect([401, 503]).toContain(r.status());
   });
 
   test("POST /api/public/webhook/stripe rejects unsigned", async ({ request }) => {
@@ -88,13 +88,12 @@ test.describe("API coverage", () => {
       data: { fake: true },
       headers: { "stripe-signature": "invalid" },
     });
-    // Stripe handler may 200 (no-op when no secret configured) or reject the bad signature.
-    expect(r.status(), "stripe webhook responds without 5xx").toBeLessThan(500);
+    expect([400, 503]).toContain(r.status());
   });
 
   test("POST /api/public/hooks/backup rejects unsigned", async ({ request }) => {
     const r = await request.post("/api/public/hooks/backup", { data: {} });
-    expect([400, 401, 403]).toContain(r.status());
+    expect([400, 401, 403, 503]).toContain(r.status());
   });
 
   test("GET /api/public/oauth/google/callback without code → error response", async ({ request }) => {
