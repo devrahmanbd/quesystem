@@ -83,6 +83,12 @@ export const FormBlockProps = z.object({
   fields: z.array(FormFieldSchema).min(1).max(12),
 });
 
+export const ShortcodeProps = z.object({
+  // One shortcode per line, e.g. [booking], [services title="Menu"], [faq],
+  // [staff], [gallery], [cta label="Book" href="/book"], [html]<div/>[/html]
+  code: z.string().min(1).max(4000),
+});
+
 // Closed registry. AI/builder must pick from this map.
 export const blockRegistry = {
   hero: {
@@ -144,6 +150,11 @@ export const blockRegistry = {
       ],
     } satisfies z.infer<typeof FormBlockProps>,
   },
+  shortcode: {
+    schema: ShortcodeProps,
+    description: "Embed widgets via WordPress-style shortcodes ([booking], [services], [faq]…).",
+    default: { code: "[booking]" } satisfies z.infer<typeof ShortcodeProps>,
+  },
 } as const;
 
 export type BlockKind = keyof typeof blockRegistry;
@@ -159,6 +170,7 @@ export const BlockSchema = z.discriminatedUnion("type", [
   z.object({ id: z.string().min(1), type: z.literal("cta"), props: CTAProps }),
   z.object({ id: z.string().min(1), type: z.literal("bookingWidget"), props: BookingWidgetProps }),
   z.object({ id: z.string().min(1), type: z.literal("form"), props: FormBlockProps }),
+  z.object({ id: z.string().min(1), type: z.literal("shortcode"), props: ShortcodeProps }),
 ]);
 
 export type Block = z.infer<typeof BlockSchema>;
@@ -174,9 +186,13 @@ export type Seo = z.infer<typeof SeoSchema>;
 // Block kinds that need ambient tenant data fetched alongside the page.
 export function blocksNeed(blocks: Block[]) {
   const kinds = new Set(blocks.map((b) => b.type));
+  const sc = blocks
+    .filter((b): b is Extract<Block, { type: "shortcode" }> => b.type === "shortcode")
+    .map((b) => b.props.code)
+    .join(" ");
   return {
-    services: kinds.has("servicesList"),
-    staff: kinds.has("staffList"),
-    gallery: kinds.has("gallery"),
+    services: kinds.has("servicesList") || /\[services\b/i.test(sc),
+    staff: kinds.has("staffList") || /\[staff\b/i.test(sc),
+    gallery: kinds.has("gallery") || /\[gallery\b/i.test(sc),
   };
 }
