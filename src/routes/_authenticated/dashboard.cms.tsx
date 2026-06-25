@@ -265,6 +265,15 @@ function CmsConsole() {
 
       {showAudit && <AuditPanel auditFn={auditFn} postId={editingId} />}
 
+      <RegenPanel
+        jobsFn={regenJobsFn}
+        triggerFn={triggerRegenFn}
+        onTriggered={() => {
+          qc.invalidateQueries({ queryKey: ["cms-regen-jobs"] });
+          fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
+        }}
+      />
+
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
         <aside className="space-y-2">
           <button
