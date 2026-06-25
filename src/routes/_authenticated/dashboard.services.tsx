@@ -96,7 +96,7 @@ function Services() {
 
       <div className="space-y-3">
         {rows.length === 0 && <p className="text-sm text-muted-foreground">No services yet.</p>}
-        {rows.map((r) => <ServiceRow key={r.id} row={r as Row} onSave={save.mutate} onDelete={(id) => remove.mutate(id)} saving={save.isPending} />)}
+        {rows.map((r) => <ServiceRow key={r.id} row={r as unknown as Row} onSave={save.mutate} onDelete={(id) => remove.mutate(id)} saving={save.isPending} />)}
       </div>
     </div>
   );
