@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Plus, Save } from "@/components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
+import { listMyStaff } from "@/lib/staff.functions";
 import { SeoPanel } from "@/components/seo/SeoPanel";
 
 export const Route = createFileRoute("/_authenticated/dashboard/services")({
