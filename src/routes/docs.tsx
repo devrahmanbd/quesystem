@@ -25,7 +25,7 @@ function DocsIndex() {
       <p className="mt-3 text-muted-foreground">Get up and running with QUE.</p>
       <ul className="mt-12 space-y-4">
         {docs.length === 0 && <li className="text-sm text-muted-foreground">No docs yet.</li>}
-        {docs.map((d) => (
+        {docs.map((d: { slug: string; title: string; excerpt: string | null; published_at: string | null; cover_url: string | null }) => (
           <li key={d.slug}>
             <Link to="/docs/$slug" params={{ slug: d.slug }} className="block rounded-lg border border-border p-5 hover:bg-muted">
               <h2 className="font-display text-xl">{d.title}</h2>
