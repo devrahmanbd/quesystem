@@ -403,7 +403,7 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: b } = await supabaseAdmin
+    const { data: bRaw } = await supabaseAdmin
       .from("bookings")
       .select(
         "id, scheduled_at, status, company_id, service_id, staff_id, party_size, " +
@@ -411,6 +411,7 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
       )
       .eq("management_token", data.token)
       .maybeSingle();
+    const b: any = bRaw;
     if (!b) throw new Error("Booking not found.");
     if (b.status === "cancelled") throw new Error("Cancelled bookings cannot be rescheduled.");
     const svc: any = b.service;
