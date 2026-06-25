@@ -54,8 +54,30 @@ function BookingPage() {
   const slotsFn = useServerFn(getAvailableSlots);
   const createFn = useServerFn(createPublicBooking);
 
-  const isEmbed = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("embed") === "1";
+  // ---------------------------------------------------------------------------
+  // URL-driven config: ?embed=1, ?lang=es, prefill (?name, ?email, ?phone,
+  // ?service, ?staff, ?notes), and UTM passthrough (?utm_source=…).
+  // ---------------------------------------------------------------------------
+  const urlParams = useMemo(() => {
+    if (typeof window === "undefined") return new URLSearchParams();
+    return new URLSearchParams(window.location.search);
+  }, []);
+  const isEmbed = urlParams.get("embed") === "1";
   const rootRef = useRef<HTMLDivElement>(null);
+
+  const locale: BookerLocale = useMemo(
+    () =>
+      resolveLocale(
+        urlParams.get("lang") ||
+          (typeof navigator !== "undefined" ? navigator.language : undefined),
+      ),
+    [urlParams],
+  );
+  const t = useMemo(() => makeT(locale), [locale]);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") document.documentElement.lang = locale;
+  }, [locale]);
 
   useEffect(() => {
     if (!isEmbed || typeof window === "undefined") return;
@@ -70,14 +92,14 @@ function BookingPage() {
   }, [isEmbed, slug]);
 
   const [step, setStepState] = useState<Step>("service");
-  const [serviceId, setServiceId] = useState<string>("");
-  const [staffId, setStaffId] = useState<string>("");
+  const [serviceId, setServiceId] = useState<string>(() => urlParams.get("service") ?? "");
+  const [staffId, setStaffId] = useState<string>(() => urlParams.get("staff") ?? "");
   const [date, setDate] = useState<string>(todayISO());
   const [slot, setSlot] = useState<string>("");
-  const [customerName, setName] = useState("");
-  const [customerEmail, setEmail] = useState("");
-  const [customerPhone, setPhone] = useState("");
-  const [notes, setNotes] = useState("");
+  const [customerName, setName] = useState(() => urlParams.get("name") ?? "");
+  const [customerEmail, setEmail] = useState(() => urlParams.get("email") ?? "");
+  const [customerPhone, setPhone] = useState(() => urlParams.get("phone") ?? "");
+  const [notes, setNotes] = useState(() => urlParams.get("notes") ?? "");
   const [partySize, setPartySize] = useState(1);
   const [repeatCount, setRepeatCount] = useState(0);
   const [repeatIntervalDays, setRepeatIntervalDays] = useState(7);
@@ -87,10 +109,26 @@ function BookingPage() {
     typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
   );
   const [answers, setAnswers] = useState<Record<string, any>>({});
+
+  // Capture UTM + referrer once on mount so we ship them to the booking row
+  // via question_answers.__utm. No schema change required.
+  const utmRef = useRef<Record<string, string> | null>(null);
+  useEffect(() => {
+    if (utmRef.current || typeof window === "undefined") return;
+    const u: Record<string, string> = {};
+    ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "ref"].forEach((k) => {
+      const v = urlParams.get(k);
+      if (v) u[k] = v.slice(0, 120);
+    });
+    if (document.referrer) u.referrer = document.referrer.slice(0, 200);
+    if (locale) u.locale = locale;
+    utmRef.current = Object.keys(u).length ? u : null;
+  }, [urlParams, locale]);
+
   const fmtTime = (iso: string) =>
-    new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: timezone });
+    new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: timezone });
   const fmtDateTime = (iso: string) =>
-    new Date(iso).toLocaleString([], { timeZone: timezone, dateStyle: "medium", timeStyle: "short" });
+    new Date(iso).toLocaleString(locale, { timeZone: timezone, dateStyle: "medium", timeStyle: "short" });
 
 
   const startedRef = useRef(false);
