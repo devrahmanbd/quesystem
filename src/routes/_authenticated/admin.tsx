@@ -10,6 +10,9 @@ import {
   listPlans,
   setTenantPlan,
   listAuditLog,
+  listAllPlans,
+  upsertPlan,
+  deletePlan,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({ component: AdminPage });
@@ -164,31 +167,134 @@ function TenantsPanel() {
   );
 }
 
+type PlanRow = {
+  id?: string; code: string; name: string; description?: string | null;
+  price_cents: number; currency: string; is_active: boolean; highlight: boolean;
+  sort_order: number;
+  max_bookings_per_month: number | null; max_staff: number | null;
+  max_forms: number | null; max_submissions_per_month: number | null;
+  max_pages: number | null; max_locations: number | null;
+  features: Record<string, boolean | string | number>;
+};
+
+const blankPlan = (): PlanRow => ({
+  code: "", name: "", description: "", price_cents: 0, currency: "usd",
+  is_active: true, highlight: false, sort_order: 0,
+  max_bookings_per_month: null, max_staff: null, max_forms: null,
+  max_submissions_per_month: null, max_pages: null, max_locations: null,
+  features: {},
+});
+
 function PlansPanel() {
-  const plansFn = useServerFn(listPlans);
-  const { data: plans } = useQuery({ queryKey: ["plans"], queryFn: () => plansFn() });
+  const qc = useQueryClient();
+  const listAll = useServerFn(listAllPlans);
+  const upFn = useServerFn(upsertPlan);
+  const delFn = useServerFn(deletePlan);
+  const { data: plans } = useQuery({ queryKey: ["all-plans"], queryFn: () => listAll() });
+  const [editing, setEditing] = useState<PlanRow | null>(null);
+
+  const save = useMutation({
+    mutationFn: (p: PlanRow) => upFn({ data: p as any }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["all-plans"] }); setEditing(null); },
+  });
+  const del = useMutation({
+    mutationFn: (id: string) => delFn({ data: { id } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["all-plans"] }),
+  });
+
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {plans?.map((p: any) => (
-        <div key={p.id} className="rounded-xl border border-border bg-card p-5">
-          <p className="text-xs uppercase text-muted-foreground">{p.code}</p>
-          <h3 className="mt-1 font-display text-xl">{p.name}</h3>
-          <p className="mt-2 text-2xl font-semibold">
-            ${(p.price_cents / 100).toFixed(0)}
-            <span className="text-sm font-normal text-muted-foreground">/mo</span>
-          </p>
-          <ul className="mt-4 space-y-1 text-xs text-muted-foreground">
-            <li>Bookings: {p.max_bookings_per_month ?? "Unlimited"}</li>
-            <li>Staff: {p.max_staff ?? "Unlimited"}</li>
-            {Object.entries(p.features ?? {}).map(([k, v]) => (
-              <li key={k}>
-                {k}: {v ? "✓" : "—"}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <button onClick={() => setEditing(blankPlan())} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">
+          New plan
+        </button>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {plans?.map((p: any) => (
+          <div key={p.id} className={`rounded-xl border bg-card p-5 ${p.highlight ? "border-primary" : "border-border"}`}>
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs uppercase text-muted-foreground">{p.code}</p>
+                <h3 className="mt-1 font-display text-xl">{p.name}</h3>
+              </div>
+              {!p.is_active && <span className="rounded bg-muted px-2 py-0.5 text-xs">Hidden</span>}
+            </div>
+            <p className="mt-2 text-2xl font-semibold">
+              ${(p.price_cents / 100).toFixed(0)}
+              <span className="text-sm font-normal text-muted-foreground">/mo</span>
+            </p>
+            {p.description && <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>}
+            <ul className="mt-4 space-y-1 text-xs text-muted-foreground">
+              <li>Bookings/mo: {p.max_bookings_per_month ?? "Unlimited"}</li>
+              <li>Staff: {p.max_staff ?? "Unlimited"}</li>
+              <li>Forms: {p.max_forms ?? "Unlimited"}</li>
+              <li>Submissions/mo: {p.max_submissions_per_month ?? "Unlimited"}</li>
+              <li>Pages: {p.max_pages ?? "Unlimited"}</li>
+              <li>Locations: {p.max_locations ?? "Unlimited"}</li>
+            </ul>
+            <div className="mt-4 flex gap-3">
+              <button onClick={() => setEditing(p)} className="text-xs underline">Edit</button>
+              <button onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)} className="text-xs text-destructive underline">Delete</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {editing && <PlanEditor plan={editing} onClose={() => setEditing(null)} onSave={(p) => save.mutate(p)} saving={save.isPending} />}
     </div>
+  );
+}
+
+function PlanEditor({ plan, onClose, onSave, saving }: { plan: PlanRow; onClose: () => void; onSave: (p: PlanRow) => void; saving: boolean }) {
+  const [p, setP] = useState<PlanRow>(plan);
+  const set = (k: keyof PlanRow, v: any) => setP({ ...p, [k]: v });
+  const num = (v: string): number | null => v === "" ? null : Math.max(0, parseInt(v, 10) || 0);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-display text-2xl">{p.id ? "Edit plan" : "New plan"}</h2>
+          <button onClick={onClose} className="text-sm text-muted-foreground">Close</button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <L label="Code"><input className="i" value={p.code} onChange={(e) => set("code", e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))} /></L>
+          <L label="Name"><input className="i" value={p.name} onChange={(e) => set("name", e.target.value)} /></L>
+          <L label="Price (cents)"><input type="number" className="i" value={p.price_cents} onChange={(e) => set("price_cents", parseInt(e.target.value || "0", 10))} /></L>
+          <L label="Currency"><input className="i" value={p.currency} onChange={(e) => set("currency", e.target.value.toLowerCase())} maxLength={3} /></L>
+          <L label="Sort order"><input type="number" className="i" value={p.sort_order} onChange={(e) => set("sort_order", parseInt(e.target.value || "0", 10))} /></L>
+          <L label="Description" full><textarea className="i h-20" value={p.description ?? ""} onChange={(e) => set("description", e.target.value)} /></L>
+          <L label="Max bookings/mo"><input className="i" placeholder="∞" value={p.max_bookings_per_month ?? ""} onChange={(e) => set("max_bookings_per_month", num(e.target.value))} /></L>
+          <L label="Max staff"><input className="i" placeholder="∞" value={p.max_staff ?? ""} onChange={(e) => set("max_staff", num(e.target.value))} /></L>
+          <L label="Max forms"><input className="i" placeholder="∞" value={p.max_forms ?? ""} onChange={(e) => set("max_forms", num(e.target.value))} /></L>
+          <L label="Max submissions/mo"><input className="i" placeholder="∞" value={p.max_submissions_per_month ?? ""} onChange={(e) => set("max_submissions_per_month", num(e.target.value))} /></L>
+          <L label="Max pages"><input className="i" placeholder="∞" value={p.max_pages ?? ""} onChange={(e) => set("max_pages", num(e.target.value))} /></L>
+          <L label="Max locations"><input className="i" placeholder="∞" value={p.max_locations ?? ""} onChange={(e) => set("max_locations", num(e.target.value))} /></L>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.is_active} onChange={(e) => set("is_active", e.target.checked)} />Active</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.highlight} onChange={(e) => set("highlight", e.target.checked)} />Featured</label>
+          <L label="Feature flags JSON" full>
+            <textarea
+              className="i h-24 font-mono text-xs"
+              defaultValue={JSON.stringify(p.features ?? {}, null, 2)}
+              onBlur={(e) => { try { set("features", JSON.parse(e.target.value || "{}")); } catch { /* ignore */ } }}
+            />
+          </L>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button onClick={onClose} className="rounded border border-border px-4 py-2 text-sm">Cancel</button>
+          <button onClick={() => onSave(p)} disabled={saving} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">{saving ? "Saving…" : "Save plan"}</button>
+        </div>
+        <style>{`.i{width:100%;border:1px solid hsl(var(--border));background:hsl(var(--background));padding:0.4rem 0.6rem;border-radius:.375rem;font-size:.875rem}`}</style>
+      </div>
+    </div>
+  );
+}
+
+function L({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) {
+  return (
+    <label className={`block ${full ? "sm:col-span-2" : ""}`}>
+      <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
+      {children}
+    </label>
   );
 }
 
