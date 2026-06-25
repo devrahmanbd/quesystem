@@ -97,6 +97,7 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
     items: [
       { label: "Custom CSS", make: () => ({ id: uid(), type: "custom_css", css: "/* page-level CSS */" }) },
       { label: "Disable right-click", make: () => ({ id: uid(), type: "disable_context_menu", enabled: true }) },
+      { label: "Shortcode", make: () => ({ id: uid(), type: "shortcode", code: "[booking]" }) },
     ],
   },
 ];
