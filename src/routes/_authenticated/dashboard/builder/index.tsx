@@ -16,6 +16,7 @@ import {
   listBuilderSites,
   createBuilderSite,
 } from "@/lib/builder.functions";
+import { listBuilderThemes, createBuilderFromTheme } from "@/lib/builder-themes.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/builder/")({
   component: BuilderIndex,
@@ -30,10 +31,13 @@ function BuilderIndex() {
   const createFn = useServerFn(createBuilderDocument);
   const deleteFn = useServerFn(deleteBuilderDocument);
   const createSiteFn = useServerFn(createBuilderSite);
+  const themesFn = useServerFn(listBuilderThemes);
+  const fromThemeFn = useServerFn(createBuilderFromTheme);
 
   const quota = useQuery({ queryKey: ["builder-quota"], queryFn: () => quotaFn() });
   const docs = useQuery({ queryKey: ["builder-docs"], queryFn: () => listFn() });
   const sites = useQuery({ queryKey: ["builder-sites"], queryFn: () => sitesFn() });
+  const themes = useQuery({ queryKey: ["builder-themes"], queryFn: () => themesFn() });
 
   const [newName, setNewName] = useState("");
   const [newKind, setNewKind] = useState("standalone");
@@ -66,6 +70,16 @@ function BuilderIndex() {
       setNewSiteName("");
       setNewSiteSlug("");
       qc.invalidateQueries({ queryKey: ["builder-sites"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const useTheme = useMutation({
+    mutationFn: async (themeKey: string) => fromThemeFn({ data: { themeKey } }),
+    onSuccess: (r) => {
+      toast.success("Theme applied — opening editor");
+      qc.invalidateQueries({ queryKey: ["builder-docs"] });
+      navigate({ to: "/dashboard/builder/$id", params: { id: r.id } });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -128,6 +142,38 @@ function BuilderIndex() {
                 </Button>
               </CardContent>
             </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Start from a theme</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Pre-built industry sites. Click one to clone into a new page you can edit.
+                </p>
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {themes.data?.map((t) => (
+                    <div
+                      key={t.key}
+                      className="rounded-lg border bg-card p-4 transition hover:border-primary/60"
+                    >
+                      <Badge variant="outline" className="mb-2">{t.industry}</Badge>
+                      <h3 className="font-display text-lg font-semibold">{t.name}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">{t.tagline}</p>
+                      <Button
+                        size="sm"
+                        className="mt-3 w-full"
+                        disabled={pagesLocked || useTheme.isPending}
+                        onClick={() => useTheme.mutate(t.key)}
+                      >
+                        {pagesLocked ? "Quota reached" : "Use this theme"}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
 
             <section className="space-y-3">
               <h2 className="font-display text-xl font-semibold">Your pages</h2>
