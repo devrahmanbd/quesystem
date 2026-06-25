@@ -378,6 +378,45 @@ export type Database = {
         }
         Relationships: []
       }
+      cms_regen_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          detail: Json
+          error: string | null
+          id: string
+          post_id: string | null
+          started_at: string | null
+          status: string
+          trigger: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          detail?: Json
+          error?: string | null
+          id?: string
+          post_id?: string | null
+          started_at?: string | null
+          status?: string
+          trigger: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          detail?: Json
+          error?: string | null
+          id?: string
+          post_id?: string | null
+          started_at?: string | null
+          status?: string
+          trigger?: string
+        }
+        Relationships: []
+      }
       companies: {
         Row: {
           accent_color: string | null
