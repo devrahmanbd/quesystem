@@ -179,6 +179,88 @@ function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => vo
             <input type="datetime-local" className={inp} value={value.event_end_at?.slice(0, 16) ?? ""} onChange={(e) => onChange({ ...value, event_end_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
         </>
       )}
+
+      <div className="sm:col-span-2 border-t pt-4 mt-2">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Scheduling guardrails</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Minimum notice (min)</span>
+            <input type="number" min={0} max={20160} className={inp} value={value.min_notice_minutes} onChange={(e) => onChange({ ...value, min_notice_minutes: Number(e.target.value) })} /></label>
+          <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Booking window (days ahead)</span>
+            <input type="number" min={1} max={365} className={inp} value={value.booking_window_days} onChange={(e) => onChange({ ...value, booking_window_days: Number(e.target.value) })} /></label>
+          <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Daily booking cap (0 = no cap)</span>
+            <input type="number" min={0} className={inp} value={value.daily_booking_cap} onChange={(e) => onChange({ ...value, daily_booking_cap: Number(e.target.value) })} /></label>
+          <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Weekly booking cap (0 = no cap)</span>
+            <input type="number" min={0} className={inp} value={value.weekly_booking_cap} onChange={(e) => onChange({ ...value, weekly_booking_cap: Number(e.target.value) })} /></label>
+        </div>
+      </div>
+
+      <div className="sm:col-span-2 border-t pt-4">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Team assignment</p>
+        <label><span className="text-xs uppercase tracking-widest text-muted-foreground">Assignment mode</span>
+          <select className={inp} value={value.assignment_mode} onChange={(e) => onChange({ ...value, assignment_mode: e.target.value as Row["assignment_mode"] })}>
+            <option value="single">Single (booker picks staff)</option>
+            <option value="round_robin">Round-robin (least busy)</option>
+            <option value="collective">Collective (whole team required)</option>
+          </select>
+        </label>
+        <TeamSelector value={value.assigned_staff_ids} onChange={(ids) => onChange({ ...value, assigned_staff_ids: ids })} />
+      </div>
+
+      <div className="sm:col-span-2 border-t pt-4">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">Booking questions</p>
+        <QuestionsBuilder value={value.booking_questions} onChange={(q) => onChange({ ...value, booking_questions: q })} />
+      </div>
+    </div>
+  );
+}
+
+function TeamSelector({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const fetchStaff = useServerFn(listMyStaff);
+  const q = useQuery({ queryKey: ["staff"], queryFn: () => fetchStaff() });
+  const staff = (q.data ?? []) as Array<{ id: string; display_name: string }>;
+  if (!staff.length) return <p className="mt-2 text-xs text-muted-foreground">Add staff first to assign teams.</p>;
+  return (
+    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      {staff.map((s) => {
+        const on = value.includes(s.id);
+        return (
+          <label key={s.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
+            <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked ? [...value, s.id] : value.filter((x) => x !== s.id))} />
+            {s.display_name}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+function QuestionsBuilder({ value, onChange }: { value: BookingQuestion[]; onChange: (q: BookingQuestion[]) => void }) {
+  const add = () => onChange([...value, { key: `q${value.length + 1}`, label: "New question", type: "text", required: false }]);
+  const upd = (i: number, patch: Partial<BookingQuestion>) => onChange(value.map((q, idx) => idx === i ? { ...q, ...patch } : q));
+  const rm = (i: number) => onChange(value.filter((_, idx) => idx !== i));
+  return (
+    <div className="space-y-3">
+      {value.map((q, i) => (
+        <div key={i} className="rounded-md border border-border p-3 space-y-2">
+          <div className="grid gap-2 sm:grid-cols-4">
+            <input className={inp} placeholder="key" value={q.key} onChange={(e) => upd(i, { key: e.target.value })} />
+            <input className={inp + " sm:col-span-2"} placeholder="Label shown to booker" value={q.label} onChange={(e) => upd(i, { label: e.target.value })} />
+            <select className={inp} value={q.type} onChange={(e) => upd(i, { type: e.target.value as BookingQuestion["type"] })}>
+              <option value="text">Text</option><option value="textarea">Textarea</option><option value="select">Select</option><option value="checkbox">Checkbox</option><option value="number">Number</option>
+            </select>
+          </div>
+          {q.type === "select" && (
+            <input className={inp} placeholder="Comma-separated options" value={(q.options ?? []).join(", ")} onChange={(e) => upd(i, { options: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} />
+          )}
+          <div className="grid gap-2 sm:grid-cols-3 items-center">
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={q.required} onChange={(e) => upd(i, { required: e.target.checked })} /> Required</label>
+            <input className={inp} placeholder="Show if key (optional)" value={q.visibleIf?.key ?? ""} onChange={(e) => upd(i, { visibleIf: e.target.value ? { key: e.target.value, equals: q.visibleIf?.equals ?? "" } : undefined })} />
+            <input className={inp} placeholder="…equals value" value={q.visibleIf?.equals ?? ""} onChange={(e) => upd(i, { visibleIf: q.visibleIf?.key ? { key: q.visibleIf.key, equals: e.target.value } : undefined })} />
+          </div>
+          <button onClick={() => rm(i)} className="text-xs text-destructive hover:underline">Remove question</button>
+        </div>
+      ))}
+      <button onClick={add} className="rounded-md border border-dashed border-border px-3 py-2 text-sm hover:bg-accent">+ Add question</button>
     </div>
   );
 }
