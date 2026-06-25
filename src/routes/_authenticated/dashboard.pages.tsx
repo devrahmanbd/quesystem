@@ -15,6 +15,7 @@ import {
   type Block, type BlockKind, type Seo,
 } from "@/cms/blocks/registry";
 import { supabase } from "@/integrations/supabase/client";
+import { SeoPanel } from "@/components/seo/SeoPanel";
 
 export const Route = createFileRoute("/_authenticated/dashboard/pages")({
   component: PagesAdmin,
@@ -291,7 +292,18 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
         />
       )}
       {tab === "seo" && (
-        <SeoEditor seo={seo} onChange={updateSeo} openMediaPicker={(cb) => setPickerOpen(() => cb)} />
+        <div className="space-y-6">
+          <SeoEditor seo={seo} onChange={updateSeo} openMediaPicker={(cb) => setPickerOpen(() => cb)} />
+          <SeoPanel
+            entityType={draft.data.page.slug === "home" ? "tenant_home" : "tenant_page"}
+            entityId={pageId}
+            companyId={companyId}
+            liveTitle={seo.title || title}
+            liveDescription={seo.description}
+            liveSlug={draft.data.page.slug}
+            defaultSchemaType="WebPage"
+          />
+        </div>
       )}
       {tab === "media" && (
         <MediaLibrary companyId={companyId} />

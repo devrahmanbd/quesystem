@@ -26,35 +26,46 @@ export const Route = createFileRoute("/u/$slug/")({
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const { company, page } = loaderData;
-    const title = page?.seoTitle ?? `${company.name} — Que`;
+    const { company, page, seoMeta, seoSettings } = loaderData;
+    const baseTitle = page?.seoTitle ?? `${company.name} — Que`;
+    const tpl = seoSettings?.title_template ?? null;
+    const title = tpl ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name) : baseTitle;
     const description = page?.seoDescription ?? company.tagline ?? company.description ?? `${company.name} on Que.`;
-    const ogImage = page?.seoOgImage ?? company.hero_image_url;
-    const url = `/u/${params.slug}`;
-    const ld: Record<string, unknown> = {
+    const ogImage = page?.seoOgImage ?? seoSettings?.default_og_image ?? company.hero_image_url;
+    const url = seoMeta?.canonical ?? `/u/${params.slug}`;
+    const robotsParts: string[] = [];
+    if (seoMeta && seoMeta.robots_index === false) robotsParts.push("noindex");
+    if (seoMeta && seoMeta.robots_follow === false) robotsParts.push("nofollow");
+    const robots = robotsParts.length ? robotsParts.join(",") : null;
+    const ld: Record<string, unknown> = (seoMeta?.schema_json as Record<string, unknown> | null) ?? {
       "@context": "https://schema.org",
-      "@type": "LocalBusiness",
+      "@type": seoMeta?.schema_type ?? "LocalBusiness",
       name: company.name,
       description,
       url,
-      ...(company.hero_image_url ? { image: company.hero_image_url } : {}),
+      ...(ogImage ? { image: ogImage } : {}),
       ...((company as { phone?: string | null }).phone ? { telephone: (company as { phone?: string | null }).phone } : {}),
       ...((company as { email?: string | null }).email ? { email: (company as { email?: string | null }).email } : {}),
       ...((company as { address?: string | null }).address ? { address: (company as { address?: string | null }).address } : {}),
     };
+    const orgLd = seoSettings?.organization_json ?? null;
     return {
       meta: [
         { title },
         { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
+        ...(robots ? [{ name: "robots" as const, content: robots }] : []),
+        { property: "og:title", content: seoMeta?.og_title ?? title },
+        { property: "og:description", content: seoMeta?.og_description ?? description },
         { property: "og:type", content: "website" },
         { property: "og:url", content: url },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
+        ...(seoMeta?.twitter_card ? [{ name: "twitter:card" as const, content: seoMeta.twitter_card }] : []),
+        ...(seoSettings?.twitter_handle ? [{ name: "twitter:site" as const, content: seoSettings.twitter_handle }] : []),
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [
         { type: "application/ld+json", children: JSON.stringify(ld) },
+        ...(orgLd ? [{ type: "application/ld+json", children: JSON.stringify(orgLd) }] : []),
       ],
     };
   },
