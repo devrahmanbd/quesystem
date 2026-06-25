@@ -19,27 +19,45 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
+          { path: "/blog", changefreq: "weekly", priority: "0.7" },
+          { path: "/docs", changefreq: "weekly", priority: "0.7" },
+          { path: "/legal/privacy", changefreq: "yearly", priority: "0.3" },
+          { path: "/legal/terms", changefreq: "yearly", priority: "0.3" },
+          { path: "/legal/refunds", changefreq: "yearly", priority: "0.3" },
         ];
 
-        // Append every published public business profile.
         try {
           const sb = createClient<Database>(
             process.env.SUPABASE_URL!,
             process.env.SUPABASE_PUBLISHABLE_KEY!,
             { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
           );
-          const { data } = await sb
+          const { data: companies } = await sb
             .from("companies")
             .select("slug, updated_at")
             .eq("is_published", true)
             .order("updated_at", { ascending: false })
             .limit(5000);
-          for (const row of data ?? []) {
+          for (const row of companies ?? []) {
             entries.push({
               path: `/u/${row.slug}`,
               changefreq: "weekly",
               priority: "0.8",
               lastmod: row.updated_at ? new Date(row.updated_at).toISOString() : undefined,
+            });
+          }
+          const { data: posts } = await sb
+            .from("cms_posts")
+            .select("kind, slug, published_at")
+            .eq("published", true)
+            .limit(5000);
+          for (const row of posts ?? []) {
+            const prefix = row.kind === "legal" ? "/legal" : row.kind === "doc" ? "/docs" : "/blog";
+            entries.push({
+              path: `${prefix}/${row.slug}`,
+              changefreq: "monthly",
+              priority: row.kind === "blog" ? "0.6" : "0.5",
+              lastmod: row.published_at ? new Date(row.published_at).toISOString() : undefined,
             });
           }
         } catch {
