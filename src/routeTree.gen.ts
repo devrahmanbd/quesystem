@@ -35,6 +35,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as USlugIndexRouteImport } from './routes/u.$slug.index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
+import { Route as USlugLoginRouteImport } from './routes/u.$slug.login'
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
@@ -215,6 +216,11 @@ const AuthenticatedDashboardIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const USlugLoginRoute = USlugLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => USlugRoute,
+} as any)
 const USlugBookRoute = USlugBookRouteImport.update({
   id: '/book',
   path: '/book',
@@ -555,6 +561,7 @@ export interface FileRoutesByFullPath {
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
+  '/u/$slug/login': typeof USlugLoginRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
@@ -629,6 +636,7 @@ export interface FileRoutesByTo {
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
+  '/u/$slug/login': typeof USlugLoginRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
@@ -707,6 +715,7 @@ export interface FileRoutesById {
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/book': typeof USlugBookRoute
+  '/u/$slug/login': typeof USlugLoginRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
@@ -785,6 +794,7 @@ export interface FileRouteTypes {
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
+    | '/u/$slug/login'
     | '/dashboard/'
     | '/u/$slug/'
     | '/dashboard/builder/$id'
@@ -859,6 +869,7 @@ export interface FileRouteTypes {
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
+    | '/u/$slug/login'
     | '/dashboard'
     | '/u/$slug'
     | '/dashboard/builder/$id'
@@ -936,6 +947,7 @@ export interface FileRouteTypes {
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/book'
+    | '/u/$slug/login'
     | '/_authenticated/dashboard/'
     | '/u/$slug/'
     | '/_authenticated/dashboard/builder/$id'
@@ -1173,6 +1185,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/'
       preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/u/$slug/login': {
+      id: '/u/$slug/login'
+      path: '/login'
+      fullPath: '/u/$slug/login'
+      preLoaderRoute: typeof USlugLoginRouteImport
+      parentRoute: typeof USlugRoute
     }
     '/u/$slug/book': {
       id: '/u/$slug/book'
@@ -1650,6 +1669,7 @@ const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 interface USlugRouteChildren {
   USlugPageSlugRoute: typeof USlugPageSlugRoute
   USlugBookRoute: typeof USlugBookRoute
+  USlugLoginRoute: typeof USlugLoginRoute
   USlugIndexRoute: typeof USlugIndexRoute
   USlugBookingTokenRoute: typeof USlugBookingTokenRoute
 }
@@ -1657,6 +1677,7 @@ interface USlugRouteChildren {
 const USlugRouteChildren: USlugRouteChildren = {
   USlugPageSlugRoute: USlugPageSlugRoute,
   USlugBookRoute: USlugBookRoute,
+  USlugLoginRoute: USlugLoginRoute,
   USlugIndexRoute: USlugIndexRoute,
   USlugBookingTokenRoute: USlugBookingTokenRoute,
 }
