@@ -187,7 +187,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
     const { data: svc } = await supabaseAdmin
       .from("services")
-      .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days")
+      .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days, assignment_mode, assigned_staff_ids, daily_booking_cap, weekly_booking_cap, booking_questions")
       .eq("id", data.serviceId).eq("company_id", data.companyId).maybeSingle();
     if (!svc) throw new Error("Service not available.");
     const { data: st } = await supabaseAdmin
@@ -199,6 +199,17 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     const maxParty = svc.allow_group ? Math.max(1, svc.max_party_size ?? 1) : 1;
     if (partySize > maxParty) throw new Error(`Party size exceeds maximum (${maxParty}).`);
     if (partySize > capacity) throw new Error(`Party size exceeds capacity (${capacity}).`);
+
+    // Validate required booking questions
+    const questions = Array.isArray(svc.booking_questions) ? (svc.booking_questions as any[]) : [];
+    const answers = data.questionAnswers ?? {};
+    for (const q of questions) {
+      const visible = !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
+      if (visible && q.required && (answers[q.id] === undefined || answers[q.id] === "" || answers[q.id] === null)) {
+        throw new Error(`Please answer: ${q.label}`);
+      }
+    }
+
 
     // Events: lock the scheduled time to the event's fixed start; ignore client clock.
     const scheduledAt = svc.is_event && svc.event_start_at ? svc.event_start_at : data.scheduledAt;
