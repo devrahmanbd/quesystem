@@ -1486,6 +1486,239 @@ export type Database = {
           },
         ]
       }
+      seo_keywords: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: Database["public"]["Enums"]["seo_entity_type"] | null
+          id: string
+          keyword: string
+          last_checked: string | null
+          last_position: number | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: Database["public"]["Enums"]["seo_entity_type"] | null
+          id?: string
+          keyword: string
+          last_checked?: string | null
+          last_position?: number | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: Database["public"]["Enums"]["seo_entity_type"] | null
+          id?: string
+          keyword?: string
+          last_checked?: string | null
+          last_position?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_keywords_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seo_meta: {
+        Row: {
+          analysis: Json
+          breadcrumb_label: string | null
+          canonical: string | null
+          company_id: string | null
+          created_at: string
+          description: string | null
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["seo_entity_type"]
+          focus_keyword: string | null
+          id: string
+          og_description: string | null
+          og_image: string | null
+          og_title: string | null
+          redirect_code: number | null
+          redirect_to: string | null
+          robots_follow: boolean
+          robots_index: boolean
+          schema_json: Json | null
+          schema_type: string | null
+          score: number
+          title: string | null
+          twitter_card: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          analysis?: Json
+          breadcrumb_label?: string | null
+          canonical?: string | null
+          company_id?: string | null
+          created_at?: string
+          description?: string | null
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["seo_entity_type"]
+          focus_keyword?: string | null
+          id?: string
+          og_description?: string | null
+          og_image?: string | null
+          og_title?: string | null
+          redirect_code?: number | null
+          redirect_to?: string | null
+          robots_follow?: boolean
+          robots_index?: boolean
+          schema_json?: Json | null
+          schema_type?: string | null
+          score?: number
+          title?: string | null
+          twitter_card?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          analysis?: Json
+          breadcrumb_label?: string | null
+          canonical?: string | null
+          company_id?: string | null
+          created_at?: string
+          description?: string | null
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["seo_entity_type"]
+          focus_keyword?: string | null
+          id?: string
+          og_description?: string | null
+          og_image?: string | null
+          og_title?: string | null
+          redirect_code?: number | null
+          redirect_to?: string | null
+          robots_follow?: boolean
+          robots_index?: boolean
+          schema_json?: Json | null
+          schema_type?: string | null
+          score?: number
+          title?: string | null
+          twitter_card?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_meta_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seo_redirects: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          from_path: string
+          hits: number
+          id: string
+          status_code: number
+          to_path: string
+          updated_at: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          from_path: string
+          hits?: number
+          id?: string
+          status_code?: number
+          to_path: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          from_path?: string
+          hits?: number
+          id?: string
+          status_code?: number
+          to_path?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_redirects_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seo_settings: {
+        Row: {
+          allow_ai_bots: boolean
+          auto_internal_links: boolean
+          company_id: string | null
+          created_at: string
+          default_og_image: string | null
+          disallow_paths: string[] | null
+          enable_breadcrumbs: boolean
+          enable_faq_schema: boolean
+          id: string
+          noindex_archives: boolean
+          organization_json: Json | null
+          site_name: string | null
+          title_template: string | null
+          twitter_handle: string | null
+          updated_at: string
+        }
+        Insert: {
+          allow_ai_bots?: boolean
+          auto_internal_links?: boolean
+          company_id?: string | null
+          created_at?: string
+          default_og_image?: string | null
+          disallow_paths?: string[] | null
+          enable_breadcrumbs?: boolean
+          enable_faq_schema?: boolean
+          id?: string
+          noindex_archives?: boolean
+          organization_json?: Json | null
+          site_name?: string | null
+          title_template?: string | null
+          twitter_handle?: string | null
+          updated_at?: string
+        }
+        Update: {
+          allow_ai_bots?: boolean
+          auto_internal_links?: boolean
+          company_id?: string | null
+          created_at?: string
+          default_og_image?: string | null
+          disallow_paths?: string[] | null
+          enable_breadcrumbs?: boolean
+          enable_faq_schema?: boolean
+          id?: string
+          noindex_archives?: boolean
+          organization_json?: Json | null
+          site_name?: string | null
+          title_template?: string | null
+          twitter_handle?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           allow_group: boolean
@@ -2002,6 +2235,16 @@ export type Database = {
         | "cancelled"
         | "no_show"
       cms_kind: "blog" | "doc" | "legal"
+      seo_entity_type:
+        | "landing"
+        | "marketing_page"
+        | "cms_post"
+        | "tenant_home"
+        | "tenant_page"
+        | "service"
+        | "event"
+        | "location"
+        | "blog_post"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2138,6 +2381,17 @@ export const Constants = {
         "no_show",
       ],
       cms_kind: ["blog", "doc", "legal"],
+      seo_entity_type: [
+        "landing",
+        "marketing_page",
+        "cms_post",
+        "tenant_home",
+        "tenant_page",
+        "service",
+        "event",
+        "location",
+        "blog_post",
+      ],
     },
   },
 } as const
