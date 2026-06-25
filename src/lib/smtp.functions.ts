@@ -47,7 +47,7 @@ export const sendSmtpEmail = createServerFn({ method: "POST" })
       await mailer.send({
         from,
         to: data.to,
-        replyTo: data.replyTo,
+        reply: data.replyTo,
         subject: data.subject,
         html: data.html,
         text: data.text ?? (data.html ? data.html.replace(/<[^>]+>/g, "") : ""),
