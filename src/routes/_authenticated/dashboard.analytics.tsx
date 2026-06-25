@@ -104,6 +104,18 @@ function AnalyticsPage() {
         <Card label="Conversion rate" value={`${data.conversionRate}%`} sub={`${data.checkoutCompletes} completed`} />
       </div>
 
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card label="Abandoned carts" value={data.abandonment.abandoned} sub={`${data.abandonment.rate}% of ${data.abandonment.total}`} />
+        <Card label="In progress" value={data.abandonment.inProgress} />
+        <Card label="Completed checkouts" value={data.abandonment.completed} />
+        <Card label="Lost revenue" value={`$${(data.abandonment.lostRevenueCents / 100).toFixed(2)}`} sub="from abandoned carts" />
+      </div>
+
+      <div className="mt-6">
+        <List title="Abandonment by step" rows={data.abandonment.byStep} />
+      </div>
+
+
       <div className="mt-6 rounded-lg border border-border bg-card p-5">
         <h3 className="text-sm font-medium mb-4">Traffic over time</h3>
         {data.series.length === 0 ? (
