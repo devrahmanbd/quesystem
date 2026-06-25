@@ -66,7 +66,7 @@ async function expectBlocked(ctx: BrowserContext, route: string, allowedRedirect
   if (!redirected) {
     const text = (await page.locator("body").innerText().catch(() => "")) ?? "";
     expect(text, `blocked surface ${route} should not expose protected UI`).toMatch(
-      /unauthor|forbidden|sign in|log in|not allowed|access|claim your profile|welcome to que|onboarding/i,
+      /unauthor|forbidden|sign in|log in|not allowed|access|claim your profile|welcome to que|onboarding|not linked to a team/i,
     );
   }
   await page.close();
