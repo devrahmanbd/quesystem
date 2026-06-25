@@ -40,6 +40,7 @@ export function ObservabilityPanel() {
 
   return (
     <div className="space-y-8">
+      <BackupHealthWidget />
       {/* Metrics summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card title="Errors (24h)" value={metrics?.total ?? 0} accent="text-signature-coral" />
