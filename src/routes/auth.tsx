@@ -174,12 +174,12 @@ function AuthPage() {
             ))}
           </div>
 
-          <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
+          <input type="email" aria-label="Email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
             className="mb-3 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
 
           {tab === "password" && (
             <form onSubmit={handlePassword} className="space-y-3">
-              <input type="password" required minLength={8} placeholder="Password (8+ chars)" value={password} onChange={(e) => setPassword(e.target.value)}
+              <input type="password" aria-label="Password" required minLength={8} placeholder="Password (8+ chars)" value={password} onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
               <button type="submit" disabled={busy} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
                 {busy ? "Working…" : mode === "signup" ? "Create account" : "Sign in"}
