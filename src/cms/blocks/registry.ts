@@ -150,6 +150,11 @@ export const blockRegistry = {
       ],
     } satisfies z.infer<typeof FormBlockProps>,
   },
+  shortcode: {
+    schema: ShortcodeProps,
+    description: "Embed widgets via WordPress-style shortcodes ([booking], [services], [faq]…).",
+    default: { code: "[booking]" } satisfies z.infer<typeof ShortcodeProps>,
+  },
 } as const;
 
 export type BlockKind = keyof typeof blockRegistry;
