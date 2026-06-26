@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { listCmsPosts } from "@/lib/content.public.functions";
 import { DocsCommandPalette } from "@/components/docs-command-palette";
 
