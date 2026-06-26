@@ -59,8 +59,10 @@ export type BuilderTheme = {
   name: string;
   industry: string;
   tagline: string;
+  tier?: "free" | "pro";
   build: () => Tree;
 };
+
 
 export const BUILDER_THEMES: BuilderTheme[] = [
   {
