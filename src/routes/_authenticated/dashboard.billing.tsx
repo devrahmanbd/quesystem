@@ -1,30 +1,59 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
 import { DashboardShell } from "@/components/dashboard-shell";
-import { getMySubscription, listPlans } from "@/lib/admin.functions";
+import { getMySubscription, listPlans, openBillingPortal } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/billing")({ component: BillingPage });
 
 function BillingPage() {
   const subFn = useServerFn(getMySubscription);
   const plansFn = useServerFn(listPlans);
+  const portalFn = useServerFn(openBillingPortal);
   const { data: sub } = useQuery({ queryKey: ["my-subscription"], queryFn: () => subFn() });
   const { data: plans } = useQuery({ queryKey: ["plans"], queryFn: () => plansFn() });
+  const [busy, setBusy] = useState(false);
 
   const currentPlanCode = (sub as any)?.plans?.code ?? "free";
+
+  async function openPortal() {
+    setBusy(true);
+    try {
+      const res = await portalFn({ data: { returnUrl: window.location.href } });
+      if (res?.url) window.location.href = res.url;
+    } catch (e: any) {
+      toast.error(e?.message ?? "Could not open billing portal");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <DashboardShell>
       <div className="space-y-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Billing</p>
-          <h1 className="mt-2 font-display text-3xl">Your plan</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Current plan: <strong>{(sub as any)?.plans?.name ?? "Free"}</strong>
-            {sub?.status && <> · status {sub.status}</>}
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Billing</p>
+            <h1 className="mt-2 font-display text-3xl">Your plan</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Current plan: <strong>{(sub as any)?.plans?.name ?? "Free"}</strong>
+              {sub?.status && <> · status {sub.status}</>}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openPortal}
+            disabled={busy}
+            className="rounded-lg bg-foreground px-4 py-2.5 text-sm font-medium text-background disabled:opacity-50"
+          >
+            {busy ? "Opening…" : "Manage billing"}
+          </button>
         </div>
+        <p className="text-xs text-muted-foreground">
+          The billing portal lets you update payment methods, view invoices, and cancel or change your plan.
+        </p>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {plans?.map((p: any) => {
             const active = p.code === currentPlanCode;

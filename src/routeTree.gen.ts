@@ -60,6 +60,7 @@ import { Route as AuthenticatedDashboardNewsletterRouteImport } from './routes/_
 import { Route as AuthenticatedDashboardMeetingsRouteImport } from './routes/_authenticated/dashboard.meetings'
 import { Route as AuthenticatedDashboardLocationsRouteImport } from './routes/_authenticated/dashboard.locations'
 import { Route as AuthenticatedDashboardLeadsRouteImport } from './routes/_authenticated/dashboard.leads'
+import { Route as AuthenticatedDashboardIntegrationsRouteImport } from './routes/_authenticated/dashboard.integrations'
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
 import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_authenticated/dashboard.gallery'
 import { Route as AuthenticatedDashboardFormsRouteImport } from './routes/_authenticated/dashboard.forms'
@@ -365,6 +366,12 @@ const AuthenticatedDashboardLeadsRoute =
     path: '/leads',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardIntegrationsRoute =
+  AuthenticatedDashboardIntegrationsRouteImport.update({
+    id: '/integrations',
+    path: '/integrations',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardInboxRoute =
   AuthenticatedDashboardInboxRouteImport.update({
     id: '/inbox',
@@ -589,6 +596,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
+  '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
@@ -670,6 +678,7 @@ export interface FileRoutesByTo {
   '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
+  '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
@@ -756,6 +765,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/_authenticated/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
+  '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
   '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/_authenticated/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/_authenticated/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
@@ -842,6 +852,7 @@ export interface FileRouteTypes {
     | '/dashboard/forms'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
+    | '/dashboard/integrations'
     | '/dashboard/leads'
     | '/dashboard/locations'
     | '/dashboard/meetings'
@@ -923,6 +934,7 @@ export interface FileRouteTypes {
     | '/dashboard/forms'
     | '/dashboard/gallery'
     | '/dashboard/inbox'
+    | '/dashboard/integrations'
     | '/dashboard/leads'
     | '/dashboard/locations'
     | '/dashboard/meetings'
@@ -1008,6 +1020,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/forms'
     | '/_authenticated/dashboard/gallery'
     | '/_authenticated/dashboard/inbox'
+    | '/_authenticated/dashboard/integrations'
     | '/_authenticated/dashboard/leads'
     | '/_authenticated/dashboard/locations'
     | '/_authenticated/dashboard/meetings'
@@ -1447,6 +1460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardLeadsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/integrations': {
+      id: '/_authenticated/dashboard/integrations'
+      path: '/integrations'
+      fullPath: '/dashboard/integrations'
+      preLoaderRoute: typeof AuthenticatedDashboardIntegrationsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/inbox': {
       id: '/_authenticated/dashboard/inbox'
       path: '/inbox'
@@ -1703,6 +1723,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardFormsRoute: typeof AuthenticatedDashboardFormsRoute
   AuthenticatedDashboardGalleryRoute: typeof AuthenticatedDashboardGalleryRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
+  AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRoute
   AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
   AuthenticatedDashboardLocationsRoute: typeof AuthenticatedDashboardLocationsRoute
   AuthenticatedDashboardMeetingsRoute: typeof AuthenticatedDashboardMeetingsRoute
@@ -1738,6 +1759,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardFormsRoute: AuthenticatedDashboardFormsRoute,
     AuthenticatedDashboardGalleryRoute: AuthenticatedDashboardGalleryRoute,
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,
+    AuthenticatedDashboardIntegrationsRoute:
+      AuthenticatedDashboardIntegrationsRoute,
     AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
     AuthenticatedDashboardLocationsRoute: AuthenticatedDashboardLocationsRoute,
     AuthenticatedDashboardMeetingsRoute: AuthenticatedDashboardMeetingsRoute,
@@ -1870,13 +1893,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

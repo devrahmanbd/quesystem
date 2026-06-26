@@ -1,4 +1,6 @@
 // Microsoft Graph / Outlook Calendar + Teams meeting helpers (server-only)
+import { getPlatformSetting } from "./platform-settings.server";
+
 const TOKEN_URL = (tenant = "common") =>
   `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`;
 const GRAPH = "https://graph.microsoft.com/v1.0";
@@ -10,9 +12,16 @@ const SCOPES = [
   "OnlineMeetings.ReadWrite",
 ].join(" ");
 
-export function microsoftAuthUrl(state: string, redirectUri: string) {
+async function msClientId() {
+  return (await getPlatformSetting("MICROSOFT_OAUTH_CLIENT_ID")) ?? "";
+}
+async function msClientSecret() {
+  return (await getPlatformSetting("MICROSOFT_OAUTH_CLIENT_SECRET")) ?? "";
+}
+
+export async function microsoftAuthUrl(state: string, redirectUri: string) {
   const params = new URLSearchParams({
-    client_id: process.env.MICROSOFT_OAUTH_CLIENT_ID ?? "",
+    client_id: await msClientId(),
     response_type: "code",
     redirect_uri: redirectUri,
     response_mode: "query",
@@ -27,8 +36,8 @@ export async function msftExchangeCode(code: string, redirectUri: string) {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: process.env.MICROSOFT_OAUTH_CLIENT_ID ?? "",
-      client_secret: process.env.MICROSOFT_OAUTH_CLIENT_SECRET ?? "",
+      client_id: await msClientId(),
+      client_secret: await msClientSecret(),
       code, redirect_uri: redirectUri, grant_type: "authorization_code",
       scope: SCOPES,
     }),
@@ -44,8 +53,8 @@ export async function msftRefresh(refreshToken: string) {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: process.env.MICROSOFT_OAUTH_CLIENT_ID ?? "",
-      client_secret: process.env.MICROSOFT_OAUTH_CLIENT_SECRET ?? "",
+      client_id: await msClientId(),
+      client_secret: await msClientSecret(),
       refresh_token: refreshToken, grant_type: "refresh_token", scope: SCOPES,
     }),
   });
