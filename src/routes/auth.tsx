@@ -16,7 +16,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type View = "main" | "forgot" | "otp";
+type View = "main" | "forgot" | "otp" | "emaillogin";
 
 async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
@@ -116,6 +116,23 @@ function AuthPage() {
     } finally { setBusy(false); }
   }
 
+  async function sendMagicLink() {
+    if (!email) { toast.error("Enter your email first."); return; }
+    setBusy(true);
+    try {
+      await guardLimit("magic_link");
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin + "/dashboard", shouldCreateUser: true },
+      });
+      if (error) throw error;
+      toast.success("Magic link sent. Check your email.");
+      setView("main");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send link");
+    } finally { setBusy(false); }
+  }
+
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault();
     if (!email) { toast.error("Enter your email first."); return; }
@@ -144,11 +161,13 @@ function AuthPage() {
   const heading =
     view === "forgot" ? "Reset password"
     : view === "otp" ? "Enter your code"
+    : view === "emaillogin" ? "Email me a login"
     : mode === "signup" ? "Create your account" : "Welcome back";
 
   const subheading =
     view === "forgot" ? "Enter your email to receive a secure reset link."
     : view === "otp" ? "We emailed you a 6-digit code. It expires in 10 minutes."
+    : view === "emaillogin" ? "Enter your email, then choose how you want to sign in."
     : mode === "signup" ? "Claim your editorial profile in under a minute."
     : "Sign in to your dashboard.";
 
@@ -202,13 +221,48 @@ function AuthPage() {
 
               {mode === "signin" && (
                 <div className="mt-5 border-t border-border pt-4 text-center">
-                  <button type="button" onClick={sendEmailCode} disabled={busy} className="text-xs text-muted-foreground hover:text-foreground">
-                    Trouble signing in? <span className="font-medium text-primary underline">Email me a one-time code</span>
+                  <button type="button" onClick={() => setView("emaillogin")} disabled={busy} className="text-xs text-muted-foreground hover:text-foreground">
+                    Trouble signing in? <span className="font-medium text-primary underline">Email me a login</span>
                   </button>
                 </div>
               )}
             </>
           )}
+
+          {view === "emaillogin" && (
+            <div className="mt-6 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Step 1 — Your email</label>
+                <input type="email" aria-label="Email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
+              </div>
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Step 2 — How should we sign you in?</p>
+                <div className="grid gap-2">
+                  <button type="button" onClick={sendEmailCode} disabled={busy || !email}
+                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60">
+                    <span className="mt-0.5 text-base" aria-hidden>🔢</span>
+                    <span>
+                      <span className="block font-medium">6-digit code</span>
+                      <span className="block text-xs text-muted-foreground">We email an alphanumeric code you type here.</span>
+                    </span>
+                  </button>
+                  <button type="button" onClick={sendMagicLink} disabled={busy || !email}
+                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60">
+                    <span className="mt-0.5 text-base" aria-hidden>🔗</span>
+                    <span>
+                      <span className="block font-medium">Magic link</span>
+                      <span className="block text-xs text-muted-foreground">We email a one-tap link that signs you in.</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <button type="button" onClick={() => setView("main")} className="text-xs text-muted-foreground hover:text-foreground">
+                ← Back to sign in
+              </button>
+            </div>
+          )}
+
 
           {view === "otp" && (
             <form onSubmit={handleOtpVerify} className="mt-6 space-y-3">
