@@ -33,10 +33,12 @@ function SystemUpdatesPage() {
   const backupFn = useServerFn(enqueueBackup);
   const restoreFn = useServerFn(enqueueRestore);
   const listBackupsFn = useServerFn(listBackups);
+  const listAuditFn = useServerFn(listDeployAudit);
   const [tag, setTag] = useState("");
   const [rbTag, setRbTag] = useState("");
   const [restoreSrc, setRestoreSrc] = useState("");
   const [confirmText, setConfirmText] = useState("");
+  const { jobId, track } = useTrackedJob();
 
   const updates = useQuery({
     queryKey: ["system-updates"],
