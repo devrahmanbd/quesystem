@@ -43,6 +43,8 @@ function StatusPage() {
   const fetchStatus = useServerFn(getIntegrationStatus);
   const saveFn = useServerFn(saveCompanySecrets);
   const disconnectFn = useServerFn(disconnectStaffCalendar);
+  const testFn = useServerFn(testIntegrationWebhook);
+  const qc = useQueryClient();
   const qc = useQueryClient();
 
   const { data, isLoading } = useQuery({
