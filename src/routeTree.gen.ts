@@ -83,7 +83,7 @@ import { Route as ApiPublicNewsletterSubscribeRouteImport } from './routes/api/p
 import { Route as ApiPublicMarketingLeadRouteImport } from './routes/api/public/marketing.lead'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 import { Route as ApiPublicHooksBackupRouteImport } from './routes/api/public/hooks/backup'
-import { Route as ApiPublicEmbedSlugDotjsRouteImport } from './routes/api/public/embed.$slug[.]js'
+import { Route as ApiPublicEmbedSplatRouteImport } from './routes/api/public/embed.$'
 import { Route as ApiPublicCronWorkflowsRouteImport } from './routes/api/public/cron.workflows'
 import { Route as ApiPublicCronWebhooksRouteImport } from './routes/api/public/cron.webhooks'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
@@ -496,9 +496,9 @@ const ApiPublicHooksBackupRoute = ApiPublicHooksBackupRouteImport.update({
   path: '/api/public/hooks/backup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicEmbedSlugDotjsRoute = ApiPublicEmbedSlugDotjsRouteImport.update({
-  id: '/api/public/embed/$slug.js',
-  path: '/api/public/embed/$slug.js',
+const ApiPublicEmbedSplatRoute = ApiPublicEmbedSplatRouteImport.update({
+  id: '/api/public/embed/$',
+  path: '/api/public/embed/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCronWorkflowsRoute = ApiPublicCronWorkflowsRouteImport.update({
@@ -611,7 +611,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
-  '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
+  '/api/public/embed/$': typeof ApiPublicEmbedSplatRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
@@ -691,7 +691,7 @@ export interface FileRoutesByTo {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
-  '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
+  '/api/public/embed/$': typeof ApiPublicEmbedSplatRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
@@ -776,7 +776,7 @@ export interface FileRoutesById {
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
-  '/api/public/embed/$slug.js': typeof ApiPublicEmbedSlugDotjsRoute
+  '/api/public/embed/$': typeof ApiPublicEmbedSplatRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
@@ -861,7 +861,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
-    | '/api/public/embed/$slug.js'
+    | '/api/public/embed/$'
     | '/api/public/hooks/backup'
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
@@ -941,7 +941,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
-    | '/api/public/embed/$slug.js'
+    | '/api/public/embed/$'
     | '/api/public/hooks/backup'
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
@@ -1025,7 +1025,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/reminders'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
-    | '/api/public/embed/$slug.js'
+    | '/api/public/embed/$'
     | '/api/public/hooks/backup'
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
@@ -1064,7 +1064,7 @@ export interface RootRouteChildren {
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicCronWebhooksRoute: typeof ApiPublicCronWebhooksRoute
   ApiPublicCronWorkflowsRoute: typeof ApiPublicCronWorkflowsRoute
-  ApiPublicEmbedSlugDotjsRoute: typeof ApiPublicEmbedSlugDotjsRoute
+  ApiPublicEmbedSplatRoute: typeof ApiPublicEmbedSplatRoute
   ApiPublicHooksBackupRoute: typeof ApiPublicHooksBackupRoute
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
   ApiPublicMarketingLeadRoute: typeof ApiPublicMarketingLeadRoute
@@ -1595,11 +1595,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBackupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/embed/$slug.js': {
-      id: '/api/public/embed/$slug.js'
-      path: '/api/public/embed/$slug.js'
-      fullPath: '/api/public/embed/$slug.js'
-      preLoaderRoute: typeof ApiPublicEmbedSlugDotjsRouteImport
+    '/api/public/embed/$': {
+      id: '/api/public/embed/$'
+      path: '/api/public/embed/$'
+      fullPath: '/api/public/embed/$'
+      preLoaderRoute: typeof ApiPublicEmbedSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/cron/workflows': {
@@ -1835,7 +1835,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicCronWebhooksRoute: ApiPublicCronWebhooksRoute,
   ApiPublicCronWorkflowsRoute: ApiPublicCronWorkflowsRoute,
-  ApiPublicEmbedSlugDotjsRoute: ApiPublicEmbedSlugDotjsRoute,
+  ApiPublicEmbedSplatRoute: ApiPublicEmbedSplatRoute,
   ApiPublicHooksBackupRoute: ApiPublicHooksBackupRoute,
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
   ApiPublicMarketingLeadRoute: ApiPublicMarketingLeadRoute,
