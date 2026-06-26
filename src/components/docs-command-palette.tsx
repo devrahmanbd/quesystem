@@ -119,7 +119,7 @@ export function DocsCommandPalette() {
         </kbd>
       </button>
 
-      <CommandDialog open={open} onOpenChange={setOpen} title="Search docs" description="Find pages, sections, and API endpoints.">
+      <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput placeholder="Search pages, sections, endpoints…" />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
