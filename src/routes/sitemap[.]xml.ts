@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { platformPages, solutionPages } from "@/lib/marketing-content";
+
 
 function resolveBaseUrl(request: Request): string {
   const envBase = process.env.PUBLIC_SITE_URL ?? process.env.SITE_URL;
@@ -31,7 +33,19 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/legal/privacy", changefreq: "yearly", priority: "0.3" },
           { path: "/legal/terms", changefreq: "yearly", priority: "0.3" },
           { path: "/legal/refunds", changefreq: "yearly", priority: "0.3" },
+          ...Object.keys(platformPages).map((slug) => ({
+            path: `/platform/${slug}`,
+            changefreq: "monthly" as const,
+            priority: "0.8",
+          })),
+          ...Object.keys(solutionPages).map((slug) => ({
+            path: `/solutions/${slug}`,
+            changefreq: "monthly" as const,
+            priority: "0.8",
+          })),
         ];
+
+
 
         try {
           const sb = createClient<Database>(
