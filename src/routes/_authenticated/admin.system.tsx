@@ -93,11 +93,30 @@ function SystemUpdatesPage() {
           </p>
         </div>
 
-        <Card>
-          <CardHeader><CardTitle>Deploy release tag</CardTitle></CardHeader>
-          <CardContent className="flex gap-2">
+        <Card className="border-amber-300">
+          <CardHeader>
+            <CardTitle>Deploy release tag</CardTitle>
+            <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
+              <p className="font-semibold">⚠ Production deploy — read before proceeding</p>
+              <ul className="list-disc pl-4 space-y-0.5">
+                <li>A full DB snapshot (S3 + FTP + OneDrive, SHA-256 verified) runs first. Deploy aborts if it fails.</li>
+                <li>The new release is built and health-checked on a side port before any traffic is moved.</li>
+                <li>If the build, migrations, or post-swap health checks fail, the symlink auto-rolls back to the previous release within seconds.</li>
+                <li>Type <code className="font-mono">DEPLOY</code> below to confirm.</li>
+              </ul>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2 sm:flex-row">
             <Input placeholder="v1.2.3" value={tag} onChange={(e) => setTag(e.target.value)} />
-            <Button disabled={!tag || deploy.isPending} onClick={() => deploy.mutate(tag)}>
+            <Input placeholder='type "DEPLOY"' value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <Button
+              disabled={!tag || confirm !== "DEPLOY" || deploy.isPending}
+              onClick={() => {
+                if (confirm !== "DEPLOY") return;
+                deploy.mutate(tag);
+                setConfirm("");
+              }}
+            >
               {deploy.isPending ? "Queuing…" : "Deploy"}
             </Button>
           </CardContent>
