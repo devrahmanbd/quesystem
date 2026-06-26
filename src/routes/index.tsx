@@ -202,9 +202,8 @@ function Nav() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link to="/" className="flex shrink-0 items-center gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900" aria-label="Que home">
-          <div className="h-7 w-7 rounded-sm bg-slate-900" aria-hidden="true" />
-          <span className="text-lg font-semibold tracking-tight text-slate-900">Que.</span>
+        <Link to="/" className="flex shrink-0 items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900" aria-label="Qubickle home">
+          <img src="/qubickle-logo.svg" alt="Qubickle" className="h-9 w-9" width={36} height={36} />
         </Link>
         <div className="hidden items-center gap-8 md:flex">
           <a href="#features" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">Product</a>
