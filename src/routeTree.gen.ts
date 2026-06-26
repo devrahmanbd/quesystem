@@ -71,6 +71,7 @@ import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardBillingRouteImport } from './routes/_authenticated/dashboard.billing'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
 import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
+import { Route as AuthenticatedAdminSsoRouteImport } from './routes/_authenticated/admin.sso'
 import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
 import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authenticated/account.reviews'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
@@ -86,6 +87,7 @@ import { Route as ApiPublicCronWorkflowsRouteImport } from './routes/api/public/
 import { Route as ApiPublicCronWebhooksRouteImport } from './routes/api/public/cron.webhooks'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
+import { Route as ApiPublicScimV2SplatRouteImport } from './routes/api/public/scim.v2.$'
 import { Route as ApiPublicOauthMicrosoftCallbackRouteImport } from './routes/api/public/oauth.microsoft.callback'
 import { Route as ApiPublicOauthGoogleCallbackRouteImport } from './routes/api/public/oauth.google.callback'
 
@@ -428,6 +430,11 @@ const AuthenticatedAdminSystemRoute =
     path: '/system',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminSsoRoute = AuthenticatedAdminSsoRouteImport.update({
+  id: '/sso',
+  path: '/sso',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminPermissionsRoute =
   AuthenticatedAdminPermissionsRouteImport.update({
     id: '/permissions',
@@ -509,6 +516,11 @@ const AuthenticatedDashboardBuilderIdRoute =
     path: '/builder/$id',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiPublicScimV2SplatRoute = ApiPublicScimV2SplatRouteImport.update({
+  id: '/api/public/scim/v2/$',
+  path: '/api/public/scim/v2/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOauthMicrosoftCallbackRoute =
   ApiPublicOauthMicrosoftCallbackRouteImport.update({
     id: '/api/public/oauth/microsoft/callback',
@@ -549,6 +561,7 @@ export interface FileRoutesByFullPath {
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
+  '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
@@ -601,6 +614,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
   '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
+  '/api/public/scim/v2/$': typeof ApiPublicScimV2SplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -627,6 +641,7 @@ export interface FileRoutesByTo {
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
+  '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
@@ -679,6 +694,7 @@ export interface FileRoutesByTo {
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
   '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
+  '/api/public/scim/v2/$': typeof ApiPublicScimV2SplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -709,6 +725,7 @@ export interface FileRoutesById {
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
+  '/_authenticated/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
@@ -761,6 +778,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
   '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
+  '/api/public/scim/v2/$': typeof ApiPublicScimV2SplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -791,6 +809,7 @@ export interface FileRouteTypes {
     | '/account/bookings'
     | '/account/reviews'
     | '/admin/permissions'
+    | '/admin/sso'
     | '/admin/system'
     | '/dashboard/analytics'
     | '/dashboard/billing'
@@ -843,6 +862,7 @@ export interface FileRouteTypes {
     | '/dashboard/builder/'
     | '/api/public/oauth/google/callback'
     | '/api/public/oauth/microsoft/callback'
+    | '/api/public/scim/v2/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -869,6 +889,7 @@ export interface FileRouteTypes {
     | '/account/bookings'
     | '/account/reviews'
     | '/admin/permissions'
+    | '/admin/sso'
     | '/admin/system'
     | '/dashboard/analytics'
     | '/dashboard/billing'
@@ -921,6 +942,7 @@ export interface FileRouteTypes {
     | '/dashboard/builder'
     | '/api/public/oauth/google/callback'
     | '/api/public/oauth/microsoft/callback'
+    | '/api/public/scim/v2/$'
   id:
     | '__root__'
     | '/'
@@ -950,6 +972,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/bookings'
     | '/_authenticated/account/reviews'
     | '/_authenticated/admin/permissions'
+    | '/_authenticated/admin/sso'
     | '/_authenticated/admin/system'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/billing'
@@ -1002,6 +1025,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/builder/'
     | '/api/public/oauth/google/callback'
     | '/api/public/oauth/microsoft/callback'
+    | '/api/public/scim/v2/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1038,6 +1062,7 @@ export interface RootRouteChildren {
   ApiPublicWebhookStripeRoute: typeof ApiPublicWebhookStripeRoute
   ApiPublicOauthGoogleCallbackRoute: typeof ApiPublicOauthGoogleCallbackRoute
   ApiPublicOauthMicrosoftCallbackRoute: typeof ApiPublicOauthMicrosoftCallbackRoute
+  ApiPublicScimV2SplatRoute: typeof ApiPublicScimV2SplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1476,6 +1501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSystemRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/sso': {
+      id: '/_authenticated/admin/sso'
+      path: '/sso'
+      fullPath: '/admin/sso'
+      preLoaderRoute: typeof AuthenticatedAdminSsoRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/permissions': {
       id: '/_authenticated/admin/permissions'
       path: '/permissions'
@@ -1581,6 +1613,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardBuilderIdRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/public/scim/v2/$': {
+      id: '/api/public/scim/v2/$'
+      path: '/api/public/scim/v2/$'
+      fullPath: '/api/public/scim/v2/$'
+      preLoaderRoute: typeof ApiPublicScimV2SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/oauth/microsoft/callback': {
       id: '/api/public/oauth/microsoft/callback'
       path: '/api/public/oauth/microsoft/callback'
@@ -1600,11 +1639,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
+  AuthenticatedAdminSsoRoute: typeof AuthenticatedAdminSsoRoute
   AuthenticatedAdminSystemRoute: typeof AuthenticatedAdminSystemRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
+  AuthenticatedAdminSsoRoute: AuthenticatedAdminSsoRoute,
   AuthenticatedAdminSystemRoute: AuthenticatedAdminSystemRoute,
 }
 
@@ -1783,6 +1824,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicWebhookStripeRoute: ApiPublicWebhookStripeRoute,
   ApiPublicOauthGoogleCallbackRoute: ApiPublicOauthGoogleCallbackRoute,
   ApiPublicOauthMicrosoftCallbackRoute: ApiPublicOauthMicrosoftCallbackRoute,
+  ApiPublicScimV2SplatRoute: ApiPublicScimV2SplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
