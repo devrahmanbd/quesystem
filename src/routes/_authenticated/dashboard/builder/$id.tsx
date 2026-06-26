@@ -186,9 +186,25 @@ function BuilderEditor() {
               <div key={group.group}>
                 <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">{group.group}</div>
                 <div className="space-y-1.5">
-                  {group.items.map((it) => (
-                    <WidgetButton key={it.label} label={it.label} onClick={() => add(it.make())} />
-                  ))}
+                  {group.items.map((it) => {
+                    const locked = it.tier === "pro" && !premiumUnlocked;
+                    return (
+                      <WidgetButton
+                        key={it.label}
+                        label={it.label}
+                        tier={it.tier}
+                        locked={locked}
+                        onClick={() => {
+                          if (locked) {
+                            toast.error(`"${it.label}" is a Pro widget. Upgrade your plan to use it.`);
+                            return;
+                          }
+                          add(it.make());
+                        }}
+                      />
+                    );
+                  })}
+
                 </div>
               </div>
             ))}
