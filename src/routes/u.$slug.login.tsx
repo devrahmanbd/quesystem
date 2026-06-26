@@ -76,8 +76,8 @@ function TenantLogin() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        await ensureMembership();
         navigate({ to: portal });
+
       }
     });
   }
