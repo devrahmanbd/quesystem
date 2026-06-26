@@ -24,6 +24,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as USlugRouteImport } from './routes/u.$slug'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as PlatformSlugRouteImport } from './routes/platform.$slug'
@@ -164,6 +165,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DocsRoute,
 } as any)
 const USlugRoute = USlugRouteImport.update({
   id: '/u/$slug',
@@ -558,6 +564,7 @@ export interface FileRoutesByFullPath {
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
+  '/docs/': typeof DocsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
@@ -622,7 +629,6 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
   '/contact': typeof ContactRoute
-  '/docs': typeof DocsRouteWithChildren
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
   '/pricing': typeof PricingRoute
@@ -638,6 +644,7 @@ export interface FileRoutesByTo {
   '/legal/$slug': typeof LegalSlugRoute
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/docs': typeof DocsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
@@ -722,6 +729,7 @@ export interface FileRoutesById {
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
+  '/docs/': typeof DocsIndexRoute
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
@@ -806,6 +814,7 @@ export interface FileRouteTypes {
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/u/$slug'
+    | '/docs/'
     | '/account/bookings'
     | '/account/reviews'
     | '/admin/permissions'
@@ -870,7 +879,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/blog'
     | '/contact'
-    | '/docs'
     | '/features'
     | '/help'
     | '/pricing'
@@ -886,6 +894,7 @@ export interface FileRouteTypes {
     | '/legal/$slug'
     | '/platform/$slug'
     | '/solutions/$slug'
+    | '/docs'
     | '/account/bookings'
     | '/account/reviews'
     | '/admin/permissions'
@@ -969,6 +978,7 @@ export interface FileRouteTypes {
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/u/$slug'
+    | '/docs/'
     | '/_authenticated/account/bookings'
     | '/_authenticated/account/reviews'
     | '/_authenticated/admin/permissions'
@@ -1171,6 +1181,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/docs/': {
+      id: '/docs/'
+      path: '/'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof DocsRoute
     }
     '/u/$slug': {
       id: '/u/$slug'
@@ -1762,10 +1779,12 @@ const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
 interface DocsRouteChildren {
   DocsSlugRoute: typeof DocsSlugRoute
+  DocsIndexRoute: typeof DocsIndexRoute
 }
 
 const DocsRouteChildren: DocsRouteChildren = {
   DocsSlugRoute: DocsSlugRoute,
+  DocsIndexRoute: DocsIndexRoute,
 }
 
 const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
