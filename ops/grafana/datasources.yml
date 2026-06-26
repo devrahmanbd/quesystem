@@ -1,0 +1,21 @@
+# Grafana provisioning — datasources
+# Place at /etc/grafana/provisioning/datasources/datasources.yml
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 30s
+
+  - name: Sentry
+    type: sentry
+    access: proxy
+    url: https://sentry.io/api/0
+    jsonData:
+      orgSlug: your-org
+    secureJsonData:
+      authToken: ${SENTRY_AUTH_TOKEN}
