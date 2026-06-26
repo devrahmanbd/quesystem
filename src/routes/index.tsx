@@ -303,7 +303,7 @@ function Hero() {
       <div className="mx-auto max-w-7xl px-6 py-20 lg:py-32">
         <Reveal className="max-w-4xl">
           <p className="mb-6 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">
-            For clinics · studios · salons
+            FOR STUDIOS · CONSULTATION · COACHING
           </p>
           <h1
             style={serif}
