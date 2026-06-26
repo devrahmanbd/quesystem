@@ -218,6 +218,31 @@ function SystemUpdatesPage() {
             </div>
           </CardContent>
         </Card>
+        <Card>
+          <CardHeader><CardTitle>Audit trail</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-1 text-sm">
+              {(audit.data ?? []).map((a: any) => (
+                <div key={a.id} className="flex items-center justify-between border rounded-md px-3 py-2">
+                  <div className="flex flex-col">
+                    <span className="font-mono text-xs">{a.action}</span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {new Date(a.created_at).toLocaleString()} · {a.metadata?.tag ?? "—"}
+                      {a.actor_id ? ` · by ${String(a.actor_id).slice(0, 8)}` : ""}
+                    </span>
+                  </div>
+                  <Badge variant={
+                    a.metadata?.status === "success" || a.metadata?.status === "rolled_back" ? "default" :
+                    a.metadata?.status === "failed" ? "destructive" : "secondary"
+                  }>{a.metadata?.status ?? "—"}</Badge>
+                </div>
+              ))}
+              {audit.data?.length === 0 && (
+                <p className="text-xs text-muted-foreground">No deploy/backup/restore actions recorded yet.</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
     </DashboardShell>
