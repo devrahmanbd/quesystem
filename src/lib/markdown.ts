@@ -33,9 +33,9 @@ function buildMarked(): Marked {
   const used = new Set<string>();
   m.use({
     renderer: {
-      heading(this: unknown, token: Tokens.Heading) {
-        // @ts-expect-error - marked renderer this typing
-        const text = this.parser.parseInline(token.tokens);
+      heading(token: Tokens.Heading) {
+        const parser = (this as unknown as { parser: { parseInline: (t: unknown[]) => string } }).parser;
+        const text = parser.parseInline(token.tokens);
         let id = slugify(token.text);
         if (!id) id = `section-${used.size}`;
         let unique = id;
@@ -45,6 +45,7 @@ function buildMarked(): Marked {
         const lvl = token.depth;
         return `<h${lvl} id="${unique}" class="group scroll-mt-24"><a href="#${unique}" class="heading-anchor" aria-label="Link to section">#</a>${text}</h${lvl}>\n`;
       },
+
       code(token: Tokens.Code) {
         const lang = (token.lang || "").trim().split(/\s+/)[0] || "text";
         const language = hljs.getLanguage(lang) ? lang : "plaintext";
