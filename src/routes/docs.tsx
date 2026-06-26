@@ -31,7 +31,6 @@ function DocsLayout() {
   const docs = Route.useLoaderData() as DocItem[];
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const currentSlug = pathname.startsWith("/docs/") ? pathname.slice(6) : null;
-  const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Close mobile nav on route change
@@ -39,54 +38,32 @@ function DocsLayout() {
     setMobileOpen(false);
   }, [pathname]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return docs;
-    return docs.filter(
-      (d) =>
-        d.title.toLowerCase().includes(q) ||
-        (d.excerpt ?? "").toLowerCase().includes(q) ||
-        d.slug.toLowerCase().includes(q),
-    );
-  }, [docs, query]);
-
   const nav = (
-    <>
-      <label htmlFor="docs-search" className="sr-only">Search docs</label>
-      <input
-        id="docs-search"
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search docs…"
-        className="mt-4 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label="Search documentation"
-      />
-      <nav className="mt-4 space-y-1" aria-label="Documentation">
-        {filtered.length === 0 && (
-          <p className="px-3 py-2 text-sm text-muted-foreground">No matches.</p>
-        )}
-        {filtered.map((d) => {
-          const active = currentSlug === d.slug;
-          return (
-            <Link
-              key={d.slug}
-              to="/docs/$slug"
-              params={{ slug: d.slug }}
-              aria-current={active ? "page" : undefined}
-              className={`block rounded-md border-l-2 px-3 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                active
-                  ? "border-foreground bg-muted font-medium text-foreground"
-                  : "border-transparent text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground"
-              }`}
-            >
-              {d.title}
-            </Link>
-          );
-        })}
-      </nav>
-    </>
+    <nav className="mt-4 space-y-1" aria-label="Documentation">
+      {docs.length === 0 && (
+        <p className="px-3 py-2 text-sm text-muted-foreground">No docs yet.</p>
+      )}
+      {docs.map((d) => {
+        const active = currentSlug === d.slug;
+        return (
+          <Link
+            key={d.slug}
+            to="/docs/$slug"
+            params={{ slug: d.slug }}
+            aria-current={active ? "page" : undefined}
+            className={`block rounded-md border-l-2 px-3 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              active
+                ? "border-foreground bg-muted font-medium text-foreground"
+                : "border-transparent text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground"
+            }`}
+          >
+            {d.title}
+          </Link>
+        );
+      })}
+    </nav>
   );
+
 
   return (
     <main id="main" className="mx-auto max-w-7xl px-6 py-10 lg:py-24">
