@@ -34,6 +34,7 @@ function SystemUpdatesPage() {
   const [tag, setTag] = useState("");
   const [rbTag, setRbTag] = useState("");
   const [restoreSrc, setRestoreSrc] = useState("");
+  const [confirmText, setConfirmText] = useState("");
 
   const updates = useQuery({
     queryKey: ["system-updates"],
