@@ -118,6 +118,49 @@ export const getMySubscription = createServerFn({ method: "GET" })
     return data;
   });
 
+/**
+ * Open a Stripe Customer Portal session for the signed-in user.
+ * Looks up the Stripe customer by the user's auth email. Requires
+ * STRIPE_SECRET_KEY and that the user has previously checked out.
+ */
+export const openBillingPortal = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ returnUrl: z.string().url() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const claims = context.claims as { email?: string } | null;
+    const email = claims?.email;
+    if (!email) throw new Response("Email required", { status: 400 });
+    const key = process.env.STRIPE_SECRET_KEY;
+    if (!key) throw new Response("Stripe not configured", { status: 503 });
+
+    const auth = `Bearer ${key}`;
+    const lookup = await fetch(`https://api.stripe.com/v1/customers?email=${encodeURIComponent(email)}&limit=1`, {
+      headers: { Authorization: auth },
+    });
+    if (!lookup.ok) throw new Response(await lookup.text(), { status: 502 });
+    const found = (await lookup.json()) as { data: { id: string }[] };
+    let customerId = found.data[0]?.id;
+
+    if (!customerId) {
+      const create = await fetch("https://api.stripe.com/v1/customers", {
+        method: "POST",
+        headers: { Authorization: auth, "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ email }).toString(),
+      });
+      if (!create.ok) throw new Response(await create.text(), { status: 502 });
+      customerId = ((await create.json()) as { id: string }).id;
+    }
+
+    const session = await fetch("https://api.stripe.com/v1/billing_portal/sessions", {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ customer: customerId, return_url: data.returnUrl }).toString(),
+    });
+    if (!session.ok) throw new Response(await session.text(), { status: 502 });
+    const portal = (await session.json()) as { url: string };
+    return { url: portal.url };
+  });
+
 export const listAllPlans = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
