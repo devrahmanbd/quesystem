@@ -28,8 +28,12 @@ function SystemUpdatesPage() {
   const listFn = useServerFn(listUpdates);
   const enqueueFn = useServerFn(enqueueUpdate);
   const rollbackFn = useServerFn(enqueueRollback);
+  const backupFn = useServerFn(enqueueBackup);
+  const restoreFn = useServerFn(enqueueRestore);
+  const listBackupsFn = useServerFn(listBackups);
   const [tag, setTag] = useState("");
   const [rbTag, setRbTag] = useState("");
+  const [restoreSrc, setRestoreSrc] = useState("");
 
   const updates = useQuery({
     queryKey: ["system-updates"],
@@ -38,25 +42,42 @@ function SystemUpdatesPage() {
     refetchInterval: 5000,
   });
 
+  const backups = useQuery({
+    queryKey: ["system-backups"],
+    queryFn: () => listBackupsFn(),
+    enabled: isSuperAdmin,
+    refetchInterval: 10000,
+  });
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["system-updates"] });
+    qc.invalidateQueries({ queryKey: ["system-backups"] });
+  };
+
   const deploy = useMutation({
     mutationFn: (t: string) => enqueueFn({ data: { tag: t } }),
-    onSuccess: () => {
-      toast.success("Deploy queued");
-      setTag("");
-      qc.invalidateQueries({ queryKey: ["system-updates"] });
-    },
+    onSuccess: () => { toast.success("Deploy queued (pre-deploy backup runs first)"); setTag(""); invalidate(); },
     onError: (e: any) => toast.error(e?.message ?? "Failed"),
   });
 
   const rollback = useMutation({
     mutationFn: (t: string) => rollbackFn({ data: t ? { tag: t } : {} }),
-    onSuccess: () => {
-      toast.success("Rollback queued");
-      setRbTag("");
-      qc.invalidateQueries({ queryKey: ["system-updates"] });
-    },
+    onSuccess: () => { toast.success("Rollback queued"); setRbTag(""); invalidate(); },
     onError: (e: any) => toast.error(e?.message ?? "Failed"),
   });
+
+  const backup = useMutation({
+    mutationFn: () => backupFn({ data: { label: "manual" } }),
+    onSuccess: () => { toast.success("Backup queued"); invalidate(); },
+    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+  });
+
+  const restore = useMutation({
+    mutationFn: (src: string) => restoreFn({ data: { source: src } }),
+    onSuccess: () => { toast.success("Restore queued"); setRestoreSrc(""); invalidate(); },
+    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+  });
+
 
   if (loading) return <DashboardShell><div className="p-6">Loading…</div></DashboardShell>;
   if (!isSuperAdmin)
