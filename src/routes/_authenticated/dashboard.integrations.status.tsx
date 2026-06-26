@@ -195,7 +195,7 @@ function StatusPage() {
             <div className="overflow-hidden rounded-xl border border-border">
               <table className="w-full text-sm">
                 <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
-                  <tr><th className="p-3 text-left">Name</th><th className="p-3 text-left">URL</th><th className="p-3 text-left">Last delivery</th><th className="p-3 text-left">Status</th></tr>
+                  <tr><th className="p-3 text-left">Name</th><th className="p-3 text-left">URL</th><th className="p-3 text-left">Last delivery</th><th className="p-3 text-left">Status</th><th className="p-3" /></tr>
                 </thead>
                 <tbody>
                   {data.webhooks.map((h: any) => {
@@ -207,6 +207,15 @@ function StatusPage() {
                         <td className="p-3 text-xs text-muted-foreground truncate max-w-[280px]">{h.url}</td>
                         <td className="p-3 text-muted-foreground">{ld ? timeAgo(ld.created_at) : "Never"}</td>
                         <td className="p-3"><StatusBadge status={ld?.delivered_at ? "delivered" : ld ? "pending" : "—"} error={err} /></td>
+                        <td className="p-3 text-right">
+                          {data.canManage ? (
+                            <button
+                              onClick={() => testMut.mutate(h.id)}
+                              disabled={testMut.isPending}
+                              className="text-xs underline disabled:opacity-50"
+                            >{testMut.isPending && testMut.variables === h.id ? "Sending…" : "Test"}</button>
+                          ) : <span className="text-[10px] text-muted-foreground">view only</span>}
+                        </td>
                       </tr>
                     );
                   })}
