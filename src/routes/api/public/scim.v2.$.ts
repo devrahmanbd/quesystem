@@ -119,13 +119,41 @@ async function handle(request: Request, splat: string) {
       },
     });
     if (error || !data.user) return scimError(409, error?.message ?? "Create failed");
+    const newUserId = data.user.id;
     const role = await getDefaultRole();
     if (role !== "customer") {
       await supabaseAdmin
         .from("user_roles")
-        .insert({ user_id: data.user.id, role: role as "owner" | "staff" })
+        .insert({ user_id: newUserId, role: role as "owner" | "staff" })
         .then(() => null, () => null);
     }
+    // Tenant binding + custom-role assignment so SCIM users don't land role-less.
+    const { data: cfg } = await supabaseAdmin
+      .from("platform_settings")
+      .select("key, value")
+      .in("key", ["SCIM_DEFAULT_COMPANY_ID", "SCIM_DEFAULT_CUSTOM_ROLE_ID"]);
+    const map = Object.fromEntries((cfg ?? []).map((r: any) => [r.key, r.value]));
+    const companyId = map.SCIM_DEFAULT_COMPANY_ID || null;
+    const customRoleId = map.SCIM_DEFAULT_CUSTOM_ROLE_ID || null;
+    if (companyId) {
+      await supabaseAdmin
+        .from("company_members")
+        .insert({ company_id: companyId, user_id: newUserId, role: role === "owner" ? "owner" : "staff" })
+        .then(() => null, () => null);
+    }
+    if (customRoleId) {
+      await supabaseAdmin
+        .from("user_custom_roles")
+        .insert({ user_id: newUserId, custom_role_id: customRoleId })
+        .then(() => null, () => null);
+    }
+    await supabaseAdmin.from("audit_log").insert({
+      actor_id: null,
+      action: "scim.user.provisioned",
+      target_type: "auth.user",
+      target_id: newUserId,
+      metadata: { email, role, company_id: companyId, custom_role_id: customRoleId },
+    }).then(() => null, () => null);
     return new Response(JSON.stringify(toScimUser(data.user)), {
       status: 201,
       headers: { "Content-Type": "application/scim+json" },
