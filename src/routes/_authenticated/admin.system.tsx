@@ -109,13 +109,13 @@ function SystemUpdatesPage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-2 sm:flex-row">
             <Input placeholder="v1.2.3" value={tag} onChange={(e) => setTag(e.target.value)} />
-            <Input placeholder='type "DEPLOY"' value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <Input placeholder='type "DEPLOY"' value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
             <Button
-              disabled={!tag || confirm !== "DEPLOY" || deploy.isPending}
+              disabled={!tag || confirmText !== "DEPLOY" || deploy.isPending}
               onClick={() => {
-                if (confirm !== "DEPLOY") return;
+                if (confirmText !== "DEPLOY") return;
                 deploy.mutate(tag);
-                setConfirm("");
+                setConfirmText("");
               }}
             >
               {deploy.isPending ? "Queuing…" : "Deploy"}
