@@ -3859,6 +3859,21 @@ export type Database = {
       }
     }
     Views: {
+      db_query_hotspots: {
+        Row: {
+          cache_hits: number | null
+          calls: number | null
+          disk_reads: number | null
+          max_ms: number | null
+          mean_ms: number | null
+          per_call_ms: number | null
+          query_hash: string | null
+          query_preview: string | null
+          row_count: number | null
+          total_ms: number | null
+        }
+        Relationships: []
+      }
       published_pages: {
         Row: {
           blocks: Json | null
@@ -3898,6 +3913,21 @@ export type Database = {
         Args: { _from: string; _service_id: string; _to: string }
         Returns: number
       }
+      get_db_hotspots: {
+        Args: { _limit?: number }
+        Returns: {
+          cache_hits: number
+          calls: number
+          disk_reads: number
+          max_ms: number
+          mean_ms: number
+          per_call_ms: number
+          query_hash: string
+          query_preview: string
+          row_count: number
+          total_ms: number
+        }[]
+      }
       get_gtm_id: { Args: never; Returns: string }
       get_platform_setting: { Args: { _key: string }; Returns: string }
       has_permission: {
@@ -3917,6 +3947,7 @@ export type Database = {
       }
       mark_abandoned_checkouts: { Args: never; Returns: number }
       promote_scheduled_pages: { Args: never; Returns: number }
+      reset_db_hotspots: { Args: never; Returns: undefined }
       slugify: { Args: { input: string }; Returns: string }
     }
     Enums: {
