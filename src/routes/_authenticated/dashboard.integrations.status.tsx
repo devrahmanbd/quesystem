@@ -10,7 +10,7 @@ import {
   disconnectStaffCalendar,
 } from "@/lib/integrations.functions";
 
-export const Route = createFileRoute("/_authenticated/dashboard/integrations.status")({
+export const Route = createFileRoute("/_authenticated/dashboard/integrations/status")({
   head: () => ({ meta: [{ title: "Integration status — Que" }] }),
   component: StatusPage,
 });
