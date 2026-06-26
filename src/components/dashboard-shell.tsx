@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles, type AppRole } from "@/hooks/use-roles";
+import { TrialBanner } from "@/components/trial-banner";
+
 
 type NavLink = { to: string; label: string; roles?: AppRole[]; staffAllowed?: boolean };
 
