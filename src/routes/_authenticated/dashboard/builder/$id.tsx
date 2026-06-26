@@ -46,7 +46,8 @@ type Block =
 type Tree = { sections: Block[] };
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[] = [
+type PaletteItem = { label: string; make: () => Block; tier?: "free" | "pro" };
+const PALETTE: { group: string; items: PaletteItem[] }[] = [
   {
     group: "Basic",
     items: [
@@ -56,8 +57,8 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
       { label: "Button", make: () => ({ id: uid(), type: "button", label: "Click me", href: "#", variant: "primary" }) },
       { label: "Divider", make: () => ({ id: uid(), type: "divider" }) },
       { label: "Spacer", make: () => ({ id: uid(), type: "spacer", height: 32 }) },
-      { label: "Video embed", make: () => ({ id: uid(), type: "video", url: "" }) },
-      { label: "Custom HTML", make: () => ({ id: uid(), type: "html", html: "<div></div>" }) },
+      { label: "Video embed", make: () => ({ id: uid(), type: "video", url: "" }), tier: "pro" },
+      { label: "Custom HTML", make: () => ({ id: uid(), type: "html", html: "<div></div>" }), tier: "pro" },
     ],
   },
   {
@@ -65,8 +66,8 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
     items: [
       { label: "Newsletter signup", make: () => ({ id: uid(), type: "newsletter", title: "Join our newsletter", cta: "Subscribe" }) },
       { label: "Lead form", make: () => ({ id: uid(), type: "lead_form", title: "Get in touch" }) },
-      { label: "Tenant sign up", make: () => ({ id: uid(), type: "signup", title: "Create your account" }) },
-      { label: "Login / Register", make: () => ({ id: uid(), type: "login", title: "Sign in" }) },
+      { label: "Tenant sign up", make: () => ({ id: uid(), type: "signup", title: "Create your account" }), tier: "pro" },
+      { label: "Login / Register", make: () => ({ id: uid(), type: "login", title: "Sign in" }), tier: "pro" },
     ],
   },
   {
@@ -74,14 +75,14 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
     items: [
       { label: "FAQ", make: () => ({ id: uid(), type: "faq", items: [{ q: "Question?", a: "Answer." }] }) },
       { label: "Testimonial", make: () => ({ id: uid(), type: "testimonial", quote: "Best service ever.", author: "Jane Doe", role: "Customer", rating: 5 }) },
-      { label: "Social review", make: () => ({ id: uid(), type: "social_review", provider: "google", url: "", rating: 5, text: "Loved it", author: "A customer" }) },
+      { label: "Social review", make: () => ({ id: uid(), type: "social_review", provider: "google", url: "", rating: 5, text: "Loved it", author: "A customer" }), tier: "pro" },
       { label: "Archive (blog/services)", make: () => ({ id: uid(), type: "archive", source: "blog", limit: 6, title: "Latest posts" }) },
     ],
   },
   {
     group: "Location & Social",
     items: [
-      { label: "Map / branches", make: () => ({ id: uid(), type: "map", branches: [{ label: "Main branch", address: "" }] }) },
+      { label: "Map / branches", make: () => ({ id: uid(), type: "map", branches: [{ label: "Main branch", address: "" }] }), tier: "pro" },
       { label: "Social links", make: () => ({ id: uid(), type: "social_links", links: [{ network: "Instagram", url: "" }] }) },
     ],
   },
@@ -93,14 +94,15 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
     ],
   },
   {
-    group: "Advanced",
+    group: "Advanced (Pro)",
     items: [
-      { label: "Custom CSS", make: () => ({ id: uid(), type: "custom_css", css: "/* page-level CSS */" }) },
-      { label: "Disable right-click", make: () => ({ id: uid(), type: "disable_context_menu", enabled: true }) },
-      { label: "Shortcode", make: () => ({ id: uid(), type: "shortcode", code: "[booking]" }) },
+      { label: "Custom CSS", make: () => ({ id: uid(), type: "custom_css", css: "/* page-level CSS */" }), tier: "pro" },
+      { label: "Disable right-click", make: () => ({ id: uid(), type: "disable_context_menu", enabled: true }), tier: "pro" },
+      { label: "Shortcode", make: () => ({ id: uid(), type: "shortcode", code: "[booking]" }), tier: "pro" },
     ],
   },
 ];
+
 
 function BuilderEditor() {
   const { id } = Route.useParams();
