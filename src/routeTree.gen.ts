@@ -89,6 +89,7 @@ import { Route as ApiPublicEmbedSplatRouteImport } from './routes/api/public/emb
 import { Route as ApiPublicCronWorkflowsRouteImport } from './routes/api/public/cron.workflows'
 import { Route as ApiPublicCronWebhooksRouteImport } from './routes/api/public/cron.webhooks'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
+import { Route as AuthenticatedDashboardIntegrationsStatusRouteImport } from './routes/_authenticated/dashboard.integrations.status'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
 import { Route as ApiPublicScimV2SplatRouteImport } from './routes/api/public/scim.v2.$'
 import { Route as ApiPublicOauthMicrosoftCallbackRouteImport } from './routes/api/public/oauth.microsoft.callback'
@@ -530,6 +531,12 @@ const ApiPublicCronRemindersRoute = ApiPublicCronRemindersRouteImport.update({
   path: '/api/public/cron/reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedDashboardIntegrationsStatusRoute =
+  AuthenticatedDashboardIntegrationsStatusRouteImport.update({
+    id: '/status',
+    path: '/status',
+    getParentRoute: () => AuthenticatedDashboardIntegrationsRoute,
+  } as any)
 const AuthenticatedDashboardBuilderIdRoute =
   AuthenticatedDashboardBuilderIdRouteImport.update({
     id: '/builder/$id',
@@ -596,7 +603,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
-  '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
@@ -624,6 +631,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
+  '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
@@ -678,7 +686,7 @@ export interface FileRoutesByTo {
   '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
-  '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
@@ -706,6 +714,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
+  '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
@@ -765,7 +774,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/_authenticated/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
-  '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/_authenticated/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
   '/_authenticated/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
@@ -793,6 +802,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
+  '/_authenticated/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
@@ -880,6 +890,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/u/$slug/'
     | '/dashboard/builder/$id'
+    | '/dashboard/integrations/status'
     | '/api/public/cron/reminders'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
@@ -962,6 +973,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/u/$slug'
     | '/dashboard/builder/$id'
+    | '/dashboard/integrations/status'
     | '/api/public/cron/reminders'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
@@ -1048,6 +1060,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/'
     | '/u/$slug/'
     | '/_authenticated/dashboard/builder/$id'
+    | '/_authenticated/dashboard/integrations/status'
     | '/api/public/cron/reminders'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
@@ -1663,6 +1676,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/dashboard/integrations/status': {
+      id: '/_authenticated/dashboard/integrations/status'
+      path: '/status'
+      fullPath: '/dashboard/integrations/status'
+      preLoaderRoute: typeof AuthenticatedDashboardIntegrationsStatusRouteImport
+      parentRoute: typeof AuthenticatedDashboardIntegrationsRoute
+    }
     '/_authenticated/dashboard/builder/$id': {
       id: '/_authenticated/dashboard/builder/$id'
       path: '/builder/$id'
@@ -1711,6 +1731,21 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
 const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
+interface AuthenticatedDashboardIntegrationsRouteChildren {
+  AuthenticatedDashboardIntegrationsStatusRoute: typeof AuthenticatedDashboardIntegrationsStatusRoute
+}
+
+const AuthenticatedDashboardIntegrationsRouteChildren: AuthenticatedDashboardIntegrationsRouteChildren =
+  {
+    AuthenticatedDashboardIntegrationsStatusRoute:
+      AuthenticatedDashboardIntegrationsStatusRoute,
+  }
+
+const AuthenticatedDashboardIntegrationsRouteWithChildren =
+  AuthenticatedDashboardIntegrationsRoute._addFileChildren(
+    AuthenticatedDashboardIntegrationsRouteChildren,
+  )
+
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAnalyticsRoute: typeof AuthenticatedDashboardAnalyticsRoute
   AuthenticatedDashboardBillingRoute: typeof AuthenticatedDashboardBillingRoute
@@ -1723,7 +1758,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardFormsRoute: typeof AuthenticatedDashboardFormsRoute
   AuthenticatedDashboardGalleryRoute: typeof AuthenticatedDashboardGalleryRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
-  AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRoute
+  AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
   AuthenticatedDashboardLocationsRoute: typeof AuthenticatedDashboardLocationsRoute
   AuthenticatedDashboardMeetingsRoute: typeof AuthenticatedDashboardMeetingsRoute
@@ -1760,7 +1795,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardGalleryRoute: AuthenticatedDashboardGalleryRoute,
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,
     AuthenticatedDashboardIntegrationsRoute:
-      AuthenticatedDashboardIntegrationsRoute,
+      AuthenticatedDashboardIntegrationsRouteWithChildren,
     AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
     AuthenticatedDashboardLocationsRoute: AuthenticatedDashboardLocationsRoute,
     AuthenticatedDashboardMeetingsRoute: AuthenticatedDashboardMeetingsRoute,
