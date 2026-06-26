@@ -190,6 +190,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     name: "Northgate Health",
     industry: "Hospital / Clinic",
     tagline: "Multi-department clinic site with appointment booking.",
+    tier: "pro",
+
     build: () => ({
       sections: [
         ...hero(
