@@ -295,21 +295,31 @@ function AuthPage() {
 
           {view === "otp" && (
             <form onSubmit={handleOtpVerify} className="mt-6 space-y-3">
+              {accountLocked && (
+                <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                  <p className="font-medium">Account locked after 3 resend attempts.</p>
+                  <p className="mt-1">To recover access, <Link to="/help" className="underline">contact account recovery</Link>. You'll be asked for proof of ownership — a recent invoice or a photo of the credit/debit card used on your account (mask all digits except the last 4), plus answers to security questions.</p>
+                </div>
+              )}
               <input inputMode="numeric" maxLength={6} required placeholder="123456" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-center font-mono text-lg tracking-[0.5em] focus:border-primary focus:outline-none" />
-              <button type="submit" disabled={busy || otp.length !== 6} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
+                disabled={accountLocked}
+                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-center font-mono text-lg tracking-[0.5em] focus:border-primary focus:outline-none disabled:opacity-60" />
+              <button type="submit" disabled={busy || otp.length !== 6 || accountLocked} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
                 {busy ? "Verifying…" : "Verify & sign in"}
               </button>
               <div className="flex items-center justify-between text-xs">
                 <button type="button" onClick={() => { setView("main"); setOtp(""); setOtpSent(false); }} className="text-muted-foreground hover:text-foreground">
                   ← Back to sign in
                 </button>
-                <button type="button" onClick={sendEmailCode} disabled={busy} className="text-primary hover:underline">
-                  {otpSent ? "Resend code" : "Send code"}
+                <button type="button" onClick={resendLogin} disabled={busy || accountLocked || resendCooldown > 0} className="text-primary hover:underline disabled:opacity-60 disabled:no-underline">
+                  {accountLocked ? "Locked"
+                    : resendCooldown > 0 ? `Resend in ${resendCooldown}s`
+                    : `Resend ${lastMethod === "link" ? "link" : "code"} (${3 - resendCount} left)`}
                 </button>
               </div>
             </form>
           )}
+
 
           {view === "forgot" && (
             <div className="mt-6 space-y-4">
