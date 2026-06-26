@@ -55,7 +55,7 @@ function DocPage() {
     () => extractHeadings(post.body_md).filter((h) => h.depth >= 2 && h.depth <= 3),
     [post.body_md],
   );
-  const idx = all.findIndex((d) => d.slug === post.slug);
+  const idx = all.findIndex((d: { slug: string }) => d.slug === post.slug);
   const prev = idx > 0 ? all[idx - 1] : null;
   const next = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
 
