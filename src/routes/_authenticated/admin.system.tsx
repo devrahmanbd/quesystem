@@ -16,7 +16,9 @@ import {
   enqueueBackup,
   enqueueRestore,
   listBackups,
+  listDeployAudit,
 } from "@/lib/system-updates.functions";
+import { DeployProgressPanel, useTrackedJob } from "@/components/deploy-progress-panel";
 
 export const Route = createFileRoute("/_authenticated/admin/system")({
   component: SystemUpdatesPage,
