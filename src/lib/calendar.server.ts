@@ -1,11 +1,19 @@
 // Google Calendar API helpers (server-only)
+import { getPlatformSetting } from "./platform-settings.server";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API_BASE = "https://www.googleapis.com/calendar/v3";
 
-export function googleAuthUrl(state: string, redirectUri: string) {
+async function googleClientId() {
+  return (await getPlatformSetting("GOOGLE_OAUTH_CLIENT_ID")) ?? "";
+}
+async function googleClientSecret() {
+  return (await getPlatformSetting("GOOGLE_OAUTH_CLIENT_SECRET")) ?? "";
+}
+
+export async function googleAuthUrl(state: string, redirectUri: string) {
   const params = new URLSearchParams({
-    client_id: process.env.GOOGLE_OAUTH_CLIENT_ID ?? "",
+    client_id: await googleClientId(),
     redirect_uri: redirectUri,
     response_type: "code",
     access_type: "offline",
@@ -22,8 +30,8 @@ export async function exchangeCode(code: string, redirectUri: string) {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       code,
-      client_id: process.env.GOOGLE_OAUTH_CLIENT_ID ?? "",
-      client_secret: process.env.GOOGLE_OAUTH_CLIENT_SECRET ?? "",
+      client_id: await googleClientId(),
+      client_secret: await googleClientSecret(),
       redirect_uri: redirectUri,
       grant_type: "authorization_code",
     }),
@@ -42,8 +50,8 @@ export async function refreshAccessToken(refreshToken: string) {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: process.env.GOOGLE_OAUTH_CLIENT_ID ?? "",
-      client_secret: process.env.GOOGLE_OAUTH_CLIENT_SECRET ?? "",
+      client_id: await googleClientId(),
+      client_secret: await googleClientSecret(),
       refresh_token: refreshToken,
       grant_type: "refresh_token",
     }),
@@ -124,7 +132,7 @@ export async function zoomCreateMeeting(
   const res = await fetch("https://api.zoom.us/v2/users/me/meetings", {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ type: 2, ...body }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`zoom create failed: ${await res.text()}`);
   return res.json() as Promise<{ id: number; join_url: string; start_url: string }>;
