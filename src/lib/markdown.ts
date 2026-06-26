@@ -88,7 +88,7 @@ const SANITIZE_OPTS = {
   USE_PROFILES: { html: true },
   FORBID_TAGS: ["style", "iframe", "object", "embed", "form"],
   FORBID_ATTR: ["style", "onerror", "onload", "onclick"],
-  ADD_ATTR: ["data-copy", "data-lang"],
+  ADD_ATTR: ["data-copy", "data-lang", "data-doc-xref"],
 };
 
 export function renderMarkdown(md: string): string {
