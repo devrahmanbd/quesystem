@@ -101,6 +101,60 @@ export function sanitizeHtml(html: string): string {
   return DOMPurify.sanitize(html ?? "", SANITIZE_OPTS);
 }
 
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Auto-link mentions of other doc titles inside body HTML.
+ * Skips text inside <a>, <code>, <pre>, and headings.
+ */
+export function linkifyDocs(
+  html: string,
+  docs: Array<{ slug: string; title: string }>,
+  currentSlug?: string,
+): string {
+  if (!html || docs.length === 0) return html;
+  const targets = docs
+    .filter((d) => d.slug !== currentSlug && d.title.length >= 4)
+    .sort((a, b) => b.title.length - a.title.length);
+  if (targets.length === 0) return html;
+
+  // Split into segments to skip; replace only in plain text nodes.
+  const skipRe = /<(a|code|pre|h[1-6])\b[^>]*>[\s\S]*?<\/\1>/gi;
+  const parts: Array<{ text: string; skip: boolean }> = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = skipRe.exec(html))) {
+    if (m.index > last) parts.push({ text: html.slice(last, m.index), skip: false });
+    parts.push({ text: m[0], skip: true });
+    last = m.index + m[0].length;
+  }
+  if (last < html.length) parts.push({ text: html.slice(last), skip: false });
+
+  return parts
+    .map((p) => {
+      if (p.skip) return p.text;
+      let s = p.text;
+      for (const t of targets) {
+        const re = new RegExp(`(?<![\\w/-])(${escapeRe(t.title)})(?![\\w/-])`, "g");
+        let used = false;
+        s = s.replace(re, (match, _g, offset: number) => {
+          if (used) return match;
+          // Avoid replacing inside an HTML tag
+          const before = s.slice(0, offset);
+          const lastOpen = before.lastIndexOf("<");
+          const lastClose = before.lastIndexOf(">");
+          if (lastOpen > lastClose) return match;
+          used = true;
+          return `<a href="/docs/${t.slug}" class="doc-xref" data-doc-xref="${t.slug}">${match}</a>`;
+        });
+      }
+      return s;
+    })
+    .join("");
+}
+
 export type DocHeading = { id: string; text: string; depth: number };
 
 export function extractHeadings(md: string): DocHeading[] {
