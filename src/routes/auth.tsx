@@ -16,7 +16,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type View = "main" | "forgot" | "otp";
+type View = "main" | "forgot" | "otp" | "emaillogin";
 
 async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
