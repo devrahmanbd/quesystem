@@ -36,10 +36,23 @@ function planHas(plan: any, key: FeatureKey): boolean {
   return !!features[key];
 }
 
+// During an active trial, all Pro/paid features are unlocked regardless of plan.
+function isTrialActive(sub: any): boolean {
+  if (!sub) return false;
+  const ends = sub.trial_ends_at ? new Date(sub.trial_ends_at).getTime() : null;
+  if (ends == null) return false;
+  if (ends <= Date.now()) return false;
+  // Honor explicit non-trial statuses but otherwise assume trialing while date is future.
+  const status = (sub.status ?? "trialing").toLowerCase();
+  return status === "trialing" || status === "trial" || status === "none" || status === "active";
+}
+
 export async function hasFeatureFor(supabase: any, companyId: string, key: FeatureKey) {
-  const { plan } = await loadPlan(supabase, companyId);
+  const { plan, sub } = await loadPlan(supabase, companyId);
+  if (isTrialActive(sub)) return true;
   return planHas(plan, key);
 }
+
 
 export const hasFeature = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
