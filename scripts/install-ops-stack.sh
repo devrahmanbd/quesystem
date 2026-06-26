@@ -1,0 +1,335 @@
+#!/usr/bin/env bash
+# install-ops-stack.sh
+# One-shot installer for the QUE ops stack on Ubuntu 22.04/24.04:
+#   - Supabase  (self-hosted, docker)         -> supabase.<DOMAIN>
+#   - Grafana                                  -> grafana.<DOMAIN>
+#   - Prometheus                               -> prometheus.<DOMAIN>
+#   - Sentry (self-hosted via getsentry/self-hosted) -> sentry.<DOMAIN>
+# Reverse proxy: user picks nginx or openlitespeed.
+# TLS: Let's Encrypt via certbot (HTTP-01).
+#
+# Usage:
+#   sudo DOMAIN=example.com EMAIL=admin@example.com PROXY=nginx \
+#        bash scripts/install-ops-stack.sh
+#
+# Optional env:
+#   PROXY=nginx|openlitespeed   (default: prompt)
+#   SKIP=supabase,sentry        (comma list of components to skip)
+#   ONLY=grafana,prometheus     (comma list; overrides SKIP)
+#   STACK_DIR=/opt/que-ops      (install root)
+#   NO_TLS=1                    (skip certbot; HTTP only — dev/testing only)
+
+set -euo pipefail
+
+# ───────────────────────── helpers ─────────────────────────
+log()  { printf "\033[1;36m[ops]\033[0m %s\n" "$*"; }
+warn() { printf "\033[1;33m[warn]\033[0m %s\n" "$*"; }
+die()  { printf "\033[1;31m[fail]\033[0m %s\n" "$*" >&2; exit 1; }
+
+require_root() { [ "$(id -u)" -eq 0 ] || die "Run as root (sudo)."; }
+
+prompt_default() {
+  # prompt_default VAR "Question" "default"
+  local __var="$1" __q="$2" __def="${3:-}"
+  if [ -n "${!__var:-}" ]; then return; fi
+  local __ans
+  read -r -p "$__q [${__def}]: " __ans || true
+  printf -v "$__var" "%s" "${__ans:-$__def}"
+}
+
+contains() {
+  # contains haystack_csv needle
+  local IFS=,; for x in $1; do [ "$x" = "$2" ] && return 0; done; return 1
+}
+
+want() {
+  local name="$1"
+  if [ -n "${ONLY:-}" ]; then contains "$ONLY" "$name"; return; fi
+  if [ -n "${SKIP:-}" ] && contains "$SKIP" "$name"; then return 1; fi
+  return 0
+}
+
+# ───────────────────────── preflight ─────────────────────────
+require_root
+. /etc/os-release 2>/dev/null || die "Cannot detect OS"
+case "${VERSION_ID:-}" in 22.04|24.04) : ;; *) warn "Untested Ubuntu $VERSION_ID — continuing"; esac
+
+prompt_default DOMAIN  "Root domain (e.g. example.com)"           ""
+[ -n "$DOMAIN" ] || die "DOMAIN is required"
+prompt_default EMAIL   "Admin email (Let's Encrypt registration)" "admin@${DOMAIN}"
+prompt_default PROXY   "Reverse proxy (nginx|openlitespeed)"      "nginx"
+case "$PROXY" in nginx|openlitespeed) : ;; *) die "PROXY must be nginx or openlitespeed";; esac
+
+STACK_DIR="${STACK_DIR:-/opt/que-ops}"
+mkdir -p "$STACK_DIR"
+
+log "Domain        : $DOMAIN"
+log "Admin email   : $EMAIL"
+log "Reverse proxy : $PROXY"
+log "Stack root    : $STACK_DIR"
+log "Components    : ${ONLY:-all minus [${SKIP:-}]}"
+
+# ───────────────────────── base packages ─────────────────────────
+log "Installing base packages…"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y curl ca-certificates gnupg lsb-release ufw git jq openssl python3-pip
+
+# Docker (Sentry & Supabase need it)
+if ! command -v docker >/dev/null 2>&1; then
+  log "Installing Docker Engine…"
+  install -m 0755 -d /etc/apt/keyrings
+  curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+  chmod a+r /etc/apt/keyrings/docker.gpg
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" >/etc/apt/sources.list.d/docker.list
+  apt-get update -y
+  apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  systemctl enable --now docker
+fi
+
+# Firewall
+ufw allow OpenSSH >/dev/null 2>&1 || true
+ufw allow 80/tcp  >/dev/null 2>&1 || true
+ufw allow 443/tcp >/dev/null 2>&1 || true
+yes | ufw enable >/dev/null 2>&1 || true
+
+# ───────────────────────── reverse proxy install ─────────────────────────
+if [ "$PROXY" = "nginx" ]; then
+  log "Installing nginx + certbot…"
+  apt-get install -y nginx certbot python3-certbot-nginx
+  systemctl enable --now nginx
+else
+  log "Installing OpenLiteSpeed + certbot…"
+  wget -qO - https://repo.litespeed.sh | bash
+  apt-get install -y openlitespeed certbot
+  systemctl enable --now lsws
+fi
+
+# ───────────────────────── component installers ─────────────────────────
+
+install_prometheus() {
+  local sub="prometheus.$DOMAIN"
+  log "Installing Prometheus → $sub"
+  local dir="$STACK_DIR/prometheus"
+  mkdir -p "$dir/data"
+  cat >"$dir/prometheus.yml" <<EOF
+global:
+  scrape_interval: 30s
+  external_labels:
+    project: que
+scrape_configs:
+  - job_name: que-app
+    metrics_path: /api/public/metrics
+    static_configs:
+      - targets: ["host.docker.internal:3000"]
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+EOF
+  cat >"$dir/docker-compose.yml" <<EOF
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./data:/prometheus
+EOF
+  (cd "$dir" && docker compose up -d)
+  proxy_site "$sub" 9090
+}
+
+install_grafana() {
+  local sub="grafana.$DOMAIN"
+  log "Installing Grafana → $sub"
+  local dir="$STACK_DIR/grafana"
+  mkdir -p "$dir/data"
+  chown -R 472:472 "$dir/data"
+  local pw; pw="$(openssl rand -hex 12)"
+  cat >"$dir/docker-compose.yml" <<EOF
+services:
+  grafana:
+    image: grafana/grafana-oss:latest
+    restart: unless-stopped
+    ports: ["127.0.0.1:3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${pw}
+      GF_SERVER_ROOT_URL: https://${sub}
+    volumes:
+      - ./data:/var/lib/grafana
+EOF
+  (cd "$dir" && docker compose up -d)
+  echo "${pw}" >"$dir/admin_password.txt"; chmod 600 "$dir/admin_password.txt"
+  proxy_site "$sub" 3001
+  log "Grafana admin password saved at $dir/admin_password.txt"
+}
+
+install_sentry() {
+  local sub="sentry.$DOMAIN"
+  log "Installing Sentry (self-hosted) → $sub"
+  local dir="$STACK_DIR/sentry"
+  if [ ! -d "$dir/self-hosted" ]; then
+    git clone --depth 1 https://github.com/getsentry/self-hosted "$dir/self-hosted"
+  fi
+  ( cd "$dir/self-hosted" && ./install.sh --skip-user-prompt ) || warn "Sentry install hit a non-fatal error — review logs"
+  ( cd "$dir/self-hosted" && docker compose up -d )
+  # Sentry web binds to 9000 by default
+  proxy_site "$sub" 9000
+  log "Run: cd $dir/self-hosted && docker compose run --rm web createuser   (to create the first admin)"
+}
+
+install_supabase() {
+  local sub="supabase.$DOMAIN"
+  log "Installing Supabase (self-hosted) → $sub  (Studio + Kong)"
+  local dir="$STACK_DIR/supabase"
+  if [ ! -d "$dir/repo" ]; then
+    git clone --depth 1 https://github.com/supabase/supabase "$dir/repo"
+  fi
+  local target="$dir/docker"
+  mkdir -p "$target"
+  cp -r "$dir/repo/docker/." "$target/"
+  [ -f "$target/.env" ] || cp "$target/.env.example" "$target/.env"
+
+  # Generate JWT + passwords if defaults are still present
+  local jwt anon service pgpw studio
+  jwt="$(openssl rand -base64 48 | tr -d '=+/' | cut -c1-48)"
+  pgpw="$(openssl rand -hex 16)"
+  studio="$(openssl rand -hex 12)"
+  sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${pgpw}|" "$target/.env"
+  sed -i "s|^JWT_SECRET=.*|JWT_SECRET=${jwt}|" "$target/.env"
+  sed -i "s|^DASHBOARD_USERNAME=.*|DASHBOARD_USERNAME=admin|" "$target/.env"
+  sed -i "s|^DASHBOARD_PASSWORD=.*|DASHBOARD_PASSWORD=${studio}|" "$target/.env"
+  sed -i "s|^SITE_URL=.*|SITE_URL=https://${sub}|" "$target/.env"
+  sed -i "s|^API_EXTERNAL_URL=.*|API_EXTERNAL_URL=https://${sub}|" "$target/.env"
+  sed -i "s|^SUPABASE_PUBLIC_URL=.*|SUPABASE_PUBLIC_URL=https://${sub}|" "$target/.env"
+
+  ( cd "$target" && docker compose pull && docker compose up -d )
+  # Kong listens on 8000 (HTTP). Studio sits behind Kong on the same port.
+  proxy_site "$sub" 8000
+  {
+    echo "DASHBOARD_USERNAME=admin"
+    echo "DASHBOARD_PASSWORD=${studio}"
+    echo "POSTGRES_PASSWORD=${pgpw}"
+    echo "JWT_SECRET=${jwt}"
+  } >"$dir/credentials.txt"
+  chmod 600 "$dir/credentials.txt"
+  log "Supabase credentials saved at $dir/credentials.txt"
+  warn "Generate ANON_KEY/SERVICE_ROLE_KEY from the JWT_SECRET — see https://supabase.com/docs/guides/self-hosting/docker"
+}
+
+# ───────────────────────── reverse proxy site writers ─────────────────────────
+proxy_site() {
+  # proxy_site <fqdn> <upstream_port>
+  local fqdn="$1" port="$2"
+  if [ "$PROXY" = "nginx" ]; then
+    nginx_site "$fqdn" "$port"
+  else
+    ols_site "$fqdn" "$port"
+  fi
+  issue_cert "$fqdn"
+}
+
+nginx_site() {
+  local fqdn="$1" port="$2" f="/etc/nginx/sites-available/${fqdn}.conf"
+  cat >"$f" <<EOF
+server {
+  listen 80;
+  server_name ${fqdn};
+  client_max_body_size 50m;
+  location / {
+    proxy_pass http://127.0.0.1:${port};
+    proxy_http_version 1.1;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_set_header Upgrade \$http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 300s;
+  }
+}
+EOF
+  ln -sf "$f" "/etc/nginx/sites-enabled/${fqdn}.conf"
+  nginx -t && systemctl reload nginx
+}
+
+ols_site() {
+  local fqdn="$1" port="$2"
+  local conf="/usr/local/lsws/conf/vhosts/${fqdn}"
+  mkdir -p "$conf"
+  cat >"$conf/vhconf.conf" <<EOF
+docRoot                   /usr/local/lsws/Example/html
+vhDomain                  ${fqdn}
+enableGzip                1
+context / {
+  type                    proxy
+  handler                 que_${port//./_}
+  addDefaultCharset       off
+}
+EOF
+  # Append vhost + listener stanza idempotently
+  local main="/usr/local/lsws/conf/httpd_config.conf"
+  if ! grep -q "name ${fqdn}\$" "$main"; then
+    cat >>"$main" <<EOF
+
+extprocessor que_${port//./_} {
+  type                    proxy
+  address                 127.0.0.1:${port}
+  maxConns                100
+  initTimeout             60
+  retryTimeout            0
+  respBuffer              0
+}
+virtualhost ${fqdn} {
+  vhRoot                  ${conf}/
+  configFile              ${conf}/vhconf.conf
+  allowSymbolLink         1
+  enableScript            1
+  restrained              1
+}
+listener http_${fqdn//./_} {
+  address                 *:80
+  secure                  0
+  map                     ${fqdn} ${fqdn}
+}
+EOF
+  fi
+  systemctl restart lsws
+}
+
+issue_cert() {
+  local fqdn="$1"
+  [ "${NO_TLS:-0}" = "1" ] && { warn "NO_TLS=1 — skipping cert for $fqdn"; return; }
+  if [ "$PROXY" = "nginx" ]; then
+    certbot --nginx --non-interactive --agree-tos -m "$EMAIL" -d "$fqdn" --redirect || warn "certbot failed for $fqdn — re-run after DNS resolves"
+  else
+    # OLS: use webroot + standalone fallback, then point listener at certs manually
+    certbot certonly --standalone --non-interactive --agree-tos -m "$EMAIL" -d "$fqdn" \
+      --pre-hook "systemctl stop lsws" --post-hook "systemctl start lsws" \
+      || warn "certbot failed for $fqdn — re-run after DNS resolves"
+    warn "OpenLiteSpeed TLS: add the /etc/letsencrypt/live/${fqdn}/ cert pair to a :443 listener in WebAdmin (https://<server>:7080)."
+  fi
+}
+
+# ───────────────────────── DNS sanity check ─────────────────────────
+public_ip="$(curl -s4 https://api.ipify.org || true)"
+log "Server public IP: ${public_ip:-unknown}"
+warn "Make sure these A records point to this server BEFORE TLS issuance:"
+for s in supabase grafana prometheus sentry; do
+  want "$s" && echo "  ${s}.${DOMAIN}  A  ${public_ip:-<your-ip>}"
+done
+sleep 2
+
+# ───────────────────────── run installers ─────────────────────────
+want prometheus && install_prometheus
+want grafana    && install_grafana
+want sentry     && install_sentry
+want supabase   && install_supabase
+
+log "Done."
+log "Credentials live under $STACK_DIR/<component>/{credentials.txt,admin_password.txt}."
+log "Re-run with SKIP=… or ONLY=… to add/remove components later."
