@@ -110,8 +110,8 @@ function TenantLogin() {
     await run(async () => {
       const { error } = await supabase.auth.verifyOtp({ email, token: otp, type: "email" });
       if (error) throw error;
-      await ensureMembership();
       navigate({ to: portal });
+
     });
   }
 
