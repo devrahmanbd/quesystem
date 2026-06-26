@@ -135,6 +135,9 @@ function SystemUpdatesPage() {
           </CardContent>
         </Card>
 
+        <DeployProgressPanel jobId={jobId} />
+
+
         <Card>
           <CardHeader><CardTitle>Rollback</CardTitle></CardHeader>
           <CardContent className="flex gap-2">
