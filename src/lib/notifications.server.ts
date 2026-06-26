@@ -1,4 +1,5 @@
 // Server-only notification senders. Imported lazily from handlers.
+import { getPlatformSetting } from "./platform-settings.server";
 
 export type Channel = "email" | "sms" | "whatsapp";
 
@@ -32,9 +33,20 @@ export async function sendEmailResend(opts: {
   if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
 }
 
+async function smtpConfig() {
+  const [host, user, pass, portStr, fromDefault] = await Promise.all([
+    getPlatformSetting("SMTP_HOST"),
+    getPlatformSetting("SMTP_USER"),
+    getPlatformSetting("SMTP_PASS"),
+    getPlatformSetting("SMTP_PORT"),
+    getPlatformSetting("SMTP_FROM"),
+  ]);
+  return { host, user, pass, port: Number(portStr ?? "465"), from: fromDefault };
+}
+
 /**
- * Send an email via SMTP using worker-mailer. Reads SMTP_HOST/PORT/USER/PASS/FROM.
- * Throws if credentials are missing.
+ * Send an email via SMTP using worker-mailer. Reads SMTP creds from
+ * platform_settings with env fallback. Throws if not configured.
  */
 export async function sendEmailSmtp(opts: {
   from?: string;
@@ -43,19 +55,16 @@ export async function sendEmailSmtp(opts: {
   text: string;
   html?: string;
 }): Promise<void> {
-  const host = process.env.SMTP_HOST;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  if (!host || !user || !pass) throw new Error("SMTP env not configured");
-  const port = Number(process.env.SMTP_PORT ?? "465");
-  const from = opts.from ?? process.env.SMTP_FROM ?? user;
+  const cfg = await smtpConfig();
+  if (!cfg.host || !cfg.user || !cfg.pass) throw new Error("SMTP not configured");
+  const from = opts.from ?? cfg.from ?? cfg.user;
   const { WorkerMailer } = await import("worker-mailer");
   const mailer = await WorkerMailer.connect({
-    credentials: { username: user, password: pass },
+    credentials: { username: cfg.user, password: cfg.pass },
     authType: "plain",
-    host,
-    port,
-    secure: port === 465,
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.port === 465,
   });
   try {
     await mailer.send({ from, to: opts.to, subject: opts.subject, html: opts.html, text: opts.text });
@@ -65,18 +74,17 @@ export async function sendEmailSmtp(opts: {
 }
 
 /**
- * Send an email using the best available transport.
- * Prefers SMTP when SMTP_HOST/USER/PASS are set; otherwise uses Resend if an
- * apiKey is provided. Throws when nothing is configured.
+ * Send an email using the best available transport. SMTP wins when configured.
  */
 export async function sendEmail(opts: {
-  apiKey?: string | null; // Resend API key (tenant or platform)
+  apiKey?: string | null;
   from: string;
   to: string;
   subject: string;
   text: string;
 }): Promise<void> {
-  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+  const cfg = await smtpConfig();
+  if (cfg.host && cfg.user && cfg.pass) {
     await sendEmailSmtp({ from: opts.from, to: opts.to, subject: opts.subject, text: opts.text });
     return;
   }
