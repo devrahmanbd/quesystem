@@ -120,10 +120,12 @@ async function handle(request: Request, splat: string) {
     });
     if (error || !data.user) return scimError(409, error?.message ?? "Create failed");
     const role = await getDefaultRole();
-    await supabaseAdmin
-      .from("user_roles")
-      .insert({ user_id: data.user.id, role })
-      .then(() => null, () => null);
+    if (role !== "customer") {
+      await supabaseAdmin
+        .from("user_roles")
+        .insert({ user_id: data.user.id, role: role as "owner" | "staff" })
+        .then(() => null, () => null);
+    }
     return new Response(JSON.stringify(toScimUser(data.user)), {
       status: 201,
       headers: { "Content-Type": "application/scim+json" },
