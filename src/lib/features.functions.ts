@@ -1,0 +1,96 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+
+// Feature keys that can live in plans.features jsonb or as direct boolean columns.
+export type FeatureKey =
+  | "builder_widgets_premium"
+  | "builder_themes_premium"
+  | "builder_export_enabled"
+  | "builder_custom_css"
+  | "allow_remove_branding"
+  | "allow_custom_domain"
+  | "allow_white_label"
+  | "allow_priority_support"
+  | "feature_ai_composer"
+  | "feature_workflows"
+  | "feature_routing_forms"
+  | "feature_caldav"
+  | "feature_scim"
+  | "feature_api_access"
+  | "feature_webhooks";
+
+async function loadPlan(supabase: any, companyId: string) {
+  const { data: sub } = await supabase
+    .from("subscriptions")
+    .select("plan_id, status, trial_ends_at, plans(*)")
+    .eq("company_id", companyId)
+    .maybeSingle();
+  return { plan: (sub as any)?.plans ?? null, sub: sub ?? null };
+}
+
+function planHas(plan: any, key: FeatureKey): boolean {
+  if (!plan) return false;
+  if (key in plan && typeof plan[key] === "boolean") return !!plan[key];
+  const features = plan.features ?? {};
+  return !!features[key];
+}
+
+export async function hasFeatureFor(supabase: any, companyId: string, key: FeatureKey) {
+  const { plan } = await loadPlan(supabase, companyId);
+  return planHas(plan, key);
+}
+
+export const hasFeature = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; key: string }) =>
+    z.object({ companyId: z.string().uuid(), key: z.string() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const ok = await hasFeatureFor(context.supabase as any, data.companyId, data.key as FeatureKey);
+    return { ok };
+  });
+
+export const getCompanyPlanStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string }) =>
+    z.object({ companyId: z.string().uuid() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { plan, sub } = await loadPlan(context.supabase as any, data.companyId);
+    const { data: co } = await (context.supabase as any)
+      .from("companies").select("quota_locked_at").eq("id", data.companyId).maybeSingle();
+    const trialEndsAt = (sub as any)?.trial_ends_at ?? null;
+    const now = Date.now();
+    const trialMsLeft = trialEndsAt ? new Date(trialEndsAt).getTime() - now : null;
+    const trialDaysLeft = trialMsLeft != null ? Math.max(0, Math.ceil(trialMsLeft / 86_400_000)) : null;
+    const trialExpired = trialMsLeft != null ? trialMsLeft <= 0 : false;
+    return {
+      plan_id: plan?.id ?? null,
+      plan_name: plan?.name ?? "Free",
+      status: (sub as any)?.status ?? "none",
+      trial_ends_at: trialEndsAt,
+      trial_days_left: trialDaysLeft,
+      trial_expired: trialExpired,
+      quota_locked_at: (co as any)?.quota_locked_at ?? null,
+      features: {
+        builder_widgets_premium: planHas(plan, "builder_widgets_premium"),
+        builder_themes_premium: planHas(plan, "builder_themes_premium"),
+        builder_export_enabled: planHas(plan, "builder_export_enabled"),
+        builder_custom_css: planHas(plan, "builder_custom_css"),
+        allow_remove_branding: planHas(plan, "allow_remove_branding"),
+        allow_custom_domain: planHas(plan, "allow_custom_domain"),
+        allow_white_label: planHas(plan, "allow_white_label"),
+      },
+    };
+  });
+
+// Throws a 402-style error when the feature is not enabled.
+export async function requireFeature(supabase: any, companyId: string, key: FeatureKey) {
+  const ok = await hasFeatureFor(supabase, companyId, key);
+  if (!ok) {
+    const err: any = new Error(`This feature (${key}) is not included in your plan. Upgrade to unlock it.`);
+    err.status = 402; err.code = "feature_locked"; err.feature = key;
+    throw err;
+  }
+}
