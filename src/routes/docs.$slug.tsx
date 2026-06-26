@@ -11,7 +11,8 @@ export const Route = createFileRoute("/docs/$slug")({
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
     const title = loaderData.seo_title ?? `${loaderData.title} — QUE Docs`;
-    const description = loaderData.seo_description ?? loaderData.excerpt ?? "QUE documentation.";
+    const description =
+      loaderData.seo_description ?? loaderData.excerpt ?? "QUE documentation.";
     const url = `/docs/${params.slug}`;
     return {
       meta: [
@@ -26,13 +27,18 @@ export const Route = createFileRoute("/docs/$slug")({
     };
   },
   notFoundComponent: () => (
-    <main className="mx-auto max-w-2xl px-6 py-24 text-center">
+    <div className="py-12 text-center">
       <h1 className="font-display text-3xl">Doc not found</h1>
-      <Link to="/docs" className="mt-6 inline-block underline">Back to docs</Link>
-    </main>
+      <p className="mt-2 text-sm text-muted-foreground">
+        We couldn't find that page.
+      </p>
+      <Link to="/docs" className="mt-6 inline-block text-sm underline">
+        ← Back to docs
+      </Link>
+    </div>
   ),
   errorComponent: ({ error }) => (
-    <main className="mx-auto max-w-2xl px-6 py-24 text-center text-destructive">{error.message}</main>
+    <div className="py-12 text-center text-destructive">{error.message}</div>
   ),
   component: DocPage,
 });
@@ -40,13 +46,32 @@ export const Route = createFileRoute("/docs/$slug")({
 function DocPage() {
   const post = Route.useLoaderData();
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24">
-      <Link to="/docs" className="text-xs uppercase tracking-widest text-muted-foreground">← Docs</Link>
-      <h1 className="mt-6 font-display text-4xl tracking-tight">{post.title}</h1>
-      <article
-        className="prose prose-neutral mt-10 max-w-none dark:prose-invert"
+    <article className="min-w-0">
+      <nav className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+        <Link to="/docs" className="hover:text-foreground">
+          Docs
+        </Link>
+        <span>/</span>
+        <span className="text-foreground">{post.title}</span>
+      </nav>
+      <h1 className="font-display mt-4 text-4xl tracking-tight lg:text-5xl">
+        {post.title}
+      </h1>
+      {post.excerpt && (
+        <p className="mt-4 text-lg text-muted-foreground">{post.excerpt}</p>
+      )}
+      <div
+        className="prose prose-neutral mt-10 max-w-none dark:prose-invert prose-headings:font-display prose-headings:tracking-tight prose-a:underline-offset-4 prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-lg prose-pre:border prose-pre:border-border prose-pre:bg-muted"
         dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body_md) }}
       />
-    </main>
+      <div className="mt-16 border-t border-border pt-8">
+        <Link
+          to="/docs"
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
+          ← All docs
+        </Link>
+      </div>
+    </article>
   );
 }
