@@ -161,11 +161,13 @@ function AuthPage() {
   const heading =
     view === "forgot" ? "Reset password"
     : view === "otp" ? "Enter your code"
+    : view === "emaillogin" ? "Email me a login"
     : mode === "signup" ? "Create your account" : "Welcome back";
 
   const subheading =
     view === "forgot" ? "Enter your email to receive a secure reset link."
     : view === "otp" ? "We emailed you a 6-digit code. It expires in 10 minutes."
+    : view === "emaillogin" ? "Enter your email, then choose how you want to sign in."
     : mode === "signup" ? "Claim your editorial profile in under a minute."
     : "Sign in to your dashboard.";
 
