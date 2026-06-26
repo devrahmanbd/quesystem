@@ -1,0 +1,29 @@
+groups:
+  - name: que-core
+    rules:
+      - alert: QueAppDown
+        expr: up{job="que-app"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "QUE app target is down"
+          description: "Prometheus cannot scrape /api/public/metrics for 2m+."
+
+      - alert: QueHealthzFailing
+        expr: probe_success{job="que-healthz"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "QUE healthz failing"
+          description: "/api/public/healthz returned non-200 for 3m+."
+
+      - alert: QueHighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) by (project)
+              / sum(rate(http_requests_total[5m])) by (project) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "5xx rate > 5% on {{ $labels.project }}"
