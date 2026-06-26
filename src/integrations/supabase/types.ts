@@ -3378,7 +3378,10 @@ export type Database = {
           error: string | null
           finished_at: string | null
           id: string
+          kind: string
+          log: string
           previous_tag: string | null
+          progress: Json
           requested_by: string | null
           started_at: string | null
           status: string
@@ -3389,7 +3392,10 @@ export type Database = {
           error?: string | null
           finished_at?: string | null
           id?: string
+          kind?: string
+          log?: string
           previous_tag?: string | null
+          progress?: Json
           requested_by?: string | null
           started_at?: string | null
           status?: string
@@ -3400,7 +3406,10 @@ export type Database = {
           error?: string | null
           finished_at?: string | null
           id?: string
+          kind?: string
+          log?: string
           previous_tag?: string | null
+          progress?: Json
           requested_by?: string | null
           started_at?: string | null
           status?: string

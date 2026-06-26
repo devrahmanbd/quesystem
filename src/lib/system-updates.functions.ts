@@ -122,3 +122,35 @@ export const listBackups = createServerFn({ method: "GET" })
     return data as Array<Record<string, any>>;
   });
 
+// Fetch a single job — used by the live progress panel (polled every ~2s).
+export const getJob = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertSuper(context);
+    const sb = context.supabase as any;
+    const { data: row, error } = await sb
+      .from("system_updates")
+      .select("id, target_tag, kind, status, progress, log, error, previous_tag, created_at, started_at, finished_at, requested_by")
+      .eq("id", data.id)
+      .single();
+    if (error) throw error;
+    return row as Record<string, any>;
+  });
+
+// Audit log entries for deploy/rollback/backup/restore — admin visibility.
+export const listDeployAudit = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertSuper(context);
+    const sb = context.supabase as any;
+    const { data, error } = await sb
+      .from("audit_log")
+      .select("id, actor_id, action, target_id, metadata, created_at")
+      .like("action", "system.%")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    return data as Array<Record<string, any>>;
+  });
+
