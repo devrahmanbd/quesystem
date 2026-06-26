@@ -86,14 +86,25 @@ export const getCompanyPlanStatus = createServerFn({ method: "GET" })
       trial_days_left: trialDaysLeft,
       trial_expired: trialExpired,
       quota_locked_at: (co as any)?.quota_locked_at ?? null,
+    const trialActive = isTrialActive(sub);
+    const unlock = (k: FeatureKey) => trialActive || planHas(plan, k);
+    return {
+      plan_id: plan?.id ?? null,
+      plan_name: plan?.name ?? "Free",
+      status: (sub as any)?.status ?? "none",
+      trial_ends_at: trialEndsAt,
+      trial_days_left: trialDaysLeft,
+      trial_expired: trialExpired,
+      trial_active: trialActive,
+      quota_locked_at: (co as any)?.quota_locked_at ?? null,
       features: {
-        builder_widgets_premium: planHas(plan, "builder_widgets_premium"),
-        builder_themes_premium: planHas(plan, "builder_themes_premium"),
-        builder_export_enabled: planHas(plan, "builder_export_enabled"),
-        builder_custom_css: planHas(plan, "builder_custom_css"),
-        allow_remove_branding: planHas(plan, "allow_remove_branding"),
-        allow_custom_domain: planHas(plan, "allow_custom_domain"),
-        allow_white_label: planHas(plan, "allow_white_label"),
+        builder_widgets_premium: unlock("builder_widgets_premium"),
+        builder_themes_premium: unlock("builder_themes_premium"),
+        builder_export_enabled: unlock("builder_export_enabled"),
+        builder_custom_css: unlock("builder_custom_css"),
+        allow_remove_branding: unlock("allow_remove_branding"),
+        allow_custom_domain: unlock("allow_custom_domain"),
+        allow_white_label: unlock("allow_white_label"),
       },
     };
   });
@@ -107,3 +118,4 @@ export async function requireFeature(supabase: any, companyId: string, key: Feat
     throw err;
   }
 }
+
