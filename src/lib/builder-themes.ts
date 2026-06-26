@@ -59,8 +59,10 @@ export type BuilderTheme = {
   name: string;
   industry: string;
   tagline: string;
+  tier?: "free" | "pro";
   build: () => Tree;
 };
+
 
 export const BUILDER_THEMES: BuilderTheme[] = [
   {
@@ -188,6 +190,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     name: "Northgate Health",
     industry: "Hospital / Clinic",
     tagline: "Multi-department clinic site with appointment booking.",
+    tier: "pro",
+
     build: () => ({
       sections: [
         ...hero(
@@ -229,6 +233,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     name: "Hartwell & Associates",
     industry: "Law firm",
     tagline: "Trusted, conservative law-firm site with consultation booking.",
+    tier: "pro",
+
     build: () => ({
       sections: [
         ...hero(

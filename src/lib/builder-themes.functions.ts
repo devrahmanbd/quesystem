@@ -8,6 +8,7 @@ export const listBuilderThemes = createServerFn({ method: "GET" }).handler(async
     name: t.name,
     industry: t.industry,
     tagline: t.tagline,
+    tier: t.tier ?? "free",
   })),
 );
 
@@ -27,20 +28,15 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
       .eq("role", "super_admin")
       .maybeSingle();
     let pagesMax = 999;
+    let plan: any = null;
     if (!roleRow) {
       const { data: sub } = await sb
         .from("subscriptions")
-        .select("plan_id")
+        .select("plan_id, plans(*)")
         .eq("user_id", context.userId)
         .eq("status", "active")
         .maybeSingle();
-      const { data: plan } = sub?.plan_id
-        ? await sb
-            .from("plans")
-            .select("builder_pages_max")
-            .eq("id", sub.plan_id)
-            .maybeSingle()
-        : { data: null };
+      plan = (sub as any)?.plans ?? null;
       pagesMax = plan?.builder_pages_max ?? 0;
     }
     const { count } = await context.supabase
@@ -49,6 +45,16 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
       .eq("owner_id", context.userId);
     if ((count ?? 0) >= pagesMax) {
       throw new Error(`Builder page quota reached (${pagesMax}). Upgrade your plan to add more.`);
+    }
+
+    // Premium theme gate
+    if (theme.tier === "pro" && !roleRow) {
+      const themesPremium = !!(plan?.builder_themes_premium ?? plan?.features?.builder_themes_premium);
+      if (!themesPremium) {
+        const err: any = new Error(`"${theme.name}" is a premium theme. Upgrade your plan to unlock it.`);
+        err.status = 402; err.code = "feature_locked"; err.feature = "builder_themes_premium";
+        throw err;
+      }
     }
 
     const tree = theme.build();

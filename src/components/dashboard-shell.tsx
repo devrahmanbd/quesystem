@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles, type AppRole } from "@/hooks/use-roles";
+import { TrialBanner } from "@/components/trial-banner";
+
 
 type NavLink = { to: string; label: string; roles?: AppRole[]; staffAllowed?: boolean };
 
@@ -71,7 +73,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           <button onClick={signOut} className="text-sm text-muted-foreground hover:text-foreground">Sign out</button>
         </div>
       </header>
+      <TrialBanner />
       <main className="container-editorial py-12">{children}</main>
     </div>
+
   );
 }

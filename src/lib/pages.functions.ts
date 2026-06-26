@@ -70,6 +70,11 @@ export const createPage = createServerFn({ method: "POST" })
     const { data: ok } = await context.supabase.rpc("is_company_member", { _company: data.companyId, _user: context.userId });
     if (!ok) throw new Error("Forbidden");
 
+    const { enforceQuota } = await import("./quota.functions");
+    await enforceQuota(context.supabase, data.companyId, "pages");
+
+
+
     const { data: page, error } = await context.supabase
       .from("pages")
       .insert({

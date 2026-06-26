@@ -4,8 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Button } from "@/components/ui/button";
-import { getBuilderDocument, saveBuilderDocument } from "@/lib/builder.functions";
+import { getBuilderDocument, saveBuilderDocument, getBuilderQuota } from "@/lib/builder.functions";
 import { listForms } from "@/lib/forms-builder.functions";
+import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard/builder/$id")({
   component: BuilderEditor,
@@ -46,7 +48,8 @@ type Block =
 type Tree = { sections: Block[] };
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[] = [
+type PaletteItem = { label: string; make: () => Block; tier?: "free" | "pro" };
+const PALETTE: { group: string; items: PaletteItem[] }[] = [
   {
     group: "Basic",
     items: [
@@ -56,8 +59,8 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
       { label: "Button", make: () => ({ id: uid(), type: "button", label: "Click me", href: "#", variant: "primary" }) },
       { label: "Divider", make: () => ({ id: uid(), type: "divider" }) },
       { label: "Spacer", make: () => ({ id: uid(), type: "spacer", height: 32 }) },
-      { label: "Video embed", make: () => ({ id: uid(), type: "video", url: "" }) },
-      { label: "Custom HTML", make: () => ({ id: uid(), type: "html", html: "<div></div>" }) },
+      { label: "Video embed", make: () => ({ id: uid(), type: "video", url: "" }), tier: "pro" },
+      { label: "Custom HTML", make: () => ({ id: uid(), type: "html", html: "<div></div>" }), tier: "pro" },
     ],
   },
   {
@@ -65,8 +68,8 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
     items: [
       { label: "Newsletter signup", make: () => ({ id: uid(), type: "newsletter", title: "Join our newsletter", cta: "Subscribe" }) },
       { label: "Lead form", make: () => ({ id: uid(), type: "lead_form", title: "Get in touch" }) },
-      { label: "Tenant sign up", make: () => ({ id: uid(), type: "signup", title: "Create your account" }) },
-      { label: "Login / Register", make: () => ({ id: uid(), type: "login", title: "Sign in" }) },
+      { label: "Tenant sign up", make: () => ({ id: uid(), type: "signup", title: "Create your account" }), tier: "pro" },
+      { label: "Login / Register", make: () => ({ id: uid(), type: "login", title: "Sign in" }), tier: "pro" },
     ],
   },
   {
@@ -74,14 +77,14 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
     items: [
       { label: "FAQ", make: () => ({ id: uid(), type: "faq", items: [{ q: "Question?", a: "Answer." }] }) },
       { label: "Testimonial", make: () => ({ id: uid(), type: "testimonial", quote: "Best service ever.", author: "Jane Doe", role: "Customer", rating: 5 }) },
-      { label: "Social review", make: () => ({ id: uid(), type: "social_review", provider: "google", url: "", rating: 5, text: "Loved it", author: "A customer" }) },
+      { label: "Social review", make: () => ({ id: uid(), type: "social_review", provider: "google", url: "", rating: 5, text: "Loved it", author: "A customer" }), tier: "pro" },
       { label: "Archive (blog/services)", make: () => ({ id: uid(), type: "archive", source: "blog", limit: 6, title: "Latest posts" }) },
     ],
   },
   {
     group: "Location & Social",
     items: [
-      { label: "Map / branches", make: () => ({ id: uid(), type: "map", branches: [{ label: "Main branch", address: "" }] }) },
+      { label: "Map / branches", make: () => ({ id: uid(), type: "map", branches: [{ label: "Main branch", address: "" }] }), tier: "pro" },
       { label: "Social links", make: () => ({ id: uid(), type: "social_links", links: [{ network: "Instagram", url: "" }] }) },
     ],
   },
@@ -93,26 +96,31 @@ const PALETTE: { group: string; items: { label: string; make: () => Block }[] }[
     ],
   },
   {
-    group: "Advanced",
+    group: "Advanced (Pro)",
     items: [
-      { label: "Custom CSS", make: () => ({ id: uid(), type: "custom_css", css: "/* page-level CSS */" }) },
-      { label: "Disable right-click", make: () => ({ id: uid(), type: "disable_context_menu", enabled: true }) },
-      { label: "Shortcode", make: () => ({ id: uid(), type: "shortcode", code: "[booking]" }) },
+      { label: "Custom CSS", make: () => ({ id: uid(), type: "custom_css", css: "/* page-level CSS */" }), tier: "pro" },
+      { label: "Disable right-click", make: () => ({ id: uid(), type: "disable_context_menu", enabled: true }), tier: "pro" },
+      { label: "Shortcode", make: () => ({ id: uid(), type: "shortcode", code: "[booking]" }), tier: "pro" },
     ],
   },
 ];
+
 
 function BuilderEditor() {
   const { id } = Route.useParams();
   const getFn = useServerFn(getBuilderDocument);
   const saveFn = useServerFn(saveBuilderDocument);
   const formsFn = useServerFn(listForms);
+  const quotaFn = useServerFn(getBuilderQuota);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["builder-doc", id],
     queryFn: () => getFn({ data: { id } }),
   });
   const { data: formsData } = useQuery({ queryKey: ["forms"], queryFn: () => formsFn() });
+  const { data: quota } = useQuery({ queryKey: ["builder-quota"], queryFn: () => quotaFn() });
+  const premiumUnlocked = !!quota?.builder_widgets_premium;
+
 
   const [tree, setTree] = useState<Tree>({ sections: [] });
   const [saving, setSaving] = useState(false);
@@ -178,9 +186,25 @@ function BuilderEditor() {
               <div key={group.group}>
                 <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">{group.group}</div>
                 <div className="space-y-1.5">
-                  {group.items.map((it) => (
-                    <WidgetButton key={it.label} label={it.label} onClick={() => add(it.make())} />
-                  ))}
+                  {group.items.map((it) => {
+                    const locked = it.tier === "pro" && !premiumUnlocked;
+                    return (
+                      <WidgetButton
+                        key={it.label}
+                        label={it.label}
+                        tier={it.tier}
+                        locked={locked}
+                        onClick={() => {
+                          if (locked) {
+                            toast.error(`"${it.label}" is a Pro widget. Upgrade your plan to use it.`);
+                            return;
+                          }
+                          add(it.make());
+                        }}
+                      />
+                    );
+                  })}
+
                 </div>
               </div>
             ))}
@@ -212,13 +236,37 @@ function BuilderEditor() {
   );
 }
 
-function WidgetButton({ label, onClick }: { label: string; onClick: () => void }) {
+function WidgetButton({
+  label,
+  onClick,
+  tier,
+  locked,
+}: {
+  label: string;
+  onClick: () => void;
+  tier?: "free" | "pro";
+  locked?: boolean;
+}) {
   return (
-    <button onClick={onClick} className="w-full text-left rounded border border-border bg-card px-3 py-2 text-sm hover:bg-muted">
-      + {label}
+    <button
+      onClick={onClick}
+      className={`w-full text-left rounded border border-border bg-card px-3 py-2 text-sm flex items-center justify-between gap-2 ${
+        locked ? "opacity-60 hover:bg-amber-50" : "hover:bg-muted"
+      }`}
+      title={locked ? "Pro widget — upgrade to unlock" : undefined}
+    >
+      <span>+ {label}</span>
+      {tier === "pro" && (
+        <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
+          locked ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+        }`}>
+          {locked ? "Pro 🔒" : "Pro"}
+        </span>
+      )}
     </button>
   );
 }
+
 
 function BlockEditor({ block, forms, onChange }: { block: Block; forms: any[]; onChange: (p: Partial<Block>) => void }) {
   const input = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
