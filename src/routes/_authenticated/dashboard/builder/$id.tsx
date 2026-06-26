@@ -236,13 +236,37 @@ function BuilderEditor() {
   );
 }
 
-function WidgetButton({ label, onClick }: { label: string; onClick: () => void }) {
+function WidgetButton({
+  label,
+  onClick,
+  tier,
+  locked,
+}: {
+  label: string;
+  onClick: () => void;
+  tier?: "free" | "pro";
+  locked?: boolean;
+}) {
   return (
-    <button onClick={onClick} className="w-full text-left rounded border border-border bg-card px-3 py-2 text-sm hover:bg-muted">
-      + {label}
+    <button
+      onClick={onClick}
+      className={`w-full text-left rounded border border-border bg-card px-3 py-2 text-sm flex items-center justify-between gap-2 ${
+        locked ? "opacity-60 hover:bg-amber-50" : "hover:bg-muted"
+      }`}
+      title={locked ? "Pro widget — upgrade to unlock" : undefined}
+    >
+      <span>+ {label}</span>
+      {tier === "pro" && (
+        <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
+          locked ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+        }`}>
+          {locked ? "Pro 🔒" : "Pro"}
+        </span>
+      )}
     </button>
   );
 }
+
 
 function BlockEditor({ block, forms, onChange }: { block: Block; forms: any[]; onChange: (p: Partial<Block>) => void }) {
   const input = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
