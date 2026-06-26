@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin.functions";
 import { ObservabilityPanel } from "@/components/admin/observability-panel";
 import { BackupsPanel } from "@/components/admin/backups-panel";
+import { PlanMatrixPanel } from "@/components/admin/plan-matrix";
 import { listAllTestimonials, upsertTestimonial, deleteTestimonial } from "@/lib/testimonials.functions";
 import { listCommissionSettings, updateCommissionSetting, listPayouts } from "@/lib/payments-accounts.functions";
 import { listPlatformSettings, upsertPlatformSetting, deletePlatformSetting, seedPlatformSettings } from "@/lib/platform-settings.functions";
@@ -51,7 +52,7 @@ function AdminPage() {
 }
 
 function AdminConsole() {
-  const [tab, setTab] = useState<"tenants" | "plans" | "commission" | "payouts" | "testimonials" | "settings" | "audit" | "observability" | "backups">("tenants");
+  const [tab, setTab] = useState<"tenants" | "plans" | "matrix" | "commission" | "payouts" | "testimonials" | "settings" | "audit" | "observability" | "backups">("tenants");
   return (
     <div className="space-y-6">
       <div>
@@ -59,18 +60,19 @@ function AdminConsole() {
         <h1 className="mt-2 font-display text-3xl">Super admin console</h1>
       </div>
       <div className="flex flex-wrap gap-2 border-b border-border">
-        {(["tenants", "plans", "commission", "payouts", "testimonials", "settings", "audit", "observability", "backups"] as const).map((t) => (
+        {(["tenants", "plans", "matrix", "commission", "payouts", "testimonials", "settings", "audit", "observability", "backups"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`px-4 py-2 text-sm capitalize ${tab === t ? "border-b-2 border-foreground font-medium" : "text-muted-foreground"}`}
           >
-            {t}
+            {t === "matrix" ? "Plan matrix" : t}
           </button>
         ))}
       </div>
       {tab === "tenants" && <TenantsPanel />}
       {tab === "plans" && <PlansPanel />}
+      {tab === "matrix" && <PlanMatrixPanel />}
       {tab === "commission" && <CommissionPanel />}
       {tab === "payouts" && <PayoutsPanel />}
       {tab === "testimonials" && <TestimonialsPanel />}
