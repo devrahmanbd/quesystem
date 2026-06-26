@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { platformPages, solutionPages } from "@/lib/marketing-content";
+
 
 function resolveBaseUrl(request: Request): string {
   const envBase = process.env.PUBLIC_SITE_URL ?? process.env.SITE_URL;
