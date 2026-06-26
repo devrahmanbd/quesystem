@@ -86,7 +86,6 @@ test.describe("embed loader", () => {
     const text = await frame.locator("body").innerText().catch(() => "");
     expect(heights.length > 0 || text.trim().length > 0).toBeTruthy();
   });
-  });
 });
 
 // ──────────────────────────────────────────────────────────────────────────
