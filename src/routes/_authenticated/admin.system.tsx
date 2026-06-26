@@ -10,19 +10,40 @@ import { Badge } from "@/components/ui/badge";
 import { useRoles } from "@/hooks/use-roles";
 import { toast } from "sonner";
 import {
+  type AuditLogRow,
   enqueueUpdate,
-  listUpdates,
-  enqueueRollback,
   enqueueBackup,
   enqueueRestore,
+  enqueueRollback,
+  type BackupRunRow,
   listBackups,
   listDeployAudit,
+  listUpdates,
+  type SystemUpdateRow,
 } from "@/lib/system-updates.functions";
-import { DeployProgressPanel, useTrackedJob } from "@/components/deploy-progress-panel";
+import { DeployProgressPanel } from "@/components/deploy-progress-panel";
 
 export const Route = createFileRoute("/_authenticated/admin/system")({
   component: SystemUpdatesPage,
 });
+
+type BadgeVariant = "default" | "destructive" | "secondary" | "outline";
+
+function jobStatusVariant(status?: string): BadgeVariant {
+  if (status === "success" || status === "rolled_back" || status === "ok") return "default";
+  if (status === "failed") return "destructive";
+  return "secondary";
+}
+
+function auditMetadata(metadata: AuditLogRow["metadata"]) {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return { tag: "—", status: "—" };
+  }
+
+  const tag = typeof metadata.tag === "string" ? metadata.tag : "—";
+  const status = typeof metadata.status === "string" ? metadata.status : "—";
+  return { tag, status };
+}
 
 function SystemUpdatesPage() {
   const { isSuperAdmin, loading } = useRoles();
@@ -38,7 +59,7 @@ function SystemUpdatesPage() {
   const [rbTag, setRbTag] = useState("");
   const [restoreSrc, setRestoreSrc] = useState("");
   const [confirmText, setConfirmText] = useState("");
-  const { jobId, track } = useTrackedJob();
+  const [jobId, track] = useState<string | null>(null);
 
   const updates = useQuery({
     queryKey: ["system-updates"],
@@ -69,32 +90,59 @@ function SystemUpdatesPage() {
 
   const deploy = useMutation({
     mutationFn: (t: string) => enqueueFn({ data: { tag: t } }),
-    onSuccess: (row: any) => { track(row.id); toast.success("Deploy queued (pre-deploy backup runs first)"); setTag(""); invalidate(); },
-    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+    onSuccess: (row: SystemUpdateRow) => {
+      track(row.id);
+      toast.success("Deploy queued (pre-deploy backup runs first)");
+      setTag("");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Failed"),
   });
 
   const rollback = useMutation({
     mutationFn: (t: string) => rollbackFn({ data: t ? { tag: t } : {} }),
-    onSuccess: (row: any) => { track(row.id); toast.success("Rollback queued"); setRbTag(""); invalidate(); },
-    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+    onSuccess: (row: SystemUpdateRow) => {
+      track(row.id);
+      toast.success("Rollback queued");
+      setRbTag("");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Failed"),
   });
 
   const backup = useMutation({
     mutationFn: () => backupFn({ data: { label: "manual" } }),
-    onSuccess: (row: any) => { track(row.id); toast.success("Backup queued"); invalidate(); },
-    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+    onSuccess: (row: SystemUpdateRow) => {
+      track(row.id);
+      toast.success("Backup queued");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Failed"),
   });
 
   const restore = useMutation({
     mutationFn: (src: string) => restoreFn({ data: { source: src } }),
-    onSuccess: (row: any) => { track(row.id); toast.success("Restore queued"); setRestoreSrc(""); invalidate(); },
-    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+    onSuccess: (row: SystemUpdateRow) => {
+      track(row.id);
+      toast.success("Restore queued");
+      setRestoreSrc("");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Failed"),
   });
 
-
-  if (loading) return <DashboardShell><div className="p-6">Loading…</div></DashboardShell>;
+  if (loading)
+    return (
+      <DashboardShell>
+        <div className="p-6">Loading…</div>
+      </DashboardShell>
+    );
   if (!isSuperAdmin)
-    return <DashboardShell><div className="p-6">Super-admin only.</div></DashboardShell>;
+    return (
+      <DashboardShell>
+        <div className="p-6">Super-admin only.</div>
+      </DashboardShell>
+    );
 
   return (
     <DashboardShell>
@@ -102,7 +150,8 @@ function SystemUpdatesPage() {
         <div>
           <h1 className="text-2xl font-semibold">System Updates</h1>
           <p className="text-sm text-muted-foreground">
-            Queue an atomic release. A host worker pulls the tag, builds, health-checks, then swaps the symlink.
+            Queue an atomic release. A host worker pulls the tag, builds, health-checks, then swaps
+            the symlink.
           </p>
         </div>
 
@@ -112,16 +161,31 @@ function SystemUpdatesPage() {
             <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
               <p className="font-semibold">⚠ Production deploy — read before proceeding</p>
               <ul className="list-disc pl-4 space-y-0.5">
-                <li>A full DB snapshot (S3 + FTP + OneDrive, SHA-256 verified) runs first. Deploy aborts if it fails.</li>
-                <li>The new release is built and health-checked on a side port before any traffic is moved.</li>
-                <li>If the build, migrations, or post-swap health checks fail, the symlink auto-rolls back to the previous release within seconds.</li>
-                <li>Type <code className="font-mono">DEPLOY</code> below to confirm.</li>
+                <li>
+                  A full DB snapshot (S3 + FTP + OneDrive, SHA-256 verified) runs first. Deploy
+                  aborts if it fails.
+                </li>
+                <li>
+                  The new release is built and health-checked on a side port before any traffic is
+                  moved.
+                </li>
+                <li>
+                  If the build, migrations, or post-swap health checks fail, the symlink auto-rolls
+                  back to the previous release within seconds.
+                </li>
+                <li>
+                  Type <code className="font-mono">DEPLOY</code> below to confirm.
+                </li>
               </ul>
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 sm:flex-row">
             <Input placeholder="v1.2.3" value={tag} onChange={(e) => setTag(e.target.value)} />
-            <Input placeholder='type "DEPLOY"' value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
+            <Input
+              placeholder='type "DEPLOY"'
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+            />
             <Button
               disabled={!tag || confirmText !== "DEPLOY" || deploy.isPending}
               onClick={() => {
@@ -137,35 +201,46 @@ function SystemUpdatesPage() {
 
         <DeployProgressPanel jobId={jobId} />
 
-
         <Card>
-          <CardHeader><CardTitle>Rollback</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Rollback</CardTitle>
+          </CardHeader>
           <CardContent className="flex gap-2">
-            <Input placeholder="(blank = previous release)" value={rbTag} onChange={(e) => setRbTag(e.target.value)} />
-            <Button variant="destructive" disabled={rollback.isPending} onClick={() => rollback.mutate(rbTag)}>
+            <Input
+              placeholder="(blank = previous release)"
+              value={rbTag}
+              onChange={(e) => setRbTag(e.target.value)}
+            />
+            <Button
+              variant="destructive"
+              disabled={rollback.isPending}
+              onClick={() => rollback.mutate(rbTag)}
+            >
               {rollback.isPending ? "Queuing…" : "Rollback"}
             </Button>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Recent jobs</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Recent jobs</CardTitle>
+          </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {(updates.data ?? []).map((u: any) => (
-                <button key={u.id} type="button" onClick={() => track(u.id)}
-                  className="w-full flex items-center justify-between border rounded-md p-3 text-sm hover:bg-muted/50 text-left">
+              {(updates.data ?? []).map((u: SystemUpdateRow) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  onClick={() => track(u.id)}
+                  className="w-full flex items-center justify-between border rounded-md p-3 text-sm hover:bg-muted/50 text-left"
+                >
                   <div className="flex flex-col">
                     <span className="font-mono">{u.target_tag}</span>
                     <span className="text-xs text-muted-foreground">
                       {new Date(u.created_at).toLocaleString()}
                     </span>
                   </div>
-                  <Badge variant={
-                    u.status === "success" || u.status === "rolled_back" ? "default" :
-                    u.status === "failed" ? "destructive" :
-                    "secondary"
-                  }>{u.status}</Badge>
+                  <Badge variant={jobStatusVariant(u.status)}>{u.status}</Badge>
                 </button>
               ))}
               {updates.data?.length === 0 && (
@@ -176,7 +251,9 @@ function SystemUpdatesPage() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Backup now</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Backup now</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-3">
             <Button disabled={backup.isPending} onClick={() => backup.mutate()}>
               {backup.isPending ? "Queuing…" : "Run backup"}
@@ -188,7 +265,9 @@ function SystemUpdatesPage() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Restore from snapshot</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Restore from snapshot</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex gap-2">
               <Input
@@ -196,20 +275,26 @@ function SystemUpdatesPage() {
                 value={restoreSrc}
                 onChange={(e) => setRestoreSrc(e.target.value)}
               />
-              <Button variant="destructive" disabled={!restoreSrc || restore.isPending}
-                onClick={() => restore.mutate(restoreSrc)}>
+              <Button
+                variant="destructive"
+                disabled={!restoreSrc || restore.isPending}
+                onClick={() => restore.mutate(restoreSrc)}
+              >
                 {restore.isPending ? "Queuing…" : "Restore"}
               </Button>
             </div>
             <div className="space-y-1 text-sm">
-              {(backups.data ?? []).slice(0, 8).map((b: any) => (
-                <button key={b.id} type="button"
-                  onClick={() => setRestoreSrc(b.object_key ?? `/var/backups/que/${b.stamp}.sql.gz`)}
-                  className="w-full flex items-center justify-between border rounded-md px-3 py-2 text-left hover:bg-muted/50">
+              {(backups.data ?? []).slice(0, 8).map((b: BackupRunRow) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() =>
+                    setRestoreSrc(b.object_key ?? `/var/backups/que/${b.stamp}.sql.gz`)
+                  }
+                  className="w-full flex items-center justify-between border rounded-md px-3 py-2 text-left hover:bg-muted/50"
+                >
                   <span className="font-mono text-xs truncate">{b.object_key ?? b.stamp}</span>
-                  <Badge variant={b.status === "ok" ? "default" : b.status === "partial" ? "secondary" : "destructive"}>
-                    {b.status}
-                  </Badge>
+                  <Badge variant={jobStatusVariant(b.status)}>{b.status}</Badge>
                 </button>
               ))}
               {backups.data?.length === 0 && (
@@ -219,32 +304,38 @@ function SystemUpdatesPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Audit trail</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Audit trail</CardTitle>
+          </CardHeader>
           <CardContent>
             <div className="space-y-1 text-sm">
-              {(audit.data ?? []).map((a: any) => (
-                <div key={a.id} className="flex items-center justify-between border rounded-md px-3 py-2">
-                  <div className="flex flex-col">
-                    <span className="font-mono text-xs">{a.action}</span>
-                    <span className="text-[11px] text-muted-foreground">
-                      {new Date(a.created_at).toLocaleString()} · {a.metadata?.tag ?? "—"}
-                      {a.actor_id ? ` · by ${String(a.actor_id).slice(0, 8)}` : ""}
-                    </span>
+              {(audit.data ?? []).map((a: AuditLogRow) => {
+                const meta = auditMetadata(a.metadata);
+                return (
+                  <div
+                    key={a.id}
+                    className="flex items-center justify-between border rounded-md px-3 py-2"
+                  >
+                    <div className="flex flex-col">
+                      <span className="font-mono text-xs">{a.action}</span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {new Date(a.created_at).toLocaleString()} · {meta.tag}
+                        {a.actor_id ? ` · by ${String(a.actor_id).slice(0, 8)}` : ""}
+                      </span>
+                    </div>
+                    <Badge variant={jobStatusVariant(meta.status)}>{meta.status}</Badge>
                   </div>
-                  <Badge variant={
-                    a.metadata?.status === "success" || a.metadata?.status === "rolled_back" ? "default" :
-                    a.metadata?.status === "failed" ? "destructive" : "secondary"
-                  }>{a.metadata?.status ?? "—"}</Badge>
-                </div>
-              ))}
+                );
+              })}
               {audit.data?.length === 0 && (
-                <p className="text-xs text-muted-foreground">No deploy/backup/restore actions recorded yet.</p>
+                <p className="text-xs text-muted-foreground">
+                  No deploy/backup/restore actions recorded yet.
+                </p>
               )}
             </div>
           </CardContent>
         </Card>
       </div>
-
     </DashboardShell>
   );
 }
