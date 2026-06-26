@@ -34,9 +34,19 @@ function AuthPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendCount, setResendCount] = useState(0);
+  const [lastMethod, setLastMethod] = useState<"code" | "link" | null>(null);
   const checkLimit = useServerFn(checkAuthRateLimit);
 
   const passwordLocked = failedAttempts >= 2 && mode === "signin";
+  const accountLocked = resendCount >= 3;
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setInterval(() => setResendCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [resendCooldown]);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -88,16 +98,22 @@ function AuthPage() {
 
   async function sendEmailCode() {
     if (!email) { toast.error("Enter your email first."); return; }
+    if (accountLocked) { toast.error("Account locked. Contact account recovery."); return; }
+    if (resendCooldown > 0) { toast.error(`Please wait ${resendCooldown}s before resending.`); return; }
     setBusy(true);
     try {
       await guardLimit("otp");
       const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
       if (error) throw error;
       setOtpSent(true);
+      setLastMethod("code");
+      setResendCount((n) => n + 1);
+      setResendCooldown(45);
       setView("otp");
-      toast.success("6-digit code sent to your email.");
+      toast.success("6-digit code sent. Check your inbox (and spam).");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send code");
+      const msg = err instanceof Error ? err.message : "Could not send code";
+      toast.error(/rate|too many/i.test(msg) ? "Too many attempts. Try again in a few minutes." : msg);
     } finally { setBusy(false); }
   }
 
@@ -109,15 +125,18 @@ function AuthPage() {
       if (error) throw error;
       if (data.user) {
         setFailedAttempts(0);
+        setResendCount(0);
         navigate({ to: await destinationFor(data.user.id) });
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Invalid code");
+      toast.error(err instanceof Error ? err.message : "Invalid or expired code");
     } finally { setBusy(false); }
   }
 
   async function sendMagicLink() {
     if (!email) { toast.error("Enter your email first."); return; }
+    if (accountLocked) { toast.error("Account locked. Contact account recovery."); return; }
+    if (resendCooldown > 0) { toast.error(`Please wait ${resendCooldown}s before resending.`); return; }
     setBusy(true);
     try {
       await guardLimit("magic_link");
@@ -126,12 +145,22 @@ function AuthPage() {
         options: { emailRedirectTo: window.location.origin + "/dashboard", shouldCreateUser: true },
       });
       if (error) throw error;
+      setLastMethod("link");
+      setResendCount((n) => n + 1);
+      setResendCooldown(45);
       toast.success("Magic link sent. Check your email.");
       setView("main");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send link");
+      const msg = err instanceof Error ? err.message : "Could not send link";
+      toast.error(/rate|too many/i.test(msg) ? "Too many attempts. Try again in a few minutes." : msg);
     } finally { setBusy(false); }
   }
+
+  async function resendLogin() {
+    if (lastMethod === "link") return sendMagicLink();
+    return sendEmailCode();
+  }
+
 
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault();
@@ -266,21 +295,31 @@ function AuthPage() {
 
           {view === "otp" && (
             <form onSubmit={handleOtpVerify} className="mt-6 space-y-3">
+              {accountLocked && (
+                <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                  <p className="font-medium">Account locked after 3 resend attempts.</p>
+                  <p className="mt-1">To recover access, <Link to="/help" className="underline">contact account recovery</Link>. You'll be asked for proof of ownership — a recent invoice or a photo of the credit/debit card used on your account (mask all digits except the last 4), plus answers to security questions.</p>
+                </div>
+              )}
               <input inputMode="numeric" maxLength={6} required placeholder="123456" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-center font-mono text-lg tracking-[0.5em] focus:border-primary focus:outline-none" />
-              <button type="submit" disabled={busy || otp.length !== 6} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
+                disabled={accountLocked}
+                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-center font-mono text-lg tracking-[0.5em] focus:border-primary focus:outline-none disabled:opacity-60" />
+              <button type="submit" disabled={busy || otp.length !== 6 || accountLocked} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
                 {busy ? "Verifying…" : "Verify & sign in"}
               </button>
               <div className="flex items-center justify-between text-xs">
                 <button type="button" onClick={() => { setView("main"); setOtp(""); setOtpSent(false); }} className="text-muted-foreground hover:text-foreground">
                   ← Back to sign in
                 </button>
-                <button type="button" onClick={sendEmailCode} disabled={busy} className="text-primary hover:underline">
-                  {otpSent ? "Resend code" : "Send code"}
+                <button type="button" onClick={resendLogin} disabled={busy || accountLocked || resendCooldown > 0} className="text-primary hover:underline disabled:opacity-60 disabled:no-underline">
+                  {accountLocked ? "Locked"
+                    : resendCooldown > 0 ? `Resend in ${resendCooldown}s`
+                    : `Resend ${lastMethod === "link" ? "link" : "code"} (${3 - resendCount} left)`}
                 </button>
               </div>
             </form>
           )}
+
 
           {view === "forgot" && (
             <div className="mt-6 space-y-4">
