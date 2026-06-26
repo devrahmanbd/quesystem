@@ -78,14 +78,9 @@ export const getCompanyPlanStatus = createServerFn({ method: "GET" })
     const trialMsLeft = trialEndsAt ? new Date(trialEndsAt).getTime() - now : null;
     const trialDaysLeft = trialMsLeft != null ? Math.max(0, Math.ceil(trialMsLeft / 86_400_000)) : null;
     const trialExpired = trialMsLeft != null ? trialMsLeft <= 0 : false;
-    return {
-      plan_id: plan?.id ?? null,
-      plan_name: plan?.name ?? "Free",
-      status: (sub as any)?.status ?? "none",
-      trial_ends_at: trialEndsAt,
-      trial_days_left: trialDaysLeft,
-      trial_expired: trialExpired,
-      quota_locked_at: (co as any)?.quota_locked_at ?? null,
+    const trialActive = isTrialActive(sub);
+    const unlock = (k: FeatureKey) => trialActive || planHas(plan, k);
+
     const trialActive = isTrialActive(sub);
     const unlock = (k: FeatureKey) => trialActive || planHas(plan, k);
     return {
