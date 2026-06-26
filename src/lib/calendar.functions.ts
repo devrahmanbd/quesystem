@@ -29,7 +29,7 @@ export const startGoogleCalendarConnect = createServerFn({ method: "POST" })
       state, user_id: context.userId, staff_id: data.staffId,
     });
     const { googleAuthUrl } = await import("./calendar.server");
-    return { url: googleAuthUrl(state, redirectUri()) };
+    return { url: await googleAuthUrl(state, redirectUri()) };
   });
 
 export const disconnectGoogleCalendar = createServerFn({ method: "POST" })
