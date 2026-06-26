@@ -16,7 +16,9 @@ import {
   enqueueBackup,
   enqueueRestore,
   listBackups,
+  listDeployAudit,
 } from "@/lib/system-updates.functions";
+import { DeployProgressPanel, useTrackedJob } from "@/components/deploy-progress-panel";
 
 export const Route = createFileRoute("/_authenticated/admin/system")({
   component: SystemUpdatesPage,
@@ -31,10 +33,12 @@ function SystemUpdatesPage() {
   const backupFn = useServerFn(enqueueBackup);
   const restoreFn = useServerFn(enqueueRestore);
   const listBackupsFn = useServerFn(listBackups);
+  const listAuditFn = useServerFn(listDeployAudit);
   const [tag, setTag] = useState("");
   const [rbTag, setRbTag] = useState("");
   const [restoreSrc, setRestoreSrc] = useState("");
   const [confirmText, setConfirmText] = useState("");
+  const { jobId, track } = useTrackedJob();
 
   const updates = useQuery({
     queryKey: ["system-updates"],
@@ -50,32 +54,40 @@ function SystemUpdatesPage() {
     refetchInterval: 10000,
   });
 
+  const audit = useQuery({
+    queryKey: ["system-audit"],
+    queryFn: () => listAuditFn(),
+    enabled: isSuperAdmin,
+    refetchInterval: 15000,
+  });
+
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["system-updates"] });
     qc.invalidateQueries({ queryKey: ["system-backups"] });
+    qc.invalidateQueries({ queryKey: ["system-audit"] });
   };
 
   const deploy = useMutation({
     mutationFn: (t: string) => enqueueFn({ data: { tag: t } }),
-    onSuccess: () => { toast.success("Deploy queued (pre-deploy backup runs first)"); setTag(""); invalidate(); },
+    onSuccess: (row: any) => { track(row.id); toast.success("Deploy queued (pre-deploy backup runs first)"); setTag(""); invalidate(); },
     onError: (e: any) => toast.error(e?.message ?? "Failed"),
   });
 
   const rollback = useMutation({
     mutationFn: (t: string) => rollbackFn({ data: t ? { tag: t } : {} }),
-    onSuccess: () => { toast.success("Rollback queued"); setRbTag(""); invalidate(); },
+    onSuccess: (row: any) => { track(row.id); toast.success("Rollback queued"); setRbTag(""); invalidate(); },
     onError: (e: any) => toast.error(e?.message ?? "Failed"),
   });
 
   const backup = useMutation({
     mutationFn: () => backupFn({ data: { label: "manual" } }),
-    onSuccess: () => { toast.success("Backup queued"); invalidate(); },
+    onSuccess: (row: any) => { track(row.id); toast.success("Backup queued"); invalidate(); },
     onError: (e: any) => toast.error(e?.message ?? "Failed"),
   });
 
   const restore = useMutation({
     mutationFn: (src: string) => restoreFn({ data: { source: src } }),
-    onSuccess: () => { toast.success("Restore queued"); setRestoreSrc(""); invalidate(); },
+    onSuccess: (row: any) => { track(row.id); toast.success("Restore queued"); setRestoreSrc(""); invalidate(); },
     onError: (e: any) => toast.error(e?.message ?? "Failed"),
   });
 
@@ -123,6 +135,9 @@ function SystemUpdatesPage() {
           </CardContent>
         </Card>
 
+        <DeployProgressPanel jobId={jobId} />
+
+
         <Card>
           <CardHeader><CardTitle>Rollback</CardTitle></CardHeader>
           <CardContent className="flex gap-2">
@@ -138,7 +153,8 @@ function SystemUpdatesPage() {
           <CardContent>
             <div className="space-y-2">
               {(updates.data ?? []).map((u: any) => (
-                <div key={u.id} className="flex items-center justify-between border rounded-md p-3 text-sm">
+                <button key={u.id} type="button" onClick={() => track(u.id)}
+                  className="w-full flex items-center justify-between border rounded-md p-3 text-sm hover:bg-muted/50 text-left">
                   <div className="flex flex-col">
                     <span className="font-mono">{u.target_tag}</span>
                     <span className="text-xs text-muted-foreground">
@@ -146,11 +162,11 @@ function SystemUpdatesPage() {
                     </span>
                   </div>
                   <Badge variant={
-                    u.status === "succeeded" ? "default" :
+                    u.status === "success" || u.status === "rolled_back" ? "default" :
                     u.status === "failed" ? "destructive" :
                     "secondary"
                   }>{u.status}</Badge>
-                </div>
+                </button>
               ))}
               {updates.data?.length === 0 && (
                 <p className="text-sm text-muted-foreground">No deploys yet.</p>
@@ -198,6 +214,31 @@ function SystemUpdatesPage() {
               ))}
               {backups.data?.length === 0 && (
                 <p className="text-xs text-muted-foreground">No backups recorded yet.</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>Audit trail</CardTitle></CardHeader>
+          <CardContent>
+            <div className="space-y-1 text-sm">
+              {(audit.data ?? []).map((a: any) => (
+                <div key={a.id} className="flex items-center justify-between border rounded-md px-3 py-2">
+                  <div className="flex flex-col">
+                    <span className="font-mono text-xs">{a.action}</span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {new Date(a.created_at).toLocaleString()} · {a.metadata?.tag ?? "—"}
+                      {a.actor_id ? ` · by ${String(a.actor_id).slice(0, 8)}` : ""}
+                    </span>
+                  </div>
+                  <Badge variant={
+                    a.metadata?.status === "success" || a.metadata?.status === "rolled_back" ? "default" :
+                    a.metadata?.status === "failed" ? "destructive" : "secondary"
+                  }>{a.metadata?.status ?? "—"}</Badge>
+                </div>
+              ))}
+              {audit.data?.length === 0 && (
+                <p className="text-xs text-muted-foreground">No deploy/backup/restore actions recorded yet.</p>
               )}
             </div>
           </CardContent>
