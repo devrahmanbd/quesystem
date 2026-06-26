@@ -36,10 +36,23 @@ function planHas(plan: any, key: FeatureKey): boolean {
   return !!features[key];
 }
 
+// During an active trial, all Pro/paid features are unlocked regardless of plan.
+function isTrialActive(sub: any): boolean {
+  if (!sub) return false;
+  const ends = sub.trial_ends_at ? new Date(sub.trial_ends_at).getTime() : null;
+  if (ends == null) return false;
+  if (ends <= Date.now()) return false;
+  // Honor explicit non-trial statuses but otherwise assume trialing while date is future.
+  const status = (sub.status ?? "trialing").toLowerCase();
+  return status === "trialing" || status === "trial" || status === "none" || status === "active";
+}
+
 export async function hasFeatureFor(supabase: any, companyId: string, key: FeatureKey) {
-  const { plan } = await loadPlan(supabase, companyId);
+  const { plan, sub } = await loadPlan(supabase, companyId);
+  if (isTrialActive(sub)) return true;
   return planHas(plan, key);
 }
+
 
 export const hasFeature = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -65,6 +78,10 @@ export const getCompanyPlanStatus = createServerFn({ method: "GET" })
     const trialMsLeft = trialEndsAt ? new Date(trialEndsAt).getTime() - now : null;
     const trialDaysLeft = trialMsLeft != null ? Math.max(0, Math.ceil(trialMsLeft / 86_400_000)) : null;
     const trialExpired = trialMsLeft != null ? trialMsLeft <= 0 : false;
+    const trialActive = isTrialActive(sub);
+    const unlock = (k: FeatureKey) => trialActive || planHas(plan, k);
+
+
     return {
       plan_id: plan?.id ?? null,
       plan_name: plan?.name ?? "Free",
@@ -72,15 +89,16 @@ export const getCompanyPlanStatus = createServerFn({ method: "GET" })
       trial_ends_at: trialEndsAt,
       trial_days_left: trialDaysLeft,
       trial_expired: trialExpired,
+      trial_active: trialActive,
       quota_locked_at: (co as any)?.quota_locked_at ?? null,
       features: {
-        builder_widgets_premium: planHas(plan, "builder_widgets_premium"),
-        builder_themes_premium: planHas(plan, "builder_themes_premium"),
-        builder_export_enabled: planHas(plan, "builder_export_enabled"),
-        builder_custom_css: planHas(plan, "builder_custom_css"),
-        allow_remove_branding: planHas(plan, "allow_remove_branding"),
-        allow_custom_domain: planHas(plan, "allow_custom_domain"),
-        allow_white_label: planHas(plan, "allow_white_label"),
+        builder_widgets_premium: unlock("builder_widgets_premium"),
+        builder_themes_premium: unlock("builder_themes_premium"),
+        builder_export_enabled: unlock("builder_export_enabled"),
+        builder_custom_css: unlock("builder_custom_css"),
+        allow_remove_branding: unlock("allow_remove_branding"),
+        allow_custom_domain: unlock("allow_custom_domain"),
+        allow_white_label: unlock("allow_white_label"),
       },
     };
   });
@@ -94,3 +112,4 @@ export async function requireFeature(supabase: any, companyId: string, key: Feat
     throw err;
   }
 }
+
