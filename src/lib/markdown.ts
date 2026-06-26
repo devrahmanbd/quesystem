@@ -60,8 +60,8 @@ function buildMarked(): Marked {
         const label = language === "plaintext" ? "text" : language;
         return `<div class="code-block" data-lang="${label}"><div class="code-block__head"><span class="code-block__lang">${label}</span><button type="button" class="code-block__copy" data-copy aria-label="Copy code">Copy</button></div><pre class="hljs"><code class="hljs language-${language}">${highlighted}</code></pre></div>\n`;
       },
-      table(this: { parser: { parseInline: (t: unknown) => string } }, token: Tokens.Table) {
-        const parser = this.parser;
+      table(token: Tokens.Table) {
+        const parser = (this as unknown as { parser: { parseInline: (t: unknown[]) => string } }).parser;
         const header = token.header
           .map((cell: Tokens.TableCell) => `<th>${parser.parseInline(cell.tokens)}</th>`)
           .join("");
@@ -75,6 +75,7 @@ function buildMarked(): Marked {
           .join("");
         return `<div class="md-table-wrap"><table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table></div>\n`;
       },
+
 
     },
   });
