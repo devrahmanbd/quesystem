@@ -81,8 +81,7 @@ export const getCompanyPlanStatus = createServerFn({ method: "GET" })
     const trialActive = isTrialActive(sub);
     const unlock = (k: FeatureKey) => trialActive || planHas(plan, k);
 
-    const trialActive = isTrialActive(sub);
-    const unlock = (k: FeatureKey) => trialActive || planHas(plan, k);
+
     return {
       plan_id: plan?.id ?? null,
       plan_name: plan?.name ?? "Free",
