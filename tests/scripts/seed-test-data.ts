@@ -75,7 +75,6 @@ async function seed() {
           owner_id: ownerId,
           brand_primary: "#0f172a",
           theme: t.theme,
-          status: "active",
         },
         { onConflict: "slug" },
       )
