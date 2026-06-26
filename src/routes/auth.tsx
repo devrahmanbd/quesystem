@@ -221,13 +221,51 @@ function AuthPage() {
 
               {mode === "signin" && (
                 <div className="mt-5 border-t border-border pt-4 text-center">
-                  <button type="button" onClick={sendEmailCode} disabled={busy} className="text-xs text-muted-foreground hover:text-foreground">
-                    Trouble signing in? <span className="font-medium text-primary underline">Email me a one-time code</span>
+                  <button type="button" onClick={() => setView("emaillogin")} disabled={busy} className="text-xs text-muted-foreground hover:text-foreground">
+                    Trouble signing in? <span className="font-medium text-primary underline">Email me a login</span>
                   </button>
                 </div>
               )}
             </>
           )}
+
+          {view === "emaillogin" && (
+            <div className="mt-6 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Step 1 — Your email</label>
+                <input type="email" aria-label="Email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
+              </div>
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Step 2 — How should we sign you in?</p>
+                <div className="grid gap-2">
+                  <button type="button" onClick={sendEmailCode} disabled={busy || !email}
+                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60">
+                    <span className="mt-0.5 text-base" aria-hidden>🔢</span>
+                    <span>
+                      <span className="block font-medium">6-digit code</span>
+                      <span className="block text-xs text-muted-foreground">We email an alphanumeric code you type here.</span>
+                    </span>
+                  </button>
+                  <button type="button" onClick={sendMagicLink} disabled={busy || !email}
+                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60">
+                    <span className="mt-0.5 text-base" aria-hidden>🔗</span>
+                    <span>
+                      <span className="block font-medium">Magic link</span>
+                      <span className="block text-xs text-muted-foreground">We email a one-tap link that signs you in.</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <button type="button" onClick={() => setView("main")} className="text-xs text-muted-foreground hover:text-foreground">
+                ← Back to sign in
+              </button>
+            </div>
+          )}
+
+          {false && (
+            <>
+              {/* legacy placeholder removed */}
 
           {view === "otp" && (
             <form onSubmit={handleOtpVerify} className="mt-6 space-y-3">
