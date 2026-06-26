@@ -1,0 +1,52 @@
+name: Load & Performance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"      # nightly k6 against staging
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ secrets.STAGING_BASE_URL || 'https://project--29cf85d3-6b6e-4f88-9982-71224f6623b8.lovable.app' }}
+      PROMETHEUS_SCRAPE_TOKEN: ${{ secrets.PROMETHEUS_SCRAPE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install k6
+        run: |
+          sudo gpg -k
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg \
+            --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" \
+            | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update && sudo apt-get install -y k6
+      - name: Run admin/API k6 suite
+        run: k6 run --summary-export=k6-summary.json tests/load/api-admin.k6.js
+      - name: Run booking k6 suite
+        run: k6 run --summary-export=k6-booking.json tests/load/booking.k6.js
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-reports
+          path: k6-*.json
+
+  perf-regression:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ secrets.STAGING_BASE_URL || 'https://project--29cf85d3-6b6e-4f88-9982-71224f6623b8.lovable.app' }}
+      CI: "1"
+      PERF_SAMPLES: "7"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - name: Perf regression gate
+        run: bunx playwright test tests/perf --reporter=list
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-report
+          path: tests/.artifacts
