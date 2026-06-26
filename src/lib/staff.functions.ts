@@ -34,6 +34,10 @@ export const upsertMyStaff = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => staffInput.parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
+    if (!data.id) {
+      const { enforceQuota } = await import("./quota.functions");
+      await enforceQuota(context.supabase, companyId, "staff");
+    }
     const row = { ...data, company_id: companyId };
     const { data: result, error } = data.id
       ? await context.supabase.from("staff_members").update(row).eq("id", data.id).eq("company_id", companyId).select().single()
