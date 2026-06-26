@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getCmsPost, listCmsPosts } from "@/lib/content.public.functions";
-import { renderMarkdown, extractHeadings } from "@/lib/markdown";
+import { renderMarkdown, extractHeadings, linkifyDocs } from "@/lib/markdown";
 
 export const Route = createFileRoute("/docs/$slug")({
   loader: async ({ params }) => {
