@@ -34,9 +34,19 @@ function AuthPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendCount, setResendCount] = useState(0);
+  const [lastMethod, setLastMethod] = useState<"code" | "link" | null>(null);
   const checkLimit = useServerFn(checkAuthRateLimit);
 
   const passwordLocked = failedAttempts >= 2 && mode === "signin";
+  const accountLocked = resendCount >= 3;
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setInterval(() => setResendCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [resendCooldown]);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
