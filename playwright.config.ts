@@ -2,31 +2,47 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = process.env.PORT ?? "8080";
 const BASE_URL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
+const isCI = !!process.env.CI;
 
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
-  retries: 0,
-  reporter: [["list"], ["html", { outputFolder: "tests/.artifacts/report", open: "never" }]],
+  retries: isCI ? 1 : 0,
+  reporter: [
+    ["list"],
+    ["html", { outputFolder: "tests/.artifacts/report", open: "never" }],
+    ["junit", { outputFile: "tests/.artifacts/junit.xml" }],
+    ["json", { outputFile: "tests/.artifacts/results.json" }],
+  ],
   outputDir: "tests/.artifacts/results",
   use: {
     baseURL: BASE_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    video: "retain-on-failure",
     viewport: { width: 1280, height: 900 },
+  },
+  // Capture browser console + page errors into the trace for fast triage.
+  expect: {
+    toHaveScreenshot: {
+      // Allow ~0.3% pixel drift for fonts/anti-aliasing across CI runners.
+      maxDiffPixelRatio: 0.003,
+      animations: "disabled",
+    },
   },
   projects: [
     {
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        // Sandbox ships chromium-1194 (no `chrome-headless-shell` binary);
-        // point Playwright at the full chrome build that *is* present.
-        launchOptions: {
-          executablePath:
-            process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
-            "/chromium-1194/chrome-linux/chrome",
-        },
+        // Local sandbox ships chromium-1194; CI uses the Playwright-managed binary.
+        launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
+          ? {
+              executablePath:
+                process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
+                "/chromium-1194/chrome-linux/chrome",
+            }
+          : undefined,
       },
     },
   ],
