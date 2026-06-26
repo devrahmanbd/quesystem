@@ -6,3 +6,5 @@ Disallow: /account
 Disallow: /admin
 Disallow: /staff
 Disallow: /api/
+
+Sitemap: /sitemap.xml
