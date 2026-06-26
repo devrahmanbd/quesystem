@@ -1,0 +1,40 @@
+<testsuites id="" name="" tests="9" failures="0" skipped="9" errors="0" time="0.07023900000000004">
+<testsuite name="visual.spec.ts" timestamp="2026-06-26T08:44:39.405Z" hostname="chromium" tests="9" failures="0" skipped="9" time="0" errors="0">
+<testcase name="Visual: marketing surface › marketing / matches baseline" classname="visual.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Visual: marketing surface › marketing /pricing matches baseline" classname="visual.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Visual: marketing surface › marketing /about matches baseline" classname="visual.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Visual: tenant public pages › tenant /u/qa-coaching matches baseline" classname="visual.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Visual: tenant public pages › tenant /u/qa-coaching/book matches baseline" classname="visual.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Visual: tenant public pages › tenant /u/qa-roofing matches baseline" classname="visual.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Visual: tenant public pages › tenant /u/qa-roofing/book matches baseline" classname="visual.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Visual: tenant public pages › tenant /u/qa-clinic matches baseline" classname="visual.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Visual: tenant public pages › tenant /u/qa-clinic/book matches baseline" classname="visual.spec.ts">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+</testsuites>
