@@ -267,7 +267,22 @@
 }
 .doc-prose h3 { margin-top: 2em; font-size: 1.35rem; }
 .doc-prose h4 { margin-top: 1.5em; font-size: 1.1rem; }
-.doc-prose p { color: hsl(var(--foreground) / 0.85); }
+.doc-prose p { color: hsl(var(--foreground) / 0.92); }
+.doc-prose { scroll-behavior: smooth; }
+.doc-prose h2:focus-visible, .doc-prose h3:focus-visible, .doc-prose h4:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+}
+.doc-prose .heading-anchor:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-prose { scroll-behavior: auto; }
+}
 .doc-prose a {
   color: hsl(var(--primary));
   text-decoration: underline;
