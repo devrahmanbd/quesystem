@@ -45,7 +45,16 @@ function StatusPage() {
   const disconnectFn = useServerFn(disconnectStaffCalendar);
   const testFn = useServerFn(testIntegrationWebhook);
   const qc = useQueryClient();
-  const qc = useQueryClient();
+
+  const testMut = useMutation({
+    mutationFn: (id: string) => testFn({ data: { id } }),
+    onSuccess: (r: any) => {
+      if (r?.error) toast.error(`Test failed: ${r.error}`);
+      else toast.success(`Test delivered (HTTP ${r?.status_code ?? "—"})`);
+      qc.invalidateQueries({ queryKey: ["integration-status"] });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Test failed"),
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ["integration-status"],
