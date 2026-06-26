@@ -16,10 +16,7 @@ export const Route = createFileRoute("/api/public/embed/$")({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
-        const raw =
-          (params as unknown as Record<string, string>).slug ??
-          (params as unknown as Record<string, string>)["slug.js"] ??
-          "";
+        const raw = (params as { _splat?: string })._splat ?? "";
         const slug = raw.replace(/\.js$/i, "").replace(/[^a-z0-9-]/gi, "");
         const url = new URL(request.url);
         const mode = (url.searchParams.get("mode") || "inline").toLowerCase();
