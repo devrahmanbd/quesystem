@@ -142,6 +142,24 @@ function DocPage() {
     return () => observer.disconnect();
   }, [headings]);
 
+  // On mount / hash change, smooth-scroll & focus the target heading
+  useEffect(() => {
+    const scrollToHash = () => {
+      const id = window.location.hash.slice(1);
+      if (!id) return;
+      // wait a frame for the article HTML to be in the DOM
+      requestAnimationFrame(() => {
+        const el = document.getElementById(decodeURIComponent(id));
+        if (!el) return;
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        (el as HTMLElement).focus({ preventScroll: true });
+      });
+    };
+    scrollToHash();
+    window.addEventListener("hashchange", scrollToHash);
+    return () => window.removeEventListener("hashchange", scrollToHash);
+  }, [html]);
+
   const onTocClick = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
