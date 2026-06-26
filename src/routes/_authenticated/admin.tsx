@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin.functions";
 import { ObservabilityPanel } from "@/components/admin/observability-panel";
 import { BackupsPanel } from "@/components/admin/backups-panel";
+import { PlanMatrixPanel } from "@/components/admin/plan-matrix";
 import { listAllTestimonials, upsertTestimonial, deleteTestimonial } from "@/lib/testimonials.functions";
 import { listCommissionSettings, updateCommissionSetting, listPayouts } from "@/lib/payments-accounts.functions";
 import { listPlatformSettings, upsertPlatformSetting, deletePlatformSetting, seedPlatformSettings } from "@/lib/platform-settings.functions";
