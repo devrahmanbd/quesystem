@@ -383,19 +383,43 @@
 .doc-prose .md-table-wrap {
   overflow-x: auto;
   border: 1px solid hsl(var(--border));
-  border-radius: 0.6rem;
-  margin: 1.5em 0;
+  border-radius: 0.75rem;
+  margin: 1.75em 0;
+  background: hsl(var(--background));
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
 }
-.doc-prose table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.doc-prose thead { background: hsl(var(--muted) / 0.6); }
+.doc-prose table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.9rem; }
+.doc-prose thead { background: linear-gradient(180deg, hsl(var(--muted) / 0.75), hsl(var(--muted) / 0.45)); position: sticky; top: 0; }
 .doc-prose th, .doc-prose td {
-  padding: 0.7em 0.95em;
+  padding: 0.75em 1em;
   text-align: left;
   border-bottom: 1px solid hsl(var(--border));
+  vertical-align: top;
 }
-.doc-prose th { font-weight: 600; color: hsl(var(--foreground)); }
+.doc-prose th {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.doc-prose tbody tr:nth-child(even) { background: hsl(var(--muted) / 0.18); }
+.doc-prose tbody tr:hover { background: hsl(var(--muted) / 0.4); }
 .doc-prose tbody tr:last-child td { border-bottom: 0; }
-.doc-prose tbody tr:hover { background: hsl(var(--muted) / 0.3); }
+.doc-prose td code, .doc-prose th code { font-size: 0.82em; }
+
+/* Search highlight */
+mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2px; border-radius: 3px; }
+.dark mark.doc-mark { background: hsl(48 96% 60% / 0.3); }
+
+/* Auto-linked doc references */
+.doc-prose a.doc-xref {
+  border-bottom: 1px dashed hsl(var(--primary) / 0.5);
+  text-decoration: none;
+}
+.doc-prose a.doc-xref:hover { border-bottom-style: solid; }
+
 
 /* highlight.js GitHub-Dark palette (inlined to avoid extra CSS asset) */
 .hljs { color: #c9d1d9; background: transparent; }
