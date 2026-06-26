@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { listCmsPosts } from "@/lib/content.public.functions";
+import { DocsCommandPalette } from "@/components/docs-command-palette";
 
 export const Route = createFileRoute("/docs")({
   loader: () => listCmsPosts({ data: { kind: "doc" } }),
@@ -108,6 +109,7 @@ function DocsLayout() {
             {mobileOpen ? "Hide" : "Browse"} docs
           </button>
         </div>
+        <DocsCommandPalette />
         {mobileOpen && (
           <div id="docs-mobile-nav" className="mt-4 rounded-lg border border-border bg-card p-4">
             {nav}
@@ -124,6 +126,7 @@ function DocsLayout() {
             Documentation
           </Link>
           <h2 className="font-display mt-2 text-2xl tracking-tight">Guides</h2>
+          <DocsCommandPalette />
           {nav}
         </aside>
         <div className="min-w-0">

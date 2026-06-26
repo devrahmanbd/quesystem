@@ -142,6 +142,24 @@ function DocPage() {
     return () => observer.disconnect();
   }, [headings]);
 
+  // On mount / hash change, smooth-scroll & focus the target heading
+  useEffect(() => {
+    const scrollToHash = () => {
+      const id = window.location.hash.slice(1);
+      if (!id) return;
+      // wait a frame for the article HTML to be in the DOM
+      requestAnimationFrame(() => {
+        const el = document.getElementById(decodeURIComponent(id));
+        if (!el) return;
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        (el as HTMLElement).focus({ preventScroll: true });
+      });
+    };
+    scrollToHash();
+    window.addEventListener("hashchange", scrollToHash);
+    return () => window.removeEventListener("hashchange", scrollToHash);
+  }, [html]);
+
   const onTocClick = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -294,6 +312,42 @@ function DocPage() {
             {tocList}
           </div>
         </aside>
+      )}
+
+      {/* Sticky mobile prev/next navigator */}
+      {(prev || next) && (
+        <nav
+          aria-label="Page navigation"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-3 py-2 shadow-[0_-2px_8px_rgba(0,0,0,0.06)] backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:hidden"
+          style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.5rem)" }}
+        >
+          <div className="flex items-center gap-2">
+            {prev ? (
+              <Link
+                to="/docs/$slug"
+                params={{ slug: prev.slug }}
+                aria-label={`Previous: ${prev.title}`}
+                rel="prev"
+                className="flex min-h-11 flex-1 flex-col justify-center rounded-md border border-border px-3 py-2 text-left text-xs hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="text-[10px] uppercase tracking-widest text-muted-foreground">← Prev</span>
+                <span className="truncate font-medium text-foreground">{prev.title}</span>
+              </Link>
+            ) : <div className="flex-1" aria-hidden />}
+            {next ? (
+              <Link
+                to="/docs/$slug"
+                params={{ slug: next.slug }}
+                aria-label={`Next: ${next.title}`}
+                rel="next"
+                className="flex min-h-11 flex-1 flex-col justify-center rounded-md border border-border bg-foreground px-3 py-2 text-right text-xs text-background hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="text-[10px] uppercase tracking-widest opacity-80">Next →</span>
+                <span className="truncate font-medium">{next.title}</span>
+              </Link>
+            ) : <div className="flex-1" aria-hidden />}
+          </div>
+        </nav>
       )}
     </div>
   );
