@@ -27,6 +27,7 @@ const links: NavLink[] = [
   { to: "/dashboard/leads", label: "Leads", roles: ["owner", "super_admin"] },
   { to: "/dashboard/newsletter", label: "Newsletter", roles: ["owner", "super_admin"] },
   { to: "/dashboard/builder", label: "Page Builder", roles: ["owner", "super_admin"] },
+  { to: "/dashboard/integrations", label: "Integrations", roles: ["owner", "super_admin"] },
   { to: "/admin", label: "Admin", roles: ["super_admin"] },
   { to: "/admin/permissions", label: "Permissions", roles: ["super_admin"] },
 ];

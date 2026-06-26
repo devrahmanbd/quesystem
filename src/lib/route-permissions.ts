@@ -30,6 +30,7 @@ export const ROUTE_PERMISSIONS: { prefix: string; permission: string | string[] 
   { prefix: "/dashboard/tickets", permission: "tickets.manage" },
   { prefix: "/dashboard/wallet", permission: "wallet.view" },
   { prefix: "/dashboard/builder", permission: "builder.manage" },
+  { prefix: "/dashboard/integrations", permission: "branding.manage" },
   { prefix: "/admin", permission: "admin.manage" },
 ];
 
