@@ -48,6 +48,33 @@ export const Route = createFileRoute("/docs/$slug")({
   component: DocPage,
 });
 
+type Related = { slug: string; title: string };
+
+function findRelated(
+  current: { slug: string; title: string; body_md: string },
+  all: Array<{ slug: string; title: string }>,
+): Related[] {
+  const body = (current.body_md ?? "").toLowerCase();
+  const scored: Array<{ slug: string; title: string; score: number }> = [];
+  for (const other of all) {
+    if (other.slug === current.slug) continue;
+    const titleLc = other.title.toLowerCase();
+    // word-level keyword score
+    const keywords = titleLc
+      .split(/[\s—\-:,/]+/)
+      .filter((w) => w.length > 3 && !["with", "from", "your", "docs", "the", "and"].includes(w));
+    let score = 0;
+    for (const kw of keywords) {
+      if (body.includes(kw)) score += 1;
+    }
+    // explicit slug or title mention
+    if (body.includes(other.slug.toLowerCase())) score += 3;
+    if (body.includes(titleLc)) score += 5;
+    if (score > 0) scored.push({ ...other, score });
+  }
+  return scored.sort((a, b) => b.score - a.score).slice(0, 4);
+}
+
 function DocPage() {
   const { post, all } = Route.useLoaderData();
   const html = useMemo(() => renderMarkdown(post.body_md), [post.body_md]);
@@ -55,12 +82,14 @@ function DocPage() {
     () => extractHeadings(post.body_md).filter((h) => h.depth >= 2 && h.depth <= 3),
     [post.body_md],
   );
+  const related = useMemo(() => findRelated(post, all), [post, all]);
   const idx = all.findIndex((d: { slug: string }) => d.slug === post.slug);
   const prev = idx > 0 ? all[idx - 1] : null;
   const next = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
 
   const articleRef = useRef<HTMLDivElement>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [tocOpen, setTocOpen] = useState(false);
 
   // Copy buttons on code blocks
   useEffect(() => {
@@ -85,6 +114,15 @@ function DocPage() {
     return () => root.removeEventListener("click", onClick);
   }, [html]);
 
+  // Make headings keyboard-focusable (for skip-to-section behavior)
+  useEffect(() => {
+    const root = articleRef.current;
+    if (!root) return;
+    root.querySelectorAll<HTMLElement>("h2[id], h3[id], h4[id]").forEach((h) => {
+      if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+    });
+  }, [html]);
+
   // Scrollspy
   useEffect(() => {
     if (headings.length === 0) return;
@@ -104,15 +142,46 @@ function DocPage() {
     return () => observer.disconnect();
   }, [headings]);
 
+  const onTocClick = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    history.replaceState(null, "", `#${id}`);
+    (el as HTMLElement).focus({ preventScroll: true });
+    setTocOpen(false);
+  };
+
   const readingTime = Math.max(1, Math.round(post.body_md.split(/\s+/).length / 220));
 
+  const tocList = (
+    <ul className="mt-4 space-y-2 border-l border-border" role="list">
+      {headings.map((h) => (
+        <li key={h.id}>
+          <a
+            href={`#${h.id}`}
+            onClick={(e) => onTocClick(e, h.id)}
+            aria-current={activeId === h.id ? "location" : undefined}
+            className={`block border-l-2 -ml-px py-1 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-r ${
+              activeId === h.id
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            } ${h.depth === 3 ? "pl-6" : "pl-3"}`}
+          >
+            {h.text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <div className="grid grid-cols-1 gap-10 xl:grid-cols-[1fr_220px]">
+    <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_220px]">
       <article className="min-w-0">
-        <nav className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-          <Link to="/docs" className="hover:text-foreground">Docs</Link>
-          <span>/</span>
-          <span className="text-foreground">{post.title}</span>
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+          <Link to="/docs" className="hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Docs</Link>
+          <span aria-hidden>/</span>
+          <span className="text-foreground" aria-current="page">{post.title}</span>
         </nav>
         <h1 className="font-display mt-4 text-4xl tracking-tight lg:text-5xl">
           {post.title}
@@ -132,44 +201,83 @@ function DocPage() {
           )}
         </div>
 
+        {/* Mobile TOC */}
+        {headings.length > 0 && (
+          <details
+            className="mt-6 rounded-lg border border-border bg-card p-3 xl:hidden"
+            open={tocOpen}
+            onToggle={(e) => setTocOpen((e.currentTarget as HTMLDetailsElement).open)}
+          >
+            <summary className="cursor-pointer list-none text-sm font-medium text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+              <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">On this page</span>
+            </summary>
+            <div className="mt-2 max-h-72 overflow-auto pr-2">{tocList}</div>
+          </details>
+        )}
+
         <div
           ref={articleRef}
           className="doc-prose mt-10"
           dangerouslySetInnerHTML={{ __html: html }}
         />
 
-        <div className="mt-16 grid grid-cols-1 gap-4 border-t border-border pt-8 sm:grid-cols-2">
+        {related.length > 0 && (
+          <section aria-labelledby="related-heading" className="mt-16 rounded-xl border border-border bg-muted/30 p-6">
+            <h2 id="related-heading" className="font-display text-lg tracking-tight">
+              Related documentation
+            </h2>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {related.map((r) => (
+                <li key={r.slug}>
+                  <Link
+                    to="/docs/$slug"
+                    params={{ slug: r.slug }}
+                    className="block rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground transition hover:border-foreground/40 hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    → {r.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <nav aria-label="Pagination" className="mt-12 grid grid-cols-1 gap-4 border-t border-border pt-8 sm:grid-cols-2">
           {prev ? (
             <Link
               to="/docs/$slug"
               params={{ slug: prev.slug }}
-              className="group rounded-lg border border-border p-4 transition hover:border-foreground/40 hover:bg-muted/40"
+              aria-label={`Previous: ${prev.title}`}
+              rel="prev"
+              className="group rounded-lg border border-border p-4 transition hover:border-foreground/40 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                 ← Previous
               </div>
               <div className="mt-1 font-medium text-foreground">{prev.title}</div>
             </Link>
-          ) : <div />}
+          ) : <div aria-hidden />}
           {next ? (
             <Link
               to="/docs/$slug"
               params={{ slug: next.slug }}
-              className="group rounded-lg border border-border p-4 text-right transition hover:border-foreground/40 hover:bg-muted/40"
+              aria-label={`Next: ${next.title}`}
+              rel="next"
+              className="group rounded-lg border border-border p-4 text-right transition hover:border-foreground/40 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                 Next →
               </div>
               <div className="mt-1 font-medium text-foreground">{next.title}</div>
             </Link>
-          ) : <div />}
-        </div>
+          ) : <div aria-hidden />}
+        </nav>
 
         <div className="mt-8 text-xs text-muted-foreground">
           Something missing or unclear?{" "}
           <a
             href={`mailto:docs@que.example?subject=${encodeURIComponent(`Docs feedback: ${post.title}`)}`}
-            className="underline underline-offset-4 hover:text-foreground"
+            className="underline underline-offset-4 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
           >
             Email the docs team
           </a>
@@ -178,27 +286,12 @@ function DocPage() {
       </article>
 
       {headings.length > 0 && (
-        <aside className="hidden xl:block">
+        <aside className="hidden xl:block" aria-label="Table of contents">
           <div className="sticky top-24">
             <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
               On this page
             </div>
-            <ul className="mt-4 space-y-2 border-l border-border">
-              {headings.map((h) => (
-                <li key={h.id}>
-                  <a
-                    href={`#${h.id}`}
-                    className={`block border-l-2 -ml-px py-1 text-sm transition ${
-                      activeId === h.id
-                        ? "border-primary text-foreground"
-                        : "border-transparent text-muted-foreground hover:text-foreground"
-                    } ${h.depth === 3 ? "pl-6" : "pl-3"}`}
-                  >
-                    {h.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {tocList}
           </div>
         </aside>
       )}

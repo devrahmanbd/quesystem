@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { listCmsPosts } from "@/lib/content.public.functions";
 
 export const Route = createFileRoute("/docs")({
@@ -29,40 +30,101 @@ function DocsLayout() {
   const docs = Route.useLoaderData() as DocItem[];
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const currentSlug = pathname.startsWith("/docs/") ? pathname.slice(6) : null;
+  const [query, setQuery] = useState("");
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Close mobile nav on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return docs;
+    return docs.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) ||
+        (d.excerpt ?? "").toLowerCase().includes(q) ||
+        d.slug.toLowerCase().includes(q),
+    );
+  }, [docs, query]);
+
+  const nav = (
+    <>
+      <label htmlFor="docs-search" className="sr-only">Search docs</label>
+      <input
+        id="docs-search"
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search docs…"
+        className="mt-4 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label="Search documentation"
+      />
+      <nav className="mt-4 space-y-1" aria-label="Documentation">
+        {filtered.length === 0 && (
+          <p className="px-3 py-2 text-sm text-muted-foreground">No matches.</p>
+        )}
+        {filtered.map((d) => {
+          const active = currentSlug === d.slug;
+          return (
+            <Link
+              key={d.slug}
+              to="/docs/$slug"
+              params={{ slug: d.slug }}
+              aria-current={active ? "page" : undefined}
+              className={`block rounded-md border-l-2 px-3 py-2 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                active
+                  ? "border-foreground bg-muted font-medium text-foreground"
+                  : "border-transparent text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground"
+              }`}
+            >
+              {d.title}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
+  );
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-16 lg:py-24">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[260px_1fr]">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+    <main id="main" className="mx-auto max-w-7xl px-6 py-10 lg:py-24">
+      {/* Mobile: collapsible nav */}
+      <div className="lg:hidden">
+        <div className="flex items-center justify-between gap-3">
           <Link
             to="/docs"
             className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground"
           >
             Documentation
           </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-expanded={mobileOpen}
+            aria-controls="docs-mobile-nav"
+            className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {mobileOpen ? "Hide" : "Browse"} docs
+          </button>
+        </div>
+        {mobileOpen && (
+          <div id="docs-mobile-nav" className="mt-4 rounded-lg border border-border bg-card p-4">
+            {nav}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-8 grid grid-cols-1 gap-12 lg:mt-0 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
+          <Link
+            to="/docs"
+            className="text-xs uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+          >
+            Documentation
+          </Link>
           <h2 className="font-display mt-2 text-2xl tracking-tight">Guides</h2>
-          <nav className="mt-6 space-y-1">
-            {docs.length === 0 && (
-              <p className="text-sm text-muted-foreground">No docs yet.</p>
-            )}
-            {docs.map((d) => {
-              const active = currentSlug === d.slug;
-              return (
-                <Link
-                  key={d.slug}
-                  to="/docs/$slug"
-                  params={{ slug: d.slug }}
-                  className={`block rounded-md border-l-2 px-3 py-2 text-sm transition ${
-                    active
-                      ? "border-foreground bg-muted font-medium text-foreground"
-                      : "border-transparent text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground"
-                  }`}
-                >
-                  {d.title}
-                </Link>
-              );
-            })}
-          </nav>
+          {nav}
         </aside>
         <div className="min-w-0">
           <Outlet />
