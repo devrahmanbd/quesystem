@@ -263,9 +263,6 @@ function AuthPage() {
             </div>
           )}
 
-          {false && (
-            <>
-              {/* legacy placeholder removed */}
 
           {view === "otp" && (
             <form onSubmit={handleOtpVerify} className="mt-6 space-y-3">
