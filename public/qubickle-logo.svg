@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="frame" x1="80" y1="432" x2="432" y2="80" gradientUnits="userSpaceOnUse">
+<stop offset="0%" stop-color="#071326"/>
+<stop offset="100%" stop-color="#2563FF"/>
+</linearGradient>
+</defs>
+
+<path fill="url(#frame)"
+d="M128 80
+H384
+C410 80 432 102 432 128
+V176
+H384
+V128
+H128
+V384
+H256
+V432
+H128
+C102 432 80 410 80 384
+V128
+C80 102 102 80 128 80Z"/>
+
+<rect x="272" y="240" width="48" height="48" rx="8" fill="#10284D"/>
+<rect x="368" y="192" width="64" height="64" rx="10" fill="#223A61"/>
+<rect x="272" y="336" width="48" height="48" rx="8" fill="#B7C2D0"/>
+<rect x="368" y="304" width="64" height="64" rx="10" fill="#2563FF"/>
+</svg>
