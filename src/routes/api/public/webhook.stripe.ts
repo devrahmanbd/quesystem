@@ -104,8 +104,8 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
               plan_id: planId,
               status: sub.status,
               stripe_subscription_id: sub.id,
-              current_period_end: sub.current_period_end
-                ? new Date(sub.current_period_end * 1000).toISOString() : null,
+              current_period_end: (sub as any).current_period_end
+                ? new Date((sub as any).current_period_end * 1000).toISOString() : null,
             }).eq("company_id", existing.company_id);
 
             // Soft-lock: if downgrade, mark over-quota assets as needing attention.
