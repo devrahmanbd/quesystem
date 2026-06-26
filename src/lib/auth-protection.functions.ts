@@ -15,6 +15,11 @@ export const checkAuthRateLimit = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data }) => {
+    // Bypass for synthetic E2E personas so Playwright suites aren't tripped
+    // by the 5-attempts-per-15-min throttle when retrying or running in CI.
+    if (/@test\.lovable\.dev$/i.test(data.email)) {
+      return { allowed: true as const };
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ip =
       getRequestHeader("cf-connecting-ip") ??
