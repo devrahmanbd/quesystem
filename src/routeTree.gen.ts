@@ -74,6 +74,7 @@ import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
 import { Route as AuthenticatedAdminSsoRouteImport } from './routes/_authenticated/admin.sso'
 import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
+import { Route as AuthenticatedAdminDbHealthRouteImport } from './routes/_authenticated/admin.db-health'
 import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authenticated/account.reviews'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
 import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
@@ -447,6 +448,12 @@ const AuthenticatedAdminPermissionsRoute =
     path: '/permissions',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminDbHealthRoute =
+  AuthenticatedAdminDbHealthRouteImport.update({
+    id: '/db-health',
+    path: '/db-health',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAccountReviewsRoute =
   AuthenticatedAccountReviewsRouteImport.update({
     id: '/account/reviews',
@@ -567,6 +574,7 @@ export interface FileRoutesByFullPath {
   '/docs/': typeof DocsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
+  '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
@@ -647,6 +655,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
+  '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
@@ -732,6 +741,7 @@ export interface FileRoutesById {
   '/docs/': typeof DocsIndexRoute
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
+  '/_authenticated/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
@@ -817,6 +827,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/account/bookings'
     | '/account/reviews'
+    | '/admin/db-health'
     | '/admin/permissions'
     | '/admin/sso'
     | '/admin/system'
@@ -897,6 +908,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/account/bookings'
     | '/account/reviews'
+    | '/admin/db-health'
     | '/admin/permissions'
     | '/admin/sso'
     | '/admin/system'
@@ -981,6 +993,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/_authenticated/account/bookings'
     | '/_authenticated/account/reviews'
+    | '/_authenticated/admin/db-health'
     | '/_authenticated/admin/permissions'
     | '/_authenticated/admin/sso'
     | '/_authenticated/admin/system'
@@ -1532,6 +1545,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPermissionsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/db-health': {
+      id: '/_authenticated/admin/db-health'
+      path: '/db-health'
+      fullPath: '/admin/db-health'
+      preLoaderRoute: typeof AuthenticatedAdminDbHealthRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/account/reviews': {
       id: '/_authenticated/account/reviews'
       path: '/account/reviews'
@@ -1655,12 +1675,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminDbHealthRoute: typeof AuthenticatedAdminDbHealthRoute
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedAdminSsoRoute: typeof AuthenticatedAdminSsoRoute
   AuthenticatedAdminSystemRoute: typeof AuthenticatedAdminSystemRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminDbHealthRoute: AuthenticatedAdminDbHealthRoute,
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedAdminSsoRoute: AuthenticatedAdminSsoRoute,
   AuthenticatedAdminSystemRoute: AuthenticatedAdminSystemRoute,
