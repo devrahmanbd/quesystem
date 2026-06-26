@@ -141,10 +141,12 @@ function StatusPage() {
                       <td className="p-3 text-muted-foreground">{timeAgo(c.last_sync_at)}</td>
                       <td className="p-3">{c.last_sync_event_count}</td>
                       <td className="p-3 text-right">
-                        <button
-                          onClick={() => { if (confirm("Disconnect this calendar?")) disconnectMut.mutate(c.id); }}
-                          className="text-xs text-red-600 hover:underline"
-                        >Disconnect</button>
+                        {data.canManage ? (
+                          <button
+                            onClick={() => { if (confirm("Disconnect this calendar?")) disconnectMut.mutate(c.id); }}
+                            className="text-xs text-red-600 hover:underline"
+                          >Disconnect</button>
+                        ) : <span className="text-[10px] text-muted-foreground">view only</span>}
                       </td>
                     </tr>
                   ))}
