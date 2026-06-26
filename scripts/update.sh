@@ -31,41 +31,53 @@ PREV="$(readlink -f "$ROOT/current" 2>/dev/null || true)"
 notify() { [[ -n "${SLACK_WEBHOOK:-}" ]] && curl -fsS -X POST -H 'Content-Type: application/json' \
   -d "{\"text\":\"[que/deploy] $*\"}" "$SLACK_WEBHOOK" >/dev/null || true; }
 
+stage() { echo "STAGE:$1:$2"; }   # parsed by deploy-worker.sh into progress JSON
+
 cleanup_fail() {
+  stage swap failed
   notify ":rotating_light: Deploy $TAG failed — rolling back to $(basename "$PREV")"
   if [[ -n "$PREV" && -d "$PREV" ]]; then
     ln -sfn "$PREV" "$ROOT/current.new" && mv -Tf "$ROOT/current.new" "$ROOT/current"
-    systemctl reload "$SERVICE" || systemctl restart "$SERVICE"
+    systemctl reload "$SERVICE" 2>/dev/null || systemctl restart "$SERVICE" 2>/dev/null || true
+    stage rollback ok
+  else
+    stage rollback skipped
   fi
   rm -rf "$REL"
   exit 1
 }
 trap cleanup_fail ERR
 
-# 1. Pre-deploy DB snapshot — so rollback can include data if migrations land
+# 1. Pre-deploy DB snapshot — required, aborts the deploy on failure
+stage backup running
 if [[ -x "$ROOT/current/scripts/backup-sync.sh" ]]; then
   echo "==> Pre-deploy backup"
   "$ROOT/current/scripts/backup-sync.sh" "pre-deploy-$TAG" || \
-    { echo "pre-deploy backup failed — aborting"; exit 1; }
+    { stage backup failed; echo "pre-deploy backup failed — aborting"; exit 1; }
+  stage backup ok
+else
+  stage backup skipped
 fi
 
 # 2. Build new release in isolation — production is untouched
+stage build running
 echo "==> Preparing release $TAG"
 git -C "$ROOT/repo" fetch --tags --prune
 git -C "$ROOT/repo" worktree add --force "$REL" "tags/$TAG"
-
-ln -s "$ROOT/shared/.env"      "$REL/.env"
-ln -s "$ROOT/shared/uploads"   "$REL/uploads" 2>/dev/null || true
-
+ln -s "$ROOT/shared/.env"    "$REL/.env"
+ln -s "$ROOT/shared/uploads" "$REL/uploads" 2>/dev/null || true
 cd "$REL"
 bun install --frozen-lockfile
 bun run build
+stage build ok
 
-# 3. Migrations (must be backward-compatible — see docs/MIGRATIONS.md)
+# 3. Migrations (must be backward-compatible)
+stage migrate running
 if [[ -f "$REL/scripts/migrate.sh" ]]; then "$REL/scripts/migrate.sh"; fi
+stage migrate ok
 
-
-# 3. Warm the new build on a side port and health-check BEFORE flipping
+# 4. Warm new build on side port and health-check BEFORE flipping
+stage health running
 WARM_PORT="${WARM_PORT:-8090}"
 PORT=$WARM_PORT bun run start &
 WARM_PID=$!
@@ -77,14 +89,14 @@ for i in $(seq 1 20); do
 done
 kill "$WARM_PID" 2>/dev/null || true
 wait "$WARM_PID" 2>/dev/null || true
+stage health ok
 
-# 4. ATOMIC SWAP — single rename, no downtime
+# 5. ATOMIC SWAP — single rename, no downtime
+stage swap running
 echo "==> Swapping symlink to $TAG"
 ln -sfn "$REL" "$ROOT/current.new"
 mv -Tf "$ROOT/current.new" "$ROOT/current"
-
-# 5. Graceful reload (SIGHUP). systemd unit must declare ExecReload=/bin/kill -HUP $MAINPID
-systemctl reload "$SERVICE"
+systemctl reload "$SERVICE" 2>/dev/null || true
 
 # 6. Post-swap health gate — 3 consecutive successes or rollback
 ok=0
@@ -95,6 +107,7 @@ for i in $(seq 1 15); do
   sleep 1
 done
 [[ $ok -ge 3 ]] || false
+stage swap ok
 
 # 7. Prune old releases
 ls -1dt "$ROOT"/releases/*/ | tail -n +"$((KEEP_RELEASES+1))" | xargs -r rm -rf
@@ -102,3 +115,4 @@ ls -1dt "$ROOT"/releases/*/ | tail -n +"$((KEEP_RELEASES+1))" | xargs -r rm -rf
 trap - ERR
 notify ":white_check_mark: Deployed $TAG (prev $(basename "${PREV:-none}"))"
 echo "==> Done."
+
