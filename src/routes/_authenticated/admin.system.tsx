@@ -153,7 +153,8 @@ function SystemUpdatesPage() {
           <CardContent>
             <div className="space-y-2">
               {(updates.data ?? []).map((u: any) => (
-                <div key={u.id} className="flex items-center justify-between border rounded-md p-3 text-sm">
+                <button key={u.id} type="button" onClick={() => track(u.id)}
+                  className="w-full flex items-center justify-between border rounded-md p-3 text-sm hover:bg-muted/50 text-left">
                   <div className="flex flex-col">
                     <span className="font-mono">{u.target_tag}</span>
                     <span className="text-xs text-muted-foreground">
@@ -161,11 +162,11 @@ function SystemUpdatesPage() {
                     </span>
                   </div>
                   <Badge variant={
-                    u.status === "succeeded" ? "default" :
+                    u.status === "success" || u.status === "rolled_back" ? "default" :
                     u.status === "failed" ? "destructive" :
                     "secondary"
                   }>{u.status}</Badge>
-                </div>
+                </button>
               ))}
               {updates.data?.length === 0 && (
                 <p className="text-sm text-muted-foreground">No deploys yet.</p>
