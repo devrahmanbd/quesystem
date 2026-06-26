@@ -31,7 +31,8 @@ const TENANTS = [
 
 async function ensureUser(email: string, password: string, fullName: string) {
   const { data: list } = await admin.auth.admin.listUsers();
-  const existing = list?.users.find((u) => u.email === email);
+  const users = (list?.users ?? []) as Array<{ id: string; email?: string | null }>;
+  const existing = users.find((u) => u.email === email);
   if (existing) return existing.id;
   const { data, error } = await admin.auth.admin.createUser({
     email,
