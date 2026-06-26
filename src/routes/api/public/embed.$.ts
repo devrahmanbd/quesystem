@@ -12,7 +12,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // All modes accept a ?prefill JSON-encoded URI param forwarded into the iframe.
 // -----------------------------------------------------------------------------
 
-export const Route = createFileRoute("/api/public/embed/$slug.js")({
+export const Route = createFileRoute("/api/public/embed/$")({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
