@@ -129,6 +129,8 @@ persona guides for Beginner / Advanced / Developer).
 | Topic | Link |
 |---|---|
 | Deployment (Docker + self-hosted Supabase) | [`DEPLOYMENT.md`](./DEPLOYMENT.md) |
+| Ops templates (Prometheus / Grafana / Sentry) | [`ops/README.md`](./ops/README.md) |
+| Environment variable reference | [`.env.example`](./.env.example) |
 | Launch checklist | [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md) |
 | Seeded credentials | [`CREDS.md`](./CREDS.md) |
 | Dashboard walkthrough | `/docs/dashboard-walkthrough` |
