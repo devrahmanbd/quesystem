@@ -60,3 +60,65 @@ export const enqueueRollback = createServerFn({ method: "POST" })
     if (error) throw error;
     return row;
   });
+
+async function assertSuper(context: any) {
+  const { data: ok } = await context.supabase
+    .rpc("has_role", { _user_id: context.userId, _role: "super_admin" });
+  if (!ok) throw new Error("Forbidden");
+}
+
+// Enqueue an ad-hoc backup. Worker runs scripts/backup-sync.sh <label>.
+export const enqueueBackup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ label: z.string().min(1).max(40).regex(/^[a-zA-Z0-9._-]+$/).optional() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertSuper(context);
+    const sb = context.supabase as any;
+    const { data: row, error } = await sb
+      .from("system_updates")
+      .insert({
+        target_tag: `__backup__:${data.label ?? "manual"}`,
+        requested_by: context.userId,
+      })
+      .select("*").single();
+    if (error) throw error;
+    return row;
+  });
+
+// Enqueue a restore from a known snapshot identifier (local path, s3://, rclone:remote).
+export const enqueueRestore = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ source: z.string().min(3).max(512) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertSuper(context);
+    const sb = context.supabase as any;
+    const { data: row, error } = await sb
+      .from("system_updates")
+      .insert({
+        target_tag: `__restore__:${data.source}`,
+        requested_by: context.userId,
+      })
+      .select("*").single();
+    if (error) throw error;
+    return row;
+  });
+
+// Recent backup snapshots so admin can pick one to restore.
+export const listBackups = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertSuper(context);
+    const sb = context.supabase as any;
+    const { data, error } = await sb
+      .from("backup_runs")
+      .select("id, stamp, status, bytes, sha256, object_key, destinations, created_at, error_message")
+      .order("created_at", { ascending: false })
+      .limit(25);
+    if (error) throw error;
+    return data as Array<Record<string, any>>;
+  });
+
