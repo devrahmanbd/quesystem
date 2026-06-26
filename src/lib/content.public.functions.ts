@@ -51,3 +51,15 @@ export const listAllPublishedSlugs = createServerFn({ method: "GET" }).handler(a
     .limit(5000);
   return data ?? [];
 });
+
+export const getDocsSearchIndex = createServerFn({ method: "GET" }).handler(async () => {
+  const sb = publicClient();
+  const { data } = await sb
+    .from("cms_posts")
+    .select("slug, title, excerpt, body_md")
+    .eq("kind", "doc")
+    .eq("published", true)
+    .limit(500);
+  return data ?? [];
+});
+
