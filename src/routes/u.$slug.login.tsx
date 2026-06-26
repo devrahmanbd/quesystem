@@ -1,8 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import { bindCustomerAccount } from "@/lib/customer.functions";
+
 
 export const Route = createFileRoute("/u/$slug/login")({
   ssr: false,
@@ -29,29 +32,36 @@ function TenantLogin() {
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const bind = useServerFn(bindCustomerAccount);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) navigate({ to: portal });
     });
-  }, [navigate, portal]);
-
-  async function ensureMembership() {
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) return;
-    const { data: company } = await supabase
-      .from("companies").select("id").eq("slug", slug).maybeSingle();
-    if (!company) return;
-    await supabase.from("customer_accounts").upsert(
-      { user_id: u.user.id, company_id: company.id, email: u.user.email ?? email },
-      { onConflict: "user_id,company_id" }
-    );
-  }
+    // Centralized post-auth membership bind: covers password, magic link,
+    // OTP, and OAuth returns in one place.
+    const { data: sub } = supabase.auth.onAuthStateChange(async (event) => {
+      if (event !== "SIGNED_IN") return;
+      try {
+        const res = await bind({ data: { slug } });
+        if (res && "bound" in res && !res.bound && res.reason === "privileged_member") {
+          toast.error("This account is a staff/owner of this business. Use the dashboard.");
+          await supabase.auth.signOut();
+          return;
+        }
+      } catch (e: any) {
+        toast.error(e.message ?? "Could not link account");
+      }
+    });
+    return () => { sub.subscription.unsubscribe(); };
+  }, [navigate, portal, slug, bind]);
 
   async function run<T>(fn: () => Promise<T>) {
     setBusy(true);
     try { await fn(); } catch (e: any) { toast.error(e.message ?? "Failed"); }
     finally { setBusy(false); }
   }
+
 
   async function pwd(e: React.FormEvent) {
     e.preventDefault();
@@ -66,8 +76,8 @@ function TenantLogin() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        await ensureMembership();
         navigate({ to: portal });
+
       }
     });
   }
@@ -100,8 +110,8 @@ function TenantLogin() {
     await run(async () => {
       const { error } = await supabase.auth.verifyOtp({ email, token: otp, type: "email" });
       if (error) throw error;
-      await ensureMembership();
       navigate({ to: portal });
+
     });
   }
 

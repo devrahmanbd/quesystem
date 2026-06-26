@@ -36,13 +36,17 @@ function CustomerPortal() {
       const { data: acct } = await supabase.from("customer_accounts")
         .select("*").eq("user_id", data.user.id).eq("company_id", c.id).maybeSingle();
       if (acct) setProfile({ display_name: acct.display_name ?? "", phone: acct.phone ?? "" });
-      else await supabase.from("customer_accounts").insert({
-        user_id: data.user.id, company_id: c.id, email: data.user.email!,
-      });
-      const { data: bks } = await supabase.from("bookings")
+      // Membership binding + booking backfill is handled server-side by
+      // bindCustomerAccount on the login page. Don't upsert here.
+      const acctId = acct?.id;
+      const bq = supabase.from("bookings")
         .select("*, services(name)").eq("company_id", c.id)
-        .eq("customer_email", data.user.email!).order("scheduled_at", { ascending: false }).limit(20);
+        .order("scheduled_at", { ascending: false }).limit(20);
+      const { data: bks } = acctId
+        ? await bq.eq("customer_account_id", acctId)
+        : await bq.eq("customer_email", data.user.email!);
       setBookings(bks ?? []);
+
       const { data: fac } = await supabase.auth.mfa.listFactors();
       setFactors(fac?.totp ?? []);
     })();
