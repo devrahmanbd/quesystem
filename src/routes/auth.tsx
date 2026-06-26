@@ -98,16 +98,22 @@ function AuthPage() {
 
   async function sendEmailCode() {
     if (!email) { toast.error("Enter your email first."); return; }
+    if (accountLocked) { toast.error("Account locked. Contact account recovery."); return; }
+    if (resendCooldown > 0) { toast.error(`Please wait ${resendCooldown}s before resending.`); return; }
     setBusy(true);
     try {
       await guardLimit("otp");
       const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
       if (error) throw error;
       setOtpSent(true);
+      setLastMethod("code");
+      setResendCount((n) => n + 1);
+      setResendCooldown(45);
       setView("otp");
-      toast.success("6-digit code sent to your email.");
+      toast.success("6-digit code sent. Check your inbox (and spam).");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send code");
+      const msg = err instanceof Error ? err.message : "Could not send code";
+      toast.error(/rate|too many/i.test(msg) ? "Too many attempts. Try again in a few minutes." : msg);
     } finally { setBusy(false); }
   }
 
@@ -119,15 +125,18 @@ function AuthPage() {
       if (error) throw error;
       if (data.user) {
         setFailedAttempts(0);
+        setResendCount(0);
         navigate({ to: await destinationFor(data.user.id) });
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Invalid code");
+      toast.error(err instanceof Error ? err.message : "Invalid or expired code");
     } finally { setBusy(false); }
   }
 
   async function sendMagicLink() {
     if (!email) { toast.error("Enter your email first."); return; }
+    if (accountLocked) { toast.error("Account locked. Contact account recovery."); return; }
+    if (resendCooldown > 0) { toast.error(`Please wait ${resendCooldown}s before resending.`); return; }
     setBusy(true);
     try {
       await guardLimit("magic_link");
@@ -136,12 +145,22 @@ function AuthPage() {
         options: { emailRedirectTo: window.location.origin + "/dashboard", shouldCreateUser: true },
       });
       if (error) throw error;
+      setLastMethod("link");
+      setResendCount((n) => n + 1);
+      setResendCooldown(45);
       toast.success("Magic link sent. Check your email.");
       setView("main");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send link");
+      const msg = err instanceof Error ? err.message : "Could not send link";
+      toast.error(/rate|too many/i.test(msg) ? "Too many attempts. Try again in a few minutes." : msg);
     } finally { setBusy(false); }
   }
+
+  async function resendLogin() {
+    if (lastMethod === "link") return sendMagicLink();
+    return sendEmailCode();
+  }
+
 
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault();
