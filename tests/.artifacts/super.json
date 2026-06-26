@@ -6,11 +6,11 @@
       "localStorage": [
         {
           "name": "sb-nzgmqackjfylqsldfssv-auth-token",
-          "value": "{\"access_token\":\"REDACTED",\"token_type\":\"bearer\",\"expires_in\":3600,\"expires_at\":1782468680,\"refresh_token\":\"5ygy7v2rslnl\",\"user\":{\"id\":\"11111111-1111-1111-1111-111111111111\",\"aud\":\"authenticated\",\"role\":\"authenticated\",\"email\":\"super@test.lovable.dev\",\"email_confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"phone\":\"\",\"confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"last_sign_in_at\":\"2026-06-26T09:11:20.974593777Z\",\"app_metadata\":{\"provider\":\"email\",\"providers\":[\"email\"]},\"user_metadata\":{\"full_name\":\"super\"},\"identities\":[],\"created_at\":\"2026-06-25T06:35:59.169669Z\",\"updated_at\":\"2026-06-26T09:11:20.977651Z\",\"is_anonymous\":false},\"weak_password\":{\"message\":\"Password is known to be weak and easy to guess, please choose a different one.\",\"reasons\":[\"pwned\"]}}"
+          "value": "{\"access_token\":\"REDACTED",\"token_type\":\"bearer\",\"expires_in\":3600,\"expires_at\":1782468884,\"refresh_token\":\"ex4tqftve4ch\",\"user\":{\"id\":\"11111111-1111-1111-1111-111111111111\",\"aud\":\"authenticated\",\"role\":\"authenticated\",\"email\":\"super@test.lovable.dev\",\"email_confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"phone\":\"\",\"confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"last_sign_in_at\":\"2026-06-26T09:14:44.256650104Z\",\"app_metadata\":{\"provider\":\"email\",\"providers\":[\"email\"]},\"user_metadata\":{\"full_name\":\"super\"},\"identities\":[],\"created_at\":\"2026-06-25T06:35:59.169669Z\",\"updated_at\":\"2026-06-26T09:14:44.325113Z\",\"is_anonymous\":false},\"weak_password\":{\"message\":\"Password is known to be weak and easy to guess, please choose a different one.\",\"reasons\":[\"pwned\"]}}"
         },
         {
           "name": "que_cookie_consent_v1",
-          "value": "{\"necessary\":true,\"analytics\":false,\"marketing\":false,\"ts\":1782465077175}"
+          "value": "{\"necessary\":true,\"analytics\":false,\"marketing\":false,\"ts\":1782465282136}"
         }
       ]
     }
