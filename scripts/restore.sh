@@ -35,8 +35,10 @@ else
   echo "WARNING: no .sha256 file found; continuing without verification"
 fi
 
-read -rp "Restore $(basename "$FILE") into ${DATABASE_URL%%@*}@***? Type RESTORE to confirm: " ans
-[[ "$ans" == "RESTORE" ]] || { echo "aborted"; exit 1; }
+if [[ "${RESTORE_CONFIRM:-}" != "RESTORE" ]]; then
+  read -rp "Restore $(basename "$FILE") into ${DATABASE_URL%%@*}@***? Type RESTORE to confirm: " ans
+  [[ "$ans" == "RESTORE" ]] || { echo "aborted"; exit 1; }
+fi
 
 echo "==> Restoring (single transaction)"
 gunzip -c "$FILE" | psql --single-transaction --set ON_ERROR_STOP=1 "${DATABASE_URL:?}"
