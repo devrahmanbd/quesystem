@@ -1,0 +1,293 @@
+{
+  "config": {
+    "argv": [
+      "/nix/store/31sh8fzcbg4sjahp3zj002j0ca8sfvvr-nodejs-22.22.0/bin/node",
+      "/dev-server/node_modules/.bin/playwright",
+      "test",
+      "--list",
+      "tests/e2e/visual.spec.ts"
+    ],
+    "configFile": "/dev-server/playwright.config.ts",
+    "rootDir": "/dev-server/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {},
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/dev-server/tests/.artifacts/results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/dev-server/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "tests/.artifacts/report",
+          "open": "never"
+        }
+      ],
+      [
+        "junit",
+        {
+          "outputFile": "tests/.artifacts/junit.xml"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "tests/.artifacts/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.61.1",
+    "workers": 32,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "visual.spec.ts",
+      "file": "visual.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Visual: marketing surface",
+          "file": "visual.spec.ts",
+          "line": 30,
+          "column": 6,
+          "specs": [
+            {
+              "title": "marketing / matches baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8324bb52c49185e48ff4-81875cb3eda01da74804",
+              "file": "visual.spec.ts",
+              "line": 32,
+              "column": 5
+            },
+            {
+              "title": "marketing /pricing matches baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8324bb52c49185e48ff4-222d9b8324fba6b86238",
+              "file": "visual.spec.ts",
+              "line": 32,
+              "column": 5
+            },
+            {
+              "title": "marketing /about matches baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8324bb52c49185e48ff4-c1dd6def278c7aba7322",
+              "file": "visual.spec.ts",
+              "line": 32,
+              "column": 5
+            }
+          ]
+        },
+        {
+          "title": "Visual: tenant public pages",
+          "file": "visual.spec.ts",
+          "line": 45,
+          "column": 6,
+          "specs": [
+            {
+              "title": "tenant /u/qa-coaching matches baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8324bb52c49185e48ff4-0bd01eeb7cae2e7efff4",
+              "file": "visual.spec.ts",
+              "line": 47,
+              "column": 5
+            },
+            {
+              "title": "tenant /u/qa-coaching/book matches baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8324bb52c49185e48ff4-2dd5ff8d3c610172a50e",
+              "file": "visual.spec.ts",
+              "line": 60,
+              "column": 5
+            },
+            {
+              "title": "tenant /u/qa-roofing matches baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8324bb52c49185e48ff4-785b3e31329016269f12",
+              "file": "visual.spec.ts",
+              "line": 47,
+              "column": 5
+            },
+            {
+              "title": "tenant /u/qa-roofing/book matches baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8324bb52c49185e48ff4-5f0e5505a793c9809238",
+              "file": "visual.spec.ts",
+              "line": 60,
+              "column": 5
+            },
+            {
+              "title": "tenant /u/qa-clinic matches baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8324bb52c49185e48ff4-0aeee475db073bf10b46",
+              "file": "visual.spec.ts",
+              "line": 47,
+              "column": 5
+            },
+            {
+              "title": "tenant /u/qa-clinic/book matches baseline",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8324bb52c49185e48ff4-2acee0f5fd3f93454394",
+              "file": "visual.spec.ts",
+              "line": 60,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-06-26T08:44:39.336Z",
+    "duration": 70.23900000000003,
+    "expected": 0,
+    "skipped": 9,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
