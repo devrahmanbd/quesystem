@@ -230,7 +230,9 @@ function StatusPage() {
           <p className="mb-4 text-xs text-muted-foreground">
             Stored encrypted at rest and scoped to your tenant. Leave a field blank to keep the current value.
             {data.secrets?.updated_at && <> Last updated {timeAgo(data.secrets.updated_at)}.</>}
+            {!data.canManage && <> Only tenant admins can edit credentials.</>}
           </p>
+          <fieldset disabled={!data.canManage} className="contents">
           <form
             onSubmit={(e) => {
               e.preventDefault();
