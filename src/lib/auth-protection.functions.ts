@@ -11,7 +11,7 @@ export const checkAuthRateLimit = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z.object({
       email: z.string().email().max(320),
-      action: z.enum(["signin", "signup", "reset"]).default("signin"),
+      action: z.enum(["signin", "signup", "reset", "magic_link", "otp", "forgot"]).default("signin"),
     }).parse(d),
   )
   .handler(async ({ data }) => {
