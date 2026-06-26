@@ -97,6 +97,15 @@ Browser-side keys use the `VITE_` prefix.
 Recommended external monitors: UptimeRobot on `/api/public/healthz`, Sentry
 for runtime errors, Grafana Cloud scraping `/api/public/metrics`.
 
+Ready-made templates live in [`ops/`](./ops/README.md):
+[`ops/prometheus/prometheus.yml`](./ops/prometheus/prometheus.yml),
+[`ops/prometheus/alerts.yml`](./ops/prometheus/alerts.yml),
+[`ops/grafana/datasources.yml`](./ops/grafana/datasources.yml),
+[`ops/grafana/dashboard-que.json`](./ops/grafana/dashboard-que.json),
+[`ops/sentry/sentry.example.env`](./ops/sentry/sentry.example.env).
+A full env reference matching the table above is in
+[`.env.example`](./.env.example).
+
 ---
 
 ## Testing
@@ -120,6 +129,8 @@ persona guides for Beginner / Advanced / Developer).
 | Topic | Link |
 |---|---|
 | Deployment (Docker + self-hosted Supabase) | [`DEPLOYMENT.md`](./DEPLOYMENT.md) |
+| Ops templates (Prometheus / Grafana / Sentry) | [`ops/README.md`](./ops/README.md) |
+| Environment variable reference | [`.env.example`](./.env.example) |
 | Launch checklist | [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md) |
 | Seeded credentials | [`CREDS.md`](./CREDS.md) |
 | Dashboard walkthrough | `/docs/dashboard-walkthrough` |
