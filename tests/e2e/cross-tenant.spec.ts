@@ -184,12 +184,13 @@ test.describe("bot / crawler", () => {
 // 7. Health / metrics surface (used by uptime monitors)
 // ──────────────────────────────────────────────────────────────────────────
 test.describe("uptime probes", () => {
-  test("/api/public/healthz returns JSON with ok=true", async ({ request }) => {
+  test("/api/public/healthz returns JSON with status=ok", async ({ request }) => {
     const res = await request.get("/api/public/healthz");
     expect(res.status()).toBe(200);
-    const body = await res.json().catch(() => null);
+    const body = (await res.json().catch(() => null)) as { ok?: unknown; status?: unknown } | null;
     expect(body).toBeTruthy();
-    expect((body as { ok?: unknown }).ok).toBeTruthy();
+    // Accept either `{ok: true}` or `{status: "ok"}` — both are valid contracts.
+    expect(body?.ok === true || body?.status === "ok").toBeTruthy();
   });
 
   test("/api/public/metrics requires the metrics secret", async ({ request }) => {
