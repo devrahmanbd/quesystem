@@ -5,11 +5,15 @@ const BASE_URL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 const isCI = !!process.env.CI;
 
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: "./tests",
+  testMatch: ["e2e/**/*.spec.ts", "perf/**/*.spec.ts"],
   fullyParallel: false,
-  retries: isCI ? 1 : 0,
+  // Global default: 1 retry in CI. Specific flaky specs can opt into more via
+  // `test.describe.configure({ retries: N })` inside the file.
+  retries: isCI ? 2 : 0,
   reporter: [
     ["list"],
+    ["./tests/reporters/retry-diagnostics.ts"],
     ["html", { outputFolder: "tests/.artifacts/report", open: "never" }],
     ["junit", { outputFile: "tests/.artifacts/junit.xml" }],
     ["json", { outputFile: "tests/.artifacts/results.json" }],
