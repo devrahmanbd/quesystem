@@ -366,6 +366,47 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     }
 
     if (created) {
+      // If the booker is signed in, bind this booking (and back-fill any
+      // historical guest bookings on the same email) to their customer_account
+      // for this tenant. Best-effort — failures here must not break booking.
+      try {
+        const { getRequestHeader } = await import("@tanstack/react-start/server");
+        const auth = getRequestHeader("authorization") ?? getRequestHeader("Authorization");
+        const token = auth?.startsWith("Bearer ") ? auth.slice(7) : null;
+        if (token && data.customerEmail) {
+          const { data: u } = await supabaseAdmin.auth.getUser(token);
+          if (u?.user?.id && (u.user.email ?? "").toLowerCase() === data.customerEmail.toLowerCase()) {
+            // Refuse to mint a customer row if user is owner/staff of this tenant.
+            const [{ data: mem }, { data: own }] = await Promise.all([
+              supabaseAdmin.from("company_members").select("user_id")
+                .eq("company_id", data.companyId).eq("user_id", u.user.id).maybeSingle(),
+              supabaseAdmin.from("companies").select("id")
+                .eq("id", data.companyId).eq("owner_id", u.user.id).maybeSingle(),
+            ]);
+            if (!mem && !own) {
+              const { data: acct } = await supabaseAdmin.from("customer_accounts")
+                .upsert(
+                  { user_id: u.user.id, company_id: data.companyId, email: data.customerEmail },
+                  { onConflict: "user_id,company_id" },
+                )
+                .select("id").single();
+              if (acct?.id) {
+                await supabaseAdmin.from("bookings")
+                  .update({ customer_account_id: acct.id })
+                  .eq("id", created.id);
+                if ((u.user as any).email_confirmed_at) {
+                  await supabaseAdmin.from("bookings")
+                    .update({ customer_account_id: acct.id })
+                    .eq("company_id", data.companyId)
+                    .eq("customer_email", data.customerEmail)
+                    .is("customer_account_id", null);
+                }
+              }
+            }
+          }
+        }
+      } catch { /* non-fatal */ }
+
       const { dispatchBookingNotification } = await import("./notifications.functions");
       await dispatchBookingNotification(created.id, "booking_confirmed");
       await dispatchBookingNotification(created.id, "staff_notify");
