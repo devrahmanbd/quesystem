@@ -267,6 +267,7 @@ function StatusPage() {
               </button>
             </div>
           </form>
+          </fieldset>
         </section>
       </div>
     </DashboardShell>
