@@ -42,7 +42,14 @@ cleanup_fail() {
 }
 trap cleanup_fail ERR
 
-# 1. Build new release in isolation — production is untouched
+# 1. Pre-deploy DB snapshot — so rollback can include data if migrations land
+if [[ -x "$ROOT/current/scripts/backup-sync.sh" ]]; then
+  echo "==> Pre-deploy backup"
+  "$ROOT/current/scripts/backup-sync.sh" "pre-deploy-$TAG" || \
+    { echo "pre-deploy backup failed — aborting"; exit 1; }
+fi
+
+# 2. Build new release in isolation — production is untouched
 echo "==> Preparing release $TAG"
 git -C "$ROOT/repo" fetch --tags --prune
 git -C "$ROOT/repo" worktree add --force "$REL" "tags/$TAG"
@@ -54,8 +61,9 @@ cd "$REL"
 bun install --frozen-lockfile
 bun run build
 
-# 2. Migrations (must be backward-compatible — see docs/MIGRATIONS.md)
+# 3. Migrations (must be backward-compatible — see docs/MIGRATIONS.md)
 if [[ -f "$REL/scripts/migrate.sh" ]]; then "$REL/scripts/migrate.sh"; fi
+
 
 # 3. Warm the new build on a side port and health-check BEFORE flipping
 WARM_PORT="${WARM_PORT:-8090}"
