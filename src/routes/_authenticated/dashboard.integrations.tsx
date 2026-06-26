@@ -53,13 +53,21 @@ const STATUS_STYLE: Record<Integration["status"], string> = {
 function IntegrationsPage() {
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Integrations</p>
-        <h1 className="mt-2 font-display text-3xl">Connect your stack</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Everything Que talks to out of the box. Most integrations require no setup; a few accept your own API keys
-          inside the relevant settings page.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Integrations</p>
+          <h1 className="mt-2 font-display text-3xl">Connect your stack</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            Everything Que talks to out of the box. Most integrations require no setup; a few accept your own API keys
+            inside the relevant settings page.
+          </p>
+        </div>
+        <Link
+          to="/dashboard/integrations/status"
+          className="rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:border-foreground/40"
+        >
+          View status & credentials →
+        </Link>
       </div>
 
       {CATEGORIES.map((cat) => {
