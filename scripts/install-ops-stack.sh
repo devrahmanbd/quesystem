@@ -195,7 +195,7 @@ install_supabase() {
   [ -f "$target/.env" ] || cp "$target/.env.example" "$target/.env"
 
   # Generate JWT + passwords if defaults are still present
-  local jwt anon service pgpw studio
+  local jwt pgpw studio
   jwt="$(openssl rand -base64 48 | tr -d '=+/' | cut -c1-48)"
   pgpw="$(openssl rand -hex 16)"
   studio="$(openssl rand -hex 12)"
@@ -234,7 +234,8 @@ proxy_site() {
 }
 
 nginx_site() {
-  local fqdn="$1" port="$2" f="/etc/nginx/sites-available/${fqdn}.conf"
+  local fqdn="$1" port="$2"
+  local f="/etc/nginx/sites-available/${fqdn}.conf"
   cat >"$f" <<EOF
 server {
   listen 80;
