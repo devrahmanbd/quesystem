@@ -15,5 +15,19 @@ export default defineConfig({
     screenshot: "only-on-failure",
     viewport: { width: 1280, height: 900 },
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // Sandbox ships chromium-1194 (no `chrome-headless-shell` binary);
+        // point Playwright at the full chrome build that *is* present.
+        launchOptions: {
+          executablePath:
+            process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
+            "/chromium-1194/chrome-linux/chrome",
+        },
+      },
+    },
+  ],
 });
