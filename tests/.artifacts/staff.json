@@ -6,11 +6,11 @@
       "localStorage": [
         {
           "name": "sb-nzgmqackjfylqsldfssv-auth-token",
-          "value": "{\"access_token\":\"REDACTED",\"token_type\":\"bearer\",\"expires_in\":3600,\"expires_at\":1782468985,\"refresh_token\":\"rx7wtxwq4ebb\",\"user\":{\"id\":\"44444444-4444-4444-4444-444444444444\",\"aud\":\"authenticated\",\"role\":\"authenticated\",\"email\":\"staff-a@test.lovable.dev\",\"email_confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"phone\":\"\",\"confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"last_sign_in_at\":\"2026-06-26T09:16:25.492862719Z\",\"app_metadata\":{\"provider\":\"email\",\"providers\":[\"email\"]},\"user_metadata\":{\"full_name\":\"staff-a\"},\"identities\":[],\"created_at\":\"2026-06-25T06:35:59.169669Z\",\"updated_at\":\"2026-06-26T09:16:25.495241Z\",\"is_anonymous\":false},\"weak_password\":{\"message\":\"Password is known to be weak and easy to guess, please choose a different one.\",\"reasons\":[\"pwned\"]}}"
+          "value": "{\"access_token\":\"REDACTED",\"token_type\":\"bearer\",\"expires_in\":3600,\"expires_at\":1782469013,\"refresh_token\":\"pmamo7riax72\",\"user\":{\"id\":\"44444444-4444-4444-4444-444444444444\",\"aud\":\"authenticated\",\"role\":\"authenticated\",\"email\":\"staff-a@test.lovable.dev\",\"email_confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"phone\":\"\",\"confirmed_at\":\"2026-06-25T06:35:59.169669Z\",\"last_sign_in_at\":\"2026-06-26T09:16:53.276329802Z\",\"app_metadata\":{\"provider\":\"email\",\"providers\":[\"email\"]},\"user_metadata\":{\"full_name\":\"staff-a\"},\"identities\":[],\"created_at\":\"2026-06-25T06:35:59.169669Z\",\"updated_at\":\"2026-06-26T09:16:53.278366Z\",\"is_anonymous\":false},\"weak_password\":{\"message\":\"Password is known to be weak and easy to guess, please choose a different one.\",\"reasons\":[\"pwned\"]}}"
         },
         {
           "name": "que_cookie_consent_v1",
-          "value": "{\"necessary\":true,\"analytics\":false,\"marketing\":false,\"ts\":1782465383244}"
+          "value": "{\"necessary\":true,\"analytics\":false,\"marketing\":false,\"ts\":1782465409937}"
         }
       ]
     }
