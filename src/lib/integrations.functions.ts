@@ -174,6 +174,30 @@ export const disconnectStaffCalendar = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// In-process concurrency guard: prevents the same tenant from firing the same
+// connector action in parallel within one Worker instance. Postgres rate_limits
+// handles cross-instance/window enforcement.
+const inflight = new Set<string>();
+async function withGuards<T>(opts: {
+  bucket: string; key: string; limit: number; windowSec: number;
+  run: () => Promise<T>;
+}): Promise<T> {
+  const lockKey = `${opts.bucket}:${opts.key}`;
+  if (inflight.has(lockKey)) {
+    throw new Response("Another request is already in progress for this connector", { status: 429 });
+  }
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: ok, error } = await supabaseAdmin.rpc("check_rate_limit", {
+    _bucket: opts.bucket, _key: opts.key, _limit: opts.limit, _window_seconds: opts.windowSec,
+  });
+  if (error) console.warn("[integrations] rate-limit rpc failed", error.message);
+  if (ok === false) {
+    throw new Response("Rate limit exceeded. Please wait before retrying.", { status: 429 });
+  }
+  inflight.add(lockKey);
+  try { return await opts.run(); } finally { inflight.delete(lockKey); }
+}
+
 export const testIntegrationWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
@@ -181,23 +205,57 @@ export const testIntegrationWebhook = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const companyId = await getAdminCompanyId(supabase, userId);
     if (!companyId) throw new Response("Forbidden: tenant admin only", { status: 403 });
-    const { data: hook, error } = await supabase
-      .from("outbound_webhooks").select("*").eq("id", data.id).eq("company_id", companyId).maybeSingle();
-    if (error || !hook) throw new Response("Webhook not found", { status: 404 });
-    const { deliverWebhook } = await import(/* @vite-ignore */ "./webhooks.server");
-    const result = await deliverWebhook({
-      webhook: {
-        id: hook.id, url: hook.url, secret: hook.secret,
-        headers: (hook.headers as Record<string, string>) ?? {},
-        kind: (hook.kind as never) ?? "generic",
-        events: ["*", ...(hook.events as string[])],
+    return withGuards({
+      bucket: "integration.webhook.test",
+      key: `${companyId}:${data.id}`,
+      limit: 5, windowSec: 60,
+      run: async () => {
+        const { data: hook, error } = await supabase
+          .from("outbound_webhooks").select("*").eq("id", data.id).eq("company_id", companyId).maybeSingle();
+        if (error || !hook) throw new Response("Webhook not found", { status: 404 });
+        const { deliverWebhook } = await import(/* @vite-ignore */ "./webhooks.server");
+        const result = await deliverWebhook({
+          webhook: {
+            id: hook.id, url: hook.url, secret: hook.secret,
+            headers: (hook.headers as Record<string, string>) ?? {},
+            kind: (hook.kind as never) ?? "generic",
+            events: ["*", ...(hook.events as string[])],
+          },
+          event: "test.ping",
+          payload: { hello: "world", at: new Date().toISOString() },
+        });
+        await audit(supabase, userId, "integration.webhook.tested", companyId, {
+          webhook_id: hook.id, name: hook.name, status_code: (result as any)?.status_code ?? null,
+          error: (result as any)?.error ?? null,
+        });
+        return result;
       },
-      event: "test.ping",
-      payload: { hello: "world", at: new Date().toISOString() },
     });
-    await audit(supabase, userId, "integration.webhook.tested", companyId, {
-      webhook_id: hook.id, name: hook.name, status_code: (result as any)?.status_code ?? null,
-      error: (result as any)?.error ?? null,
+  });
+
+export const triggerIntegrationSync = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z.object({ kind: z.enum(["calendar", "feed"]), id: z.string().uuid() }).parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    const { supabase, userId } = context;
+    const companyId = await getAdminCompanyId(supabase, userId);
+    if (!companyId) throw new Response("Forbidden: tenant admin only", { status: 403 });
+    return withGuards({
+      bucket: `integration.sync.${data.kind}`,
+      key: `${companyId}:${data.id}`,
+      limit: 3, windowSec: 60,
+      run: async () => {
+        const table = data.kind === "calendar" ? "staff_calendar_connections" : "external_calendar_feeds";
+        const { error } = await supabase
+          .from(table)
+          .update({ sync_status: "queued", last_sync_error: null })
+          .eq("id", data.id)
+          .eq("company_id", companyId);
+        if (error) throw new Response(error.message, { status: 400 });
+        await audit(supabase, userId, `integration.${data.kind}.sync.requested`, companyId, { id: data.id });
+        return { ok: true, queued: true };
+      },
     });
-    return result;
   });
