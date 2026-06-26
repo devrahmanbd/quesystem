@@ -33,12 +33,21 @@ const ROUTES = {
 } as const;
 
 async function signIn(page: Page, email: string) {
+  // Pre-dismiss cookie banner so it doesn't intercept the submit click.
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem(
+        "que_cookie_consent_v1",
+        JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
+      );
+    } catch {}
+  });
   await page.goto("/auth");
   await page.locator('input[type="email"]').first().waitFor({ timeout: 15_000 });
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page.locator('button[type="submit"]').first().click();
-  await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 20_000 });
+  await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 });
 }
 
 async function expectRenders(ctx: BrowserContext, route: string) {

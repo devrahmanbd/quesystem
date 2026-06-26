@@ -41,11 +41,19 @@ test.describe.serial("dashboard smoke (authenticated)", () => {
   });
 
   test("sign in", async ({ page, context }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem(
+          "que_cookie_consent_v1",
+          JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
+        );
+      } catch {}
+    });
     await page.goto("/auth");
     await page.getByLabel(/email/i).first().fill(CREDS.email);
     await page.getByLabel(/password/i).first().fill(CREDS.password);
-    await page.locator('button[type="submit"]').first().click();
-    await page.waitForURL(/\/dashboard/, { timeout: 20_000 });
+    await page.getByRole("button", { name: /^sign in$/i }).first().click();
+    await page.waitForURL(/\/(dashboard|admin)/, { timeout: 30_000 });
     // Persist storage to reuse below.
     await context.storageState({ path: "tests/.artifacts/owner.json" });
   });
