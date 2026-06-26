@@ -73,7 +73,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           <button onClick={signOut} className="text-sm text-muted-foreground hover:text-foreground">Sign out</button>
         </div>
       </header>
+      <TrialBanner />
       <main className="container-editorial py-12">{children}</main>
     </div>
+
   );
 }
