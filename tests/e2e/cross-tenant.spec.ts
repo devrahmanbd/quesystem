@@ -61,29 +61,31 @@ test.describe("embed loader", () => {
     });
   }
 
-  test("embedded booker iframe loads and posts a height message", async ({ page }) => {
-    await page.setContent(`
-      <!doctype html><html><body>
-        <h1>Third party site</h1>
-        <iframe id="f" src="/u/${TENANTS[0]}/book?embed=1" style="width:600px;height:400px;border:0"></iframe>
-        <script>
-          window.__heights = [];
-          window.addEventListener("message", (e) => {
-            if (e.data && typeof e.data === "object" && "height" in e.data) {
-              window.__heights.push(e.data.height);
-            }
-          });
-        </script>
-      </body></html>
-    `, { waitUntil: "domcontentloaded" });
+  test("embedded booker iframe loads and posts a height message", async ({ page, baseURL }) => {
+    // Navigate to a real same-origin page first so the iframe's relative src resolves.
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.evaluate((src) => {
+      (window as unknown as { __heights: number[] }).__heights = [];
+      window.addEventListener("message", (e: MessageEvent) => {
+        const d = e.data as { height?: number } | null;
+        if (d && typeof d === "object" && typeof d.height === "number") {
+          (window as unknown as { __heights: number[] }).__heights.push(d.height);
+        }
+      });
+      const f = document.createElement("iframe");
+      f.id = "booker-frame";
+      f.src = src;
+      f.style.cssText = "width:600px;height:400px;border:0";
+      document.body.appendChild(f);
+    }, `${baseURL ?? ""}/u/${TENANTS[0]}/book?embed=1`);
 
-    const frame = page.frameLocator("#f");
+    const frame = page.frameLocator("#booker-frame");
     await frame.locator("body").waitFor({ timeout: 20_000 }).catch(() => {});
     await page.waitForTimeout(4_000);
     const heights = await page.evaluate(() => (window as unknown as { __heights: number[] }).__heights);
     const text = await frame.locator("body").innerText().catch(() => "");
-    // Pass if either a height was posted OR the iframe rendered any content.
     expect(heights.length > 0 || text.trim().length > 0).toBeTruthy();
+  });
   });
 });
 
