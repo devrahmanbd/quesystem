@@ -233,6 +233,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     name: "Hartwell & Associates",
     industry: "Law firm",
     tagline: "Trusted, conservative law-firm site with consultation booking.",
+    tier: "pro",
+
     build: () => ({
       sections: [
         ...hero(
