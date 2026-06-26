@@ -745,9 +745,8 @@ function Footer() {
         {/* Top: brand + newsletter */}
         <div className="grid gap-12 border-b border-slate-200 pb-12 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-md">
-            <Link to="/" className="flex items-center gap-2" aria-label="Que home">
-              <div className="h-7 w-7 rounded-sm bg-slate-900" aria-hidden="true" />
-              <span className="text-lg font-semibold tracking-tight text-slate-900">Que.</span>
+            <Link to="/" className="flex items-center" aria-label="Qubickle home">
+              <img src="/qubickle-logo.svg" alt="Qubickle" className="h-9 w-9" width={36} height={36} />
             </Link>
             <p style={serif} className="mt-6 text-2xl leading-snug text-slate-900 md:text-3xl">
               The operating system for the world's most sophisticated service brands.
