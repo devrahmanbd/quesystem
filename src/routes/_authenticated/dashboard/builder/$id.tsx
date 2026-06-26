@@ -111,12 +111,16 @@ function BuilderEditor() {
   const getFn = useServerFn(getBuilderDocument);
   const saveFn = useServerFn(saveBuilderDocument);
   const formsFn = useServerFn(listForms);
+  const quotaFn = useServerFn(getBuilderQuota);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["builder-doc", id],
     queryFn: () => getFn({ data: { id } }),
   });
   const { data: formsData } = useQuery({ queryKey: ["forms"], queryFn: () => formsFn() });
+  const { data: quota } = useQuery({ queryKey: ["builder-quota"], queryFn: () => quotaFn() });
+  const premiumUnlocked = !!quota?.builder_widgets_premium;
+
 
   const [tree, setTree] = useState<Tree>({ sections: [] });
   const [saving, setSaving] = useState(false);
