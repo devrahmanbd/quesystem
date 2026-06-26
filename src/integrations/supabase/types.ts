@@ -386,6 +386,7 @@ export type Database = {
           owner_id: string
           slug: string
           theme: Json
+          theme_synced_from_company_at: string | null
           updated_at: string
         }
         Insert: {
@@ -400,6 +401,7 @@ export type Database = {
           owner_id: string
           slug: string
           theme?: Json
+          theme_synced_from_company_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -414,6 +416,7 @@ export type Database = {
           owner_id?: string
           slug?: string
           theme?: Json
+          theme_synced_from_company_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -739,6 +742,7 @@ export type Database = {
           owner_id: string
           payments_enabled: boolean
           phone: string | null
+          quota_locked_at: string | null
           reminder_hours_before: number
           secondary_color: string | null
           slug: string
@@ -776,6 +780,7 @@ export type Database = {
           owner_id: string
           payments_enabled?: boolean
           phone?: string | null
+          quota_locked_at?: string | null
           reminder_hours_before?: number
           secondary_color?: string | null
           slug: string
@@ -813,6 +818,7 @@ export type Database = {
           owner_id?: string
           payments_enabled?: boolean
           phone?: string | null
+          quota_locked_at?: string | null
           reminder_hours_before?: number
           secondary_color?: string | null
           slug?: string

@@ -43,6 +43,29 @@ test.describe("JS embed loader", () => {
     const src = await iframe.getAttribute("src");
     expect(src ?? "").toMatch(new RegExp(`/u/${TENANT}/book`));
   });
+
+  test("postMessage que:height resizes the host iframe", async ({ page }) => {
+    const host = `
+      <!doctype html><html><body>
+        <div data-que-booking="${TENANT}"></div>
+        <script async src="/api/public/embed/${TENANT}.js"></script>
+      </body></html>`;
+    await page.route("**/host2.html", (r) =>
+      r.fulfill({ status: 200, contentType: "text/html", body: host }),
+    );
+    await page.goto("/host2.html", { waitUntil: "domcontentloaded" });
+    const iframe = page.locator("iframe").first();
+    await iframe.waitFor({ state: "attached", timeout: 15_000 });
+    // Simulate the booker posting a height message from inside the iframe.
+    await page.evaluate((slug) => {
+      window.postMessage({ type: "que:height", slug, height: 1234 }, "*");
+    }, TENANT);
+    await expect
+      .poll(async () => Number((await iframe.evaluate((el) => (el as HTMLIFrameElement).style.height)).replace("px", "")), {
+        timeout: 5_000,
+      })
+      .toBe(1234);
+  });
 });
 
 test.describe("Public REST API", () => {
