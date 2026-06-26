@@ -116,6 +116,23 @@ function AuthPage() {
     } finally { setBusy(false); }
   }
 
+  async function sendMagicLink() {
+    if (!email) { toast.error("Enter your email first."); return; }
+    setBusy(true);
+    try {
+      await guardLimit("magic_link");
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin + "/dashboard", shouldCreateUser: true },
+      });
+      if (error) throw error;
+      toast.success("Magic link sent. Check your email.");
+      setView("main");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send link");
+    } finally { setBusy(false); }
+  }
+
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault();
     if (!email) { toast.error("Enter your email first."); return; }
