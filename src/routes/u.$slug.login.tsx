@@ -35,8 +35,22 @@ function TenantLogin() {
   const bind = useServerFn(bindCustomerAccount);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: portal });
+    // Already signed in (e.g. as a QUE user on a different tenant): bind to
+    // THIS tenant first, then go to portal. Owner/staff of this tenant are
+    // refused by the server fn and bounced to the dashboard.
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) return;
+      try {
+        const res = await bind({ data: { slug } });
+        if (res && "bound" in res && !res.bound && res.reason === "privileged_member") {
+          toast.info("You manage this business — opening the dashboard.");
+          navigate({ to: "/dashboard" });
+          return;
+        }
+      } catch {
+        /* non-fatal: still allow portal access */
+      }
+      navigate({ to: portal });
     });
     // Centralized post-auth membership bind: covers password, magic link,
     // OTP, and OAuth returns in one place.
