@@ -13,6 +13,9 @@ import {
   enqueueUpdate,
   listUpdates,
   enqueueRollback,
+  enqueueBackup,
+  enqueueRestore,
+  listBackups,
 } from "@/lib/system-updates.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/system")({
@@ -25,8 +28,12 @@ function SystemUpdatesPage() {
   const listFn = useServerFn(listUpdates);
   const enqueueFn = useServerFn(enqueueUpdate);
   const rollbackFn = useServerFn(enqueueRollback);
+  const backupFn = useServerFn(enqueueBackup);
+  const restoreFn = useServerFn(enqueueRestore);
+  const listBackupsFn = useServerFn(listBackups);
   const [tag, setTag] = useState("");
   const [rbTag, setRbTag] = useState("");
+  const [restoreSrc, setRestoreSrc] = useState("");
 
   const updates = useQuery({
     queryKey: ["system-updates"],
@@ -35,25 +42,42 @@ function SystemUpdatesPage() {
     refetchInterval: 5000,
   });
 
+  const backups = useQuery({
+    queryKey: ["system-backups"],
+    queryFn: () => listBackupsFn(),
+    enabled: isSuperAdmin,
+    refetchInterval: 10000,
+  });
+
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["system-updates"] });
+    qc.invalidateQueries({ queryKey: ["system-backups"] });
+  };
+
   const deploy = useMutation({
     mutationFn: (t: string) => enqueueFn({ data: { tag: t } }),
-    onSuccess: () => {
-      toast.success("Deploy queued");
-      setTag("");
-      qc.invalidateQueries({ queryKey: ["system-updates"] });
-    },
+    onSuccess: () => { toast.success("Deploy queued (pre-deploy backup runs first)"); setTag(""); invalidate(); },
     onError: (e: any) => toast.error(e?.message ?? "Failed"),
   });
 
   const rollback = useMutation({
     mutationFn: (t: string) => rollbackFn({ data: t ? { tag: t } : {} }),
-    onSuccess: () => {
-      toast.success("Rollback queued");
-      setRbTag("");
-      qc.invalidateQueries({ queryKey: ["system-updates"] });
-    },
+    onSuccess: () => { toast.success("Rollback queued"); setRbTag(""); invalidate(); },
     onError: (e: any) => toast.error(e?.message ?? "Failed"),
   });
+
+  const backup = useMutation({
+    mutationFn: () => backupFn({ data: { label: "manual" } }),
+    onSuccess: () => { toast.success("Backup queued"); invalidate(); },
+    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+  });
+
+  const restore = useMutation({
+    mutationFn: (src: string) => restoreFn({ data: { source: src } }),
+    onSuccess: () => { toast.success("Restore queued"); setRestoreSrc(""); invalidate(); },
+    onError: (e: any) => toast.error(e?.message ?? "Failed"),
+  });
+
 
   if (loading) return <DashboardShell><div className="p-6">Loading…</div></DashboardShell>;
   if (!isSuperAdmin)
@@ -114,7 +138,52 @@ function SystemUpdatesPage() {
             </div>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Backup now</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <Button disabled={backup.isPending} onClick={() => backup.mutate()}>
+              {backup.isPending ? "Queuing…" : "Run backup"}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Each deploy already runs a pre-deploy snapshot automatically.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Restore from snapshot</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex gap-2">
+              <Input
+                placeholder="/var/backups/que/...sql.gz  or  s3://bucket/...sql.gz"
+                value={restoreSrc}
+                onChange={(e) => setRestoreSrc(e.target.value)}
+              />
+              <Button variant="destructive" disabled={!restoreSrc || restore.isPending}
+                onClick={() => restore.mutate(restoreSrc)}>
+                {restore.isPending ? "Queuing…" : "Restore"}
+              </Button>
+            </div>
+            <div className="space-y-1 text-sm">
+              {(backups.data ?? []).slice(0, 8).map((b: any) => (
+                <button key={b.id} type="button"
+                  onClick={() => setRestoreSrc(b.object_key ?? `/var/backups/que/${b.stamp}.sql.gz`)}
+                  className="w-full flex items-center justify-between border rounded-md px-3 py-2 text-left hover:bg-muted/50">
+                  <span className="font-mono text-xs truncate">{b.object_key ?? b.stamp}</span>
+                  <Badge variant={b.status === "ok" ? "default" : b.status === "partial" ? "secondary" : "destructive"}>
+                    {b.status}
+                  </Badge>
+                </button>
+              ))}
+              {backups.data?.length === 0 && (
+                <p className="text-xs text-muted-foreground">No backups recorded yet.</p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
+
     </DashboardShell>
   );
 }
