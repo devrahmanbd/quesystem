@@ -8,6 +8,7 @@ import {
   getIntegrationStatus,
   saveCompanySecrets,
   disconnectStaffCalendar,
+  testIntegrationWebhook,
 } from "@/lib/integrations.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/integrations/status")({
@@ -42,7 +43,18 @@ function StatusPage() {
   const fetchStatus = useServerFn(getIntegrationStatus);
   const saveFn = useServerFn(saveCompanySecrets);
   const disconnectFn = useServerFn(disconnectStaffCalendar);
+  const testFn = useServerFn(testIntegrationWebhook);
   const qc = useQueryClient();
+
+  const testMut = useMutation({
+    mutationFn: (id: string) => testFn({ data: { id } }),
+    onSuccess: (r: any) => {
+      if (r?.error) toast.error(`Test failed: ${r.error}`);
+      else toast.success(`Test delivered (HTTP ${r?.status_code ?? "—"})`);
+      qc.invalidateQueries({ queryKey: ["integration-status"] });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Test failed"),
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ["integration-status"],
@@ -129,10 +141,12 @@ function StatusPage() {
                       <td className="p-3 text-muted-foreground">{timeAgo(c.last_sync_at)}</td>
                       <td className="p-3">{c.last_sync_event_count}</td>
                       <td className="p-3 text-right">
-                        <button
-                          onClick={() => { if (confirm("Disconnect this calendar?")) disconnectMut.mutate(c.id); }}
-                          className="text-xs text-red-600 hover:underline"
-                        >Disconnect</button>
+                        {data.canManage ? (
+                          <button
+                            onClick={() => { if (confirm("Disconnect this calendar?")) disconnectMut.mutate(c.id); }}
+                            className="text-xs text-red-600 hover:underline"
+                          >Disconnect</button>
+                        ) : <span className="text-[10px] text-muted-foreground">view only</span>}
                       </td>
                     </tr>
                   ))}
@@ -181,7 +195,7 @@ function StatusPage() {
             <div className="overflow-hidden rounded-xl border border-border">
               <table className="w-full text-sm">
                 <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
-                  <tr><th className="p-3 text-left">Name</th><th className="p-3 text-left">URL</th><th className="p-3 text-left">Last delivery</th><th className="p-3 text-left">Status</th></tr>
+                  <tr><th className="p-3 text-left">Name</th><th className="p-3 text-left">URL</th><th className="p-3 text-left">Last delivery</th><th className="p-3 text-left">Status</th><th className="p-3" /></tr>
                 </thead>
                 <tbody>
                   {data.webhooks.map((h: any) => {
@@ -193,6 +207,15 @@ function StatusPage() {
                         <td className="p-3 text-xs text-muted-foreground truncate max-w-[280px]">{h.url}</td>
                         <td className="p-3 text-muted-foreground">{ld ? timeAgo(ld.created_at) : "Never"}</td>
                         <td className="p-3"><StatusBadge status={ld?.delivered_at ? "delivered" : ld ? "pending" : "—"} error={err} /></td>
+                        <td className="p-3 text-right">
+                          {data.canManage ? (
+                            <button
+                              onClick={() => testMut.mutate(h.id)}
+                              disabled={testMut.isPending}
+                              className="text-xs underline disabled:opacity-50"
+                            >{testMut.isPending && testMut.variables === h.id ? "Sending…" : "Test"}</button>
+                          ) : <span className="text-[10px] text-muted-foreground">view only</span>}
+                        </td>
                       </tr>
                     );
                   })}
@@ -207,7 +230,9 @@ function StatusPage() {
           <p className="mb-4 text-xs text-muted-foreground">
             Stored encrypted at rest and scoped to your tenant. Leave a field blank to keep the current value.
             {data.secrets?.updated_at && <> Last updated {timeAgo(data.secrets.updated_at)}.</>}
+            {!data.canManage && <> Only tenant admins can edit credentials.</>}
           </p>
+          <fieldset disabled={!data.canManage} className="contents">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -242,6 +267,7 @@ function StatusPage() {
               </button>
             </div>
           </form>
+          </fieldset>
         </section>
       </div>
     </DashboardShell>

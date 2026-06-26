@@ -7,12 +7,62 @@ async function getOwnedCompanyId(supabase: any, userId: string): Promise<string 
   return data?.id ?? null;
 }
 
+/** Tenant admin = owner OR has 'integrations.manage' permission for the tenant. */
+async function getAdminCompanyId(supabase: any, userId: string): Promise<string | null> {
+  const owned = await getOwnedCompanyId(supabase, userId);
+  if (owned) return owned;
+  const { data: mem } = await supabase
+    .from("company_members")
+    .select("company_id,role")
+    .eq("user_id", userId);
+  for (const m of mem ?? []) {
+    if (["admin", "owner"].includes((m.role ?? "").toLowerCase())) return m.company_id;
+    const { data: ok } = await supabase.rpc("has_permission", {
+      _user_id: userId,
+      _permission: "integrations.manage",
+      _company_id: m.company_id,
+    });
+    if (ok) return m.company_id;
+  }
+  return null;
+}
+
+/** Any membership (staff included) — view-only. */
+async function getViewerCompanyId(supabase: any, userId: string): Promise<string | null> {
+  const admin = await getAdminCompanyId(supabase, userId);
+  if (admin) return admin;
+  const { data: mem } = await supabase
+    .from("company_members")
+    .select("company_id")
+    .eq("user_id", userId)
+    .limit(1)
+    .maybeSingle();
+  return mem?.company_id ?? null;
+}
+
+async function audit(
+  supabase: any,
+  userId: string,
+  action: string,
+  companyId: string,
+  metadata: Record<string, unknown> = {},
+) {
+  await supabase.from("audit_log").insert({
+    actor_id: userId,
+    action,
+    target_type: "integration",
+    target_id: companyId,
+    metadata: { ...metadata, at: new Date().toISOString() },
+  });
+}
+
 export const getIntegrationStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const companyId = await getOwnedCompanyId(supabase, userId);
-    if (!companyId) return { companyId: null, calendars: [], feeds: [], webhooks: [], secrets: null };
+    const companyId = await getViewerCompanyId(supabase, userId);
+    const canManage = !!(await getAdminCompanyId(supabase, userId));
+    if (!companyId) return { companyId: null, canManage: false, calendars: [], feeds: [], webhooks: [], secrets: null };
 
     const [cal, feeds, hooks, secrets] = await Promise.all([
       supabase
@@ -38,11 +88,11 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
         .maybeSingle(),
     ]);
 
-    const mask = (v: string | null | undefined) =>
-      v ? `••••${v.slice(-4)}` : null;
+    const mask = (v: string | null | undefined) => (v ? `••••${v.slice(-4)}` : null);
 
     return {
       companyId,
+      canManage,
       calendars: cal.data ?? [],
       feeds: feeds.data ?? [],
       webhooks: (hooks.data ?? []).map((h: any) => {
@@ -83,19 +133,21 @@ export const saveCompanySecrets = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => SecretsSchema.parse(d))
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
-    const companyId = await getOwnedCompanyId(supabase, userId);
-    if (!companyId) throw new Response("No company", { status: 403 });
-    // Strip empties — keep existing value; convert masked sentinels.
+    const companyId = await getAdminCompanyId(supabase, userId);
+    if (!companyId) throw new Response("Forbidden: tenant admin only", { status: 403 });
     const patch: Record<string, string | null> = {};
+    const changedKeys: string[] = [];
     for (const [k, v] of Object.entries(data)) {
       if (v === undefined) continue;
       if (typeof v === "string" && v.startsWith("••••")) continue;
       patch[k] = v === "" ? null : (v as string | null);
+      changedKeys.push(k);
     }
     const { error } = await supabase
       .from("company_secrets")
       .upsert({ company_id: companyId, ...patch }, { onConflict: "company_id" });
     if (error) throw new Response(error.message, { status: 400 });
+    await audit(supabase, userId, "integration.credentials.updated", companyId, { keys: changedKeys });
     return { ok: true };
   });
 
@@ -104,13 +156,48 @@ export const disconnectStaffCalendar = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
-    const companyId = await getOwnedCompanyId(supabase, userId);
-    if (!companyId) throw new Response("No company", { status: 403 });
+    const companyId = await getAdminCompanyId(supabase, userId);
+    if (!companyId) throw new Response("Forbidden: tenant admin only", { status: 403 });
+    const { data: row } = await supabase
+      .from("staff_calendar_connections")
+      .select("provider,google_email")
+      .eq("id", data.id).eq("company_id", companyId).maybeSingle();
     const { error } = await supabase
       .from("staff_calendar_connections")
       .delete()
       .eq("id", data.id)
       .eq("company_id", companyId);
     if (error) throw new Response(error.message, { status: 400 });
+    await audit(supabase, userId, "integration.calendar.disconnected", companyId, {
+      connection_id: data.id, provider: row?.provider, account: row?.google_email,
+    });
     return { ok: true };
+  });
+
+export const testIntegrationWebhook = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { supabase, userId } = context;
+    const companyId = await getAdminCompanyId(supabase, userId);
+    if (!companyId) throw new Response("Forbidden: tenant admin only", { status: 403 });
+    const { data: hook, error } = await supabase
+      .from("outbound_webhooks").select("*").eq("id", data.id).eq("company_id", companyId).maybeSingle();
+    if (error || !hook) throw new Response("Webhook not found", { status: 404 });
+    const { deliverWebhook } = await import(/* @vite-ignore */ "./webhooks.server");
+    const result = await deliverWebhook({
+      webhook: {
+        id: hook.id, url: hook.url, secret: hook.secret,
+        headers: (hook.headers as Record<string, string>) ?? {},
+        kind: (hook.kind as never) ?? "generic",
+        events: ["*", ...(hook.events as string[])],
+      },
+      event: "test.ping",
+      payload: { hello: "world", at: new Date().toISOString() },
+    });
+    await audit(supabase, userId, "integration.webhook.tested", companyId, {
+      webhook_id: hook.id, name: hook.name, status_code: (result as any)?.status_code ?? null,
+      error: (result as any)?.error ?? null,
+    });
+    return result;
   });
