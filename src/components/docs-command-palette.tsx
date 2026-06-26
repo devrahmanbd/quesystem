@@ -60,8 +60,41 @@ function buildEntries(rows: IndexRow[]): Entry[] {
   return out;
 }
 
+function Highlight({ text, query }: { text: string; query: string }) {
+  const q = query.trim();
+  if (!q) return <>{text}</>;
+  const parts: Array<{ t: string; hit: boolean }> = [];
+  const lower = text.toLowerCase();
+  const needle = q.toLowerCase();
+  let i = 0;
+  while (i < text.length) {
+    const idx = lower.indexOf(needle, i);
+    if (idx === -1) {
+      parts.push({ t: text.slice(i), hit: false });
+      break;
+    }
+    if (idx > i) parts.push({ t: text.slice(i, idx), hit: false });
+    parts.push({ t: text.slice(idx, idx + needle.length), hit: true });
+    i = idx + needle.length;
+  }
+  return (
+    <>
+      {parts.map((p, k) =>
+        p.hit ? (
+          <mark key={k} className="rounded bg-yellow-200/70 px-0.5 text-foreground dark:bg-yellow-400/30">
+            {p.t}
+          </mark>
+        ) : (
+          <span key={k}>{p.t}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 export function DocsCommandPalette() {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const navigate = useNavigate();
 
   const { data: rows = [] } = useQuery({
@@ -94,6 +127,7 @@ export function DocsCommandPalette() {
 
   const go = (slug: string, hash?: string) => {
     setOpen(false);
+    setQuery("");
     navigate({
       to: "/docs/$slug",
       params: { slug },
@@ -101,9 +135,22 @@ export function DocsCommandPalette() {
     });
   };
 
-  const pages = entries.filter((e) => e.kind === "page");
-  const headings = entries.filter((e) => e.kind === "heading");
-  const endpoints = entries.filter((e) => e.kind === "endpoint");
+  const q = query.trim().toLowerCase();
+  const match = (s: string) => !q || s.toLowerCase().includes(q);
+
+  const pages = entries.filter(
+    (e) => e.kind === "page" && (match(e.title) || match(e.subtitle ?? "") || match(e.slug)),
+  );
+  const headings = entries.filter(
+    (e) => e.kind === "heading" && (match(e.headingText) || match(e.title)),
+  );
+  const endpoints = entries.filter(
+    (e) => e.kind === "endpoint" && (match(e.method) || match(e.path) || match(e.title)),
+  );
+
+  const counts = `${pages.length + headings.length + endpoints.length} result${
+    pages.length + headings.length + endpoints.length === 1 ? "" : "s"
+  }`;
 
   return (
     <>
@@ -120,12 +167,26 @@ export function DocsCommandPalette() {
       </button>
 
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Search pages, sections, endpoints…" />
+        <CommandInput
+          placeholder="Search pages, sections, endpoints…"
+          value={query}
+          onValueChange={setQuery}
+        />
+        <div className="flex items-center justify-between border-b border-border px-3 py-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+          <span>{counts}</span>
+          <span className="flex items-center gap-1">
+            <kbd className="rounded border border-border bg-muted px-1 py-0.5">↑↓</kbd>
+            <span>navigate</span>
+            <kbd className="ml-1 rounded border border-border bg-muted px-1 py-0.5">↵</kbd>
+            <span>open</span>
+            <kbd className="ml-1 rounded border border-border bg-muted px-1 py-0.5">esc</kbd>
+          </span>
+        </div>
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
 
           {pages.length > 0 && (
-            <CommandGroup heading="Pages">
+            <CommandGroup heading={`Pages · ${pages.length}`}>
               {pages.map((e) => {
                 if (e.kind !== "page") return null;
                 return (
@@ -134,10 +195,14 @@ export function DocsCommandPalette() {
                     value={`page ${e.title} ${e.subtitle} ${e.slug}`}
                     onSelect={() => go(e.slug)}
                   >
-                    <div className="flex flex-col">
-                      <span className="font-medium">{e.title}</span>
+                    <div className="flex w-full flex-col">
+                      <span className="font-medium">
+                        <Highlight text={e.title} query={query} />
+                      </span>
                       {e.subtitle && (
-                        <span className="text-xs text-muted-foreground line-clamp-1">{e.subtitle}</span>
+                        <span className="text-xs text-muted-foreground line-clamp-1">
+                          <Highlight text={e.subtitle} query={query} />
+                        </span>
                       )}
                     </div>
                   </CommandItem>
@@ -149,7 +214,7 @@ export function DocsCommandPalette() {
           {headings.length > 0 && (
             <>
               <CommandSeparator />
-              <CommandGroup heading="Sections">
+              <CommandGroup heading={`Sections · ${headings.length}`}>
                 {headings.map((e) => {
                   if (e.kind !== "heading") return null;
                   return (
@@ -158,9 +223,19 @@ export function DocsCommandPalette() {
                       value={`section ${e.headingText} ${e.title}`}
                       onSelect={() => go(e.slug, e.headingId)}
                     >
-                      <div className="flex flex-col">
-                        <span className="font-medium">{e.headingText}</span>
-                        <span className="text-xs text-muted-foreground">{e.title}</span>
+                      <span
+                        aria-hidden
+                        className="mr-2 inline-block w-6 rounded border border-border bg-muted px-1 py-0.5 text-center font-mono text-[10px] text-muted-foreground"
+                      >
+                        H{e.depth}
+                      </span>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate font-medium">
+                          <Highlight text={e.headingText} query={query} />
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          in {e.title}
+                        </span>
                       </div>
                     </CommandItem>
                   );
@@ -172,20 +247,34 @@ export function DocsCommandPalette() {
           {endpoints.length > 0 && (
             <>
               <CommandSeparator />
-              <CommandGroup heading="API endpoints">
+              <CommandGroup heading={`API endpoints · ${endpoints.length}`}>
                 {endpoints.map((e, i) => {
                   if (e.kind !== "endpoint") return null;
+                  const methodColor =
+                    e.method === "GET"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                      : e.method === "POST"
+                        ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30"
+                        : e.method === "DELETE"
+                          ? "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30"
+                          : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30";
                   return (
                     <CommandItem
                       key={`e-${i}-${e.slug}`}
                       value={`endpoint ${e.method} ${e.path} ${e.title}`}
                       onSelect={() => go(e.slug)}
                     >
-                      <span className="mr-2 inline-block rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase text-foreground">
+                      <span
+                        className={`mr-2 inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${methodColor}`}
+                      >
                         {e.method}
                       </span>
-                      <span className="font-mono text-xs">{e.path}</span>
-                      <span className="ml-auto text-xs text-muted-foreground">{e.title}</span>
+                      <span className="truncate font-mono text-xs">
+                        <Highlight text={e.path} query={query} />
+                      </span>
+                      <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
+                        {e.title}
+                      </span>
                     </CommandItem>
                   );
                 })}
