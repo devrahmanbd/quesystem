@@ -8,6 +8,7 @@ import {
   getIntegrationStatus,
   saveCompanySecrets,
   disconnectStaffCalendar,
+  testIntegrationWebhook,
 } from "@/lib/integrations.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/integrations/status")({
