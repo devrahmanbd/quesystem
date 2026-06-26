@@ -16,7 +16,7 @@ Test timeout of 30000ms exceeded.
 ```
 
 ```
-Error: page.waitForURL: Test timeout of 30000ms exceeded.
+TimeoutError: page.waitForURL: Timeout 30000ms exceeded.
 =========================== logs ===========================
 waiting for navigation until "load"
 ============================================================
@@ -106,7 +106,7 @@ waiting for navigation until "load"
   48  |   await page.locator('input[type="password"]').first().fill(PASSWORD);
   49  |   await page.getByRole("button", { name: /^sign in$/i }).first().click();
 > 50  |   await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 });
-      |              ^ Error: page.waitForURL: Test timeout of 30000ms exceeded.
+      |              ^ TimeoutError: page.waitForURL: Timeout 30000ms exceeded.
   51  | }
   52  | 
   53  | async function expectRenders(ctx: BrowserContext, route: string) {
