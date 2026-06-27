@@ -1,0 +1,97 @@
+import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { getTenantPage, type TenantPageData } from "@/lib/pages.public.functions";
+import { BlockRenderer } from "@/cms/renderer";
+
+type Fetcher = (args: { data: { slug: string } }) => Promise<TenantPageData | null>;
+
+/**
+ * Inline tenant home renderer used by host-based rendering at `/`
+ * (clean URL — no redirect to /u/slug). Mirrors the leaf u.$slug.index
+ * layout but lighter; full CMS blocks render via BlockRenderer.
+ *
+ * BrandStyle is injected by the parent `u.$slug` layout when rendered
+ * under that path; on host-based `/` the caller is responsible for
+ * wrapping with `<BrandStyle …>`.
+ */
+export function TenantHomeInline({ slug }: { slug: string }) {
+  const fetcher = useServerFn(getTenantPage) as Fetcher;
+  const { data } = useSuspenseQuery(
+    queryOptions({
+      queryKey: ["tenant-page", slug, "home"],
+      queryFn: () => fetcher({ data: { slug } }),
+      staleTime: 60_000,
+    }),
+  );
+  if (!data) return null;
+  const { company, blocks, services, staff, gallery, hasPage } = data;
+
+  return (
+    <div className="que-brand min-h-screen bg-background">
+      <header className="border-b border-border bg-background">
+        <nav className="container-editorial flex h-20 items-center justify-between">
+          <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold tracking-tight">
+            {company.name}
+          </Link>
+          <Link
+            to="/u/$slug/book"
+            params={{ slug }}
+            className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            Book Appointment
+          </Link>
+        </nav>
+      </header>
+
+      {hasPage ? (
+        <BlockRenderer
+          blocks={blocks}
+          tenant={{
+            company: { id: company.id, slug: company.slug, name: company.name, accent_color: company.accent_color },
+            services,
+            staff,
+            gallery,
+          }}
+        />
+      ) : (
+        <section className="container-editorial py-24 text-center md:py-32">
+          <h1 className="mx-auto max-w-4xl font-display text-5xl leading-[1.05] tracking-tight md:text-7xl">
+            {company.tagline ?? company.name}
+          </h1>
+          {company.description && (
+            <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground md:text-lg">{company.description}</p>
+          )}
+          <Link
+            to="/u/$slug/book"
+            params={{ slug }}
+            className="mt-10 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            Book an Appointment
+          </Link>
+        </section>
+      )}
+
+      <footer className="container-editorial py-12 text-sm text-muted-foreground">
+        © {new Date().getFullYear()} {company.name}
+      </footer>
+    </div>
+  );
+}
+
+export function WildcardUnknown({ attempted }: { attempted?: string }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">404</p>
+        <h1 className="mt-4 font-display text-4xl">No workspace at this address</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {attempted ? <>We couldn't find a tenant called <span className="font-mono">{attempted}</span>.</> : "This subdomain isn't claimed."}
+        </p>
+        <a href="/" className="mt-6 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+          Go to Que
+        </a>
+      </div>
+    </div>
+  );
+}
