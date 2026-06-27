@@ -328,12 +328,12 @@ function TrustSecurity() {
     <section id="security" aria-labelledby="security-heading" className="border-t border-slate-100 py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="mb-12 max-w-2xl">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Security & reliability</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Peace of mind</p>
           <h2 id="security-heading" style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Trust, built into every layer.
+            Sleep well. Your business is in safe hands.
           </h2>
           <p className="mt-5 text-base leading-relaxed text-slate-600 md:text-lg">
-            Your clients expect flawless service. We give you the infrastructure to deliver it — without sleepless nights.
+            Your clients trust you. We make sure nothing breaks that trust — no lost bookings, no leaked details, no surprises on a Sunday night.
           </p>
         </Reveal>
         <dl className="mb-16 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-4">
