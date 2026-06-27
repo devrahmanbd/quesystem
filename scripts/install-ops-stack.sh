@@ -84,7 +84,7 @@ log "Components    : ${ONLY:-all minus [${SKIP:-}]}"
 log "Installing base packages…"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y curl ca-certificates gnupg lsb-release ufw git jq openssl python3-pip wget
+apt-get install -y curl ca-certificates gnupg lsb-release ufw git jq openssl python3-pip python3-yaml wget
 
 # Docker (Sentry & Supabase need it)
 if ! command -v docker >/dev/null 2>&1; then
