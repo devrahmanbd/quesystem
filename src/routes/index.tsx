@@ -8,8 +8,10 @@ import { TenantHomeInline, WildcardUnknown } from "@/components/tenant-host-rend
 import { BrandStyle } from "@/components/brand-style";
 import { listPublicTestimonials } from "@/lib/testimonials.functions";
 import { getMarketingConfig, formatPlanPrice, type MarketingConfig, type MarketingPlan } from "@/lib/marketing-config.public.functions";
+import { track } from "@/lib/analytics";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
+
 import {
   Calendar,
   ArrowRight,
@@ -196,8 +198,34 @@ function Reveal({
 }
 
 /* ------------------------------------------------------------------ */
+function useScrollDepthTracker() {
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const milestones = [25, 50, 75, 100];
+    const fired = new Set<number>();
+    const onScroll = () => {
+      const h = document.documentElement;
+      const scrolled = h.scrollTop + window.innerHeight;
+      const total = h.scrollHeight;
+      if (total <= 0) return;
+      const pct = Math.min(100, Math.round((scrolled / total) * 100));
+      for (const m of milestones) {
+        if (pct >= m && !fired.has(m)) {
+          fired.add(m);
+          track("scroll_depth", { page: "home", depth: m });
+        }
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+}
+
 function Landing() {
   const { host, marketing } = Route.useLoaderData();
+  // Hooks must run unconditionally — call before any early return.
+  useScrollDepthTracker();
   if (host && "unknown" in host && host.unknown) {
     return <WildcardUnknown attempted={host.attempted} />;
   }
@@ -234,12 +262,27 @@ function Landing() {
         <Hero />
         {trustLogos.length > 0 && <TrustCues logos={trustLogos} />}
         <CostOfWaiting />
+        <UrgencyBand
+          eyebrow="Right now"
+          headline="Every Monday you wait, six more hours vanish."
+          sub="Set Que up in under 7 minutes. First booking by tonight — or your money back."
+          ctaLabel="Start free in 7 minutes"
+          ctaId="urgency_after_cost"
+        />
         <Features />
         <HowItWorks />
+        <UrgencyBand
+          eyebrow="No risk"
+          headline="14 days free. No card. Cancel in one click."
+          sub="Keep what works. Walk away if it doesn't — your data stays yours either way."
+          ctaLabel="Claim your 14 days"
+          ctaId="urgency_after_workflow"
+        />
         <Testimonials />
         <Guarantee />
         <TrustSecurity />
         <Pricing plans={plans} />
+        <Objections />
         <Faq />
         <CtaBand />
       </main>
@@ -247,6 +290,75 @@ function Landing() {
     </div>
   );
 }
+
+/* --------------------------- URGENCY BAND ------------------------- */
+function UrgencyBand({ eyebrow, headline, sub, ctaLabel, ctaId }: { eyebrow: string; headline: string; sub: string; ctaLabel: string; ctaId: string }) {
+  return (
+    <section aria-label={headline} className="border-y border-slate-100 bg-white py-12 lg:py-16">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 md:flex-row md:items-center md:justify-between">
+        <div className="max-w-2xl">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-signature-coral">{eyebrow}</p>
+          <h3 style={serif} className="text-2xl text-slate-900 md:text-3xl">{headline}</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600 md:text-base">{sub}</p>
+        </div>
+        <Link
+          to="/auth"
+          onClick={() => track("cta_click", { id: ctaId, location: "urgency_band" })}
+          className="inline-flex shrink-0 items-center gap-2 rounded-sm bg-slate-900 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
+        >
+          {ctaLabel} <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------- OBJECTIONS --------------------------- */
+function Objections() {
+  const items = [
+    {
+      worry: "“It's too expensive for where I'm at.”",
+      answer:
+        "Que costs less than one missed appointment a month. Start free for 14 days — if it doesn't pay for itself in week one, walk away.",
+    },
+    {
+      worry: "“Setting it up sounds like a project.”",
+      answer:
+        "Most owners are taking real bookings within 7 minutes. Add your services, set your hours, share the link. That's the whole setup.",
+    },
+    {
+      worry: "“My clients still no-show.”",
+      answer:
+        "Friendly reminders go out automatically — text and email — at the times that actually work. Owners typically cut no-shows in half within the first month.",
+    },
+    {
+      worry: "“I'm already using something else.”",
+      answer:
+        "We'll move your services, hours and client history over for you. Most teams switch in a weekend — and never look back.",
+    },
+  ];
+  return (
+    <section id="objections" aria-labelledby="objections-heading" className="border-t border-slate-100 bg-slate-50 py-20 lg:py-28">
+      <div className="mx-auto max-w-5xl px-6">
+        <Reveal className="mb-12 max-w-2xl">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Still on the fence?</p>
+          <h2 id="objections-heading" style={serif} className="text-4xl text-slate-900 md:text-5xl">
+            The worries we hear most — answered plainly.
+          </h2>
+        </Reveal>
+        <div className="grid gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-2">
+          {items.map((it) => (
+            <div key={it.worry} className="bg-white p-8 lg:p-10">
+              <p style={serif} className="text-xl text-slate-900 md:text-2xl">{it.worry}</p>
+              <p className="mt-4 text-sm leading-relaxed text-slate-600 md:text-base">{it.answer}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 
 /* ------------------------------ NAV ------------------------------- */
 function Nav() {
@@ -281,9 +393,11 @@ function Nav() {
           </Link>
           <Link
             to="/auth"
+            onClick={() => track("cta_click", { id: "nav_request_access", location: "nav" })}
             className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
-            Request access
+            Request Access — Get Started
+
           </Link>
           <button
             type="button"
@@ -382,6 +496,7 @@ function Hero() {
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
               to="/auth"
+              onClick={() => track("cta_click", { id: "hero_primary", location: "hero" })}
               className="inline-flex items-center gap-2 rounded-sm bg-slate-900 px-7 py-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
             >
               Claim your free 14 days <ArrowRight className="h-4 w-4" />
@@ -647,8 +762,28 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
     plans.length > 0
       ? plans.map((p, i) => ({ plan: p, highlight: p.highlight || (plans.length > 1 && i === plans.length - 1) }))
       : [{ plan: null, highlight: true }];
+  const sectionRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            track("pricing_engage", { id: "pricing_view", tiers: tiers.length });
+            io.disconnect();
+            break;
+          }
+        }
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [tiers.length]);
   return (
-    <section id="pricing" className="border-t border-slate-100 py-20 lg:py-28">
+    <section ref={sectionRef} id="pricing" className="border-t border-slate-100 py-20 lg:py-28">
+
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="mb-14 text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Pricing</p>
@@ -709,6 +844,7 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
                 </ul>
                 <Link
                   to={ctaTo}
+                  onClick={() => track("pricing_engage", { id: "pricing_cta", plan: t.plan?.code ?? "contact", tier_index: idx, highlight: t.highlight })}
                   className={`mt-auto inline-flex items-center justify-center gap-2 rounded-sm px-6 py-3.5 text-sm font-semibold transition-colors ${
                     t.highlight
                       ? "bg-white text-slate-900 hover:bg-slate-100"
@@ -793,6 +929,7 @@ function CtaBand() {
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <Link
             to="/auth"
+            onClick={() => track("cta_click", { id: "cta_band_primary", location: "cta_band" })}
             className="inline-flex items-center gap-2 rounded-sm bg-white px-7 py-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100"
           >
             Start free — no card needed <ArrowRight className="h-4 w-4" />
