@@ -56,7 +56,7 @@ async function expectRenders(ctx: BrowserContext, route: string) {
   page.on("pageerror", (e) => errors.push(String(e)));
   const res = await page.goto(route, { waitUntil: "domcontentloaded" });
   expect(res?.status(), `status for ${route}`).toBeLessThan(500);
-  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+  await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 20, undefined, { timeout: 10_000 });
   const text = (await page.locator("body").innerText().catch(() => "")) ?? "";
   expect(text.length, `non-empty body on ${route}`).toBeGreaterThan(20);
   expect(errors, `no pageerror on ${route}`).toEqual([]);
