@@ -230,6 +230,11 @@ install_prometheus() {
   log "Installing Prometheus → $sub"
   local dir="$STACK_DIR/prometheus"
   mkdir -p "$dir/data"
+  # 9.12 — without a bearer token the QUE /api/public/metrics endpoint
+  # returns 401 and Prometheus reports the target DOWN. METRICS_TOKEN must
+  # match `platform_observability.prometheus_scrape_token` in the app DB.
+  local mtoken="${METRICS_TOKEN:-}"
+  [ -n "$mtoken" ] || warn "METRICS_TOKEN not set — Prometheus scrape will return 401. Re-run with METRICS_TOKEN=… after seeding the token in the app."
   cat >"$dir/prometheus.yml" <<EOF
 global:
   scrape_interval: 30s
@@ -238,6 +243,9 @@ global:
 scrape_configs:
   - job_name: que-app
     metrics_path: /api/public/metrics
+    authorization:
+      type: Bearer
+      credentials: "${mtoken}"
     static_configs:
       - targets: ["host.docker.internal:3000"]
   - job_name: prometheus
@@ -255,6 +263,7 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./data:/prometheus
 EOF
+
   (cd "$dir" && docker compose up -d)
 
   # Lock the Prometheus UI behind oauth2-proxy SSO. Set OAUTH2_PROVIDER
