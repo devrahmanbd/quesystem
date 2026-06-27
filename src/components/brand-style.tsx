@@ -25,10 +25,23 @@ export function BrandStyle({
   if (fontHeading) vars.push(`--brand-font-heading:${fontHeading},ui-serif,Georgia,serif;`);
   if (fontBody) vars.push(`--brand-font-body:${fontBody},ui-sans-serif,system-ui,sans-serif;`);
 
-  const safeCustom = (customCss ?? "")
+  // Strip dangerous CSS constructs before injection:
+  //  - </style> escapes the tag
+  //  - @import pulls remote stylesheets (data exfil/CSS injection)
+  //  - url(...) can fire requests to attacker hosts; allow only data: URIs
+  //  - expression(...) is legacy IE script execution
+  //  - javascript:/vbscript: URI schemes
+  //  - HTML/JS comment markers used to break out of <style>
+  const rawCustom = (customCss ?? "").slice(0, 20000);
+  const safeCustom = rawCustom
     .replace(/<\/?style[^>]*>/gi, "")
     .replace(/@import[^;]*;?/gi, "")
-    .slice(0, 20000);
+    .replace(/expression\s*\([^)]*\)/gi, "")
+    .replace(/url\s*\(\s*(?!['"]?data:)[^)]*\)/gi, "")
+    .replace(/javascript\s*:/gi, "")
+    .replace(/vbscript\s*:/gi, "")
+    .replace(/<!--|-->/g, "")
+    .replace(/<\/?script[^>]*>/gi, "");
 
   const css = [
     `.${scope}{${vars.join("")}}`,
