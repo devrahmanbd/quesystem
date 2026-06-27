@@ -22,10 +22,12 @@ export const Route = createFileRoute("/api/public/metrics")({
         }
 
         const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const [errorsRes, bookingsRes, companiesRes] = await Promise.all([
+        const [errorsRes, bookingsRes, companiesRes, analyticsRes, pruneRes] = await Promise.all([
           supabaseAdmin.from("platform_errors").select("level", { count: "exact" }).gte("occurred_at", since),
           supabaseAdmin.from("bookings").select("status", { count: "exact" }).gte("created_at", since),
           supabaseAdmin.from("companies").select("id", { count: "exact", head: true }),
+          supabaseAdmin.from("analytics_events").select("id", { count: "exact", head: true }),
+          supabaseAdmin.from("observability_prune_log").select("ran_at").order("ran_at", { ascending: false }).limit(1).maybeSingle(),
         ]);
 
         const errorsByLevel: Record<string, number> = {};
@@ -55,6 +57,15 @@ export const Route = createFileRoute("/api/public/metrics")({
         lines.push("# HELP app_companies_total Total tenants");
         lines.push("# TYPE app_companies_total gauge");
         lines.push(`app_companies_total{${baseLabels}} ${companiesRes.count ?? 0}`);
+        lines.push("# HELP app_analytics_events_total Total analytics_events rows (hard cap 10M)");
+        lines.push("# TYPE app_analytics_events_total gauge");
+        lines.push(`app_analytics_events_total{${baseLabels}} ${analyticsRes.count ?? 0}`);
+        const pruneTs = (pruneRes.data as any)?.ran_at
+          ? Math.floor(new Date((pruneRes.data as any).ran_at).getTime() / 1000)
+          : 0;
+        lines.push("# HELP app_observability_prune_last_run_timestamp_seconds Unix ts of last prune_observability run");
+        lines.push("# TYPE app_observability_prune_last_run_timestamp_seconds gauge");
+        lines.push(`app_observability_prune_last_run_timestamp_seconds{${baseLabels}} ${pruneTs}`);
         lines.push(`# tracking_enabled ${settings?.tracking_enabled ? 1 : 0}`);
 
         return new Response(lines.join("\n") + "\n", {

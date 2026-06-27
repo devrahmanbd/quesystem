@@ -67,3 +67,60 @@ groups:
           severity: warning
         annotations:
           summary: "Host memory >90% on {{ $labels.instance }}"
+
+  - name: que-observability
+    rules:
+      # Sudden spike in application errors — 3x the prior hour's baseline,
+      # firing only when absolute volume is non-trivial (>10 errors).
+      - alert: PlatformErrorsSpike
+        expr: |
+          sum(rate(app_errors_total[5m])) by (project)
+            > on(project) (3 * sum(rate(app_errors_total[1h] offset 5m)) by (project))
+          and sum(increase(app_errors_total[5m])) by (project) > 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Error spike on {{ $labels.project }}"
+          description: "platform_errors inserts are >3x the prior hour baseline for 10m."
+
+      - alert: PlatformErrorsCritical
+        expr: sum(increase(app_errors_total{level=~"error|fatal"}[5m])) by (project) > 100
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical error volume on {{ $labels.project }}"
+          description: ">100 error/fatal events in 5m."
+
+      # analytics_events grew faster than the 24h baseline (possible runaway
+      # tracker / abusive client). Pairs with the DB hard cap (10M rows).
+      - alert: AnalyticsEventsRunaway
+        expr: |
+          sum(rate(app_analytics_events_total[5m])) by (project)
+            > on(project) (5 * sum(rate(app_analytics_events_total[24h] offset 5m)) by (project))
+          and sum(increase(app_analytics_events_total[5m])) by (project) > 500
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "analytics_events ingest spike on {{ $labels.project }}"
+          description: "5x the 24h baseline for 10m. Check for stuck clients or abuse."
+
+      - alert: AnalyticsEventsCapApproaching
+        expr: app_analytics_events_total > 9000000
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "analytics_events approaching hard cap (10M)"
+          description: "Hard-cap trigger will start trimming rows. Verify nightly prune is running."
+
+      - alert: ObservabilityPruneStale
+        expr: time() - app_observability_prune_last_run_timestamp_seconds > 129600
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Nightly prune_observability has not run in 36h"
+          description: "Check pg_cron job 'prune-observability'."
