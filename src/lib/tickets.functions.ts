@@ -44,7 +44,7 @@ export const listSupportTickets = createServerFn({ method: "POST" })
       .select("*")
       .order("created_at", { ascending: false })
       .limit(200);
-    if (data.status !== "all") q = q.eq("status", data.status);
+    if (data.status !== "all") q = q.eq("status", data.status as "open" | "in_progress" | "resolved" | "closed");
     const { data: rows, error } = await q;
     if (error) throw new Response(error.message, { status: 500 });
     return rows ?? [];
