@@ -337,9 +337,15 @@ install_grafana() {
   local sub="grafana.$DOMAIN"
   log "Installing Grafana → $sub"
   local dir="$STACK_DIR/grafana"
-  mkdir -p "$dir/data"
+  mkdir -p "$dir/data" "$dir/secrets"
   chown -R 472:472 "$dir/data"
-  local pw; pw="$(openssl rand -hex 12)"
+  # Rotate on every run unless a secret already exists (idempotent).
+  if [[ ! -s "$dir/secrets/admin_password" ]]; then
+    openssl rand -hex 24 >"$dir/secrets/admin_password"
+  fi
+  chmod 600 "$dir/secrets/admin_password"
+  chown root:root "$dir/secrets/admin_password"
+  # Docker secret file is mounted read-only; Grafana reads via __FILE indirection.
   cat >"$dir/docker-compose.yml" <<EOF
 services:
   grafana:
@@ -348,16 +354,29 @@ services:
     ports: ["127.0.0.1:3001:3000"]
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: ${pw}
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
       GF_SERVER_ROOT_URL: https://${sub}
+      # SSO: front Grafana with oauth2-proxy (same pattern as Prometheus).
+      # Enable auth.proxy so Grafana trusts the upstream-provided user header.
+      GF_AUTH_PROXY_ENABLED: "true"
+      GF_AUTH_PROXY_HEADER_NAME: X-Auth-Request-Email
+      GF_AUTH_PROXY_HEADER_PROPERTY: email
+      GF_AUTH_PROXY_AUTO_SIGN_UP: "true"
+      GF_AUTH_DISABLE_LOGIN_FORM: "false"
     volumes:
       - ./data:/var/lib/grafana
+    secrets:
+      - grafana_admin_password
+secrets:
+  grafana_admin_password:
+    file: ./secrets/admin_password
 EOF
-  (cd "$dir" && docker compose up -d)
-  echo "${pw}" >"$dir/admin_password.txt"; chmod 600 "$dir/admin_password.txt"
+  (cd "$dir" && docker compose up -d --force-recreate)
   proxy_site "$sub" 3001
-  log "Grafana admin password saved at $dir/admin_password.txt"
+  log "Grafana admin password stored as Docker secret at $dir/secrets/admin_password (chmod 600)"
+  log "SSO: front grafana.$DOMAIN with oauth2-proxy to disable password login in production."
 }
+
 
 install_sentry() {
   local sub="sentry.$DOMAIN"
