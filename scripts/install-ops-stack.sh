@@ -173,8 +173,21 @@ services:
       - ./data:/prometheus
 EOF
   (cd "$dir" && docker compose up -d)
-  proxy_site "$sub" 9090
+
+  # Lock the Prometheus UI behind HTTP basic auth — anyone hitting
+  # prometheus.<DOMAIN> would otherwise be able to query every metric.
+  local htpw="$dir/htpasswd" pmpw
+  if [ ! -f "$htpw" ]; then
+    pmpw="$(openssl rand -hex 12)"
+    htpasswd -bc "$htpw" admin "$pmpw" >/dev/null
+    chmod 640 "$htpw"
+    echo "admin:${pmpw}" >"$dir/credentials.txt"
+    chmod 600 "$dir/credentials.txt"
+    log "Prometheus basic-auth admin password saved at $dir/credentials.txt"
+  fi
+  PROXY_AUTH_FILE="$htpw" proxy_site "$sub" 9090
 }
+
 
 install_grafana() {
   local sub="grafana.$DOMAIN"
