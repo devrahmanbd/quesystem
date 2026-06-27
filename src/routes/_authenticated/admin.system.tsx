@@ -283,6 +283,53 @@ function SystemUpdatesPage() {
               </label>
             </div>
 
+            <div className="rounded-md border bg-muted/40 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold">Dry-run preflight</p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!tag || dryRun.isPending}
+                  onClick={() => dryRun.mutate(tag)}
+                >
+                  {dryRun.isPending ? "Checking…" : "Run dry-run"}
+                </Button>
+              </div>
+              {preflight ? (
+                <div className="space-y-1">
+                  {preflight.checks.map((c) => (
+                    <div key={c.key} className="flex items-start gap-2 text-xs">
+                      <span className={c.ok ? "text-emerald-600" : "text-destructive"}>
+                        {c.ok ? "✓" : "✗"}
+                      </span>
+                      <div className="flex-1">
+                        <span className="font-medium">{c.label}</span>
+                        <span className="text-muted-foreground"> — {c.detail}</span>
+                      </div>
+                    </div>
+                  ))}
+                  {preflight.ok ? (
+                    <label className="flex items-start gap-2 text-xs pt-1">
+                      <Checkbox
+                        checked={ackPreflight}
+                        onCheckedChange={(v) => setAckPreflight(v === true)}
+                      />
+                      <span>I reviewed the preflight results and want to proceed.</span>
+                    </label>
+                  ) : (
+                    <p className="text-xs text-destructive">
+                      Resolve the failing checks above, then re-run dry-run.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Validates the release tag, server connectivity, recent backup, and that no other
+                  deploy is in flight. Required before Deploy is enabled.
+                </p>
+              )}
+            </div>
+
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 placeholder='type "DEPLOY" to confirm'
@@ -295,6 +342,8 @@ function SystemUpdatesPage() {
                   confirmText !== "DEPLOY" ||
                   !ackBackup ||
                   !ackRemoteSync ||
+                  !preflight?.ok ||
+                  !ackPreflight ||
                   deploy.isPending
                 }
                 onClick={() => {
@@ -303,6 +352,8 @@ function SystemUpdatesPage() {
                   setConfirmText("");
                   setAckBackup(false);
                   setAckRemoteSync(false);
+                  setAckPreflight(false);
+                  setPreflight(null);
                 }}
               >
                 {deploy.isPending ? "Queuing…" : "Deploy"}
