@@ -116,6 +116,25 @@ bunx playwright test    # E2E + persona matrix (164+ tests)
 bunx tsgo --noEmit      # Strict typecheck
 ```
 
+### HTTPS / SNI / cookie checks across subdomains
+
+After connecting custom domains (e.g. `app.example.com`, `supabase.example.com`,
+`grafana.example.com`), run the cross-subdomain TLS sweep. It loads the embed
+widget on a 3rd-party host, opens the tenant dashboard, and fails on any
+certificate, SNI mismatch, mixed-content, or cross-domain cookie warning:
+
+```bash
+BASE_URL=https://app.example.com \
+EMBED_TENANT=tenant-a \
+SUBDOMAINS=app,supabase,grafana,prometheus,sentry \
+bunx playwright test tests/e2e/https-subdomains.spec.ts
+```
+
+The spec asserts: (a) each subdomain serves its own cert (`subject.CN` matches
+host), (b) no `net::ERR_CERT_*` or `SSL_ERROR_*` in the console, (c) session
+cookies stay scoped to the app origin (no `Domain=.example.com` leak), and
+(d) the iframe-mounted booker completes a slot fetch over HTTPS.
+
 CI workflow: `.github/workflows/ci.yml` (lint → typecheck → unit → Playwright →
 Lighthouse → k6 smoke).
 
