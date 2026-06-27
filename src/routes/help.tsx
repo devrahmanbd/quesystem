@@ -53,7 +53,9 @@ function HelpPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
-      <Link to="/" className="font-display text-2xl font-bold">QUE</Link>
+      <Link to="/" className="flex items-center" aria-label="Que home">
+        <img src="/qubickle-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
+      </Link>
       <h1 className="mt-8 font-display text-3xl">Account help & recovery</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Locked out, can't reset your password, or need admin assistance? Open a ticket and our team will respond by email.
