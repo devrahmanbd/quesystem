@@ -7,7 +7,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { checkAuthRateLimit } from "@/lib/auth-protection.functions";
 
-const searchSchema = z.object({ mode: z.enum(["signin", "signup"]).optional() });
+// 2.6: strict allow-list on query params. `error`/`message` are sanitized to
+// printable ASCII and length-capped before any rendering, so reflected XSS
+// via ?error=<script>… is impossible even if a future change displays them.
+const sanitizeMsg = (v: unknown) =>
+  typeof v === "string"
+    ? v.replace(/[<>"'`\\\r\n\t]/g, "").replace(/[^\x20-\x7E]/g, "").slice(0, 200)
+    : undefined;
+const searchSchema = z.object({
+  mode: z.enum(["signin", "signup"]).optional(),
+  error: z.unknown().transform(sanitizeMsg).optional(),
+  message: z.unknown().transform(sanitizeMsg).optional(),
+});
 
 export const Route = createFileRoute("/auth")({
   validateSearch: searchSchema,
