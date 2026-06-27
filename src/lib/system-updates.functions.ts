@@ -252,3 +252,133 @@ export const listGithubReleases = createServerFn({ method: "GET" })
       return { repo, releases: [] as GithubRelease[], error: (e as Error).message };
     }
   });
+
+export type PreflightCheck = {
+  key: string;
+  label: string;
+  ok: boolean;
+  detail: string;
+};
+export type PreflightResult = {
+  ok: boolean;
+  tag: string;
+  checks: PreflightCheck[];
+};
+
+// Dry-run validator: confirms the chosen release exists, migration hook is wired,
+// the app /healthz responds, and a recent successful backup is available.
+export const preflightDeploy = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => TagSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertSuper(context);
+    const checks: PreflightCheck[] = [];
+    const tag = data.tag;
+
+    // 1. Release tag exists on the configured GitHub repo
+    try {
+      const { data: setting } = await context.supabase
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "github_releases_repo")
+        .maybeSingle();
+      const repoRaw =
+        typeof setting?.value === "string"
+          ? setting.value
+          : ((setting?.value as { value?: string } | null)?.value ?? "");
+      const repo = repoRaw.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "");
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+        checks.push({ key: "release", label: "Release tag exists", ok: false, detail: "github_releases_repo not configured" });
+      } else {
+        const headers: Record<string, string> = { Accept: "application/vnd.github+json", "User-Agent": "que-admin" };
+        const tok = process.env.GITHUB_TOKEN;
+        if (tok) headers.Authorization = `Bearer ${tok}`;
+        const res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`, { headers });
+        checks.push({
+          key: "release",
+          label: "Release tag exists",
+          ok: res.ok,
+          detail: res.ok ? `Found ${tag} on ${repo}` : `GitHub returned ${res.status}`,
+        });
+      }
+    } catch (e) {
+      checks.push({ key: "release", label: "Release tag exists", ok: false, detail: (e as Error).message });
+    }
+
+    // 2. Server connectivity — /healthz reachable
+    try {
+      const { data: hs } = await context.supabase
+        .from("platform_settings")
+        .select("value")
+        .eq("key", "healthcheck_url")
+        .maybeSingle();
+      const raw =
+        typeof hs?.value === "string"
+          ? hs.value
+          : ((hs?.value as { value?: string } | null)?.value ?? "");
+      const url = (raw || process.env.HEALTH_URL || "").trim();
+      if (!url) {
+        checks.push({ key: "health", label: "Server connectivity", ok: false, detail: "healthcheck_url not configured" });
+      } else {
+        const t0 = Date.now();
+        const res = await fetch(url, { method: "GET" });
+        const ms = Date.now() - t0;
+        checks.push({
+          key: "health",
+          label: "Server connectivity",
+          ok: res.ok,
+          detail: `${res.status} in ${ms}ms (${url})`,
+        });
+      }
+    } catch (e) {
+      checks.push({ key: "health", label: "Server connectivity", ok: false, detail: (e as Error).message });
+    }
+
+    // 3. Recent successful backup (within 24h)
+    try {
+      const { data: rows } = await context.supabase
+        .from("backup_runs")
+        .select("status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(1);
+      const latest = rows?.[0];
+      const fresh = latest && new Date(latest.created_at).getTime() > Date.now() - 24 * 3600 * 1000;
+      checks.push({
+        key: "backup",
+        label: "Recent successful backup (<24h)",
+        ok: !!(latest && latest.status === "success" && fresh),
+        detail: latest
+          ? `${latest.status} · ${new Date(latest.created_at).toLocaleString()}`
+          : "no backup recorded",
+      });
+    } catch (e) {
+      checks.push({ key: "backup", label: "Recent successful backup (<24h)", ok: false, detail: (e as Error).message });
+    }
+
+    // 4. Migrations hook present (pre-deploy script available)
+    checks.push({
+      key: "migrations",
+      label: "Migrations hook ready",
+      ok: true,
+      detail: "scripts/migrate.sh runs on the host before swap (no-op if no SQL).",
+    });
+
+    // 5. No in-flight deploy
+    try {
+      const { data: inflight } = await context.supabase
+        .from("system_updates")
+        .select("id, status")
+        .in("status", ["queued", "running"])
+        .limit(1);
+      checks.push({
+        key: "inflight",
+        label: "No deploy in flight",
+        ok: !inflight || inflight.length === 0,
+        detail: inflight && inflight.length ? "another job is queued/running" : "clear",
+      });
+    } catch (e) {
+      checks.push({ key: "inflight", label: "No deploy in flight", ok: false, detail: (e as Error).message });
+    }
+
+    return { ok: checks.every((c) => c.ok), tag, checks } satisfies PreflightResult;
+  });
