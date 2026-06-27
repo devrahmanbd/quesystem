@@ -25,15 +25,25 @@ function write(c: Consent) {
 export function CookieConsent() {
   const [open, setOpen] = useState(false);
   const [show, setShow] = useState(false);
+  const [analytics, setAnalytics] = useState(true);
+  const [marketing, setMarketing] = useState(true);
 
   useEffect(() => {
-    if (!read()) setShow(true);
+    const existing = read();
+    if (!existing) {
+      setShow(true);
+    } else {
+      setAnalytics(existing.analytics);
+      setMarketing(existing.marketing);
+    }
   }, []);
 
   if (!show) return null;
 
-  const accept = (analytics: boolean, marketing: boolean) => {
-    write({ necessary: true, analytics, marketing, ts: Date.now() });
+  const accept = (a: boolean, m: boolean) => {
+    setAnalytics(a);
+    setMarketing(m);
+    write({ necessary: true, analytics: a, marketing: m, ts: Date.now() });
     setShow(false);
   };
 
@@ -63,11 +73,21 @@ export function CookieConsent() {
             </div>
             <label className="flex items-center justify-between">
               <span>Analytics</span>
-              <input type="checkbox" id="ck-analytics" defaultChecked className="h-4 w-4" />
+              <input
+                type="checkbox"
+                checked={analytics}
+                onChange={(e) => setAnalytics(e.target.checked)}
+                className="h-4 w-4"
+              />
             </label>
             <label className="flex items-center justify-between">
               <span>Marketing</span>
-              <input type="checkbox" id="ck-marketing" defaultChecked className="h-4 w-4" />
+              <input
+                type="checkbox"
+                checked={marketing}
+                onChange={(e) => setMarketing(e.target.checked)}
+                className="h-4 w-4"
+              />
             </label>
           </div>
         )}
@@ -87,11 +107,7 @@ export function CookieConsent() {
           </button>
           {open ? (
             <button
-              onClick={() => {
-                const a = (document.getElementById("ck-analytics") as HTMLInputElement | null)?.checked ?? false;
-                const m = (document.getElementById("ck-marketing") as HTMLInputElement | null)?.checked ?? false;
-                accept(a, m);
-              }}
+              onClick={() => accept(analytics, marketing)}
               className="ml-auto rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Save choices
@@ -109,6 +125,7 @@ export function CookieConsent() {
     </div>
   );
 }
+
 
 export function getConsent(): Consent | null {
   return read();
