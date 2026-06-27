@@ -74,69 +74,74 @@ export const Route = createFileRoute("/")({
     const marketing = await getMarketingConfig();
     return { host: null as null, marketing };
   },
-  head: () => ({
-    meta: [
-      { title: "Que — Operating infrastructure for premier service businesses" },
-      {
-        name: "description",
-        content:
-          "Que is the operating system for modern clinics, studios and salons — a unified booking engine and CMS engineered for reliability and scale.",
-      },
-      { name: "keywords", content: "booking software, scheduling, CMS, appointments, clinic, salon, studio, enterprise" },
-      { name: "theme-color", content: "#0f172a" },
-      { property: "og:title", content: "Que — Modern infrastructure for premier service businesses" },
-      {
-        property: "og:description",
-        content: "Booking, CMS, payments and analytics — one calm, dependable system for service-led teams.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "/" },
-      { property: "og:image", content: "/og-preview.jpg" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "640" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Que — Modern infrastructure for premier service businesses" },
-      { name: "twitter:description", content: "Booking, CMS, payments and analytics — engineered for reliability." },
-      { name: "twitter:image", content: "/og-preview.jpg" },
-    ],
-    links: [{ rel: "canonical", href: "/" }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "SoftwareApplication",
-          name: "Que",
-          applicationCategory: "BusinessApplication",
-          operatingSystem: "Web",
-          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-          aggregateRating: { "@type": "AggregateRating", ratingValue: "4.9", reviewCount: "212" },
-        }),
-      },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: FAQ_ITEMS.map((it) => ({
-            "@type": "Question",
-            name: it.q,
-            acceptedAnswer: { "@type": "Answer", text: it.a },
-          })),
-        }),
-      },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "Que",
-          url: "/",
-          sameAs: ["https://twitter.com/", "https://www.linkedin.com/"],
-        }),
-      },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const social = loaderData?.marketing?.social;
+    const sameAs = [social?.twitter, social?.linkedin, social?.github, social?.instagram, social?.youtube]
+      .filter((u): u is string => typeof u === "string" && u.length > 0);
+    return {
+      meta: [
+        { title: "Que — Operating infrastructure for premier service businesses" },
+        {
+          name: "description",
+          content:
+            "Que is the operating system for modern clinics, studios and salons — a unified booking engine and CMS engineered for reliability and scale.",
+        },
+        { name: "keywords", content: "booking software, scheduling, CMS, appointments, clinic, salon, studio, enterprise" },
+        { name: "theme-color", content: "#0f172a" },
+        { property: "og:title", content: "Que — Modern infrastructure for premier service businesses" },
+        {
+          property: "og:description",
+          content: "Booking, CMS, payments and analytics — one calm, dependable system for service-led teams.",
+        },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: "/" },
+        { property: "og:image", content: "/og-preview.jpg" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "640" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: "Que — Modern infrastructure for premier service businesses" },
+        { name: "twitter:description", content: "Booking, CMS, payments and analytics — engineered for reliability." },
+        { name: "twitter:image", content: "/og-preview.jpg" },
+      ],
+      links: [{ rel: "canonical", href: "/" }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            name: "Que",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Web",
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+            aggregateRating: { "@type": "AggregateRating", ratingValue: "4.9", reviewCount: "212" },
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: FAQ_ITEMS.map((it) => ({
+              "@type": "Question",
+              name: it.q,
+              acceptedAnswer: { "@type": "Answer", text: it.a },
+            })),
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "Que",
+            url: "/",
+            ...(sameAs.length ? { sameAs } : {}),
+          }),
+        },
+      ],
+    };
+  },
   component: Landing,
 });
 
