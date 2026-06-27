@@ -37,8 +37,12 @@ export const checkAuthRateLimit = createServerFn({ method: "POST" })
       _window_seconds: WINDOW,
     });
     if (error) {
-      console.error("rate limit rpc failed", error);
-      return { allowed: true as const };
+      console.error("rate limit rpc failed — failing closed", error);
+      return {
+        allowed: false as const,
+        retryInSeconds: 60,
+        message: "Authentication temporarily unavailable. Please try again shortly.",
+      };
     }
     return ok
       ? { allowed: true as const }
