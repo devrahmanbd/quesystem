@@ -61,11 +61,28 @@ check_prometheus_auth() {
   esac
 }
 
+check_kong_exposure() {
+  echo "==> Supabase Kong (PostgREST) reachability"
+  local host="${SUPABASE_HOST:-supabase.$DOMAIN}"
+  # Resolve public IP and probe ports 8000/8443 directly — they MUST be closed.
+  local ip; ip="$(getent hosts "$host" | awk '{print $1; exit}')"
+  if [[ -z "$ip" ]]; then bad "cannot resolve $host"; return; fi
+  for port in 8000 8443; do
+    if timeout 5 bash -c "</dev/tcp/$ip/$port" 2>/dev/null; then
+      bad "Kong port $port OPEN on $ip — SERVICE_ROLE_KEY can hit /rest/v1/* directly"
+    else
+      ok "Kong port $port closed on public IP $ip"
+    fi
+  done
+}
+
 check_headers "$APP_HOST"
 check_headers "$PROM_HOST"
 check_rate_limit "$APP_HOST" "/api/health" "api zone" 50
 check_rate_limit "$APP_HOST" "/auth"       "login zone" 30
 check_prometheus_auth
+check_kong_exposure
+
 
 echo
 echo "Result: $PASS passed, $FAIL failed"
