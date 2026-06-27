@@ -41,6 +41,7 @@ export const getRetentionStatus = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    const admin = supabaseAdmin as any;
     const tablesMeta = [
       { name: "analytics_events", ts: "created_at", retentionDays: 90, cap: 10_000_000 },
       { name: "platform_errors", ts: "occurred_at", retentionDays: 30 },
@@ -50,12 +51,12 @@ export const getRetentionStatus = createServerFn({ method: "GET" })
     const tables = await Promise.all(
       tablesMeta.map(async (t) => {
         const [count, oldest] = await Promise.all([
-          supabaseAdmin.from(t.name).select("*", { count: "exact", head: true }),
-          supabaseAdmin.from(t.name).select(t.ts).order(t.ts, { ascending: true }).limit(1).maybeSingle(),
+          admin.from(t.name).select("*", { count: "exact", head: true }),
+          admin.from(t.name).select(t.ts).order(t.ts, { ascending: true }).limit(1).maybeSingle(),
         ]);
         return {
           name: t.name,
-          rows: count.count ?? 0,
+          rows: (count.count as number | null) ?? 0,
           oldest: (oldest.data as any)?.[t.ts] ?? null,
           retentionDays: t.retentionDays,
           cap: t.cap,
