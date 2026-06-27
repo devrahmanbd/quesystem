@@ -401,12 +401,11 @@ function PlanEditor({ plan, onClose, onSave, saving }: { plan: PlanRow; onClose:
   const set = (k: keyof PlanRow, v: any) => setP({ ...p, [k]: v });
   const num = (v: string): number | null => v === "" ? null : Math.max(0, parseInt(v, 10) || 0);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-card p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-2xl">{p.id ? "Edit plan" : "New plan"}</h2>
-          <button onClick={onClose} className="text-sm text-muted-foreground">Close</button>
-        </div>
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">{p.id ? "Edit plan" : "New plan"}</DialogTitle>
+        </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <L label="Code"><input className="i" value={p.code} onChange={(e) => set("code", e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))} /></L>
           <L label="Name"><input className="i" value={p.name} onChange={(e) => set("name", e.target.value)} /></L>
@@ -452,15 +451,16 @@ function PlanEditor({ plan, onClose, onSave, saving }: { plan: PlanRow; onClose:
             />
           </L>
         </div>
-        <div className="mt-5 flex justify-end gap-2">
+        <DialogFooter className="mt-5">
           <button onClick={onClose} className="rounded border border-border px-4 py-2 text-sm">Cancel</button>
           <button onClick={() => onSave(p)} disabled={saving} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">{saving ? "Saving…" : "Save plan"}</button>
-        </div>
+        </DialogFooter>
         <style>{`.i{width:100%;border:1px solid hsl(var(--border));background:hsl(var(--background));padding:0.4rem 0.6rem;border-radius:.375rem;font-size:.875rem}`}</style>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
+
 
 function L({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) {
   return (
