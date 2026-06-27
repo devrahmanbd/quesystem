@@ -286,82 +286,88 @@ function TenantsPanel() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-tenants"] }),
   });
 
-  return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full min-w-[720px] text-sm">
+  const { page, setPage, pageCount, pageItems, total, pageSize } = usePagination<any>(tenants, 10);
 
-        <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-3">Tenant</th>
-            <th className="px-4 py-3">Slug</th>
-            <th className="px-4 py-3">Plan</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3 text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tenants?.map((t: any) => {
-            const sub = t.subscriptions?.[0];
-            return (
-              <tr key={t.id} className="border-b border-border last:border-0">
-                <td className="px-4 py-3 font-medium">{t.name}</td>
-                <td className="px-4 py-3 text-muted-foreground">{t.slug}</td>
-                <td className="px-4 py-3">
-                  <select
-                    className="rounded border border-border bg-background px-2 py-1 text-xs"
-                    value={sub?.plans?.code ? plans?.find((p: any) => p.code === sub.plans.code)?.id ?? "" : ""}
-                    onChange={(e) =>
-                      e.target.value && planM.mutate({ companyId: t.id, planId: e.target.value })
-                    }
-                  >
-                    <option value="">— set plan —</option>
-                    {plans?.map((p: any) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td className="px-4 py-3">
-                  {t.is_suspended ? (
-                    <span className="rounded bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
-                      Suspended
-                    </span>
-                  ) : (
-                    <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-600">
-                      Active
-                    </span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <button
-                    onClick={() =>
-                      suspendM.mutate({
-                        companyId: t.id,
-                        suspended: !t.is_suspended,
-                        reason: t.is_suspended ? undefined : "Admin action",
-                      })
-                    }
-                    className="text-xs underline"
-                  >
-                    {t.is_suspended ? "Unsuspend" : "Suspend"}
-                  </button>
+  return (
+    <div className="rounded-xl border border-border bg-card">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
+            <tr>
+              <th className="px-4 py-3">Tenant</th>
+              <th className="px-4 py-3">Slug</th>
+              <th className="px-4 py-3">Plan</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pageItems.map((t: any) => {
+              const sub = t.subscriptions?.[0];
+              return (
+                <tr key={t.id} className="border-b border-border last:border-0">
+                  <td className="px-4 py-3 font-medium">{t.name}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{t.slug}</td>
+                  <td className="px-4 py-3">
+                    <select
+                      aria-label={`Plan for ${t.name}`}
+                      className="min-h-9 rounded border border-border bg-background px-2 text-xs"
+                      value={sub?.plans?.code ? plans?.find((p: any) => p.code === sub.plans.code)?.id ?? "" : ""}
+                      onChange={(e) =>
+                        e.target.value && planM.mutate({ companyId: t.id, planId: e.target.value })
+                      }
+                    >
+                      <option value="">— set plan —</option>
+                      {plans?.map((p: any) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-4 py-3">
+                    {t.is_suspended ? (
+                      <span className="rounded bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
+                        Suspended
+                      </span>
+                    ) : (
+                      <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-600">
+                        Active
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      onClick={() =>
+                        suspendM.mutate({
+                          companyId: t.id,
+                          suspended: !t.is_suspended,
+                          reason: t.is_suspended ? undefined : "Admin action",
+                        })
+                      }
+                      className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-xs hover:bg-accent"
+                    >
+                      {t.is_suspended ? "Unsuspend" : "Suspend"}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+            {total === 0 && (
+              <tr>
+                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                  No tenants yet.
                 </td>
               </tr>
-            );
-          })}
-          {tenants?.length === 0 && (
-            <tr>
-              <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                No tenants yet.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <TablePager page={page} pageCount={pageCount} total={total} pageSize={pageSize} onPageChange={setPage} label="tenants" />
     </div>
   );
 }
+
 
 type PlanRow = {
   id?: string; code: string; name: string; description?: string | null;
