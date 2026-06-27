@@ -124,3 +124,100 @@ groups:
         annotations:
           summary: "Nightly prune_observability has not run in 36h"
           description: "Check pg_cron job 'prune-observability'."
+
+  - name: que-exporters
+    rules:
+      - alert: ExporterDown
+        expr: up{job=~"node|cadvisor|postgres|kong|prometheus"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Exporter {{ $labels.job }} down on {{ $labels.instance }}"
+          description: "Prometheus has been unable to scrape {{ $labels.job }} for 5m+."
+
+  - name: que-latency
+    rules:
+      # p95 HTTP latency above 1s for 10m+ on any project.
+      - alert: HighRequestLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le, project)
+          ) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency >1s on {{ $labels.project }}"
+          description: "Investigate slow routes / DB queries."
+
+      - alert: HighRequestLatencyP99Critical
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le, project)
+          ) > 3
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "p99 latency >3s on {{ $labels.project }}"
+
+  - name: que-database
+    rules:
+      # Postgres availability via postgres_exporter.
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Postgres is unreachable"
+          description: "postgres_exporter pg_up=0 for 2m+."
+
+      # Connection saturation — >85% of max_connections in use for 10m.
+      - alert: PostgresConnectionsHigh
+        expr: |
+          sum(pg_stat_activity_count) by (instance)
+            / on(instance) pg_settings_max_connections > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Postgres connections >85% of max on {{ $labels.instance }}"
+
+      # Database size growth — >85% of configured disk capacity. Adjust the
+      # 100GB denominator to match the actual data-disk size.
+      - alert: PostgresStorageHigh
+        expr: pg_database_size_bytes / (100 * 1024 * 1024 * 1024) > 0.85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Postgres DB {{ $labels.datname }} >85% of allocated storage"
+          description: "Increase the Lovable Cloud database disk size or prune large tables."
+
+      - alert: PostgresStorageCritical
+        expr: pg_database_size_bytes / (100 * 1024 * 1024 * 1024) > 0.95
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Postgres DB {{ $labels.datname }} >95% of allocated storage"
+
+      # Replication / WAL lag (if streaming replication is configured).
+      - alert: PostgresReplicationLag
+        expr: pg_replication_lag_seconds > 60
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Postgres replication lag >60s on {{ $labels.instance }}"
+
+      - alert: PostgresDeadlocksRising
+        expr: increase(pg_stat_database_deadlocks[10m]) > 5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Postgres deadlocks rising on {{ $labels.datname }}"
+
