@@ -1,0 +1,19 @@
+# Grafana notification routing — sends critical → PagerDuty, the rest → Slack.
+# Mount at /etc/grafana/provisioning/alerting/policies.yml.
+apiVersion: 1
+
+policies:
+  - orgId: 1
+    receiver: que-slack
+    group_by: ['alertname', 'project']
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+    routes:
+      - receiver: que-pagerduty
+        matchers:
+          - severity = critical
+        continue: false
+      - receiver: que-slack
+        matchers:
+          - severity =~ "warning|info"
