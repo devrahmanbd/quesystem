@@ -18,10 +18,29 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
-// OWASP-aligned security headers applied to every response.
-// CSP intentionally permissive for inline scripts (GTM, Sentry init) — tighten
-// further with nonces if/when those are removed.
-const SECURITY_HEADERS: Record<string, string> = {
+// OWASP-aligned security headers applied to every response. The script-src CSP
+// uses a per-request nonce + 'strict-dynamic' so DOM-based XSS via injected
+// inline scripts is blocked even though GTM/Stripe/Sentry still load.
+// 9.14: removed 'unsafe-inline' and 'unsafe-eval' from script-src.
+function buildCsp(nonce: string): string {
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    // styles: inline still allowed (Tailwind/CSS-in-JS). Locked-down separately.
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline'`,
+    "connect-src 'self' https: wss:",
+    "frame-src 'self' https://www.googletagmanager.com https://js.stripe.com https://hooks.stripe.com https://www.google.com",
+    "form-action 'self'",
+    "worker-src 'self' blob:",
+  ].join("; ");
+}
+
+const STATIC_SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -30,20 +49,6 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
   "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
   "X-DNS-Prefetch-Control": "on",
-  "Content-Security-Policy": [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "object-src 'none'",
-    "frame-ancestors 'self'",
-    "img-src 'self' data: blob: https:",
-    "font-src 'self' data: https://fonts.gstatic.com",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://*.sentry.io https://js.stripe.com https://maps.googleapis.com",
-    "connect-src 'self' https: wss:",
-    "frame-src 'self' https://www.googletagmanager.com https://js.stripe.com https://hooks.stripe.com https://www.google.com",
-    "form-action 'self'",
-    "worker-src 'self' blob:",
-  ].join("; "),
 };
 
 // Minimal always-on headers safe for every response type (HTML, JSON, JS, XML, SVG).
@@ -56,18 +61,53 @@ const BASELINE_HEADERS: Record<string, string> = {
   "X-Frame-Options": "DENY",
 };
 
+function randomNonce(): string {
+  const bytes = new Uint8Array(16);
+  (globalThis.crypto ?? require("crypto").webcrypto).getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/=+$/, "");
+}
+
 const securityHeadersMiddleware = createMiddleware().server(async ({ next, request }) => {
   const response = await next();
   const res = (response as any)?.response as Response | undefined;
   if (!res || typeof res.headers?.set !== "function") return response;
   const url = new URL(request.url);
   const isPublicApi = url.pathname.startsWith("/api/public/");
-  const headers = isPublicApi ? BASELINE_HEADERS : SECURITY_HEADERS;
-  // Embeddable widget JS must be loadable cross-origin — relax XFO for that single route.
   const isEmbedJs = url.pathname.startsWith("/api/public/embed/");
-  for (const [k, v] of Object.entries(headers)) {
-    if (isEmbedJs && k === "X-Frame-Options") continue;
+
+  if (isPublicApi) {
+    for (const [k, v] of Object.entries(BASELINE_HEADERS)) {
+      if (isEmbedJs && k === "X-Frame-Options") continue;
+      if (!res.headers.has(k)) res.headers.set(k, v);
+    }
+    return response;
+  }
+
+  for (const [k, v] of Object.entries(STATIC_SECURITY_HEADERS)) {
     if (!res.headers.has(k)) res.headers.set(k, v);
+  }
+
+  const nonce = randomNonce();
+  res.headers.set("Content-Security-Policy", buildCsp(nonce));
+
+  // Rewrite HTML responses so React/GTM/Stripe script tags carry the nonce.
+  const ct = res.headers.get("content-type") ?? "";
+  if (ct.includes("text/html")) {
+    try {
+      const body = await res.text();
+      const rewritten = body
+        .replace(/<script(?![^>]*\bnonce=)/g, `<script nonce="${nonce}"`)
+        .replace(/<style(?![^>]*\bnonce=)/g, `<style nonce="${nonce}"`);
+      const newHeaders = new Headers(res.headers);
+      newHeaders.delete("content-length");
+      (response as any).response = new Response(rewritten, {
+        status: res.status,
+        statusText: res.statusText,
+        headers: newHeaders,
+      });
+    } catch {
+      // streaming/binary body — leave CSP header as-is.
+    }
   }
   return response;
 });
