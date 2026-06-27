@@ -19,7 +19,7 @@ const PERSONAS: Persona[] = [
   { label: "super_admin", email: "super@test.lovable.dev", canBill: true },
   { label: "owner",       email: "owner-a@test.lovable.dev", canBill: true },
   { label: "staff",       email: "staff-a@test.lovable.dev", canBill: false },
-  { label: "customer",    email: "customer@test.lovable.dev", canBill: false },
+  { label: "customer",    email: "customer-a@test.lovable.dev", canBill: false },
 ];
 
 async function preAcceptCookies(page: import("@playwright/test").Page) {
