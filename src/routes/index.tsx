@@ -402,6 +402,63 @@ function Hero() {
   );
 }
 
+/* ----------------------- COST OF WAITING -------------------------- */
+function CostOfWaiting() {
+  const items = [
+    { v: "1 in 4", l: "Clients who silently leave after one bad booking experience" },
+    { v: "$1,800", l: "Average monthly revenue lost to no-shows for a solo operator" },
+    { v: "6 hrs", l: "Per week most owners waste on admin that should be automatic" },
+    { v: "7 min", l: "All it takes to switch — keep your clients, lose the chaos" },
+  ];
+  return (
+    <section aria-label="The real cost of doing nothing" className="border-y border-slate-100 bg-slate-50 py-16 lg:py-20">
+      <div className="mx-auto max-w-7xl px-6">
+        <Reveal className="mb-10 max-w-2xl">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">The quiet cost</p>
+          <h2 style={serif} className="text-3xl text-slate-900 md:text-4xl">
+            Doing nothing isn't free.
+          </h2>
+          <p className="mt-3 text-base text-slate-600">
+            Every week without a proper system, money walks out the door — and you don't even see it leave.
+          </p>
+        </Reveal>
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-4">
+          {items.map((s) => (
+            <div key={s.l} className="bg-white p-6 lg:p-8">
+              <dt style={serif} className="text-3xl text-slate-900 md:text-4xl">{s.v}</dt>
+              <dd className="mt-2 text-xs leading-relaxed text-slate-500 md:text-sm">{s.l}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------- GUARANTEE ---------------------------- */
+function Guarantee() {
+  return (
+    <section className="border-t border-slate-100 py-20 lg:py-24">
+      <div className="mx-auto max-w-4xl px-6 text-center">
+        <Reveal>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Our promise</p>
+          <h2 style={serif} className="text-3xl text-slate-900 md:text-5xl">
+            Booked-out in 30 days — or you don't pay.
+          </h2>
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">
+            Set Que up this week. If you haven't taken more bookings — and saved more hours — in your first 30 days, email us. We'll refund every cent, no awkward forms, no hard feelings.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <span className="inline-flex items-center gap-2"><Check className="h-3.5 w-3.5 text-emerald-600" /> No card to start</span>
+            <span className="inline-flex items-center gap-2"><Check className="h-3.5 w-3.5 text-emerald-600" /> Cancel in one click</span>
+            <span className="inline-flex items-center gap-2"><Check className="h-3.5 w-3.5 text-emerald-600" /> Your data is yours</span>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 /* --------------------------- TRUST CUES --------------------------- */
 function TrustCues({ logos }: { logos: { name: string; url?: string | null }[] }) {
   return (
