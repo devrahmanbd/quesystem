@@ -1163,6 +1163,36 @@ export type Database = {
           },
         ]
       }
+      experiments: {
+        Row: {
+          created_at: string
+          description: string | null
+          enabled: boolean
+          id: string
+          key: string
+          updated_at: string
+          variants: Json
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          key: string
+          updated_at?: string
+          variants?: Json
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          key?: string
+          updated_at?: string
+          variants?: Json
+        }
+        Relationships: []
+      }
       external_calendar_feeds: {
         Row: {
           busy_blocks: Json
