@@ -182,6 +182,27 @@ function Reveal({
 
 /* ------------------------------------------------------------------ */
 function Landing() {
+  const { host } = Route.useLoaderData();
+  if (host && "unknown" in host && host.unknown) {
+    return <WildcardUnknown attempted={host.attempted} />;
+  }
+  if (host && "slug" in host) {
+    const theme = host.theme;
+    return (
+      <>
+        {theme && (
+          <BrandStyle
+            accent={theme.accent_color}
+            secondary={theme.secondary_color}
+            fontHeading={theme.font_heading}
+            fontBody={theme.font_body}
+            customCss={theme.custom_css}
+          />
+        )}
+        <TenantHomeInline slug={host.slug} />
+      </>
+    );
+  }
   return (
     <div className="min-h-dvh bg-white font-['Inter',system-ui,sans-serif] text-slate-900 antialiased">
       <a
