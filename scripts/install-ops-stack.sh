@@ -21,6 +21,12 @@
 #   NO_TLS=1                    (skip certbot; HTTP only — dev/testing only)
 #   WILDCARD=cloudflare         (issue one *.DOMAIN cert via DNS-01)
 #   CF_API_TOKEN=...            (required when WILDCARD=cloudflare)
+#
+# Tenant wildcard (in the app, not the installer):
+#   Set WILDCARD_BASE_DOMAIN=<DOMAIN> in the app server's runtime env so
+#   <slug>.<DOMAIN> resolves to the matching tenant. Pair with a
+#   *.<DOMAIN> A record and a wildcard TLS cert (WILDCARD=cloudflare).
+
 
 set -euo pipefail
 
