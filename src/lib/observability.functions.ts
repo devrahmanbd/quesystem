@@ -94,10 +94,18 @@ export const reportClientError = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // 9.17: strip internal dev URLs (localhost, 127.0.0.1, :3000) from anything
+    // that could surface in admin UIs or external error sinks.
+    const scrub = (s: string | undefined | null) =>
+      s == null
+        ? s
+        : s
+            .replace(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?/gi, "[internal]")
+            .replace(/\b(?:localhost|127\.0\.0\.1):\d+\b/gi, "[internal]");
     await supabaseAdmin.from("platform_errors").insert({
-      message: data.message,
-      stack: data.stack,
-      url: data.url,
+      message: scrub(data.message) ?? data.message,
+      stack: scrub(data.stack ?? null),
+      url: scrub(data.url ?? null),
       level: data.level,
       source: "client",
       context: data.context ?? null,
