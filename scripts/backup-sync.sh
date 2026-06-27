@@ -39,6 +39,38 @@ SHA="$(sha256sum "$FILE" | awk '{print $1}')"
 echo "$SHA  $(basename "$FILE")" > "$FILE.sha256"
 echo "    sha256=$SHA  size=$(stat -c%s "$FILE") bytes"
 
+# --- Integrity: gzip CRC + SQL parse check -------------------------------
+# Catches corrupted dumps before they're considered "good backups".
+echo "==> Integrity check (gzip + SQL header)"
+if ! gzip -t "$FILE" 2>/dev/null; then
+  status[integrity]="gzip-corrupt"; fail=1
+  notify ":x: backup $LABEL gzip CRC failed"; exit 1
+fi
+if ! gunzip -c "$FILE" | head -c 4096 | grep -qE 'PostgreSQL database dump'; then
+  status[integrity]="sql-header-missing"; fail=1
+else
+  status[integrity]="ok"
+fi
+
+# Optional: restore into a throwaway DB to prove the dump replays cleanly.
+# Set BACKUP_RESTORE_TEST_URL=postgres://… to a disposable instance.
+if [[ -n "${BACKUP_RESTORE_TEST_URL:-}" ]]; then
+  echo "==> Restore test into $BACKUP_RESTORE_TEST_URL"
+  TMPDB="restore_test_${TS,,}"
+  if psql "$BACKUP_RESTORE_TEST_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$TMPDB\";" >/dev/null 2>&1; then
+    TARGET="${BACKUP_RESTORE_TEST_URL%/*}/$TMPDB"
+    if gunzip -c "$FILE" | psql -v ON_ERROR_STOP=1 -q "$TARGET" >/tmp/restore-test.log 2>&1; then
+      status[restore_test]="ok"
+    else
+      status[restore_test]="failed"; fail=1
+      tail -n 20 /tmp/restore-test.log || true
+    fi
+    psql "$BACKUP_RESTORE_TEST_URL" -c "DROP DATABASE \"$TMPDB\";" >/dev/null 2>&1 || true
+  else
+    status[restore_test]="create-db-failed"; fail=1
+  fi
+fi
+
 verify_sha() {
   local got="$1" name="$2"
   if [[ "$got" == "$SHA" ]]; then status[$name]="ok"; echo "    $name verified"; \
@@ -94,11 +126,41 @@ fi
 # so $BACKUP_DIR doesn't fill the host disk. Remote copies keep their own
 # lifecycle policies (S3 lifecycle rules, OneDrive recycle bin, etc.).
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
+REMOTE_RETENTION_DAYS="${BACKUP_REMOTE_RETENTION_DAYS:-90}"
 if [[ "$RETENTION_DAYS" =~ ^[0-9]+$ ]] && (( RETENTION_DAYS > 0 )); then
   echo "==> Pruning local backups older than ${RETENTION_DAYS} days from $BACKUP_DIR"
   find "$BACKUP_DIR" -maxdepth 1 -type f \
     \( -name 'que-*.sql.gz' -o -name 'que-*.sql.gz.sha256' \) \
     -mtime "+${RETENTION_DAYS}" -print -delete || true
+fi
+
+# --- Remote retention ----------------------------------------------------
+# Prune remote copies older than BACKUP_REMOTE_RETENTION_DAYS (default 90).
+# S3 lifecycle rules are preferred when available; this is a safe fallback.
+if [[ "$REMOTE_RETENTION_DAYS" =~ ^[0-9]+$ ]] && (( REMOTE_RETENTION_DAYS > 0 )); then
+  if [[ -n "${BACKUP_S3_BUCKET:-}" ]]; then
+    echo "==> Pruning S3 objects older than ${REMOTE_RETENTION_DAYS} days"
+    cutoff=$(date -u -d "${REMOTE_RETENTION_DAYS} days ago" +%s)
+    AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_KEY" \
+      aws --endpoint-url "$BACKUP_S3_ENDPOINT" --region "${BACKUP_S3_REGION:-auto}" \
+          s3api list-objects-v2 --bucket "$BACKUP_S3_BUCKET" \
+          --query 'Contents[?starts_with(Key, `que-`)].[Key,LastModified]' --output text 2>/dev/null \
+      | while read -r key ts; do
+          [[ -z "$key" ]] && continue
+          obj_epoch=$(date -u -d "$ts" +%s 2>/dev/null || echo 0)
+          if (( obj_epoch > 0 && obj_epoch < cutoff )); then
+            echo "    delete s3://$BACKUP_S3_BUCKET/$key"
+            AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_KEY" \
+              aws --endpoint-url "$BACKUP_S3_ENDPOINT" --region "${BACKUP_S3_REGION:-auto}" \
+                  s3 rm "s3://$BACKUP_S3_BUCKET/$key" >/dev/null || true
+          fi
+        done
+  fi
+  if [[ -n "${BACKUP_ONEDRIVE_REMOTE:-}" ]]; then
+    echo "==> Pruning OneDrive files older than ${REMOTE_RETENTION_DAYS} days"
+    rclone delete --min-age "${REMOTE_RETENTION_DAYS}d" \
+      --include 'que-*.sql.gz*' "$BACKUP_ONEDRIVE_REMOTE" || true
+  fi
 fi
 
 if [[ $fail -ne 0 ]]; then notify ":x: $report"; exit 1; fi
