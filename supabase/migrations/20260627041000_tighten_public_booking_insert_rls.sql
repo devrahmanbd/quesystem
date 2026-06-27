@@ -89,4 +89,22 @@ WITH CHECK (
   )
 );
 
-GRANT INSERT ON public.bookings TO anon, authenticated;
+REVOKE INSERT ON public.bookings FROM anon, authenticated;
+GRANT INSERT (
+  id,
+  company_id,
+  service_id,
+  staff_id,
+  assigned_staff_ids,
+  question_answers,
+  customer_name,
+  customer_email,
+  customer_phone,
+  notes,
+  scheduled_at,
+  party_size,
+  status,
+  customer_account_id,
+  recurrence_parent_id,
+  recurrence_index
+) ON public.bookings TO anon, authenticated;
