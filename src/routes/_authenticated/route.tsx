@@ -19,7 +19,18 @@ function GuardedOutlet() {
   const { has, hasAny, loading, isSuperAdmin } = usePermissions();
 
   if (!required || isSuperAdmin) return <Outlet />;
-  if (loading) return null;
+  if (loading) {
+    return (
+      <div
+        data-testid="dashboard-guard-loading"
+        className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground"
+        role="status"
+        aria-live="polite"
+      >
+        Loading workspace…
+      </div>
+    );
+  }
   const ok = Array.isArray(required) ? hasAny(required) : has(required);
   if (ok) return <Outlet />;
 
