@@ -477,24 +477,41 @@ function TrustSecurity() {
 
 /* ------------------------------ HERO ------------------------------ */
 function Hero() {
-  const [variant, setVariant] = useState<"A" | "B" | null>(null);
-  useEffect(() => {
-    const v = getAbVariant();
-    setVariant(v);
-    track("ab_exposure", { experiment: "hero_v1", variant: v, page: "home" });
-  }, []);
+  const [variant, setVariant] = useState<string | null>(null);
+  const [override, setOverride] = useState<Record<string, string> | null>(null);
+  const fetchExp = useServerFn(getActiveExperiment);
 
-  const copy = variant === "B"
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const exp = await fetchExp({ data: { key: "home_hero" } });
+        if (!alive) return;
+        if (exp?.variants?.length) {
+          const v = getExperimentVariant(exp.key, exp.variants.map((x) => ({ key: x.key, weight: x.weight })));
+          const chosen = exp.variants.find((x) => x.key === v);
+          setVariant(v);
+          setOverride(chosen?.copy ?? null);
+          track("ab_exposure", { experiment: exp.key, variant: v, page: "home" });
+          return;
+        }
+      } catch {
+        /* fall through */
+      }
+      const v = getAbVariant();
+      setVariant(v);
+      track("ab_exposure", { experiment: "hero_v1", variant: v, page: "home" });
+    })();
+    return () => { alive = false; };
+  }, [fetchExp]);
+
+  const defaults = variant === "B"
     ? {
         badge: "Trusted by 2,400+ owners — 38,000 clients booked last month",
         headlineLead: "Stop chasing bookings.",
         headlineEm: "Start filling your calendar",
         headlineTail: " — on autopilot.",
-        sub: (
-          <>
-            You're losing <span className="font-semibold text-slate-900">$1,800 a month</span> to no-shows and DMs you forgot to answer. Que plugs that leak in under 7 minutes.
-          </>
-        ),
+        sub: "You're losing $1,800 a month to no-shows and DMs you forgot to answer. Que plugs that leak in under 7 minutes.",
         cta: "Start free — keep every client",
         secondary: "Watch the 90-second tour",
       }
@@ -503,14 +520,21 @@ function Hero() {
         headlineLead: "Get your evenings back. Let Que run the ",
         headlineEm: "bookings",
         headlineTail: ".",
-        sub: (
-          <>
-            Every week you wait, another <span className="font-semibold text-slate-900">six hours disappear</span> into DMs, no-shows and "did you get my deposit?" texts. Que ends that — quietly, in the background — starting today.
-          </>
-        ),
+        sub: "Every week you wait, another six hours disappear into DMs, no-shows and \"did you get my deposit?\" texts. Que ends that — quietly, in the background — starting today.",
         cta: "Claim your free 14 days",
         secondary: "See it in 90 seconds",
       };
+  const pick = (k: keyof typeof defaults) => (override?.[k as string] ?? defaults[k]) as string;
+  const copy = {
+    badge: pick("badge"),
+    headlineLead: pick("headlineLead"),
+    headlineEm: pick("headlineEm"),
+    headlineTail: pick("headlineTail"),
+    sub: pick("sub"),
+    cta: pick("cta"),
+    secondary: pick("secondary"),
+  };
+
 
   return (
     <section className="relative border-b border-slate-100" data-ab-variant={variant ?? "pending"}>
