@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -14,28 +14,36 @@ export const Route = createFileRoute("/_authenticated/admin/experiments")({
   component: ExperimentsPage,
 });
 
+const EVENT_TYPES = ["cta_click", "scroll_depth", "pricing_engage", "page_view"];
+
 function ExperimentsPage() {
   const access = useQuery({ queryKey: ["is-admin"], queryFn: useServerFn(checkIsAdmin) });
   const fetcher = useServerFn(getExperimentMetrics);
   const exporter = useServerFn(exportExperimentCsv);
+
   const [days, setDays] = useState(30);
+  const [variants, setVariants] = useState<string[]>([]);
+  const [eventTypes, setEventTypes] = useState<string[]>([]);
+  const [page, setPage] = useState("");
+
+  const filters = { days, variants: variants.length ? variants : undefined, event_types: eventTypes.length ? eventTypes : undefined, page: page || undefined };
 
   const q = useQuery<ExperimentRow[]>({
-    queryKey: ["experiment-metrics", days],
-    queryFn: () => fetcher({ data: { days } }),
+    queryKey: ["experiment-metrics", filters],
+    queryFn: () => fetcher({ data: filters }),
     enabled: !!access.data?.isAdmin,
   });
 
   const summary = useMemo(() => {
     const rows = q.data ?? [];
-    const variants = new Map<string, { events: number; visitors: Set<string>; byType: Record<string, number> }>();
+    const map = new Map<string, { events: number; byType: Record<string, number> }>();
     for (const r of rows) {
-      const v = variants.get(r.ab_variant) ?? { events: 0, visitors: new Set(), byType: {} };
+      const v = map.get(r.ab_variant) ?? { events: 0, byType: {} };
       v.events += Number(r.n);
       v.byType[r.event_type] = (v.byType[r.event_type] ?? 0) + Number(r.n);
-      variants.set(r.ab_variant, v);
+      map.set(r.ab_variant, v);
     }
-    return Array.from(variants.entries()).map(([variant, v]) => ({
+    return Array.from(map.entries()).map(([variant, v]) => ({
       variant,
       events: v.events,
       cta_clicks: v.byType["cta_click"] ?? 0,
@@ -45,8 +53,17 @@ function ExperimentsPage() {
     }));
   }, [q.data]);
 
+  const allVariants = useMemo(
+    () => Array.from(new Set((q.data ?? []).map((r) => r.ab_variant))).sort(),
+    [q.data],
+  );
+
+  function toggle(list: string[], setList: (s: string[]) => void, key: string) {
+    setList(list.includes(key) ? list.filter((x) => x !== key) : [...list, key]);
+  }
+
   async function download() {
-    const res = await exporter({ data: { days } });
+    const res = await exporter({ data: filters });
     const blob = new Blob([res.csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -71,32 +88,86 @@ function ExperimentsPage() {
               Landing CTA clicks, scroll depth, and pricing engagement segmented by ab_variant.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-muted-foreground">Window</label>
-            <select
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              className="rounded-md border border-border bg-background px-2 py-1.5 text-xs"
-            >
-              {[7, 14, 30, 60, 90].map((d) => (
-                <option key={d} value={d}>last {d}d</option>
-              ))}
-            </select>
-            <button
-              onClick={download}
-              disabled={!q.data?.length}
-              className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
-            >
-              Export CSV
-            </button>
-          </div>
+          <Link
+            to="/_authenticated/admin/experiments-config" as any
+            className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
+          >
+            Configure variants →
+          </Link>
         </header>
+
+        <section className="rounded-md border border-border bg-card p-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="block text-xs">
+              <span className="mb-1 block text-muted-foreground">Window</span>
+              <select
+                value={days}
+                onChange={(e) => setDays(Number(e.target.value))}
+                className="w-full rounded-md border border-border bg-background px-2 py-2"
+              >
+                {[7, 14, 30, 60, 90, 180].map((d) => (
+                  <option key={d} value={d}>last {d}d</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block text-muted-foreground">Page contains</span>
+              <input
+                value={page}
+                onChange={(e) => setPage(e.target.value)}
+                placeholder="/, /pricing, /u/…"
+                className="w-full rounded-md border border-border bg-background px-2 py-2"
+              />
+            </label>
+            <div className="text-xs">
+              <span className="mb-1 block text-muted-foreground">Variant</span>
+              <div className="flex flex-wrap gap-1">
+                {allVariants.length === 0 && <span className="text-muted-foreground">—</span>}
+                {allVariants.map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => toggle(variants, setVariants, v)}
+                    className={`rounded-md border px-2 py-1 ${variants.includes(v) ? "border-foreground bg-foreground text-background" : "border-border bg-background"}`}
+                  >{v}</button>
+                ))}
+              </div>
+            </div>
+            <div className="text-xs">
+              <span className="mb-1 block text-muted-foreground">Event type</span>
+              <div className="flex flex-wrap gap-1">
+                {EVENT_TYPES.map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => toggle(eventTypes, setEventTypes, t)}
+                    className={`rounded-md border px-2 py-1 ${eventTypes.includes(t) ? "border-foreground bg-foreground text-background" : "border-border bg-background"}`}
+                  >{t}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              {q.data?.length ?? 0} rows · filters apply to summary, table, and CSV
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => { setVariants([]); setEventTypes([]); setPage(""); }}
+                className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
+              >Reset</button>
+              <button
+                onClick={download}
+                disabled={!q.data?.length}
+                className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
+              >Export CSV</button>
+            </div>
+          </div>
+        </section>
 
         <section>
           <h2 className="mb-3 text-sm font-medium">Variant summary</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {summary.length === 0 && (
-              <p className="text-xs text-muted-foreground">No events yet for the selected window.</p>
+              <p className="text-xs text-muted-foreground">No events for the selected filters.</p>
             )}
             {summary.map((s) => (
               <div key={s.variant} className="rounded-md border border-border bg-card p-4">
