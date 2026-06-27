@@ -187,3 +187,68 @@ export const listDeployAudit = createServerFn({ method: "GET" })
     if (error) throw error;
     return (data ?? []) as AuditLogRow[];
   });
+
+export type GithubRelease = {
+  tag: string;
+  name: string;
+  url: string;
+  published_at: string | null;
+  prerelease: boolean;
+  draft: boolean;
+  body: string;
+};
+
+// List recent GitHub releases for the configured repo (platform_settings.github_releases_repo = "owner/repo").
+export const listGithubReleases = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertSuper(context);
+    const { data: setting } = await context.supabase
+      .from("platform_settings")
+      .select("value")
+      .eq("key", "github_releases_repo")
+      .maybeSingle();
+
+    const repoRaw =
+      typeof setting?.value === "string"
+        ? setting.value
+        : ((setting?.value as { value?: string } | null)?.value ?? "");
+    const repo = repoRaw.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "");
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+      return { repo: "", releases: [] as GithubRelease[], error: "Set 'github_releases_repo' (owner/repo) in platform settings." };
+    }
+
+    try {
+      const headers: Record<string, string> = {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "que-admin",
+      };
+      const token = process.env.GITHUB_TOKEN;
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=20`, { headers });
+      if (!res.ok) {
+        return { repo, releases: [] as GithubRelease[], error: `GitHub API ${res.status}` };
+      }
+      const json = (await res.json()) as Array<{
+        tag_name: string;
+        name: string | null;
+        html_url: string;
+        published_at: string | null;
+        prerelease: boolean;
+        draft: boolean;
+        body: string | null;
+      }>;
+      const releases: GithubRelease[] = json.map((r) => ({
+        tag: r.tag_name,
+        name: r.name ?? r.tag_name,
+        url: r.html_url,
+        published_at: r.published_at,
+        prerelease: r.prerelease,
+        draft: r.draft,
+        body: (r.body ?? "").slice(0, 2000),
+      }));
+      return { repo, releases, error: null as string | null };
+    } catch (e) {
+      return { repo, releases: [] as GithubRelease[], error: (e as Error).message };
+    }
+  });
