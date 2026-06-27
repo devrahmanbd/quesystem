@@ -22,7 +22,9 @@ function AboutPage() {
         <p>Que is a calm workspace for service businesses — salons, studios, clinics, consultants — who care about craft and customer experience.</p>
         <p>We started Que because booking software is bloated, ugly and slow. We wanted one tool that handled scheduling, payments, content and growth without making owners think about software at all.</p>
         <p>We&apos;re a small, distributed team. We ship weekly. We listen.</p>
+        <p className="text-sm text-ink-subtle">Que is a product of Qubickle, Inc.</p>
       </div>
+
     </main>
   );
 }
