@@ -393,9 +393,11 @@ function Nav() {
           </Link>
           <Link
             to="/auth"
+            onClick={() => track("cta_click", { id: "nav_request_access", location: "nav" })}
             className="inline-flex min-h-11 items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
-            Request access
+            Request Access — Get Started
+
           </Link>
           <button
             type="button"
