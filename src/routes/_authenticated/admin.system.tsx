@@ -59,10 +59,13 @@ function SystemUpdatesPage() {
   const restoreFn = useServerFn(enqueueRestore);
   const listBackupsFn = useServerFn(listBackups);
   const listAuditFn = useServerFn(listDeployAudit);
+  const listReleasesFn = useServerFn(listGithubReleases);
   const [tag, setTag] = useState("");
   const [rbTag, setRbTag] = useState("");
   const [restoreSrc, setRestoreSrc] = useState("");
   const [confirmText, setConfirmText] = useState("");
+  const [ackBackup, setAckBackup] = useState(false);
+  const [ackRemoteSync, setAckRemoteSync] = useState(false);
   const [jobId, track] = useState<string | null>(null);
 
   const updates = useQuery({
@@ -70,6 +73,13 @@ function SystemUpdatesPage() {
     queryFn: () => listFn(),
     enabled: isSuperAdmin,
     refetchInterval: 5000,
+  });
+
+  const releases = useQuery({
+    queryKey: ["github-releases"],
+    queryFn: () => listReleasesFn(),
+    enabled: isSuperAdmin,
+    staleTime: 60_000,
   });
 
   const backups = useQuery({
