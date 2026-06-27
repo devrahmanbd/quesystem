@@ -12,8 +12,9 @@
 import { test, expect } from "@playwright/test";
 
 const PASSWORD = "Test1234!";
-const TENANT_A = "tenant-a";
-const TENANT_B = "tenant-b";
+// Must match seeded tenants (see scripts/seed-*). owner-a@ owns acme-studio; owner-b@ owns beam-co.
+const TENANT_A = "acme-studio";
+const TENANT_B = "beam-co";
 
 async function preAcceptCookies(page: import("@playwright/test").Page) {
   await page.addInitScript(() => {
