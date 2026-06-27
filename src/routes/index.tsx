@@ -1,7 +1,11 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { resolveTenantByRequestHost } from "@/lib/tenant.functions";
+import { getTenantTheme } from "@/lib/tenant-theme.functions";
+import { getTenantPage } from "@/lib/pages.public.functions";
+import { TenantHomeInline, WildcardUnknown } from "@/components/tenant-host-render";
+import { BrandStyle } from "@/components/brand-style";
 import { listPublicTestimonials } from "@/lib/testimonials.functions";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
