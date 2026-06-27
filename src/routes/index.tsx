@@ -197,7 +197,7 @@ function Reveal({
 
 /* ------------------------------------------------------------------ */
 function Landing() {
-  const { host } = Route.useLoaderData();
+  const { host, marketing } = Route.useLoaderData();
   if (host && "unknown" in host && host.unknown) {
     return <WildcardUnknown attempted={host.attempted} />;
   }
@@ -218,6 +218,9 @@ function Landing() {
       </>
     );
   }
+  const social = marketing?.social ?? null;
+  const plans = marketing?.plans ?? [];
+  const trustLogos = marketing?.trustLogos ?? [];
   return (
     <div className="min-h-dvh bg-white font-['Inter',system-ui,sans-serif] text-slate-900 antialiased">
       <a
@@ -229,16 +232,16 @@ function Landing() {
       <Nav />
       <main id="main">
         <Hero />
-        <TrustCues />
+        {trustLogos.length > 0 && <TrustCues logos={trustLogos} />}
         <Features />
         <HowItWorks />
         <Testimonials />
         <TrustSecurity />
-        <Pricing />
+        <Pricing plans={plans} />
         <Faq />
         <CtaBand />
       </main>
-      <Footer />
+      <Footer social={social} />
     </div>
   );
 }
