@@ -22,10 +22,12 @@ export const Route = createFileRoute("/api/public/metrics")({
         }
 
         const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-        const [errorsRes, bookingsRes, companiesRes] = await Promise.all([
+        const [errorsRes, bookingsRes, companiesRes, analyticsRes, pruneRes] = await Promise.all([
           supabaseAdmin.from("platform_errors").select("level", { count: "exact" }).gte("occurred_at", since),
           supabaseAdmin.from("bookings").select("status", { count: "exact" }).gte("created_at", since),
           supabaseAdmin.from("companies").select("id", { count: "exact", head: true }),
+          supabaseAdmin.from("analytics_events").select("id", { count: "exact", head: true }),
+          supabaseAdmin.from("observability_prune_log").select("ran_at").order("ran_at", { ascending: false }).limit(1).maybeSingle(),
         ]);
 
         const errorsByLevel: Record<string, number> = {};
