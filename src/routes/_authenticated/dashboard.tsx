@@ -1,5 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { usePermissions } from "@/hooks/use-permissions";
+import { permissionForPath } from "@/lib/route-permissions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
@@ -21,10 +23,20 @@ const tabs: { to: string; label: string; exact?: boolean }[] = [
 
 function DashboardLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { has, hasAny, isSuperAdmin, loading } = usePermissions();
+
+  const visibleTabs = tabs.filter((t) => {
+    if (isSuperAdmin) return true;
+    const req = permissionForPath(t.to);
+    if (!req) return true; // unguarded (e.g. Overview, Profile)
+    if (loading) return false;
+    return Array.isArray(req) ? hasAny(req) : has(req);
+  });
+
   return (
     <DashboardShell>
       <div className="mb-8 flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1">
-        {tabs.map((t) => {
+        {visibleTabs.map((t) => {
           const active = t.exact ? pathname === t.to : pathname.startsWith(t.to);
           return (
             <Link
