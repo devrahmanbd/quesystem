@@ -6,7 +6,8 @@
 #   - Prometheus                               -> prometheus.<DOMAIN>
 #   - Sentry (self-hosted via getsentry/self-hosted) -> sentry.<DOMAIN>
 # Reverse proxy: user picks nginx or openlitespeed.
-# TLS: Let's Encrypt via certbot (HTTP-01).
+# TLS: Let's Encrypt via certbot. nginx uses deterministic certonly + webroot
+#      per subdomain by default; optional WILDCARD=cloudflare uses DNS-01.
 #
 # Usage:
 #   sudo DOMAIN=example.com EMAIL=admin@example.com PROXY=nginx \
@@ -18,6 +19,8 @@
 #   ONLY=grafana,prometheus     (comma list; overrides SKIP)
 #   STACK_DIR=/opt/que-ops      (install root)
 #   NO_TLS=1                    (skip certbot; HTTP only — dev/testing only)
+#   WILDCARD=cloudflare         (issue one *.DOMAIN cert via DNS-01)
+#   CF_API_TOKEN=...            (required when WILDCARD=cloudflare)
 
 set -euo pipefail
 
@@ -61,7 +64,9 @@ prompt_default PROXY   "Reverse proxy (nginx|openlitespeed)"      "nginx"
 case "$PROXY" in nginx|openlitespeed) : ;; *) die "PROXY must be nginx or openlitespeed";; esac
 
 STACK_DIR="${STACK_DIR:-/opt/que-ops}"
+ACME_WEBROOT="${ACME_WEBROOT:-/var/www/letsencrypt}"
 mkdir -p "$STACK_DIR"
+mkdir -p "$ACME_WEBROOT/.well-known/acme-challenge"
 
 log "Domain        : $DOMAIN"
 log "Admin email   : $EMAIL"
@@ -73,7 +78,7 @@ log "Components    : ${ONLY:-all minus [${SKIP:-}]}"
 log "Installing base packages…"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y curl ca-certificates gnupg lsb-release ufw git jq openssl python3-pip
+apt-get install -y curl ca-certificates gnupg lsb-release ufw git jq openssl python3-pip wget
 
 # Docker (Sentry & Supabase need it)
 if ! command -v docker >/dev/null 2>&1; then
@@ -235,7 +240,7 @@ proxy_site() {
   else
     ols_site "$fqdn" "$port"
   fi
-  issue_cert "$fqdn"
+  issue_cert "$fqdn" "$port"
 }
 
 nginx_site() {
@@ -244,8 +249,14 @@ nginx_site() {
   cat >"$f" <<EOF
 server {
   listen 80;
+  listen [::]:80;
   server_name ${fqdn};
   client_max_body_size 50m;
+  location ^~ /.well-known/acme-challenge/ {
+    root ${ACME_WEBROOT};
+    default_type text/plain;
+    try_files \$uri =404;
+  }
   location / {
     proxy_pass http://127.0.0.1:${port};
     proxy_http_version 1.1;
@@ -320,51 +331,91 @@ wait_dns() {
 }
 
 nginx_default_reject() {
-  # Catch-all HTTPS server so mismatched SNI never falls through to the first vhost's cert.
+  # Catch-all HTTPS server so mismatched SNI never falls through to the first real vhost's cert.
+  # Uses a local self-signed certificate for compatibility with Ubuntu 22.04 nginx builds.
+  local cert_dir=/etc/nginx/ssl
+  mkdir -p "$cert_dir"
+  if [ ! -f "$cert_dir/default-reject.crt" ] || [ ! -f "$cert_dir/default-reject.key" ]; then
+    openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+      -keyout "$cert_dir/default-reject.key" \
+      -out "$cert_dir/default-reject.crt" \
+      -subj "/CN=invalid.local" >/dev/null 2>&1
+    chmod 600 "$cert_dir/default-reject.key"
+  fi
   local f=/etc/nginx/sites-available/00-default-reject.conf
   [ -f "$f" ] && return 0
-  cat >"$f" <<'EOF'
+  cat >"$f" <<EOF
 server {
   listen 443 ssl default_server;
   listen [::]:443 ssl default_server;
   server_name _;
-  ssl_reject_handshake on;
+  ssl_certificate     ${cert_dir}/default-reject.crt;
+  ssl_certificate_key ${cert_dir}/default-reject.key;
+  return 444;
 }
 EOF
   ln -sf "$f" /etc/nginx/sites-enabled/00-default-reject.conf
 }
 
-issue_cert() {
-  local fqdn="$1"
-  [ "${NO_TLS:-0}" = "1" ] && { warn "NO_TLS=1 — skipping cert for $fqdn"; return; }
-  wait_dns "$fqdn" || return 0
+nginx_tls_site() {
+  # nginx_tls_site <fqdn> <upstream_port> <cert_name_under_/etc/letsencrypt/live>
+  local fqdn="$1" port="$2" cert_name="$3"
+  local cert_dir="/etc/letsencrypt/live/${cert_name}"
+  local f="/etc/nginx/sites-available/${fqdn}-ssl.conf"
+  [ -f "${cert_dir}/fullchain.pem" ] || { warn "No certificate found for $fqdn at $cert_dir"; return 1; }
+  cat >"$f" <<EOF
+server {
+  listen 443 ssl http2;
+  listen [::]:443 ssl http2;
+  server_name ${fqdn};
 
-  # Wildcard mode: issue *.DOMAIN once via DNS-01, reuse for every vhost.
+  ssl_certificate     ${cert_dir}/fullchain.pem;
+  ssl_certificate_key ${cert_dir}/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ssl_prefer_server_ciphers off;
+  ssl_session_timeout 1d;
+  ssl_session_cache shared:QUE_SSL:10m;
+
+  client_max_body_size 50m;
+  location / {
+    proxy_pass http://127.0.0.1:${port};
+    proxy_http_version 1.1;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Host \$host;
+    proxy_set_header X-Forwarded-Port 443;
+    proxy_set_header Upgrade \$http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 300s;
+  }
+}
+EOF
+  ln -sf "$f" "/etc/nginx/sites-enabled/${fqdn}-ssl.conf"
+}
+
+issue_cert() {
+  local fqdn="$1" port="$2"
+  [ "${NO_TLS:-0}" = "1" ] && { warn "NO_TLS=1 — skipping cert for $fqdn"; return; }
+
+  # Wildcard mode: issue *.DOMAIN once via DNS-01, then point each vhost at it.
   if [ "${WILDCARD:-0}" = "cloudflare" ]; then
-    if [ ! -d "/etc/letsencrypt/live/${DOMAIN}" ]; then
+    if [ ! -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]; then
       [ -n "${CF_API_TOKEN:-}" ] || die "WILDCARD=cloudflare requires CF_API_TOKEN env"
       apt-get install -y python3-certbot-dns-cloudflare
       umask 077; mkdir -p /etc/letsencrypt/cf
       printf "dns_cloudflare_api_token = %s\n" "$CF_API_TOKEN" >/etc/letsencrypt/cf/credentials.ini
       chmod 600 /etc/letsencrypt/cf/credentials.ini
-      certbot certonly --dns-cloudflare \
+      certbot certonly --cert-name "${DOMAIN}" --dns-cloudflare \
         --dns-cloudflare-credentials /etc/letsencrypt/cf/credentials.ini \
         --non-interactive --agree-tos -m "$EMAIL" \
         -d "${DOMAIN}" -d "*.${DOMAIN}" || die "wildcard issuance failed"
     fi
     if [ "$PROXY" = "nginx" ]; then
-      local f="/etc/nginx/sites-available/${fqdn}.conf"
-      # Append TLS block referencing the wildcard cert.
-      grep -q "listen 443 ssl" "$f" || cat >>"$f" <<EOF
-server {
-  listen 443 ssl;
-  server_name ${fqdn};
-  ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
-  client_max_body_size 50m;
-  location / { proxy_pass http://127.0.0.1:$(awk '/proxy_pass/ {gsub("[;]","",\$2); print \$2; exit}' "$f" | sed 's|.*://127.0.0.1:||'); proxy_http_version 1.1; proxy_set_header Host \$host; proxy_set_header X-Forwarded-Proto https; proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection "upgrade"; proxy_read_timeout 300s; }
-}
-EOF
+      nginx_default_reject
+      wait_dns "$fqdn" || warn "Wildcard cert is installed, but DNS for $fqdn does not yet point here."
+      nginx_tls_site "$fqdn" "$port" "$DOMAIN"
       nginx -t && systemctl reload nginx
     fi
     return 0
@@ -372,10 +423,16 @@ EOF
 
   if [ "$PROXY" = "nginx" ]; then
     nginx_default_reject
-    certbot --nginx --non-interactive --agree-tos -m "$EMAIL" -d "$fqdn" --redirect \
-      || warn "certbot failed for $fqdn — fix DNS, then: certbot --nginx -d $fqdn --redirect"
+    wait_dns "$fqdn" || return 0
+    if [ ! -f "/etc/letsencrypt/live/${fqdn}/fullchain.pem" ]; then
+      certbot certonly --webroot -w "$ACME_WEBROOT" --cert-name "$fqdn" \
+        --non-interactive --agree-tos -m "$EMAIL" -d "$fqdn" \
+        || { warn "certbot failed for $fqdn — fix DNS, then re-run with ONLY=<component>"; return 0; }
+    fi
+    nginx_tls_site "$fqdn" "$port" "$fqdn"
     nginx -t && systemctl reload nginx
   else
+    wait_dns "$fqdn" || return 0
     certbot certonly --standalone --non-interactive --agree-tos -m "$EMAIL" -d "$fqdn" \
       --pre-hook "systemctl stop lsws" --post-hook "systemctl start lsws" \
       || warn "certbot failed for $fqdn — re-run after DNS resolves"

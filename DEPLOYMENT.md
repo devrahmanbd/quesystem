@@ -128,6 +128,15 @@ several subdomains (`app`, `supabase`, `grafana`, `prometheus`, `sentry`). A
 common mistake is one cert covering only one host while nginx falls back to it
 for every SNI — browsers then flag the embed widget and the tenant dashboard.
 
+The installer prevents that in two supported modes:
+
+- **Default nginx mode:** every subdomain gets its own certificate with
+  `certbot certonly --webroot`, then nginx points that host's `server_name` to
+  `/etc/letsencrypt/live/<subdomain>/...`.
+- **Wildcard mode:** run with `WILDCARD=cloudflare CF_API_TOKEN=...` to issue a
+  single DNS-01 `*.example.com` certificate and reuse it only because the SAN
+  covers all subdomains.
+
 Run the dedicated Playwright sweep after any TLS or proxy change:
 
 ```bash
@@ -139,8 +148,9 @@ bunx playwright test tests/e2e/https-subdomains.spec.ts
 
 What it asserts:
 
-- Each subdomain serves its own certificate — `subject.CN` (or a SAN) matches
-  the host. Catches the "all subdomains serve grafana's cert" regression.
+- Each subdomain is covered by its served certificate — `subject.CN` or a SAN
+  matches the host, including wildcard SANs. Catches the "all subdomains serve
+  grafana's cert" regression.
 - No `net::ERR_CERT_*`, `SSL_ERROR_*`, or `Mixed Content` entries in the
   browser console while loading `/u/<tenant>/book?embed=1`.
 - App session cookies are scoped to the app origin only — no
