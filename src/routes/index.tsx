@@ -496,6 +496,7 @@ function Hero() {
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
               to="/auth"
+              onClick={() => track("cta_click", { id: "hero_primary", location: "hero" })}
               className="inline-flex items-center gap-2 rounded-sm bg-slate-900 px-7 py-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
             >
               Claim your free 14 days <ArrowRight className="h-4 w-4" />
