@@ -114,7 +114,7 @@ function DomainPage() {
 
           {verMut.data && !verMut.data.verified && (
             <p className="text-xs text-destructive">
-              TXT didn't match. Expected <span className="font-mono">{verMut.data.expected}</span>; saw {verMut.data.found.length ? verMut.data.found.map((f, i) => <span key={i} className="font-mono">{f}{i < verMut.data!.found.length - 1 ? ", " : ""}</span>) : "no records"}.
+              TXT didn't match. Expected <span className="font-mono">{verMut.data.expected}</span>; saw {verMut.data.probe.txt.length ? verMut.data.probe.txt.map((f: string, i: number) => <span key={i} className="font-mono">{f}{i < verMut.data!.probe.txt.length - 1 ? ", " : ""}</span>) : "no records"}.
             </p>
           )}
         </div>
