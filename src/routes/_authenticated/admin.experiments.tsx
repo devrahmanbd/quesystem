@@ -89,7 +89,7 @@ function ExperimentsPage() {
             </p>
           </div>
           <a
-            href="/dashboard/admin/experiments-config"
+            href="/admin/experiments-config"
             className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
           >
             Configure variants →
