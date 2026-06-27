@@ -51,7 +51,7 @@ export const requestCustomDomain = createServerFn({ method: "POST" })
       })
       .eq("id", data.companyId);
     if (error) throw new Error(error.message);
-    await logAudit(context as AuditCtx, data.companyId, "domain.requested", domain, "pending", { token });
+    await logAudit(context, data.companyId, "domain.requested", domain, "pending", { token });
     return {
       domain,
       txtRecord: { name: `_lovable.${domain}`, value: token },
@@ -102,7 +102,7 @@ export const verifyCustomDomain = createServerFn({ method: "POST" })
       })
       .eq("id", company.id);
     await logAudit(
-      context as AuditCtx,
+      context,
       company.id,
       "domain.verified",
       company.custom_domain,
