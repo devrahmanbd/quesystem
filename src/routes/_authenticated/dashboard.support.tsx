@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  listSupportTickets,
+  updateSupportTicket,
+  sendSupportRecoveryEmail,
+} from "@/lib/tickets.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/support")({
   head: () => ({ meta: [{ title: "Support tickets — Que admin" }] }),
@@ -17,6 +22,10 @@ type Ticket = {
 const STATUSES = ["open", "in_progress", "resolved", "closed"] as const;
 
 function AdminSupportPage() {
+  const listFn = useServerFn(listSupportTickets);
+  const updateFn = useServerFn(updateSupportTicket);
+  const recoveryFn = useServerFn(sendSupportRecoveryEmail);
+
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [filter, setFilter] = useState<string>("open");
   const [selected, setSelected] = useState<Ticket | null>(null);
@@ -24,37 +33,44 @@ function AdminSupportPage() {
   const [resetting, setResetting] = useState(false);
 
   async function load() {
-    const q = supabase.from("support_tickets").select("*").order("created_at", { ascending: false }).limit(200);
-    const { data, error } = filter === "all" ? await q : await q.eq("status", filter as Ticket["status"] extends string ? any : never);
-    if (error) return toast.error(error.message);
-    setTickets((data ?? []) as Ticket[]);
+    try {
+      const data = await listFn({ data: { status: filter } });
+      setTickets((data ?? []) as Ticket[]);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to load");
+    }
   }
-  useEffect(() => { load(); }, [filter]);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [filter]);
 
   async function updateStatus(id: string, status: string) {
-    const { error } = await supabase.from("support_tickets").update({ status: status as "open" | "in_progress" | "resolved" | "closed" }).eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Status updated.");
-    load();
-    if (selected?.id === id) setSelected({ ...selected, status });
+    try {
+      await updateFn({ data: { id, status: status as any } });
+      toast.success("Status updated.");
+      load();
+      if (selected?.id === id) setSelected({ ...selected, status });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Update failed");
+    }
   }
 
   async function saveNotes() {
     if (!selected) return;
-    const { error } = await supabase.from("support_tickets").update({ admin_notes: notes }).eq("id", selected.id);
-    if (error) return toast.error(error.message);
-    toast.success("Notes saved.");
+    try {
+      await updateFn({ data: { id: selected.id, admin_notes: notes } });
+      toast.success("Notes saved.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Save failed");
+    }
   }
 
   async function sendRecoveryLink() {
     if (!selected) return;
     setResetting(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(selected.contact_email, {
-        redirectTo: window.location.origin + "/reset-password",
+      const res = await recoveryFn({
+        data: { ticketId: selected.id, redirectTo: window.location.origin + "/reset-password" },
       });
-      if (error) throw error;
-      toast.success(`Password reset link sent to ${selected.contact_email}`);
+      toast.success(`Password reset link sent to ${res.email}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send link");
     } finally { setResetting(false); }

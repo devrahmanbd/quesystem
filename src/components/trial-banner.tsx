@@ -1,22 +1,15 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { getCompanyPlanStatus } from "@/lib/features.functions";
-
-async function findMyCompanyId(): Promise<string | null> {
-  const { data: u } = await supabase.auth.getUser();
-  const uid = u.user?.id;
-  if (!uid) return null;
-  const { data: owned } = await supabase.from("companies").select("id").eq("owner_id", uid).maybeSingle();
-  if (owned?.id) return owned.id as string;
-  const { data: mem } = await supabase.from("company_members").select("company_id").eq("user_id", uid).maybeSingle();
-  return (mem?.company_id as string) ?? null;
-}
+import { getMyPrimaryCompany } from "@/lib/tickets.functions";
 
 export function TrialBanner() {
+  const getCompany = useServerFn(getMyPrimaryCompany);
   const [companyId, setCompanyId] = useState<string | null>(null);
-  useEffect(() => { findMyCompanyId().then(setCompanyId); }, []);
+  useEffect(() => {
+    getCompany().then((r) => setCompanyId((r?.company as any)?.id ?? null)).catch(() => setCompanyId(null));
+  }, [getCompany]);
   const fn = useServerFn(getCompanyPlanStatus);
   const { data } = useQuery({
     queryKey: ["plan-status-banner", companyId],

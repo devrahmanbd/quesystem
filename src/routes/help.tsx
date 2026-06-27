@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { submitSupportTicket } from "@/lib/tickets.functions";
 
 export const Route = createFileRoute("/help")({
   ssr: false,
@@ -29,6 +31,7 @@ function HelpPage() {
   const [category, setCategory] = useState<"account_recovery" | "billing" | "technical" | "other">("account_recovery");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const submit_fn = useServerFn(submitSupportTicket);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => { if (data.user?.email) setEmail(data.user.email); });
@@ -40,13 +43,7 @@ function HelpPage() {
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     setBusy(true);
     try {
-      const { data: user } = await supabase.auth.getUser();
-      const { error } = await supabase.from("support_tickets").insert({
-        ...parsed.data,
-        user_id: user.user?.id ?? null,
-        priority: category === "account_recovery" ? 1 : 3,
-      });
-      if (error) throw error;
+      await submit_fn({ data: parsed.data });
       setSent(true);
       toast.success("Ticket submitted. We'll reply by email.");
     } catch (err) {
