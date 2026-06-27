@@ -662,18 +662,26 @@ nginx_default_reject() {
     chmod 600 "$cert_dir/default-reject.key"
   fi
   local f=/etc/nginx/sites-available/00-default-reject.conf
-  [ -f "$f" ] && return 0
-  cat >"$f" <<EOF
+  if [ ! -f "$f" ]; then
+    cat >"$f" <<EOF
 server {
   listen 443 ssl default_server;
   listen [::]:443 ssl default_server;
   server_name _;
   ssl_certificate     ${cert_dir}/default-reject.crt;
   ssl_certificate_key ${cert_dir}/default-reject.key;
+  # 9.16: block stack-leaking GraphQL probes at the edge for unknown SNI.
+  location = /graphql/v1 { return 404; }
+  location ^~ /graphql/  { return 404; }
   return 444;
 }
 EOF
+  fi
+  # 9.13: always (re)create symlink + reload. Previously skipped if file existed,
+  # which left default_server unbound and made every subdomain serve the first
+  # real vhost's certificate.
   ln -sf "$f" /etc/nginx/sites-enabled/00-default-reject.conf
+  nginx -t && systemctl reload nginx || warn "nginx reload after default-reject failed"
 }
 
 nginx_tls_site() {
