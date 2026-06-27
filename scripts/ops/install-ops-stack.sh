@@ -58,6 +58,173 @@ want() {
   return 0
 }
 
+# ───────────────────────── harden existing nginx ─────────────────────────
+# Run with HARDEN=1 to apply security patches to an already-running nginx
+# installation without re-installing any components. Scans all existing
+# vhosts in /etc/nginx/sites-available/ and injects what's missing.
+harden_nginx() {
+  require_root
+  command -v nginx >/dev/null 2>&1 || die "nginx is not installed"
+
+  local d="/etc/nginx"
+  local conf_d="$d/conf.d"
+  local snippets="$d/snippets"
+  local sites_avail="$d/sites-available"
+  local sites_en="$d/sites-enabled"
+  local ssl_dir="$d/ssl"
+  local aw="${ACME_WEBROOT:-/var/www/letsencrypt}"
+
+  log "Hardening existing nginx installation …"
+
+  # ── 1. server_tokens off ──────────────────────────────────────────
+  install -d "$conf_d"
+  cat >"$conf_d/server-tokens.conf" <<'EOF'
+# Managed by install-ops-stack.sh -- hides nginx version.
+server_tokens off;
+EOF
+  apt-get install -y libnginx-mod-http-headers-more-filter >/dev/null 2>&1 && \
+    echo "more_clear_headers Server;" >>"$conf_d/server-tokens.conf"
+
+  # ── 2. Security-headers snippet ──────────────────────────────────
+  install -d "$snippets"
+  cat >"$snippets/security-headers.conf" <<'EOF'
+# Managed by install-ops-stack.sh -- included by every QUE vhost.
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+add_header X-Frame-Options             "SAMEORIGIN" always;
+add_header X-Content-Type-Options      "nosniff" always;
+add_header Referrer-Policy             "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy          "geolocation=(), microphone=(), camera=()" always;
+add_header Cross-Origin-Opener-Policy  "same-origin" always;
+add_header X-XSS-Protection            "0" always;
+EOF
+
+  # ── 3. ACME webroot ──────────────────────────────────────────────
+  mkdir -p "$aw/.well-known/acme-challenge"
+
+  # ── 4. Rate-limit zones (conf.d) ─────────────────────────────────
+  cat >"$conf_d/ratelimit.conf" <<'EOF'
+# Managed by install-ops-stack.sh
+limit_req_zone $binary_remote_addr zone=public:10m   rate=60r/s;
+limit_req_zone $binary_remote_addr zone=api:10m      rate=30r/s;
+limit_req_zone $binary_remote_addr zone=api_auth:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=login:10m    rate=5r/s;
+limit_req_status 429;
+EOF
+
+  # ── 5. Catch-all default_server (444 + graphql blocking) ────────
+  install -d "$ssl_dir"
+  if [ ! -f "$ssl_dir/default-reject.crt" ] || [ ! -f "$ssl_dir/default-reject.key" ]; then
+    openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+      -keyout "$ssl_dir/default-reject.key" \
+      -out "$ssl_dir/default-reject.crt" \
+      -subj "/CN=invalid.local" >/dev/null 2>&1
+    chmod 600 "$ssl_dir/default-reject.key"
+  fi
+  local reject_f="$sites_avail/00-default-reject.conf"
+  cat >"$reject_f" <<'EOF'
+server {
+  listen 443 ssl default_server;
+  listen [::]:443 ssl default_server;
+  server_name _;
+  ssl_certificate     /etc/nginx/ssl/default-reject.crt;
+  ssl_certificate_key /etc/nginx/ssl/default-reject.key;
+  location = /graphql/v1 { return 404; }
+  location ^~ /graphql/  { return 404; }
+  return 444;
+}
+EOF
+  ln -sf "$reject_f" "$sites_en/00-default-reject.conf"
+
+  # Remove the old stock default if it's still enabled.
+  if [ -L "$sites_en/default" ] && [ "$(readlink -f "$sites_en/default")" = "$sites_avail/default" ]; then
+    rm "$sites_en/default"
+    log "Removed stock default site from sites-enabled"
+  fi
+
+  # ── 6. Patch every existing vhost ─────────────────────────────────
+  local patched=0
+  for f in "$sites_avail"/*.conf; do
+    [ -f "$f" ] || continue
+    local bn; bn="$(basename "$f")"
+    # Skip files we manage ourselves.
+    case "$bn" in 00-default-reject*|*-ssl.conf) continue;; esac
+
+    python3 - "$f" "$bn" "$aw" <<'PY' || { warn "Failed to patch $bn — skipping"; continue; }
+import re, pathlib, sys
+
+fpath = pathlib.Path(sys.argv[1])
+basename = sys.argv[2]
+acme_root = sys.argv[3]
+orig = fpath.read_text()
+out = orig
+
+# Split by server blocks so we can handle each independently.
+parts = re.split(r'(\s*server\s*\{)', out)
+patched = [parts[0]]  # anything before the first server block
+for i in range(1, len(parts), 2):
+    prefix = parts[i]      # the "server {" line (with leading whitespace)
+    body   = parts[i + 1]  # everything from that point until the next server block
+    is_ssl = 'listen 443 ssl' in body
+    is_http = 'listen 80' in body and not is_ssl
+
+    if is_ssl:
+        # (a) Security-headers snippet after server_name if missing.
+        if 'snippets/security-headers.conf' not in body:
+            body = re.sub(
+                r'(\s+server_name\s+[^;]+;)',
+                r'\1\n    include snippets/security-headers.conf;',
+                body,
+            )
+        # (b) Graphql/v1 blocking for supabase vhosts.
+        if 'supabase' in basename.lower() and 'graphql/v1' not in body:
+            body = re.sub(
+                r'\n(\s+)(location / \{)',
+                lambda m: '\n' + m.group(1) + 'location = /graphql/v1 { return 404; }\n' +
+                          m.group(1) + 'location ^~ /graphql/  { return 404; }\n' +
+                          m.group(1) + m.group(2),
+                body,
+            )
+
+    if is_http and 'acme-challenge' not in body:
+        # (c) ACME webroot location after server_name.
+        body = re.sub(
+            r'(\s+)(listen\s+80[^;]*;)\s*\n(\s+)(server_name\s+[^;]+;)',
+            lambda m: m.group(1) + m.group(2) + '\n' +
+                      m.group(3) + m.group(4) + '\n' +
+                      m.group(3) + 'location ^~ /.well-known/acme-challenge/ {\n' +
+                      m.group(3) + '    root ' + acme_root + ';\n' +
+                      m.group(3) + '    default_type text/plain;\n' +
+                      m.group(3) + '    try_files $uri =404;\n' +
+                      m.group(3) + '}',
+            body,
+        )
+
+    patched.append(prefix + body)
+
+out = ''.join(patched)
+
+if out != orig:
+    fpath.write_text(out)
+    print(f'patched: {basename}')
+    sys.exit(0)   # signal "patched"
+sys.exit(2)       # signal "unchanged"
+PY
+    local rc=$?
+    if [ $rc -eq 0 ]; then patched=$((patched+1)); fi
+  done
+
+  # ── 7. Reload nginx ──────────────────────────────────────────────
+  nginx -t || die "nginx config test FAILED — review /etc/nginx before reloading"
+  systemctl reload nginx
+  log "nginx reloaded — $patched vhosts patched, security-headers/ratelimit/catch-all active."
+}
+
+# ───────────────────────── HARDEN mode ──────────────────────────────
+if [ "${HARDEN:-0}" = "1" ]; then
+  harden_nginx
+  exit 0
+fi
+
 # ───────────────────────── preflight ─────────────────────────
 require_root
 . /etc/os-release 2>/dev/null || die "Cannot detect OS"
@@ -853,3 +1020,4 @@ want supabase   && install_supabase
 log "Done."
 log "Credentials live under $STACK_DIR/<component>/{credentials.txt,admin_password.txt}."
 log "Re-run with SKIP=… or ONLY=… to add/remove components later."
+log "Run with HARDEN=1 to patch an existing nginx installation without re-installing components."
