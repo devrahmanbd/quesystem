@@ -1,0 +1,20 @@
+# Grafana unified-alerting contact points.
+# Mount at /etc/grafana/provisioning/alerting/contact-points.yml.
+# Set SLACK_WEBHOOK_URL and PAGERDUTY_INTEGRATION_KEY in Grafana env.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: que-default
+    receivers:
+      - uid: que-slack
+        type: slack
+        settings:
+          url: ${SLACK_WEBHOOK_URL}
+          title: '{{ template "default.title" . }}'
+          text: '{{ template "default.message" . }}'
+      - uid: que-pagerduty
+        type: pagerduty
+        settings:
+          integrationKey: ${PAGERDUTY_INTEGRATION_KEY}
+          severity: '{{ if eq .CommonLabels.severity "critical" }}critical{{ else }}warning{{ end }}'
