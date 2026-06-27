@@ -613,7 +613,7 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
               "SSO, audit logs, HIPAA terms",
               "99.9% uptime SLA",
             ];
-            const priceLabel = t.plan ? formatPlanPrice(t.plan) : { primary: "Contact sales", suffix: "" };
+            const priceLabel = t.plan ? formatPlanPrice(t.plan) : { display: "Contact sales", per: null };
             const ctaTo = isContact ? "/contact" : "/auth";
             const ctaLabel = isContact ? "Speak to sales" : "Get started";
             return (
@@ -627,10 +627,10 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
               >
                 <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-slate-400">{name}</p>
                 <p style={serif} className="mb-2 text-5xl">
-                  {priceLabel.primary}
-                  {priceLabel.suffix && (
+                  {priceLabel.display}
+                  {priceLabel.per && (
                     <span className={`ml-1 text-lg ${t.highlight ? "text-slate-400" : "text-slate-500"}`}>
-                      {priceLabel.suffix}
+                      {priceLabel.per}
                     </span>
                   )}
                 </p>
