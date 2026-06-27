@@ -11,9 +11,11 @@
  *    correct tenant slug and never reaches a different tenant's namespace.
  */
 import { test, expect } from "@playwright/test";
+import { TENANT_A as T_A, TENANT_B as T_B } from "./fixtures/tenants";
+import { waitForBookerIframe, waitForBookerInteractive } from "./fixtures/embed";
 
-const TENANT_A = "acme-studio";
-const TENANT_B = "beam-co";
+const TENANT_A = T_A.slug;
+const TENANT_B = T_B.slug;
 const HOST_ORIGIN = "https://embed-host.example.com";
 
 function hostPage(baseURL: string, slug: string, mode: "inline" | "popup" | "floating" = "inline") {
