@@ -143,12 +143,8 @@ test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
       route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
     );
     await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
-    await page.waitForFunction(
-      (slug) => !!document.querySelector(`iframe[src*="/u/${slug}/book"]`),
-      TENANT_A,
-      { timeout: 10_000 },
-    );
-    await page.waitForTimeout(1500);
+    const frame = await waitForBookerIframe(page, TENANT_A);
+    await waitForBookerInteractive(frame);
 
     const appHost = new URL(baseURL!).hostname;
     const hostHost = new URL(HOST_ORIGIN).hostname;
