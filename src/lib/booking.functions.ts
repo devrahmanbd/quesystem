@@ -337,6 +337,31 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       primaryStaffId = team[0];
     }
 
+    let customerAccountId: string | null = null;
+    if (authSb && token && data.customerEmail) {
+      try {
+        const { data: u } = await authSb.auth.getUser(token);
+        if (u?.user?.id && (u.user.email ?? "").toLowerCase() === data.customerEmail.toLowerCase()) {
+          // Refuse to mint a customer row if user is owner/staff of this tenant.
+          const [{ data: mem }, { data: own }] = await Promise.all([
+            authSb.from("company_members").select("user_id")
+              .eq("company_id", data.companyId).eq("user_id", u.user.id).maybeSingle(),
+            authSb.from("companies").select("id")
+              .eq("id", data.companyId).eq("owner_id", u.user.id).maybeSingle(),
+          ]);
+          if (!mem && !own) {
+            const { data: acct } = await authSb.from("customer_accounts")
+              .upsert(
+                { user_id: u.user.id, company_id: data.companyId, email: data.customerEmail },
+                { onConflict: "user_id,company_id" },
+              )
+              .select("id").single();
+            customerAccountId = acct?.id ?? null;
+          }
+        }
+      } catch { /* non-fatal: booking continues as guest */ }
+    }
+
     const baseRow = {
       company_id: data.companyId,
       service_id: data.serviceId,
@@ -349,9 +374,11 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       notes: data.notes ?? null,
       party_size: partySize,
       status: "pending" as const,
+      customer_account_id: customerAccountId,
     };
 
     const bookingId = randomUUID();
+    const writeClient = customerAccountId && authSb ? authSb : sb;
     const { error } = await sb
       .from("bookings")
       .insert({ id: bookingId, ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 });
@@ -375,44 +402,6 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     }
 
     if (created) {
-      // If the booker is signed in, bind this booking (and back-fill any
-      // historical guest bookings on the same email) to their customer_account
-      // for this tenant. Best-effort — failures here must not break booking.
-      try {
-        if (authSb && token && data.customerEmail) {
-          const { data: u } = await authSb.auth.getUser(token);
-          if (u?.user?.id && (u.user.email ?? "").toLowerCase() === data.customerEmail.toLowerCase()) {
-            // Refuse to mint a customer row if user is owner/staff of this tenant.
-            const [{ data: mem }, { data: own }] = await Promise.all([
-              authSb.from("company_members").select("user_id")
-                .eq("company_id", data.companyId).eq("user_id", u.user.id).maybeSingle(),
-              authSb.from("companies").select("id")
-                .eq("id", data.companyId).eq("owner_id", u.user.id).maybeSingle(),
-            ]);
-            if (!mem && !own) {
-              const { data: acct } = await authSb.from("customer_accounts")
-                .upsert(
-                  { user_id: u.user.id, company_id: data.companyId, email: data.customerEmail },
-                  { onConflict: "user_id,company_id" },
-                )
-                .select("id").single();
-              if (acct?.id) {
-                await authSb.from("bookings")
-                  .update({ customer_account_id: acct.id })
-                  .eq("id", created.id);
-                if ((u.user as any).email_confirmed_at) {
-                  await authSb.from("bookings")
-                    .update({ customer_account_id: acct.id })
-                    .eq("company_id", data.companyId)
-                    .eq("customer_email", data.customerEmail)
-                    .is("customer_account_id", null);
-                }
-              }
-            }
-          }
-        }
-      } catch { /* non-fatal */ }
-
       const { dispatchBookingNotification } = await import("./notifications.functions");
       await dispatchBookingNotification(created.id, "booking_confirmed");
       await dispatchBookingNotification(created.id, "staff_notify");
