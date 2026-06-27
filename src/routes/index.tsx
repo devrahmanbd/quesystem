@@ -80,18 +80,18 @@ export const Route = createFileRoute("/")({
       .filter((u): u is string => typeof u === "string" && u.length > 0);
     return {
       meta: [
-        { title: "Que — Operating infrastructure for premier service businesses" },
+        { title: "Que — Get your evenings back. Let Que run the bookings." },
         {
           name: "description",
           content:
-            "Que is the operating system for modern clinics, studios and salons — a unified booking engine and CMS engineered for reliability and scale.",
+            "Que takes the admin off your plate so you can spend more time with clients (and family). Beautiful booking pages, gentle reminders, and payments that just work.",
         },
-        { name: "keywords", content: "booking software, scheduling, CMS, appointments, clinic, salon, studio, enterprise" },
+        { name: "keywords", content: "appointment booking, client scheduling, calm business, fewer no-shows, small business, salon, clinic, studio, coach" },
         { name: "theme-color", content: "#0f172a" },
-        { property: "og:title", content: "Que — Modern infrastructure for premier service businesses" },
+        { property: "og:title", content: "Que — Get your evenings back" },
         {
           property: "og:description",
-          content: "Booking, CMS, payments and analytics — one calm, dependable system for service-led teams.",
+          content: "Stop juggling DMs, spreadsheets and reminders. Que quietly runs the schedule so you can focus on the work you love.",
         },
         { property: "og:type", content: "website" },
         { property: "og:url", content: "/" },
@@ -99,8 +99,8 @@ export const Route = createFileRoute("/")({
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "640" },
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: "Que — Modern infrastructure for premier service businesses" },
-        { name: "twitter:description", content: "Booking, CMS, payments and analytics — engineered for reliability." },
+        { name: "twitter:title", content: "Que — Get your evenings back" },
+        { name: "twitter:description", content: "The calm way to run a booked-out business." },
         { name: "twitter:image", content: "/og-preview.jpg" },
       ],
       links: [{ rel: "canonical", href: "/" }],
