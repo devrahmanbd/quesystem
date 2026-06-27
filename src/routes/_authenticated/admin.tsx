@@ -100,7 +100,8 @@ function AdminConsole() {
           </select>
         </div>
 
-      <div className="hidden sm:block">
+        <div className="hidden sm:block">
+
         <div
           role="tablist"
           aria-label="Admin sections"
@@ -115,7 +116,7 @@ function AdminConsole() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setTab(t.id)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 min-h-11 text-sm font-medium transition-colors ${
                   isActive
                     ? "bg-foreground text-background shadow-sm"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -127,7 +128,9 @@ function AdminConsole() {
             );
           })}
         </div>
+        </div>
       </div>
+
 
       <div className="min-h-[300px]">
         {tab === "tenants" && <TenantsPanel />}
