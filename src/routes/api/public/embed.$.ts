@@ -147,6 +147,9 @@ hosts.forEach(function(host){
             "Content-Type": "application/javascript; charset=utf-8",
             "Cache-Control": "public, max-age=300, s-maxage=3600",
             "Access-Control-Allow-Origin": "*",
+            "X-Content-Type-Options": "nosniff",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+            "Referrer-Policy": "strict-origin-when-cross-origin",
           },
         });
       },
