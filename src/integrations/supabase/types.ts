@@ -1867,6 +1867,39 @@ export type Database = {
         }
         Relationships: []
       }
+      observability_prune_log: {
+        Row: {
+          analytics_deleted: number
+          duration_ms: number
+          error: string | null
+          errors_deleted: number
+          id: string
+          notifications_deleted: number
+          ok: boolean
+          ran_at: string
+        }
+        Insert: {
+          analytics_deleted?: number
+          duration_ms?: number
+          error?: string | null
+          errors_deleted?: number
+          id?: string
+          notifications_deleted?: number
+          ok?: boolean
+          ran_at?: string
+        }
+        Update: {
+          analytics_deleted?: number
+          duration_ms?: number
+          error?: string | null
+          errors_deleted?: number
+          id?: string
+          notifications_deleted?: number
+          ok?: boolean
+          ran_at?: string
+        }
+        Relationships: []
+      }
       outbound_webhooks: {
         Row: {
           company_id: string
