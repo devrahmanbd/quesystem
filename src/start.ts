@@ -38,7 +38,7 @@ const SECURITY_HEADERS: Record<string, string> = {
     "img-src 'self' data: blob: https:",
     "font-src 'self' data: https://fonts.gstatic.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://*.sentry.io https://js.stripe.com https://maps.googleapis.com",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://*.sentry.io https://js.stripe.com https://maps.googleapis.com",
     "connect-src 'self' https: wss:",
     "frame-src 'self' https://www.googletagmanager.com https://js.stripe.com https://hooks.stripe.com https://www.google.com",
     "form-action 'self'",
@@ -46,18 +46,32 @@ const SECURITY_HEADERS: Record<string, string> = {
   ].join("; "),
 };
 
+// Minimal always-on headers safe for every response type (HTML, JSON, JS, XML, SVG).
+// Public API routes get these but skip the full HTML-oriented CSP, which would
+// break webhooks / SCIM / OAuth callers that don't render in a browser context.
+const BASELINE_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "DENY",
+};
+
 const securityHeadersMiddleware = createMiddleware().server(async ({ next, request }) => {
   const response = await next();
   const res = (response as any)?.response as Response | undefined;
   if (!res || typeof res.headers?.set !== "function") return response;
-  // Don't override headers on raw asset/file routes that set their own.
   const url = new URL(request.url);
-  if (url.pathname.startsWith("/api/public/")) return response;
-  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+  const isPublicApi = url.pathname.startsWith("/api/public/");
+  const headers = isPublicApi ? BASELINE_HEADERS : SECURITY_HEADERS;
+  // Embeddable widget JS must be loadable cross-origin — relax XFO for that single route.
+  const isEmbedJs = url.pathname.startsWith("/api/public/embed/");
+  for (const [k, v] of Object.entries(headers)) {
+    if (isEmbedJs && k === "X-Frame-Options") continue;
     if (!res.headers.has(k)) res.headers.set(k, v);
   }
   return response;
 });
+
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
