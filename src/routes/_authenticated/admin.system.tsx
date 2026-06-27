@@ -21,6 +21,8 @@ import {
   listDeployAudit,
   listGithubReleases,
   listUpdates,
+  preflightDeploy,
+  type PreflightResult,
   type SystemUpdateRow,
 } from "@/lib/system-updates.functions";
 import { DeployProgressPanel } from "@/components/deploy-progress-panel";
