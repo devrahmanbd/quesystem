@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# scripts/remediate-2.1-2.3.sh
+# scripts/remediate/remediate-2.1-2.3.sh
 # One-shot fix for findings 2.1, 2.2, 2.3 on an existing host that predates
 # the hardened installer. Idempotent: safe to run repeatedly.
 #
 # Usage (as root):
 #   STACK_DIR=/opt/que-ops APP_DIR=/opt/saas-launchpad/app \
-#     DOMAIN=example.com ./scripts/remediate-2.1-2.3.sh
+#     DOMAIN=example.com ./scripts/remediate/remediate-2.1-2.3.sh
 set -euo pipefail
 
 STACK_DIR="${STACK_DIR:-/opt/que-ops}"
@@ -133,7 +133,7 @@ case "$code" in
     ;;
   200)
     warn "Prometheus at https://$PROM_HOST is OPEN (HTTP 200)."
-    warn "Re-run scripts/install-ops-stack.sh with OAUTH2_PROVIDER=... set, OR"
+    warn "Re-run scripts/ops/install-ops-stack.sh with OAUTH2_PROVIDER=... set, OR"
     warn "remove the public DNS record so it is reachable only over the VPN."
     ;;
   000)
@@ -144,7 +144,7 @@ case "$code" in
     ;;
 esac
 
-log "Verifying with scripts/verify-ops-security.sh"
+log "Verifying with scripts/ops/verify-ops-security.sh"
 if [[ -x "$(dirname "$0")/verify-ops-security.sh" ]]; then
   DOMAIN="$DOMAIN" "$(dirname "$0")/verify-ops-security.sh" || \
     warn "verify-ops-security.sh reported failures — review output above"

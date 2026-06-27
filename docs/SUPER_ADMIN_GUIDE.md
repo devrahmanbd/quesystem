@@ -30,9 +30,9 @@ You operate the platform. Your job: keep it up, safe, billable, and growing.
 
 ## Monthly
 
-- [ ] Run `scripts/verify-ops-security.sh` and resolve any P1.
+- [ ] Run `scripts/ops/verify-ops-security.sh` and resolve any P1.
 - [ ] Rotate `METRICS_TOKEN`, `BACKUP_CRON_SECRET`, `NOTIFICATIONS_CRON_SECRET`.
-- [ ] Test a full restore from backup into a staging DB (`scripts/restore.sh`).
+- [ ] Test a full restore from backup into a staging DB (`scripts/backup/restore.sh`).
 - [ ] Review experiment results (`/admin/experiments`), ship the winner, archive losers.
 - [ ] Review churn + MRR; identify 3 tenants to call.
 
@@ -40,7 +40,7 @@ You operate the platform. Your job: keep it up, safe, billable, and growing.
 
 1. Page comes in (Sentry / UptimeRobot / Grafana alert).
 2. Check `/status` and `Admin → System` for in-flight deploys.
-3. If a recent deploy is suspect → `scripts/rollback.sh` (or click Rollback in DeployProgressPanel).
+3. If a recent deploy is suspect → `scripts/deploy/rollback.sh` (or click Rollback in DeployProgressPanel).
 4. If DB is hot → `Admin → DB Health` → kill long queries.
 5. Post-mortem in `BUGS.md` within 48h.
 

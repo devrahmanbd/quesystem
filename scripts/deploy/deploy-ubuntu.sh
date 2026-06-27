@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # QUE — One-shot deployment script for Ubuntu 24.04 LTS
-# Usage:   sudo bash scripts/deploy-ubuntu.sh <domain> <admin-email>
-# Example: sudo bash scripts/deploy-ubuntu.sh app.example.com ops@example.com
+# Usage:   sudo bash scripts/deploy/deploy-ubuntu.sh <domain> <admin-email>
+# Example: sudo bash scripts/deploy/deploy-ubuntu.sh app.example.com ops@example.com
 #
 # What it does:
 #   1. Installs system deps (Node 20 via NodeSource, bun, nginx, certbot, ufw, postgres-client, git, jq).
@@ -146,7 +146,7 @@ LimitNOFILE=65535
 WantedBy=multi-user.target
 EOF
 
-if [[ -x "$APP_ROOT/current/scripts/deploy-worker.sh" ]]; then
+if [[ -x "$APP_ROOT/current/scripts/deploy/deploy-worker.sh" ]]; then
   cat >/etc/systemd/system/que-deploy-worker.service <<EOF
 [Unit]
 Description=QUE atomic deploy worker
@@ -158,7 +158,7 @@ User=$APP_USER
 WorkingDirectory=$APP_ROOT
 EnvironmentFile=$ENV_FILE
 Environment=APP_ROOT=$APP_ROOT
-ExecStart=/bin/bash $APP_ROOT/current/scripts/deploy-worker.sh
+ExecStart=/bin/bash $APP_ROOT/current/scripts/deploy/deploy-worker.sh
 Restart=always
 RestartSec=5
 StandardOutput=append:$APP_ROOT/logs/worker.log
