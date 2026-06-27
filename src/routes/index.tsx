@@ -762,8 +762,28 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
     plans.length > 0
       ? plans.map((p, i) => ({ plan: p, highlight: p.highlight || (plans.length > 1 && i === plans.length - 1) }))
       : [{ plan: null, highlight: true }];
+  const sectionRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            track("pricing_engage", { id: "pricing_view", tiers: tiers.length });
+            io.disconnect();
+            break;
+          }
+        }
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [tiers.length]);
   return (
-    <section id="pricing" className="border-t border-slate-100 py-20 lg:py-28">
+    <section ref={sectionRef} id="pricing" className="border-t border-slate-100 py-20 lg:py-28">
+
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="mb-14 text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Pricing</p>
