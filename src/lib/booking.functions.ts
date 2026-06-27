@@ -1,25 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
-
-function publicClient(accessToken?: string | null) {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    {
-      global: accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    },
-  );
-}
+import { attachOptionalSupabaseContext } from "@/integrations/supabase/auth-middleware";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) => z.object({ slug: z.string().min(1) }).parse(data))
-  .handler(async ({ data }) => {
-    const sb = publicClient();
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
     const { data: company } = await sb
       .from("companies")
       .select("id, slug, name, accent_color, is_published, timezone")
@@ -51,6 +40,7 @@ export const getBookingConfig = createServerFn({ method: "GET" })
 
 /** Compute available start times (ISO) for a staff member on a given local date. */
 export const getAvailableSlots = createServerFn({ method: "GET" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({
       companyId: z.string().uuid(),
@@ -60,8 +50,8 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
       partySize: z.number().int().min(1).max(50).optional(),
     }).parse(data),
   )
-  .handler(async ({ data }) => {
-    const sb = publicClient();
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
     const partySize = data.partySize ?? 1;
 
     const [{ data: company }, { data: service }, { data: avail }, { data: bookings }, { data: holidays }, { data: timeOff }] = await Promise.all([
@@ -166,6 +156,7 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
   });
 
 export const createPublicBooking = createServerFn({ method: "POST" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({
       companyId: z.string().uuid(),
@@ -184,12 +175,8 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     }).parse(data),
 
   )
-  .handler(async ({ data }) => {
-    const sb = publicClient();
-    const { getRequestHeader } = await import("@tanstack/react-start/server");
-    const auth = getRequestHeader("authorization") ?? getRequestHeader("Authorization");
-    const token = auth?.startsWith("Bearer ") ? auth.slice(7) : null;
-    const authSb = token ? publicClient(token) : null;
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
 
     const { data: company } = await sb
       .from("companies").select("id, is_published").eq("id", data.companyId).maybeSingle();
@@ -326,21 +313,21 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     }
 
     let customerAccountId: string | null = null;
-    if (authSb && token && data.customerEmail) {
+    if (context.userId && data.customerEmail) {
       try {
-        const { data: u } = await authSb.auth.getUser(token);
-        if (u?.user?.id && (u.user.email ?? "").toLowerCase() === data.customerEmail.toLowerCase()) {
+        const userEmail = typeof context.claims?.email === "string" ? context.claims.email : null;
+        if (userEmail && userEmail.toLowerCase() === data.customerEmail.toLowerCase()) {
           // Refuse to mint a customer row if user is owner/staff of this tenant.
           const [{ data: mem }, { data: own }] = await Promise.all([
-            authSb.from("company_members").select("user_id")
-              .eq("company_id", data.companyId).eq("user_id", u.user.id).maybeSingle(),
-            authSb.from("companies").select("id")
-              .eq("id", data.companyId).eq("owner_id", u.user.id).maybeSingle(),
+            sb.from("company_members").select("user_id")
+              .eq("company_id", data.companyId).eq("user_id", context.userId).maybeSingle(),
+            sb.from("companies").select("id")
+              .eq("id", data.companyId).eq("owner_id", context.userId).maybeSingle(),
           ]);
           if (!mem && !own) {
-            const { data: acct } = await authSb.from("customer_accounts")
+            const { data: acct } = await sb.from("customer_accounts")
               .upsert(
-                { user_id: u.user.id, company_id: data.companyId, email: data.customerEmail },
+                { user_id: context.userId, company_id: data.companyId, email: data.customerEmail },
                 { onConflict: "user_id,company_id" },
               )
               .select("id").single();
@@ -366,8 +353,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     };
 
     const bookingId = randomUUID();
-    const writeClient = customerAccountId && authSb ? authSb : sb;
-    const { error } = await writeClient
+    const { error } = await sb
       .from("bookings")
       .insert({ id: bookingId, ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 });
     if (error) throw error;
@@ -386,7 +372,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
           recurrence_index: i,
         });
       }
-      await writeClient.from("bookings").insert(siblings);
+      await sb.from("bookings").insert(siblings);
     }
 
     if (created) {
@@ -402,6 +388,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
 
 /** Customer-initiated cancellation. Enforces the service's cancellation window. */
 export const cancelPublicBooking = createServerFn({ method: "POST" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({
       bookingId: z.string().uuid(),
@@ -409,8 +396,8 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
       reason: z.string().max(500).optional(),
     }).parse(data),
   )
-  .handler(async ({ data }) => {
-    const sb = publicClient();
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
     const { data: result, error } = await (sb as any).rpc("cancel_booking_by_customer", {
       _booking_id: data.bookingId,
       _customer_email: data.customerEmail,
@@ -426,9 +413,10 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
 
 /** Look up a booking by its private management token (no email required). */
 export const getBookingByToken = createServerFn({ method: "GET" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) => z.object({ token: z.string().uuid() }).parse(data))
-  .handler(async ({ data }) => {
-    const sb = publicClient();
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
     const { data: b, error } = await (sb as any).rpc("booking_by_management_token", { _token: data.token });
     if (error) throw error;
     return b ?? null;
@@ -436,11 +424,12 @@ export const getBookingByToken = createServerFn({ method: "GET" })
 
 /** Cancel a booking using its management token (enforces cancellation window). */
 export const cancelByToken = createServerFn({ method: "POST" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({ token: z.string().uuid(), reason: z.string().max(500).optional() }).parse(data),
   )
-  .handler(async ({ data }) => {
-    const sb = publicClient();
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
     const { data: result, error } = await (sb as any).rpc("cancel_booking_by_management_token", {
       _token: data.token,
       _reason: data.reason ?? null,
@@ -455,13 +444,14 @@ export const cancelByToken = createServerFn({ method: "POST" })
 
 /** Reschedule a booking using its management token. Re-validates capacity + notice. */
 export const rescheduleByToken = createServerFn({ method: "POST" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({ token: z.string().uuid(), scheduledAt: z.string().min(10) }).parse(data),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const newStart = new Date(data.scheduledAt).getTime();
     if (Number.isNaN(newStart)) throw new Error("Invalid time.");
-    const sb = publicClient();
+    const sb = context.supabase;
     const { data: result, error } = await (sb as any).rpc("reschedule_booking_by_management_token", {
       _token: data.token,
       _scheduled_at: new Date(newStart).toISOString(),
