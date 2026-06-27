@@ -40,6 +40,26 @@ in this project runs on TanStack Start server functions (not Supabase Edge
 Functions), so flipping this on does not break the app — and it closes the
 unauthenticated-invoke hole on any custom edge functions you later deploy.
 
+**Bind Kong to loopback.** Supabase's default `docker-compose.yml`
+publishes Kong on `0.0.0.0:8000` and `0.0.0.0:8443`. That exposes
+`/rest/v1/*` to the public internet — anyone with the `SERVICE_ROLE_KEY`
+(or a brute-force window against the JWT secret) can read every table
+because the service role bypasses RLS. `scripts/install-ops-stack.sh`
+now writes a `docker-compose.override.yml` that rebinds Kong, the DB,
+Studio, and analytics to `127.0.0.1`, and adds `ufw deny` rules for
+`8000/8443/5432` as defense-in-depth. Nginx terminates TLS on
+`supabase.<domain>` and proxies into `127.0.0.1:8000`. After upgrading,
+verify with:
+
+```bash
+DOMAIN=example.com ./scripts/verify-ops-security.sh
+# expect: "Kong port 8000 closed on public IP …" and same for 8443
+```
+
+If the verifier reports Kong is still OPEN, **rotate `SERVICE_ROLE_KEY`
+and `JWT_SECRET` immediately** — assume the database was readable.
+
+
 External monitor recommendations: UptimeRobot on `/api/public/healthz`,
 Sentry for runtime errors, Grafana Cloud (or self-hosted) scraping
 `/api/public/metrics`.
