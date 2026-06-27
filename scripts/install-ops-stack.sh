@@ -254,7 +254,7 @@ install_grafana() {
   cat >"$dir/docker-compose.yml" <<EOF
 services:
   grafana:
-    image: grafana/grafana-oss:latest
+    image: grafana/grafana-oss:11.3.0
     restart: unless-stopped
     ports: ["127.0.0.1:3001:3000"]
     environment:
