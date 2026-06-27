@@ -11,9 +11,11 @@
  *    correct tenant slug and never reaches a different tenant's namespace.
  */
 import { test, expect } from "@playwright/test";
+import { TENANT_A as T_A, TENANT_B as T_B } from "./fixtures/tenants";
+import { waitForBookerIframe, waitForBookerInteractive } from "./fixtures/embed";
 
-const TENANT_A = "acme-studio";
-const TENANT_B = "beam-co";
+const TENANT_A = T_A.slug;
+const TENANT_B = T_B.slug;
 const HOST_ORIGIN = "https://embed-host.example.com";
 
 function hostPage(baseURL: string, slug: string, mode: "inline" | "popup" | "floating" = "inline") {
@@ -94,16 +96,8 @@ test.describe("Embed SDK – end-to-end booking traffic", () => {
     });
 
     await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
-    await page.waitForFunction(
-      (slug) => !!document.querySelector(`iframe[src*="/u/${slug}/book"]`),
-      TENANT_A,
-      { timeout: 10_000 },
-    );
-    const frame = page.frames().find((f) => f.url().includes(`/u/${TENANT_A}/book`));
-    expect(frame).toBeTruthy();
-    await frame!.waitForLoadState("domcontentloaded");
-    // Wait for the booking surface's own data fetches to settle, not a blind sleep.
-    await frame!.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+    const frame = await waitForBookerIframe(page, TENANT_A);
+    await waitForBookerInteractive(frame);
 
     // Every booking-related call must target our origin, not the host origin.
     for (const url of apiCalls) {
@@ -149,12 +143,8 @@ test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
       route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
     );
     await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
-    await page.waitForFunction(
-      (slug) => !!document.querySelector(`iframe[src*="/u/${slug}/book"]`),
-      TENANT_A,
-      { timeout: 10_000 },
-    );
-    await page.waitForTimeout(1500);
+    const frame = await waitForBookerIframe(page, TENANT_A);
+    await waitForBookerInteractive(frame);
 
     const appHost = new URL(baseURL!).hostname;
     const hostHost = new URL(HOST_ORIGIN).hostname;
@@ -176,15 +166,8 @@ test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
       route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
     );
     await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
-    await page.waitForFunction(
-      (slug) => !!document.querySelector(`iframe[src*="/u/${slug}/book"]`),
-      TENANT_A,
-      { timeout: 10_000 },
-    );
-    const frame = page.frames().find((f) => f.url().includes(`/u/${TENANT_A}/book`));
-    expect(frame).toBeTruthy();
-    await frame!.waitForLoadState("domcontentloaded");
-    await page.waitForTimeout(1500);
+    const frame = await waitForBookerIframe(page, TENANT_A);
+    await waitForBookerInteractive(frame);
 
     const appUrl = new URL(baseURL!);
     const appHost = appUrl.hostname;
@@ -220,12 +203,8 @@ test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
       route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
     );
     await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
-    await page.waitForFunction(
-      (slug) => !!document.querySelector(`iframe[src*="/u/${slug}/book"]`),
-      TENANT_A,
-      { timeout: 10_000 },
-    );
-    await page.waitForTimeout(2000);
+    const frame = await waitForBookerIframe(page, TENANT_A);
+    await waitForBookerInteractive(frame);
 
     for (const header of setCookieHeaders) {
       // Each Set-Cookie may carry multiple cookies separated by commas; split conservatively.

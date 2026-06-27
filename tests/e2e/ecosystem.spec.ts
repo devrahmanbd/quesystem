@@ -11,10 +11,10 @@
  *   - cross_tenant_customer — tenant A's owner acts as a customer on tenant B
  */
 import { test, expect, request as pwRequest } from "@playwright/test";
+import { PASSWORD, TENANT_A as T_A, TENANT_B as T_B } from "./fixtures/tenants";
 
-const PASSWORD = "Test1234!";
-const TENANT_A = "tenant-a";
-const TENANT_B = "tenant-b";
+const TENANT_A = T_A.slug;
+const TENANT_B = T_B.slug;
 
 // ──────────────────────────── JS SDK / embed ────────────────────────────
 test.describe("JS embed SDK", () => {
@@ -162,7 +162,7 @@ test.describe("Cross-tenant customer booking", () => {
 
     // Sign in as tenant A owner on the global auth page.
     await page.goto("/auth");
-    await page.locator('input[type="email"]').first().fill(`owner-a@test.lovable.dev`);
+    await page.locator('input[type="email"]').first().fill(T_A.ownerEmail);
     await page.locator('input[type="password"]').first().fill(PASSWORD);
     await page.getByRole("button", { name: /^sign in$/i }).first().click();
     await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 });
@@ -178,7 +178,7 @@ test.describe("Cross-tenant customer booking", () => {
     expect(adminRes?.status()).toBeLessThan(500);
     // Should land on tenant A's dashboard, never tenant B's data.
     const tenantBLeak = (await page.content()).toLowerCase();
-    expect(tenantBLeak).not.toMatch(/tenant[-_ ]b internal|tenant-b secret/);
+    expect(tenantBLeak).not.toContain(`/u/${TENANT_B}/`);
 
     await ctx.close();
   });

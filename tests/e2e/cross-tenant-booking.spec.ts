@@ -10,11 +10,10 @@
  *     other tenants' bookings.
  */
 import { test, expect } from "@playwright/test";
+import { PASSWORD, TENANT_A as T_A, TENANT_B as T_B } from "./fixtures/tenants";
 
-const PASSWORD = "Test1234!";
-// Must match seeded tenants (see scripts/seed-*). owner-a@ owns acme-studio; owner-b@ owns beam-co.
-const TENANT_A = "acme-studio";
-const TENANT_B = "beam-co";
+const TENANT_A = T_A.slug;
+const TENANT_B = T_B.slug;
 
 async function preAcceptCookies(page: import("@playwright/test").Page) {
   await page.addInitScript(() => {
@@ -51,7 +50,7 @@ test.describe("Cross-tenant booking isolation", () => {
     await preAcceptCookies(bookerPage);
 
     // 1. Sign in as tenant A's owner.
-    await signIn(bookerPage, "owner-a@test.lovable.dev");
+    await signIn(bookerPage, T_A.ownerEmail);
 
     // 2. Visit tenant B's public booking surface and attempt to book.
     const res = await bookerPage.goto(`/u/${TENANT_B}/book`, { waitUntil: "domcontentloaded" });
@@ -97,7 +96,7 @@ test.describe("Cross-tenant booking isolation", () => {
     const adminCtx = await browser.newContext();
     const adminPage = await adminCtx.newPage();
     await preAcceptCookies(adminPage);
-    await signIn(adminPage, "owner-b@test.lovable.dev");
+    await signIn(adminPage, T_B.ownerEmail);
     await adminPage.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
     const adminText = await adminPage.locator("body").innerText().catch(() => "");
     // We tolerate environments where seed data prevents an actual booking write,
@@ -127,7 +126,7 @@ test.describe("Cross-tenant booking isolation", () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await preAcceptCookies(page);
-    await signIn(page, "staff-a@test.lovable.dev");
+    await signIn(page, T_A.staffEmail!);
     await page.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
     const text = await page.locator("body").innerText().catch(() => "");
     // Any reference to tenant B's slug in staff-A's dashboard is a leak.
