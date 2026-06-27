@@ -181,16 +181,16 @@ export const createPublicBooking = createServerFn({ method: "POST" })
 
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: company } = await supabaseAdmin
+    const sb = publicClient();
+    const { data: company } = await sb
       .from("companies").select("id, is_published").eq("id", data.companyId).maybeSingle();
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
-    const { data: svc } = await supabaseAdmin
+    const { data: svc } = await sb
       .from("services")
       .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days, assignment_mode, assigned_staff_ids, daily_booking_cap, weekly_booking_cap, booking_questions")
       .eq("id", data.serviceId).eq("company_id", data.companyId).maybeSingle();
     if (!svc) throw new Error("Service not available.");
-    const { data: st } = await supabaseAdmin
+    const { data: st } = await sb
       .from("staff_members").select("id").eq("id", data.staffId).eq("company_id", data.companyId).maybeSingle();
     if (!st) throw new Error("Staff member not available.");
 
@@ -234,11 +234,11 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // Holiday + time-off checks only apply to non-event services (events are fixed).
     if (!svc.is_event) {
       const dateStr = new Date(slotStart).toISOString().slice(0, 10);
-      const { data: hol } = await supabaseAdmin
+      const { data: hol } = await sb
         .from("company_holidays").select("id")
         .eq("company_id", data.companyId).eq("holiday_date", dateStr).maybeSingle();
       if (hol) throw new Error("That date is closed.");
-      const { data: off } = await supabaseAdmin
+      const { data: off } = await sb
         .from("staff_time_off").select("id")
         .eq("staff_id", data.staffId)
         .lt("starts_at", new Date(slotEnd).toISOString())
@@ -251,10 +251,10 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     const dayStart = new Date(slotStart); dayStart.setUTCHours(0, 0, 0, 0);
     const dayEnd = new Date(slotStart); dayEnd.setUTCHours(23, 59, 59, 999);
     const existingQuery = svc.is_event
-      ? supabaseAdmin.from("bookings")
+      ? sb.from("bookings")
           .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
           .eq("service_id", data.serviceId).neq("status", "cancelled")
-      : supabaseAdmin.from("bookings")
+      : sb.from("bookings")
           .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
           .eq("staff_id", data.staffId).neq("status", "cancelled")
           .gte("scheduled_at", dayStart.toISOString())
@@ -282,7 +282,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       if (svc.daily_booking_cap) {
         const ds = new Date(d); ds.setUTCHours(0, 0, 0, 0);
         const de = new Date(ds.getTime() + 86_400_000);
-        const { data: cnt } = await supabaseAdmin.rpc("count_service_bookings", {
+        const { data: cnt } = await sb.rpc("count_service_bookings", {
           _service_id: data.serviceId, _from: ds.toISOString(), _to: de.toISOString(),
         });
         if ((cnt ?? 0) >= svc.daily_booking_cap) throw new Error("Daily booking limit reached for this service.");
@@ -291,7 +291,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         const ws = new Date(d); ws.setUTCHours(0, 0, 0, 0);
         ws.setUTCDate(ws.getUTCDate() - ws.getUTCDay());
         const we = new Date(ws.getTime() + 7 * 86_400_000);
-        const { data: cnt } = await supabaseAdmin.rpc("count_service_bookings", {
+        const { data: cnt } = await sb.rpc("count_service_bookings", {
           _service_id: data.serviceId, _from: ws.toISOString(), _to: we.toISOString(),
         });
         if ((cnt ?? 0) >= svc.weekly_booking_cap) throw new Error("Weekly booking limit reached for this service.");
@@ -303,7 +303,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     let primaryStaffId = data.staffId;
     const team: string[] = Array.isArray(svc.assigned_staff_ids) ? svc.assigned_staff_ids : [];
     if (svc.assignment_mode === "round_robin" && team.length > 0) {
-      const { data: loads } = await supabaseAdmin
+      const { data: loads } = await sb
         .from("bookings").select("staff_id")
         .in("staff_id", team).neq("status", "cancelled")
         .gte("scheduled_at", new Date(Date.now() - 30 * 86_400_000).toISOString());
@@ -312,7 +312,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       primaryStaffId = team.slice().sort((a, b) => (counts[a] ?? 0) - (counts[b] ?? 0))[0] ?? data.staffId;
       assignedStaffIds = [primaryStaffId];
     } else if (svc.assignment_mode === "collective" && team.length > 0) {
-      const { data: clash } = await supabaseAdmin.from("bookings")
+      const { data: clash } = await sb.from("bookings")
         .select("staff_id, scheduled_at, service:services(duration_minutes)")
         .in("staff_id", team).neq("status", "cancelled")
         .gte("scheduled_at", dayStart.toISOString())
@@ -342,7 +342,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       status: "pending" as const,
     };
 
-    const { data: created, error } = await supabaseAdmin
+    const { data: created, error } = await sb
       .from("bookings")
       .insert({ ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 })
       .select("id, scheduled_at")
@@ -362,7 +362,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
           recurrence_index: i,
         });
       }
-      await supabaseAdmin.from("bookings").insert(siblings);
+      await sb.from("bookings").insert(siblings);
     }
 
     if (created) {
@@ -374,28 +374,28 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         const auth = getRequestHeader("authorization") ?? getRequestHeader("Authorization");
         const token = auth?.startsWith("Bearer ") ? auth.slice(7) : null;
         if (token && data.customerEmail) {
-          const { data: u } = await supabaseAdmin.auth.getUser(token);
+          const { data: u } = await sb.auth.getUser(token);
           if (u?.user?.id && (u.user.email ?? "").toLowerCase() === data.customerEmail.toLowerCase()) {
             // Refuse to mint a customer row if user is owner/staff of this tenant.
             const [{ data: mem }, { data: own }] = await Promise.all([
-              supabaseAdmin.from("company_members").select("user_id")
+              sb.from("company_members").select("user_id")
                 .eq("company_id", data.companyId).eq("user_id", u.user.id).maybeSingle(),
-              supabaseAdmin.from("companies").select("id")
+              sb.from("companies").select("id")
                 .eq("id", data.companyId).eq("owner_id", u.user.id).maybeSingle(),
             ]);
             if (!mem && !own) {
-              const { data: acct } = await supabaseAdmin.from("customer_accounts")
+              const { data: acct } = await sb.from("customer_accounts")
                 .upsert(
                   { user_id: u.user.id, company_id: data.companyId, email: data.customerEmail },
                   { onConflict: "user_id,company_id" },
                 )
                 .select("id").single();
               if (acct?.id) {
-                await supabaseAdmin.from("bookings")
+                await sb.from("bookings")
                   .update({ customer_account_id: acct.id })
                   .eq("id", created.id);
                 if ((u.user as any).email_confirmed_at) {
-                  await supabaseAdmin.from("bookings")
+                  await sb.from("bookings")
                     .update({ customer_account_id: acct.id })
                     .eq("company_id", data.companyId)
                     .eq("customer_email", data.customerEmail)
@@ -427,8 +427,8 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
     }).parse(data),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: b } = await supabaseAdmin
+    const { sb } = await import("@/integrations/supabase/client.server");
+    const { data: b } = await sb
       .from("bookings")
       .select("id, scheduled_at, status, customer_email, service:services(cancellation_window_hours)")
       .eq("id", data.bookingId)
@@ -443,7 +443,7 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
     if (Date.now() > cutoffMs) {
       throw new Error(`Cancellations must be made at least ${windowHours}h in advance.`);
     }
-    const { error } = await supabaseAdmin
+    const { error } = await sb
       .from("bookings")
       .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancel_reason: data.reason ?? null })
       .eq("id", data.bookingId);
@@ -459,8 +459,8 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
 export const getBookingByToken = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ token: z.string().uuid() }).parse(data))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: b } = await supabaseAdmin
+    const { sb } = await import("@/integrations/supabase/client.server");
+    const { data: b } = await sb
       .from("bookings")
       .select(
         "id, scheduled_at, status, customer_name, customer_email, party_size, notes, company_id, service_id, staff_id, " +
@@ -480,8 +480,8 @@ export const cancelByToken = createServerFn({ method: "POST" })
     z.object({ token: z.string().uuid(), reason: z.string().max(500).optional() }).parse(data),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: b } = await supabaseAdmin
+    const { sb } = await import("@/integrations/supabase/client.server");
+    const { data: b } = await sb
       .from("bookings")
       .select("id, scheduled_at, status, service:services(cancellation_window_hours, cancellation_cutoff_hours, allow_self_cancel, cancellation_fee_cents)")
       .eq("management_token", data.token)
@@ -496,7 +496,7 @@ export const cancelByToken = createServerFn({ method: "POST" })
     if (Date.now() > cutoff && lateFee === 0) {
       throw new Error(`Cancellations must be made at least ${windowHours}h in advance.`);
     }
-    const { error } = await supabaseAdmin
+    const { error } = await sb
       .from("bookings")
       .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancel_reason: data.reason ?? null })
       .eq("id", b.id);
@@ -514,8 +514,8 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
     z.object({ token: z.string().uuid(), scheduledAt: z.string().min(10) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: bRaw } = await supabaseAdmin
+    const { sb } = await import("@/integrations/supabase/client.server");
+    const { data: bRaw } = await sb
       .from("bookings")
       .select(
         "id, scheduled_at, status, company_id, service_id, staff_id, party_size, " +
@@ -544,7 +544,7 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
     // Capacity overlap on the same staff (exclude this booking).
     const dayStart = new Date(newStart); dayStart.setUTCHours(0, 0, 0, 0);
     const dayEnd = new Date(newStart); dayEnd.setUTCHours(23, 59, 59, 999);
-    const { data: existing } = await supabaseAdmin
+    const { data: existing } = await sb
       .from("bookings")
       .select("id, scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
       .eq("staff_id", b.staff_id).neq("status", "cancelled")
@@ -568,7 +568,7 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
     }
     if (overlap + partySize > capacity) throw new Error("That slot is already full.");
 
-    const { error } = await supabaseAdmin
+    const { error } = await sb
       .from("bookings")
       .update({ scheduled_at: new Date(newStart).toISOString(), status: "pending" })
       .eq("id", b.id);
