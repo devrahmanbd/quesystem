@@ -57,6 +57,15 @@ export const Route = createFileRoute("/api/public/metrics")({
         lines.push("# HELP app_companies_total Total tenants");
         lines.push("# TYPE app_companies_total gauge");
         lines.push(`app_companies_total{${baseLabels}} ${companiesRes.count ?? 0}`);
+        lines.push("# HELP app_analytics_events_total Total analytics_events rows (hard cap 10M)");
+        lines.push("# TYPE app_analytics_events_total gauge");
+        lines.push(`app_analytics_events_total{${baseLabels}} ${analyticsRes.count ?? 0}`);
+        const pruneTs = (pruneRes.data as any)?.ran_at
+          ? Math.floor(new Date((pruneRes.data as any).ran_at).getTime() / 1000)
+          : 0;
+        lines.push("# HELP app_observability_prune_last_run_timestamp_seconds Unix ts of last prune_observability run");
+        lines.push("# TYPE app_observability_prune_last_run_timestamp_seconds gauge");
+        lines.push(`app_observability_prune_last_run_timestamp_seconds{${baseLabels}} ${pruneTs}`);
         lines.push(`# tracking_enabled ${settings?.tracking_enabled ? 1 : 0}`);
 
         return new Response(lines.join("\n") + "\n", {
