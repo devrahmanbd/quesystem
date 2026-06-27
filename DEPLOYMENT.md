@@ -137,6 +137,53 @@ The installer prevents that in two supported modes:
   single DNS-01 `*.example.com` certificate and reuse it only because the SAN
   covers all subdomains.
 
+### Tenant subdomains (`<slug>.example.com`)
+
+To let every tenant claim a free `<slug>.example.com` subdomain on your own
+root domain, set the runtime env on the app server:
+
+```bash
+WILDCARD_BASE_DOMAIN=example.com
+```
+
+The host resolver (`src/lib/tenant.functions.ts`) then matches any
+`<slug>.example.com` request against `companies.slug` and serves that
+tenant's site in-place. Unknown subdomains return a friendly 404 instead of
+the platform landing.
+
+Pair this with a wildcard DNS record (`*.example.com  A  <server-ip>`) and a
+wildcard TLS cert (run the installer with `WILDCARD=cloudflare
+CF_API_TOKEN=...` to issue `*.example.com` via DNS-01). Custom domains keep
+working in parallel — they take precedence over the wildcard match.
+
+### Scheduled domain re-verification
+
+Custom-domain DNS often propagates after a user clicks "Verify". A cron
+endpoint re-checks every `pending` domain on a schedule and flips them to
+`verified` automatically. Schedule it with `pg_cron`:
+
+```sql
+select cron.schedule(
+  'recheck-pending-domains',
+  '*/15 * * * *',
+  $$
+  select net.http_post(
+    url := 'https://<your-host>/api/public/cron.domain-verify',
+    headers := jsonb_build_object(
+      'Content-Type','application/json',
+      'apikey', '<SUPABASE_ANON_KEY>'
+    ),
+    body := '{}'::jsonb
+  );
+  $$
+);
+```
+
+Every check (manual or cron) writes an audit row to `domain_audit_log` with
+actor, action (`domain.requested|verified|recheck`), outcome, and the raw DNS
+probe — visible to company members and super admins.
+
+
 Run the dedicated Playwright sweep after any TLS or proxy change:
 
 ```bash

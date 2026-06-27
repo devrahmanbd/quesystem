@@ -82,6 +82,9 @@ import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_auth
 import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
 import { Route as USlugBookingTokenRouteImport } from './routes/u.$slug.booking.$token'
 import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/webhook.stripe'
+import { Route as ApiPublicTenantSitemapSlugDotxmlRouteImport } from './routes/api/public/tenant-sitemap.$slug[.]xml'
+import { Route as ApiPublicTenantRobotsSlugRouteImport } from './routes/api/public/tenant-robots.$slug'
+import { Route as ApiPublicOgSlugDotsvgRouteImport } from './routes/api/public/og.$slug[.]svg'
 import { Route as ApiPublicNewsletterSubscribeRouteImport } from './routes/api/public/newsletter.subscribe'
 import { Route as ApiPublicMarketingLeadRouteImport } from './routes/api/public/marketing.lead'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
@@ -90,6 +93,7 @@ import { Route as ApiPublicEmbedSplatRouteImport } from './routes/api/public/emb
 import { Route as ApiPublicCronWorkflowsRouteImport } from './routes/api/public/cron.workflows'
 import { Route as ApiPublicCronWebhooksRouteImport } from './routes/api/public/cron.webhooks'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
+import { Route as ApiPublicCronDomainVerifyRouteImport } from './routes/api/public/cron.domain-verify'
 import { Route as AuthenticatedDashboardIntegrationsStatusRouteImport } from './routes/_authenticated/dashboard.integrations.status'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
 import { Route as ApiPublicScimV2SplatRouteImport } from './routes/api/public/scim.v2.$'
@@ -497,6 +501,23 @@ const ApiPublicWebhookStripeRoute = ApiPublicWebhookStripeRouteImport.update({
   path: '/api/public/webhook/stripe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTenantSitemapSlugDotxmlRoute =
+  ApiPublicTenantSitemapSlugDotxmlRouteImport.update({
+    id: '/api/public/tenant-sitemap/$slug.xml',
+    path: '/api/public/tenant-sitemap/$slug.xml',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicTenantRobotsSlugRoute =
+  ApiPublicTenantRobotsSlugRouteImport.update({
+    id: '/api/public/tenant-robots/$slug',
+    path: '/api/public/tenant-robots/$slug',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicOgSlugDotsvgRoute = ApiPublicOgSlugDotsvgRouteImport.update({
+  id: '/api/public/og/$slug.svg',
+  path: '/api/public/og/$slug.svg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicNewsletterSubscribeRoute =
   ApiPublicNewsletterSubscribeRouteImport.update({
     id: '/api/public/newsletter/subscribe',
@@ -538,6 +559,12 @@ const ApiPublicCronRemindersRoute = ApiPublicCronRemindersRouteImport.update({
   path: '/api/public/cron/reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronDomainVerifyRoute =
+  ApiPublicCronDomainVerifyRouteImport.update({
+    id: '/api/public/cron/domain-verify',
+    path: '/api/public/cron/domain-verify',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedDashboardIntegrationsStatusRoute =
   AuthenticatedDashboardIntegrationsStatusRouteImport.update({
     id: '/status',
@@ -640,6 +667,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug/': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
@@ -648,6 +676,9 @@ export interface FileRoutesByFullPath {
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
+  '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
+  '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
+  '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
@@ -724,6 +755,7 @@ export interface FileRoutesByTo {
   '/u/$slug': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
@@ -732,6 +764,9 @@ export interface FileRoutesByTo {
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
+  '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
+  '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
+  '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
@@ -813,6 +848,7 @@ export interface FileRoutesById {
   '/u/$slug/': typeof USlugIndexRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/_authenticated/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
@@ -821,6 +857,9 @@ export interface FileRoutesById {
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
+  '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
+  '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
+  '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
@@ -902,6 +941,7 @@ export interface FileRouteTypes {
     | '/u/$slug/'
     | '/dashboard/builder/$id'
     | '/dashboard/integrations/status'
+    | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
@@ -910,6 +950,9 @@ export interface FileRouteTypes {
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
+    | '/api/public/og/$slug.svg'
+    | '/api/public/tenant-robots/$slug'
+    | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/stripe'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder/'
@@ -986,6 +1029,7 @@ export interface FileRouteTypes {
     | '/u/$slug'
     | '/dashboard/builder/$id'
     | '/dashboard/integrations/status'
+    | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
@@ -994,6 +1038,9 @@ export interface FileRouteTypes {
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
+    | '/api/public/og/$slug.svg'
+    | '/api/public/tenant-robots/$slug'
+    | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/stripe'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder'
@@ -1074,6 +1121,7 @@ export interface FileRouteTypes {
     | '/u/$slug/'
     | '/_authenticated/dashboard/builder/$id'
     | '/_authenticated/dashboard/integrations/status'
+    | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
@@ -1082,6 +1130,9 @@ export interface FileRouteTypes {
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
+    | '/api/public/og/$slug.svg'
+    | '/api/public/tenant-robots/$slug'
+    | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/stripe'
     | '/u/$slug/booking/$token'
     | '/_authenticated/dashboard/builder/'
@@ -1113,6 +1164,7 @@ export interface RootRouteChildren {
   ApiPublicHealthzRoute: typeof ApiPublicHealthzRoute
   ApiPublicMetricsRoute: typeof ApiPublicMetricsRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
+  ApiPublicCronDomainVerifyRoute: typeof ApiPublicCronDomainVerifyRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicCronWebhooksRoute: typeof ApiPublicCronWebhooksRoute
   ApiPublicCronWorkflowsRoute: typeof ApiPublicCronWorkflowsRoute
@@ -1121,6 +1173,9 @@ export interface RootRouteChildren {
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
   ApiPublicMarketingLeadRoute: typeof ApiPublicMarketingLeadRoute
   ApiPublicNewsletterSubscribeRoute: typeof ApiPublicNewsletterSubscribeRoute
+  ApiPublicOgSlugDotsvgRoute: typeof ApiPublicOgSlugDotsvgRoute
+  ApiPublicTenantRobotsSlugRoute: typeof ApiPublicTenantRobotsSlugRoute
+  ApiPublicTenantSitemapSlugDotxmlRoute: typeof ApiPublicTenantSitemapSlugDotxmlRoute
   ApiPublicWebhookStripeRoute: typeof ApiPublicWebhookStripeRoute
   ApiPublicOauthGoogleCallbackRoute: typeof ApiPublicOauthGoogleCallbackRoute
   ApiPublicOauthMicrosoftCallbackRoute: typeof ApiPublicOauthMicrosoftCallbackRoute
@@ -1640,6 +1695,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhookStripeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/tenant-sitemap/$slug.xml': {
+      id: '/api/public/tenant-sitemap/$slug.xml'
+      path: '/api/public/tenant-sitemap/$slug.xml'
+      fullPath: '/api/public/tenant-sitemap/$slug.xml'
+      preLoaderRoute: typeof ApiPublicTenantSitemapSlugDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/tenant-robots/$slug': {
+      id: '/api/public/tenant-robots/$slug'
+      path: '/api/public/tenant-robots/$slug'
+      fullPath: '/api/public/tenant-robots/$slug'
+      preLoaderRoute: typeof ApiPublicTenantRobotsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/og/$slug.svg': {
+      id: '/api/public/og/$slug.svg'
+      path: '/api/public/og/$slug.svg'
+      fullPath: '/api/public/og/$slug.svg'
+      preLoaderRoute: typeof ApiPublicOgSlugDotsvgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/newsletter/subscribe': {
       id: '/api/public/newsletter/subscribe'
       path: '/api/public/newsletter/subscribe'
@@ -1694,6 +1770,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/cron/reminders'
       fullPath: '/api/public/cron/reminders'
       preLoaderRoute: typeof ApiPublicCronRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cron/domain-verify': {
+      id: '/api/public/cron/domain-verify'
+      path: '/api/public/cron/domain-verify'
+      fullPath: '/api/public/cron/domain-verify'
+      preLoaderRoute: typeof ApiPublicCronDomainVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard/integrations/status': {
@@ -1934,6 +2017,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHealthzRoute: ApiPublicHealthzRoute,
   ApiPublicMetricsRoute: ApiPublicMetricsRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
+  ApiPublicCronDomainVerifyRoute: ApiPublicCronDomainVerifyRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicCronWebhooksRoute: ApiPublicCronWebhooksRoute,
   ApiPublicCronWorkflowsRoute: ApiPublicCronWorkflowsRoute,
@@ -1942,6 +2026,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
   ApiPublicMarketingLeadRoute: ApiPublicMarketingLeadRoute,
   ApiPublicNewsletterSubscribeRoute: ApiPublicNewsletterSubscribeRoute,
+  ApiPublicOgSlugDotsvgRoute: ApiPublicOgSlugDotsvgRoute,
+  ApiPublicTenantRobotsSlugRoute: ApiPublicTenantRobotsSlugRoute,
+  ApiPublicTenantSitemapSlugDotxmlRoute: ApiPublicTenantSitemapSlugDotxmlRoute,
   ApiPublicWebhookStripeRoute: ApiPublicWebhookStripeRoute,
   ApiPublicOauthGoogleCallbackRoute: ApiPublicOauthGoogleCallbackRoute,
   ApiPublicOauthMicrosoftCallbackRoute: ApiPublicOauthMicrosoftCallbackRoute,
