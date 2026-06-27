@@ -39,11 +39,21 @@ export const Route = createFileRoute("/api/public/track")({
           const sb = createClient<Database>(
             process.env.SUPABASE_URL!,
             process.env.SUPABASE_PUBLISHABLE_KEY!,
-            { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
+            {
+              global: request.headers.get("authorization")
+                ? { headers: { Authorization: request.headers.get("authorization")! } }
+                : undefined,
+              auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+            },
           );
           let tenant_id: string | null = null;
           if (evt.tenant_slug) {
-            const { data } = await sb.from("companies").select("id").eq("slug", evt.tenant_slug).maybeSingle();
+            const { data } = await sb
+              .from("companies")
+              .select("id")
+              .eq("slug", evt.tenant_slug)
+              .eq("is_published", true)
+              .maybeSingle();
             tenant_id = data?.id ?? null;
           }
           const country = request.headers.get("cf-ipcountry") ?? request.headers.get("x-vercel-ip-country") ?? null;
