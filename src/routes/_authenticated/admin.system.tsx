@@ -89,6 +89,8 @@ function SystemUpdatesPage() {
     refetchInterval: 10000,
   });
 
+  const latestBackup = (backups.data ?? [])[0];
+
   const audit = useQuery({
     queryKey: ["system-audit"],
     queryFn: () => listAuditFn(),
