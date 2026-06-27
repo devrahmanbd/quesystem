@@ -36,13 +36,8 @@ function toScimUser(u: any) {
 }
 
 async function authorize(request: Request) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("platform_settings")
-    .select("value")
-    .eq("key", "SCIM_BEARER_TOKEN")
-    .maybeSingle();
-  const expected = data?.value;
+  const { getScimSetting } = await import("@/lib/scim-admin.server");
+  const expected = await getScimSetting("SCIM_BEARER_TOKEN");
   if (!expected) return false;
   const header = request.headers.get("authorization") ?? "";
   const token = header.replace(/^Bearer\s+/i, "");
@@ -52,21 +47,9 @@ async function authorize(request: Request) {
   return diff === 0;
 }
 
-async function getDefaultRole(): Promise<"owner" | "staff" | "customer"> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("platform_settings")
-    .select("value")
-    .eq("key", "SCIM_DEFAULT_ROLE")
-    .maybeSingle();
-  const v = (data?.value ?? "staff").toLowerCase();
-  if (v === "owner" || v === "customer") return v;
-  return "staff";
-}
-
 async function handle(request: Request, splat: string) {
   if (!(await authorize(request))) return scimError(401, "Unauthorized");
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const scimAdmin = await import("@/lib/scim-admin.server");
   const segments = splat.split("/").filter(Boolean);
   const resource = segments[0];
   const id = segments[1];
@@ -78,7 +61,7 @@ async function handle(request: Request, splat: string) {
     const filter = url.searchParams.get("filter") ?? "";
     const m = filter.match(/userName\s+eq\s+"([^"]+)"/i);
     if (m) {
-      const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+      const { data: list } = await scimAdmin.listScimAuthUsers(1, 200);
       const found = (list?.users ?? []).find((u: any) => u.email?.toLowerCase() === m[1].toLowerCase());
       return Response.json({
         schemas: ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
@@ -88,7 +71,7 @@ async function handle(request: Request, splat: string) {
         itemsPerPage: found ? 1 : 0,
       });
     }
-    const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 100 });
+    const { data: list } = await scimAdmin.listScimAuthUsers(1, 100);
     const users = (list?.users ?? []).map(toScimUser);
     return Response.json({
       schemas: ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
@@ -100,7 +83,7 @@ async function handle(request: Request, splat: string) {
   }
 
   if (request.method === "GET" && id) {
-    const { data, error } = await supabaseAdmin.auth.admin.getUserById(id);
+    const { data, error } = await scimAdmin.getScimAuthUser(id);
     if (error || !data?.user) return scimError(404, "User not found");
     return Response.json(toScimUser(data.user));
   }
@@ -109,51 +92,8 @@ async function handle(request: Request, splat: string) {
     const body = await request.json().catch(() => ({}));
     const email = body.userName ?? body.emails?.[0]?.value;
     if (!email) return scimError(400, "userName required");
-    const { data, error } = await supabaseAdmin.auth.admin.createUser({
-      email,
-      email_confirm: true,
-      user_metadata: {
-        first_name: body.name?.givenName ?? "",
-        last_name: body.name?.familyName ?? "",
-        provisioned_by: "scim",
-      },
-    });
+    const { data, error } = await scimAdmin.createScimAuthUser(body);
     if (error || !data.user) return scimError(409, error?.message ?? "Create failed");
-    const newUserId = data.user.id;
-    const role = await getDefaultRole();
-    if (role !== "customer") {
-      await supabaseAdmin
-        .from("user_roles")
-        .insert({ user_id: newUserId, role: role as "owner" | "staff" })
-        .then(() => null, () => null);
-    }
-    // Tenant binding + custom-role assignment so SCIM users don't land role-less.
-    const { data: cfg } = await supabaseAdmin
-      .from("platform_settings")
-      .select("key, value")
-      .in("key", ["SCIM_DEFAULT_COMPANY_ID", "SCIM_DEFAULT_CUSTOM_ROLE_ID"]);
-    const map = Object.fromEntries((cfg ?? []).map((r: any) => [r.key, r.value]));
-    const companyId = map.SCIM_DEFAULT_COMPANY_ID || null;
-    const customRoleId = map.SCIM_DEFAULT_CUSTOM_ROLE_ID || null;
-    if (companyId) {
-      await supabaseAdmin
-        .from("company_members")
-        .insert({ company_id: companyId, user_id: newUserId, role: role === "owner" ? "owner" : "staff" })
-        .then(() => null, () => null);
-    }
-    if (customRoleId) {
-      await supabaseAdmin
-        .from("user_custom_roles")
-        .insert({ user_id: newUserId, custom_role_id: customRoleId })
-        .then(() => null, () => null);
-    }
-    await supabaseAdmin.from("audit_log").insert({
-      actor_id: null,
-      action: "scim.user.provisioned",
-      target_type: "auth.user",
-      target_id: newUserId,
-      metadata: { email, role, company_id: companyId, custom_role_id: customRoleId },
-    }).then(() => null, () => null);
     return new Response(JSON.stringify(toScimUser(data.user)), {
       status: 201,
       headers: { "Content-Type": "application/scim+json" },
@@ -169,16 +109,16 @@ async function handle(request: Request, splat: string) {
       if (op.value?.active !== undefined) active = op.value.active;
     }
     if (active === false) {
-      await supabaseAdmin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
+      await scimAdmin.setScimAuthUserActive(id, false);
     } else if (active === true) {
-      await supabaseAdmin.auth.admin.updateUserById(id, { ban_duration: "none" });
+      await scimAdmin.setScimAuthUserActive(id, true);
     }
-    const { data } = await supabaseAdmin.auth.admin.getUserById(id);
+    const { data } = await scimAdmin.getScimAuthUser(id);
     return Response.json(data?.user ? toScimUser(data.user) : { id });
   }
 
   if (request.method === "DELETE" && id) {
-    await supabaseAdmin.auth.admin.deleteUser(id);
+    await scimAdmin.deleteScimAuthUser(id);
     return new Response(null, { status: 204 });
   }
 
