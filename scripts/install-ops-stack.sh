@@ -275,18 +275,26 @@ proxy_site() {
 nginx_site() {
   local fqdn="$1" port="$2"
   local f="/etc/nginx/sites-available/${fqdn}.conf"
+  local auth_block=""
+  if [ -n "${PROXY_AUTH_FILE:-}" ] && [ -f "${PROXY_AUTH_FILE}" ]; then
+    auth_block="    auth_basic \"Restricted\";
+    auth_basic_user_file ${PROXY_AUTH_FILE};"
+  fi
   cat >"$f" <<EOF
 server {
   listen 80;
   listen [::]:80;
   server_name ${fqdn};
   client_max_body_size 50m;
+  include snippets/security-headers.conf;
   location ^~ /.well-known/acme-challenge/ {
     root ${ACME_WEBROOT};
     default_type text/plain;
     try_files \$uri =404;
   }
   location / {
+${auth_block}
+    limit_req zone=api burst=60 nodelay;
     proxy_pass http://127.0.0.1:${port};
     proxy_http_version 1.1;
     proxy_set_header Host \$host;
@@ -302,6 +310,7 @@ EOF
   ln -sf "$f" "/etc/nginx/sites-enabled/${fqdn}.conf"
   nginx -t && systemctl reload nginx
 }
+
 
 ols_site() {
   local fqdn="$1" port="$2"
