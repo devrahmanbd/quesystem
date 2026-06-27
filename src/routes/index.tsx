@@ -722,17 +722,17 @@ function CtaBand() {
     <section className="bg-slate-900 py-20 text-white lg:py-28">
       <div className="mx-auto max-w-4xl px-6 text-center">
         <h2 style={serif} className="text-4xl md:text-5xl">
-          Ready when you are.
+          A quieter, more booked-out business — starting today.
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-base text-slate-300 md:text-lg">
-          Stand up your booking system in under five minutes — no card required.
+          Set things up before your next coffee. Take your first booking by the end of the day.
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <Link
             to="/auth"
             className="inline-flex items-center gap-2 rounded-sm bg-white px-7 py-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100"
           >
-            Start free trial <ArrowRight className="h-4 w-4" />
+            Start free — no card needed <ArrowRight className="h-4 w-4" />
           </Link>
           <a
             href="#pricing"
