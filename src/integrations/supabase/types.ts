@@ -721,6 +721,8 @@ export type Database = {
           created_at: string
           custom_css: string | null
           custom_domain: string | null
+          custom_domain_check_attempts: number
+          custom_domain_last_checked_at: string | null
           custom_domain_status: string
           custom_domain_verified_at: string | null
           custom_domain_verify_token: string | null
@@ -762,6 +764,8 @@ export type Database = {
           created_at?: string
           custom_css?: string | null
           custom_domain?: string | null
+          custom_domain_check_attempts?: number
+          custom_domain_last_checked_at?: string | null
           custom_domain_status?: string
           custom_domain_verified_at?: string | null
           custom_domain_verify_token?: string | null
@@ -803,6 +807,8 @@ export type Database = {
           created_at?: string
           custom_css?: string | null
           custom_domain?: string | null
+          custom_domain_check_attempts?: number
+          custom_domain_last_checked_at?: string | null
           custom_domain_status?: string
           custom_domain_verified_at?: string | null
           custom_domain_verify_token?: string | null
@@ -1109,6 +1115,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "customer_accounts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      domain_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          company_id: string
+          created_at: string
+          details: Json
+          domain: string | null
+          id: string
+          outcome: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          company_id: string
+          created_at?: string
+          details?: Json
+          domain?: string | null
+          id?: string
+          outcome?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          company_id?: string
+          created_at?: string
+          details?: Json
+          domain?: string | null
+          id?: string
+          outcome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "domain_audit_log_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
