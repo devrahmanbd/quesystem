@@ -909,6 +909,7 @@ function CtaBand() {
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <Link
             to="/auth"
+            onClick={() => track("cta_click", { id: "cta_band_primary", location: "cta_band" })}
             className="inline-flex items-center gap-2 rounded-sm bg-white px-7 py-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100"
           >
             Start free — no card needed <ArrowRight className="h-4 w-4" />
