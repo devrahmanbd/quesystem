@@ -15,9 +15,12 @@ scrape_configs:
   - job_name: que-app
     metrics_path: /api/public/metrics
     scheme: https
+    # REQUIRED — without this header the app returns 401 and the target
+    # shows DOWN in Prometheus (QUE-2026-012).
     authorization:
       type: Bearer
       credentials: ${METRICS_TOKEN}    # export METRICS_TOKEN before starting
+
     static_configs:
       - targets:
           - app.your-domain.com

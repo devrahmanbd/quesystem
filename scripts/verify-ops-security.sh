@@ -31,7 +31,30 @@ check_headers() {
     && ok "frame-ancestors / XFO" || bad "missing frame-ancestors / X-Frame-Options"
   grep -qi '^permissions-policy:'          <<<"$h" && ok "Permissions-Policy" \
     || bad "missing Permissions-Policy"
+  # 9.10 — Server header must not leak nginx version.
+  if grep -qiE '^server: *nginx/[0-9]' <<<"$h"; then
+    bad "Server header leaks nginx version — set server_tokens off"
+  else
+    ok "Server header does not leak version"
+  fi
 }
+
+check_kong_cors() {
+  local host="${SUPABASE_HOST:-supabase.$DOMAIN}"
+  echo "==> Kong CORS on https://$host/rest/v1/"
+  local acao
+  acao="$(curl -sk -X OPTIONS "https://$host/rest/v1/" \
+    -H "Origin: https://evil.example" \
+    -H "Access-Control-Request-Method: GET" \
+    -I --max-time 10 | tr -d '\r' | awk -F': ' 'tolower($1)=="access-control-allow-origin"{print $2; exit}')"
+  case "$acao" in
+    "*")        bad "Kong returns wildcard CORS (Access-Control-Allow-Origin: *) — restrict origins" ;;
+    "https://evil.example") bad "Kong echoes arbitrary Origin — allowlist is missing" ;;
+    "")         ok "Kong rejects unknown origins (no ACAO header)" ;;
+    *)          ok "Kong ACAO scoped to: $acao" ;;
+  esac
+}
+
 
 check_rate_limit() {
   local host="$1" path="$2" label="$3" n="${4:-40}"
@@ -83,6 +106,8 @@ check_rate_limit "$APP_HOST" "/api/health" "api zone" 50
 check_rate_limit "$APP_HOST" "/auth"       "login zone" 30
 check_prometheus_auth
 check_kong_exposure
+check_kong_cors
+
 
 
 echo
