@@ -27,3 +27,43 @@ groups:
           severity: warning
         annotations:
           summary: "5xx rate > 5% on {{ $labels.project }}"
+
+  - name: que-infra
+    rules:
+      # Disk space — fires when any mounted FS has <15% free for 10m.
+      - alert: HostLowDisk
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+               / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) < 0.15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk on {{ $labels.instance }}:{{ $labels.mountpoint }}"
+          description: "<15% free for 10m+."
+
+      - alert: HostDiskCritical
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+               / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) < 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk critically full on {{ $labels.instance }}:{{ $labels.mountpoint }}"
+
+      # Container restarts (cadvisor) — >3 restarts in 15m signals a crash loop.
+      - alert: ContainerRestartLoop
+        expr: increase(container_start_time_seconds{name!=""}[15m]) > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} restarting repeatedly"
+          description: ">3 restarts in 15m. Inspect `docker logs {{ $labels.name }}`."
+
+      - alert: HostHighMemory
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host memory >90% on {{ $labels.instance }}"
