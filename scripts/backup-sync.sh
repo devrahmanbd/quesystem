@@ -126,11 +126,41 @@ fi
 # so $BACKUP_DIR doesn't fill the host disk. Remote copies keep their own
 # lifecycle policies (S3 lifecycle rules, OneDrive recycle bin, etc.).
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
+REMOTE_RETENTION_DAYS="${BACKUP_REMOTE_RETENTION_DAYS:-90}"
 if [[ "$RETENTION_DAYS" =~ ^[0-9]+$ ]] && (( RETENTION_DAYS > 0 )); then
   echo "==> Pruning local backups older than ${RETENTION_DAYS} days from $BACKUP_DIR"
   find "$BACKUP_DIR" -maxdepth 1 -type f \
     \( -name 'que-*.sql.gz' -o -name 'que-*.sql.gz.sha256' \) \
     -mtime "+${RETENTION_DAYS}" -print -delete || true
+fi
+
+# --- Remote retention ----------------------------------------------------
+# Prune remote copies older than BACKUP_REMOTE_RETENTION_DAYS (default 90).
+# S3 lifecycle rules are preferred when available; this is a safe fallback.
+if [[ "$REMOTE_RETENTION_DAYS" =~ ^[0-9]+$ ]] && (( REMOTE_RETENTION_DAYS > 0 )); then
+  if [[ -n "${BACKUP_S3_BUCKET:-}" ]]; then
+    echo "==> Pruning S3 objects older than ${REMOTE_RETENTION_DAYS} days"
+    cutoff=$(date -u -d "${REMOTE_RETENTION_DAYS} days ago" +%s)
+    AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_KEY" \
+      aws --endpoint-url "$BACKUP_S3_ENDPOINT" --region "${BACKUP_S3_REGION:-auto}" \
+          s3api list-objects-v2 --bucket "$BACKUP_S3_BUCKET" \
+          --query 'Contents[?starts_with(Key, `que-`)].[Key,LastModified]' --output text 2>/dev/null \
+      | while read -r key ts; do
+          [[ -z "$key" ]] && continue
+          obj_epoch=$(date -u -d "$ts" +%s 2>/dev/null || echo 0)
+          if (( obj_epoch > 0 && obj_epoch < cutoff )); then
+            echo "    delete s3://$BACKUP_S3_BUCKET/$key"
+            AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_KEY" \
+              aws --endpoint-url "$BACKUP_S3_ENDPOINT" --region "${BACKUP_S3_REGION:-auto}" \
+                  s3 rm "s3://$BACKUP_S3_BUCKET/$key" >/dev/null || true
+          fi
+        done
+  fi
+  if [[ -n "${BACKUP_ONEDRIVE_REMOTE:-}" ]]; then
+    echo "==> Pruning OneDrive files older than ${REMOTE_RETENTION_DAYS} days"
+    rclone delete --min-age "${REMOTE_RETENTION_DAYS}d" \
+      --include 'que-*.sql.gz*' "$BACKUP_ONEDRIVE_REMOTE" || true
+  fi
 fi
 
 if [[ $fail -ne 0 ]]; then notify ":x: $report"; exit 1; fi
