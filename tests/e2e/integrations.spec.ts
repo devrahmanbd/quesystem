@@ -12,8 +12,10 @@
  *      SSR HTML contains title, h1, JSON-LD, canonical, robots meta.
  */
 import { test, expect, request as pwRequest } from "@playwright/test";
+import { TENANT_A } from "./fixtures/tenants";
+import { waitForBookerIframe, waitForBookerInteractive } from "./fixtures/embed";
 
-const TENANT = "acme-studio";
+const TENANT = TENANT_A.slug;
 
 test.describe("JS embed loader", () => {
   test("serves JS with correct content-type", async ({ request }) => {
