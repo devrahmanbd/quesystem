@@ -36,12 +36,12 @@ import {
 } from "@/components/icons";
 
 const FAQ_ITEMS = [
-  { q: "Can I bring my own domain?", a: "Yes — every paid plan supports custom subdomains and apex domains with automatic SSL provisioning." },
-  { q: "How do you handle payments?", a: "Stripe is built in. Take deposits, full payment or no-card holds. Coupons, refunds and reconciliation are included." },
-  { q: "Will reminders actually reduce no-shows?", a: "Our scheduler sends email, SMS or WhatsApp 24h and 1h ahead of every appointment. Customers typically see a 40–60% reduction in no-shows." },
-  { q: "Is there a free trial?", a: "Yes. Professional includes a 14-day trial with no card required. Enterprise begins with a guided pilot." },
-  { q: "Can I migrate from another tool?", a: "Yes — import via CSV or our API. Enterprise customers get a hands-on migration partner during onboarding." },
-  { q: "Is my data secure?", a: "All data is encrypted in transit (TLS 1.3) and at rest. Role-based access, audit logs and SSO are available on Enterprise plans." },
+  { q: "Will this actually save me time?", a: "Most owners get four to eight hours back every week — no more late-night rescheduling, chasing deposits, or copying details between apps. Que quietly handles the busywork so you can focus on your clients." },
+  { q: "What if my clients don't show up?", a: "Friendly reminders go out automatically before every appointment, so clients arrive on time and prepared. Owners typically see roughly half as many no-shows within the first month." },
+  { q: "Do I need to be technical to set this up?", a: "Not at all. If you can write a social post, you can launch your booking page. Pick your services, set your hours, and you're taking appointments the same day." },
+  { q: "Can I try it before I commit?", a: "Yes. Start free for 14 days, no card needed. Keep what works, walk away if it doesn't — your data stays yours either way." },
+  { q: "What if I'm already using another tool?", a: "We'll help you move your services, clients and history across. Most teams switch over a weekend and never look back." },
+  { q: "Is my business and client information safe?", a: "Yes. Your data is encrypted, backed up daily, and never sold or shared. Only the people you invite can see it." },
 ];
 
 export const Route = createFileRoute("/")({
