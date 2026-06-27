@@ -123,6 +123,13 @@ export const PLATFORM_SETTINGS_CATALOG: Array<{
   { key: "PLATFORM_URL", category: "general", description: "Canonical public URL (https://…)", is_secret: false },
   { key: "SUPPORT_EMAIL", category: "general", description: "Support contact address", is_secret: false },
   { key: "DEFAULT_TIMEZONE", category: "general", description: "Fallback timezone (e.g. UTC)", is_secret: false },
+  { key: "SOCIAL_TWITTER_URL", category: "marketing", description: "Public Twitter/X profile URL", is_secret: false },
+  { key: "SOCIAL_LINKEDIN_URL", category: "marketing", description: "Public LinkedIn page URL", is_secret: false },
+  { key: "SOCIAL_GITHUB_URL", category: "marketing", description: "Public GitHub org URL", is_secret: false },
+  { key: "SOCIAL_INSTAGRAM_URL", category: "marketing", description: "Public Instagram URL", is_secret: false },
+  { key: "SOCIAL_YOUTUBE_URL", category: "marketing", description: "Public YouTube channel URL", is_secret: false },
+  { key: "MARKETING_CONTACT_EMAIL", category: "marketing", description: "Footer mailto contact address", is_secret: false },
+  { key: "MARKETING_TRUST_LOGOS", category: "marketing", description: "JSON array of {name,url} customer logos for landing TrustCues. Leave empty to hide.", is_secret: false },
 ];
 
 export const seedPlatformSettings = createServerFn({ method: "POST" })

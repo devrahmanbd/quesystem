@@ -7,6 +7,7 @@ import { getTenantPage } from "@/lib/pages.public.functions";
 import { TenantHomeInline, WildcardUnknown } from "@/components/tenant-host-render";
 import { BrandStyle } from "@/components/brand-style";
 import { listPublicTestimonials } from "@/lib/testimonials.functions";
+import { getMarketingConfig, formatPlanPrice, type MarketingConfig, type MarketingPlan } from "@/lib/marketing-config.public.functions";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -50,7 +51,11 @@ export const Route = createFileRoute("/")({
   // unknown slug surface a friendly 404 instead of falling through to
   // the marketing landing page.
   loader: async ({ context }) => {
-    if (typeof window !== "undefined") return { host: null as null };
+    if (typeof window !== "undefined") {
+      // Client-side re-runs (router invalidations) — load only the cheap marketing data.
+      const marketing = await getMarketingConfig();
+      return { host: null as null, marketing };
+    }
     const match = await resolveTenantByRequestHost();
     if (match?.slug) {
       const [theme, page] = await Promise.all([
@@ -60,77 +65,83 @@ export const Route = createFileRoute("/")({
       if (page) {
         context.queryClient.setQueryData(["tenant-page", match.slug, "home"], page);
         context.queryClient.setQueryData(["tenant-theme", match.slug], theme);
-        return { host: { slug: match.slug, theme } as const };
+        return { host: { slug: match.slug, theme } as const, marketing: null as MarketingConfig | null };
       }
     }
     if (match && "source" in match && match.source === "wildcard-unknown") {
-      return { host: { unknown: true, attempted: match.attemptedSlug } as const };
+      return { host: { unknown: true, attempted: match.attemptedSlug } as const, marketing: null as MarketingConfig | null };
     }
-    return { host: null as null };
+    const marketing = await getMarketingConfig();
+    return { host: null as null, marketing };
   },
-  head: () => ({
-    meta: [
-      { title: "Que — Operating infrastructure for premier service businesses" },
-      {
-        name: "description",
-        content:
-          "Que is the operating system for modern clinics, studios and salons — a unified booking engine and CMS engineered for reliability and scale.",
-      },
-      { name: "keywords", content: "booking software, scheduling, CMS, appointments, clinic, salon, studio, enterprise" },
-      { name: "theme-color", content: "#0f172a" },
-      { property: "og:title", content: "Que — Modern infrastructure for premier service businesses" },
-      {
-        property: "og:description",
-        content: "Booking, CMS, payments and analytics — one calm, dependable system for service-led teams.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "/" },
-      { property: "og:image", content: "/og-preview.jpg" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "640" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Que — Modern infrastructure for premier service businesses" },
-      { name: "twitter:description", content: "Booking, CMS, payments and analytics — engineered for reliability." },
-      { name: "twitter:image", content: "/og-preview.jpg" },
-    ],
-    links: [{ rel: "canonical", href: "/" }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "SoftwareApplication",
-          name: "Que",
-          applicationCategory: "BusinessApplication",
-          operatingSystem: "Web",
-          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-          aggregateRating: { "@type": "AggregateRating", ratingValue: "4.9", reviewCount: "212" },
-        }),
-      },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: FAQ_ITEMS.map((it) => ({
-            "@type": "Question",
-            name: it.q,
-            acceptedAnswer: { "@type": "Answer", text: it.a },
-          })),
-        }),
-      },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "Que",
-          url: "/",
-          sameAs: ["https://twitter.com/", "https://www.linkedin.com/"],
-        }),
-      },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const social = loaderData?.marketing?.social;
+    const sameAs = [social?.twitter, social?.linkedin, social?.github, social?.instagram, social?.youtube]
+      .filter((u): u is string => typeof u === "string" && u.length > 0);
+    return {
+      meta: [
+        { title: "Que — Operating infrastructure for premier service businesses" },
+        {
+          name: "description",
+          content:
+            "Que is the operating system for modern clinics, studios and salons — a unified booking engine and CMS engineered for reliability and scale.",
+        },
+        { name: "keywords", content: "booking software, scheduling, CMS, appointments, clinic, salon, studio, enterprise" },
+        { name: "theme-color", content: "#0f172a" },
+        { property: "og:title", content: "Que — Modern infrastructure for premier service businesses" },
+        {
+          property: "og:description",
+          content: "Booking, CMS, payments and analytics — one calm, dependable system for service-led teams.",
+        },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: "/" },
+        { property: "og:image", content: "/og-preview.jpg" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "640" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: "Que — Modern infrastructure for premier service businesses" },
+        { name: "twitter:description", content: "Booking, CMS, payments and analytics — engineered for reliability." },
+        { name: "twitter:image", content: "/og-preview.jpg" },
+      ],
+      links: [{ rel: "canonical", href: "/" }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            name: "Que",
+            applicationCategory: "BusinessApplication",
+            operatingSystem: "Web",
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+            aggregateRating: { "@type": "AggregateRating", ratingValue: "4.9", reviewCount: "212" },
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: FAQ_ITEMS.map((it) => ({
+              "@type": "Question",
+              name: it.q,
+              acceptedAnswer: { "@type": "Answer", text: it.a },
+            })),
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "Que",
+            url: "/",
+            ...(sameAs.length ? { sameAs } : {}),
+          }),
+        },
+      ],
+    };
+  },
   component: Landing,
 });
 
@@ -186,7 +197,7 @@ function Reveal({
 
 /* ------------------------------------------------------------------ */
 function Landing() {
-  const { host } = Route.useLoaderData();
+  const { host, marketing } = Route.useLoaderData();
   if (host && "unknown" in host && host.unknown) {
     return <WildcardUnknown attempted={host.attempted} />;
   }
@@ -207,6 +218,9 @@ function Landing() {
       </>
     );
   }
+  const social = marketing?.social ?? null;
+  const plans = marketing?.plans ?? [];
+  const trustLogos = marketing?.trustLogos ?? [];
   return (
     <div className="min-h-dvh bg-white font-['Inter',system-ui,sans-serif] text-slate-900 antialiased">
       <a
@@ -218,16 +232,16 @@ function Landing() {
       <Nav />
       <main id="main">
         <Hero />
-        <TrustCues />
+        {trustLogos.length > 0 && <TrustCues logos={trustLogos} />}
         <Features />
         <HowItWorks />
         <Testimonials />
         <TrustSecurity />
-        <Pricing />
+        <Pricing plans={plans} />
         <Faq />
         <CtaBand />
       </main>
-      <Footer />
+      <Footer social={social} />
     </div>
   );
 }
@@ -383,8 +397,7 @@ function Hero() {
 }
 
 /* --------------------------- TRUST CUES --------------------------- */
-function TrustCues() {
-  const logos = ["VERTEX", "FLUX·AI", "NORDIK", "RESONATE", "HALO", "ORBIT"];
+function TrustCues({ logos }: { logos: { name: string; url?: string | null }[] }) {
   return (
     <section className="border-b border-slate-100">
       <div className="mx-auto max-w-7xl px-6 py-12">
@@ -392,14 +405,21 @@ function TrustCues() {
           Powering industry leaders
         </p>
         <div className="grid grid-cols-2 items-center gap-x-8 gap-y-6 opacity-70 sm:grid-cols-3 md:grid-cols-6">
-          {logos.map((l) => (
-            <span
-              key={l}
-              className="text-center text-sm font-bold tracking-[0.18em] text-slate-400"
-            >
-              {l}
-            </span>
-          ))}
+          {logos.map((l) =>
+            l.url ? (
+              <img
+                key={l.name}
+                src={l.url}
+                alt={l.name}
+                loading="lazy"
+                className="mx-auto h-8 w-auto object-contain grayscale"
+              />
+            ) : (
+              <span key={l.name} className="text-center text-sm font-bold tracking-[0.18em] text-slate-400">
+                {l.name}
+              </span>
+            ),
+          )}
         </div>
       </div>
     </section>
@@ -558,26 +578,12 @@ function Testimonials() {
 }
 
 /* ------------------------------ PRICING --------------------------- */
-function Pricing() {
-  const tiers = [
-    {
-      n: "Professional",
-      p: "$149",
-      per: "/mo",
-      d: "Independent studios and growing teams.",
-      features: ["Up to 10 staff members", "Custom domain & CMS", "Stripe payments & coupons", "Email + SMS reminders"],
-      cta: "Get started",
-      highlight: false,
-    },
-    {
-      n: "Enterprise",
-      p: "Contact sales",
-      d: "Multi-location operations requiring custom SLAs.",
-      features: ["Unlimited staff & locations", "Dedicated account manager", "SSO, audit logs, HIPAA terms", "99.9% uptime SLA"],
-      cta: "Speak to enterprise",
-      highlight: true,
-    },
-  ];
+function Pricing({ plans }: { plans: MarketingPlan[] }) {
+  // Fall back to a single "Contact sales" tier if no plans configured yet.
+  const tiers: { plan: MarketingPlan | null; highlight: boolean }[] =
+    plans.length > 0
+      ? plans.map((p, i) => ({ plan: p, highlight: p.highlight || (plans.length > 1 && i === plans.length - 1) }))
+      : [{ plan: null, highlight: true }];
   return (
     <section id="pricing" className="border-t border-slate-100 py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
@@ -586,45 +592,70 @@ function Pricing() {
           <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
             Transparent, scalable pricing.
           </h2>
+          <p className="mx-auto mt-4 max-w-xl text-sm text-slate-500">
+            <Link to="/pricing" className="underline hover:text-slate-900">
+              See the full plan comparison →
+            </Link>
+          </p>
         </Reveal>
-        <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2">
-          {tiers.map((t) => (
-            <div
-              key={t.n}
-              className={`flex flex-col p-10 lg:p-12 transition-colors ${
-                t.highlight
-                  ? "border border-slate-900 bg-slate-900 text-white"
-                  : "border border-slate-200 bg-white text-slate-900 hover:border-slate-900"
-              }`}
-            >
-              <p className={`mb-2 text-xs font-bold uppercase tracking-[0.22em] ${t.highlight ? "text-slate-400" : "text-slate-400"}`}>
-                {t.n}
-              </p>
-              <p style={serif} className="mb-2 text-5xl">
-                {t.p}
-                {t.per && <span className={`ml-1 text-lg ${t.highlight ? "text-slate-400" : "text-slate-500"}`}>{t.per}</span>}
-              </p>
-              <p className={`mb-10 text-sm ${t.highlight ? "text-slate-300" : "text-slate-500"}`}>{t.d}</p>
-              <ul className="mb-10 space-y-4 text-sm">
-                {t.features.map((f) => (
-                  <li key={f} className="flex items-start gap-3">
-                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${t.highlight ? "text-white" : "text-slate-900"}`} />
-                    <span className={t.highlight ? "text-slate-100" : "text-slate-700"}>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link
-                to="/auth"
-                className={`mt-auto inline-flex items-center justify-center gap-2 rounded-sm px-6 py-3.5 text-sm font-semibold transition-colors ${
+        <div
+          className={`mx-auto grid max-w-6xl gap-6 ${
+            tiers.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"
+          }`}
+        >
+          {tiers.map((t, idx) => {
+            const isContact = !t.plan || t.plan.price_cents === 0 && t.plan.code.toLowerCase().includes("enterprise");
+            const name = t.plan?.name ?? "Enterprise";
+            const desc = t.plan?.description ?? "Multi-location operations requiring custom SLAs.";
+            const features = t.plan?.features ?? [
+              "Unlimited staff & locations",
+              "Dedicated account manager",
+              "SSO, audit logs, HIPAA terms",
+              "99.9% uptime SLA",
+            ];
+            const priceLabel = t.plan ? formatPlanPrice(t.plan) : { display: "Contact sales", per: null };
+            const ctaTo = isContact ? "/contact" : "/auth";
+            const ctaLabel = isContact ? "Speak to sales" : "Get started";
+            return (
+              <div
+                key={t.plan?.id ?? `tier-${idx}`}
+                className={`flex flex-col p-10 lg:p-12 transition-colors ${
                   t.highlight
-                    ? "bg-white text-slate-900 hover:bg-slate-100"
-                    : "border border-slate-900 text-slate-900 hover:bg-slate-900 hover:text-white"
+                    ? "border border-slate-900 bg-slate-900 text-white"
+                    : "border border-slate-200 bg-white text-slate-900 hover:border-slate-900"
                 }`}
               >
-                {t.cta} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          ))}
+                <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-slate-400">{name}</p>
+                <p style={serif} className="mb-2 text-5xl">
+                  {priceLabel.display}
+                  {priceLabel.per && (
+                    <span className={`ml-1 text-lg ${t.highlight ? "text-slate-400" : "text-slate-500"}`}>
+                      {priceLabel.per}
+                    </span>
+                  )}
+                </p>
+                <p className={`mb-10 text-sm ${t.highlight ? "text-slate-300" : "text-slate-500"}`}>{desc}</p>
+                <ul className="mb-10 space-y-4 text-sm">
+                  {features.map((f) => (
+                    <li key={f} className="flex items-start gap-3">
+                      <Check className={`mt-0.5 h-4 w-4 shrink-0 ${t.highlight ? "text-white" : "text-slate-900"}`} />
+                      <span className={t.highlight ? "text-slate-100" : "text-slate-700"}>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to={ctaTo}
+                  className={`mt-auto inline-flex items-center justify-center gap-2 rounded-sm px-6 py-3.5 text-sm font-semibold transition-colors ${
+                    t.highlight
+                      ? "bg-white text-slate-900 hover:bg-slate-100"
+                      : "border border-slate-900 text-slate-900 hover:bg-slate-900 hover:text-white"
+                  }`}
+                >
+                  {ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -715,7 +746,7 @@ function CtaBand() {
 }
 
 /* ------------------------------ FOOTER ---------------------------- */
-function Footer() {
+function Footer({ social }: { social: { twitter: string | null; linkedin: string | null; github: string | null; instagram: string | null; youtube: string | null; email: string | null } | null }) {
   const cols: { t: string; l: { label: string; to: string; external?: boolean }[] }[] = [
     { t: "Platform", l: [
       { label: "Booking engine", to: "/platform/booking-engine" },
@@ -863,26 +894,34 @@ function Footer() {
         <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-slate-200 pt-8 text-xs text-slate-500 md:flex-row md:items-center">
           <p>&copy; {new Date().getFullYear()} Que Systems Inc. All rights reserved.</p>
           <ul className="flex items-center gap-2" aria-label="Social media">
-            <li>
-              <a href="https://twitter.com/" target="_blank" rel="noreferrer noopener" aria-label="Que on Twitter" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
-                <Twitter className="h-4 w-4" />
-              </a>
-            </li>
-            <li>
-              <a href="https://linkedin.com/" target="_blank" rel="noreferrer noopener" aria-label="Que on LinkedIn" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
-                <Linkedin className="h-4 w-4" />
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/" target="_blank" rel="noreferrer noopener" aria-label="Que on GitHub" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
-                <Github className="h-4 w-4" />
-              </a>
-            </li>
-            <li>
-              <a href="mailto:hello@que.app" aria-label="Email Que" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
-                <Mail className="h-4 w-4" />
-              </a>
-            </li>
+            {social?.twitter && (
+              <li>
+                <a href={social.twitter} target="_blank" rel="noreferrer noopener" aria-label="Que on Twitter" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                  <Twitter className="h-4 w-4" />
+                </a>
+              </li>
+            )}
+            {social?.linkedin && (
+              <li>
+                <a href={social.linkedin} target="_blank" rel="noreferrer noopener" aria-label="Que on LinkedIn" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                  <Linkedin className="h-4 w-4" />
+                </a>
+              </li>
+            )}
+            {social?.github && (
+              <li>
+                <a href={social.github} target="_blank" rel="noreferrer noopener" aria-label="Que on GitHub" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                  <Github className="h-4 w-4" />
+                </a>
+              </li>
+            )}
+            {social?.email && (
+              <li>
+                <a href={`mailto:${social.email}`} aria-label="Email Que" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                  <Mail className="h-4 w-4" />
+                </a>
+              </li>
+            )}
           </ul>
         </div>
       </div>
