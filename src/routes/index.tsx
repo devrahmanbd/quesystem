@@ -365,29 +365,29 @@ function Hero() {
       <div className="mx-auto max-w-7xl px-6 py-20 lg:py-32">
         <Reveal className="max-w-4xl">
           <p className="mb-6 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">
-            FOR STUDIOS · CONSULTATION · COACHING
+            FOR OWNERS WHO'D RATHER BE WITH CLIENTS THAN AT A LAPTOP
           </p>
           <h1
             style={serif}
             className="text-[2.75rem] leading-[1.05] text-slate-900 sm:text-6xl md:text-7xl lg:text-8xl"
           >
-            Modern infrastructure for <span className="italic text-slate-700">premier</span> service businesses.
+            Get your evenings back. Let Que run the <span className="italic text-slate-700">bookings</span>.
           </h1>
           <p className="mt-8 max-w-2xl text-lg leading-relaxed text-slate-600 md:text-xl">
-            An all-in-one booking and CMS engine designed for high-volume clinics, studios, and salons that require absolute reliability.
+            Stop juggling DMs, spreadsheets and reminders. Que quietly handles the schedule, the payments and the follow-ups — so you can focus on the work you actually love.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
               to="/auth"
               className="inline-flex items-center gap-2 rounded-sm bg-slate-900 px-7 py-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
             >
-              Start free trial <ArrowRight className="h-4 w-4" />
+              Start free — no card needed <ArrowRight className="h-4 w-4" />
             </Link>
             <a
               href="#workflow"
               className="inline-flex items-center gap-2 rounded-sm border border-slate-300 bg-white px-7 py-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50"
             >
-              Book a demo
+              See how it works
             </a>
           </div>
         </Reveal>
