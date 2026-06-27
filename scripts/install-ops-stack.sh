@@ -382,9 +382,38 @@ install_supabase() {
   chown root:root "$target/.env"
   chmod 600 "$target/.env"
 
-  ( cd "$target" && docker compose pull && docker compose up -d )
+  # SECURITY: Bind Kong (Supabase API gateway) to loopback only so the
+  # PostgREST endpoint is reachable only through the TLS-terminating reverse
+  # proxy. Without this override Supabase's compose publishes 0.0.0.0:8000
+  # and 0.0.0.0:8443, which lets anyone on the internet hit /rest/v1/* with
+  # the SERVICE_ROLE_KEY and read every table (RLS is bypassed by that key).
+  cat >"$target/docker-compose.override.yml" <<'YAML'
+services:
+  kong:
+    ports:
+      - "127.0.0.1:8000:8000/tcp"
+      - "127.0.0.1:8443:8443/tcp"
+  # Never expose Postgres directly — psql tunnels through SSH instead.
+  db:
+    ports: !reset []
+  # Analytics + Studio are reached via Kong; do not publish their ports.
+  analytics:
+    ports: !reset []
+  studio:
+    ports: !reset []
+YAML
 
-  # Kong listens on 8000 (HTTP). Studio sits behind Kong on the same port.
+  ( cd "$target" && docker compose pull && docker compose up -d --force-recreate kong db analytics studio || docker compose up -d )
+
+  # Defense-in-depth: even if a future override re-publishes 0.0.0.0,
+  # the host firewall drops external traffic to Kong's ports.
+  if command -v ufw >/dev/null 2>&1; then
+    ufw deny 8000/tcp >/dev/null 2>&1 || true
+    ufw deny 8443/tcp >/dev/null 2>&1 || true
+    ufw deny 5432/tcp >/dev/null 2>&1 || true
+  fi
+
+  # Kong listens on 127.0.0.1:8000 (HTTP). Nginx terminates TLS and proxies in.
   proxy_site "$sub" 8000
   {
     echo "DASHBOARD_USERNAME=admin"
@@ -394,8 +423,9 @@ install_supabase() {
   } >"$dir/credentials.txt"
   chmod 600 "$dir/credentials.txt"
   log "Supabase credentials saved at $dir/credentials.txt"
-  warn "Generate ANON_KEY/SERVICE_ROLE_KEY from the JWT_SECRET — see https://supabase.com/docs/guides/self-hosting/docker"
+  warn "Generate ANON_KEY/SERVICE_ROLE_KEY from the JWT_SECRET — see the self-hosting docs. Rotate SERVICE_ROLE_KEY if Kong was ever exposed on 0.0.0.0."
 }
+
 
 # ───────────────────────── reverse proxy site writers ─────────────────────────
 proxy_site() {
