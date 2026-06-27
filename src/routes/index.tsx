@@ -51,7 +51,11 @@ export const Route = createFileRoute("/")({
   // unknown slug surface a friendly 404 instead of falling through to
   // the marketing landing page.
   loader: async ({ context }) => {
-    if (typeof window !== "undefined") return { host: null as null };
+    if (typeof window !== "undefined") {
+      // Client-side re-runs (router invalidations) — load only the cheap marketing data.
+      const marketing = await getMarketingConfig();
+      return { host: null as null, marketing };
+    }
     const match = await resolveTenantByRequestHost();
     if (match?.slug) {
       const [theme, page] = await Promise.all([
@@ -61,13 +65,14 @@ export const Route = createFileRoute("/")({
       if (page) {
         context.queryClient.setQueryData(["tenant-page", match.slug, "home"], page);
         context.queryClient.setQueryData(["tenant-theme", match.slug], theme);
-        return { host: { slug: match.slug, theme } as const };
+        return { host: { slug: match.slug, theme } as const, marketing: null as MarketingConfig | null };
       }
     }
     if (match && "source" in match && match.source === "wildcard-unknown") {
-      return { host: { unknown: true, attempted: match.attemptedSlug } as const };
+      return { host: { unknown: true, attempted: match.attemptedSlug } as const, marketing: null as MarketingConfig | null };
     }
-    return { host: null as null };
+    const marketing = await getMarketingConfig();
+    return { host: null as null, marketing };
   },
   head: () => ({
     meta: [
