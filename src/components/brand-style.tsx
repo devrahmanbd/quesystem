@@ -20,8 +20,18 @@ export function BrandStyle({
   customCss?: string | null;
 }) {
   const vars: string[] = [];
-  if (accent) vars.push(`--brand-accent:${accent};`);
-  if (secondary) vars.push(`--brand-secondary:${secondary};`);
+  if (accent) {
+    // Also remap shadcn semantic tokens so existing components (buttons,
+    // links, focus rings) visually reflect the tenant brand without each
+    // call site having to opt in to --brand-accent.
+    vars.push(`--brand-accent:${accent};`);
+    vars.push(`--primary:${accent};`);
+    vars.push(`--ring:${accent};`);
+  }
+  if (secondary) {
+    vars.push(`--brand-secondary:${secondary};`);
+    vars.push(`--accent:${secondary};`);
+  }
   if (fontHeading) vars.push(`--brand-font-heading:${fontHeading},ui-serif,Georgia,serif;`);
   if (fontBody) vars.push(`--brand-font-body:${fontBody},ui-sans-serif,system-ui,sans-serif;`);
 
