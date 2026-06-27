@@ -59,6 +59,29 @@ DOMAIN=example.com ./scripts/verify-ops-security.sh
 If the verifier reports Kong is still OPEN, **rotate `SERVICE_ROLE_KEY`
 and `JWT_SECRET` immediately** — assume the database was readable.
 
+**Bind Supavisor to loopback.** The pooler (`5432` session mode, `6543`
+transaction mode) is also rebound to `127.0.0.1` by the override and
+denied at the firewall.
+
+**Lock secret files (0600).** Supabase's installer leaves `.env` at `644`,
+which leaks Postgres password, JWT secret, Studio admin password, and
+the dashboard password to every local user. The installer now runs:
+
+```bash
+find /opt/que-ops -type f \( -name '.env' -o -name '*.env' \
+   -o -name 'credentials.txt' -o -name 'admin_password.txt' \
+   -o -name 'docker-compose.override.yml' \) \
+   -exec chown root:root {} \; -exec chmod 600 {} \;
+```
+
+Run that on any existing host, then **rotate every secret in those files**
+(Postgres password, JWT secret, anon/service-role keys, Grafana admin
+password, Studio `DASHBOARD_PASSWORD`) and `docker compose up -d
+--force-recreate`. Prefer IP allow-listing or SSO (oauth2-proxy is
+already wired for Prometheus — extend the same pattern to Grafana and
+Studio) over basic auth on any UI exposed publicly.
+
+
 
 External monitor recommendations: UptimeRobot on `/api/public/healthz`,
 Sentry for runtime errors, Grafana Cloud (or self-hosted) scraping
