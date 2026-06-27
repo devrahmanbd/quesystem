@@ -89,5 +89,18 @@ if [[ -n "${APP_BACKUP_HOOK_URL:-}" && -n "${BACKUP_CRON_SECRET:-}" ]]; then
     -d "{\"label\":\"$LABEL\",\"ts\":\"$TS\",\"sha256\":\"$SHA\",\"size\":$(stat -c%s "$FILE"),\"destinations\":$(printf '%s\n' "${!status[@]}" | jq -R . | jq -sc 'map(. )'),\"status\":$(printf '%s\n' "${status[@]}" | jq -R . | jq -sc .),\"ok\":$([[ $fail -eq 0 ]] && echo true || echo false)}" || true
 fi
 
+# --- Local retention -----------------------------------------------------
+# Prune local dumps + checksums older than BACKUP_RETENTION_DAYS (default 30)
+# so $BACKUP_DIR doesn't fill the host disk. Remote copies keep their own
+# lifecycle policies (S3 lifecycle rules, OneDrive recycle bin, etc.).
+RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
+if [[ "$RETENTION_DAYS" =~ ^[0-9]+$ ]] && (( RETENTION_DAYS > 0 )); then
+  echo "==> Pruning local backups older than ${RETENTION_DAYS} days from $BACKUP_DIR"
+  find "$BACKUP_DIR" -maxdepth 1 -type f \
+    \( -name 'que-*.sql.gz' -o -name 'que-*.sql.gz.sha256' \) \
+    -mtime "+${RETENTION_DAYS}" -print -delete || true
+fi
+
 if [[ $fail -ne 0 ]]; then notify ":x: $report"; exit 1; fi
 notify ":floppy_disk: $report"
+
