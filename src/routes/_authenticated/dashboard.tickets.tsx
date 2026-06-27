@@ -1,70 +1,87 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  getMyPrimaryCompany,
+  listTenantTickets,
+  createTenantTicket,
+  updateTenantTicket,
+} from "@/lib/tickets.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/tickets")({
   head: () => ({ meta: [{ title: "Tickets — dashboard" }] }),
   component: TenantTicketsPage,
 });
 
-const STATUSES = ["open", "in_progress", "resolved", "closed"];
-const PRIORITIES = ["low", "normal", "high", "urgent"];
+const STATUSES = ["open", "in_progress", "resolved", "closed"] as const;
+const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 
 function TenantTicketsPage() {
+  const getCompanyFn = useServerFn(getMyPrimaryCompany);
+  const listFn = useServerFn(listTenantTickets);
+  const createFn = useServerFn(createTenantTicket);
+  const updateFn = useServerFn(updateTenantTicket);
+
   const [company, setCompany] = useState<any>(null);
   const [staff, setStaff] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
   const [form, setForm] = useState({
     subject: "", body: "", customer_email: "",
-    assigned_to: "", priority: "normal",
+    assigned_to: "", priority: "normal" as typeof PRIORITIES[number],
   });
 
   async function load() {
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) return;
-    const { data: c } = await supabase.from("companies").select("*")
-      .eq("owner_id", u.user.id).order("created_at").limit(1).maybeSingle();
-    if (!c) return;
-    setCompany(c);
-    const { data: m } = await supabase.from("company_members")
-      .select("user_id, profiles(display_name)").eq("company_id", c.id);
-    setStaff(m ?? []);
-    const { data: t } = await supabase.from("tenant_tickets").select("*")
-      .eq("company_id", c.id).order("created_at", { ascending: false }).limit(200);
-    setTickets(t ?? []);
+    try {
+      const { company: c } = await getCompanyFn();
+      if (!c) return;
+      setCompany(c);
+      const { staff: s, tickets: t } = await listFn({ data: { companyId: c.id } });
+      setStaff(s ?? []);
+      setTickets(t ?? []);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to load");
+    }
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     if (!company) return;
-    const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("tenant_tickets").insert({
-      company_id: company.id, created_by: u.user!.id,
-      subject: form.subject, body: form.body,
-      customer_email: form.customer_email || null,
-      assigned_to: form.assigned_to || null,
-      priority: form.priority,
-    });
-    if (error) return toast.error(error.message);
-    toast.success("Ticket created");
-    setForm({ subject: "", body: "", customer_email: "", assigned_to: "", priority: "normal" });
-    load();
+    try {
+      await createFn({
+        data: {
+          company_id: company.id,
+          subject: form.subject,
+          body: form.body,
+          customer_email: form.customer_email || null,
+          assigned_to: form.assigned_to || null,
+          priority: form.priority,
+        },
+      });
+      toast.success("Ticket created");
+      setForm({ subject: "", body: "", customer_email: "", assigned_to: "", priority: "normal" });
+      load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Create failed");
+    }
   }
 
   async function update(id: string, patch: any) {
-    const { error } = await supabase.from("tenant_tickets").update(patch).eq("id", id);
-    if (error) return toast.error(error.message);
-    load();
+    try {
+      await updateFn({ data: { id, ...patch } });
+      load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Update failed");
+    }
   }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <h1 className="text-2xl font-semibold">Tickets</h1>
 
-      <form onSubmit={create} className="rounded-xl border bg-card p-5 grid gap-3 sm:grid-cols-2">
-        <input required placeholder="Subject" value={form.subject}
+      <form onSubmit={create} className="grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2">
+        <input placeholder="Subject" required value={form.subject}
           onChange={(e) => setForm({ ...form, subject: e.target.value })}
           className="sm:col-span-2 rounded-md border bg-background px-3 py-2 text-sm" />
         <textarea placeholder="Description" value={form.body}
@@ -84,7 +101,7 @@ function TenantTicketsPage() {
           ))}
         </select>
         <select value={form.priority}
-          onChange={(e) => setForm({ ...form, priority: e.target.value })}
+          onChange={(e) => setForm({ ...form, priority: e.target.value as typeof PRIORITIES[number] })}
           className="rounded-md border bg-background px-3 py-2 text-sm">
           {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
