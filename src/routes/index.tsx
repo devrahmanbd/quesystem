@@ -36,12 +36,12 @@ import {
 } from "@/components/icons";
 
 const FAQ_ITEMS = [
-  { q: "Can I bring my own domain?", a: "Yes — every paid plan supports custom subdomains and apex domains with automatic SSL provisioning." },
-  { q: "How do you handle payments?", a: "Stripe is built in. Take deposits, full payment or no-card holds. Coupons, refunds and reconciliation are included." },
-  { q: "Will reminders actually reduce no-shows?", a: "Our scheduler sends email, SMS or WhatsApp 24h and 1h ahead of every appointment. Customers typically see a 40–60% reduction in no-shows." },
-  { q: "Is there a free trial?", a: "Yes. Professional includes a 14-day trial with no card required. Enterprise begins with a guided pilot." },
-  { q: "Can I migrate from another tool?", a: "Yes — import via CSV or our API. Enterprise customers get a hands-on migration partner during onboarding." },
-  { q: "Is my data secure?", a: "All data is encrypted in transit (TLS 1.3) and at rest. Role-based access, audit logs and SSO are available on Enterprise plans." },
+  { q: "Will this actually save me time?", a: "Most owners get four to eight hours back every week — no more late-night rescheduling, chasing deposits, or copying details between apps. Que quietly handles the busywork so you can focus on your clients." },
+  { q: "What if my clients don't show up?", a: "Friendly reminders go out automatically before every appointment, so clients arrive on time and prepared. Owners typically see roughly half as many no-shows within the first month." },
+  { q: "Do I need to be technical to set this up?", a: "Not at all. If you can write a social post, you can launch your booking page. Pick your services, set your hours, and you're taking appointments the same day." },
+  { q: "Can I try it before I commit?", a: "Yes. Start free for 14 days, no card needed. Keep what works, walk away if it doesn't — your data stays yours either way." },
+  { q: "What if I'm already using another tool?", a: "We'll help you move your services, clients and history across. Most teams switch over a weekend and never look back." },
+  { q: "Is my business and client information safe?", a: "Yes. Your data is encrypted, backed up daily, and never sold or shared. Only the people you invite can see it." },
 ];
 
 export const Route = createFileRoute("/")({
@@ -80,18 +80,18 @@ export const Route = createFileRoute("/")({
       .filter((u): u is string => typeof u === "string" && u.length > 0);
     return {
       meta: [
-        { title: "Que — Operating infrastructure for premier service businesses" },
+        { title: "Que — Get your evenings back. Let Que run the bookings." },
         {
           name: "description",
           content:
-            "Que is the operating system for modern clinics, studios and salons — a unified booking engine and CMS engineered for reliability and scale.",
+            "Que takes the admin off your plate so you can spend more time with clients (and family). Beautiful booking pages, gentle reminders, and payments that just work.",
         },
-        { name: "keywords", content: "booking software, scheduling, CMS, appointments, clinic, salon, studio, enterprise" },
+        { name: "keywords", content: "appointment booking, client scheduling, calm business, fewer no-shows, small business, salon, clinic, studio, coach" },
         { name: "theme-color", content: "#0f172a" },
-        { property: "og:title", content: "Que — Modern infrastructure for premier service businesses" },
+        { property: "og:title", content: "Que — Get your evenings back" },
         {
           property: "og:description",
-          content: "Booking, CMS, payments and analytics — one calm, dependable system for service-led teams.",
+          content: "Stop juggling DMs, spreadsheets and reminders. Que quietly runs the schedule so you can focus on the work you love.",
         },
         { property: "og:type", content: "website" },
         { property: "og:url", content: "/" },
@@ -99,8 +99,8 @@ export const Route = createFileRoute("/")({
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "640" },
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: "Que — Modern infrastructure for premier service businesses" },
-        { name: "twitter:description", content: "Booking, CMS, payments and analytics — engineered for reliability." },
+        { name: "twitter:title", content: "Que — Get your evenings back" },
+        { name: "twitter:description", content: "The calm way to run a booked-out business." },
         { name: "twitter:image", content: "/og-preview.jpg" },
       ],
       links: [{ rel: "canonical", href: "/" }],
@@ -313,27 +313,27 @@ function Nav() {
 /* --------------------------- TRUST / SECURITY --------------------- */
 function TrustSecurity() {
   const stats = [
-    { v: "99.99%", l: "Uptime over last 12 months" },
-    { v: "<200ms", l: "Median booking response time" },
-    { v: "SOC 2", l: "Type II controls in progress" },
-    { v: "TLS 1.3", l: "Encryption in transit & at rest" },
+    { v: "Always on", l: "Your booking page never sleeps — clients can reserve at 2am" },
+    { v: "Instant", l: "Confirmations land in inboxes the moment a booking is made" },
+    { v: "Private", l: "Your client list is yours alone — never sold, never shared" },
+    { v: "Backed up", l: "Every booking saved safely, every single day" },
   ];
   const pillars = [
-    { icon: Lock, t: "Encrypted by default", d: "All customer data is encrypted at rest with AES-256 and in transit with TLS 1.3." },
-    { icon: ShieldCheck, t: "Role-based access", d: "Granular permissions, SSO and tamper-proof audit logs across every action." },
-    { icon: Clock, t: "Daily backups", d: "Point-in-time recovery with geo-redundant backups stored across regions." },
-    { icon: Globe, t: "Global infrastructure", d: "Edge-deployed worldwide for low latency, hosted on enterprise cloud providers." },
+    { icon: Lock, t: "Your data, locked tight", d: "Client details stay private — protected the same way banks protect yours." },
+    { icon: ShieldCheck, t: "Only the right people in", d: "Decide exactly what your team can see and do. No accidents, no overreach." },
+    { icon: Clock, t: "Never lose a booking", d: "We keep daily copies of everything. If something goes wrong, we fix it — you won't even notice." },
+    { icon: Globe, t: "Fast for every client", d: "Whether they book from across town or across the world, the page loads instantly." },
   ];
   return (
     <section id="security" aria-labelledby="security-heading" className="border-t border-slate-100 py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="mb-12 max-w-2xl">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Security & reliability</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Peace of mind</p>
           <h2 id="security-heading" style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Trust, built into every layer.
+            Sleep well. Your business is in safe hands.
           </h2>
           <p className="mt-5 text-base leading-relaxed text-slate-600 md:text-lg">
-            Your clients expect flawless service. We give you the infrastructure to deliver it — without sleepless nights.
+            Your clients trust you. We make sure nothing breaks that trust — no lost bookings, no leaked details, no surprises on a Sunday night.
           </p>
         </Reveal>
         <dl className="mb-16 grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-4">
@@ -365,29 +365,29 @@ function Hero() {
       <div className="mx-auto max-w-7xl px-6 py-20 lg:py-32">
         <Reveal className="max-w-4xl">
           <p className="mb-6 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">
-            FOR STUDIOS · CONSULTATION · COACHING
+            FOR OWNERS WHO'D RATHER BE WITH CLIENTS THAN AT A LAPTOP
           </p>
           <h1
             style={serif}
             className="text-[2.75rem] leading-[1.05] text-slate-900 sm:text-6xl md:text-7xl lg:text-8xl"
           >
-            Modern infrastructure for <span className="italic text-slate-700">premier</span> service businesses.
+            Get your evenings back. Let Que run the <span className="italic text-slate-700">bookings</span>.
           </h1>
           <p className="mt-8 max-w-2xl text-lg leading-relaxed text-slate-600 md:text-xl">
-            An all-in-one booking and CMS engine designed for high-volume clinics, studios, and salons that require absolute reliability.
+            Stop juggling DMs, spreadsheets and reminders. Que quietly handles the schedule, the payments and the follow-ups — so you can focus on the work you actually love.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
               to="/auth"
               className="inline-flex items-center gap-2 rounded-sm bg-slate-900 px-7 py-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
             >
-              Start free trial <ArrowRight className="h-4 w-4" />
+              Start free — no card needed <ArrowRight className="h-4 w-4" />
             </Link>
             <a
               href="#workflow"
               className="inline-flex items-center gap-2 rounded-sm border border-slate-300 bg-white px-7 py-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50"
             >
-              Book a demo
+              See how it works
             </a>
           </div>
         </Reveal>
@@ -429,20 +429,20 @@ function TrustCues({ logos }: { logos: { name: string; url?: string | null }[] }
 /* ------------------------------ FEATURES -------------------------- */
 function Features() {
   const items = [
-    { icon: Calendar, t: "Advanced scheduling", d: "Resource allocation, buffers, multi-staff and multi-location handled with sub-second latency." },
-    { icon: Layers, t: "Headless CMS", d: "Update services, team profiles, posts and forms across every touchpoint instantly." },
-    { icon: ShieldCheck, t: "Enterprise security", d: "Encrypted data, role-based access and comprehensive audit logs across the platform." },
-    { icon: CreditCard, t: "Integrated payments", d: "Stripe deposits, full payment and coupons — plus a per-tenant earnings wallet." },
-    { icon: Bell, t: "Reliable reminders", d: "Email, SMS and WhatsApp templates delivered on schedule to reduce no-shows." },
-    { icon: BarChart3, t: "Operational analytics", d: "Conversion funnels, retention cohorts and revenue reporting for every location." },
+    { icon: Calendar, t: "A calendar that fills itself", d: "Clients book the slots you want them to, on the days you want to work. You wake up to a planned week." },
+    { icon: Layers, t: "A beautiful page in minutes", d: "Share one link — your services, your story, your bookings. No web designer, no theme to fight." },
+    { icon: ShieldCheck, t: "Boundaries that hold", d: "Set your hours, breaks, buffers and limits once. No more 9pm requests slipping through." },
+    { icon: CreditCard, t: "Money in the bank, not chasing it", d: "Take deposits or full payment upfront. Refunds and receipts handled — your bookkeeper will thank you." },
+    { icon: Bell, t: "Gentle reminders, fewer no-shows", d: "Clients hear from you before they forget. Empty chairs become rare visitors." },
+    { icon: BarChart3, t: "See what's actually working", d: "One simple dashboard tells you where clients come from and what keeps them coming back." },
   ];
   return (
     <section id="features" className="py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="mb-12 max-w-2xl">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Platform</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">What you'll feel</p>
           <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Engineered for scale, designed for calm.
+            Less juggling. More of the work you love.
           </h2>
         </Reveal>
         <div className="grid gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-3">
@@ -464,17 +464,17 @@ function Features() {
 /* --------------------------- HOW IT WORKS ------------------------- */
 function HowItWorks() {
   const steps = [
-    { n: "01", t: "Configure your space", d: "Brand your public page, define services, staff and availability in minutes." },
-    { n: "02", t: "Connect your stack", d: "Plug into Stripe, Google Calendar, email and SMS providers without engineering." },
-    { n: "03", t: "Operate with confidence", d: "Reminders, follow-ups and analytics quietly run in the background — every day." },
+    { n: "01", t: "Tell us about your work", d: "Add what you offer, when you're free, and how you like to be paid. Coffee-break easy." },
+    { n: "02", t: "Share your link", d: "Pop it in your bio, your emails, your texts. Clients book themselves — no back-and-forth." },
+    { n: "03", t: "Show up and do the work", d: "Que sends reminders, takes payments and keeps your day organised. You just do what you do best." },
   ];
   return (
     <section id="workflow" className="border-t border-slate-100 bg-slate-50 py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="mb-12 max-w-2xl">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Workflow</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">How it works</p>
           <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Live in minutes, not weeks.
+            Booked-out by this weekend.
           </h2>
         </Reveal>
         <div className="grid gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-3">
@@ -590,11 +590,12 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
         <Reveal className="mb-14 text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Pricing</p>
           <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Transparent, scalable pricing.
+            Pays for itself the first week.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-sm text-slate-500">
+            One missed appointment usually costs more than a month of Que.{" "}
             <Link to="/pricing" className="underline hover:text-slate-900">
-              See the full plan comparison →
+              Compare plans →
             </Link>
           </p>
         </Reveal>
@@ -670,9 +671,9 @@ function Faq() {
     <section id="faq" aria-labelledby="faq-heading" className="border-t border-slate-100 py-20 lg:py-28">
       <div className="mx-auto max-w-3xl px-6">
         <Reveal className="mb-12 text-center">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Questions</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Honest answers</p>
           <h2 id="faq-heading" style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Common questions, answered.
+            The things owners actually ask us.
           </h2>
         </Reveal>
         <div className="border-t border-slate-200">
@@ -721,17 +722,17 @@ function CtaBand() {
     <section className="bg-slate-900 py-20 text-white lg:py-28">
       <div className="mx-auto max-w-4xl px-6 text-center">
         <h2 style={serif} className="text-4xl md:text-5xl">
-          Ready when you are.
+          A quieter, more booked-out business — starting today.
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-base text-slate-300 md:text-lg">
-          Stand up your booking system in under five minutes — no card required.
+          Set things up before your next coffee. Take your first booking by the end of the day.
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <Link
             to="/auth"
             className="inline-flex items-center gap-2 rounded-sm bg-white px-7 py-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100"
           >
-            Start free trial <ArrowRight className="h-4 w-4" />
+            Start free — no card needed <ArrowRight className="h-4 w-4" />
           </Link>
           <a
             href="#pricing"
