@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/remediate-infra-critical.sh
+# scripts/remediate/remediate-infra-critical.sh
 #
 # One-shot wrapper that applies every infra remediation needed for the
 # critical findings reported on a deployed host:
@@ -15,7 +15,7 @@
 #   - Grafana admin password hardcoded                → 3.10
 #
 # Usage (as root, on the host running the stack):
-#   DOMAIN=example.com ./scripts/remediate-infra-critical.sh
+#   DOMAIN=example.com ./scripts/remediate/remediate-infra-critical.sh
 #
 set -euo pipefail
 : "${DOMAIN:?DOMAIN=example.com required}"

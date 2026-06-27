@@ -4,7 +4,7 @@
 # - Moves it into a Docker secret file (chmod 600, root:root).
 # - Switches compose to GF_SECURITY_ADMIN_PASSWORD__FILE.
 # - Enables auth-proxy header trust so oauth2-proxy SSO can front Grafana.
-# Idempotent. Run: STACK_DIR=/opt/que-ops DOMAIN=example.com sudo -E ./scripts/remediate-3.10.sh
+# Idempotent. Run: STACK_DIR=/opt/que-ops DOMAIN=example.com sudo -E ./scripts/remediate/remediate-3.10.sh
 set -euo pipefail
 : "${STACK_DIR:?STACK_DIR required}"
 : "${DOMAIN:?DOMAIN required}"

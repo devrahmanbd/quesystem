@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/deploy-worker.sh — Host-side daemon. Polls the app DB for queued jobs
+# scripts/deploy/deploy-worker.sh — Host-side daemon. Polls the app DB for queued jobs
 # enqueued by the super-admin UI: deploys, rollbacks, backups, restores.
 # Streams logs + per-stage progress back into the system_updates row so the
 # admin dashboard can render a live progress panel.
@@ -8,7 +8,7 @@
 #   [Service]
 #   User=que
 #   EnvironmentFile=/srv/que/shared/.env
-#   ExecStart=/srv/que/current/scripts/deploy-worker.sh
+#   ExecStart=/srv/que/current/scripts/deploy/deploy-worker.sh
 # Requires DATABASE_URL in env.
 
 set -Eeuo pipefail
@@ -91,7 +91,7 @@ run_job() {
     __rollback__:*)
       set_progress "$id" swap running
       local target="${tag#__rollback__:}"
-      if run_streamed "$id" "$ROOT/current/scripts/rollback.sh" $target; then
+      if run_streamed "$id" "$ROOT/current/scripts/deploy/rollback.sh" $target; then
         set_progress "$id" swap ok; finish "$id" "rolled_back"
       else
         set_progress "$id" swap failed; finish "$id" "failed" "rollback failed"
@@ -100,7 +100,7 @@ run_job() {
     __backup__*)
       set_progress "$id" backup running
       local label="${tag#__backup__:}"; label="${label:-manual}"
-      if run_streamed "$id" "$ROOT/current/scripts/backup-sync.sh" "$label"; then
+      if run_streamed "$id" "$ROOT/current/scripts/backup/backup-sync.sh" "$label"; then
         set_progress "$id" backup ok; finish "$id" "success"
       else
         set_progress "$id" backup failed; finish "$id" "failed" "backup failed"
@@ -109,7 +109,7 @@ run_job() {
     __restore__:*)
       set_progress "$id" restore running
       local src="${tag#__restore__:}"
-      if RESTORE_CONFIRM=RESTORE run_streamed "$id" "$ROOT/current/scripts/restore.sh" "$src"; then
+      if RESTORE_CONFIRM=RESTORE run_streamed "$id" "$ROOT/current/scripts/backup/restore.sh" "$src"; then
         set_progress "$id" restore ok; finish "$id" "success"
       else
         set_progress "$id" restore failed; finish "$id" "failed" "restore failed"
@@ -122,7 +122,7 @@ run_job() {
       local off="$LOG_DIR/job-$id.off"
       : > "$log"; : > "$off"
       (
-        JOB_ID="$id" "$ROOT/current/scripts/update.sh" "$tag" >>"$log" 2>&1
+        JOB_ID="$id" "$ROOT/current/scripts/deploy/update.sh" "$tag" >>"$log" 2>&1
       ) &
       local pid=$!
       while kill -0 "$pid" 2>/dev/null; do

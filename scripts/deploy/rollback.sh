@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# scripts/rollback.sh — Instant rollback by flipping the `current` symlink.
+# scripts/deploy/rollback.sh — Instant rollback by flipping the `current` symlink.
 # No rebuild, no install, no downtime — the previous release directory is still on disk.
 #
 # Usage:
-#   sudo -u que ./scripts/rollback.sh                 # previous release
-#   sudo -u que ./scripts/rollback.sh v1.2.0          # specific tag
+#   sudo -u que ./scripts/deploy/rollback.sh                 # previous release
+#   sudo -u que ./scripts/deploy/rollback.sh v1.2.0          # specific tag
 
 set -Eeuo pipefail
 ROOT="${APP_ROOT:-/srv/que}"
