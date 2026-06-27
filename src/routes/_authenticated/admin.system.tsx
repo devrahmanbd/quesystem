@@ -171,45 +171,125 @@ function SystemUpdatesPage() {
 
         <Card className="border-amber-300">
           <CardHeader>
-            <CardTitle>Deploy release tag</CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle>Deploy release tag</CardTitle>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => releases.refetch()}
+                disabled={releases.isFetching}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 mr-1 ${releases.isFetching ? "animate-spin" : ""}`} />
+                Pull releases
+              </Button>
+            </div>
             <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
-              <p className="font-semibold">⚠ Production deploy — read before proceeding</p>
+              <p className="font-semibold">⚠ Production deploy — preflight</p>
               <ul className="list-disc pl-4 space-y-0.5">
-                <li>
-                  A full DB snapshot (S3 + FTP + OneDrive, SHA-256 verified) runs first. Deploy
-                  aborts if it fails.
-                </li>
-                <li>
-                  The new release is built and health-checked on a side port before any traffic is
-                  moved.
-                </li>
-                <li>
-                  If the build, migrations, or post-swap health checks fail, the symlink auto-rolls
-                  back to the previous release within seconds.
-                </li>
-                <li>
-                  Type <code className="font-mono">DEPLOY</code> below to confirm.
-                </li>
+                <li>A pre-deploy DB snapshot runs automatically (S3 + FTP + OneDrive, SHA-256 verified). Deploy aborts if it fails.</li>
+                <li>The new release is built and health-checked on a side port before traffic moves.</li>
+                <li>On build/migration/health failure, the symlink auto-rolls back within seconds.</li>
+                <li>Type <code className="font-mono">DEPLOY</code> and tick both reminders below to confirm.</li>
               </ul>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-col gap-2 sm:flex-row">
-            <Input placeholder="v1.2.3" value={tag} onChange={(e) => setTag(e.target.value)} />
-            <Input
-              placeholder='type "DEPLOY"'
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-            />
-            <Button
-              disabled={!tag || confirmText !== "DEPLOY" || deploy.isPending}
-              onClick={() => {
-                if (confirmText !== "DEPLOY") return;
-                deploy.mutate(tag);
-                setConfirmText("");
-              }}
-            >
-              {deploy.isPending ? "Queuing…" : "Deploy"}
-            </Button>
+          <CardContent className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Release tag</label>
+              {releases.data?.error ? (
+                <p className="text-xs text-amber-700">{releases.data.error}</p>
+              ) : null}
+              {releases.data?.releases?.length ? (
+                <select
+                  className="w-full h-9 rounded-md border bg-background px-2 text-sm"
+                  value={tag}
+                  onChange={(e) => setTag(e.target.value)}
+                >
+                  <option value="">— pick a release —</option>
+                  {releases.data.releases.map((r: GithubRelease) => (
+                    <option key={r.tag} value={r.tag}>
+                      {r.tag} {r.prerelease ? "(pre)" : ""} {r.draft ? "(draft)" : ""} ·{" "}
+                      {r.published_at ? new Date(r.published_at).toLocaleDateString() : "—"}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              <div className="flex items-center gap-2">
+                <Input
+                  placeholder="or type tag e.g. v1.2.3"
+                  value={tag}
+                  onChange={(e) => setTag(e.target.value)}
+                />
+                {tag && releases.data?.releases?.find((r) => r.tag === tag) ? (
+                  <a
+                    href={releases.data.releases.find((r) => r.tag === tag)!.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                  >
+                    notes <ExternalLink className="h-3 w-3" />
+                  </a>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="rounded-md border bg-muted/40 p-3 space-y-2">
+              <p className="text-xs font-semibold">Before you deploy</p>
+              <label className="flex items-start gap-2 text-xs">
+                <Checkbox
+                  checked={ackBackup}
+                  onCheckedChange={(v) => setAckBackup(v === true)}
+                />
+                <span>
+                  I've taken (or just triggered) a fresh backup and verified the latest entry below
+                  is <strong>success</strong>.
+                  {latestBackup ? (
+                    <span className="ml-1 text-muted-foreground">
+                      Latest: {latestBackup.status} ·{" "}
+                      {new Date(latestBackup.created_at).toLocaleString()}
+                    </span>
+                  ) : (
+                    <span className="ml-1 text-amber-700">No backup recorded yet.</span>
+                  )}
+                </span>
+              </label>
+              <label className="flex items-start gap-2 text-xs">
+                <Checkbox
+                  checked={ackRemoteSync}
+                  onCheckedChange={(v) => setAckRemoteSync(v === true)}
+                />
+                <span>
+                  I've synced the backup to the remote server / offsite storage (S3 / rclone /
+                  OneDrive) and confirmed it's reachable.
+                </span>
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                placeholder='type "DEPLOY" to confirm'
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+              />
+              <Button
+                disabled={
+                  !tag ||
+                  confirmText !== "DEPLOY" ||
+                  !ackBackup ||
+                  !ackRemoteSync ||
+                  deploy.isPending
+                }
+                onClick={() => {
+                  if (confirmText !== "DEPLOY") return;
+                  deploy.mutate(tag);
+                  setConfirmText("");
+                  setAckBackup(false);
+                  setAckRemoteSync(false);
+                }}
+              >
+                {deploy.isPending ? "Queuing…" : "Deploy"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
