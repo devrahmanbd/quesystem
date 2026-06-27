@@ -1,0 +1,37 @@
+{
+  "title": "QUE — Overview",
+  "uid": "que-overview",
+  "schemaVersion": 38,
+  "timezone": "browser",
+  "refresh": "30s",
+  "tags": ["que", "saas"],
+  "templating": {
+    "list": [
+      { "name": "project", "type": "query", "datasource": "Prometheus",
+        "query": "label_values(up, project)", "current": { "text": "que", "value": "que" } },
+      { "name": "env", "type": "query", "datasource": "Prometheus",
+        "query": "label_values(up{project=\"$project\"}, env)", "current": { "text": "production", "value": "production" } }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat", "title": "App up", "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "up{job=\"que-app\", project=\"$project\", env=\"$env\"}" }]
+    },
+    {
+      "type": "timeseries", "title": "Request rate (req/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 6, "y": 0 },
+      "targets": [{ "expr": "sum(rate(http_requests_total{project=\"$project\", env=\"$env\"}[5m]))" }]
+    },
+    {
+      "type": "timeseries", "title": "5xx error rate",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [{ "expr": "sum(rate(http_requests_total{status=~\"5..\", project=\"$project\", env=\"$env\"}[5m]))" }]
+    },
+    {
+      "type": "timeseries", "title": "p95 latency (s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [{ "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{project=\"$project\", env=\"$env\"}[5m])))" }]
+    }
+  ]
+}

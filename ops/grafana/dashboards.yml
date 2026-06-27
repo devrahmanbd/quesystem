@@ -1,0 +1,17 @@
+# Grafana dashboard provider — provisions JSON dashboards from disk so they
+# survive a wiped Grafana volume. Place at:
+#   /etc/grafana/provisioning/dashboards/dashboards.yml
+# and mount ops/grafana/dashboards/ at /var/lib/grafana/dashboards (read-only).
+apiVersion: 1
+
+providers:
+  - name: que
+    orgId: 1
+    folder: QUE
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 60
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false
