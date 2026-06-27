@@ -464,17 +464,17 @@ function Features() {
 /* --------------------------- HOW IT WORKS ------------------------- */
 function HowItWorks() {
   const steps = [
-    { n: "01", t: "Configure your space", d: "Brand your public page, define services, staff and availability in minutes." },
-    { n: "02", t: "Connect your stack", d: "Plug into Stripe, Google Calendar, email and SMS providers without engineering." },
-    { n: "03", t: "Operate with confidence", d: "Reminders, follow-ups and analytics quietly run in the background — every day." },
+    { n: "01", t: "Tell us about your work", d: "Add what you offer, when you're free, and how you like to be paid. Coffee-break easy." },
+    { n: "02", t: "Share your link", d: "Pop it in your bio, your emails, your texts. Clients book themselves — no back-and-forth." },
+    { n: "03", t: "Show up and do the work", d: "Que sends reminders, takes payments and keeps your day organised. You just do what you do best." },
   ];
   return (
     <section id="workflow" className="border-t border-slate-100 bg-slate-50 py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="mb-12 max-w-2xl">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Workflow</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">How it works</p>
           <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Live in minutes, not weeks.
+            Booked-out by this weekend.
           </h2>
         </Reveal>
         <div className="grid gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-3">
