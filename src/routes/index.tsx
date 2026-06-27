@@ -894,26 +894,34 @@ function Footer({ social }: { social: { twitter: string | null; linkedin: string
         <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-slate-200 pt-8 text-xs text-slate-500 md:flex-row md:items-center">
           <p>&copy; {new Date().getFullYear()} Que Systems Inc. All rights reserved.</p>
           <ul className="flex items-center gap-2" aria-label="Social media">
-            <li>
-              <a href="https://twitter.com/" target="_blank" rel="noreferrer noopener" aria-label="Que on Twitter" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
-                <Twitter className="h-4 w-4" />
-              </a>
-            </li>
-            <li>
-              <a href="https://linkedin.com/" target="_blank" rel="noreferrer noopener" aria-label="Que on LinkedIn" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
-                <Linkedin className="h-4 w-4" />
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/" target="_blank" rel="noreferrer noopener" aria-label="Que on GitHub" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
-                <Github className="h-4 w-4" />
-              </a>
-            </li>
-            <li>
-              <a href="mailto:hello@que.app" aria-label="Email Que" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
-                <Mail className="h-4 w-4" />
-              </a>
-            </li>
+            {social?.twitter && (
+              <li>
+                <a href={social.twitter} target="_blank" rel="noreferrer noopener" aria-label="Que on Twitter" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                  <Twitter className="h-4 w-4" />
+                </a>
+              </li>
+            )}
+            {social?.linkedin && (
+              <li>
+                <a href={social.linkedin} target="_blank" rel="noreferrer noopener" aria-label="Que on LinkedIn" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                  <Linkedin className="h-4 w-4" />
+                </a>
+              </li>
+            )}
+            {social?.github && (
+              <li>
+                <a href={social.github} target="_blank" rel="noreferrer noopener" aria-label="Que on GitHub" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                  <Github className="h-4 w-4" />
+                </a>
+              </li>
+            )}
+            {social?.email && (
+              <li>
+                <a href={`mailto:${social.email}`} aria-label="Email Que" className="grid h-10 w-10 place-items-center rounded-sm border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:text-slate-900">
+                  <Mail className="h-4 w-4" />
+                </a>
+              </li>
+            )}
           </ul>
         </div>
       </div>
