@@ -578,26 +578,12 @@ function Testimonials() {
 }
 
 /* ------------------------------ PRICING --------------------------- */
-function Pricing() {
-  const tiers = [
-    {
-      n: "Professional",
-      p: "$149",
-      per: "/mo",
-      d: "Independent studios and growing teams.",
-      features: ["Up to 10 staff members", "Custom domain & CMS", "Stripe payments & coupons", "Email + SMS reminders"],
-      cta: "Get started",
-      highlight: false,
-    },
-    {
-      n: "Enterprise",
-      p: "Contact sales",
-      d: "Multi-location operations requiring custom SLAs.",
-      features: ["Unlimited staff & locations", "Dedicated account manager", "SSO, audit logs, HIPAA terms", "99.9% uptime SLA"],
-      cta: "Speak to enterprise",
-      highlight: true,
-    },
-  ];
+function Pricing({ plans }: { plans: MarketingPlan[] }) {
+  // Fall back to a single "Contact sales" tier if no plans configured yet.
+  const tiers: { plan: MarketingPlan | null; highlight: boolean }[] =
+    plans.length > 0
+      ? plans.map((p, i) => ({ plan: p, highlight: p.highlight || (plans.length > 1 && i === plans.length - 1) }))
+      : [{ plan: null, highlight: true }];
   return (
     <section id="pricing" className="border-t border-slate-100 py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
@@ -606,45 +592,70 @@ function Pricing() {
           <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
             Transparent, scalable pricing.
           </h2>
+          <p className="mx-auto mt-4 max-w-xl text-sm text-slate-500">
+            <Link to="/pricing" className="underline hover:text-slate-900">
+              See the full plan comparison →
+            </Link>
+          </p>
         </Reveal>
-        <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2">
-          {tiers.map((t) => (
-            <div
-              key={t.n}
-              className={`flex flex-col p-10 lg:p-12 transition-colors ${
-                t.highlight
-                  ? "border border-slate-900 bg-slate-900 text-white"
-                  : "border border-slate-200 bg-white text-slate-900 hover:border-slate-900"
-              }`}
-            >
-              <p className={`mb-2 text-xs font-bold uppercase tracking-[0.22em] ${t.highlight ? "text-slate-400" : "text-slate-400"}`}>
-                {t.n}
-              </p>
-              <p style={serif} className="mb-2 text-5xl">
-                {t.p}
-                {t.per && <span className={`ml-1 text-lg ${t.highlight ? "text-slate-400" : "text-slate-500"}`}>{t.per}</span>}
-              </p>
-              <p className={`mb-10 text-sm ${t.highlight ? "text-slate-300" : "text-slate-500"}`}>{t.d}</p>
-              <ul className="mb-10 space-y-4 text-sm">
-                {t.features.map((f) => (
-                  <li key={f} className="flex items-start gap-3">
-                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${t.highlight ? "text-white" : "text-slate-900"}`} />
-                    <span className={t.highlight ? "text-slate-100" : "text-slate-700"}>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link
-                to="/auth"
-                className={`mt-auto inline-flex items-center justify-center gap-2 rounded-sm px-6 py-3.5 text-sm font-semibold transition-colors ${
+        <div
+          className={`mx-auto grid max-w-6xl gap-6 ${
+            tiers.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"
+          }`}
+        >
+          {tiers.map((t, idx) => {
+            const isContact = !t.plan || t.plan.price_cents === 0 && t.plan.code.toLowerCase().includes("enterprise");
+            const name = t.plan?.name ?? "Enterprise";
+            const desc = t.plan?.description ?? "Multi-location operations requiring custom SLAs.";
+            const features = t.plan?.features ?? [
+              "Unlimited staff & locations",
+              "Dedicated account manager",
+              "SSO, audit logs, HIPAA terms",
+              "99.9% uptime SLA",
+            ];
+            const priceLabel = t.plan ? formatPlanPrice(t.plan) : { primary: "Contact sales", suffix: "" };
+            const ctaTo = isContact ? "/contact" : "/auth";
+            const ctaLabel = isContact ? "Speak to sales" : "Get started";
+            return (
+              <div
+                key={t.plan?.id ?? `tier-${idx}`}
+                className={`flex flex-col p-10 lg:p-12 transition-colors ${
                   t.highlight
-                    ? "bg-white text-slate-900 hover:bg-slate-100"
-                    : "border border-slate-900 text-slate-900 hover:bg-slate-900 hover:text-white"
+                    ? "border border-slate-900 bg-slate-900 text-white"
+                    : "border border-slate-200 bg-white text-slate-900 hover:border-slate-900"
                 }`}
               >
-                {t.cta} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          ))}
+                <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-slate-400">{name}</p>
+                <p style={serif} className="mb-2 text-5xl">
+                  {priceLabel.primary}
+                  {priceLabel.suffix && (
+                    <span className={`ml-1 text-lg ${t.highlight ? "text-slate-400" : "text-slate-500"}`}>
+                      {priceLabel.suffix}
+                    </span>
+                  )}
+                </p>
+                <p className={`mb-10 text-sm ${t.highlight ? "text-slate-300" : "text-slate-500"}`}>{desc}</p>
+                <ul className="mb-10 space-y-4 text-sm">
+                  {features.map((f) => (
+                    <li key={f} className="flex items-start gap-3">
+                      <Check className={`mt-0.5 h-4 w-4 shrink-0 ${t.highlight ? "text-white" : "text-slate-900"}`} />
+                      <span className={t.highlight ? "text-slate-100" : "text-slate-700"}>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to={ctaTo}
+                  className={`mt-auto inline-flex items-center justify-center gap-2 rounded-sm px-6 py-3.5 text-sm font-semibold transition-colors ${
+                    t.highlight
+                      ? "bg-white text-slate-900 hover:bg-slate-100"
+                      : "border border-slate-900 text-slate-900 hover:bg-slate-900 hover:text-white"
+                  }`}
+                >
+                  {ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
