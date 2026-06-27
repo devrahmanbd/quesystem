@@ -33,6 +33,8 @@ function ContactPage() {
           <a href="mailto:security@que.app" className="text-lg text-ink hover:text-que-primary">security@que.app</a>
         </div>
       </div>
+      <p className="mt-8 text-sm text-ink-subtle">Que is a product of Qubickle, Inc.</p>
     </main>
+
   );
 }
