@@ -218,6 +218,7 @@ function PayoutsPanel() {
     { gross: 0, fee: 0, net: 0 },
   );
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  const { page, setPage, pageCount, pageItems, total: rowsTotal, pageSize } = usePagination<any>(rows, 10);
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -225,33 +226,36 @@ function PayoutsPanel() {
         <Stat label="Commission earned" value={money(total.fee)} />
         <Stat label="Net paid out" value={money(total.net)} />
       </div>
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full min-w-[640px] text-sm">
-
-          <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-            <tr><th className="p-3">Date</th><th>Tenant</th><th>Provider</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>
-          </thead>
-          <tbody>
-            {(rows ?? []).map((p: any) => (
-              <tr key={p.id} className="border-b border-border">
-                <td className="p-3">{new Date(p.created_at).toLocaleDateString()}</td>
-                <td className="font-mono text-xs">{p.company_id.slice(0, 8)}</td>
-                <td className="capitalize">{p.provider}</td>
-                <td>{money(p.amount_cents)}</td>
-                <td>{money(p.commission_cents)}</td>
-                <td>{money(p.net_cents)}</td>
-                <td><span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">{p.status}</span></td>
-              </tr>
-            ))}
-            {(rows ?? []).length === 0 && (
-              <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No payouts yet.</td></tr>
-            )}
-          </tbody>
-        </table>
+      <div className="rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
+              <tr><th className="p-3">Date</th><th>Tenant</th><th>Provider</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {pageItems.map((p: any) => (
+                <tr key={p.id} className="border-b border-border last:border-0">
+                  <td className="p-3">{new Date(p.created_at).toLocaleDateString()}</td>
+                  <td className="font-mono text-xs">{p.company_id.slice(0, 8)}</td>
+                  <td className="capitalize">{p.provider}</td>
+                  <td>{money(p.amount_cents)}</td>
+                  <td>{money(p.commission_cents)}</td>
+                  <td>{money(p.net_cents)}</td>
+                  <td><span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">{p.status}</span></td>
+                </tr>
+              ))}
+              {rowsTotal === 0 && (
+                <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No payouts yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <TablePager page={page} pageCount={pageCount} total={rowsTotal} pageSize={pageSize} onPageChange={setPage} label="payouts" />
       </div>
     </div>
   );
 }
+
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
