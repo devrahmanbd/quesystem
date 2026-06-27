@@ -2,8 +2,13 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import {
+  Building2, CreditCard, LayoutGrid, Percent, Wallet, MessageSquareQuote,
+  Settings, ScrollText, Activity, DatabaseBackup,
+} from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+
 
 import {
   checkIsAdmin,
@@ -53,38 +58,88 @@ function AdminPage() {
   );
 }
 
+const TABS = [
+  { id: "tenants", label: "Tenants", icon: Building2 },
+  { id: "plans", label: "Plans", icon: CreditCard },
+  { id: "matrix", label: "Plan matrix", icon: LayoutGrid },
+  { id: "commission", label: "Commission", icon: Percent },
+  { id: "payouts", label: "Payouts", icon: Wallet },
+  { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
+  { id: "settings", label: "Settings", icon: Settings },
+  { id: "audit", label: "Audit log", icon: ScrollText },
+  { id: "observability", label: "Observability", icon: Activity },
+  { id: "backups", label: "Backups", icon: DatabaseBackup },
+] as const;
+type TabId = typeof TABS[number]["id"];
+
 function AdminConsole() {
-  const [tab, setTab] = useState<"tenants" | "plans" | "matrix" | "commission" | "payouts" | "testimonials" | "settings" | "audit" | "observability" | "backups">("tenants");
+  const [tab, setTab] = useState<TabId>("tenants");
+  const active = TABS.find((t) => t.id === tab)!;
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-col gap-1">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Platform admin</p>
-        <h1 className="mt-2 font-display text-3xl">Super admin console</h1>
+        <h1 className="font-display text-2xl sm:text-3xl">Super admin console</h1>
+        <p className="text-sm text-muted-foreground">{active.label} · manage tenants, billing, and platform-wide settings.</p>
       </div>
-      <div className="flex flex-wrap gap-2 border-b border-border">
-        {(["tenants", "plans", "matrix", "commission", "payouts", "testimonials", "settings", "audit", "observability", "backups"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm capitalize ${tab === t ? "border-b-2 border-foreground font-medium" : "text-muted-foreground"}`}
-          >
-            {t === "matrix" ? "Plan matrix" : t}
-          </button>
-        ))}
+
+      {/* Mobile: select. Desktop: scrollable pill bar. */}
+      <div className="sm:hidden">
+        <label htmlFor="admin-tab" className="sr-only">Section</label>
+        <select
+          id="admin-tab"
+          value={tab}
+          onChange={(e) => setTab(e.target.value as TabId)}
+          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium"
+        >
+          {TABS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>
       </div>
-      {tab === "tenants" && <TenantsPanel />}
-      {tab === "plans" && <PlansPanel />}
-      {tab === "matrix" && <PlanMatrixPanel />}
-      {tab === "commission" && <CommissionPanel />}
-      {tab === "payouts" && <PayoutsPanel />}
-      {tab === "testimonials" && <TestimonialsPanel />}
-      {tab === "settings" && <SettingsPanel />}
-      {tab === "audit" && <AuditPanel />}
-      {tab === "observability" && <ObservabilityPanel />}
-      {tab === "backups" && <BackupsPanel />}
+      <div className="hidden sm:block">
+        <div
+          role="tablist"
+          aria-label="Admin sections"
+          className="-mx-1 flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 scrollbar-thin"
+        >
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            const isActive = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setTab(t.id)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-foreground text-background shadow-sm"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+              >
+                <Icon className="h-4 w-4" aria-hidden />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="min-h-[300px]">
+        {tab === "tenants" && <TenantsPanel />}
+        {tab === "plans" && <PlansPanel />}
+        {tab === "matrix" && <PlanMatrixPanel />}
+        {tab === "commission" && <CommissionPanel />}
+        {tab === "payouts" && <PayoutsPanel />}
+        {tab === "testimonials" && <TestimonialsPanel />}
+        {tab === "settings" && <SettingsPanel />}
+        {tab === "audit" && <AuditPanel />}
+        {tab === "observability" && <ObservabilityPanel />}
+        {tab === "backups" && <BackupsPanel />}
+      </div>
     </div>
   );
 }
+
 
 function CommissionPanel() {
   const qc = useQueryClient();
@@ -157,13 +212,14 @@ function PayoutsPanel() {
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Gross processed" value={money(total.gross)} />
         <Stat label="Commission earned" value={money(total.fee)} />
         <Stat label="Net paid out" value={money(total.net)} />
       </div>
-      <div className="rounded-xl border border-border bg-card">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full min-w-[640px] text-sm">
+
           <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
             <tr><th className="p-3">Date</th><th>Tenant</th><th>Provider</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>
           </thead>
@@ -219,8 +275,9 @@ function TenantsPanel() {
   });
 
   return (
-    <div className="rounded-xl border border-border bg-card">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <table className="w-full min-w-[720px] text-sm">
+
         <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-3">Tenant</th>
@@ -384,12 +441,8 @@ function PlansPanel() {
               <button onClick={() => setEditing(p)} className="text-xs underline">Edit</button>
               <button onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)} className="text-xs text-destructive underline">Delete</button>
             </div>
-
-            <div className="mt-4 flex gap-3">
-              <button onClick={() => setEditing(p)} className="text-xs underline">Edit</button>
-              <button onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)} className="text-xs text-destructive underline">Delete</button>
-            </div>
           </div>
+
         ))}
       </div>
 
@@ -477,8 +530,9 @@ function AuditPanel() {
   const auditFn = useServerFn(listAuditLog);
   const { data: log } = useQuery({ queryKey: ["audit-log"], queryFn: () => auditFn() });
   return (
-    <div className="rounded-xl border border-border bg-card">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <table className="w-full min-w-[720px] text-sm">
+
         <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
           <tr>
             <th className="px-4 py-3">When</th>
