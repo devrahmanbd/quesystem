@@ -10,11 +10,10 @@
  *     other tenants' bookings.
  */
 import { test, expect } from "@playwright/test";
+import { PASSWORD, TENANT_A as T_A, TENANT_B as T_B } from "./fixtures/tenants";
 
-const PASSWORD = "Test1234!";
-// Must match seeded tenants (see scripts/seed-*). owner-a@ owns acme-studio; owner-b@ owns beam-co.
-const TENANT_A = "acme-studio";
-const TENANT_B = "beam-co";
+const TENANT_A = T_A.slug;
+const TENANT_B = T_B.slug;
 
 async function preAcceptCookies(page: import("@playwright/test").Page) {
   await page.addInitScript(() => {
