@@ -36,6 +36,7 @@ const links: NavLink[] = [
   { to: "/admin", label: "Admin", roles: ["super_admin"] },
   { to: "/admin/permissions", label: "Permissions", roles: ["super_admin"] },
   { to: "/admin/retention", label: "Retention", roles: ["super_admin"] },
+  { to: "/admin/experiments", label: "Experiments", roles: ["super_admin"] },
 ];
 
 export function DashboardShell({ children }: { children: ReactNode }) {
