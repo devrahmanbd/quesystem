@@ -256,31 +256,25 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       if (off) throw new Error("Staff unavailable at that time.");
     }
 
-    // Capacity overlap on the same staff / event
+    // Capacity overlap on the same staff / event. Uses an RLS-safe RPC that
+    // returns only aggregate party size, never another tenant/customer row.
     const dayStart = new Date(slotStart); dayStart.setUTCHours(0, 0, 0, 0);
     const dayEnd = new Date(slotStart); dayEnd.setUTCHours(23, 59, 59, 999);
-    const existingQuery = svc.is_event
-      ? sb.from("bookings")
-          .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
-          .eq("service_id", data.serviceId).neq("status", "cancelled")
-      : sb.from("bookings")
-          .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
-          .eq("staff_id", data.staffId).neq("status", "cancelled")
-          .gte("scheduled_at", dayStart.toISOString())
-          .lt("scheduled_at", dayEnd.toISOString());
-    const { data: existing } = await existingQuery;
     const newStart = slotStart - (svc.buffer_before_min ?? 0) * 60_000;
     const newEnd = slotEnd + (svc.buffer_after_min ?? 0) * 60_000;
-    let overlapParty = 0;
-    for (const b of existing ?? []) {
-      const bs = new Date(b.scheduled_at).getTime();
-      const bDur = (b.service as any)?.duration_minutes ?? 30;
-      const bb = ((b.service as any)?.buffer_before_min ?? 0) * 60_000;
-      const ba = ((b.service as any)?.buffer_after_min ?? 0) * 60_000;
-      const bStart = bs - bb;
-      const bEnd = bs + bDur * 60_000 + ba;
-      if (newStart < bEnd && newEnd > bStart) overlapParty += (b as any).party_size ?? 1;
-    }
+    const { data: overlapPartyRaw, error: overlapErr } = await (sb as any).rpc("booking_overlap_party", {
+      _company_id: data.companyId,
+      _service_id: data.serviceId,
+      _staff_id: data.staffId,
+      _slot_start: new Date(slotStart).toISOString(),
+      _slot_end: new Date(slotEnd).toISOString(),
+      _buffer_before_minutes: svc.buffer_before_min ?? 0,
+      _buffer_after_minutes: svc.buffer_after_min ?? 0,
+      _is_event: Boolean(svc.is_event),
+      _exclude_booking_id: null,
+    });
+    if (overlapErr) throw overlapErr;
+    const overlapParty = Number(overlapPartyRaw ?? 0);
     if (overlapParty + partySize > capacity) {
       throw new Error(svc.is_event ? "This event is sold out." : "That slot is already full.");
     }
@@ -312,26 +306,22 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     let primaryStaffId = data.staffId;
     const team: string[] = Array.isArray(svc.assigned_staff_ids) ? svc.assigned_staff_ids : [];
     if (svc.assignment_mode === "round_robin" && team.length > 0) {
-      const { data: loads } = await sb
-        .from("bookings").select("staff_id")
-        .in("staff_id", team).neq("status", "cancelled")
-        .gte("scheduled_at", new Date(Date.now() - 30 * 86_400_000).toISOString());
-      const counts: Record<string, number> = Object.fromEntries(team.map((id) => [id, 0]));
-      for (const row of loads ?? []) counts[(row as any).staff_id] = (counts[(row as any).staff_id] ?? 0) + 1;
-      primaryStaffId = team.slice().sort((a, b) => (counts[a] ?? 0) - (counts[b] ?? 0))[0] ?? data.staffId;
+      const { data: rrStaffId } = await (sb as any).rpc("booking_round_robin_staff", {
+        _company_id: data.companyId,
+        _team: team,
+      });
+      primaryStaffId = rrStaffId ?? data.staffId;
       assignedStaffIds = [primaryStaffId];
     } else if (svc.assignment_mode === "collective" && team.length > 0) {
-      const { data: clash } = await sb.from("bookings")
-        .select("staff_id, scheduled_at, service:services(duration_minutes)")
-        .in("staff_id", team).neq("status", "cancelled")
-        .gte("scheduled_at", dayStart.toISOString())
-        .lt("scheduled_at", dayEnd.toISOString());
-      for (const b of clash ?? []) {
-        const bs = new Date(b.scheduled_at).getTime();
-        const bDur = ((b as any).service?.duration_minutes ?? 30) * 60_000;
-        if (newStart < bs + bDur && newEnd > bs) {
-          throw new Error("One or more team members are not available at that time.");
-        }
+      const { data: hasClash } = await (sb as any).rpc("booking_team_has_clash", {
+        _company_id: data.companyId,
+        _team: team,
+        _slot_start: new Date(newStart).toISOString(),
+        _slot_end: new Date(newEnd).toISOString(),
+        _exclude_booking_id: null,
+      });
+      if (hasClash) {
+        throw new Error("One or more team members are not available at that time.");
       }
       assignedStaffIds = team;
       primaryStaffId = team[0];
