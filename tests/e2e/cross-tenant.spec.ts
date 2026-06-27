@@ -81,7 +81,12 @@ test.describe("embed loader", () => {
 
     const frame = page.frameLocator("#booker-frame");
     await frame.locator("body").waitFor({ timeout: 20_000 }).catch(() => {});
-    await page.waitForTimeout(4_000);
+    // Wait for at least one postMessage height tick, or fall through after a bounded wait.
+    await page.waitForFunction(
+      () => (window as unknown as { __heights: number[] }).__heights.length > 0,
+      undefined,
+      { timeout: 8_000 },
+    ).catch(() => {});
     const heights = await page.evaluate(() => (window as unknown as { __heights: number[] }).__heights);
     const text = await frame.locator("body").innerText().catch(() => "");
     expect(heights.length > 0 || text.trim().length > 0).toBeTruthy();
