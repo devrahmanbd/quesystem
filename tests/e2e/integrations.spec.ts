@@ -40,10 +40,9 @@ test.describe("JS embed loader", () => {
       route.fulfill({ status: 200, contentType: "text/html", body: host }),
     );
     await page.goto("/host.html", { waitUntil: "domcontentloaded" });
-    const iframe = page.locator("iframe").first();
-    await iframe.waitFor({ state: "attached", timeout: 15_000 });
-    const src = await iframe.getAttribute("src");
-    expect(src ?? "").toMatch(new RegExp(`/u/${TENANT}/book`));
+    const frame = await waitForBookerIframe(page, TENANT);
+    await waitForBookerInteractive(frame);
+    expect(frame.url()).toMatch(new RegExp(`/u/${TENANT}/book`));
   });
 
   test("postMessage que:height resizes the host iframe", async ({ page }) => {
