@@ -746,7 +746,7 @@ function CtaBand() {
 }
 
 /* ------------------------------ FOOTER ---------------------------- */
-function Footer() {
+function Footer({ social }: { social: { twitter: string | null; linkedin: string | null; github: string | null; instagram: string | null; youtube: string | null; email: string | null } | null }) {
   const cols: { t: string; l: { label: string; to: string; external?: boolean }[] }[] = [
     { t: "Platform", l: [
       { label: "Booking engine", to: "/platform/booking-engine" },
