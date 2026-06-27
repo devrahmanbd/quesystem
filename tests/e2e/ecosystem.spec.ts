@@ -162,7 +162,7 @@ test.describe("Cross-tenant customer booking", () => {
 
     // Sign in as tenant A owner on the global auth page.
     await page.goto("/auth");
-    await page.locator('input[type="email"]').first().fill(`owner-a@test.lovable.dev`);
+    await page.locator('input[type="email"]').first().fill(T_A.ownerEmail);
     await page.locator('input[type="password"]').first().fill(PASSWORD);
     await page.getByRole("button", { name: /^sign in$/i }).first().click();
     await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 });
