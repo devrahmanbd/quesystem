@@ -12,8 +12,8 @@
  */
 import { test, expect } from "@playwright/test";
 
-const TENANT_A = "tenant-a";
-const TENANT_B = "tenant-b";
+const TENANT_A = "acme-studio";
+const TENANT_B = "beam-co";
 const HOST_ORIGIN = "https://embed-host.example.com";
 
 function hostPage(baseURL: string, slug: string, mode: "inline" | "popup" | "floating" = "inline") {
@@ -102,8 +102,8 @@ test.describe("Embed SDK – end-to-end booking traffic", () => {
     const frame = page.frames().find((f) => f.url().includes(`/u/${TENANT_A}/book`));
     expect(frame).toBeTruthy();
     await frame!.waitForLoadState("domcontentloaded");
-    // Allow the booking surface to fetch services/slots.
-    await page.waitForTimeout(1500);
+    // Wait for the booking surface's own data fetches to settle, not a blind sleep.
+    await frame!.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
 
     // Every booking-related call must target our origin, not the host origin.
     for (const url of apiCalls) {
