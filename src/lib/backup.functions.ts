@@ -64,7 +64,10 @@ export const runBackupNow = createServerFn({ method: "POST" })
     const url = `${process.env.SITE_URL ?? ""}/api/public/hooks/backup`;
     const r = await fetch(url, {
       method: "POST",
-      headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY ?? "", "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${process.env.BACKUP_CRON_SECRET ?? ""}`,
+        "Content-Type": "application/json",
+      },
       body: "{}",
     });
     const text = await r.text();
