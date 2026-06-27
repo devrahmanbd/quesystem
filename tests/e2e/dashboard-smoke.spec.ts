@@ -66,7 +66,7 @@ test.describe.serial("dashboard smoke (authenticated)", () => {
       page.on("pageerror", (e) => errors.push(String(e)));
       const res = await page.goto(route, { waitUntil: "domcontentloaded" });
       expect(res?.status(), `status for ${route}`).toBeLessThan(500);
-      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+      await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 20, undefined, { timeout: 15_000 });
       expect(page.url(), `not redirected to /auth from ${route}`).not.toMatch(/\/auth(\?|$)/);
       const bodyText = (await page.locator("body").innerText().catch(() => "")) ?? "";
       expect(bodyText.length, `content on ${route}`).toBeGreaterThan(20);
