@@ -70,11 +70,11 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
         .select("duration_minutes, buffer_before_min, buffer_after_min, capacity, min_notice_minutes, booking_window_days")
         .eq("id", data.serviceId).maybeSingle(),
       sb.from("staff_availability").select("weekday, start_time, end_time").eq("staff_id", data.staffId),
-      sb.from("bookings")
-        .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
-        .eq("staff_id", data.staffId).neq("status", "cancelled")
-        .gte("scheduled_at", `${data.date}T00:00:00.000Z`)
-        .lt("scheduled_at", `${data.date}T23:59:59.999Z`),
+      (sb as any).rpc("booking_blocks_for_day", {
+        _company_id: data.companyId,
+        _staff_id: data.staffId,
+        _day: data.date,
+      }),
       sb.from("company_holidays").select("holiday_date")
         .eq("company_id", data.companyId).eq("holiday_date", data.date),
       sb.from("staff_time_off").select("starts_at, ends_at")
@@ -128,9 +128,9 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     type Block = { start: number; end: number; party: number };
     const blocks: Block[] = (bookings ?? []).map((b: any) => {
       const start = new Date(b.scheduled_at).getTime();
-      const dur = (b.service?.duration_minutes ?? 30) * 60_000;
-      const bb = (b.service?.buffer_before_min ?? 0) * 60_000;
-      const ba = (b.service?.buffer_after_min ?? 0) * 60_000;
+      const dur = (b.duration_minutes ?? b.service?.duration_minutes ?? 30) * 60_000;
+      const bb = (b.buffer_before_min ?? b.service?.buffer_before_min ?? 0) * 60_000;
+      const ba = (b.buffer_after_min ?? b.service?.buffer_after_min ?? 0) * 60_000;
       return { start: start - bb, end: start + dur + ba, party: b.party_size ?? 1 };
     });
 
