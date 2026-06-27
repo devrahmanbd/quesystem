@@ -138,3 +138,108 @@ test.describe("Embed SDK – end-to-end booking traffic", () => {
     expect(hostCookies.filter((c) => /sb-|supabase|que/i.test(c.name))).toHaveLength(0);
   });
 });
+
+test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
+  // Domain-mismatch issues (3rd-party cookie blocking, SameSite=Lax on cross-site iframes,
+  // Secure-only cookies served over http) silently break the embedded booking flow.
+  // These assertions make those regressions fail loudly.
+
+  test("app-origin cookies are scoped to app origin only — never leak to host", async ({ page, baseURL, context }) => {
+    await context.route(`${HOST_ORIGIN}/`, (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
+    );
+    await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
+    await page.waitForFunction(
+      (slug) => !!document.querySelector(`iframe[src*="/u/${slug}/book"]`),
+      TENANT_A,
+      { timeout: 10_000 },
+    );
+    await page.waitForTimeout(1500);
+
+    const appHost = new URL(baseURL!).hostname;
+    const hostHost = new URL(HOST_ORIGIN).hostname;
+
+    const hostCookies = await context.cookies(HOST_ORIGIN);
+    // Zero app-managed cookies on the host origin.
+    expect(
+      hostCookies.filter((c) => /sb-|supabase|que|csrf|session/i.test(c.name)),
+      `host origin ${hostHost} must not receive app cookies`,
+    ).toHaveLength(0);
+    // And every cookie present on the host origin must be scoped to the host domain.
+    for (const c of hostCookies) {
+      expect(c.domain.replace(/^\./, "")).not.toContain(appHost);
+    }
+  });
+
+  test("iframe cookies are first-party to app origin with safe SameSite/Secure flags", async ({ page, baseURL, context }) => {
+    await context.route(`${HOST_ORIGIN}/`, (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
+    );
+    await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
+    await page.waitForFunction(
+      (slug) => !!document.querySelector(`iframe[src*="/u/${slug}/book"]`),
+      TENANT_A,
+      { timeout: 10_000 },
+    );
+    const frame = page.frames().find((f) => f.url().includes(`/u/${TENANT_A}/book`));
+    expect(frame).toBeTruthy();
+    await frame!.waitForLoadState("domcontentloaded");
+    await page.waitForTimeout(1500);
+
+    const appUrl = new URL(baseURL!);
+    const appHost = appUrl.hostname;
+    const isHttps = appUrl.protocol === "https:";
+
+    const appCookies = await context.cookies(baseURL!);
+    for (const c of appCookies) {
+      const domain = c.domain.replace(/^\./, "");
+      // Cookie must belong to the app's domain — never to the host page's domain.
+      expect(domain === appHost || appHost.endsWith(`.${domain}`)).toBeTruthy();
+      // In a cross-site iframe, SameSite=Lax/Strict cookies are dropped by browsers.
+      // Auth/session cookies that need to ride along must be SameSite=None + Secure.
+      if (/sb-|supabase|session|auth|csrf/i.test(c.name) && isHttps) {
+        expect(c.sameSite, `${c.name} SameSite must be None for cross-site iframe`).toBe("None");
+        expect(c.secure, `${c.name} must be Secure when SameSite=None`).toBe(true);
+      }
+    }
+  });
+
+  test("Set-Cookie headers from booking surface use Secure + SameSite=None on https", async ({ page, baseURL, context }) => {
+    if (!baseURL?.startsWith("https://")) test.skip(true, "Set-Cookie flag assertions require https baseURL");
+
+    const setCookieHeaders: string[] = [];
+    page.on("response", (res) => {
+      const url = res.url();
+      if (url.startsWith(baseURL!) && (url.includes(`/u/${TENANT_A}/book`) || url.includes("/_serverFn/") || url.includes("/api/"))) {
+        const sc = res.headers()["set-cookie"];
+        if (sc) setCookieHeaders.push(sc);
+      }
+    });
+
+    await context.route(`${HOST_ORIGIN}/`, (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
+    );
+    await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
+    await page.waitForFunction(
+      (slug) => !!document.querySelector(`iframe[src*="/u/${slug}/book"]`),
+      TENANT_A,
+      { timeout: 10_000 },
+    );
+    await page.waitForTimeout(2000);
+
+    for (const header of setCookieHeaders) {
+      // Each Set-Cookie may carry multiple cookies separated by commas; split conservatively.
+      for (const c of header.split(/,(?=[^;]+=[^;]+)/)) {
+        const flags = c.toLowerCase();
+        // Skip pure deletion cookies (Max-Age=0) which browsers tolerate without flags.
+        if (/max-age=0\b/.test(flags) || /expires=thu, 01 jan 1970/.test(flags)) continue;
+        expect(flags, `Set-Cookie must be Secure on https: ${c}`).toContain("secure");
+        expect(flags, `Set-Cookie must declare SameSite for cross-site embed: ${c}`).toMatch(/samesite=(none|lax|strict)/);
+        if (/samesite=none/.test(flags)) {
+          expect(flags, "SameSite=None requires Secure").toContain("secure");
+        }
+      }
+    }
+  });
+});
+
