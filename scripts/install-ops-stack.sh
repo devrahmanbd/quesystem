@@ -292,10 +292,40 @@ nginx_site() {
   local fqdn="$1" port="$2"
   local f="/etc/nginx/sites-available/${fqdn}.conf"
   local auth_block=""
-  if [ -n "${PROXY_AUTH_FILE:-}" ] && [ -f "${PROXY_AUTH_FILE}" ]; then
+  if [ -n "${PROXY_OAUTH2_UPSTREAM:-}" ]; then
+    # oauth2-proxy SSO: every request must carry a valid session cookie
+    # validated by the sidecar (auth_request). Unauthenticated users are
+    # bounced to the provider's sign-in flow.
+    auth_block="    auth_request /oauth2/auth;
+    error_page 401 = @oauth2_signin;"
+  elif [ -n "${PROXY_AUTH_FILE:-}" ] && [ -f "${PROXY_AUTH_FILE}" ]; then
     auth_block="    auth_basic \"Restricted\";
     auth_basic_user_file ${PROXY_AUTH_FILE};"
   fi
+  local oauth_locations=""
+  if [ -n "${PROXY_OAUTH2_UPSTREAM:-}" ]; then
+    oauth_locations="  location /oauth2/ {
+    proxy_pass       ${PROXY_OAUTH2_UPSTREAM};
+    proxy_set_header Host             \$host;
+    proxy_set_header X-Real-IP        \$remote_addr;
+    proxy_set_header X-Scheme         \$scheme;
+    proxy_set_header X-Auth-Request-Redirect \$request_uri;
+  }
+  location = /oauth2/auth {
+    proxy_pass       ${PROXY_OAUTH2_UPSTREAM};
+    proxy_set_header Host             \$host;
+    proxy_set_header X-Real-IP        \$remote_addr;
+    proxy_set_header X-Scheme         \$scheme;
+    proxy_set_header Content-Length   \"\";
+    proxy_pass_request_body           off;
+  }
+  location @oauth2_signin {
+    return 302 /oauth2/start?rd=\$scheme://\$host\$request_uri;
+  }"
+  fi
+  # Pick the rate-limit zone for this vhost — sensitive UIs (auth, prometheus,
+  # sentry, grafana) get stricter limits than the public app.
+  local zone="${PROXY_RATE_ZONE:-api}" burst="${PROXY_RATE_BURST:-60}"
   cat >"$f" <<EOF
 server {
   listen 80;
@@ -308,9 +338,10 @@ server {
     default_type text/plain;
     try_files \$uri =404;
   }
+${oauth_locations}
   location / {
 ${auth_block}
-    limit_req zone=api burst=60 nodelay;
+    limit_req zone=${zone} burst=${burst} nodelay;
     proxy_pass http://127.0.0.1:${port};
     proxy_http_version 1.1;
     proxy_set_header Host \$host;
