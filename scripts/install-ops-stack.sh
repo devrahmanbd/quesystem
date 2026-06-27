@@ -302,17 +302,79 @@ EOF
   systemctl restart lsws
 }
 
+wait_dns() {
+  # Block until $1 resolves to our public IP (max ~2 min). Prevents Let's Encrypt rate-limit burn.
+  local fqdn="$1" tries=0 resolved
+  while [ $tries -lt 24 ]; do
+    resolved="$(getent hosts "$fqdn" | awk '{print $1}' | head -n1 || true)"
+    [ "$resolved" = "$public_ip" ] && return 0
+    tries=$((tries+1)); sleep 5
+  done
+  warn "DNS for $fqdn -> ${resolved:-<none>} (expected $public_ip). Skipping cert; re-run after DNS settles."
+  return 1
+}
+
+nginx_default_reject() {
+  # Catch-all HTTPS server so mismatched SNI never falls through to the first vhost's cert.
+  local f=/etc/nginx/sites-available/00-default-reject.conf
+  [ -f "$f" ] && return 0
+  cat >"$f" <<'EOF'
+server {
+  listen 443 ssl default_server;
+  listen [::]:443 ssl default_server;
+  server_name _;
+  ssl_reject_handshake on;
+}
+EOF
+  ln -sf "$f" /etc/nginx/sites-enabled/00-default-reject.conf
+}
+
 issue_cert() {
   local fqdn="$1"
   [ "${NO_TLS:-0}" = "1" ] && { warn "NO_TLS=1 — skipping cert for $fqdn"; return; }
+  wait_dns "$fqdn" || return 0
+
+  # Wildcard mode: issue *.DOMAIN once via DNS-01, reuse for every vhost.
+  if [ "${WILDCARD:-0}" = "cloudflare" ]; then
+    if [ ! -d "/etc/letsencrypt/live/${DOMAIN}" ]; then
+      [ -n "${CF_API_TOKEN:-}" ] || die "WILDCARD=cloudflare requires CF_API_TOKEN env"
+      apt-get install -y python3-certbot-dns-cloudflare
+      umask 077; mkdir -p /etc/letsencrypt/cf
+      printf "dns_cloudflare_api_token = %s\n" "$CF_API_TOKEN" >/etc/letsencrypt/cf/credentials.ini
+      chmod 600 /etc/letsencrypt/cf/credentials.ini
+      certbot certonly --dns-cloudflare \
+        --dns-cloudflare-credentials /etc/letsencrypt/cf/credentials.ini \
+        --non-interactive --agree-tos -m "$EMAIL" \
+        -d "${DOMAIN}" -d "*.${DOMAIN}" || die "wildcard issuance failed"
+    fi
+    if [ "$PROXY" = "nginx" ]; then
+      local f="/etc/nginx/sites-available/${fqdn}.conf"
+      # Append TLS block referencing the wildcard cert.
+      grep -q "listen 443 ssl" "$f" || cat >>"$f" <<EOF
+server {
+  listen 443 ssl;
+  server_name ${fqdn};
+  ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+  client_max_body_size 50m;
+  location / { proxy_pass http://127.0.0.1:$(awk '/proxy_pass/ {gsub("[;]","",\$2); print \$2; exit}' "$f" | sed 's|.*://127.0.0.1:||'); proxy_http_version 1.1; proxy_set_header Host \$host; proxy_set_header X-Forwarded-Proto https; proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection "upgrade"; proxy_read_timeout 300s; }
+}
+EOF
+      nginx -t && systemctl reload nginx
+    fi
+    return 0
+  fi
+
   if [ "$PROXY" = "nginx" ]; then
-    certbot --nginx --non-interactive --agree-tos -m "$EMAIL" -d "$fqdn" --redirect || warn "certbot failed for $fqdn — re-run after DNS resolves"
+    nginx_default_reject
+    certbot --nginx --non-interactive --agree-tos -m "$EMAIL" -d "$fqdn" --redirect \
+      || warn "certbot failed for $fqdn — fix DNS, then: certbot --nginx -d $fqdn --redirect"
+    nginx -t && systemctl reload nginx
   else
-    # OLS: use webroot + standalone fallback, then point listener at certs manually
     certbot certonly --standalone --non-interactive --agree-tos -m "$EMAIL" -d "$fqdn" \
       --pre-hook "systemctl stop lsws" --post-hook "systemctl start lsws" \
       || warn "certbot failed for $fqdn — re-run after DNS resolves"
-    warn "OpenLiteSpeed TLS: add the /etc/letsencrypt/live/${fqdn}/ cert pair to a :443 listener in WebAdmin (https://<server>:7080)."
+    warn "OpenLiteSpeed TLS: add /etc/letsencrypt/live/${fqdn}/ to a :443 listener in WebAdmin (https://<server>:7080)."
   fi
 }
 
