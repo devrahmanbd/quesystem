@@ -121,4 +121,34 @@ curl https://your-domain.com/api/public/healthz   # → 200 ok
 curl https://your-domain.com/sitemap.xml          # → XML
 ```
 
+### 8a. HTTPS / SNI / cookie sweep across subdomains
+
+If you run the ops stack from `scripts/install-ops-stack.sh`, you will have
+several subdomains (`app`, `supabase`, `grafana`, `prometheus`, `sentry`). A
+common mistake is one cert covering only one host while nginx falls back to it
+for every SNI — browsers then flag the embed widget and the tenant dashboard.
+
+Run the dedicated Playwright sweep after any TLS or proxy change:
+
+```bash
+BASE_URL=https://app.example.com \
+EMBED_TENANT=tenant-a \
+SUBDOMAINS=app,supabase,grafana,prometheus,sentry \
+bunx playwright test tests/e2e/https-subdomains.spec.ts
+```
+
+What it asserts:
+
+- Each subdomain serves its own certificate — `subject.CN` (or a SAN) matches
+  the host. Catches the "all subdomains serve grafana's cert" regression.
+- No `net::ERR_CERT_*`, `SSL_ERROR_*`, or `Mixed Content` entries in the
+  browser console while loading `/u/<tenant>/book?embed=1`.
+- App session cookies are scoped to the app origin only — no
+  `Domain=.example.com` leak into `supabase.example.com` or other tooling.
+- The embedded booker (mounted on a third-party host page) fetches slots over
+  HTTPS without triggering CORS, SameSite, or HSTS warnings.
+
+Fail-loud: any cert mismatch, console SSL warning, or cross-subdomain cookie
+leak fails the suite. Re-run after rotating certs or DNS-01 wildcard issuance.
+
 That's the full self-host path — no app code changes required.
