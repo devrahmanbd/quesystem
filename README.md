@@ -152,6 +152,12 @@ Lighthouse → k6 smoke).
 In-app docs live at **`/docs`** (command palette `⌘K`, scrollspy TOC,
 persona guides for Beginner / Advanced / Developer).
 
+### Role-based guides (with checklists)
+
+- [Super Admin Guide](./docs/SUPER_ADMIN_GUIDE.md) — operate, secure, and grow the platform.
+- [Developer Guide](./docs/DEVELOPER_GUIDE.md) — stack rules, shipping checklist, release flow.
+- [Marketer Guide](./docs/MARKETER_GUIDE.md) — SEO, A/B testing, content engine, 90-day growth plan.
+
 | Topic | Link |
 |---|---|
 | Deployment (Docker + self-hosted Supabase) | [`DEPLOYMENT.md`](./DEPLOYMENT.md) |
