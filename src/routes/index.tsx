@@ -397,8 +397,7 @@ function Hero() {
 }
 
 /* --------------------------- TRUST CUES --------------------------- */
-function TrustCues() {
-  const logos = ["VERTEX", "FLUX·AI", "NORDIK", "RESONATE", "HALO", "ORBIT"];
+function TrustCues({ logos }: { logos: { name: string; url?: string | null }[] }) {
   return (
     <section className="border-b border-slate-100">
       <div className="mx-auto max-w-7xl px-6 py-12">
@@ -406,14 +405,21 @@ function TrustCues() {
           Powering industry leaders
         </p>
         <div className="grid grid-cols-2 items-center gap-x-8 gap-y-6 opacity-70 sm:grid-cols-3 md:grid-cols-6">
-          {logos.map((l) => (
-            <span
-              key={l}
-              className="text-center text-sm font-bold tracking-[0.18em] text-slate-400"
-            >
-              {l}
-            </span>
-          ))}
+          {logos.map((l) =>
+            l.url ? (
+              <img
+                key={l.name}
+                src={l.url}
+                alt={l.name}
+                loading="lazy"
+                className="mx-auto h-8 w-auto object-contain grayscale"
+              />
+            ) : (
+              <span key={l.name} className="text-center text-sm font-bold tracking-[0.18em] text-slate-400">
+                {l.name}
+              </span>
+            ),
+          )}
         </div>
       </div>
     </section>
