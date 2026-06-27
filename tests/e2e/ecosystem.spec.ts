@@ -11,10 +11,10 @@
  *   - cross_tenant_customer — tenant A's owner acts as a customer on tenant B
  */
 import { test, expect, request as pwRequest } from "@playwright/test";
+import { PASSWORD, TENANT_A as T_A, TENANT_B as T_B } from "./fixtures/tenants";
 
-const PASSWORD = "Test1234!";
-const TENANT_A = "tenant-a";
-const TENANT_B = "tenant-b";
+const TENANT_A = T_A.slug;
+const TENANT_B = T_B.slug;
 
 // ──────────────────────────── JS SDK / embed ────────────────────────────
 test.describe("JS embed SDK", () => {
