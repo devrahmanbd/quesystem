@@ -547,45 +547,49 @@ function L({ label, full, children }: { label: string; full?: boolean; children:
 function AuditPanel() {
   const auditFn = useServerFn(listAuditLog);
   const { data: log } = useQuery({ queryKey: ["audit-log"], queryFn: () => auditFn() });
+  const { page, setPage, pageCount, pageItems, total, pageSize } = usePagination<any>(log, 20);
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full min-w-[720px] text-sm">
-
-        <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-3">When</th>
-            <th className="px-4 py-3">Action</th>
-            <th className="px-4 py-3">Target</th>
-            <th className="px-4 py-3">Metadata</th>
-          </tr>
-        </thead>
-        <tbody>
-          {log?.map((row: any) => (
-            <tr key={row.id} className="border-b border-border last:border-0">
-              <td className="px-4 py-3 text-muted-foreground">
-                {new Date(row.created_at).toLocaleString()}
-              </td>
-              <td className="px-4 py-3 font-mono text-xs">{row.action}</td>
-              <td className="px-4 py-3 text-xs text-muted-foreground">
-                {row.target_type} {row.target_id?.slice(0, 8)}
-              </td>
-              <td className="px-4 py-3 text-xs text-muted-foreground">
-                {JSON.stringify(row.metadata)}
-              </td>
-            </tr>
-          ))}
-          {log?.length === 0 && (
+    <div className="rounded-xl border border-border bg-card">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
             <tr>
-              <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
-                No activity yet.
-              </td>
+              <th className="px-4 py-3">When</th>
+              <th className="px-4 py-3">Action</th>
+              <th className="px-4 py-3">Target</th>
+              <th className="px-4 py-3">Metadata</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {pageItems.map((row: any) => (
+              <tr key={row.id} className="border-b border-border last:border-0">
+                <td className="px-4 py-3 text-muted-foreground">
+                  {new Date(row.created_at).toLocaleString()}
+                </td>
+                <td className="px-4 py-3 font-mono text-xs">{row.action}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">
+                  {row.target_type} {row.target_id?.slice(0, 8)}
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">
+                  {JSON.stringify(row.metadata)}
+                </td>
+              </tr>
+            ))}
+            {total === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                  No activity yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <TablePager page={page} pageCount={pageCount} total={total} pageSize={pageSize} onPageChange={setPage} label="events" />
     </div>
   );
 }
+
 
 function TestimonialsPanel() {
   const qc = useQueryClient();
