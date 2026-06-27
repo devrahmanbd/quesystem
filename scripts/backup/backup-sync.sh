@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# scripts/backup-sync.sh — Dump Postgres + sync to S3-compatible, FTP/SFTP, and OneDrive.
-# Run on the host via cron, e.g.:  0 3 * * *  /srv/que/scripts/backup-sync.sh nightly
+# scripts/backup/backup-sync.sh — Dump Postgres + sync to S3-compatible, FTP/SFTP, and OneDrive.
+# Run on the host via cron, e.g.:  0 3 * * *  /srv/que/scripts/backup/backup-sync.sh nightly
 #
 # Required env (set what you use; missing destinations are skipped):
 #   DATABASE_URL                          postgres connection string (pg_dump)

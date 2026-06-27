@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/remediate-3.1-3.4.sh — One-shot, idempotent fix for an existing host.
+# scripts/remediate/remediate-3.1-3.4.sh — One-shot, idempotent fix for an existing host.
 #
 # Covers:
 #   3.1 Kong CORS wildcard         → restrict Origin + drop TRACE/CONNECT
@@ -10,7 +10,7 @@
 # Usage:
 #   STACK_DIR=/opt/que-ops DOMAIN=flamelearner.com \
 #     APP_ORIGIN=https://app.flamelearner.com \
-#     sudo -E bash scripts/remediate-3.1-3.4.sh
+#     sudo -E bash scripts/remediate/remediate-3.1-3.4.sh
 #
 # Re-run safely; the script edits override files only.
 

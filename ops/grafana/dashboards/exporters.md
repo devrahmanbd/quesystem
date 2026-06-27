@@ -10,5 +10,5 @@ provisioned `Prometheus` datasource):
 | postgres_exporter  | `9628`       | PostgreSQL Database              |
 | Kong               | `7424`       | Kong (official)                  |
 
-All targets are scraped automatically once `scripts/install-ops-stack.sh` is
+All targets are scraped automatically once `scripts/ops/install-ops-stack.sh` is
 re-run (or `docker compose up -d` in `/opt/que-ops/prometheus`).

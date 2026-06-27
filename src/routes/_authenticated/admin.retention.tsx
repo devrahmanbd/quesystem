@@ -146,7 +146,7 @@ function RetentionPage() {
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No audit recorded yet. Run <code>scripts/security-audit-9.13-9.18.sh</code> from your deployment pipeline; it
+                No audit recorded yet. Run <code>scripts/remediate/security-audit-9.13-9.18.sh</code> from your deployment pipeline; it
                 writes results to <code>platform_settings.security_audit_last</code>.
               </p>
             )}

@@ -123,7 +123,7 @@ curl https://your-domain.com/sitemap.xml          # → XML
 
 ### 8a. HTTPS / SNI / cookie sweep across subdomains
 
-If you run the ops stack from `scripts/install-ops-stack.sh`, you will have
+If you run the ops stack from `scripts/ops/install-ops-stack.sh`, you will have
 several subdomains (`app`, `supabase`, `grafana`, `prometheus`, `sentry`). A
 common mistake is one cert covering only one host while nginx falls back to it
 for every SNI — browsers then flag the embed widget and the tenant dashboard.

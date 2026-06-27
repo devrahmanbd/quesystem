@@ -31,7 +31,7 @@ Test1234!
 ## Running E2E
 
 ```bash
-bash scripts/smoke.sh          # full crawl + auth + isolation
+bash scripts/ops/smoke.sh          # full crawl + auth + isolation
 bunx playwright test           # all specs
 bunx playwright test public    # public crawl only
 ```

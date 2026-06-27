@@ -11,7 +11,7 @@
 #
 # Usage:
 #   sudo DOMAIN=example.com EMAIL=admin@example.com PROXY=nginx \
-#        bash scripts/install-ops-stack.sh
+#        bash scripts/ops/install-ops-stack.sh
 #
 # Optional env:
 #   PROXY=nginx|openlitespeed   (default: prompt)
