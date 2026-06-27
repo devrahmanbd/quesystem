@@ -590,11 +590,12 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
         <Reveal className="mb-14 text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Pricing</p>
           <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Transparent, scalable pricing.
+            Pays for itself the first week.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-sm text-slate-500">
+            One missed appointment usually costs more than a month of Que.{" "}
             <Link to="/pricing" className="underline hover:text-slate-900">
-              See the full plan comparison →
+              Compare plans →
             </Link>
           </p>
         </Reveal>
