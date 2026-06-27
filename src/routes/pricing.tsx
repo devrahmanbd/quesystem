@@ -40,7 +40,7 @@ function PricingPage() {
         </div>
       ) : (
         <div className={`mt-16 grid gap-6 ${plans.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-          {plans.map((p) => {
+          {plans.map((p: MarketingPlan) => {
             const price = formatPlanPrice(p);
             return (
               <div
