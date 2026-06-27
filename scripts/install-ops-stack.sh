@@ -207,7 +207,12 @@ install_supabase() {
   sed -i "s|^API_EXTERNAL_URL=.*|API_EXTERNAL_URL=https://${sub}|" "$target/.env"
   sed -i "s|^SUPABASE_PUBLIC_URL=.*|SUPABASE_PUBLIC_URL=https://${sub}|" "$target/.env"
 
+  # Lock down .env — contains JWT secret, DB password, dashboard creds.
+  chown root:root "$target/.env"
+  chmod 600 "$target/.env"
+
   ( cd "$target" && docker compose pull && docker compose up -d )
+
   # Kong listens on 8000 (HTTP). Studio sits behind Kong on the same port.
   proxy_site "$sub" 8000
   {
