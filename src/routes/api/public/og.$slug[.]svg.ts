@@ -12,7 +12,9 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const slug = params.slug.replace(/\.svg$/i, "");
+        const slug = (params as { _splat?: string; slug?: string; "slug.svg"?: string }).slug
+          ?? (params as Record<string, string>)["slug.svg"]?.replace(/\.svg$/i, "")
+          ?? "";
         const sb = createClient<Database>(
           process.env.SUPABASE_URL!,
           process.env.SUPABASE_PUBLISHABLE_KEY!,
@@ -20,15 +22,16 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
         );
         const { data: company } = await sb
           .from("companies")
-          .select("name, tagline, brand_primary, brand_secondary, logo_url")
+          .select("name, tagline, accent_color, secondary_color, logo_url")
           .eq("slug", slug)
           .eq("is_published", true)
           .maybeSingle();
 
         const name = company?.name ?? "Que";
         const tagline = (company?.tagline ?? "Bookings, content, and growth.").slice(0, 110);
-        const primary = company?.brand_primary ?? "#0ea5e9";
-        const secondary = company?.brand_secondary ?? "#0f172a";
+        const primary = company?.accent_color ?? "#0ea5e9";
+        const secondary = company?.secondary_color ?? "#0f172a";
+
         const esc = (s: string) =>
           s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
