@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getMarketingConfig, formatPlanPrice } from "@/lib/marketing-config.public.functions";
+import { getMarketingConfig, formatPlanPrice, type MarketingPlan } from "@/lib/marketing-config.public.functions";
 
 export const Route = createFileRoute("/pricing")({
   loader: async () => ({ marketing: await getMarketingConfig() }),
