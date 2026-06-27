@@ -8,7 +8,9 @@ import { TenantHomeInline, WildcardUnknown } from "@/components/tenant-host-rend
 import { BrandStyle } from "@/components/brand-style";
 import { listPublicTestimonials } from "@/lib/testimonials.functions";
 import { getMarketingConfig, formatPlanPrice, type MarketingConfig, type MarketingPlan } from "@/lib/marketing-config.public.functions";
-import { track, getAbVariant } from "@/lib/analytics";
+import { track, getAbVariant, getExperimentVariant } from "@/lib/analytics";
+import { useServerFn } from "@tanstack/react-start";
+import { getActiveExperiment } from "@/lib/experiments-config.functions";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 
