@@ -111,6 +111,16 @@ if [ "$PROXY" = "nginx" ]; then
   apt-get install -y nginx certbot python3-certbot-nginx apache2-utils
   systemctl enable --now nginx
 
+  # 9.10 — suppress nginx version banner in Server header + error pages.
+  cat >/etc/nginx/conf.d/server-tokens.conf <<'EOF'
+# Managed by install-ops-stack.sh — hides nginx version (QUE-2026-010).
+server_tokens off;
+more_clear_headers Server;
+EOF
+  # `more_clear_headers` is a no-op without headers-more; tolerate absence.
+  apt-get install -y libnginx-mod-http-headers-more-filter >/dev/null 2>&1 || \
+    sed -i '/more_clear_headers/d' /etc/nginx/conf.d/server-tokens.conf
+
   # Shared security headers — included by every server block.
   install -d /etc/nginx/snippets
   cat >/etc/nginx/snippets/security-headers.conf <<'EOF'
@@ -135,6 +145,7 @@ limit_req_zone $binary_remote_addr zone=login:10m    rate=5r/s;    # /auth, /log
 limit_req_status 429;
 EOF
   nginx -t && systemctl reload nginx
+
 else
   log "Installing OpenLiteSpeed + certbot…"
   wget -qO - https://repo.litespeed.sh | bash
