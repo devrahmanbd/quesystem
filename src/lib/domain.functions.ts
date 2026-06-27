@@ -9,12 +9,32 @@ const HostInput = z.object({
   domain: z.string().min(3).max(253).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "invalid host"),
 });
 
-/**
- * Request custom-domain provisioning for a tenant.
- * - Generates a TXT verification token the user pastes at `_lovable.<domain>`.
- * - Persists `custom_domain`, `custom_domain_verify_token`, `status='pending'`.
- * - Caller must own the company (RLS enforced via context.supabase).
- */
+type AuditCtx = {
+  supabase: { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
+  userId: string;
+};
+async function logAudit(
+  ctx: AuditCtx,
+  companyId: string,
+  action: string,
+  domain: string | null,
+  outcome: string,
+  details: Record<string, unknown> = {},
+) {
+  try {
+    await ctx.supabase.from("domain_audit_log").insert({
+      company_id: companyId,
+      actor_id: ctx.userId,
+      action,
+      domain,
+      outcome,
+      details,
+    });
+  } catch {
+    /* audit best-effort */
+  }
+}
+
 export const requestCustomDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => HostInput.parse(input))
@@ -28,9 +48,12 @@ export const requestCustomDomain = createServerFn({ method: "POST" })
         custom_domain_verify_token: token,
         custom_domain_verified_at: null,
         custom_domain_status: "pending",
+        custom_domain_last_checked_at: null,
+        custom_domain_check_attempts: 0,
       })
       .eq("id", data.companyId);
     if (error) throw new Error(error.message);
+    await logAudit(context as AuditCtx, data.companyId, "domain.requested", domain, "pending", { token });
     return {
       domain,
       txtRecord: { name: `_lovable.${domain}`, value: token },
@@ -39,39 +62,56 @@ export const requestCustomDomain = createServerFn({ method: "POST" })
     };
   });
 
-/**
- * Resolve TXT records for `_lovable.<domain>`; if any matches the stored
- * token, flip status to 'verified'. Otherwise 'failed' with reason.
- */
+async function probeDomain(domain: string, token: string) {
+  const result: { txt: string[]; a: string[]; cname: string[]; matched: boolean } = {
+    txt: [],
+    a: [],
+    cname: [],
+    matched: false,
+  };
+  try {
+    const txt = await dns.resolveTxt(`_lovable.${domain}`);
+    result.txt = txt.flat();
+  } catch { /* ignore */ }
+  try { result.a = await dns.resolve4(domain); } catch { /* ignore */ }
+  try { result.cname = await dns.resolveCname(`www.${domain}`); } catch { /* ignore */ }
+  result.matched = result.txt.some((r) => r.trim() === token);
+  return result;
+}
+
 export const verifyCustomDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: company, error } = await context.supabase
       .from("companies")
-      .select("id, custom_domain, custom_domain_verify_token")
+      .select("id, custom_domain, custom_domain_verify_token, custom_domain_check_attempts")
       .eq("id", data.companyId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!company?.custom_domain || !company.custom_domain_verify_token) {
       throw new Error("Domain not requested yet");
     }
-    let records: string[] = [];
-    try {
-      const txt = await dns.resolveTxt(`_lovable.${company.custom_domain}`);
-      records = txt.flat();
-    } catch {
-      records = [];
-    }
-    const ok = records.some((r) => r.trim() === company.custom_domain_verify_token);
+    const probe = await probeDomain(company.custom_domain, company.custom_domain_verify_token);
+    const status = probe.matched ? "verified" : "failed";
     await context.supabase
       .from("companies")
       .update({
-        custom_domain_status: ok ? "verified" : "failed",
-        custom_domain_verified_at: ok ? new Date().toISOString() : null,
+        custom_domain_status: status,
+        custom_domain_verified_at: probe.matched ? new Date().toISOString() : null,
+        custom_domain_last_checked_at: new Date().toISOString(),
+        custom_domain_check_attempts: (company.custom_domain_check_attempts ?? 0) + 1,
       })
       .eq("id", company.id);
-    return { verified: ok, expected: company.custom_domain_verify_token, found: records };
+    await logAudit(
+      context as AuditCtx,
+      company.id,
+      "domain.verified",
+      company.custom_domain,
+      status,
+      { probe },
+    );
+    return { verified: probe.matched, expected: company.custom_domain_verify_token, probe };
   });
 
 export const getCustomDomainStatus = createServerFn({ method: "GET" })
@@ -80,9 +120,59 @@ export const getCustomDomainStatus = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("companies")
-      .select("custom_domain, custom_domain_status, custom_domain_verified_at, custom_domain_verify_token")
+      .select("custom_domain, custom_domain_status, custom_domain_verified_at, custom_domain_verify_token, custom_domain_last_checked_at, custom_domain_check_attempts")
       .eq("id", data.companyId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     return row;
   });
+
+export const listDomainAuditLog = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid(), limit: z.number().int().min(1).max(200).optional() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("domain_audit_log")
+      .select("id, actor_id, action, domain, outcome, details, created_at")
+      .eq("company_id", data.companyId)
+      .order("created_at", { ascending: false })
+      .limit(data.limit ?? 50);
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+/** Internal helper for the cron route — caller must hold service role. */
+export async function recheckPendingDomainsWithAdmin(maxAttempts = 30) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: rows } = await supabaseAdmin
+    .from("companies")
+    .select("id, custom_domain, custom_domain_verify_token, custom_domain_check_attempts")
+    .eq("custom_domain_status", "pending")
+    .lt("custom_domain_check_attempts", maxAttempts)
+    .not("custom_domain", "is", null)
+    .limit(50);
+  const checked: Array<{ id: string; domain: string; verified: boolean }> = [];
+  for (const row of rows ?? []) {
+    if (!row.custom_domain || !row.custom_domain_verify_token) continue;
+    const probe = await probeDomain(row.custom_domain, row.custom_domain_verify_token);
+    const status = probe.matched ? "verified" : "pending";
+    await supabaseAdmin
+      .from("companies")
+      .update({
+        custom_domain_status: status,
+        custom_domain_verified_at: probe.matched ? new Date().toISOString() : null,
+        custom_domain_last_checked_at: new Date().toISOString(),
+        custom_domain_check_attempts: (row.custom_domain_check_attempts ?? 0) + 1,
+      })
+      .eq("id", row.id);
+    await supabaseAdmin.from("domain_audit_log").insert({
+      company_id: row.id,
+      action: "domain.recheck",
+      domain: row.custom_domain,
+      outcome: status,
+      details: { probe, source: "cron" },
+    });
+    checked.push({ id: row.id, domain: row.custom_domain, verified: probe.matched });
+  }
+  return checked;
+}
