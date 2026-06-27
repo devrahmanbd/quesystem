@@ -106,6 +106,8 @@ check_rate_limit "$APP_HOST" "/api/health" "api zone" 50
 check_rate_limit "$APP_HOST" "/auth"       "login zone" 30
 check_prometheus_auth
 check_kong_exposure
+check_kong_cors
+
 
 
 echo
