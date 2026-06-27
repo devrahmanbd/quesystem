@@ -1,13 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
-function publicClient() {
+function publicClient(accessToken?: string | null) {
   return createClient<Database>(
     process.env.SUPABASE_URL!,
     process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
+    {
+      global: accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
+      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    },
   );
 }
 
@@ -182,6 +186,11 @@ export const createPublicBooking = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const sb = publicClient();
+    const { getRequestHeader } = await import("@tanstack/react-start/server");
+    const auth = getRequestHeader("authorization") ?? getRequestHeader("Authorization");
+    const token = auth?.startsWith("Bearer ") ? auth.slice(7) : null;
+    const authSb = token ? publicClient(token) : null;
+
     const { data: company } = await sb
       .from("companies").select("id, is_published").eq("id", data.companyId).maybeSingle();
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
@@ -342,12 +351,12 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       status: "pending" as const,
     };
 
-    const { data: created, error } = await sb
+    const bookingId = randomUUID();
+    const { error } = await sb
       .from("bookings")
-      .insert({ ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 })
-      .select("id, scheduled_at")
-      .single();
+      .insert({ id: bookingId, ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 });
     if (error) throw error;
+    const created = { id: bookingId, scheduled_at: scheduledAt };
 
     // Recurring siblings (best-effort; skip failures so the primary booking still confirms).
     const repeatCount = !svc.is_event ? Math.min(52, Math.max(0, data.repeatCount ?? 0)) : 0;
@@ -370,32 +379,29 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       // historical guest bookings on the same email) to their customer_account
       // for this tenant. Best-effort — failures here must not break booking.
       try {
-        const { getRequestHeader } = await import("@tanstack/react-start/server");
-        const auth = getRequestHeader("authorization") ?? getRequestHeader("Authorization");
-        const token = auth?.startsWith("Bearer ") ? auth.slice(7) : null;
-        if (token && data.customerEmail) {
-          const { data: u } = await sb.auth.getUser(token);
+        if (authSb && token && data.customerEmail) {
+          const { data: u } = await authSb.auth.getUser(token);
           if (u?.user?.id && (u.user.email ?? "").toLowerCase() === data.customerEmail.toLowerCase()) {
             // Refuse to mint a customer row if user is owner/staff of this tenant.
             const [{ data: mem }, { data: own }] = await Promise.all([
-              sb.from("company_members").select("user_id")
+              authSb.from("company_members").select("user_id")
                 .eq("company_id", data.companyId).eq("user_id", u.user.id).maybeSingle(),
-              sb.from("companies").select("id")
+              authSb.from("companies").select("id")
                 .eq("id", data.companyId).eq("owner_id", u.user.id).maybeSingle(),
             ]);
             if (!mem && !own) {
-              const { data: acct } = await sb.from("customer_accounts")
+              const { data: acct } = await authSb.from("customer_accounts")
                 .upsert(
                   { user_id: u.user.id, company_id: data.companyId, email: data.customerEmail },
                   { onConflict: "user_id,company_id" },
                 )
                 .select("id").single();
               if (acct?.id) {
-                await sb.from("bookings")
+                await authSb.from("bookings")
                   .update({ customer_account_id: acct.id })
                   .eq("id", created.id);
                 if ((u.user as any).email_confirmed_at) {
-                  await sb.from("bookings")
+                  await authSb.from("bookings")
                     .update({ customer_account_id: acct.id })
                     .eq("company_id", data.companyId)
                     .eq("customer_email", data.customerEmail)
