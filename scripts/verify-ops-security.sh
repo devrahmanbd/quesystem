@@ -62,19 +62,20 @@ check_prometheus_auth() {
 }
 
 check_kong_exposure() {
-  echo "==> Supabase Kong (PostgREST) reachability"
+  echo "==> Supabase Kong + Supavisor reachability"
   local host="${SUPABASE_HOST:-supabase.$DOMAIN}"
-  # Resolve public IP and probe ports 8000/8443 directly — they MUST be closed.
   local ip; ip="$(getent hosts "$host" | awk '{print $1; exit}')"
   if [[ -z "$ip" ]]; then bad "cannot resolve $host"; return; fi
-  for port in 8000 8443; do
+  # Kong (8000/8443) and Supavisor pooler (5432/6543) MUST be closed publicly.
+  for port in 8000 8443 5432 6543; do
     if timeout 5 bash -c "</dev/tcp/$ip/$port" 2>/dev/null; then
-      bad "Kong port $port OPEN on $ip — SERVICE_ROLE_KEY can hit /rest/v1/* directly"
+      bad "port $port OPEN on $ip — bind to 127.0.0.1 and add ufw deny"
     else
-      ok "Kong port $port closed on public IP $ip"
+      ok "port $port closed on public IP $ip"
     fi
   done
 }
+
 
 check_headers "$APP_HOST"
 check_headers "$PROM_HOST"
