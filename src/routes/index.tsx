@@ -40,10 +40,29 @@ const FAQ_ITEMS = [
 ];
 
 export const Route = createFileRoute("/")({
-  beforeLoad: async () => {
-    if (typeof window !== "undefined") return;
+  // Host-based rendering: when the request host matches a tenant (custom
+  // domain or *.<WILDCARD_BASE_DOMAIN>) we render the tenant inline at
+  // the clean root URL — no redirect to /u/$slug. Wildcard hits with an
+  // unknown slug surface a friendly 404 instead of falling through to
+  // the marketing landing page.
+  loader: async ({ context }) => {
+    if (typeof window !== "undefined") return { host: null as null };
     const match = await resolveTenantByRequestHost();
-    if (match) throw redirect({ to: "/u/$slug", params: { slug: match.slug } });
+    if (match?.slug) {
+      const [theme, page] = await Promise.all([
+        getTenantTheme({ data: { slug: match.slug } }),
+        getTenantPage({ data: { slug: match.slug } }),
+      ]);
+      if (page) {
+        context.queryClient.setQueryData(["tenant-page", match.slug, "home"], page);
+        context.queryClient.setQueryData(["tenant-theme", match.slug], theme);
+        return { host: { slug: match.slug, theme } as const };
+      }
+    }
+    if (match && "source" in match && match.source === "wildcard-unknown") {
+      return { host: { unknown: true, attempted: match.attemptedSlug } as const };
+    }
+    return { host: null as null };
   },
   head: () => ({
     meta: [
