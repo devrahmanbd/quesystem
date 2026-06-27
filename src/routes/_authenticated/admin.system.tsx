@@ -221,7 +221,7 @@ function SystemUpdatesPage() {
                 <select
                   className="w-full h-9 rounded-md border bg-background px-2 text-sm"
                   value={tag}
-                  onChange={(e) => setTag(e.target.value)}
+                  onChange={(e) => { setTag(e.target.value); setPreflight(null); setAckPreflight(false); }}
                 >
                   <option value="">— pick a release —</option>
                   {releases.data.releases.map((r: GithubRelease) => (
@@ -236,7 +236,7 @@ function SystemUpdatesPage() {
                 <Input
                   placeholder="or type tag e.g. v1.2.3"
                   value={tag}
-                  onChange={(e) => setTag(e.target.value)}
+                  onChange={(e) => { setTag(e.target.value); setPreflight(null); setAckPreflight(false); }}
                 />
                 {tag && releases.data?.releases?.find((r) => r.tag === tag) ? (
                   <a
