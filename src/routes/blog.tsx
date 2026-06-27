@@ -3,19 +3,41 @@ import { listCmsPosts } from "@/lib/content.public.functions";
 
 export const Route = createFileRoute("/blog")({
   loader: () => listCmsPosts({ data: { kind: "blog" } }),
-  head: () => ({
-    meta: [
-      { title: "Blog — QUE" },
-      { name: "description", content: "Product updates, customer stories, and notes from the QUE team." },
-      { property: "og:title", content: "Blog — QUE" },
-      { property: "og:description", content: "Product updates, customer stories, and notes from the QUE team." },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "/blog" },
-    ],
-    links: [{ rel: "canonical", href: "/blog" }],
-  }),
+  head: ({ loaderData }) => {
+    const posts = (loaderData ?? []) as Array<{ slug: string; title: string; excerpt: string | null; published_at: string | null }>;
+    return {
+      meta: [
+        { title: "Blog — QUE" },
+        { name: "description", content: "Product updates, customer stories, and notes from the QUE team." },
+        { property: "og:title", content: "Blog — QUE" },
+        { property: "og:description", content: "Product updates, customer stories, and notes from the QUE team." },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: "/blog" },
+      ],
+      links: [{ rel: "canonical", href: "/blog" }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Blog",
+            name: "QUE Blog",
+            url: "/blog",
+            blogPost: posts.slice(0, 20).map((p) => ({
+              "@type": "BlogPosting",
+              headline: p.title,
+              description: p.excerpt ?? undefined,
+              datePublished: p.published_at ?? undefined,
+              mainEntityOfPage: { "@type": "WebPage", "@id": `/blog/${p.slug}` },
+            })),
+          }),
+        },
+      ],
+    };
+  },
   component: BlogIndex,
 });
+
 
 function BlogIndex() {
   const posts = Route.useLoaderData();

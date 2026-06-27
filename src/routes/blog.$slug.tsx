@@ -29,14 +29,23 @@ export const Route = createFileRoute("/blog/$slug")({
           type: "application/ld+json",
           children: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "Article",
+            "@type": "BlogPosting",
             headline: loaderData.title,
             description,
             datePublished: loaderData.published_at,
+            dateModified: loaderData.published_at,
             image: loaderData.cover_url ?? undefined,
+            mainEntityOfPage: { "@type": "WebPage", "@id": url },
+            author: { "@type": "Organization", name: "QUE" },
+            publisher: {
+              "@type": "Organization",
+              name: "QUE",
+              logo: { "@type": "ImageObject", url: "/qubickle-logo.svg" },
+            },
           }),
         },
       ],
+
     };
   },
   notFoundComponent: () => (
