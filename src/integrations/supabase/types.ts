@@ -4026,6 +4026,19 @@ export type Database = {
           total_ms: number
         }[]
       }
+      get_experiment_metrics: {
+        Args: { _days?: number }
+        Returns: {
+          ab_variant: string
+          event_id: string
+          event_type: string
+          first_seen: string
+          last_seen: string
+          n: number
+          page: string
+          visitors: number
+        }[]
+      }
       get_gtm_id: { Args: never; Returns: string }
       get_platform_setting: { Args: { _key: string }; Returns: string }
       has_permission: {
