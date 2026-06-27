@@ -4,6 +4,29 @@
 DROP POLICY IF EXISTS "bookings anon create" ON public.bookings;
 DROP POLICY IF EXISTS "bookings public create" ON public.bookings;
 
+CREATE OR REPLACE FUNCTION public.booking_parent_matches(
+  _parent_id uuid,
+  _company_id uuid,
+  _service_id uuid,
+  _customer_email text
+) RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.bookings parent
+    WHERE parent.id = _parent_id
+      AND parent.company_id = _company_id
+      AND parent.service_id = _service_id
+      AND parent.customer_email IS NOT DISTINCT FROM _customer_email
+  );
+$$;
+
+GRANT EXECUTE ON FUNCTION public.booking_parent_matches(uuid, uuid, uuid, text) TO anon, authenticated;
+
 CREATE POLICY "bookings public create"
 ON public.bookings
 FOR INSERT
@@ -57,13 +80,11 @@ WITH CHECK (
   )
   AND (
     bookings.recurrence_parent_id IS NULL
-    OR EXISTS (
-      SELECT 1
-      FROM public.bookings parent
-      WHERE parent.id = bookings.recurrence_parent_id
-        AND parent.company_id = bookings.company_id
-        AND parent.service_id = bookings.service_id
-        AND parent.customer_email IS NOT DISTINCT FROM bookings.customer_email
+    OR public.booking_parent_matches(
+      bookings.recurrence_parent_id,
+      bookings.company_id,
+      bookings.service_id,
+      bookings.customer_email
     )
   )
 );
