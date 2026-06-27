@@ -56,7 +56,7 @@ function PricingPage() {
                 </div>
                 {p.description && <p className="mt-2 text-sm text-ink-muted">{p.description}</p>}
                 <ul className="mt-6 space-y-2 text-sm text-ink">
-                  {p.features.map((f) => (
+                  {p.features.map((f: string) => (
                     <li key={f}>· {f}</li>
                   ))}
                 </ul>
