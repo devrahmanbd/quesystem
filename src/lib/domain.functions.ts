@@ -9,12 +9,8 @@ const HostInput = z.object({
   domain: z.string().min(3).max(253).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "invalid host"),
 });
 
-type AuditCtx = {
-  supabase: { from: (t: string) => { insert: (r: unknown) => Promise<{ error: unknown }> } };
-  userId: string;
-};
 async function logAudit(
-  ctx: AuditCtx,
+  ctx: { supabase: unknown; userId: string },
   companyId: string,
   action: string,
   domain: string | null,
@@ -22,7 +18,8 @@ async function logAudit(
   details: Record<string, unknown> = {},
 ) {
   try {
-    await ctx.supabase.from("domain_audit_log").insert({
+    const sb = ctx.supabase as { from: (t: string) => { insert: (r: unknown) => unknown } };
+    await sb.from("domain_audit_log").insert({
       company_id: companyId,
       actor_id: ctx.userId,
       action,
@@ -34,6 +31,7 @@ async function logAudit(
     /* audit best-effort */
   }
 }
+
 
 export const requestCustomDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
