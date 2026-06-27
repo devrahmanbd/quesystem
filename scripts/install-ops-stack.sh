@@ -124,11 +124,14 @@ add_header Cross-Origin-Opener-Policy  "same-origin" always;
 add_header X-XSS-Protection            "0" always;
 EOF
 
-  # Global rate-limit zones — applied per-site below.
+  # Global rate-limit zones — keep sensitive paths isolated so a flood of
+  # public traffic can never starve login or API-auth requests, and vice versa.
   cat >/etc/nginx/conf.d/ratelimit.conf <<'EOF'
 # Managed by install-ops-stack.sh
-limit_req_zone $binary_remote_addr zone=api:10m   rate=30r/s;
-limit_req_zone $binary_remote_addr zone=login:10m rate=5r/s;
+limit_req_zone $binary_remote_addr zone=public:10m   rate=60r/s;   # marketing / public reads
+limit_req_zone $binary_remote_addr zone=api:10m      rate=30r/s;   # general /api/*
+limit_req_zone $binary_remote_addr zone=api_auth:10m rate=10r/s;   # /api/*/auth*, tokens, MFA
+limit_req_zone $binary_remote_addr zone=login:10m    rate=5r/s;    # /auth, /login, password reset
 limit_req_status 429;
 EOF
   nginx -t && systemctl reload nginx
