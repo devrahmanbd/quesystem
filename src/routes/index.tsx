@@ -313,16 +313,16 @@ function Nav() {
 /* --------------------------- TRUST / SECURITY --------------------- */
 function TrustSecurity() {
   const stats = [
-    { v: "99.99%", l: "Uptime over last 12 months" },
-    { v: "<200ms", l: "Median booking response time" },
-    { v: "SOC 2", l: "Type II controls in progress" },
-    { v: "TLS 1.3", l: "Encryption in transit & at rest" },
+    { v: "Always on", l: "Your booking page never sleeps — clients can reserve at 2am" },
+    { v: "Instant", l: "Confirmations land in inboxes the moment a booking is made" },
+    { v: "Private", l: "Your client list is yours alone — never sold, never shared" },
+    { v: "Backed up", l: "Every booking saved safely, every single day" },
   ];
   const pillars = [
-    { icon: Lock, t: "Encrypted by default", d: "All customer data is encrypted at rest with AES-256 and in transit with TLS 1.3." },
-    { icon: ShieldCheck, t: "Role-based access", d: "Granular permissions, SSO and tamper-proof audit logs across every action." },
-    { icon: Clock, t: "Daily backups", d: "Point-in-time recovery with geo-redundant backups stored across regions." },
-    { icon: Globe, t: "Global infrastructure", d: "Edge-deployed worldwide for low latency, hosted on enterprise cloud providers." },
+    { icon: Lock, t: "Your data, locked tight", d: "Client details stay private — protected the same way banks protect yours." },
+    { icon: ShieldCheck, t: "Only the right people in", d: "Decide exactly what your team can see and do. No accidents, no overreach." },
+    { icon: Clock, t: "Never lose a booking", d: "We keep daily copies of everything. If something goes wrong, we fix it — you won't even notice." },
+    { icon: Globe, t: "Fast for every client", d: "Whether they book from across town or across the world, the page loads instantly." },
   ];
   return (
     <section id="security" aria-labelledby="security-heading" className="border-t border-slate-100 py-20 lg:py-28">
