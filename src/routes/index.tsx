@@ -1,7 +1,11 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { resolveTenantByRequestHost } from "@/lib/tenant.functions";
+import { getTenantTheme } from "@/lib/tenant-theme.functions";
+import { getTenantPage } from "@/lib/pages.public.functions";
+import { TenantHomeInline, WildcardUnknown } from "@/components/tenant-host-render";
+import { BrandStyle } from "@/components/brand-style";
 import { listPublicTestimonials } from "@/lib/testimonials.functions";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
@@ -40,10 +44,29 @@ const FAQ_ITEMS = [
 ];
 
 export const Route = createFileRoute("/")({
-  beforeLoad: async () => {
-    if (typeof window !== "undefined") return;
+  // Host-based rendering: when the request host matches a tenant (custom
+  // domain or *.<WILDCARD_BASE_DOMAIN>) we render the tenant inline at
+  // the clean root URL — no redirect to /u/$slug. Wildcard hits with an
+  // unknown slug surface a friendly 404 instead of falling through to
+  // the marketing landing page.
+  loader: async ({ context }) => {
+    if (typeof window !== "undefined") return { host: null as null };
     const match = await resolveTenantByRequestHost();
-    if (match) throw redirect({ to: "/u/$slug", params: { slug: match.slug } });
+    if (match?.slug) {
+      const [theme, page] = await Promise.all([
+        getTenantTheme({ data: { slug: match.slug } }),
+        getTenantPage({ data: { slug: match.slug } }),
+      ]);
+      if (page) {
+        context.queryClient.setQueryData(["tenant-page", match.slug, "home"], page);
+        context.queryClient.setQueryData(["tenant-theme", match.slug], theme);
+        return { host: { slug: match.slug, theme } as const };
+      }
+    }
+    if (match && "source" in match && match.source === "wildcard-unknown") {
+      return { host: { unknown: true, attempted: match.attemptedSlug } as const };
+    }
+    return { host: null as null };
   },
   head: () => ({
     meta: [
@@ -159,6 +182,27 @@ function Reveal({
 
 /* ------------------------------------------------------------------ */
 function Landing() {
+  const { host } = Route.useLoaderData();
+  if (host && "unknown" in host && host.unknown) {
+    return <WildcardUnknown attempted={host.attempted} />;
+  }
+  if (host && "slug" in host) {
+    const theme = host.theme;
+    return (
+      <>
+        {theme && (
+          <BrandStyle
+            accent={theme.accent_color}
+            secondary={theme.secondary_color}
+            fontHeading={theme.font_heading}
+            fontBody={theme.font_body}
+            customCss={theme.custom_css}
+          />
+        )}
+        <TenantHomeInline slug={host.slug} />
+      </>
+    );
+  }
   return (
     <div className="min-h-dvh bg-white font-['Inter',system-ui,sans-serif] text-slate-900 antialiased">
       <a

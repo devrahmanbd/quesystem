@@ -162,8 +162,18 @@ export const getTenantPage = createServerFn({ method: "GET" })
     const finalSeoDescription = seoMeta?.description ?? pageSeoDescription;
     const finalSeoOgImage = seoMeta?.og_image ?? pageSeoOgImage;
 
+    // Resolve absolute request origin so head() can emit absolute canonical/og:* URLs.
+    let origin = "";
+    try {
+      const { getRequestHeader, getRequestHost } = await import("@tanstack/react-start/server");
+      const proto = getRequestHeader("x-forwarded-proto") ?? "https";
+      const host = getRequestHost();
+      if (host) origin = `${proto}://${host}`;
+    } catch { /* not in request scope */ }
+
     return {
       hasPage,
+      origin,
       company: { ...company, logo_url: logo, hero_image_url: hero },
       page: hasPage && page
         ? { id: page.id, slug: page.slug, title: page.title, seoTitle: finalSeoTitle, seoDescription: finalSeoDescription, seoOgImage: finalSeoOgImage }
