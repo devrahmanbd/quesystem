@@ -62,12 +62,15 @@ function SystemUpdatesPage() {
   const listBackupsFn = useServerFn(listBackups);
   const listAuditFn = useServerFn(listDeployAudit);
   const listReleasesFn = useServerFn(listGithubReleases);
+  const preflightFn = useServerFn(preflightDeploy);
   const [tag, setTag] = useState("");
   const [rbTag, setRbTag] = useState("");
   const [restoreSrc, setRestoreSrc] = useState("");
   const [confirmText, setConfirmText] = useState("");
   const [ackBackup, setAckBackup] = useState(false);
   const [ackRemoteSync, setAckRemoteSync] = useState(false);
+  const [ackPreflight, setAckPreflight] = useState(false);
+  const [preflight, setPreflight] = useState<PreflightResult | null>(null);
   const [jobId, track] = useState<string | null>(null);
 
   const updates = useQuery({
