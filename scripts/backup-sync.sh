@@ -39,6 +39,38 @@ SHA="$(sha256sum "$FILE" | awk '{print $1}')"
 echo "$SHA  $(basename "$FILE")" > "$FILE.sha256"
 echo "    sha256=$SHA  size=$(stat -c%s "$FILE") bytes"
 
+# --- Integrity: gzip CRC + SQL parse check -------------------------------
+# Catches corrupted dumps before they're considered "good backups".
+echo "==> Integrity check (gzip + SQL header)"
+if ! gzip -t "$FILE" 2>/dev/null; then
+  status[integrity]="gzip-corrupt"; fail=1
+  notify ":x: backup $LABEL gzip CRC failed"; exit 1
+fi
+if ! gunzip -c "$FILE" | head -c 4096 | grep -qE 'PostgreSQL database dump'; then
+  status[integrity]="sql-header-missing"; fail=1
+else
+  status[integrity]="ok"
+fi
+
+# Optional: restore into a throwaway DB to prove the dump replays cleanly.
+# Set BACKUP_RESTORE_TEST_URL=postgres://… to a disposable instance.
+if [[ -n "${BACKUP_RESTORE_TEST_URL:-}" ]]; then
+  echo "==> Restore test into $BACKUP_RESTORE_TEST_URL"
+  TMPDB="restore_test_${TS,,}"
+  if psql "$BACKUP_RESTORE_TEST_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$TMPDB\";" >/dev/null 2>&1; then
+    TARGET="${BACKUP_RESTORE_TEST_URL%/*}/$TMPDB"
+    if gunzip -c "$FILE" | psql -v ON_ERROR_STOP=1 -q "$TARGET" >/tmp/restore-test.log 2>&1; then
+      status[restore_test]="ok"
+    else
+      status[restore_test]="failed"; fail=1
+      tail -n 20 /tmp/restore-test.log || true
+    fi
+    psql "$BACKUP_RESTORE_TEST_URL" -c "DROP DATABASE \"$TMPDB\";" >/dev/null 2>&1 || true
+  else
+    status[restore_test]="create-db-failed"; fail=1
+  fi
+fi
+
 verify_sha() {
   local got="$1" name="$2"
   if [[ "$got" == "$SHA" ]]; then status[$name]="ok"; echo "    $name verified"; \
