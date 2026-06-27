@@ -10,7 +10,7 @@ import { recheckPendingDomainsWithAdmin } from "@/lib/domain.functions";
  * Auth: requires `apikey: <SUPABASE_ANON_KEY>` header, same pattern as the
  * other public cron routes in this project.
  */
-export const Route = createFileRoute("/api/public/cron.domain-verify")({
+export const Route = createFileRoute("/api/public/cron/domain-verify")({
   server: {
     handlers: {
       POST: async ({ request }) => {
