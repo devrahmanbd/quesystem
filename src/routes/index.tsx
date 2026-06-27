@@ -233,9 +233,11 @@ function Landing() {
       <main id="main">
         <Hero />
         {trustLogos.length > 0 && <TrustCues logos={trustLogos} />}
+        <CostOfWaiting />
         <Features />
         <HowItWorks />
         <Testimonials />
+        <Guarantee />
         <TrustSecurity />
         <Pricing plans={plans} />
         <Faq />
