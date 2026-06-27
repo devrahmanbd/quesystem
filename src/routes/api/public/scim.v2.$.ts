@@ -93,7 +93,7 @@ async function handle(request: Request, splat: string) {
     const email = body.userName ?? body.emails?.[0]?.value;
     if (!email) return scimError(400, "userName required");
     const { data, error } = await scimAdmin.createScimAuthUser(body);
-    if (error || !data.user) return scimError(409, error?.message ?? "Create failed");
+    if (error || !data?.user) return scimError(409, error?.message ?? "Create failed");
     return new Response(JSON.stringify(toScimUser(data.user)), {
       status: 201,
       headers: { "Content-Type": "application/scim+json" },
