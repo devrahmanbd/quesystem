@@ -6,8 +6,13 @@ import {
   Building2, CreditCard, LayoutGrid, Percent, Wallet, MessageSquareQuote,
   Settings, ScrollText, Activity, DatabaseBackup,
 } from "lucide-react";
+  Settings, ScrollText, Activity, DatabaseBackup,
+} from "lucide-react";
+import { usePagination } from "@/hooks/use-pagination";
+import { TablePager } from "@/components/admin/table-pager";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+
 
 
 import {
