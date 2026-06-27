@@ -62,19 +62,47 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   });
 
 
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
-        <div className="container-editorial flex h-16 items-center justify-between">
+        <div className="container-editorial flex h-16 items-center justify-between gap-3">
           <Link to="/" className="font-display text-xl font-bold">QUE</Link>
-          <nav className="hidden gap-6 md:flex">
+          <nav className="hidden gap-6 md:flex" aria-label="Primary">
             {visibleLinks.map((l) => (
               <Link key={l.to} to={l.to} className={`text-sm ${pathname === l.to ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground"}`}>
                 {l.label}
               </Link>
             ))}
           </nav>
-          <button onClick={signOut} className="text-sm text-muted-foreground hover:text-foreground">Sign out</button>
+          <div className="flex items-center gap-2">
+            <button onClick={signOut} className="text-sm text-muted-foreground hover:text-foreground">Sign out</button>
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation menu">
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-72 overflow-y-auto">
+                <SheetHeader>
+                  <SheetTitle>Navigation</SheetTitle>
+                </SheetHeader>
+                <nav className="mt-6 flex flex-col gap-1" aria-label="Mobile">
+                  {visibleLinks.map((l) => (
+                    <Link
+                      key={l.to}
+                      to={l.to}
+                      onClick={() => setMobileOpen(false)}
+                      className={`rounded-md px-3 py-2 text-sm ${pathname === l.to ? "bg-accent text-foreground font-medium" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+                    >
+                      {l.label}
+                    </Link>
+                  ))}
+                </nav>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </header>
       <TrialBanner />
