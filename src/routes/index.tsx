@@ -7,6 +7,7 @@ import { getTenantPage } from "@/lib/pages.public.functions";
 import { TenantHomeInline, WildcardUnknown } from "@/components/tenant-host-render";
 import { BrandStyle } from "@/components/brand-style";
 import { listPublicTestimonials } from "@/lib/testimonials.functions";
+import { getMarketingConfig, formatPlanPrice, type MarketingConfig, type MarketingPlan } from "@/lib/marketing-config.public.functions";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import {
