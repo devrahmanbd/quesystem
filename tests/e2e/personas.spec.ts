@@ -56,7 +56,7 @@ async function expectRenders(ctx: BrowserContext, route: string) {
   page.on("pageerror", (e) => errors.push(String(e)));
   const res = await page.goto(route, { waitUntil: "domcontentloaded" });
   expect(res?.status(), `status for ${route}`).toBeLessThan(500);
-  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+  await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 20, undefined, { timeout: 10_000 });
   const text = (await page.locator("body").innerText().catch(() => "")) ?? "";
   expect(text.length, `non-empty body on ${route}`).toBeGreaterThan(20);
   expect(errors, `no pageerror on ${route}`).toEqual([]);
@@ -67,7 +67,11 @@ async function expectBlocked(ctx: BrowserContext, route: string, allowedRedirect
   const page = await ctx.newPage();
   const res = await page.goto(route, { waitUntil: "domcontentloaded" });
   expect(res?.status(), `status for ${route}`).toBeLessThan(500);
-  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+  await page.waitForURL(
+    (u) => allowedRedirects.some((rx) => rx.test(u.pathname)) || u.pathname === new URL(route, u.origin).pathname,
+    { timeout: 10_000 },
+  );
+  await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 0, undefined, { timeout: 10_000 });
   const final = new URL(page.url()).pathname;
   // Must have either redirected to an allowed location OR rendered a clear
   // "no access" placeholder rather than the protected page itself.
@@ -176,7 +180,7 @@ test.describe("Persona: visitor (anon)", () => {
       const page = await ctx.newPage();
       const res = await page.goto(r, { waitUntil: "domcontentloaded" });
       expect(res?.status(), `status for ${r}`).toBeLessThan(500);
-      await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+      await page.waitForURL(/\/(auth|login|u\/.+\/login)/, { timeout: 10_000 });
       const path = new URL(page.url()).pathname;
       // Customer area uses tenant login pages (/u/$slug/login), others use /auth.
       expect(path, `visitor must be sent to a login surface from ${r}`).toMatch(
