@@ -1,21 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
-
-function publicClient() {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-  );
-}
+import { attachOptionalSupabaseContext } from "@/integrations/supabase/auth-middleware";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) => z.object({ slug: z.string().min(1) }).parse(data))
-  .handler(async ({ data }) => {
-    const sb = publicClient();
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
     const { data: company } = await sb
       .from("companies")
       .select("id, slug, name, accent_color, is_published, timezone")
@@ -47,6 +40,7 @@ export const getBookingConfig = createServerFn({ method: "GET" })
 
 /** Compute available start times (ISO) for a staff member on a given local date. */
 export const getAvailableSlots = createServerFn({ method: "GET" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({
       companyId: z.string().uuid(),
@@ -56,8 +50,8 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
       partySize: z.number().int().min(1).max(50).optional(),
     }).parse(data),
   )
-  .handler(async ({ data }) => {
-    const sb = publicClient();
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
     const partySize = data.partySize ?? 1;
 
     const [{ data: company }, { data: service }, { data: avail }, { data: bookings }, { data: holidays }, { data: timeOff }] = await Promise.all([
@@ -66,11 +60,11 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
         .select("duration_minutes, buffer_before_min, buffer_after_min, capacity, min_notice_minutes, booking_window_days")
         .eq("id", data.serviceId).maybeSingle(),
       sb.from("staff_availability").select("weekday, start_time, end_time").eq("staff_id", data.staffId),
-      sb.from("bookings")
-        .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
-        .eq("staff_id", data.staffId).neq("status", "cancelled")
-        .gte("scheduled_at", `${data.date}T00:00:00.000Z`)
-        .lt("scheduled_at", `${data.date}T23:59:59.999Z`),
+      (sb as any).rpc("booking_blocks_for_day", {
+        _company_id: data.companyId,
+        _staff_id: data.staffId,
+        _day: data.date,
+      }),
       sb.from("company_holidays").select("holiday_date")
         .eq("company_id", data.companyId).eq("holiday_date", data.date),
       sb.from("staff_time_off").select("starts_at, ends_at")
@@ -124,9 +118,9 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     type Block = { start: number; end: number; party: number };
     const blocks: Block[] = (bookings ?? []).map((b: any) => {
       const start = new Date(b.scheduled_at).getTime();
-      const dur = (b.service?.duration_minutes ?? 30) * 60_000;
-      const bb = (b.service?.buffer_before_min ?? 0) * 60_000;
-      const ba = (b.service?.buffer_after_min ?? 0) * 60_000;
+      const dur = (b.duration_minutes ?? b.service?.duration_minutes ?? 30) * 60_000;
+      const bb = (b.buffer_before_min ?? b.service?.buffer_before_min ?? 0) * 60_000;
+      const ba = (b.buffer_after_min ?? b.service?.buffer_after_min ?? 0) * 60_000;
       return { start: start - bb, end: start + dur + ba, party: b.party_size ?? 1 };
     });
 
@@ -162,6 +156,7 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
   });
 
 export const createPublicBooking = createServerFn({ method: "POST" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({
       companyId: z.string().uuid(),
@@ -180,17 +175,18 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     }).parse(data),
 
   )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: company } = await supabaseAdmin
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+
+    const { data: company } = await sb
       .from("companies").select("id, is_published").eq("id", data.companyId).maybeSingle();
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
-    const { data: svc } = await supabaseAdmin
+    const { data: svc } = await sb
       .from("services")
       .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days, assignment_mode, assigned_staff_ids, daily_booking_cap, weekly_booking_cap, booking_questions")
       .eq("id", data.serviceId).eq("company_id", data.companyId).maybeSingle();
     if (!svc) throw new Error("Service not available.");
-    const { data: st } = await supabaseAdmin
+    const { data: st } = await sb
       .from("staff_members").select("id").eq("id", data.staffId).eq("company_id", data.companyId).maybeSingle();
     if (!st) throw new Error("Staff member not available.");
 
@@ -234,11 +230,11 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // Holiday + time-off checks only apply to non-event services (events are fixed).
     if (!svc.is_event) {
       const dateStr = new Date(slotStart).toISOString().slice(0, 10);
-      const { data: hol } = await supabaseAdmin
+      const { data: hol } = await sb
         .from("company_holidays").select("id")
         .eq("company_id", data.companyId).eq("holiday_date", dateStr).maybeSingle();
       if (hol) throw new Error("That date is closed.");
-      const { data: off } = await supabaseAdmin
+      const { data: off } = await sb
         .from("staff_time_off").select("id")
         .eq("staff_id", data.staffId)
         .lt("starts_at", new Date(slotEnd).toISOString())
@@ -247,31 +243,23 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       if (off) throw new Error("Staff unavailable at that time.");
     }
 
-    // Capacity overlap on the same staff / event
-    const dayStart = new Date(slotStart); dayStart.setUTCHours(0, 0, 0, 0);
-    const dayEnd = new Date(slotStart); dayEnd.setUTCHours(23, 59, 59, 999);
-    const existingQuery = svc.is_event
-      ? supabaseAdmin.from("bookings")
-          .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
-          .eq("service_id", data.serviceId).neq("status", "cancelled")
-      : supabaseAdmin.from("bookings")
-          .select("scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
-          .eq("staff_id", data.staffId).neq("status", "cancelled")
-          .gte("scheduled_at", dayStart.toISOString())
-          .lt("scheduled_at", dayEnd.toISOString());
-    const { data: existing } = await existingQuery;
+    // Capacity overlap on the same staff / event. Uses an RLS-safe RPC that
+    // returns only aggregate party size, never another tenant/customer row.
     const newStart = slotStart - (svc.buffer_before_min ?? 0) * 60_000;
     const newEnd = slotEnd + (svc.buffer_after_min ?? 0) * 60_000;
-    let overlapParty = 0;
-    for (const b of existing ?? []) {
-      const bs = new Date(b.scheduled_at).getTime();
-      const bDur = (b.service as any)?.duration_minutes ?? 30;
-      const bb = ((b.service as any)?.buffer_before_min ?? 0) * 60_000;
-      const ba = ((b.service as any)?.buffer_after_min ?? 0) * 60_000;
-      const bStart = bs - bb;
-      const bEnd = bs + bDur * 60_000 + ba;
-      if (newStart < bEnd && newEnd > bStart) overlapParty += (b as any).party_size ?? 1;
-    }
+    const { data: overlapPartyRaw, error: overlapErr } = await (sb as any).rpc("booking_overlap_party", {
+      _company_id: data.companyId,
+      _service_id: data.serviceId,
+      _staff_id: data.staffId,
+      _slot_start: new Date(slotStart).toISOString(),
+      _slot_end: new Date(slotEnd).toISOString(),
+      _buffer_before_minutes: svc.buffer_before_min ?? 0,
+      _buffer_after_minutes: svc.buffer_after_min ?? 0,
+      _is_event: Boolean(svc.is_event),
+      _exclude_booking_id: null,
+    });
+    if (overlapErr) throw overlapErr;
+    const overlapParty = Number(overlapPartyRaw ?? 0);
     if (overlapParty + partySize > capacity) {
       throw new Error(svc.is_event ? "This event is sold out." : "That slot is already full.");
     }
@@ -282,7 +270,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       if (svc.daily_booking_cap) {
         const ds = new Date(d); ds.setUTCHours(0, 0, 0, 0);
         const de = new Date(ds.getTime() + 86_400_000);
-        const { data: cnt } = await supabaseAdmin.rpc("count_service_bookings", {
+        const { data: cnt } = await sb.rpc("count_service_bookings", {
           _service_id: data.serviceId, _from: ds.toISOString(), _to: de.toISOString(),
         });
         if ((cnt ?? 0) >= svc.daily_booking_cap) throw new Error("Daily booking limit reached for this service.");
@@ -291,7 +279,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         const ws = new Date(d); ws.setUTCHours(0, 0, 0, 0);
         ws.setUTCDate(ws.getUTCDate() - ws.getUTCDay());
         const we = new Date(ws.getTime() + 7 * 86_400_000);
-        const { data: cnt } = await supabaseAdmin.rpc("count_service_bookings", {
+        const { data: cnt } = await sb.rpc("count_service_bookings", {
           _service_id: data.serviceId, _from: ws.toISOString(), _to: we.toISOString(),
         });
         if ((cnt ?? 0) >= svc.weekly_booking_cap) throw new Error("Weekly booking limit reached for this service.");
@@ -303,29 +291,50 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     let primaryStaffId = data.staffId;
     const team: string[] = Array.isArray(svc.assigned_staff_ids) ? svc.assigned_staff_ids : [];
     if (svc.assignment_mode === "round_robin" && team.length > 0) {
-      const { data: loads } = await supabaseAdmin
-        .from("bookings").select("staff_id")
-        .in("staff_id", team).neq("status", "cancelled")
-        .gte("scheduled_at", new Date(Date.now() - 30 * 86_400_000).toISOString());
-      const counts: Record<string, number> = Object.fromEntries(team.map((id) => [id, 0]));
-      for (const row of loads ?? []) counts[(row as any).staff_id] = (counts[(row as any).staff_id] ?? 0) + 1;
-      primaryStaffId = team.slice().sort((a, b) => (counts[a] ?? 0) - (counts[b] ?? 0))[0] ?? data.staffId;
+      const { data: rrStaffId } = await (sb as any).rpc("booking_round_robin_staff", {
+        _company_id: data.companyId,
+        _team: team,
+      });
+      primaryStaffId = rrStaffId ?? data.staffId;
       assignedStaffIds = [primaryStaffId];
     } else if (svc.assignment_mode === "collective" && team.length > 0) {
-      const { data: clash } = await supabaseAdmin.from("bookings")
-        .select("staff_id, scheduled_at, service:services(duration_minutes)")
-        .in("staff_id", team).neq("status", "cancelled")
-        .gte("scheduled_at", dayStart.toISOString())
-        .lt("scheduled_at", dayEnd.toISOString());
-      for (const b of clash ?? []) {
-        const bs = new Date(b.scheduled_at).getTime();
-        const bDur = ((b as any).service?.duration_minutes ?? 30) * 60_000;
-        if (newStart < bs + bDur && newEnd > bs) {
-          throw new Error("One or more team members are not available at that time.");
-        }
+      const { data: hasClash } = await (sb as any).rpc("booking_team_has_clash", {
+        _company_id: data.companyId,
+        _team: team,
+        _slot_start: new Date(newStart).toISOString(),
+        _slot_end: new Date(newEnd).toISOString(),
+        _exclude_booking_id: null,
+      });
+      if (hasClash) {
+        throw new Error("One or more team members are not available at that time.");
       }
       assignedStaffIds = team;
       primaryStaffId = team[0];
+    }
+
+    let customerAccountId: string | null = null;
+    if (context.userId && data.customerEmail) {
+      try {
+        const userEmail = typeof context.claims?.email === "string" ? context.claims.email : null;
+        if (userEmail && userEmail.toLowerCase() === data.customerEmail.toLowerCase()) {
+          // Refuse to mint a customer row if user is owner/staff of this tenant.
+          const [{ data: mem }, { data: own }] = await Promise.all([
+            sb.from("company_members").select("user_id")
+              .eq("company_id", data.companyId).eq("user_id", context.userId).maybeSingle(),
+            sb.from("companies").select("id")
+              .eq("id", data.companyId).eq("owner_id", context.userId).maybeSingle(),
+          ]);
+          if (!mem && !own) {
+            const { data: acct } = await sb.from("customer_accounts")
+              .upsert(
+                { user_id: context.userId, company_id: data.companyId, email: data.customerEmail },
+                { onConflict: "user_id,company_id" },
+              )
+              .select("id").single();
+            customerAccountId = acct?.id ?? null;
+          }
+        }
+      } catch { /* non-fatal: booking continues as guest */ }
     }
 
     const baseRow = {
@@ -340,14 +349,15 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       notes: data.notes ?? null,
       party_size: partySize,
       status: "pending" as const,
+      customer_account_id: customerAccountId,
     };
 
-    const { data: created, error } = await supabaseAdmin
+    const bookingId = randomUUID();
+    const { error } = await sb
       .from("bookings")
-      .insert({ ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 })
-      .select("id, scheduled_at")
-      .single();
+      .insert({ id: bookingId, ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 });
     if (error) throw error;
+    const created = { id: bookingId, scheduled_at: scheduledAt };
 
     // Recurring siblings (best-effort; skip failures so the primary booking still confirms).
     const repeatCount = !svc.is_event ? Math.min(52, Math.max(0, data.repeatCount ?? 0)) : 0;
@@ -362,51 +372,10 @@ export const createPublicBooking = createServerFn({ method: "POST" })
           recurrence_index: i,
         });
       }
-      await supabaseAdmin.from("bookings").insert(siblings);
+      await sb.from("bookings").insert(siblings);
     }
 
     if (created) {
-      // If the booker is signed in, bind this booking (and back-fill any
-      // historical guest bookings on the same email) to their customer_account
-      // for this tenant. Best-effort — failures here must not break booking.
-      try {
-        const { getRequestHeader } = await import("@tanstack/react-start/server");
-        const auth = getRequestHeader("authorization") ?? getRequestHeader("Authorization");
-        const token = auth?.startsWith("Bearer ") ? auth.slice(7) : null;
-        if (token && data.customerEmail) {
-          const { data: u } = await supabaseAdmin.auth.getUser(token);
-          if (u?.user?.id && (u.user.email ?? "").toLowerCase() === data.customerEmail.toLowerCase()) {
-            // Refuse to mint a customer row if user is owner/staff of this tenant.
-            const [{ data: mem }, { data: own }] = await Promise.all([
-              supabaseAdmin.from("company_members").select("user_id")
-                .eq("company_id", data.companyId).eq("user_id", u.user.id).maybeSingle(),
-              supabaseAdmin.from("companies").select("id")
-                .eq("id", data.companyId).eq("owner_id", u.user.id).maybeSingle(),
-            ]);
-            if (!mem && !own) {
-              const { data: acct } = await supabaseAdmin.from("customer_accounts")
-                .upsert(
-                  { user_id: u.user.id, company_id: data.companyId, email: data.customerEmail },
-                  { onConflict: "user_id,company_id" },
-                )
-                .select("id").single();
-              if (acct?.id) {
-                await supabaseAdmin.from("bookings")
-                  .update({ customer_account_id: acct.id })
-                  .eq("id", created.id);
-                if ((u.user as any).email_confirmed_at) {
-                  await supabaseAdmin.from("bookings")
-                    .update({ customer_account_id: acct.id })
-                    .eq("company_id", data.companyId)
-                    .eq("customer_email", data.customerEmail)
-                    .is("customer_account_id", null);
-                }
-              }
-            }
-          }
-        }
-      } catch { /* non-fatal */ }
-
       const { dispatchBookingNotification } = await import("./notifications.functions");
       await dispatchBookingNotification(created.id, "booking_confirmed");
       await dispatchBookingNotification(created.id, "staff_notify");
@@ -419,6 +388,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
 
 /** Customer-initiated cancellation. Enforces the service's cancellation window. */
 export const cancelPublicBooking = createServerFn({ method: "POST" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({
       bookingId: z.string().uuid(),
@@ -426,157 +396,71 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
       reason: z.string().max(500).optional(),
     }).parse(data),
   )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: b } = await supabaseAdmin
-      .from("bookings")
-      .select("id, scheduled_at, status, customer_email, service:services(cancellation_window_hours)")
-      .eq("id", data.bookingId)
-      .maybeSingle();
-    if (!b) throw new Error("Booking not found.");
-    if (b.status === "cancelled") return { ok: true };
-    if ((b.customer_email ?? "").toLowerCase() !== data.customerEmail.toLowerCase()) {
-      throw new Error("Email does not match booking.");
-    }
-    const windowHours = (b.service as any)?.cancellation_window_hours ?? 24;
-    const cutoffMs = new Date(b.scheduled_at).getTime() - windowHours * 3_600_000;
-    if (Date.now() > cutoffMs) {
-      throw new Error(`Cancellations must be made at least ${windowHours}h in advance.`);
-    }
-    const { error } = await supabaseAdmin
-      .from("bookings")
-      .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancel_reason: data.reason ?? null })
-      .eq("id", data.bookingId);
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    const { data: result, error } = await (sb as any).rpc("cancel_booking_by_customer", {
+      _booking_id: data.bookingId,
+      _customer_email: data.customerEmail,
+      _reason: data.reason ?? null,
+    });
     if (error) throw error;
     const { dispatchBookingNotification } = await import("./notifications.functions");
-    await dispatchBookingNotification(data.bookingId, "booking_cancelled");
+    await dispatchBookingNotification(result?.booking_id ?? data.bookingId, "booking_cancelled");
     const { removeBookingFromCalendar } = await import("./calendar.functions");
-    await removeBookingFromCalendar(data.bookingId);
+    await removeBookingFromCalendar(result?.booking_id ?? data.bookingId);
     return { ok: true };
   });
 
 /** Look up a booking by its private management token (no email required). */
 export const getBookingByToken = createServerFn({ method: "GET" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) => z.object({ token: z.string().uuid() }).parse(data))
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: b } = await supabaseAdmin
-      .from("bookings")
-      .select(
-        "id, scheduled_at, status, customer_name, customer_email, party_size, notes, company_id, service_id, staff_id, " +
-          "service:services(name, duration_minutes, cancellation_window_hours, min_notice_minutes, booking_window_days, is_event), " +
-          "staff:staff_members(display_name), " +
-          "company:companies(name, slug, timezone)",
-      )
-      .eq("management_token", data.token)
-      .maybeSingle();
-    if (!b) return null;
-    return b;
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    const { data: b, error } = await (sb as any).rpc("booking_by_management_token", { _token: data.token });
+    if (error) throw error;
+    return b ?? null;
   });
 
 /** Cancel a booking using its management token (enforces cancellation window). */
 export const cancelByToken = createServerFn({ method: "POST" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({ token: z.string().uuid(), reason: z.string().max(500).optional() }).parse(data),
   )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: b } = await supabaseAdmin
-      .from("bookings")
-      .select("id, scheduled_at, status, service:services(cancellation_window_hours, cancellation_cutoff_hours, allow_self_cancel, cancellation_fee_cents)")
-      .eq("management_token", data.token)
-      .maybeSingle();
-    if (!b) throw new Error("Booking not found.");
-    if (b.status === "cancelled") return { ok: true, fee: 0 };
-    const svc = (b.service as any) ?? {};
-    if (svc.allow_self_cancel === false) throw new Error("Self-cancellation is disabled for this service.");
-    const windowHours = svc.cancellation_cutoff_hours ?? svc.cancellation_window_hours ?? 24;
-    const cutoff = new Date(b.scheduled_at).getTime() - windowHours * 3_600_000;
-    const lateFee = Date.now() > cutoff ? (svc.cancellation_fee_cents ?? 0) : 0;
-    if (Date.now() > cutoff && lateFee === 0) {
-      throw new Error(`Cancellations must be made at least ${windowHours}h in advance.`);
-    }
-    const { error } = await supabaseAdmin
-      .from("bookings")
-      .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancel_reason: data.reason ?? null })
-      .eq("id", b.id);
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    const { data: result, error } = await (sb as any).rpc("cancel_booking_by_management_token", {
+      _token: data.token,
+      _reason: data.reason ?? null,
+    });
     if (error) throw error;
     const { dispatchBookingNotification } = await import("./notifications.functions");
-    await dispatchBookingNotification(b.id, "booking_cancelled");
+    await dispatchBookingNotification(result?.booking_id, "booking_cancelled");
     const { removeBookingFromCalendar } = await import("./calendar.functions");
-    await removeBookingFromCalendar(b.id);
-    return { ok: true, fee: lateFee };
+    await removeBookingFromCalendar(result?.booking_id);
+    return { ok: true, fee: result?.fee ?? 0 };
   });
 
 /** Reschedule a booking using its management token. Re-validates capacity + notice. */
 export const rescheduleByToken = createServerFn({ method: "POST" })
+  .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
     z.object({ token: z.string().uuid(), scheduledAt: z.string().min(10) }).parse(data),
   )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: bRaw } = await supabaseAdmin
-      .from("bookings")
-      .select(
-        "id, scheduled_at, status, company_id, service_id, staff_id, party_size, " +
-          "service:services(duration_minutes, buffer_before_min, buffer_after_min, capacity, cancellation_window_hours, cancellation_cutoff_hours, reschedule_cutoff_hours, allow_self_reschedule, min_notice_minutes, booking_window_days, is_event)",
-      )
-      .eq("management_token", data.token)
-      .maybeSingle();
-    const b: any = bRaw;
-    if (!b) throw new Error("Booking not found.");
-    if (b.status === "cancelled") throw new Error("Cancelled bookings cannot be rescheduled.");
-    const svc: any = b.service;
-    if (svc?.is_event) throw new Error("Events cannot be rescheduled.");
-    if (svc?.allow_self_reschedule === false) throw new Error("Self-reschedule is disabled for this service.");
-
-    const windowHours = svc?.reschedule_cutoff_hours ?? svc?.cancellation_window_hours ?? 24;
-    if (Date.now() > new Date(b.scheduled_at).getTime() - windowHours * 3_600_000) {
-      throw new Error(`Changes must be made at least ${windowHours}h in advance.`);
-    }
+  .handler(async ({ data, context }) => {
     const newStart = new Date(data.scheduledAt).getTime();
     if (Number.isNaN(newStart)) throw new Error("Invalid time.");
-    const minNoticeMs = (svc?.min_notice_minutes ?? 0) * 60_000;
-    const windowMs = (svc?.booking_window_days ?? 60) * 86_400_000;
-    if (newStart < Date.now() + minNoticeMs) throw new Error("Too close to the new time.");
-    if (newStart > Date.now() + windowMs) throw new Error("Outside the booking window.");
-
-    // Capacity overlap on the same staff (exclude this booking).
-    const dayStart = new Date(newStart); dayStart.setUTCHours(0, 0, 0, 0);
-    const dayEnd = new Date(newStart); dayEnd.setUTCHours(23, 59, 59, 999);
-    const { data: existing } = await supabaseAdmin
-      .from("bookings")
-      .select("id, scheduled_at, party_size, service:services(duration_minutes, buffer_before_min, buffer_after_min)")
-      .eq("staff_id", b.staff_id).neq("status", "cancelled")
-      .gte("scheduled_at", dayStart.toISOString())
-      .lt("scheduled_at", dayEnd.toISOString());
-    const dur = svc?.duration_minutes ?? 30;
-    const bb = (svc?.buffer_before_min ?? 0) * 60_000;
-    const ba = (svc?.buffer_after_min ?? 0) * 60_000;
-    const capacity = Math.max(1, svc?.capacity ?? 1);
-    const partySize = b.party_size ?? 1;
-    const ns = newStart - bb;
-    const ne = newStart + dur * 60_000 + ba;
-    let overlap = 0;
-    for (const x of existing ?? []) {
-      if (x.id === b.id) continue;
-      const xs = new Date(x.scheduled_at).getTime();
-      const xb = ((x.service as any)?.buffer_before_min ?? 0) * 60_000;
-      const xa = ((x.service as any)?.buffer_after_min ?? 0) * 60_000;
-      const xd = (x.service as any)?.duration_minutes ?? 30;
-      if (ns < xs + xd * 60_000 + xa && ne > xs - xb) overlap += x.party_size ?? 1;
-    }
-    if (overlap + partySize > capacity) throw new Error("That slot is already full.");
-
-    const { error } = await supabaseAdmin
-      .from("bookings")
-      .update({ scheduled_at: new Date(newStart).toISOString(), status: "pending" })
-      .eq("id", b.id);
+    const sb = context.supabase;
+    const { data: result, error } = await (sb as any).rpc("reschedule_booking_by_management_token", {
+      _token: data.token,
+      _scheduled_at: new Date(newStart).toISOString(),
+    });
     if (error) throw error;
     const { dispatchBookingNotification } = await import("./notifications.functions");
-    await dispatchBookingNotification(b.id, "booking_confirmed");
+    await dispatchBookingNotification(result?.booking_id, "booking_confirmed");
     const { pushBookingToCalendar } = await import("./calendar.functions");
-    await pushBookingToCalendar(b.id);
+    await pushBookingToCalendar(result?.booking_id);
     return { ok: true };
   });
 

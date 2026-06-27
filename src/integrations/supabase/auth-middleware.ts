@@ -78,3 +78,51 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
     });
   },
 );
+
+export const attachOptionalSupabaseContext = createMiddleware({ type: 'function' }).server(
+  async ({ next }) => {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+
+    if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+      const missing = [
+        ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
+        ...(!SUPABASE_PUBLISHABLE_KEY ? ['SUPABASE_PUBLISHABLE_KEY'] : []),
+      ];
+      throw new Error(`Missing Supabase environment variable(s): ${missing.join(', ')}.`);
+    }
+
+    const request = getRequest();
+    const authHeader = request?.headers?.get('authorization') ?? '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.replace('Bearer ', '') : null;
+
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY,
+      {
+        global: token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+        auth: {
+          storage: undefined,
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      },
+    );
+
+    let userId: string | null = null;
+    let claims: Record<string, unknown> | null = null;
+    if (token) {
+      const { data } = await supabase.auth.getClaims(token);
+      userId = (data?.claims?.sub as string | undefined) ?? null;
+      claims = (data?.claims as Record<string, unknown> | undefined) ?? null;
+    }
+
+    return next({
+      context: {
+        supabase,
+        userId,
+        claims,
+      },
+    });
+  },
+);
