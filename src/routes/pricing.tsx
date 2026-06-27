@@ -27,8 +27,8 @@ function PricingPage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-24 lg:px-8">
       <header className="mx-auto max-w-2xl text-center">
-        <h1 className="font-display text-5xl font-bold tracking-tight text-ink">Pricing built for momentum</h1>
-        <p className="mt-4 text-lg text-ink-muted">Choose the plan that matches your team. All plans include the full platform — quotas adjust as you grow.</p>
+        <h1 className="font-display text-5xl font-bold tracking-tight text-ink">A fair price for a calmer week.</h1>
+        <p className="mt-4 text-lg text-ink-muted">One missed appointment usually costs more than a month of Que. Start free, upgrade only when it's already paid for itself.</p>
       </header>
 
       {isEmpty ? (
