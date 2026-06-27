@@ -159,8 +159,22 @@ test.describe("Checkout & customer portal redirects", () => {
 
     const cta = page.getByRole("button", { name: /upgrade|manage|change plan|portal|checkout|subscribe/i }).first();
     if (await cta.count()) {
+      // Wait for whichever resolves first: a Stripe navigation, a checkout/portal
+      // API response, or a visible error/status surface in the DOM.
+      const navPromise = page
+        .waitForRequest((r) => /stripe\.com/.test(r.url()), { timeout: 8_000 })
+        .then(() => { stripeNavSeen = true; })
+        .catch(() => {});
+      const apiPromise = page
+        .waitForResponse((r) => /\/(api|_serverFn)\//.test(r.url()) && r.request().method() !== "GET", { timeout: 8_000 })
+        .catch(() => {});
+      const domPromise = page
+        .locator("text=/stripe|configure|error|unavailable|portal/i")
+        .first()
+        .waitFor({ timeout: 8_000 })
+        .catch(() => {});
       await cta.click().catch(() => {});
-      await page.waitForTimeout(2_000);
+      await Promise.race([navPromise, apiPromise, domPromise]);
       const body = await page.locator("body").innerText().catch(() => "");
       // Either we got a Stripe redirect, or the page surfaced a friendly error
       // (e.g. "Stripe not configured"). It must never crash.
