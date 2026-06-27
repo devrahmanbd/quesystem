@@ -396,22 +396,36 @@ services:
   # Never expose Postgres directly — psql tunnels through SSH instead.
   db:
     ports: !reset []
+  # Supavisor pooler (session 5432, transaction 6543) — loopback only.
+  supavisor:
+    ports:
+      - "127.0.0.1:5432:5432/tcp"
+      - "127.0.0.1:6543:6543/tcp"
+  pooler:
+    ports:
+      - "127.0.0.1:5432:5432/tcp"
+      - "127.0.0.1:6543:6543/tcp"
   # Analytics + Studio are reached via Kong; do not publish their ports.
   analytics:
     ports: !reset []
   studio:
     ports: !reset []
 YAML
+  chmod 600 "$target/docker-compose.override.yml"
 
-  ( cd "$target" && docker compose pull && docker compose up -d --force-recreate kong db analytics studio || docker compose up -d )
+  ( cd "$target" && docker compose pull && docker compose up -d --force-recreate || docker compose up -d )
 
   # Defense-in-depth: even if a future override re-publishes 0.0.0.0,
-  # the host firewall drops external traffic to Kong's ports.
+  # the host firewall drops external traffic to these ports.
   if command -v ufw >/dev/null 2>&1; then
-    ufw deny 8000/tcp >/dev/null 2>&1 || true
-    ufw deny 8443/tcp >/dev/null 2>&1 || true
-    ufw deny 5432/tcp >/dev/null 2>&1 || true
+    for p in 8000 8443 5432 6543; do ufw deny "${p}/tcp" >/dev/null 2>&1 || true; done
   fi
+
+  # Harden secret-bearing files across the stack (existing installs may be 644).
+  find "$STACK_DIR" -type f \( -name '.env' -o -name '*.env' -o -name 'credentials.txt' \
+       -o -name 'admin_password.txt' -o -name 'docker-compose.override.yml' \) \
+       -exec chown root:root {} \; -exec chmod 600 {} \; 2>/dev/null || true
+
 
   # Kong listens on 127.0.0.1:8000 (HTTP). Nginx terminates TLS and proxies in.
   proxy_site "$sub" 8000
