@@ -21,6 +21,8 @@ import {
   listDeployAudit,
   listGithubReleases,
   listUpdates,
+  preflightDeploy,
+  type PreflightResult,
   type SystemUpdateRow,
 } from "@/lib/system-updates.functions";
 import { DeployProgressPanel } from "@/components/deploy-progress-panel";
@@ -60,12 +62,15 @@ function SystemUpdatesPage() {
   const listBackupsFn = useServerFn(listBackups);
   const listAuditFn = useServerFn(listDeployAudit);
   const listReleasesFn = useServerFn(listGithubReleases);
+  const preflightFn = useServerFn(preflightDeploy);
   const [tag, setTag] = useState("");
   const [rbTag, setRbTag] = useState("");
   const [restoreSrc, setRestoreSrc] = useState("");
   const [confirmText, setConfirmText] = useState("");
   const [ackBackup, setAckBackup] = useState(false);
   const [ackRemoteSync, setAckRemoteSync] = useState(false);
+  const [ackPreflight, setAckPreflight] = useState(false);
+  const [preflight, setPreflight] = useState<PreflightResult | null>(null);
   const [jobId, track] = useState<string | null>(null);
 
   const updates = useQuery({
@@ -147,6 +152,17 @@ function SystemUpdatesPage() {
     onError: (e: Error) => toast.error(e.message ?? "Failed"),
   });
 
+  const dryRun = useMutation({
+    mutationFn: (t: string) => preflightFn({ data: { tag: t } }),
+    onSuccess: (r: PreflightResult) => {
+      setPreflight(r);
+      setAckPreflight(false);
+      if (r.ok) toast.success("Preflight passed");
+      else toast.error("Preflight found issues");
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Preflight failed"),
+  });
+
   if (loading)
     return (
       <DashboardShell>
@@ -205,7 +221,7 @@ function SystemUpdatesPage() {
                 <select
                   className="w-full h-9 rounded-md border bg-background px-2 text-sm"
                   value={tag}
-                  onChange={(e) => setTag(e.target.value)}
+                  onChange={(e) => { setTag(e.target.value); setPreflight(null); setAckPreflight(false); }}
                 >
                   <option value="">— pick a release —</option>
                   {releases.data.releases.map((r: GithubRelease) => (
@@ -220,7 +236,7 @@ function SystemUpdatesPage() {
                 <Input
                   placeholder="or type tag e.g. v1.2.3"
                   value={tag}
-                  onChange={(e) => setTag(e.target.value)}
+                  onChange={(e) => { setTag(e.target.value); setPreflight(null); setAckPreflight(false); }}
                 />
                 {tag && releases.data?.releases?.find((r) => r.tag === tag) ? (
                   <a
@@ -267,6 +283,53 @@ function SystemUpdatesPage() {
               </label>
             </div>
 
+            <div className="rounded-md border bg-muted/40 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold">Dry-run preflight</p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!tag || dryRun.isPending}
+                  onClick={() => dryRun.mutate(tag)}
+                >
+                  {dryRun.isPending ? "Checking…" : "Run dry-run"}
+                </Button>
+              </div>
+              {preflight ? (
+                <div className="space-y-1">
+                  {preflight.checks.map((c) => (
+                    <div key={c.key} className="flex items-start gap-2 text-xs">
+                      <span className={c.ok ? "text-emerald-600" : "text-destructive"}>
+                        {c.ok ? "✓" : "✗"}
+                      </span>
+                      <div className="flex-1">
+                        <span className="font-medium">{c.label}</span>
+                        <span className="text-muted-foreground"> — {c.detail}</span>
+                      </div>
+                    </div>
+                  ))}
+                  {preflight.ok ? (
+                    <label className="flex items-start gap-2 text-xs pt-1">
+                      <Checkbox
+                        checked={ackPreflight}
+                        onCheckedChange={(v) => setAckPreflight(v === true)}
+                      />
+                      <span>I reviewed the preflight results and want to proceed.</span>
+                    </label>
+                  ) : (
+                    <p className="text-xs text-destructive">
+                      Resolve the failing checks above, then re-run dry-run.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Validates the release tag, server connectivity, recent backup, and that no other
+                  deploy is in flight. Required before Deploy is enabled.
+                </p>
+              )}
+            </div>
+
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 placeholder='type "DEPLOY" to confirm'
@@ -279,6 +342,8 @@ function SystemUpdatesPage() {
                   confirmText !== "DEPLOY" ||
                   !ackBackup ||
                   !ackRemoteSync ||
+                  !preflight?.ok ||
+                  !ackPreflight ||
                   deploy.isPending
                 }
                 onClick={() => {
@@ -287,6 +352,8 @@ function SystemUpdatesPage() {
                   setConfirmText("");
                   setAckBackup(false);
                   setAckRemoteSync(false);
+                  setAckPreflight(false);
+                  setPreflight(null);
                 }}
               >
                 {deploy.isPending ? "Queuing…" : "Deploy"}
