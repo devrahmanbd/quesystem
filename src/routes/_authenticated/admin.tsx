@@ -212,13 +212,14 @@ function PayoutsPanel() {
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Gross processed" value={money(total.gross)} />
         <Stat label="Commission earned" value={money(total.fee)} />
         <Stat label="Net paid out" value={money(total.net)} />
       </div>
-      <div className="rounded-xl border border-border bg-card">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full min-w-[640px] text-sm">
+
           <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
             <tr><th className="p-3">Date</th><th>Tenant</th><th>Provider</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>
           </thead>
@@ -439,12 +440,8 @@ function PlansPanel() {
               <button onClick={() => setEditing(p)} className="text-xs underline">Edit</button>
               <button onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)} className="text-xs text-destructive underline">Delete</button>
             </div>
-
-            <div className="mt-4 flex gap-3">
-              <button onClick={() => setEditing(p)} className="text-xs underline">Edit</button>
-              <button onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)} className="text-xs text-destructive underline">Delete</button>
-            </div>
           </div>
+
         ))}
       </div>
 
