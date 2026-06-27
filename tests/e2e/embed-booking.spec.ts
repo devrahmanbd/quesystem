@@ -96,16 +96,8 @@ test.describe("Embed SDK – end-to-end booking traffic", () => {
     });
 
     await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
-    await page.waitForFunction(
-      (slug) => !!document.querySelector(`iframe[src*="/u/${slug}/book"]`),
-      TENANT_A,
-      { timeout: 10_000 },
-    );
-    const frame = page.frames().find((f) => f.url().includes(`/u/${TENANT_A}/book`));
-    expect(frame).toBeTruthy();
-    await frame!.waitForLoadState("domcontentloaded");
-    // Wait for the booking surface's own data fetches to settle, not a blind sleep.
-    await frame!.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+    const frame = await waitForBookerIframe(page, TENANT_A);
+    await waitForBookerInteractive(frame);
 
     // Every booking-related call must target our origin, not the host origin.
     for (const url of apiCalls) {
