@@ -4012,6 +4012,17 @@ export type Database = {
       }
       mark_abandoned_checkouts: { Args: never; Returns: number }
       promote_scheduled_pages: { Args: never; Returns: number }
+      prune_observability: {
+        Args: {
+          _analytics_days?: number
+          _errors_days?: number
+          _notifications_days?: number
+        }
+        Returns: {
+          deleted_rows: number
+          table_name: string
+        }[]
+      }
       reset_db_hotspots: { Args: never; Returns: undefined }
       slugify: { Args: { input: string }; Returns: string }
     }
