@@ -108,14 +108,37 @@ yes | ufw enable >/dev/null 2>&1 || true
 # ───────────────────────── reverse proxy install ─────────────────────────
 if [ "$PROXY" = "nginx" ]; then
   log "Installing nginx + certbot…"
-  apt-get install -y nginx certbot python3-certbot-nginx
+  apt-get install -y nginx certbot python3-certbot-nginx apache2-utils
   systemctl enable --now nginx
+
+  # Shared security headers — included by every server block.
+  install -d /etc/nginx/snippets
+  cat >/etc/nginx/snippets/security-headers.conf <<'EOF'
+# Managed by install-ops-stack.sh — do not edit by hand.
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+add_header X-Frame-Options             "SAMEORIGIN" always;
+add_header X-Content-Type-Options      "nosniff" always;
+add_header Referrer-Policy             "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy          "geolocation=(), microphone=(), camera=()" always;
+add_header Cross-Origin-Opener-Policy  "same-origin" always;
+add_header X-XSS-Protection            "0" always;
+EOF
+
+  # Global rate-limit zones — applied per-site below.
+  cat >/etc/nginx/conf.d/ratelimit.conf <<'EOF'
+# Managed by install-ops-stack.sh
+limit_req_zone $binary_remote_addr zone=api:10m   rate=30r/s;
+limit_req_zone $binary_remote_addr zone=login:10m rate=5r/s;
+limit_req_status 429;
+EOF
+  nginx -t && systemctl reload nginx
 else
   log "Installing OpenLiteSpeed + certbot…"
   wget -qO - https://repo.litespeed.sh | bash
-  apt-get install -y openlitespeed certbot
+  apt-get install -y openlitespeed certbot apache2-utils
   systemctl enable --now lsws
 fi
+
 
 # ───────────────────────── component installers ─────────────────────────
 
@@ -150,8 +173,21 @@ services:
       - ./data:/prometheus
 EOF
   (cd "$dir" && docker compose up -d)
-  proxy_site "$sub" 9090
+
+  # Lock the Prometheus UI behind HTTP basic auth — anyone hitting
+  # prometheus.<DOMAIN> would otherwise be able to query every metric.
+  local htpw="$dir/htpasswd" pmpw
+  if [ ! -f "$htpw" ]; then
+    pmpw="$(openssl rand -hex 12)"
+    htpasswd -bc "$htpw" admin "$pmpw" >/dev/null
+    chmod 640 "$htpw"
+    echo "admin:${pmpw}" >"$dir/credentials.txt"
+    chmod 600 "$dir/credentials.txt"
+    log "Prometheus basic-auth admin password saved at $dir/credentials.txt"
+  fi
+  PROXY_AUTH_FILE="$htpw" proxy_site "$sub" 9090
 }
+
 
 install_grafana() {
   local sub="grafana.$DOMAIN"
@@ -252,18 +288,26 @@ proxy_site() {
 nginx_site() {
   local fqdn="$1" port="$2"
   local f="/etc/nginx/sites-available/${fqdn}.conf"
+  local auth_block=""
+  if [ -n "${PROXY_AUTH_FILE:-}" ] && [ -f "${PROXY_AUTH_FILE}" ]; then
+    auth_block="    auth_basic \"Restricted\";
+    auth_basic_user_file ${PROXY_AUTH_FILE};"
+  fi
   cat >"$f" <<EOF
 server {
   listen 80;
   listen [::]:80;
   server_name ${fqdn};
   client_max_body_size 50m;
+  include snippets/security-headers.conf;
   location ^~ /.well-known/acme-challenge/ {
     root ${ACME_WEBROOT};
     default_type text/plain;
     try_files \$uri =404;
   }
   location / {
+${auth_block}
+    limit_req zone=api burst=60 nodelay;
     proxy_pass http://127.0.0.1:${port};
     proxy_http_version 1.1;
     proxy_set_header Host \$host;
@@ -279,6 +323,7 @@ EOF
   ln -sf "$f" "/etc/nginx/sites-enabled/${fqdn}.conf"
   nginx -t && systemctl reload nginx
 }
+
 
 ols_site() {
   local fqdn="$1" port="$2"
