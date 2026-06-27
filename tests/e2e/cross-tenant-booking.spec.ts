@@ -57,19 +57,30 @@ test.describe("Cross-tenant booking isolation", () => {
     const res = await bookerPage.goto(`/u/${TENANT_B}/book`, { waitUntil: "domcontentloaded" });
     expect(res?.status()).toBeLessThan(500);
 
-    // Best-effort: pick the first available service + slot and submit any visible form.
+    // Walk the booking flow with explicit assertions; skip cleanly if seed data
+    // doesn't expose a bookable surface (rather than silently swallowing errors).
     const firstService = bookerPage.getByRole("button", { name: /book|select|choose/i }).first();
-    if (await firstService.count()) await firstService.click().catch(() => {});
-    await bookerPage.waitForTimeout(800);
+    if (!(await firstService.count())) {
+      test.skip(true, "tenant B has no bookable service in seed data");
+    }
+    await firstService.click();
     const firstSlot = bookerPage.locator('[data-testid*="slot"], button:has-text(":")').first();
-    if (await firstSlot.count()) await firstSlot.click().catch(() => {});
+    await firstSlot.waitFor({ state: "visible", timeout: 10_000 });
+    await firstSlot.click();
     const nameInput = bookerPage.locator('input[name="name"], input[placeholder*="name" i]').first();
-    if (await nameInput.count()) await nameInput.fill(bookerLabel).catch(() => {});
+    await nameInput.waitFor({ state: "visible", timeout: 10_000 });
+    await nameInput.fill(bookerLabel);
     const noteInput = bookerPage.locator('textarea, input[name="notes"]').first();
-    if (await noteInput.count()) await noteInput.fill(bookerLabel).catch(() => {});
+    if (await noteInput.count()) await noteInput.fill(bookerLabel);
     const confirm = bookerPage.getByRole("button", { name: /confirm|book|submit|reserve/i }).first();
-    if (await confirm.count()) await confirm.click().catch(() => {});
-    await bookerPage.waitForTimeout(1500);
+    await confirm.waitFor({ state: "visible", timeout: 10_000 });
+    // Wait for the booking POST to complete instead of a blind sleep.
+    const bookingResponse = bookerPage.waitForResponse(
+      (r) => /\/(api|_serverFn)\//.test(r.url()) && r.request().method() !== "GET",
+      { timeout: 15_000 },
+    ).catch(() => null);
+    await confirm.click();
+    await bookingResponse;
 
     // 3. Tenant A's dashboard must NOT show this tenant-B booking.
     await bookerPage.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
