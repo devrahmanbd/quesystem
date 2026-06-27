@@ -13,8 +13,8 @@ export function SiteNav() {
   return (
     <header className="border-b border-border bg-background">
       <nav className="container-editorial flex h-20 items-center justify-between">
-        <Link to="/" aria-label="Qubickle home" className="inline-flex items-center">
-          <img src="/qubickle-logo.svg" alt="Qubickle" className="h-9 w-9" width={36} height={36} />
+        <Link to="/" aria-label="Que home" className="inline-flex items-center">
+          <img src="/que-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
         </Link>
         <div className="hidden items-center gap-8 md:flex">
           <Link to="/" className="text-sm text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground border-b-2 border-primary pb-1" }} activeOptions={{ exact: true }}>Home</Link>

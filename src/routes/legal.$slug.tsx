@@ -46,6 +46,8 @@ function LegalPage() {
         className="prose prose-neutral mt-10 max-w-none dark:prose-invert"
         dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body_md) }}
       />
+      <p className="mt-12 border-t border-hairline pt-6 text-sm text-ink-subtle">Que is a product of Qubickle, Inc. All trademarks and legal notices in this document apply to Qubickle, Inc. and its Que product line.</p>
     </main>
+
   );
 }
