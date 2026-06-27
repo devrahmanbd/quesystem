@@ -12,8 +12,10 @@
  *      SSR HTML contains title, h1, JSON-LD, canonical, robots meta.
  */
 import { test, expect, request as pwRequest } from "@playwright/test";
+import { TENANT_A } from "./fixtures/tenants";
+import { waitForBookerIframe, waitForBookerInteractive } from "./fixtures/embed";
 
-const TENANT = "acme-studio";
+const TENANT = TENANT_A.slug;
 
 test.describe("JS embed loader", () => {
   test("serves JS with correct content-type", async ({ request }) => {
@@ -38,10 +40,9 @@ test.describe("JS embed loader", () => {
       route.fulfill({ status: 200, contentType: "text/html", body: host }),
     );
     await page.goto("/host.html", { waitUntil: "domcontentloaded" });
-    const iframe = page.locator("iframe").first();
-    await iframe.waitFor({ state: "attached", timeout: 15_000 });
-    const src = await iframe.getAttribute("src");
-    expect(src ?? "").toMatch(new RegExp(`/u/${TENANT}/book`));
+    const frame = await waitForBookerIframe(page, TENANT);
+    await waitForBookerInteractive(frame);
+    expect(frame.url()).toMatch(new RegExp(`/u/${TENANT}/book`));
   });
 
   test("postMessage que:height resizes the host iframe", async ({ page }) => {
