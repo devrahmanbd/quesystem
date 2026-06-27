@@ -429,20 +429,20 @@ function TrustCues({ logos }: { logos: { name: string; url?: string | null }[] }
 /* ------------------------------ FEATURES -------------------------- */
 function Features() {
   const items = [
-    { icon: Calendar, t: "Advanced scheduling", d: "Resource allocation, buffers, multi-staff and multi-location handled with sub-second latency." },
-    { icon: Layers, t: "Headless CMS", d: "Update services, team profiles, posts and forms across every touchpoint instantly." },
-    { icon: ShieldCheck, t: "Enterprise security", d: "Encrypted data, role-based access and comprehensive audit logs across the platform." },
-    { icon: CreditCard, t: "Integrated payments", d: "Stripe deposits, full payment and coupons — plus a per-tenant earnings wallet." },
-    { icon: Bell, t: "Reliable reminders", d: "Email, SMS and WhatsApp templates delivered on schedule to reduce no-shows." },
-    { icon: BarChart3, t: "Operational analytics", d: "Conversion funnels, retention cohorts and revenue reporting for every location." },
+    { icon: Calendar, t: "A calendar that fills itself", d: "Clients book the slots you want them to, on the days you want to work. You wake up to a planned week." },
+    { icon: Layers, t: "A beautiful page in minutes", d: "Share one link — your services, your story, your bookings. No web designer, no theme to fight." },
+    { icon: ShieldCheck, t: "Boundaries that hold", d: "Set your hours, breaks, buffers and limits once. No more 9pm requests slipping through." },
+    { icon: CreditCard, t: "Money in the bank, not chasing it", d: "Take deposits or full payment upfront. Refunds and receipts handled — your bookkeeper will thank you." },
+    { icon: Bell, t: "Gentle reminders, fewer no-shows", d: "Clients hear from you before they forget. Empty chairs become rare visitors." },
+    { icon: BarChart3, t: "See what's actually working", d: "One simple dashboard tells you where clients come from and what keeps them coming back." },
   ];
   return (
     <section id="features" className="py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="mb-12 max-w-2xl">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Platform</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">What you'll feel</p>
           <h2 style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Engineered for scale, designed for calm.
+            Less juggling. More of the work you love.
           </h2>
         </Reveal>
         <div className="grid gap-px overflow-hidden rounded-sm border border-slate-200 bg-slate-200 md:grid-cols-3">
