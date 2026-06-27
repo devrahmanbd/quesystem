@@ -65,6 +65,13 @@ function AuthPage() {
     });
   }, [navigate]);
 
+  useEffect(() => {
+    if (search.error) toast.error(search.error);
+    else if (search.message) toast.message(search.message);
+    // Only fires when sanitized values change.
+  }, [search.error, search.message]);
+
+
   async function guardLimit(action: string) {
     const limit = await checkLimit({ data: { email, action } });
     if (!limit.allowed) throw new Error(limit.message ?? "Too many attempts");
