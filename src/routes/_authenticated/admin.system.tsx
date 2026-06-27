@@ -152,6 +152,17 @@ function SystemUpdatesPage() {
     onError: (e: Error) => toast.error(e.message ?? "Failed"),
   });
 
+  const dryRun = useMutation({
+    mutationFn: (t: string) => preflightFn({ data: { tag: t } }),
+    onSuccess: (r: PreflightResult) => {
+      setPreflight(r);
+      setAckPreflight(false);
+      if (r.ok) toast.success("Preflight passed");
+      else toast.error("Preflight found issues");
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Preflight failed"),
+  });
+
   if (loading)
     return (
       <DashboardShell>
