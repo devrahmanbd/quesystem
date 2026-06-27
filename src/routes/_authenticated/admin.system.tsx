@@ -16,12 +16,16 @@ import {
   enqueueRestore,
   enqueueRollback,
   type BackupRunRow,
+  type GithubRelease,
   listBackups,
   listDeployAudit,
+  listGithubReleases,
   listUpdates,
   type SystemUpdateRow,
 } from "@/lib/system-updates.functions";
 import { DeployProgressPanel } from "@/components/deploy-progress-panel";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ExternalLink, RefreshCw } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/system")({
   component: SystemUpdatesPage,
