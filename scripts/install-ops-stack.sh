@@ -235,6 +235,9 @@ install_prometheus() {
   # match `platform_observability.prometheus_scrape_token` in the app DB.
   local mtoken="${METRICS_TOKEN:-}"
   [ -n "$mtoken" ] || warn "METRICS_TOKEN not set — Prometheus scrape will return 401. Re-run with METRICS_TOKEN=… after seeding the token in the app."
+  # Postgres exporter DSN — defaults to the Supabase Postgres bound on localhost.
+  # Override with PG_EXPORTER_DSN="postgresql://user:pass@host:5432/db?sslmode=disable".
+  local pg_dsn="${PG_EXPORTER_DSN:-postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@host.docker.internal:5432/postgres?sslmode=disable}"
   cat >"$dir/prometheus.yml" <<EOF
 global:
   scrape_interval: 30s
@@ -251,6 +254,19 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+  - job_name: kong
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8001"]
 EOF
   cat >"$dir/docker-compose.yml" <<EOF
 services:
@@ -262,7 +278,37 @@ services:
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./data:/prometheus
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    restart: unless-stopped
+    pid: host
+    network_mode: host
+    command:
+      - --path.rootfs=/host
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+    volumes:
+      - /:/host:ro,rslave
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    restart: unless-stopped
+    privileged: true
+    devices: ["/dev/kmsg"]
+    ports: ["127.0.0.1:8088:8080"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    restart: unless-stopped
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      DATA_SOURCE_NAME: "${pg_dsn}"
+    ports: ["127.0.0.1:9187:9187"]
 EOF
+
 
   (cd "$dir" && docker compose up -d)
 
