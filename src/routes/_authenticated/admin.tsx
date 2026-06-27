@@ -6,8 +6,11 @@ import {
   Building2, CreditCard, LayoutGrid, Percent, Wallet, MessageSquareQuote,
   Settings, ScrollText, Activity, DatabaseBackup,
 } from "lucide-react";
+import { usePagination } from "@/hooks/use-pagination";
+import { TablePager } from "@/components/admin/table-pager";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+
 
 
 import {
@@ -83,19 +86,22 @@ function AdminConsole() {
         <p className="text-sm text-muted-foreground">{active.label} · manage tenants, billing, and platform-wide settings.</p>
       </div>
 
-      {/* Mobile: select. Desktop: scrollable pill bar. */}
-      <div className="sm:hidden">
-        <label htmlFor="admin-tab" className="sr-only">Section</label>
-        <select
-          id="admin-tab"
-          value={tab}
-          onChange={(e) => setTab(e.target.value as TabId)}
-          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium"
-        >
-          {TABS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </select>
-      </div>
-      <div className="hidden sm:block">
+      {/* Mobile: select. Desktop: scrollable pill bar. Sticky for quick navigation. */}
+      <div className="sticky top-0 z-20 -mx-4 border-b border-border/60 bg-background/85 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/60 sm:-mx-6 sm:px-6">
+        <div className="sm:hidden">
+          <label htmlFor="admin-tab" className="sr-only">Section</label>
+          <select
+            id="admin-tab"
+            value={tab}
+            onChange={(e) => setTab(e.target.value as TabId)}
+            className="block w-full min-h-11 rounded-lg border border-border bg-card px-3 text-sm font-medium"
+          >
+            {TABS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </select>
+        </div>
+
+        <div className="hidden sm:block">
+
         <div
           role="tablist"
           aria-label="Admin sections"
@@ -110,7 +116,7 @@ function AdminConsole() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setTab(t.id)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 min-h-11 text-sm font-medium transition-colors ${
                   isActive
                     ? "bg-foreground text-background shadow-sm"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -122,7 +128,9 @@ function AdminConsole() {
             );
           })}
         </div>
+        </div>
       </div>
+
 
       <div className="min-h-[300px]">
         {tab === "tenants" && <TenantsPanel />}
@@ -210,6 +218,7 @@ function PayoutsPanel() {
     { gross: 0, fee: 0, net: 0 },
   );
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  const { page, setPage, pageCount, pageItems, total: rowsTotal, pageSize } = usePagination<any>(rows, 10);
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -217,33 +226,36 @@ function PayoutsPanel() {
         <Stat label="Commission earned" value={money(total.fee)} />
         <Stat label="Net paid out" value={money(total.net)} />
       </div>
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full min-w-[640px] text-sm">
-
-          <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-            <tr><th className="p-3">Date</th><th>Tenant</th><th>Provider</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>
-          </thead>
-          <tbody>
-            {(rows ?? []).map((p: any) => (
-              <tr key={p.id} className="border-b border-border">
-                <td className="p-3">{new Date(p.created_at).toLocaleDateString()}</td>
-                <td className="font-mono text-xs">{p.company_id.slice(0, 8)}</td>
-                <td className="capitalize">{p.provider}</td>
-                <td>{money(p.amount_cents)}</td>
-                <td>{money(p.commission_cents)}</td>
-                <td>{money(p.net_cents)}</td>
-                <td><span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">{p.status}</span></td>
-              </tr>
-            ))}
-            {(rows ?? []).length === 0 && (
-              <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No payouts yet.</td></tr>
-            )}
-          </tbody>
-        </table>
+      <div className="rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
+              <tr><th className="p-3">Date</th><th>Tenant</th><th>Provider</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {pageItems.map((p: any) => (
+                <tr key={p.id} className="border-b border-border last:border-0">
+                  <td className="p-3">{new Date(p.created_at).toLocaleDateString()}</td>
+                  <td className="font-mono text-xs">{p.company_id.slice(0, 8)}</td>
+                  <td className="capitalize">{p.provider}</td>
+                  <td>{money(p.amount_cents)}</td>
+                  <td>{money(p.commission_cents)}</td>
+                  <td>{money(p.net_cents)}</td>
+                  <td><span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">{p.status}</span></td>
+                </tr>
+              ))}
+              {rowsTotal === 0 && (
+                <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No payouts yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <TablePager page={page} pageCount={pageCount} total={rowsTotal} pageSize={pageSize} onPageChange={setPage} label="payouts" />
       </div>
     </div>
   );
 }
+
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -274,82 +286,88 @@ function TenantsPanel() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-tenants"] }),
   });
 
-  return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full min-w-[720px] text-sm">
+  const { page, setPage, pageCount, pageItems, total, pageSize } = usePagination<any>(tenants, 10);
 
-        <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-3">Tenant</th>
-            <th className="px-4 py-3">Slug</th>
-            <th className="px-4 py-3">Plan</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3 text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tenants?.map((t: any) => {
-            const sub = t.subscriptions?.[0];
-            return (
-              <tr key={t.id} className="border-b border-border last:border-0">
-                <td className="px-4 py-3 font-medium">{t.name}</td>
-                <td className="px-4 py-3 text-muted-foreground">{t.slug}</td>
-                <td className="px-4 py-3">
-                  <select
-                    className="rounded border border-border bg-background px-2 py-1 text-xs"
-                    value={sub?.plans?.code ? plans?.find((p: any) => p.code === sub.plans.code)?.id ?? "" : ""}
-                    onChange={(e) =>
-                      e.target.value && planM.mutate({ companyId: t.id, planId: e.target.value })
-                    }
-                  >
-                    <option value="">— set plan —</option>
-                    {plans?.map((p: any) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td className="px-4 py-3">
-                  {t.is_suspended ? (
-                    <span className="rounded bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
-                      Suspended
-                    </span>
-                  ) : (
-                    <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-600">
-                      Active
-                    </span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <button
-                    onClick={() =>
-                      suspendM.mutate({
-                        companyId: t.id,
-                        suspended: !t.is_suspended,
-                        reason: t.is_suspended ? undefined : "Admin action",
-                      })
-                    }
-                    className="text-xs underline"
-                  >
-                    {t.is_suspended ? "Unsuspend" : "Suspend"}
-                  </button>
+  return (
+    <div className="rounded-xl border border-border bg-card">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
+            <tr>
+              <th className="px-4 py-3">Tenant</th>
+              <th className="px-4 py-3">Slug</th>
+              <th className="px-4 py-3">Plan</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pageItems.map((t: any) => {
+              const sub = t.subscriptions?.[0];
+              return (
+                <tr key={t.id} className="border-b border-border last:border-0">
+                  <td className="px-4 py-3 font-medium">{t.name}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{t.slug}</td>
+                  <td className="px-4 py-3">
+                    <select
+                      aria-label={`Plan for ${t.name}`}
+                      className="min-h-9 rounded border border-border bg-background px-2 text-xs"
+                      value={sub?.plans?.code ? plans?.find((p: any) => p.code === sub.plans.code)?.id ?? "" : ""}
+                      onChange={(e) =>
+                        e.target.value && planM.mutate({ companyId: t.id, planId: e.target.value })
+                      }
+                    >
+                      <option value="">— set plan —</option>
+                      {plans?.map((p: any) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-4 py-3">
+                    {t.is_suspended ? (
+                      <span className="rounded bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
+                        Suspended
+                      </span>
+                    ) : (
+                      <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-600">
+                        Active
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      onClick={() =>
+                        suspendM.mutate({
+                          companyId: t.id,
+                          suspended: !t.is_suspended,
+                          reason: t.is_suspended ? undefined : "Admin action",
+                        })
+                      }
+                      className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-xs hover:bg-accent"
+                    >
+                      {t.is_suspended ? "Unsuspend" : "Suspend"}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+            {total === 0 && (
+              <tr>
+                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                  No tenants yet.
                 </td>
               </tr>
-            );
-          })}
-          {tenants?.length === 0 && (
-            <tr>
-              <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                No tenants yet.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <TablePager page={page} pageCount={pageCount} total={total} pageSize={pageSize} onPageChange={setPage} label="tenants" />
     </div>
   );
 }
+
 
 type PlanRow = {
   id?: string; code: string; name: string; description?: string | null;
@@ -529,45 +547,49 @@ function L({ label, full, children }: { label: string; full?: boolean; children:
 function AuditPanel() {
   const auditFn = useServerFn(listAuditLog);
   const { data: log } = useQuery({ queryKey: ["audit-log"], queryFn: () => auditFn() });
+  const { page, setPage, pageCount, pageItems, total, pageSize } = usePagination<any>(log, 20);
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full min-w-[720px] text-sm">
-
-        <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-3">When</th>
-            <th className="px-4 py-3">Action</th>
-            <th className="px-4 py-3">Target</th>
-            <th className="px-4 py-3">Metadata</th>
-          </tr>
-        </thead>
-        <tbody>
-          {log?.map((row: any) => (
-            <tr key={row.id} className="border-b border-border last:border-0">
-              <td className="px-4 py-3 text-muted-foreground">
-                {new Date(row.created_at).toLocaleString()}
-              </td>
-              <td className="px-4 py-3 font-mono text-xs">{row.action}</td>
-              <td className="px-4 py-3 text-xs text-muted-foreground">
-                {row.target_type} {row.target_id?.slice(0, 8)}
-              </td>
-              <td className="px-4 py-3 text-xs text-muted-foreground">
-                {JSON.stringify(row.metadata)}
-              </td>
-            </tr>
-          ))}
-          {log?.length === 0 && (
+    <div className="rounded-xl border border-border bg-card">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
             <tr>
-              <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
-                No activity yet.
-              </td>
+              <th className="px-4 py-3">When</th>
+              <th className="px-4 py-3">Action</th>
+              <th className="px-4 py-3">Target</th>
+              <th className="px-4 py-3">Metadata</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {pageItems.map((row: any) => (
+              <tr key={row.id} className="border-b border-border last:border-0">
+                <td className="px-4 py-3 text-muted-foreground">
+                  {new Date(row.created_at).toLocaleString()}
+                </td>
+                <td className="px-4 py-3 font-mono text-xs">{row.action}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">
+                  {row.target_type} {row.target_id?.slice(0, 8)}
+                </td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">
+                  {JSON.stringify(row.metadata)}
+                </td>
+              </tr>
+            ))}
+            {total === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                  No activity yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <TablePager page={page} pageCount={pageCount} total={total} pageSize={pageSize} onPageChange={setPage} label="events" />
     </div>
   );
 }
+
 
 function TestimonialsPanel() {
   const qc = useQueryClient();
