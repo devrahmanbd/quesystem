@@ -721,6 +721,9 @@ export type Database = {
           created_at: string
           custom_css: string | null
           custom_domain: string | null
+          custom_domain_status: string
+          custom_domain_verified_at: string | null
+          custom_domain_verify_token: string | null
           default_currency: string
           default_payment_provider: string | null
           description: string | null
@@ -759,6 +762,9 @@ export type Database = {
           created_at?: string
           custom_css?: string | null
           custom_domain?: string | null
+          custom_domain_status?: string
+          custom_domain_verified_at?: string | null
+          custom_domain_verify_token?: string | null
           default_currency?: string
           default_payment_provider?: string | null
           description?: string | null
@@ -797,6 +803,9 @@ export type Database = {
           created_at?: string
           custom_css?: string | null
           custom_domain?: string | null
+          custom_domain_status?: string
+          custom_domain_verified_at?: string | null
+          custom_domain_verify_token?: string | null
           default_currency?: string
           default_payment_provider?: string | null
           description?: string | null

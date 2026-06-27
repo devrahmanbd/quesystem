@@ -26,14 +26,19 @@ export const Route = createFileRoute("/u/$slug/")({
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const { company, page, seoMeta, seoSettings } = loaderData;
+    const { company, page, seoMeta, seoSettings, origin } = loaderData;
     const baseTitle = page?.seoTitle ?? `${company.name} — Que`;
     const tpl = seoSettings?.title_template ?? null;
     const title = tpl ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name) : baseTitle;
     const rawDesc = page?.seoDescription || company.tagline || company.description || "";
     const description = rawDesc && rawDesc.length >= 10 ? rawDesc : `${company.name} — bookings, services and updates on Que.`;
-    const ogImage = page?.seoOgImage ?? seoSettings?.default_og_image ?? company.hero_image_url;
-    const url = seoMeta?.canonical ?? `/u/${params.slug}`;
+    const ogImageRaw = page?.seoOgImage ?? seoSettings?.default_og_image ?? company.hero_image_url;
+    // Always emit absolute URLs — the host the visitor used (custom domain,
+    // subdomain or platform) is the canonical surface for crawlers/social.
+    const base = origin || "";
+    const path = seoMeta?.canonical ?? (base ? "/" : `/u/${params.slug}`);
+    const absoluteUrl = /^https?:\/\//i.test(path) ? path : `${base}${path}`;
+    const ogImage = ogImageRaw && !/^https?:\/\//i.test(ogImageRaw) && base ? `${base}${ogImageRaw}` : ogImageRaw;
     const robotsParts: string[] = [];
     if (seoMeta && seoMeta.robots_index === false) robotsParts.push("noindex");
     if (seoMeta && seoMeta.robots_follow === false) robotsParts.push("nofollow");
@@ -43,7 +48,7 @@ export const Route = createFileRoute("/u/$slug/")({
       "@type": seoMeta?.schema_type ?? "LocalBusiness",
       name: company.name,
       description,
-      url,
+      url: absoluteUrl,
       ...(ogImage ? { image: ogImage } : {}),
       ...((company as { phone?: string | null }).phone ? { telephone: (company as { phone?: string | null }).phone } : {}),
       ...((company as { email?: string | null }).email ? { email: (company as { email?: string | null }).email } : {}),
@@ -58,12 +63,12 @@ export const Route = createFileRoute("/u/$slug/")({
         { property: "og:title", content: seoMeta?.og_title ?? title },
         { property: "og:description", content: seoMeta?.og_description ?? description },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: url },
+        { property: "og:url", content: absoluteUrl },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
         ...(seoMeta?.twitter_card ? [{ name: "twitter:card" as const, content: seoMeta.twitter_card }] : []),
         ...(seoSettings?.twitter_handle ? [{ name: "twitter:site" as const, content: seoSettings.twitter_handle }] : []),
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [{ rel: "canonical", href: absoluteUrl }],
       scripts: [
         { type: "application/ld+json", children: JSON.stringify(ld) },
         ...(orgLd ? [{ type: "application/ld+json", children: JSON.stringify(orgLd) }] : []),
