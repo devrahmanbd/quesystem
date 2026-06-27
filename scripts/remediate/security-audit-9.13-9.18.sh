@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# scripts/security-audit-9.13-9.18.sh
+# scripts/remediate/security-audit-9.13-9.18.sh
 # Automated regression audit for findings 9.13 – 9.18.
 # Exits non-zero on any regression so it can gate CI / deploy pipelines.
 #
 # Usage:
 #   DOMAIN=example.com APP_URL=https://app.example.com \
 #     SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
-#     ./scripts/security-audit-9.13-9.18.sh
+#     ./scripts/remediate/security-audit-9.13-9.18.sh
 #
 # Optional:
 #   REPORT_TO_DB=1   — POST result JSON into platform_settings.security_audit_last

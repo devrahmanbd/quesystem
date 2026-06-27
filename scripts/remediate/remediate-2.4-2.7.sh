@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# scripts/remediate-2.4-2.7.sh — One-shot fixes for findings 2.4–2.7 on an
+# scripts/remediate/remediate-2.4-2.7.sh — One-shot fixes for findings 2.4–2.7 on an
 # existing self-hosted host that predates the hardened installer.
 #
 # 2.4  Force FUNCTIONS_VERIFY_JWT=true on Supabase Edge Functions
 # 2.5  Install nginx limit_req zones (login/api_auth/api/public) + reload
 # 2.6  App-side already fixed in src/routes/auth.tsx (sanitized search params)
-# 2.7  Install nightly pg_dump cron wired to scripts/backup-sync.sh
+# 2.7  Install nightly pg_dump cron wired to scripts/backup/backup-sync.sh
 #
 # Usage:
 #   STACK_DIR=/opt/que-ops \
 #   APP_DIR=/opt/saas-launchpad/app \
 #   DOMAIN=flamelearner.com \
-#   sudo -E ./scripts/remediate-2.4-2.7.sh
+#   sudo -E ./scripts/remediate/remediate-2.4-2.7.sh
 set -Eeuo pipefail
 
 STACK_DIR="${STACK_DIR:-/opt/que-ops}"
@@ -81,7 +81,7 @@ echo "  -> nginx reloaded"
 # 2.7 Nightly pg_dump cron
 # ---------------------------------------------------------------------------
 bold "2.7 Installing nightly backup cron"
-SCRIPT="$APP_DIR/scripts/backup-sync.sh"
+SCRIPT="$APP_DIR/scripts/backup/backup-sync.sh"
 if [[ ! -x "$SCRIPT" ]]; then
   echo "  !! $SCRIPT not executable; chmod +x and re-run"
   chmod +x "$SCRIPT" || true

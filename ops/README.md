@@ -44,7 +44,7 @@ unauthenticated-invoke hole on any custom edge functions you later deploy.
 publishes Kong on `0.0.0.0:8000` and `0.0.0.0:8443`. That exposes
 `/rest/v1/*` to the public internet — anyone with the `SERVICE_ROLE_KEY`
 (or a brute-force window against the JWT secret) can read every table
-because the service role bypasses RLS. `scripts/install-ops-stack.sh`
+because the service role bypasses RLS. `scripts/ops/install-ops-stack.sh`
 now writes a `docker-compose.override.yml` that rebinds Kong, the DB,
 Studio, and analytics to `127.0.0.1`, and adds `ufw deny` rules for
 `8000/8443/5432` as defense-in-depth. Nginx terminates TLS on
@@ -52,7 +52,7 @@ Studio, and analytics to `127.0.0.1`, and adds `ufw deny` rules for
 verify with:
 
 ```bash
-DOMAIN=example.com ./scripts/verify-ops-security.sh
+DOMAIN=example.com ./scripts/ops/verify-ops-security.sh
 # expect: "Kong port 8000 closed on public IP …" and same for 8443
 ```
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# scripts/restore.sh — Restore the database from a local or remote snapshot.
+# scripts/backup/restore.sh — Restore the database from a local or remote snapshot.
 # Verifies SHA-256 before applying. Runs inside a single transaction.
 #
 # Usage:
-#   sudo ./scripts/restore.sh /var/backups/que/que-nightly-20260625T030000Z.sql.gz
-#   sudo ./scripts/restore.sh s3://bucket/que-nightly-...sql.gz
-#   sudo ./scripts/restore.sh onedrive:que-backups/que-nightly-...sql.gz
+#   sudo ./scripts/backup/restore.sh /var/backups/que/que-nightly-20260625T030000Z.sql.gz
+#   sudo ./scripts/backup/restore.sh s3://bucket/que-nightly-...sql.gz
+#   sudo ./scripts/backup/restore.sh onedrive:que-backups/que-nightly-...sql.gz
 
 set -Eeuo pipefail
 SRC="${1:?usage: restore.sh <path|s3://...|rclone-remote:path>}"

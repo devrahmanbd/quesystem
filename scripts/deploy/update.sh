@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/update.sh — Zero-downtime atomic deploy via symlink swap.
+# scripts/deploy/update.sh — Zero-downtime atomic deploy via symlink swap.
 #
 # Layout on the host:
 #   /srv/que/
@@ -13,7 +13,7 @@
 # systemd unit `que.service` runs from /srv/que/current and supports `systemctl reload que`
 # (SIGHUP → graceful worker reload, no dropped connections).
 #
-# Usage: sudo -u que ./scripts/update.sh <git-tag>
+# Usage: sudo -u que ./scripts/deploy/update.sh <git-tag>
 
 set -Eeuo pipefail
 TAG="${1:?usage: update.sh <git-tag>}"
@@ -50,9 +50,9 @@ trap cleanup_fail ERR
 
 # 1. Pre-deploy DB snapshot — required, aborts the deploy on failure
 stage backup running
-if [[ -x "$ROOT/current/scripts/backup-sync.sh" ]]; then
+if [[ -x "$ROOT/current/scripts/backup/backup-sync.sh" ]]; then
   echo "==> Pre-deploy backup"
-  "$ROOT/current/scripts/backup-sync.sh" "pre-deploy-$TAG" || \
+  "$ROOT/current/scripts/backup/backup-sync.sh" "pre-deploy-$TAG" || \
     { stage backup failed; echo "pre-deploy backup failed — aborting"; exit 1; }
   stage backup ok
 else
@@ -73,7 +73,7 @@ stage build ok
 
 # 3. Migrations (must be backward-compatible)
 stage migrate running
-if [[ -f "$REL/scripts/migrate.sh" ]]; then "$REL/scripts/migrate.sh"; fi
+if [[ -f "$REL/scripts/deploy/migrate.sh" ]]; then "$REL/scripts/deploy/migrate.sh"; fi
 stage migrate ok
 
 # 4. Warm new build on side port and health-check BEFORE flipping

@@ -43,8 +43,8 @@ async function assertSuper(context: AuthedContext) {
   if (!ok) throw new Error("Forbidden");
 }
 
-// Super-admin enqueues a release tag. A host-side daemon (scripts/deploy-worker.sh)
-// claims the row and runs scripts/update.sh atomically. The Worker never shells out.
+// Super-admin enqueues a release tag. A host-side daemon (scripts/deploy/deploy-worker.sh)
+// claims the row and runs scripts/deploy/update.sh atomically. The Worker never shells out.
 export const enqueueUpdate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => TagSchema.parse(d))
@@ -91,7 +91,7 @@ export const enqueueRollback = createServerFn({ method: "POST" })
     return row as SystemUpdateRow;
   });
 
-// Enqueue an ad-hoc backup. Worker runs scripts/backup-sync.sh <label>.
+// Enqueue an ad-hoc backup. Worker runs scripts/backup/backup-sync.sh <label>.
 export const enqueueBackup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
@@ -360,7 +360,7 @@ export const preflightDeploy = createServerFn({ method: "POST" })
       key: "migrations",
       label: "Migrations hook ready",
       ok: true,
-      detail: "scripts/migrate.sh runs on the host before swap (no-op if no SQL).",
+      detail: "scripts/deploy/migrate.sh runs on the host before swap (no-op if no SQL).",
     });
 
     // 5. No in-flight deploy

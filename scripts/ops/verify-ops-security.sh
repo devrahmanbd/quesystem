@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# scripts/verify-ops-security.sh
+# scripts/ops/verify-ops-security.sh
 # Validate that the live install actually applied:
 #   - OWASP security headers (HSTS, CSP/XFO, nosniff, referrer-policy)
 #   - Rate limiting (per-zone limits return 429 under burst)
 #   - Prometheus auth (oauth2-proxy SSO or basic-auth — never anonymous)
 #
 # Usage:
-#   DOMAIN=example.com ./scripts/verify-ops-security.sh
-#   DOMAIN=example.com APP_HOST=app.example.com ./scripts/verify-ops-security.sh
+#   DOMAIN=example.com ./scripts/ops/verify-ops-security.sh
+#   DOMAIN=example.com APP_HOST=app.example.com ./scripts/ops/verify-ops-security.sh
 set -uo pipefail
 
 DOMAIN="${DOMAIN:?DOMAIN=example.com required}"

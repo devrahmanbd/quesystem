@@ -44,7 +44,7 @@ Full walkthrough: [`DEPLOYMENT.md`](./DEPLOYMENT.md).
 
 ### 3. Atomic deploys & rollback
 
-`scripts/deploy-worker.sh` polls the `system_updates` queue and performs:
+`scripts/deploy/deploy-worker.sh` polls the `system_updates` queue and performs:
 
 1. Snapshot backup (logged to `backup_runs` with SHA-256).
 2. Build → migrate → health-check.

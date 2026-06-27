@@ -3,9 +3,9 @@
 # same env vars / endpoints documented in README.md and .env.example.
 #
 # Usage:
-#   bash scripts/ops-healthcheck.sh                 # static checks only
+#   bash scripts/ops/ops-healthcheck.sh                 # static checks only
 #   METRICS_TOKEN=xxx TARGET=https://app.example.com \
-#     bash scripts/ops-healthcheck.sh --live        # also probe live endpoints
+#     bash scripts/ops/ops-healthcheck.sh --live        # also probe live endpoints
 #
 # Exit codes: 0 ok, 1 missing/invalid file, 2 integration drift, 3 live probe failed.
 

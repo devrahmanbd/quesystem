@@ -38,7 +38,7 @@ Set in **Workspace Settings → Secrets** (runtime) and GitHub Actions (CI).
 - `SENTRY_DSN`, `SENTRY_RELEASE`, `SENTRY_ENVIRONMENT`
 - `GTM_CONTAINER_ID` (also editable from Admin → Observability)
 
-### Backup destinations (set on the **host**, consumed by `scripts/backup-sync.sh`)
+### Backup destinations (set on the **host**, consumed by `scripts/backup/backup-sync.sh`)
 - **S3 / S3-compatible** (R2, B2, Wasabi, MinIO): `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`
 - **FTP / SFTP**: `BACKUP_FTP_URL` (e.g. `sftp://user:pass@host:22/path`)
 - **OneDrive**: pre-configure an `rclone` remote (`rclone config` → Microsoft OneDrive) and set `BACKUP_ONEDRIVE_REMOTE=onedrive:que-backups`
@@ -56,7 +56,7 @@ Update + backup scripts run on the host, **not** in the Cloudflare Worker.
 - `jq`, `curl`
 - Cron entries (example):
   ```cron
-  0 3 * * *  /srv/que/scripts/backup-sync.sh nightly
+  0 3 * * *  /srv/que/scripts/backup/backup-sync.sh nightly
   ```
 
 ---
@@ -70,25 +70,25 @@ Update + backup scripts run on the host, **not** in the Cloudflare Worker.
 
 ---
 
-## 4. Backup, Restore & Sync (`scripts/backup-sync.sh`, `scripts/restore.sh`)
+## 4. Backup, Restore & Sync (`scripts/backup/backup-sync.sh`, `scripts/backup/restore.sh`)
 
-- [ ] `scripts/backup-sync.sh nightly` runs daily via host cron
+- [ ] `scripts/backup/backup-sync.sh nightly` runs daily via host cron
 - [ ] Dumps Postgres with `pg_dump | gzip` and writes a sidecar `.sha256`
 - [ ] Uploads to **every configured destination** (S3 + FTP + OneDrive), re-downloads each, and verifies SHA-256
 - [ ] Any destination mismatch ⇒ exit non-zero, Slack alert, and POST `ok:false` to `APP_BACKUP_HOOK_URL`
 - [ ] Admin → Backups widget surfaces the last 7 runs + per-destination status (fed by the hook above)
-- [ ] **Restore**: `sudo ./scripts/restore.sh <path|s3://...|onedrive:...>` — verifies checksum, prompts for `RESTORE` confirmation, applies in a single transaction
+- [ ] **Restore**: `sudo ./scripts/backup/restore.sh <path|s3://...|onedrive:...>` — verifies checksum, prompts for `RESTORE` confirmation, applies in a single transaction
 - [ ] Quarterly restore drill executed and logged
 
 ---
 
-## 5. Updates, Self-Healing & Rollback (`scripts/update.sh`, `scripts/rollback.sh`)
+## 5. Updates, Self-Healing & Rollback (`scripts/deploy/update.sh`, `scripts/deploy/rollback.sh`)
 
-- [ ] Super admin triggers `sudo ./scripts/update.sh <git-tag>` via SSH or a sudoers-restricted endpoint
+- [ ] Super admin triggers `sudo ./scripts/deploy/update.sh <git-tag>` via SSH or a sudoers-restricted endpoint
 - [ ] Script flow: pre-update backup → `git checkout <tag>` → `bun install` → migrate → `bun run build` → `systemctl restart que`
 - [ ] **Health gate**: polls `HEALTH_URL` until 3 consecutive 200s, else triggers `rollback`
 - [ ] **Auto-rollback** on any failure (ERR trap): re-checkout previous SHA, reinstall, rebuild, restart, Slack alert
-- [ ] **Manual rollback**: `sudo ./scripts/rollback.sh <tag-or-sha>`
+- [ ] **Manual rollback**: `sudo ./scripts/deploy/rollback.sh <tag-or-sha>`
 - [ ] Logs written to `/var/log/que/update-<ts>.log` for audit
 - [ ] systemd `Restart=on-failure` + `WatchdogSec=30` on the `que` unit for in-process self-heal
 
