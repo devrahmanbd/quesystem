@@ -177,18 +177,70 @@ services:
 EOF
   (cd "$dir" && docker compose up -d)
 
-  # Lock the Prometheus UI behind HTTP basic auth — anyone hitting
-  # prometheus.<DOMAIN> would otherwise be able to query every metric.
-  local htpw="$dir/htpasswd" pmpw
-  if [ ! -f "$htpw" ]; then
-    pmpw="$(openssl rand -hex 12)"
-    htpasswd -bc "$htpw" admin "$pmpw" >/dev/null
-    chmod 640 "$htpw"
-    echo "admin:${pmpw}" >"$dir/credentials.txt"
-    chmod 600 "$dir/credentials.txt"
-    log "Prometheus basic-auth admin password saved at $dir/credentials.txt"
+  # Lock the Prometheus UI behind oauth2-proxy SSO. Set OAUTH2_PROVIDER
+  # (google|github|oidc) plus OAUTH2_CLIENT_ID / OAUTH2_CLIENT_SECRET and
+  # (for google) OAUTH2_ALLOWED_DOMAINS / OAUTH2_ALLOWED_EMAILS. Falls back
+  # to HTTP basic-auth when SSO env vars are absent so the URL is never
+  # left open by accident.
+  if [ -n "${OAUTH2_CLIENT_ID:-}" ] && [ -n "${OAUTH2_CLIENT_SECRET:-}" ]; then
+    install_oauth2_proxy_for "prometheus" 4180 "$sub"
+    PROXY_OAUTH2_UPSTREAM="http://127.0.0.1:4180" \
+      PROXY_RATE_ZONE="api_auth" PROXY_RATE_BURST="20" \
+      proxy_site "$sub" 9090
+  else
+    local htpw="$dir/htpasswd" pmpw
+    if [ ! -f "$htpw" ]; then
+      pmpw="$(openssl rand -hex 12)"
+      htpasswd -bc "$htpw" admin "$pmpw" >/dev/null
+      chmod 640 "$htpw"
+      echo "admin:${pmpw}" >"$dir/credentials.txt"
+      chmod 600 "$dir/credentials.txt"
+      log "Prometheus basic-auth admin password saved at $dir/credentials.txt"
+      log "Set OAUTH2_CLIENT_ID/SECRET (+ OAUTH2_PROVIDER) to enable SSO instead."
+    fi
+    PROXY_AUTH_FILE="$htpw" PROXY_RATE_ZONE="api_auth" PROXY_RATE_BURST="20" \
+      proxy_site "$sub" 9090
   fi
-  PROXY_AUTH_FILE="$htpw" proxy_site "$sub" 9090
+}
+
+install_oauth2_proxy_for() {
+  # $1 service tag, $2 listen port, $3 fqdn protecting
+  local tag="$1" listen="$2" fqdn="$3"
+  local dir="$STACK_DIR/oauth2-proxy-${tag}"
+  mkdir -p "$dir"
+  local cookie; cookie="$(openssl rand -base64 32 | tr -d '\n=' | head -c 32)"
+  local provider="${OAUTH2_PROVIDER:-google}"
+  local domains="${OAUTH2_ALLOWED_DOMAINS:-*}"
+  local emails="${OAUTH2_ALLOWED_EMAILS:-*}"
+  cat >"$dir/docker-compose.yml" <<EOF
+services:
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:latest
+    restart: unless-stopped
+    ports: ["127.0.0.1:${listen}:4180"]
+    command:
+      - --http-address=0.0.0.0:4180
+      - --provider=${provider}
+      - --reverse-proxy=true
+      - --upstream=static://202
+      - --email-domain=${domains}
+      - --cookie-secure=true
+      - --cookie-domain=${fqdn}
+      - --whitelist-domain=${fqdn}
+      - --redirect-url=https://${fqdn}/oauth2/callback
+      - --set-xauthrequest=true
+      - --pass-access-token=false
+      - --skip-provider-button=true
+    environment:
+      OAUTH2_PROXY_CLIENT_ID: "${OAUTH2_CLIENT_ID}"
+      OAUTH2_PROXY_CLIENT_SECRET: "${OAUTH2_CLIENT_SECRET}"
+      OAUTH2_PROXY_COOKIE_SECRET: "${cookie}"
+      OAUTH2_PROXY_AUTHENTICATED_EMAILS_FILE: ""
+$( [ "$emails" != "*" ] && echo "      OAUTH2_PROXY_AUTHENTICATED_EMAILS: \"${emails}\"" )
+$( [ -n "${OAUTH2_OIDC_ISSUER_URL:-}" ] && echo "      OAUTH2_PROXY_OIDC_ISSUER_URL: \"${OAUTH2_OIDC_ISSUER_URL}\"" )
+EOF
+  (cd "$dir" && docker compose up -d)
+  log "oauth2-proxy for ${fqdn} running on 127.0.0.1:${listen} (provider=${provider})"
 }
 
 
