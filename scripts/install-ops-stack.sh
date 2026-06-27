@@ -142,6 +142,75 @@ else
   systemctl enable --now lsws
 fi
 
+# ───────────────────────── log rotation ─────────────────────────
+# Keep nginx + app + docker logs from filling the disk. Distro packages
+# ship nginx.logrotate, but we replace it with stricter, compressed, size-
+# capped rotation and add policies for OLS, the QUE app, and Docker JSON
+# log drivers.
+apt-get install -y logrotate >/dev/null 2>&1 || true
+
+cat >/etc/logrotate.d/que-nginx <<'EOF'
+/var/log/nginx/*.log {
+    daily
+    rotate 14
+    size 100M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    sharedscripts
+    postrotate
+        [ -f /run/nginx.pid ] && kill -USR1 $(cat /run/nginx.pid) 2>/dev/null || true
+    endscript
+}
+EOF
+
+cat >/etc/logrotate.d/que-openlitespeed <<'EOF'
+/usr/local/lsws/logs/*.log /usr/local/lsws/logs/access.log {
+    daily
+    rotate 14
+    size 100M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    sharedscripts
+    postrotate
+        /usr/local/lsws/bin/lswsctrl restart >/dev/null 2>&1 || true
+    endscript
+}
+EOF
+
+cat >/etc/logrotate.d/que-app <<EOF
+${STACK_DIR}/*/logs/*.log /var/log/que/*.log {
+    daily
+    rotate 14
+    size 100M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+}
+EOF
+
+# Cap Docker container logs at the daemon level so containers using the
+# json-file driver can't write unbounded log volumes.
+mkdir -p /etc/docker
+if [ ! -f /etc/docker/daemon.json ]; then
+  cat >/etc/docker/daemon.json <<'EOF'
+{
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "50m", "max-file": "5" }
+}
+EOF
+  systemctl restart docker || true
+fi
+
+logrotate -d /etc/logrotate.d/que-nginx >/dev/null 2>&1 || true
+
+
+
 
 # ───────────────────────── component installers ─────────────────────────
 
