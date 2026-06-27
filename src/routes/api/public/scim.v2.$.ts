@@ -135,9 +135,11 @@ async function handle(request: Request, splat: string) {
   }
 
   if (request.method === "DELETE" && id) {
-    await scimAdmin.deleteScimAuthUser(id);
+    const res = await scimAdmin.deleteScimAuthUser(id);
+    if ((res as any)?.error) return scimError(403, (res as any).error.message ?? "Forbidden");
     return new Response(null, { status: 204 });
   }
+
 
   return scimError(405, "Method not allowed");
 }
