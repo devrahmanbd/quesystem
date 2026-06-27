@@ -161,3 +161,41 @@ export function trackPageView() {
 export function getAbVariant(): "A" | "B" {
   return getVariant();
 }
+
+// Weighted variant assignment for a named experiment. The choice is
+// persisted per-experiment so the visitor sees the same variant across
+// visits, and re-shuffled only when the variant set or weights change.
+export function getExperimentVariant(
+  experimentKey: string,
+  variants: Array<{ key: string; weight?: number }>,
+): string {
+  const fallback = variants[0]?.key ?? "A";
+  if (typeof window === "undefined" || !variants.length) return fallback;
+  const storageKey = `que_exp_${experimentKey}`;
+  const signature = variants.map((v) => `${v.key}:${Math.max(0, v.weight ?? 1)}`).join("|");
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { variant: string; sig: string };
+      if (parsed.sig === signature && variants.some((v) => v.key === parsed.variant)) {
+        return parsed.variant;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  const total = variants.reduce((s, v) => s + Math.max(0, v.weight ?? 1), 0);
+  let r = Math.random() * (total || 1);
+  let chosen = fallback;
+  for (const v of variants) {
+    r -= Math.max(0, v.weight ?? 1);
+    if (r <= 0) { chosen = v.key; break; }
+  }
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify({ variant: chosen, sig: signature }));
+  } catch {
+    /* ignore */
+  }
+  return chosen;
+}
+
