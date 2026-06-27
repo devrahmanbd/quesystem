@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
 import { track } from "@/lib/analytics";
-import { makeT, resolveLocale, type BookerLocale } from "@/lib/i18n-booker";
+import { makeT, resolveLocale, BOOKER_LOCALES, type BookerLocale } from "@/lib/i18n-booker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,12 +19,28 @@ export const Route = createFileRoute("/u/$slug/book")({
     if (!config) throw notFound();
     return config;
   },
-  head: ({ params }) => ({
-    meta: [
-      { title: `Book — ${params.slug}` },
-      { name: "description", content: `Book an appointment with ${params.slug}.` },
-    ],
-  }),
+  head: ({ params }) => {
+    const base = `/u/${params.slug}/book`;
+    return {
+      meta: [
+        { title: `Book — ${params.slug}` },
+        { name: "description", content: `Book an appointment with ${params.slug}.` },
+        { property: "og:url", content: base },
+      ],
+      links: [
+        { rel: "canonical", href: base },
+        // hreflang annotations per available locale + x-default. Crawlers use
+        // these to surface the right language variant in localized SERPs.
+        ...BOOKER_LOCALES.map((loc) => ({
+          rel: "alternate" as const,
+          hreflang: loc,
+          href: `${base}?lang=${loc}`,
+        })),
+        { rel: "alternate" as const, hreflang: "x-default", href: base },
+      ],
+    };
+  },
+
   errorComponent: () => <Centered title="Something went wrong" body="Please try again." />,
   notFoundComponent: () => <Centered title="Not found" body="This profile is unavailable." />,
   component: BookingPage,
