@@ -50,7 +50,7 @@ test.describe("Cross-tenant booking isolation", () => {
     await preAcceptCookies(bookerPage);
 
     // 1. Sign in as tenant A's owner.
-    await signIn(bookerPage, "owner-a@test.lovable.dev");
+    await signIn(bookerPage, T_A.ownerEmail);
 
     // 2. Visit tenant B's public booking surface and attempt to book.
     const res = await bookerPage.goto(`/u/${TENANT_B}/book`, { waitUntil: "domcontentloaded" });
@@ -96,7 +96,7 @@ test.describe("Cross-tenant booking isolation", () => {
     const adminCtx = await browser.newContext();
     const adminPage = await adminCtx.newPage();
     await preAcceptCookies(adminPage);
-    await signIn(adminPage, "owner-b@test.lovable.dev");
+    await signIn(adminPage, T_B.ownerEmail);
     await adminPage.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
     const adminText = await adminPage.locator("body").innerText().catch(() => "");
     // We tolerate environments where seed data prevents an actual booking write,
@@ -126,7 +126,7 @@ test.describe("Cross-tenant booking isolation", () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await preAcceptCookies(page);
-    await signIn(page, "staff-a@test.lovable.dev");
+    await signIn(page, T_A.staffEmail!);
     await page.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
     const text = await page.locator("body").innerText().catch(() => "");
     // Any reference to tenant B's slug in staff-A's dashboard is a leak.
