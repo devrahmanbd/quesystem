@@ -58,11 +58,25 @@ async function handle(request: Request, splat: string) {
   if (resource !== "Users") return scimError(404, "Resource not supported");
 
   if (request.method === "GET" && !id) {
+    const scope = await scimAdmin.getScimCompanyScope();
+    let scopedIds: Set<string> | null = null;
+    if (scope) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: members } = await supabaseAdmin
+        .from("company_members")
+        .select("user_id")
+        .eq("company_id", scope);
+      scopedIds = new Set((members ?? []).map((m: any) => m.user_id));
+    }
     const filter = url.searchParams.get("filter") ?? "";
     const m = filter.match(/userName\s+eq\s+"([^"]+)"/i);
     if (m) {
       const { data: list } = await scimAdmin.listScimAuthUsers(1, 200);
-      const found = (list?.users ?? []).find((u: any) => u.email?.toLowerCase() === m[1].toLowerCase());
+      const found = (list?.users ?? []).find(
+        (u: any) =>
+          u.email?.toLowerCase() === m[1].toLowerCase() &&
+          (!scopedIds || scopedIds.has(u.id)),
+      );
       return Response.json({
         schemas: ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
         totalResults: found ? 1 : 0,
@@ -72,7 +86,9 @@ async function handle(request: Request, splat: string) {
       });
     }
     const { data: list } = await scimAdmin.listScimAuthUsers(1, 100);
-    const users = (list?.users ?? []).map(toScimUser);
+    const users = (list?.users ?? [])
+      .filter((u: any) => !scopedIds || scopedIds.has(u.id))
+      .map(toScimUser);
     return Response.json({
       schemas: ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
       totalResults: users.length,
@@ -81,6 +97,7 @@ async function handle(request: Request, splat: string) {
       itemsPerPage: users.length,
     });
   }
+
 
   if (request.method === "GET" && id) {
     const { data, error } = await scimAdmin.getScimAuthUser(id);
@@ -118,9 +135,11 @@ async function handle(request: Request, splat: string) {
   }
 
   if (request.method === "DELETE" && id) {
-    await scimAdmin.deleteScimAuthUser(id);
+    const res = await scimAdmin.deleteScimAuthUser(id);
+    if ((res as any)?.error) return scimError(403, (res as any).error.message ?? "Forbidden");
     return new Response(null, { status: 204 });
   }
+
 
   return scimError(405, "Method not allowed");
 }
