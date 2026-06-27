@@ -180,7 +180,7 @@ test.describe("Persona: visitor (anon)", () => {
       const page = await ctx.newPage();
       const res = await page.goto(r, { waitUntil: "domcontentloaded" });
       expect(res?.status(), `status for ${r}`).toBeLessThan(500);
-      await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+      await page.waitForURL(/\/(auth|login|u\/.+\/login)/, { timeout: 10_000 });
       const path = new URL(page.url()).pathname;
       // Customer area uses tenant login pages (/u/$slug/login), others use /auth.
       expect(path, `visitor must be sent to a login surface from ${r}`).toMatch(
