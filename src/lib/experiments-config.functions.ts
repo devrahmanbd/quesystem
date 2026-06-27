@@ -94,5 +94,5 @@ export const getActiveExperiment = createServerFn({ method: "GET" })
       .eq("key", data.key)
       .eq("enabled", true)
       .maybeSingle();
-    return (row as ExperimentRecord) ?? null;
+    return (row as unknown as ExperimentRecord) ?? null;
   });
