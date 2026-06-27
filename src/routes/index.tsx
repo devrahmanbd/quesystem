@@ -476,36 +476,72 @@ function TrustSecurity() {
 
 /* ------------------------------ HERO ------------------------------ */
 function Hero() {
+  const [variant, setVariant] = useState<"A" | "B" | null>(null);
+  useEffect(() => {
+    const v = getAbVariant();
+    setVariant(v);
+    track("ab_exposure", { experiment: "hero_v1", variant: v, page: "home" });
+  }, []);
+
+  const copy = variant === "B"
+    ? {
+        badge: "Trusted by 2,400+ owners — 38,000 clients booked last month",
+        headlineLead: "Stop chasing bookings.",
+        headlineEm: "Start filling your calendar",
+        headlineTail: " — on autopilot.",
+        sub: (
+          <>
+            You're losing <span className="font-semibold text-slate-900">$1,800 a month</span> to no-shows and DMs you forgot to answer. Que plugs that leak in under 7 minutes.
+          </>
+        ),
+        cta: "Start free — keep every client",
+        secondary: "Watch the 90-second tour",
+      }
+    : {
+        badge: "2,400+ owners booked 38,000 clients last month",
+        headlineLead: "Get your evenings back. Let Que run the ",
+        headlineEm: "bookings",
+        headlineTail: ".",
+        sub: (
+          <>
+            Every week you wait, another <span className="font-semibold text-slate-900">six hours disappear</span> into DMs, no-shows and "did you get my deposit?" texts. Que ends that — quietly, in the background — starting today.
+          </>
+        ),
+        cta: "Claim your free 14 days",
+        secondary: "See it in 90 seconds",
+      };
+
   return (
-    <section className="relative border-b border-slate-100">
+    <section className="relative border-b border-slate-100" data-ab-variant={variant ?? "pending"}>
       <div className="mx-auto max-w-7xl px-6 py-20 lg:py-32">
         <Reveal className="max-w-4xl">
           <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-600">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            2,400+ owners booked 38,000 clients last month
+            {copy.badge}
           </p>
           <h1
             style={serif}
             className="text-[2.75rem] leading-[1.05] text-slate-900 sm:text-6xl md:text-7xl lg:text-8xl"
           >
-            Get your evenings back. Let Que run the <span className="italic text-slate-700">bookings</span>.
+            {copy.headlineLead}<span className="italic text-slate-700">{copy.headlineEm}</span>{copy.headlineTail}
           </h1>
           <p className="mt-8 max-w-2xl text-lg leading-relaxed text-slate-600 md:text-xl">
-            Every week you wait, another <span className="font-semibold text-slate-900">six hours disappear</span> into DMs, no-shows and "did you get my deposit?" texts. Que ends that — quietly, in the background — starting today.
+            {copy.sub}
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
               to="/auth"
-              onClick={() => track("cta_click", { id: "hero_primary", location: "hero" })}
+              onClick={() => track("cta_click", { id: "hero_primary", location: "hero", variant })}
               className="inline-flex items-center gap-2 rounded-sm bg-slate-900 px-7 py-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
             >
-              Claim your free 14 days <ArrowRight className="h-4 w-4" />
+              {copy.cta} <ArrowRight className="h-4 w-4" />
             </Link>
             <a
               href="#workflow"
+              onClick={() => track("cta_click", { id: "hero_secondary", location: "hero", variant })}
               className="inline-flex items-center gap-2 rounded-sm border border-slate-300 bg-white px-7 py-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50"
             >
-              See it in 90 seconds
+              {copy.secondary}
             </a>
           </div>
           <p className="mt-5 text-xs text-slate-500">
