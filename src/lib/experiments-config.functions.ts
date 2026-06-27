@@ -66,7 +66,7 @@ export const upsertExperiment = createServerFn({ method: "POST" })
       : context.supabase.from("experiments").insert(payload).select().single();
     const { data: row, error } = await q;
     if (error) throw new Response(error.message, { status: 400 });
-    return row as ExperimentRecord;
+    return row as unknown as ExperimentRecord;
   });
 
 export const deleteExperiment = createServerFn({ method: "POST" })
