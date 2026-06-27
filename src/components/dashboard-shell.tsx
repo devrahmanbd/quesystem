@@ -1,9 +1,12 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Menu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles, type AppRole } from "@/hooks/use-roles";
 import { TrialBanner } from "@/components/trial-banner";
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 
 
 type NavLink = { to: string; label: string; roles?: AppRole[]; staffAllowed?: boolean };
