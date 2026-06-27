@@ -704,6 +704,9 @@ server {
   ssl_session_cache shared:QUE_SSL:10m;
 
   client_max_body_size 50m;
+  # 9.16: silence Supabase GraphQL stack-trace leak ("pg_graphql extension is not enabled.")
+  location = /graphql/v1 { return 404; }
+  location ^~ /graphql/  { return 404; }
   location / {
     proxy_pass http://127.0.0.1:${port};
     proxy_http_version 1.1;
