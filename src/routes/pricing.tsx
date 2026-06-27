@@ -6,9 +6,9 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — Que" },
-      { name: "description", content: "Simple, transparent pricing for service businesses. Start free, scale when you grow." },
+      { name: "description", content: "Honest pricing for people who'd rather be with clients than at a laptop. Start free, upgrade when it pays for itself." },
       { property: "og:title", content: "Pricing — Que" },
-      { property: "og:description", content: "Simple, transparent pricing for service businesses." },
+      { property: "og:description", content: "Pays for itself the first week. Try free, no card needed." },
       { property: "og:url", content: "/pricing" },
       { property: "og:image", content: "/og-preview.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
