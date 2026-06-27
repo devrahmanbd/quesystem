@@ -433,6 +433,44 @@ services:
 YAML
   chmod 600 "$target/docker-compose.override.yml"
 
+  # 9.9 — Kong ships with a wildcard CORS plugin that responds
+  # `Access-Control-Allow-Origin: *` for every Supabase route, letting any
+  # site call PostgREST from a visitor's browser with the leaked anon key.
+  # Restrict Origin to the app + Supabase host(s). Override with APP_ORIGIN.
+  local kong_yml="$target/volumes/api/kong.yml"
+  local app_origin="${APP_ORIGIN:-https://app.${DOMAIN}}"
+  if [ -f "$kong_yml" ]; then
+    # Remove any existing global cors plugin entry, then append a strict one.
+    python3 - "$kong_yml" "$app_origin" "https://${sub}" <<'PY' || warn "Kong CORS patch skipped (python3/yaml unavailable) — edit $kong_yml manually"
+import sys, re, pathlib
+try:
+    import yaml
+except Exception:
+    sys.exit(1)
+p, app_origin, supa_origin = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+data = yaml.safe_load(p.read_text()) or {}
+plugins = [pl for pl in (data.get("plugins") or []) if pl.get("name") != "cors"]
+plugins.append({
+    "name": "cors",
+    "config": {
+        "origins": [app_origin, supa_origin],
+        "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        "headers": ["Accept", "Authorization", "Content-Type", "apikey", "x-client-info", "x-supabase-api-version"],
+        "exposed_headers": ["Content-Range", "Range"],
+        "credentials": True,
+        "max_age": 3600,
+        "preflight_continue": False,
+    },
+})
+data["plugins"] = plugins
+p.write_text(yaml.safe_dump(data, sort_keys=False))
+PY
+    ( cd "$target" && docker compose restart kong >/dev/null 2>&1 || true )
+    log "Kong CORS restricted to: $app_origin, https://${sub}"
+  else
+    warn "kong.yml not found at $kong_yml — skipping CORS hardening"
+  fi
+
   ( cd "$target" && docker compose pull && docker compose up -d --force-recreate || docker compose up -d )
 
   # Defense-in-depth: even if a future override re-publishes 0.0.0.0,
@@ -440,6 +478,17 @@ YAML
   if command -v ufw >/dev/null 2>&1; then
     for p in 8000 8443 5432 6543; do ufw deny "${p}/tcp" >/dev/null 2>&1 || true; done
   fi
+
+  # 9.11 — Docker socket hardening. Default perms are 660 root:docker;
+  # ensure any user added to `docker` is intentional and warn loudly.
+  chown root:docker /var/run/docker.sock 2>/dev/null || true
+  chmod 660 /var/run/docker.sock 2>/dev/null || true
+  local docker_members
+  docker_members="$(getent group docker | cut -d: -f4)"
+  if [ -n "$docker_members" ]; then
+    warn "Users in 'docker' group have root-equivalent host access: ${docker_members}. Remove with: gpasswd -d <user> docker. Consider rootless Docker for production."
+  fi
+
 
   # Harden secret-bearing files across the stack (existing installs may be 644).
   find "$STACK_DIR" -type f \( -name '.env' -o -name '*.env' -o -name 'credentials.txt' \
