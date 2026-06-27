@@ -47,7 +47,7 @@ export const listExperiments = createServerFn({ method: "POST" })
       .select("id,key,description,enabled,variants,updated_at")
       .order("key");
     if (error) throw new Response(error.message, { status: 500 });
-    return (data ?? []) as ExperimentRecord[];
+    return (data ?? []) as unknown as ExperimentRecord[];
   });
 
 export const upsertExperiment = createServerFn({ method: "POST" })
