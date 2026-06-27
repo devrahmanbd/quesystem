@@ -824,6 +824,7 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
                 </ul>
                 <Link
                   to={ctaTo}
+                  onClick={() => track("pricing_engage", { id: "pricing_cta", plan: t.plan?.code ?? "contact", tier_index: idx, highlight: t.highlight })}
                   className={`mt-auto inline-flex items-center justify-center gap-2 rounded-sm px-6 py-3.5 text-sm font-semibold transition-colors ${
                     t.highlight
                       ? "bg-white text-slate-900 hover:bg-slate-100"
