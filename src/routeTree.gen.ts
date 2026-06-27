@@ -13,6 +13,7 @@ import { Route as SupportRouteImport } from './routes/support'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SecurityRouteImport } from './routes/security'
+import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
@@ -120,6 +121,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const SecurityRoute = SecurityRouteImport.update({
   id: '/security',
   path: '/security',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RssDotxmlRoute = RssDotxmlRouteImport.update({
+  id: '/rss.xml',
+  path: '/rss.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -620,6 +626,7 @@ export interface FileRoutesByFullPath {
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rss.xml': typeof RssDotxmlRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
@@ -712,6 +719,7 @@ export interface FileRoutesByTo {
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rss.xml': typeof RssDotxmlRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
@@ -805,6 +813,7 @@ export interface FileRoutesById {
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rss.xml': typeof RssDotxmlRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
@@ -900,6 +909,7 @@ export interface FileRouteTypes {
     | '/news-sitemap.xml'
     | '/pricing'
     | '/reset-password'
+    | '/rss.xml'
     | '/security'
     | '/sitemap.xml'
     | '/status'
@@ -992,6 +1002,7 @@ export interface FileRouteTypes {
     | '/news-sitemap.xml'
     | '/pricing'
     | '/reset-password'
+    | '/rss.xml'
     | '/security'
     | '/sitemap.xml'
     | '/status'
@@ -1084,6 +1095,7 @@ export interface FileRouteTypes {
     | '/news-sitemap.xml'
     | '/pricing'
     | '/reset-password'
+    | '/rss.xml'
     | '/security'
     | '/sitemap.xml'
     | '/status'
@@ -1179,6 +1191,7 @@ export interface RootRouteChildren {
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
   PricingRoute: typeof PricingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RssDotxmlRoute: typeof RssDotxmlRoute
   SecurityRoute: typeof SecurityRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatusRoute: typeof StatusRoute
@@ -1236,6 +1249,13 @@ declare module '@tanstack/react-router' {
       path: '/security'
       fullPath: '/security'
       preLoaderRoute: typeof SecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rss.xml': {
+      id: '/rss.xml'
+      path: '/rss.xml'
+      fullPath: '/rss.xml'
+      preLoaderRoute: typeof RssDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -2049,6 +2069,7 @@ const rootRouteChildren: RootRouteChildren = {
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
   PricingRoute: PricingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RssDotxmlRoute: RssDotxmlRoute,
   SecurityRoute: SecurityRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatusRoute: StatusRoute,
