@@ -12,8 +12,8 @@
  */
 import { test, expect } from "@playwright/test";
 
-const TENANT_A = "tenant-a";
-const TENANT_B = "tenant-b";
+const TENANT_A = "acme-studio";
+const TENANT_B = "beam-co";
 const HOST_ORIGIN = "https://embed-host.example.com";
 
 function hostPage(baseURL: string, slug: string, mode: "inline" | "popup" | "floating" = "inline") {
