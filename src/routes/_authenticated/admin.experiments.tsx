@@ -88,12 +88,12 @@ function ExperimentsPage() {
               Landing CTA clicks, scroll depth, and pricing engagement segmented by ab_variant.
             </p>
           </div>
-          <Link
-            to="/_authenticated/admin/experiments-config" as any
+          <a
+            href="/dashboard/admin/experiments-config"
             className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
           >
             Configure variants →
-          </Link>
+          </a>
         </header>
 
         <section className="rounded-md border border-border bg-card p-4">
