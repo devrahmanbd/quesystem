@@ -3,12 +3,51 @@
 
 export type RateLimitResult = { ok: boolean; remaining?: number };
 
+// Buckets that protect credential / account-takeover surfaces. These MUST
+// fail closed when the rate-limit infra is unavailable.
+const FAIL_CLOSED_PREFIXES = ["auth", "login", "signin", "signup", "password", "mfa", "otp", "magic"];
+function isSensitive(bucket: string): boolean {
+  const b = bucket.toLowerCase();
+  return FAIL_CLOSED_PREFIXES.some((p) => b.includes(p));
+}
+
+// Tiny circuit breaker: after N consecutive RPC failures, stop calling the DB
+// for `cooldownMs` and apply the bucket's fail policy directly.
+const breaker = { failures: 0, openedAt: 0 };
+const BREAKER_THRESHOLD = 5;
+const BREAKER_COOLDOWN_MS = 30_000;
+function breakerOpen(): boolean {
+  if (breaker.failures < BREAKER_THRESHOLD) return false;
+  if (Date.now() - breaker.openedAt < BREAKER_COOLDOWN_MS) return true;
+  breaker.failures = 0;
+  return false;
+}
+function recordFailure() {
+  breaker.failures += 1;
+  if (breaker.failures === BREAKER_THRESHOLD) breaker.openedAt = Date.now();
+}
+function recordSuccess() {
+  breaker.failures = 0;
+  breaker.openedAt = 0;
+}
+
 export async function rateLimit(opts: {
   bucket: string;
   key: string;
   limit: number;
   windowSec: number;
 }): Promise<RateLimitResult> {
+  const sensitive = isSensitive(opts.bucket);
+
+  if (breakerOpen()) {
+    // Circuit open: don't touch DB. Sensitive buckets fail closed.
+    if (sensitive) {
+      console.warn("[rate-limit] breaker-open fail-closed", opts.bucket);
+      return { ok: false };
+    }
+    return { ok: true };
+  }
+
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await (supabaseAdmin as any).rpc("check_rate_limit", {
@@ -18,14 +57,16 @@ export async function rateLimit(opts: {
       _window_seconds: opts.windowSec,
     });
     if (error) {
-      // Fail open: never block traffic if the rate-limit infra is down.
+      recordFailure();
       console.warn("[rate-limit] rpc error", error.message);
-      return { ok: true };
+      return { ok: !sensitive };
     }
+    recordSuccess();
     return { ok: Boolean(data) };
   } catch (e) {
-    console.warn("[rate-limit] fail-open", (e as Error).message);
-    return { ok: true };
+    recordFailure();
+    console.warn("[rate-limit] exception", (e as Error).message);
+    return { ok: !sensitive };
   }
 }
 
