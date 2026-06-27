@@ -108,14 +108,37 @@ yes | ufw enable >/dev/null 2>&1 || true
 # ───────────────────────── reverse proxy install ─────────────────────────
 if [ "$PROXY" = "nginx" ]; then
   log "Installing nginx + certbot…"
-  apt-get install -y nginx certbot python3-certbot-nginx
+  apt-get install -y nginx certbot python3-certbot-nginx apache2-utils
   systemctl enable --now nginx
+
+  # Shared security headers — included by every server block.
+  install -d /etc/nginx/snippets
+  cat >/etc/nginx/snippets/security-headers.conf <<'EOF'
+# Managed by install-ops-stack.sh — do not edit by hand.
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+add_header X-Frame-Options             "SAMEORIGIN" always;
+add_header X-Content-Type-Options      "nosniff" always;
+add_header Referrer-Policy             "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy          "geolocation=(), microphone=(), camera=()" always;
+add_header Cross-Origin-Opener-Policy  "same-origin" always;
+add_header X-XSS-Protection            "0" always;
+EOF
+
+  # Global rate-limit zones — applied per-site below.
+  cat >/etc/nginx/conf.d/ratelimit.conf <<'EOF'
+# Managed by install-ops-stack.sh
+limit_req_zone $binary_remote_addr zone=api:10m   rate=30r/s;
+limit_req_zone $binary_remote_addr zone=login:10m rate=5r/s;
+limit_req_status 429;
+EOF
+  nginx -t && systemctl reload nginx
 else
   log "Installing OpenLiteSpeed + certbot…"
   wget -qO - https://repo.litespeed.sh | bash
-  apt-get install -y openlitespeed certbot
+  apt-get install -y openlitespeed certbot apache2-utils
   systemctl enable --now lsws
 fi
+
 
 # ───────────────────────── component installers ─────────────────────────
 
