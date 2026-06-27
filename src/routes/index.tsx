@@ -671,9 +671,9 @@ function Faq() {
     <section id="faq" aria-labelledby="faq-heading" className="border-t border-slate-100 py-20 lg:py-28">
       <div className="mx-auto max-w-3xl px-6">
         <Reveal className="mb-12 text-center">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Questions</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Honest answers</p>
           <h2 id="faq-heading" style={serif} className="text-4xl text-slate-900 md:text-5xl">
-            Common questions, answered.
+            The things owners actually ask us.
           </h2>
         </Reveal>
         <div className="border-t border-slate-200">
