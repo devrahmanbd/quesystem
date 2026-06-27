@@ -91,10 +91,14 @@ if [[ -n "${BACKUP_S3_BUCKET:-}" ]]; then
 fi
 
 # --- FTP / SFTP -----------------------------------------------------------
+# TLS verification is enforced. For self-signed servers, set
+# BACKUP_FTP_CA_FILE=/path/to/ca.pem instead of disabling verification.
 if [[ -n "${BACKUP_FTP_URL:-}" ]]; then
   echo "==> FTP/SFTP upload"
-  lftp -e "set ssl:verify-certificate no; put $FILE -o $(basename "$FILE"); bye" "$BACKUP_FTP_URL" \
-    && lftp -e "cat $(basename "$FILE"); bye" "$BACKUP_FTP_URL" \
+  LFTP_TLS="set ssl:verify-certificate yes"
+  [[ -n "${BACKUP_FTP_CA_FILE:-}" ]] && LFTP_TLS+="; set ssl:ca-file \"$BACKUP_FTP_CA_FILE\""
+  lftp -e "$LFTP_TLS; put $FILE -o $(basename "$FILE"); bye" "$BACKUP_FTP_URL" \
+    && lftp -e "$LFTP_TLS; cat $(basename "$FILE"); bye" "$BACKUP_FTP_URL" \
        | sha256sum | awk '{print $1}' | { read g; verify_sha "$g" ftp; } \
     || { status[ftp]="upload-failed"; fail=1; }
 fi
