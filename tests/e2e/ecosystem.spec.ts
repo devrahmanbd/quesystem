@@ -178,7 +178,7 @@ test.describe("Cross-tenant customer booking", () => {
     expect(adminRes?.status()).toBeLessThan(500);
     // Should land on tenant A's dashboard, never tenant B's data.
     const tenantBLeak = (await page.content()).toLowerCase();
-    expect(tenantBLeak).not.toMatch(/tenant[-_ ]b internal|tenant-b secret/);
+    expect(tenantBLeak).not.toContain(`/u/${TENANT_B}/`);
 
     await ctx.close();
   });
