@@ -86,18 +86,20 @@ function AdminConsole() {
         <p className="text-sm text-muted-foreground">{active.label} · manage tenants, billing, and platform-wide settings.</p>
       </div>
 
-      {/* Mobile: select. Desktop: scrollable pill bar. */}
-      <div className="sm:hidden">
-        <label htmlFor="admin-tab" className="sr-only">Section</label>
-        <select
-          id="admin-tab"
-          value={tab}
-          onChange={(e) => setTab(e.target.value as TabId)}
-          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium"
-        >
-          {TABS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </select>
-      </div>
+      {/* Mobile: select. Desktop: scrollable pill bar. Sticky for quick navigation. */}
+      <div className="sticky top-0 z-20 -mx-4 border-b border-border/60 bg-background/85 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/60 sm:-mx-6 sm:px-6">
+        <div className="sm:hidden">
+          <label htmlFor="admin-tab" className="sr-only">Section</label>
+          <select
+            id="admin-tab"
+            value={tab}
+            onChange={(e) => setTab(e.target.value as TabId)}
+            className="block w-full min-h-11 rounded-lg border border-border bg-card px-3 text-sm font-medium"
+          >
+            {TABS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </select>
+        </div>
+
       <div className="hidden sm:block">
         <div
           role="tablist"
