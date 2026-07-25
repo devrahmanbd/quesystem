@@ -16,7 +16,13 @@ export const Route = createFileRoute("/api/public/cron/reminders")({
           }
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { dispatchBookingNotification } = await import("@/lib/notifications.functions");
+        const useQueue = process.env.USE_QUEUE === "true";
+        const { dispatchBookingNotification } = useQueue
+          ? { dispatchBookingNotification: null as never }
+          : await import("@/lib/notifications.functions");
+        const { enqueue } = useQueue
+          ? await import("@/lib/queue.server")
+          : { enqueue: null as never };
 
         // Promote any scheduled pages whose time has come.
         const { data: promoted } = await supabaseAdmin.rpc("promote_scheduled_pages");
@@ -43,11 +49,18 @@ export const Route = createFileRoute("/api/public/cron/reminders")({
               .from("notification_log")
               .select("id").eq("booking_id", b.id).eq("event_key", "booking_reminder").limit(1).maybeSingle();
             if (existing) continue;
-            await dispatchBookingNotification(b.id, "booking_reminder");
-            results.push({ id: b.id, status: "dispatched" });
+            if (useQueue) {
+              await enqueue("que.notifications", "email.booking_reminder", {
+                booking_id: b.id, event_key: "booking_reminder",
+              });
+              results.push({ id: b.id, status: "enqueued" });
+            } else {
+              await dispatchBookingNotification(b.id, "booking_reminder");
+              results.push({ id: b.id, status: "dispatched" });
+            }
           }
         }
-        return Response.json({ ok: true, count: results.length, promotedPages: promoted ?? 0, results });
+        return Response.json({ ok: true, count: results.length, promotedPages: promoted ?? 0, results, mode: useQueue ? "queue" : "inline" });
       },
       GET: async () => Response.json({ ok: true, hint: "POST with Bearer secret to trigger" }),
     },
