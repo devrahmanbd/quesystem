@@ -90,37 +90,26 @@ function ThreeStripesMark() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
       <defs>
-        <linearGradient id="ts3-bg" x1="48" y1="48" x2="464" y2="464" gradientUnits="userSpaceOnUse">
+        <linearGradient id="ts3-stripes" x1="96" y1="416" x2="416" y2="96" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#3B82F6" />
-          <stop offset="55%" stopColor="#2563FF" />
+          <stop offset="60%" stopColor="#2563FF" />
           <stop offset="100%" stopColor="#1E3A8A" />
-        </linearGradient>
-        <linearGradient id="ts3-sheen" x1="140" y1="140" x2="260" y2="260" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Rounded-square badge — matches the Qubickle mark */}
-      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts3-bg)" />
-      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts3-sheen)" />
-
-      {/* Three continuous lanes construct one unmistakable round Q. */}
-      <g fill="none" stroke="#ffffff" strokeWidth="18">
-        <circle cx="248" cy="244" r="126" opacity="0.5" />
-        <circle cx="248" cy="244" r="94" opacity="0.76" />
-        <circle cx="248" cy="244" r="62" />
+      {/* Three ascending skewed stripes — the Q body */}
+      <g transform="translate(96 96) skewX(-18)" fill="url(#ts3-stripes)">
+        <rect x="0"   y="180" width="70" height="140" rx="10" />
+        <rect x="100" y="90"  width="70" height="230" rx="10" />
+        <rect x="200" y="0"   width="70" height="320" rx="10" />
       </g>
 
-      {/* Parallel exits carry the same three lanes into a single Q tail. */}
-      <g fill="none" stroke="#ffffff" strokeWidth="18" strokeLinecap="round">
-        <path d="M337 333 L395 391" opacity="0.5" />
-        <path d="M315 311 L373 369" opacity="0.76" />
-        <path d="M293 289 L351 347" />
-      </g>
+      {/* Q tail dot */}
+      <circle cx="380" cy="410" r="26" fill="#F43F5E" />
     </svg>
   );
 }
+
 
 function Card({
   title, tag, tagline, children,
