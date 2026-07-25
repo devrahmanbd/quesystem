@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { attachOptionalSupabaseContext } from "@/integrations/supabase/auth-middleware";
+import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -29,12 +29,12 @@ export const getBookingConfig = createServerFn({ method: "GET" })
     ]);
 
 
-    const staffIds = new Set((staff ?? []).map((s) => s.id));
+    const staffIds = new Set((staff ?? []).map((s: any) => s.id));
     return {
       company,
       services: services ?? [],
       staff: staff ?? [],
-      availability: (availability ?? []).filter((a) => staffIds.has(a.staff_id)),
+      availability: (availability ?? []).filter((a: any) => staffIds.has(a.staff_id)),
     };
   });
 
@@ -92,7 +92,7 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     const weekdayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
     const weekday = weekdayMap[weekdayName] ?? new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 
-    const windows = (avail ?? []).filter((w) => w.weekday === weekday);
+    const windows = (avail ?? []).filter((w: any) => w.weekday === weekday);
     if (windows.length === 0) return [];
 
     // Wall-clock (y,m,d,hh,mm) in `tz` → UTC epoch ms

@@ -172,10 +172,10 @@ function BookingPage() {
   }, [config.company.id, slug]);
 
 
-  const service = useMemo(() => config.services.find((s) => s.id === serviceId) as any, [config.services, serviceId]);
+  const service = useMemo(() => config.services.find((s: any) => s.id === serviceId) as any, [config.services, serviceId]);
   const staffWithAvail = useMemo(() => {
-    const ids = new Set(config.availability.map((a) => a.staff_id));
-    return config.staff.filter((s) => ids.has(s.id));
+    const ids = new Set(config.availability.map((a: any) => a.staff_id));
+    return config.staff.filter((s: any) => ids.has(s.id));
   }, [config.staff, config.availability]);
 
   const slotsQuery = useQuery({
@@ -327,7 +327,7 @@ function BookingPage() {
                 <p className="mt-4 text-sm text-muted-foreground">No providers are accepting bookings yet.</p>
               ) : (
                 <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                  {staffWithAvail.map((m) => (
+                  {staffWithAvail.map((m: any) => (
                     <li key={m.id}>
                       <button
                         onClick={() => { setStaffId(m.id); setStep(service?.is_event ? "details" : "slot"); }}
@@ -380,7 +380,7 @@ function BookingPage() {
                     aria-label={t("book.choose_time")}
                     className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5"
                   >
-                    {slotsQuery.data.map((iso) => {
+                    {slotsQuery.data.map((iso: string) => {
                       const label = fmtTime(iso);
                       const selected = slot === iso;
                       return (
