@@ -87,8 +87,13 @@ function TimeSlotMark() {
  * strokes, with the centre stroke longest and a coral dot at each open side.
  * -------------------------------------------------------------------------- */
 function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" }) {
-  const stripeFill = variant === "light" ? "#0A0A0A" : "#FFFFFF";
+  const isDark = variant === "dark";
+  const stripeStart = isDark ? "#FFFFFF" : "#0A0A0A";
+  const stripeEnd = isDark ? "#D1D5DB" : "#1F2937";
   const dotFill = "#F43F5E";
+  const dotGlow = "#FB7185";
+  const gradId = `que-stripe-${variant}`;
+  const dotGradId = `que-dot-${variant}`;
 
   return (
     <svg
@@ -98,25 +103,29 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
       role="img"
       aria-label={`QUE three-stripe mark for ${variant} backgrounds`}
     >
-      {/* Centre stripe — intentionally longest. */}
-      <path
-        d="M122.1 187.38a7.5 7.5 0 0 1 10.61.18l90.36 93.45a7.5 7.5 0 1 1-10.78 10.43l-90.36-93.45a7.5 7.5 0 0 1 .17-10.61Z"
-        fill={stripeFill}
-      />
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={stripeStart} />
+          <stop offset="100%" stopColor={stripeEnd} />
+        </linearGradient>
+        <radialGradient id={dotGradId} cx="35%" cy="35%" r="75%">
+          <stop offset="0%" stopColor={dotGlow} />
+          <stop offset="100%" stopColor={dotFill} />
+        </radialGradient>
+      </defs>
 
-      {/* Lower-left and upper-right companion stripes. */}
-      <path
-        d="M108.79 223.35a7.5 7.5 0 0 1 10.61.1l65.18 66.33a7.5 7.5 0 1 1-10.7 10.51l-65.18-66.33a7.5 7.5 0 0 1 .09-10.61Z"
-        fill={stripeFill}
-      />
-      <path
-        d="M162.95 176.42a7.5 7.5 0 0 1 10.6.32l63.74 67.71a7.5 7.5 0 1 1-10.92 10.28l-63.74-67.71a7.5 7.5 0 0 1 .32-10.6Z"
-        fill={stripeFill}
-      />
+      <g fill={`url(#${gradId})`}>
+        <path d="M108.79 223.35a7.5 7.5 0 0 1 10.61.1l65.18 66.33a7.5 7.5 0 1 1-10.7 10.51l-65.18-66.33a7.5 7.5 0 0 1 .09-10.61Z" />
+        <path d="M122.1 187.38a7.5 7.5 0 0 1 10.61.18l90.36 93.45a7.5 7.5 0 1 1-10.78 10.43l-90.36-93.45a7.5 7.5 0 0 1 .17-10.61Z" />
+        <path d="M162.95 176.42a7.5 7.5 0 0 1 10.6.32l63.74 67.71a7.5 7.5 0 1 1-10.92 10.28l-63.74-67.71a7.5 7.5 0 0 1 .32-10.6Z" />
+      </g>
 
-      {/* Opposing signal dots from the supplied design. */}
-      <circle cx="223.5" cy="193.5" r="6.5" fill={dotFill} />
-      <circle cx="117.5" cy="283.5" r="6.5" fill={dotFill} />
+      {/* Signal beacons — soft glow ring + core dot */}
+      <circle cx="223.5" cy="193.5" r="11" fill={dotFill} opacity="0.16" />
+      <circle cx="223.5" cy="193.5" r="6.5" fill={`url(#${dotGradId})`} />
+
+      <circle cx="117.5" cy="283.5" r="11" fill={dotFill} opacity="0.16" />
+      <circle cx="117.5" cy="283.5" r="6.5" fill={`url(#${dotGradId})`} />
     </svg>
   );
 }
