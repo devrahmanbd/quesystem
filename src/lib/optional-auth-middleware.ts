@@ -69,10 +69,22 @@ export const attachOptionalSupabaseContext = createMiddleware({ type: "function"
       },
     );
 
+    let userId: string | undefined;
+    let claims: Record<string, unknown> | undefined;
+
+    if (token) {
+      const { data, error } = await supabase.auth.getClaims(token);
+      if (!error && data?.claims && data.claims.sub) {
+        userId = data.claims.sub;
+        claims = data.claims;
+      }
+    }
+
     return next({
       context: {
         supabase,
-        userId: undefined as string | undefined,
+        userId,
+        claims,
       },
     });
   },
