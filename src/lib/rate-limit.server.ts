@@ -39,6 +39,21 @@ export async function rateLimit(opts: {
 }): Promise<RateLimitResult> {
   const sensitive = isSensitive(opts.bucket);
 
+  // Redis fast-path — INCR + EXPIRE per window bucket. Falls back to DB path
+  // on any error. Enable with USE_REDIS_RATELIMIT=true + REDIS_URL set.
+  if (process.env.USE_REDIS_RATELIMIT === "true") {
+    try {
+      const { redis } = await import("@/lib/redis.server");
+      const win = Math.floor(Date.now() / 1000 / opts.windowSec);
+      const k = `rl:${opts.bucket}:${opts.key}:${win}`;
+      const n = await redis.incr(k, opts.windowSec);
+      recordSuccess();
+      return { ok: n <= opts.limit, remaining: Math.max(0, opts.limit - n) };
+    } catch (e) {
+      console.warn("[rate-limit] redis error, falling back to db", (e as Error).message);
+    }
+  }
+
   if (breakerOpen()) {
     // Circuit open: don't touch DB. Sensitive buckets fail closed.
     if (sensitive) {
