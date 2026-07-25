@@ -7,6 +7,8 @@ export const Route = createFileRoute("/logo-variant")({
       { name: "description", content: "Iconic brand marks for QUE, a Qubickle product." },
       { property: "og:title", content: "QUE Icon Directions — Qubickle" },
       { property: "og:description", content: "Iconic brand marks for QUE, a Qubickle product." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LogoVariantsPage,
@@ -97,31 +99,25 @@ function ThreeStripesMark() {
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
-        {/* Q ring mask — stripes only render inside the ring */}
-        <mask id="ts3-ring-mask">
-          <rect width="512" height="512" fill="black" />
-          <circle cx="256" cy="256" r="140" fill="none" stroke="white" strokeWidth="52" />
-        </mask>
       </defs>
 
       {/* Rounded-square badge — matches the Qubickle mark */}
       <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts3-bg)" />
       <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts3-sheen)" />
 
-      {/* Three ascending stripes forming the Q ring */}
-      <g mask="url(#ts3-ring-mask)">
-        <g transform="translate(146 146) skewX(-18)">
-          <rect x="0"   y="140" width="52" height="120" rx="8" fill="#ffffff" opacity="0.55" />
-          <rect x="78"  y="70"  width="52" height="190" rx="8" fill="#ffffff" opacity="0.8" />
-          <rect x="156" y="0"   width="52" height="260" rx="8" fill="#ffffff" />
-        </g>
+      {/* Three continuous lanes construct one unmistakable round Q. */}
+      <g fill="none" stroke="#ffffff" strokeWidth="18">
+        <circle cx="248" cy="244" r="126" opacity="0.5" />
+        <circle cx="248" cy="244" r="94" opacity="0.76" />
+        <circle cx="248" cy="244" r="62" />
       </g>
 
-      {/* Q tail — same geometry as the Qubickle badge */}
-      <rect
-        x="312" y="312" width="88" height="32" rx="16"
-        fill="#ffffff" transform="rotate(45 356 328)"
-      />
+      {/* Parallel exits carry the same three lanes into a single Q tail. */}
+      <g fill="none" stroke="#ffffff" strokeWidth="18" strokeLinecap="round">
+        <path d="M337 333 L395 391" opacity="0.5" />
+        <path d="M315 311 L373 369" opacity="0.76" />
+        <path d="M293 289 L351 347" />
+      </g>
     </svg>
   );
 }
