@@ -87,36 +87,12 @@ function TimeSlotMark() {
 function ThreeStripesMark() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
-      <defs>
-        <linearGradient id="ts-bg" x1="48" y1="48" x2="464" y2="464" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3B82F6" />
-          <stop offset="55%" stopColor="#2563FF" />
-          <stop offset="100%" stopColor="#1E3A8A" />
-        </linearGradient>
-        <linearGradient id="ts-sheen" x1="140" y1="140" x2="260" y2="260" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-        <clipPath id="ts-clip">
-          <rect x="48" y="48" width="416" height="416" rx="96" />
-        </clipPath>
-      </defs>
-
-      {/* Rounded-square badge — matches the Qubickle mark */}
-      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts-bg)" />
-      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts-sheen)" />
-
-      {/* Three ascending stripes — skewed, clipped to badge */}
-      <g clipPath="url(#ts-clip)">
-        <g transform="translate(120 96) skewX(-18)">
-          <rect x="0"   y="180" width="70" height="180" rx="12" fill="#ffffff" />
-          <rect x="100" y="90"  width="70" height="270" rx="12" fill="#ffffff" />
-          <rect x="200" y="0"   width="70" height="360" rx="12" fill="#ffffff" />
-        </g>
+      <g transform="translate(96 96) skewX(-18)">
+        <rect x="0"   y="180" width="70" height="140" rx="10" fill="#0A0A0A" />
+        <rect x="100" y="90"  width="70" height="230" rx="10" fill="#0A0A0A" />
+        <rect x="200" y="0"   width="70" height="320" rx="10" fill="#0A0A0A" />
       </g>
-
-      {/* Q tail dot */}
-      <circle cx="392" cy="408" r="28" fill="#ffffff" />
+      <circle cx="380" cy="410" r="26" fill="#F43F5E" />
     </svg>
   );
 }
