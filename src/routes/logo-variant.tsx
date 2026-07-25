@@ -87,20 +87,17 @@ function TimeSlotMark() {
  * a team moving through their schedule. Bold, flag-like, iconic.
  * -------------------------------------------------------------------------- */
 function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" }) {
-  // "light" = for light backgrounds (dark stripes). "dark" = for dark backgrounds (white stripes).
   const stripeFill = variant === "light" ? "#0A0A0A" : "#FFFFFF";
-  const dotFill = "#2563FF"; // Qubickle blue reads on both black and white
+  const dotFill = "#2563FF";
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
       <g transform="translate(121 96) skewX(-18)">
-        {/* short — tall (middle) — short */}
-        <rect x="0"   y="120" width="70" height="200" rx="12" fill={stripeFill} />
-        <rect x="100" y="40"  width="70" height="280" rx="12" fill={stripeFill} />
-        <rect x="200" y="120" width="70" height="200" rx="12" fill={stripeFill} />
+        <rect x="0" y="180" width="70" height="140" rx="10" fill={stripeFill} />
+        <rect x="100" y="90" width="70" height="230" rx="10" fill={stripeFill} />
+        <rect x="200" y="0" width="70" height="320" rx="10" fill={stripeFill} />
       </g>
-      {/* two orbiting dots — one on each side */}
-      <circle cx="72"  cy="416" r="26" fill={dotFill} />
-      <circle cx="440" cy="416" r="26" fill={dotFill} />
+      <circle cx="72" cy="410" r="26" fill={dotFill} />
+      <circle cx="440" cy="410" r="26" fill={dotFill} />
     </svg>
   );
 }
