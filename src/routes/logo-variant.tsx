@@ -86,38 +86,36 @@ function TimeSlotMark() {
  * Three ascending bars forming a Q silhouette — momentum, throughput,
  * a team moving through their schedule. Bold, flag-like, iconic.
  * -------------------------------------------------------------------------- */
-function ThreeStripesMark() {
+function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" }) {
+  // "light" = for light backgrounds (dark stripes). "dark" = for dark backgrounds (white stripes).
+  const stripeFill = variant === "light" ? "#0A0A0A" : "#FFFFFF";
+  const dotFill = "#2563FF"; // Qubickle blue reads on both black and white
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
-      <defs>
-        <linearGradient id="ts3-line" x1="80" y1="432" x2="432" y2="80" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3B82F6" />
-          <stop offset="60%" stopColor="#2563FF" />
-          <stop offset="100%" stopColor="#1E3A8A" />
-        </linearGradient>
-      </defs>
-
-      {/* Three parallel diagonal strokes — ascending Q body */}
-      <g stroke="url(#ts3-line)" strokeWidth="28" strokeLinecap="round">
-        <line x1="96"  y1="432" x2="336" y2="192" />
-        <line x1="128" y1="368" x2="432" y2="64"  />
-        <line x1="176" y1="480" x2="400" y2="256" />
+      <g transform="translate(121 96) skewX(-18)">
+        {/* short — tall (middle) — short */}
+        <rect x="0"   y="120" width="70" height="200" rx="12" fill={stripeFill} />
+        <rect x="100" y="40"  width="70" height="280" rx="12" fill={stripeFill} />
+        <rect x="200" y="120" width="70" height="200" rx="12" fill={stripeFill} />
       </g>
-
-      {/* Two orbiting dots — the Q's counterpoint */}
-      <circle cx="112" cy="400" r="30" fill="url(#ts3-line)" />
-      <circle cx="416" cy="112" r="30" fill="url(#ts3-line)" />
+      {/* two orbiting dots — one on each side */}
+      <circle cx="72"  cy="416" r="26" fill={dotFill} />
+      <circle cx="440" cy="416" r="26" fill={dotFill} />
     </svg>
   );
 }
 
 
 function Card({
-  title, tag, tagline, children,
-}: { title: string; tag: string; tagline: string; children: React.ReactNode }) {
+  title, tag, tagline, children, dark = false,
+}: { title: string; tag: string; tagline: string; children: React.ReactNode; dark?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-8 shadow-sm">
-      <div className="flex h-48 w-48 items-center justify-center rounded-xl bg-muted/40">
+      <div
+        className={`flex h-48 w-48 items-center justify-center rounded-xl ${
+          dark ? "bg-[#0A0A0A]" : "bg-white border"
+        }`}
+      >
         {children}
       </div>
       <div className="text-center">
@@ -166,11 +164,19 @@ function LogoVariantsPage() {
           <TimeSlotMark />
         </Card>
         <Card
-          title="Three Stripes"
-          tag="Direction 03"
-          tagline="Ascending bars — momentum for high-performance teams."
+          title="Three Stripes — Light BG"
+          tag="Direction 03a"
+          tagline="Short · tall · short ascending stripes with two orbiting dots. For light backgrounds."
         >
-          <ThreeStripesMark />
+          <ThreeStripesMark variant="light" />
+        </Card>
+        <Card
+          title="Three Stripes — Dark BG"
+          tag="Direction 03b"
+          tagline="Same mark inverted in white — works on black backgrounds."
+          dark
+        >
+          <ThreeStripesMark variant="dark" />
         </Card>
       </div>
     </div>
