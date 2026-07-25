@@ -93,29 +93,28 @@ function ThreeStripesMark() {
           <stop offset="55%" stopColor="#2563FF" />
           <stop offset="100%" stopColor="#1E3A8A" />
         </linearGradient>
-        <linearGradient id="ts-sheen" x1="140" y1="140" x2="260" y2="260" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
+        <clipPath id="ts-clip">
+          <circle cx="256" cy="256" r="168" />
+        </clipPath>
       </defs>
 
-      {/* Same rounded-square badge as the Qubickle mark */}
-      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts-bg)" />
-      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts-sheen)" />
+      {/* Round Q body */}
+      <circle cx="256" cy="256" r="208" fill="url(#ts-bg)" />
+      <circle cx="256" cy="256" r="168" fill="#ffffff" />
 
-      {/* Three ascending stripes forming the body of the Q */}
-      <g transform="translate(132 176) skewX(-18)">
-        <rect x="0"   y="120" width="52" height="112" rx="10" fill="#ffffff" />
-        <rect x="76"  y="60"  width="52" height="172" rx="10" fill="#ffffff" />
-        <rect x="152" y="0"   width="52" height="232" rx="10" fill="#ffffff" />
+      {/* Three ascending stripes clipped inside the Q ring */}
+      <g clipPath="url(#ts-clip)">
+        <g transform="translate(150 140) skewX(-18)">
+          <rect x="0"   y="150" width="52" height="130" rx="10" fill="#2563FF" />
+          <rect x="76"  y="80"  width="52" height="200" rx="10" fill="#2563FF" />
+          <rect x="152" y="10"  width="52" height="270" rx="10" fill="#2563FF" />
+        </g>
       </g>
 
-      {/* Q tail — matches the Qubickle badge geometry */}
-      <rect
-        x="312" y="312" width="88" height="32" rx="16"
-        fill="#ffffff" transform="rotate(45 356 328)"
-      />
+      {/* Q tail dot */}
+      <circle cx="404" cy="408" r="40" fill="url(#ts-bg)" />
     </svg>
+
   );
 }
 
