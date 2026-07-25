@@ -82,22 +82,41 @@ function TimeSlotMark() {
 }
 
 /* --------------------------------------------------------------------------
- * 03 — "Three Stripes" (Adidas-style)
- * Three ascending bars forming a Q silhouette — momentum, throughput,
- * a team moving through their schedule. Bold, flag-like, iconic.
+ * 03 — "Three Stripes"
+ * Cleaned production version of the supplied sketch: three parallel diagonal
+ * strokes, with the centre stroke longest and a coral dot at each open side.
  * -------------------------------------------------------------------------- */
 function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" }) {
   const stripeFill = variant === "light" ? "#0A0A0A" : "#FFFFFF";
-  const dotFill = "#2563FF";
+  const dotFill = "#F43F5E";
+
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
-      <g transform="translate(121 96) skewX(-18)">
-        <rect x="0" y="180" width="70" height="140" rx="10" fill={stripeFill} />
-        <rect x="100" y="90" width="70" height="230" rx="10" fill={stripeFill} />
-        <rect x="200" y="0" width="70" height="320" rx="10" fill={stripeFill} />
-      </g>
-      <circle cx="72" cy="410" r="26" fill={dotFill} />
-      <circle cx="440" cy="410" r="26" fill={dotFill} />
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="75 145 190 190"
+      className="h-40 w-40"
+      role="img"
+      aria-label={`QUE three-stripe mark for ${variant} backgrounds`}
+    >
+      {/* Centre stripe — intentionally longest. */}
+      <path
+        d="M122.1 187.38a7.5 7.5 0 0 1 10.61.18l90.36 93.45a7.5 7.5 0 1 1-10.78 10.43l-90.36-93.45a7.5 7.5 0 0 1 .17-10.61Z"
+        fill={stripeFill}
+      />
+
+      {/* Lower-left and upper-right companion stripes. */}
+      <path
+        d="M108.79 223.35a7.5 7.5 0 0 1 10.61.1l65.18 66.33a7.5 7.5 0 1 1-10.7 10.51l-65.18-66.33a7.5 7.5 0 0 1 .09-10.61Z"
+        fill={stripeFill}
+      />
+      <path
+        d="M162.95 176.42a7.5 7.5 0 0 1 10.6.32l63.74 67.71a7.5 7.5 0 1 1-10.92 10.28l-63.74-67.71a7.5 7.5 0 0 1 .32-10.6Z"
+        fill={stripeFill}
+      />
+
+      {/* Opposing signal dots from the supplied design. */}
+      <circle cx="223.5" cy="193.5" r="6.5" fill={dotFill} />
+      <circle cx="117.5" cy="283.5" r="6.5" fill={dotFill} />
     </svg>
   );
 }
@@ -163,14 +182,14 @@ function LogoVariantsPage() {
         <Card
           title="Three Stripes — Light BG"
           tag="Direction 03a"
-          tagline="Short · tall · short ascending stripes with two orbiting dots. For light backgrounds."
+          tagline="Three parallel strokes, a longer centre, and two opposing signal dots."
         >
           <ThreeStripesMark variant="light" />
         </Card>
         <Card
           title="Three Stripes — Dark BG"
           tag="Direction 03b"
-          tagline="Same mark inverted in white — works on black backgrounds."
+          tagline="The same geometry reversed in white for dark backgrounds."
           dark
         >
           <ThreeStripesMark variant="dark" />
