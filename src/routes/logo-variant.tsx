@@ -107,11 +107,15 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
 
 
 function Card({
-  title, tag, tagline, children,
-}: { title: string; tag: string; tagline: string; children: React.ReactNode }) {
+  title, tag, tagline, children, dark = false,
+}: { title: string; tag: string; tagline: string; children: React.ReactNode; dark?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-8 shadow-sm">
-      <div className="flex h-48 w-48 items-center justify-center rounded-xl bg-muted/40">
+      <div
+        className={`flex h-48 w-48 items-center justify-center rounded-xl ${
+          dark ? "bg-[#0A0A0A]" : "bg-white border"
+        }`}
+      >
         {children}
       </div>
       <div className="text-center">
