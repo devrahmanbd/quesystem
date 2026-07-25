@@ -33,7 +33,8 @@ function makeNoop(): Publisher {
 }
 
 async function makeAmqp(url: string): Promise<Publisher> {
-  const mod = await import("amqplib").catch(() => null);
+  const pkg = "amqplib";
+  const mod = await import(/* @vite-ignore */ pkg).catch(() => null);
   if (!mod) {
     console.warn("[queue] amqplib not installed, using noop publisher");
     return makeNoop();

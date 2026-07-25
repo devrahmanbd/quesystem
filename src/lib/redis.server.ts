@@ -48,7 +48,8 @@ function makeMemory(): RedisLike {
 
 async function makeRedis(url: string): Promise<RedisLike> {
   // Dynamic import so the package is only required when REDIS_URL is set.
-  const mod = await import("ioredis").catch(() => null);
+  const pkg = "ioredis";
+  const mod = await import(/* @vite-ignore */ pkg).catch(() => null);
   if (!mod) {
     console.warn("[redis] ioredis not installed, falling back to memory store");
     return makeMemory();
