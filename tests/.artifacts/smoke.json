@@ -5,8 +5,7 @@
       "/dev-server/node_modules/.bin/playwright",
       "test",
       "--config",
-      "playwright.smoke.config.ts",
-      "--list"
+      "playwright.smoke.config.ts"
     ],
     "configFile": "/dev-server/playwright.smoke.config.ts",
     "rootDir": "/dev-server/tests/smoke",
@@ -19,14 +18,18 @@
     "grep": {},
     "grepInvert": null,
     "maxFailures": 0,
-    "metadata": {},
+    "metadata": {
+      "actualWorkers": 5
+    },
     "preserveOutput": "always",
     "projects": [
       {
         "outputDir": "/dev-server/tests/.artifacts/smoke",
         "repeatEach": 1,
         "retries": 1,
-        "metadata": {},
+        "metadata": {
+          "actualWorkers": 5
+        },
         "id": "chromium",
         "name": "chromium",
         "testDir": "/dev-server/tests/smoke",
@@ -71,7 +74,7 @@
       "specs": [
         {
           "title": "GET /",
-          "ok": true,
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -80,8 +83,73 @@
               "expectedStatus": "passed",
               "projectId": "chromium",
               "projectName": "chromium",
-              "results": [],
-              "status": "skipped"
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-07-25T08:16:37.134Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET--chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET--chromium/trace.zip"
+                    }
+                  ]
+                },
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 4,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-07-25T08:16:38.298Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET--chromium-retry1/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET--chromium-retry1/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
             }
           ],
           "id": "ae54c049a8c4b9efc616-3f52726d81d0b0626a32",
@@ -91,7 +159,7 @@
         },
         {
           "title": "GET /pricing",
-          "ok": true,
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -100,8 +168,73 @@
               "expectedStatus": "passed",
               "projectId": "chromium",
               "projectName": "chromium",
-              "results": [],
-              "status": "skipped"
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 5,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-07-25T08:16:37.107Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-pricing-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-pricing-chromium/trace.zip"
+                    }
+                  ]
+                },
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 1,
+                  "status": "failed",
+                  "duration": 4,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-07-25T08:16:38.306Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-pricing-chromium-retry1/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-pricing-chromium-retry1/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
             }
           ],
           "id": "ae54c049a8c4b9efc616-ea51935cb1fa3d861a03",
@@ -111,7 +244,7 @@
         },
         {
           "title": "GET /api/public/healthz",
-          "ok": true,
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -120,8 +253,73 @@
               "expectedStatus": "passed",
               "projectId": "chromium",
               "projectName": "chromium",
-              "results": [],
-              "status": "skipped"
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "failed",
+                  "duration": 6,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-07-25T08:16:37.141Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-api-public-healthz-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-api-public-healthz-chromium/trace.zip"
+                    }
+                  ]
+                },
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 2,
+                  "status": "failed",
+                  "duration": 4,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-07-25T08:16:38.321Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-api-public-healthz-chromium-retry1/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-api-public-healthz-chromium-retry1/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
             }
           ],
           "id": "ae54c049a8c4b9efc616-c3613a33e92da1f41f52",
@@ -131,7 +329,7 @@
         },
         {
           "title": "GET /sitemap.xml",
-          "ok": true,
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -140,8 +338,73 @@
               "expectedStatus": "passed",
               "projectId": "chromium",
               "projectName": "chromium",
-              "results": [],
-              "status": "skipped"
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 3,
+                  "status": "failed",
+                  "duration": 3,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-07-25T08:16:37.122Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-sitemap-xml-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-sitemap-xml-chromium/trace.zip"
+                    }
+                  ]
+                },
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 3,
+                  "status": "failed",
+                  "duration": 5,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-07-25T08:16:38.282Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-sitemap-xml-chromium-retry1/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-sitemap-xml-chromium-retry1/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
             }
           ],
           "id": "ae54c049a8c4b9efc616-29caa57d0e2ec4258439",
@@ -151,7 +414,7 @@
         },
         {
           "title": "GET /robots.txt",
-          "ok": true,
+          "ok": false,
           "tags": [],
           "tests": [
             {
@@ -160,8 +423,73 @@
               "expectedStatus": "passed",
               "projectId": "chromium",
               "projectName": "chromium",
-              "results": [],
-              "status": "skipped"
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 4,
+                  "status": "failed",
+                  "duration": 9,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-07-25T08:16:37.135Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-robots-txt-chromium/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-robots-txt-chromium/trace.zip"
+                    }
+                  ]
+                },
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 4,
+                  "status": "failed",
+                  "duration": 4,
+                  "error": {
+                    "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome",
+                    "stack": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 1,
+                  "startTime": "2026-07-25T08:16:38.288Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-robots-txt-chromium-retry1/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/dev-server/tests/.artifacts/smoke/multi-browser.smoke.ts-GET-robots-txt-chromium-retry1/trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
             }
           ],
           "id": "ae54c049a8c4b9efc616-6957f37454e2358d52bf",
@@ -174,11 +502,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-07-25T08:16:27.066Z",
-    "duration": 25.847999999999956,
+    "startTime": "2026-07-25T08:16:36.143Z",
+    "duration": 2291.749,
     "expected": 0,
-    "skipped": 5,
-    "unexpected": 0,
+    "skipped": 0,
+    "unexpected": 5,
     "flaky": 0
   }
 }
