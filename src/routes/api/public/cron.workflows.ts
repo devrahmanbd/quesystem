@@ -60,6 +60,15 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
           .from("workflow_runs").select("*, workflow:workflows(*), booking:bookings(*)")
           .eq("status", "pending").lte("scheduled_for", new Date().toISOString()).limit(100);
 
+        const useQueue = process.env.USE_QUEUE === "true";
+        if (useQueue) {
+          const { enqueue } = await import("@/lib/queue.server");
+          for (const r of due ?? []) {
+            await enqueue("que.workflows", "run.dispatch", { run_id: r.id });
+          }
+          return Response.json({ ok: true, sent: 0, enqueued: (due ?? []).length, scheduled: (wfs ?? []).length, mode: "queue" });
+        }
+
         let sent = 0;
         for (const r of due ?? []) {
           const wf = (r as { workflow?: { body: string; subject?: string; channel: string } }).workflow;
