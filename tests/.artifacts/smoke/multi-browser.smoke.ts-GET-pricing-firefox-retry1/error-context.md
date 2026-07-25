@@ -15,25 +15,25 @@
 Error: browserType.launch: Failed to launch the browser process.
 Browser logs:
 
-<launching> /firefox-1532/firefox/firefox -no-remote -headless -profile /tmp/playwright_firefoxdev_profile-MPc97H -juggler-pipe -silent
-<launched> pid=6512
-[pid=6512][err] XPCOMGlueLoad error for file /firefox-1532/firefox/libmozgtk.so:
-[pid=6512][err] libgtk-3.so.0: cannot open shared object file: No such file or directory
-[pid=6512][err] Couldn't load XPCOM.
-[pid=6512] <process did exit: exitCode=255, signal=null>
-[pid=6512] starting temporary directories cleanup
+<launching> /firefox-1532/firefox/firefox -no-remote -headless -profile /tmp/playwright_firefoxdev_profile-aIPjAJ -juggler-pipe -silent
+<launched> pid=7265
+[pid=7265][err] XPCOMGlueLoad error for file /firefox-1532/firefox/libmozgtk.so:
+[pid=7265][err] libgtk-3.so.0: cannot open shared object file: No such file or directory
+[pid=7265][err] Couldn't load XPCOM.
+[pid=7265] <process did exit: exitCode=255, signal=null>
+[pid=7265] starting temporary directories cleanup
 Call log:
-  - <launching> /firefox-1532/firefox/firefox -no-remote -headless -profile /tmp/playwright_firefoxdev_profile-MPc97H -juggler-pipe -silent
-  - <launched> pid=6512
-  - [pid=6512][err] XPCOMGlueLoad error for file /firefox-1532/firefox/libmozgtk.so:
-  - [pid=6512][err] libgtk-3.so.0: cannot open shared object file: No such file or directory
-  - [pid=6512][err] Couldn't load XPCOM.
-  - [pid=6512] <process did exit: exitCode=255, signal=null>
-  - [pid=6512] starting temporary directories cleanup
-  - [pid=6512] <gracefully close start>
-  - [pid=6512] <kill>
-  - [pid=6512] <skipped force kill spawnedProcess.killed=false processClosed=true>
-  - [pid=6512] finished temporary directories cleanup
-  - [pid=6512] <gracefully close end>
+  - <launching> /firefox-1532/firefox/firefox -no-remote -headless -profile /tmp/playwright_firefoxdev_profile-aIPjAJ -juggler-pipe -silent
+  - <launched> pid=7265
+  - [pid=7265][err] XPCOMGlueLoad error for file /firefox-1532/firefox/libmozgtk.so:
+  - [pid=7265][err] libgtk-3.so.0: cannot open shared object file: No such file or directory
+  - [pid=7265][err] Couldn't load XPCOM.
+  - [pid=7265] <process did exit: exitCode=255, signal=null>
+  - [pid=7265] starting temporary directories cleanup
+  - [pid=7265] <gracefully close start>
+  - [pid=7265] <kill>
+  - [pid=7265] <skipped force kill spawnedProcess.killed=false processClosed=true>
+  - [pid=7265] finished temporary directories cleanup
+  - [pid=7265] <gracefully close end>
 
 ```
