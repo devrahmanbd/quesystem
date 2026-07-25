@@ -12,13 +12,5 @@
 # Error details
 
 ```
-Error: browserType.launch: Executable doesn't exist at /chromium_headless_shell-1228/chrome-headless-shell-linux64/chrome-headless-shell
-╔════════════════════════════════════════════════════════════╗
-║ Looks like Playwright was just installed or updated.       ║
-║ Please run the following command to download new browsers: ║
-║                                                            ║
-║     npx playwright install                                 ║
-║                                                            ║
-║ <3 Playwright Team                                         ║
-╚════════════════════════════════════════════════════════════╝
+Error: browserType.launch: Failed to launch chromium because executable doesn't exist at /chromium-1194/chrome-linux/chrome
 ```
