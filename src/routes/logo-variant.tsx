@@ -94,14 +94,25 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
   const dotGlow = "#FB7185";
   const gradId = `que-stripe-${variant}`;
   const dotGradId = `que-dot-${variant}`;
+  const clipId = `que-clip-${variant}`;
+
+  // 5 parallel diagonal stripes clipped to a Q ring, plus a tail stripe
+  // breaking out to the bottom-right — reads as a stylised Q.
+  const stripes = [
+    { x: 40, w: 22 },
+    { x: 90, w: 26 },
+    { x: 150, w: 32 },
+    { x: 220, w: 26 },
+    { x: 280, w: 22 },
+  ];
 
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="75 145 190 190"
+      viewBox="0 0 400 400"
       className="h-40 w-40"
       role="img"
-      aria-label={`QUE three-stripe mark for ${variant} backgrounds`}
+      aria-label={`QUE five-stripe Q mark for ${variant} backgrounds`}
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
@@ -112,20 +123,41 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
           <stop offset="0%" stopColor={dotGlow} />
           <stop offset="100%" stopColor={dotFill} />
         </radialGradient>
+        {/* Q ring — thick circular band via even-odd fill */}
+        <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+          <path
+            fillRule="evenodd"
+            d="M40 200 a160 160 0 1 1 320 0 a160 160 0 1 1 -320 0 z
+               M96 200 a104 104 0 1 0 208 0 a104 104 0 1 0 -208 0 z"
+          />
+        </clipPath>
       </defs>
 
-      <g fill={`url(#${gradId})`}>
-        <path d="M108.79 223.35a7.5 7.5 0 0 1 10.61.1l65.18 66.33a7.5 7.5 0 1 1-10.7 10.51l-65.18-66.33a7.5 7.5 0 0 1 .09-10.61Z" />
-        <path d="M122.1 187.38a7.5 7.5 0 0 1 10.61.18l90.36 93.45a7.5 7.5 0 1 1-10.78 10.43l-90.36-93.45a7.5 7.5 0 0 1 .17-10.61Z" />
-        <path d="M162.95 176.42a7.5 7.5 0 0 1 10.6.32l63.74 67.71a7.5 7.5 0 1 1-10.92 10.28l-63.74-67.71a7.5 7.5 0 0 1 .32-10.6Z" />
+      {/* Diagonal stripes clipped into the Q ring */}
+      <g clipPath={`url(#${clipId})`} transform="rotate(-45 200 200)">
+        {stripes.map((s) => (
+          <rect
+            key={s.x}
+            x={s.x}
+            y={-40}
+            width={s.w}
+            height={480}
+            rx={s.w / 2}
+            fill={`url(#${gradId})`}
+          />
+        ))}
       </g>
 
-      {/* Signal beacons — soft glow ring + core dot */}
-      <circle cx="223.5" cy="193.5" r="11" fill={dotFill} opacity="0.16" />
-      <circle cx="223.5" cy="193.5" r="6.5" fill={`url(#${dotGradId})`} />
+      {/* Q tail — diagonal stripe breaking out bottom-right */}
+      <rect
+        x="270" y="272" width="26" height="118" rx="13"
+        transform="rotate(-45 283 331)"
+        fill={`url(#${gradId})`}
+      />
 
-      <circle cx="117.5" cy="283.5" r="11" fill={dotFill} opacity="0.16" />
-      <circle cx="117.5" cy="283.5" r="6.5" fill={`url(#${dotGradId})`} />
+      {/* Signal beacon at tail tip */}
+      <circle cx="336" cy="336" r="18" fill={dotFill} opacity="0.16" />
+      <circle cx="336" cy="336" r="10" fill={`url(#${dotGradId})`} />
     </svg>
   );
 }
