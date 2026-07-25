@@ -88,48 +88,61 @@ function TimeSlotMark() {
  * -------------------------------------------------------------------------- */
 function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" }) {
   const isDark = variant === "dark";
-  const stripeStart = isDark ? "#FFFFFF" : "#0A0A0A";
-  const stripeEnd = isDark ? "#D1D5DB" : "#1F2937";
+  const bgStart = isDark ? "#0A0A0A" : "#FFFFFF";
+  const bgEnd = isDark ? "#1F2937" : "#F3F4F6";
+  const ink = isDark ? "#FFFFFF" : "#0A0A0A";
   const dotFill = "#F43F5E";
   const dotGlow = "#FB7185";
-  const gradId = `que-stripe-${variant}`;
-  const dotGradId = `que-dot-${variant}`;
+  const uid = `que-${variant}`;
 
-  // Compact Q: 5 parallel diagonal stripes clipped to a rounded-square body,
-  // with a coral signal dot as the Q tail at the bottom-right.
+  // Redesign: a bold monogram Q formed by a thick counter-ring,
+  // sliced by 3 diagonal light-rays (the "queue"), with a coral
+  // signal-dot forming the tail. Reads as Q at any size.
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 200 200"
       className="h-40 w-40"
       role="img"
-      aria-label={`QUE five-stripe Q mark for ${variant} backgrounds`}
+      aria-label={`QUE monogram mark for ${variant} backgrounds`}
     >
       <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={stripeStart} />
-          <stop offset="100%" stopColor={stripeEnd} />
+        <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={bgStart} />
+          <stop offset="100%" stopColor={bgEnd} />
         </linearGradient>
-        <radialGradient id={dotGradId} cx="35%" cy="35%" r="75%">
+        <radialGradient id={`${uid}-dot`} cx="35%" cy="35%" r="75%">
           <stop offset="0%" stopColor={dotGlow} />
           <stop offset="100%" stopColor={dotFill} />
         </radialGradient>
-        <clipPath id={`que-clip-${variant}`}>
-          <rect x="20" y="20" width="160" height="160" rx="36" />
-        </clipPath>
+        <mask id={`${uid}-mask`}>
+          <rect width="200" height="200" fill="#000" />
+          {/* Q ring */}
+          <circle cx="100" cy="100" r="58" fill="none" stroke="#fff" strokeWidth="22" />
+          {/* Q tail stub */}
+          <rect x="130" y="130" width="34" height="14" rx="7"
+            fill="#fff" transform="rotate(45 147 137)" />
+          {/* Slice 3 queue-lines out of the ring */}
+          <g stroke="#000" strokeWidth="8" strokeLinecap="round">
+            <line x1="40" y1="82" x2="160" y2="82" />
+            <line x1="40" y1="100" x2="160" y2="100" />
+            <line x1="40" y1="118" x2="160" y2="118" />
+          </g>
+        </mask>
       </defs>
 
-      <g clipPath={`url(#que-clip-${variant})`} fill={`url(#${gradId})`}>
-        <rect x="-40" y="30" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-        <rect x="-40" y="64" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-        <rect x="-40" y="98" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-        <rect x="-40" y="132" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-        <rect x="-40" y="166" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-      </g>
+      {/* Rounded-square body */}
+      <rect x="20" y="20" width="160" height="160" rx="40"
+        fill={isDark ? `url(#${uid}-bg)` : "none"}
+        stroke={isDark ? "none" : ink} strokeWidth="2" />
 
-      {/* Q tail — signal beacon */}
-      <circle cx="168" cy="168" r="18" fill={dotFill} opacity="0.18" />
-      <circle cx="168" cy="168" r="11" fill={`url(#${dotGradId})`} />
+      {/* Masked monogram */}
+      <rect x="20" y="20" width="160" height="160" rx="40"
+        fill={ink} mask={`url(#${uid}-mask)`} />
+
+      {/* Coral signal — Q tail beacon */}
+      <circle cx="156" cy="156" r="16" fill={dotFill} opacity="0.2" />
+      <circle cx="156" cy="156" r="9" fill={`url(#${uid}-dot)`} />
     </svg>
   );
 }
