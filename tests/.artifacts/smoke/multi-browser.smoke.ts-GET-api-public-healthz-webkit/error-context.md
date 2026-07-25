@@ -16,18 +16,18 @@ Error: browserType.launch: Target page, context or browser has been closed
 Browser logs:
 
 <launching> /webkit-2311/pw_run.sh --inspector-pipe --headless --no-startup-window
-<launched> pid=6296
-[pid=6296][err] /webkit-2311/minibrowser-wpe/bin/MiniBrowser: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file: No such file or directory
+<launched> pid=7049
+[pid=7049][err] /webkit-2311/minibrowser-wpe/bin/MiniBrowser: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file: No such file or directory
 Call log:
   - <launching> /webkit-2311/pw_run.sh --inspector-pipe --headless --no-startup-window
-  - <launched> pid=6296
-  - [pid=6296][err] /webkit-2311/minibrowser-wpe/bin/MiniBrowser: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file: No such file or directory
-  - [pid=6296] <gracefully close start>
-  - [pid=6296] <kill>
-  - [pid=6296] <will force kill>
-  - [pid=6296] <process did exit: exitCode=127, signal=null>
-  - [pid=6296] starting temporary directories cleanup
-  - [pid=6296] finished temporary directories cleanup
-  - [pid=6296] <gracefully close end>
+  - <launched> pid=7049
+  - [pid=7049][err] /webkit-2311/minibrowser-wpe/bin/MiniBrowser: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file: No such file or directory
+  - [pid=7049] <gracefully close start>
+  - [pid=7049] <kill>
+  - [pid=7049] <will force kill>
+  - [pid=7049] <process did exit: exitCode=127, signal=null>
+  - [pid=7049] starting temporary directories cleanup
+  - [pid=7049] finished temporary directories cleanup
+  - [pid=7049] <gracefully close end>
 
 ```
