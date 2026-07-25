@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+/**
+ * scripts/workers/calendar.worker.mjs
+ * Consumes que.calendar.sync.# and POSTs each feed to
+ * /api/public/calendar.sync on the app.
+ */
+import amqp from "amqplib";
+
+const { AMQP_URL, APP_BASE_URL = "http://127.0.0.1:3000",
+        NOTIFICATIONS_CRON_SECRET: SECRET,
+        QUEUE_PREFETCH = "4" } = process.env;
+if (!AMQP_URL || !SECRET) {
+  console.error("AMQP_URL and NOTIFICATIONS_CRON_SECRET required"); process.exit(1);
+}
+
+const EX = "que.calendar", Q = "que.calendar.workers", DLX = "que.dlx";
+const conn = await amqp.connect(AMQP_URL);
+conn.on("error", (e) => console.error("[amqp]", e));
+const ch = await conn.createChannel();
+await ch.prefetch(parseInt(QUEUE_PREFETCH, 10));
+await ch.assertExchange(DLX, "topic", { durable: true });
+await ch.assertExchange(EX, "topic", { durable: true });
+await ch.assertQueue(Q, { durable: true, deadLetterExchange: DLX, deadLetterRoutingKey: "calendar.dead" });
+await ch.bindQueue(Q, EX, "sync.#");
+
+console.log("[worker] consuming", Q);
+ch.consume(Q, async (msg) => {
+  if (!msg) return;
+  try {
+    const payload = JSON.parse(msg.content.toString());
+    const res = await fetch(`${APP_BASE_URL}/api/public/calendar.sync`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${SECRET}` },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok && res.status >= 500) throw new Error(`app ${res.status}`);
+    ch.ack(msg);
+  } catch (e) {
+    console.error("[worker]", e);
+    ch.nack(msg, false, !msg.fields.redelivered);
+  }
+});
