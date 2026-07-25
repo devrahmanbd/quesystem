@@ -95,13 +95,14 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
   const gradId = `que-stripe-${variant}`;
   const dotGradId = `que-dot-${variant}`;
 
+  // Three curved stripes that together trace a Q's ring, with a tail dot.
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="75 145 190 190"
+      viewBox="0 0 200 200"
       className="h-40 w-40"
       role="img"
-      aria-label={`QUE three-stripe mark for ${variant} backgrounds`}
+      aria-label={`QUE three-stripe Q mark for ${variant} backgrounds`}
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
@@ -114,18 +115,33 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
         </radialGradient>
       </defs>
 
-      <g fill={`url(#${gradId})`}>
-        <path d="M108.79 223.35a7.5 7.5 0 0 1 10.61.1l65.18 66.33a7.5 7.5 0 1 1-10.7 10.51l-65.18-66.33a7.5 7.5 0 0 1 .09-10.61Z" />
-        <path d="M122.1 187.38a7.5 7.5 0 0 1 10.61.18l90.36 93.45a7.5 7.5 0 1 1-10.78 10.43l-90.36-93.45a7.5 7.5 0 0 1 .17-10.61Z" />
-        <path d="M162.95 176.42a7.5 7.5 0 0 1 10.6.32l63.74 67.71a7.5 7.5 0 1 1-10.92 10.28l-63.74-67.71a7.5 7.5 0 0 1 .32-10.6Z" />
+      {/* Three concentric arcs — parallel strokes bent into a Q ring.
+          Centre arc is longest (nearly a full loop); flanking arcs are shorter. */}
+      <g
+        fill="none"
+        stroke={`url(#${gradId})`}
+        strokeLinecap="round"
+      >
+        {/* Outer, shorter stripe (top-left arc) */}
+        <path d="M 42 118 A 62 62 0 1 1 82 42" strokeWidth="15" />
+        {/* Middle, longest stripe — the Q ring */}
+        <path d="M 138 156 A 62 62 0 1 1 156 138" strokeWidth="15" />
+        {/* Inner, shorter stripe (bottom-right arc, mirrors outer) */}
+        <path d="M 158 82 A 62 62 0 0 1 118 158" strokeWidth="15" />
       </g>
 
-      {/* Signal beacons — soft glow ring + core dot */}
-      <circle cx="223.5" cy="193.5" r="11" fill={dotFill} opacity="0.16" />
-      <circle cx="223.5" cy="193.5" r="6.5" fill={`url(#${dotGradId})`} />
+      {/* Q tail — short diagonal stroke breaking out of the ring */}
+      <path
+        d="M 138 138 L 168 168"
+        stroke={`url(#${gradId})`}
+        strokeWidth="15"
+        strokeLinecap="round"
+        fill="none"
+      />
 
-      <circle cx="117.5" cy="283.5" r="11" fill={dotFill} opacity="0.16" />
-      <circle cx="117.5" cy="283.5" r="6.5" fill={`url(#${dotGradId})`} />
+      {/* Signal beacon at the tail tip */}
+      <circle cx="172" cy="172" r="12" fill={dotFill} opacity="0.18" />
+      <circle cx="172" cy="172" r="7" fill={`url(#${dotGradId})`} />
     </svg>
   );
 }
