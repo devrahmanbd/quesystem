@@ -95,13 +95,15 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
   const gradId = `que-stripe-${variant}`;
   const dotGradId = `que-dot-${variant}`;
 
+  // Compact Q: 5 parallel diagonal stripes clipped to a rounded-square body,
+  // with a coral signal dot as the Q tail at the bottom-right.
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="75 145 190 190"
+      viewBox="0 0 200 200"
       className="h-40 w-40"
       role="img"
-      aria-label={`QUE three-stripe mark for ${variant} backgrounds`}
+      aria-label={`QUE five-stripe Q mark for ${variant} backgrounds`}
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
@@ -112,20 +114,22 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
           <stop offset="0%" stopColor={dotGlow} />
           <stop offset="100%" stopColor={dotFill} />
         </radialGradient>
+        <clipPath id={`que-clip-${variant}`}>
+          <rect x="20" y="20" width="160" height="160" rx="36" />
+        </clipPath>
       </defs>
 
-      <g fill={`url(#${gradId})`}>
-        <path d="M108.79 223.35a7.5 7.5 0 0 1 10.61.1l65.18 66.33a7.5 7.5 0 1 1-10.7 10.51l-65.18-66.33a7.5 7.5 0 0 1 .09-10.61Z" />
-        <path d="M122.1 187.38a7.5 7.5 0 0 1 10.61.18l90.36 93.45a7.5 7.5 0 1 1-10.78 10.43l-90.36-93.45a7.5 7.5 0 0 1 .17-10.61Z" />
-        <path d="M162.95 176.42a7.5 7.5 0 0 1 10.6.32l63.74 67.71a7.5 7.5 0 1 1-10.92 10.28l-63.74-67.71a7.5 7.5 0 0 1 .32-10.6Z" />
+      <g clipPath={`url(#que-clip-${variant})`} fill={`url(#${gradId})`}>
+        <rect x="-40" y="30" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
+        <rect x="-40" y="64" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
+        <rect x="-40" y="98" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
+        <rect x="-40" y="132" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
+        <rect x="-40" y="166" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
       </g>
 
-      {/* Signal beacons — soft glow ring + core dot */}
-      <circle cx="223.5" cy="193.5" r="11" fill={dotFill} opacity="0.16" />
-      <circle cx="223.5" cy="193.5" r="6.5" fill={`url(#${dotGradId})`} />
-
-      <circle cx="117.5" cy="283.5" r="11" fill={dotFill} opacity="0.16" />
-      <circle cx="117.5" cy="283.5" r="6.5" fill={`url(#${dotGradId})`} />
+      {/* Q tail — signal beacon */}
+      <circle cx="168" cy="168" r="18" fill={dotFill} opacity="0.18" />
+      <circle cx="168" cy="168" r="11" fill={`url(#${dotGradId})`} />
     </svg>
   );
 }
