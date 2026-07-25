@@ -18,11 +18,30 @@ export const Route = createFileRoute("/api/public/calendar/sync")({
         try { parsed = Body.parse(await request.json()); }
         catch { return new Response("bad request", { status: 400 }); }
 
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { fetchIcalFeed, parseIcal } = await import("@/lib/ical-parser.server");
+        const { data: feed } = await supabaseAdmin
+          .from("external_calendar_feeds").select("*").eq("id", parsed.feed_id).maybeSingle();
+        if (!feed) return new Response("not found", { status: 404 });
+        await supabaseAdmin.from("external_calendar_feeds")
+          .update({ sync_status: "syncing", last_sync_error: null }).eq("id", feed.id);
         try {
-          const { syncFeed } = await import(/* @vite-ignore */ "@/lib/calendar.server");
-          const result = await (syncFeed as (id: string) => Promise<unknown>)(parsed.feed_id);
-          return Response.json({ ok: true, result });
+          const { body } = await fetchIcalFeed(feed.url, {
+            username: feed.username ?? undefined, password: feed.password ?? undefined,
+          });
+          const events = parseIcal(body);
+          const busy = events.map((e) => ({ start: e.startUtc, end: e.endUtc, title: e.summary ?? null }));
+          await supabaseAdmin.from("external_calendar_feeds").update({
+            busy_blocks: busy, sync_status: "ok",
+            last_sync_at: new Date().toISOString(),
+            last_event_count: events.length, last_sync_error: null,
+          }).eq("id", feed.id);
+          return Response.json({ ok: true, count: events.length });
         } catch (e) {
+          await supabaseAdmin.from("external_calendar_feeds").update({
+            sync_status: "error", last_sync_at: new Date().toISOString(),
+            last_sync_error: String((e as Error).message).slice(0, 500),
+          }).eq("id", feed.id);
           return Response.json({ ok: false, error: (e as Error).message }, { status: 500 });
         }
       },
