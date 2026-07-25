@@ -45,6 +45,7 @@ import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
 import { Route as ApiPublicMetricsRouteImport } from './routes/api/public/metrics'
 import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/healthz'
+import { Route as ApiPublicDomainAllowedRouteImport } from './routes/api/public/domain-allowed'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
 import { Route as AuthenticatedDashboardTicketsRouteImport } from './routes/_authenticated/dashboard.tickets'
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
@@ -283,6 +284,11 @@ const ApiPublicMetricsRoute = ApiPublicMetricsRouteImport.update({
 const ApiPublicHealthzRoute = ApiPublicHealthzRouteImport.update({
   id: '/api/public/healthz',
   path: '/api/public/healthz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicDomainAllowedRoute = ApiPublicDomainAllowedRouteImport.update({
+  id: '/api/public/domain-allowed',
+  path: '/api/public/domain-allowed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedDashboardWalletRoute =
@@ -694,6 +700,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/api/public/domain-allowed': typeof ApiPublicDomainAllowedRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/track': typeof ApiPublicTrackRoute
@@ -787,6 +794,7 @@ export interface FileRoutesByTo {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/api/public/domain-allowed': typeof ApiPublicDomainAllowedRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/track': typeof ApiPublicTrackRoute
@@ -885,6 +893,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/_authenticated/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/api/public/domain-allowed': typeof ApiPublicDomainAllowedRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/track': typeof ApiPublicTrackRoute
@@ -983,6 +992,7 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/api/public/domain-allowed'
     | '/api/public/healthz'
     | '/api/public/metrics'
     | '/api/public/track'
@@ -1076,6 +1086,7 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/api/public/domain-allowed'
     | '/api/public/healthz'
     | '/api/public/metrics'
     | '/api/public/track'
@@ -1173,6 +1184,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/support'
     | '/_authenticated/dashboard/tickets'
     | '/_authenticated/dashboard/wallet'
+    | '/api/public/domain-allowed'
     | '/api/public/healthz'
     | '/api/public/metrics'
     | '/api/public/track'
@@ -1226,6 +1238,7 @@ export interface RootRouteChildren {
   PlatformSlugRoute: typeof PlatformSlugRoute
   SolutionsSlugRoute: typeof SolutionsSlugRoute
   USlugRoute: typeof USlugRouteWithChildren
+  ApiPublicDomainAllowedRoute: typeof ApiPublicDomainAllowedRoute
   ApiPublicHealthzRoute: typeof ApiPublicHealthzRoute
   ApiPublicMetricsRoute: typeof ApiPublicMetricsRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
@@ -1499,6 +1512,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/healthz'
       fullPath: '/api/public/healthz'
       preLoaderRoute: typeof ApiPublicHealthzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/domain-allowed': {
+      id: '/api/public/domain-allowed'
+      path: '/api/public/domain-allowed'
+      fullPath: '/api/public/domain-allowed'
+      preLoaderRoute: typeof ApiPublicDomainAllowedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard/wallet': {
@@ -2123,6 +2143,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlatformSlugRoute: PlatformSlugRoute,
   SolutionsSlugRoute: SolutionsSlugRoute,
   USlugRoute: USlugRouteWithChildren,
+  ApiPublicDomainAllowedRoute: ApiPublicDomainAllowedRoute,
   ApiPublicHealthzRoute: ApiPublicHealthzRoute,
   ApiPublicMetricsRoute: ApiPublicMetricsRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
