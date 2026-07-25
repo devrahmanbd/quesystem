@@ -11,7 +11,7 @@ export const Route = createFileRoute("/api/public/cron/webhooks")({
           return new Response("Unauthorized", { status: 401 });
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { deliverWebhook } = await import(/* @vite-ignore */ "@/lib/webhooks.server");
+        const useQueue = process.env.USE_QUEUE === "true";
         const { data: due } = await supabaseAdmin
           .from("webhook_deliveries")
           .select("*, webhook:outbound_webhooks(*)")
@@ -19,6 +19,16 @@ export const Route = createFileRoute("/api/public/cron/webhooks")({
           .lte("next_retry_at", new Date().toISOString())
           .lt("attempts", 5)
           .limit(50);
+
+        if (useQueue) {
+          const { enqueue } = await import("@/lib/queue.server");
+          for (const d of due ?? []) {
+            await enqueue("que.webhooks", "outbound.deliver", { delivery_id: d.id });
+          }
+          return Response.json({ ok: 0, fail: 0, enqueued: (due ?? []).length, mode: "queue" });
+        }
+
+        const { deliverWebhook } = await import(/* @vite-ignore */ "@/lib/webhooks.server");
 
         let ok = 0, fail = 0;
         for (const d of due ?? []) {
