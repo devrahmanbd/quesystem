@@ -164,11 +164,19 @@ function LogoVariantsPage() {
           <TimeSlotMark />
         </Card>
         <Card
-          title="Three Stripes"
-          tag="Direction 03"
-          tagline="Ascending bars — momentum for high-performance teams."
+          title="Three Stripes — Light BG"
+          tag="Direction 03a"
+          tagline="Short · tall · short ascending stripes with two orbiting dots. For light backgrounds."
         >
-          <ThreeStripesMark />
+          <ThreeStripesMark variant="light" />
+        </Card>
+        <Card
+          title="Three Stripes — Dark BG"
+          tag="Direction 03b"
+          tagline="Same mark inverted in white — works on black backgrounds."
+          dark
+        >
+          <ThreeStripesMark variant="dark" />
         </Card>
       </div>
     </div>
