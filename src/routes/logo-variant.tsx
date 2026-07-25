@@ -90,22 +90,23 @@ function ThreeStripesMark() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
       <defs>
-        <linearGradient id="ts3-stripes" x1="96" y1="416" x2="416" y2="96" gradientUnits="userSpaceOnUse">
+        <linearGradient id="ts3-line" x1="80" y1="432" x2="432" y2="80" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#3B82F6" />
           <stop offset="60%" stopColor="#2563FF" />
           <stop offset="100%" stopColor="#1E3A8A" />
         </linearGradient>
       </defs>
 
-      {/* Three ascending skewed stripes — the Q body */}
-      <g transform="translate(96 96) skewX(-18)" fill="url(#ts3-stripes)">
-        <rect x="0"   y="180" width="70" height="140" rx="10" />
-        <rect x="100" y="90"  width="70" height="230" rx="10" />
-        <rect x="200" y="0"   width="70" height="320" rx="10" />
+      {/* Three parallel diagonal strokes — ascending Q body */}
+      <g stroke="url(#ts3-line)" strokeWidth="28" strokeLinecap="round">
+        <line x1="96"  y1="432" x2="336" y2="192" />
+        <line x1="128" y1="368" x2="432" y2="64"  />
+        <line x1="176" y1="480" x2="400" y2="256" />
       </g>
 
-      {/* Q tail dot */}
-      <circle cx="380" cy="410" r="26" fill="#F43F5E" />
+      {/* Two orbiting dots — the Q's counterpoint */}
+      <circle cx="112" cy="400" r="30" fill="url(#ts3-line)" />
+      <circle cx="416" cy="112" r="30" fill="url(#ts3-line)" />
     </svg>
   );
 }
