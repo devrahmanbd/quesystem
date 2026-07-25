@@ -91,6 +91,7 @@ import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/
 import { Route as ApiPublicTenantSitemapSlugDotxmlRouteImport } from './routes/api/public/tenant-sitemap.$slug[.]xml'
 import { Route as ApiPublicTenantRobotsSlugRouteImport } from './routes/api/public/tenant-robots.$slug'
 import { Route as ApiPublicOgSlugDotsvgRouteImport } from './routes/api/public/og.$slug[.]svg'
+import { Route as ApiPublicNotificationsDispatchRouteImport } from './routes/api/public/notifications.dispatch'
 import { Route as ApiPublicNewsletterSubscribeRouteImport } from './routes/api/public/newsletter.subscribe'
 import { Route as ApiPublicMarketingLeadRouteImport } from './routes/api/public/marketing.lead'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
@@ -557,6 +558,12 @@ const ApiPublicOgSlugDotsvgRoute = ApiPublicOgSlugDotsvgRouteImport.update({
   path: '/api/public/og/$slug.svg',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicNotificationsDispatchRoute =
+  ApiPublicNotificationsDispatchRouteImport.update({
+    id: '/api/public/notifications/dispatch',
+    path: '/api/public/notifications/dispatch',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicNewsletterSubscribeRoute =
   ApiPublicNewsletterSubscribeRouteImport.update({
     id: '/api/public/newsletter/subscribe',
@@ -721,6 +728,7 @@ export interface FileRoutesByFullPath {
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
+  '/api/public/notifications/dispatch': typeof ApiPublicNotificationsDispatchRoute
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
@@ -815,6 +823,7 @@ export interface FileRoutesByTo {
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
+  '/api/public/notifications/dispatch': typeof ApiPublicNotificationsDispatchRoute
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
@@ -914,6 +923,7 @@ export interface FileRoutesById {
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
+  '/api/public/notifications/dispatch': typeof ApiPublicNotificationsDispatchRoute
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
@@ -1013,6 +1023,7 @@ export interface FileRouteTypes {
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
+    | '/api/public/notifications/dispatch'
     | '/api/public/og/$slug.svg'
     | '/api/public/tenant-robots/$slug'
     | '/api/public/tenant-sitemap/$slug.xml'
@@ -1107,6 +1118,7 @@ export interface FileRouteTypes {
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
+    | '/api/public/notifications/dispatch'
     | '/api/public/og/$slug.svg'
     | '/api/public/tenant-robots/$slug'
     | '/api/public/tenant-sitemap/$slug.xml'
@@ -1205,6 +1217,7 @@ export interface FileRouteTypes {
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
+    | '/api/public/notifications/dispatch'
     | '/api/public/og/$slug.svg'
     | '/api/public/tenant-robots/$slug'
     | '/api/public/tenant-sitemap/$slug.xml'
@@ -1251,6 +1264,7 @@ export interface RootRouteChildren {
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
   ApiPublicMarketingLeadRoute: typeof ApiPublicMarketingLeadRoute
   ApiPublicNewsletterSubscribeRoute: typeof ApiPublicNewsletterSubscribeRoute
+  ApiPublicNotificationsDispatchRoute: typeof ApiPublicNotificationsDispatchRoute
   ApiPublicOgSlugDotsvgRoute: typeof ApiPublicOgSlugDotsvgRoute
   ApiPublicTenantRobotsSlugRoute: typeof ApiPublicTenantRobotsSlugRoute
   ApiPublicTenantSitemapSlugDotxmlRoute: typeof ApiPublicTenantSitemapSlugDotxmlRoute
@@ -1836,6 +1850,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOgSlugDotsvgRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/notifications/dispatch': {
+      id: '/api/public/notifications/dispatch'
+      path: '/api/public/notifications/dispatch'
+      fullPath: '/api/public/notifications/dispatch'
+      preLoaderRoute: typeof ApiPublicNotificationsDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/newsletter/subscribe': {
       id: '/api/public/newsletter/subscribe'
       path: '/api/public/newsletter/subscribe'
@@ -2156,6 +2177,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
   ApiPublicMarketingLeadRoute: ApiPublicMarketingLeadRoute,
   ApiPublicNewsletterSubscribeRoute: ApiPublicNewsletterSubscribeRoute,
+  ApiPublicNotificationsDispatchRoute: ApiPublicNotificationsDispatchRoute,
   ApiPublicOgSlugDotsvgRoute: ApiPublicOgSlugDotsvgRoute,
   ApiPublicTenantRobotsSlugRoute: ApiPublicTenantRobotsSlugRoute,
   ApiPublicTenantSitemapSlugDotxmlRoute: ApiPublicTenantSitemapSlugDotxmlRoute,

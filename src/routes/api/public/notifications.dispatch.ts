@@ -6,10 +6,10 @@ import { z } from "zod";
 
 const Body = z.object({
   booking_id: z.string().uuid(),
-  event_key: z.string().min(1).max(64),
+  event_key: z.enum(["booking_confirmed", "booking_reminder", "booking_cancelled", "staff_notify"]),
 });
 
-export const Route = createFileRoute("/api/public/notifications.dispatch")({
+export const Route = createFileRoute("/api/public/notifications/dispatch")({
   server: {
     handlers: {
       POST: async ({ request }) => {
