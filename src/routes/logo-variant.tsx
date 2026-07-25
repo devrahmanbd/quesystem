@@ -43,18 +43,38 @@ function QueueDotMark() {
 function TimeSlotMark() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
-      <circle
-        cx="256" cy="256" r="168"
-        fill="none" stroke="#2563FF" strokeWidth="44"
-      />
+      <defs>
+        <linearGradient id="ts2-bg" x1="48" y1="48" x2="464" y2="464" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#3B82F6" />
+          <stop offset="55%" stopColor="#2563FF" />
+          <stop offset="100%" stopColor="#1E3A8A" />
+        </linearGradient>
+        <linearGradient id="ts2-sheen" x1="140" y1="140" x2="260" y2="260" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      {/* Rounded-square badge — matches the Qubickle mark */}
+      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts2-bg)" />
+      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts2-sheen)" />
+
+      {/* Clock face = the Q ring */}
+      <circle cx="256" cy="256" r="118" fill="none" stroke="#ffffff" strokeWidth="28" />
+
       {/* 12 o'clock tick */}
-      <rect x="248" y="80" width="16" height="36" rx="8" fill="#2563FF" />
-      {/* clock hand → tail of the Q, pointing to 4 o'clock (the next slot) */}
-      <path
-        d="M256 256 L392 392"
-        stroke="#2563FF" strokeWidth="44" strokeLinecap="round"
+      <rect x="248" y="128" width="16" height="28" rx="8" fill="#ffffff" />
+
+      {/* Clock hands — hour up, minute to the next slot */}
+      <path d="M256 256 L256 176" stroke="#ffffff" strokeWidth="20" strokeLinecap="round" />
+      <path d="M256 256 L320 216" stroke="#ffffff" strokeWidth="16" strokeLinecap="round" />
+      <circle cx="256" cy="256" r="14" fill="#ffffff" />
+
+      {/* Q tail — matches the Qubickle badge geometry */}
+      <rect
+        x="312" y="312" width="88" height="32" rx="16"
+        fill="#ffffff" transform="rotate(45 356 328)"
       />
-      <circle cx="256" cy="256" r="22" fill="#2563FF" />
     </svg>
   );
 }
