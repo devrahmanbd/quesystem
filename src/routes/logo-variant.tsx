@@ -37,9 +37,11 @@ function ModernLogo() {
 function MinimalLogo() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
-      <rect x="48" y="48" width="416" height="416" rx="24" fill="none" stroke="#0F172A" strokeWidth="12" />
-      <circle cx="256" cy="256" r="120" fill="none" stroke="#0F172A" strokeWidth="16" />
-      <line x1="340" y1="340" x2="408" y2="408" stroke="#0F172A" strokeWidth="16" strokeLinecap="round" />
+      <path
+        d="M430 256 C430 352 352 430 256 430 C160 430 82 352 82 256 C82 160 160 82 256 82 C336 82 404 136 425 210"
+        fill="none" stroke="#0F172A" strokeWidth="56" strokeLinecap="round"
+      />
+      <path d="M300 300 L460 460" fill="none" stroke="#0F172A" strokeWidth="56" strokeLinecap="round" />
     </svg>
   );
 }
@@ -47,23 +49,16 @@ function MinimalLogo() {
 function PlayfulLogo() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
-      <defs>
-        <radialGradient id="p-bg" cx="0.3" cy="0.3" r="0.9">
-          <stop offset="0%" stopColor="#FDE68A" />
-          <stop offset="55%" stopColor="#F472B6" />
-          <stop offset="100%" stopColor="#8B5CF6" />
-        </radialGradient>
-      </defs>
-      <rect x="32" y="32" width="448" height="448" rx="160" fill="url(#p-bg)" />
-      <circle cx="220" cy="220" r="120" fill="#ffffff" />
-      <circle cx="200" cy="210" r="22" fill="#0F172A" />
-      <circle cx="270" cy="210" r="22" fill="#0F172A" />
-      <path d="M180 260 Q225 310 270 260" stroke="#0F172A" strokeWidth="14" strokeLinecap="round" fill="none" />
-      <circle cx="360" cy="360" r="52" fill="#FBBF24" stroke="#0F172A" strokeWidth="10" />
-      <path d="M340 360 l14 14 l26 -30" stroke="#0F172A" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <g transform="translate(256 256)">
+        <ellipse cx="0" cy="-110" rx="70" ry="140" fill="#2563FF" />
+        <g transform="rotate(120)"><ellipse cx="0" cy="-110" rx="70" ry="140" fill="#F43F5E" /></g>
+        <g transform="rotate(240)"><ellipse cx="0" cy="-110" rx="70" ry="140" fill="#FBBF24" /></g>
+        <circle r="46" fill="#0F172A" />
+      </g>
     </svg>
   );
 }
+
 
 function Card({ title, tag, children }: { title: string; tag: string; children: React.ReactNode }) {
   return (
