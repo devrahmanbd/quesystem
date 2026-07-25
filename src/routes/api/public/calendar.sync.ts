@@ -6,7 +6,7 @@ import { z } from "zod";
 
 const Body = z.object({ feed_id: z.string().uuid() });
 
-export const Route = createFileRoute("/api/public/calendar.sync")({
+export const Route = createFileRoute("/api/public/calendar/sync")({
   server: {
     handlers: {
       POST: async ({ request }) => {

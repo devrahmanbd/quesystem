@@ -6,7 +6,7 @@ import { z } from "zod";
 
 const Body = z.object({ run_id: z.string().uuid() });
 
-export const Route = createFileRoute("/api/public/workflows.run")({
+export const Route = createFileRoute("/api/public/workflows/run")({
   server: {
     handlers: {
       POST: async ({ request }) => {

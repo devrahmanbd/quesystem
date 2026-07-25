@@ -6,7 +6,7 @@ import { z } from "zod";
 
 const Body = z.object({ delivery_id: z.string().uuid() });
 
-export const Route = createFileRoute("/api/public/webhooks.deliver")({
+export const Route = createFileRoute("/api/public/webhooks/deliver")({
   server: {
     handlers: {
       POST: async ({ request }) => {
