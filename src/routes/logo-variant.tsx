@@ -67,13 +67,34 @@ function TimeSlotMark() {
 function ThreeStripesMark() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-40 w-40">
-      <g transform="translate(96 96) skewX(-18)">
-        <rect x="0"   y="180" width="70" height="140" rx="10" fill="#0A0A0A" />
-        <rect x="100" y="90"  width="70" height="230" rx="10" fill="#0A0A0A" />
-        <rect x="200" y="0"   width="70" height="320" rx="10" fill="#0A0A0A" />
+      <defs>
+        <linearGradient id="ts-bg" x1="48" y1="48" x2="464" y2="464" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#3B82F6" />
+          <stop offset="55%" stopColor="#2563FF" />
+          <stop offset="100%" stopColor="#1E3A8A" />
+        </linearGradient>
+        <linearGradient id="ts-sheen" x1="140" y1="140" x2="260" y2="260" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      {/* Same rounded-square badge as the Qubickle mark */}
+      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts-bg)" />
+      <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#ts-sheen)" />
+
+      {/* Three ascending stripes forming the body of the Q */}
+      <g transform="translate(132 176) skewX(-18)">
+        <rect x="0"   y="120" width="52" height="112" rx="10" fill="#ffffff" />
+        <rect x="76"  y="60"  width="52" height="172" rx="10" fill="#ffffff" />
+        <rect x="152" y="0"   width="52" height="232" rx="10" fill="#ffffff" />
       </g>
-      {/* the Q "tail" — a single confident dot anchoring the mark */}
-      <circle cx="380" cy="410" r="26" fill="#F43F5E" />
+
+      {/* Q tail — matches the Qubickle badge geometry */}
+      <rect
+        x="312" y="312" width="88" height="32" rx="16"
+        fill="#ffffff" transform="rotate(45 356 328)"
+      />
     </svg>
   );
 }
