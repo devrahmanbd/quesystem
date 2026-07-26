@@ -411,9 +411,31 @@ function LogoVariantsPage() {
           tagline="Single-colour glyph using currentColor; flips with light/dark theme."
           dark
         >
-          <BareQMark tone="mono" />
+        </Card>
+        <Card
+          title="Implied Q — Orbit"
+          tag="Direction 06a"
+          tagline="Four tangent strokes; the eye closes the ring. Coral dot lands as the tail."
+        >
+          <ImpliedQMark style="orbit" />
+        </Card>
+        <Card
+          title="Implied Q — Arc"
+          tag="Direction 06b"
+          tagline="Open concentric arcs with a coral stroke cutting the gap — Q by metaphor."
+          dark
+        >
+          <ImpliedQMark style="arc" />
+        </Card>
+        <Card
+          title="Implied Q — Lens"
+          tag="Direction 06c"
+          tagline="The three stripes, re-cut so their lengths trace a circle; coral stripe breaks out."
+        >
+          <ImpliedQMark style="lens" />
         </Card>
       </div>
+
     </div>
   );
 }
