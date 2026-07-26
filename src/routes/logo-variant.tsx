@@ -332,6 +332,21 @@ function LogoVariantsPage() {
         >
           <RoundQMark style="duo" />
         </Card>
+        <Card
+          title="Bare Q — Brand"
+          tag="Direction 05a"
+          tagline="No backdrop. Glyph only, in the blue gradient — sits on any surface."
+        >
+          <BareQMark tone="brand" />
+        </Card>
+        <Card
+          title="Bare Q — Mono"
+          tag="Direction 05b"
+          tagline="Single-colour glyph using currentColor; flips with light/dark theme."
+          dark
+        >
+          <BareQMark tone="mono" />
+        </Card>
       </div>
     </div>
   );
