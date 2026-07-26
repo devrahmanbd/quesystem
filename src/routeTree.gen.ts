@@ -18,6 +18,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as LogoVariantRouteImport } from './routes/logo-variant'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -152,6 +153,11 @@ const FeaturesRoute = FeaturesRouteImport.update({
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
   path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LogoVariantRoute = LogoVariantRouteImport.update({
+  id: '/logo-variant',
+  path: '/logo-variant',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsSitemapDotxmlRoute = NewsSitemapDotxmlRouteImport.update({
@@ -669,6 +675,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRouteWithChildren
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/logo-variant': typeof LogoVariantRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -769,6 +776,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/logo-variant': typeof LogoVariantRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -870,6 +878,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRouteWithChildren
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/logo-variant': typeof LogoVariantRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -973,6 +982,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/features'
     | '/help'
+    | '/logo-variant'
     | '/news-sitemap.xml'
     | '/pricing'
     | '/reset-password'
@@ -1073,6 +1083,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/features'
     | '/help'
+    | '/logo-variant'
     | '/news-sitemap.xml'
     | '/pricing'
     | '/reset-password'
@@ -1173,6 +1184,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/features'
     | '/help'
+    | '/logo-variant'
     | '/news-sitemap.xml'
     | '/pricing'
     | '/reset-password'
@@ -1276,6 +1288,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRouteWithChildren
   FeaturesRoute: typeof FeaturesRoute
   HelpRoute: typeof HelpRoute
+  LogoVariantRoute: typeof LogoVariantRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
   PricingRoute: typeof PricingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -1377,6 +1390,13 @@ declare module '@tanstack/react-router' {
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/logo-variant': {
+      id: '/logo-variant'
+      path: '/logo-variant'
+      fullPath: '/logo-variant'
+      preLoaderRoute: typeof LogoVariantRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/news-sitemap.xml': {
@@ -2213,6 +2233,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRouteWithChildren,
   FeaturesRoute: FeaturesRoute,
   HelpRoute: HelpRoute,
+  LogoVariantRoute: LogoVariantRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
   PricingRoute: PricingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
@@ -2253,3 +2274,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
