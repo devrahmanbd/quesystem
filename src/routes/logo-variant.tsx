@@ -202,6 +202,42 @@ function RoundQMark({ style = "solid" }: { style?: "solid" | "ring" | "duo" }) {
   );
 }
 
+/* --------------------------------------------------------------------------
+ * 05 — "Bare Q" — no backdrop at all. Just the glyph: an open Q ring with the
+ * slot dot and the diagonal tail, drawn in the blue gradient so it sits on any
+ * surface (nav bars, letterheads, dark hero sections).
+ * -------------------------------------------------------------------------- */
+function BareQMark({ tone = "brand" }: { tone?: "brand" | "mono" }) {
+  const id = `bq-${tone}`;
+  const paint = tone === "mono" ? "currentColor" : `url(#${id}-g)`;
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 512 512"
+      className={`h-40 w-40 ${tone === "mono" ? "text-foreground" : ""}`.trim()}
+      role="img"
+      aria-label="QUE bare glyph mark"
+    >
+      <defs>
+        <linearGradient id={`${id}-g`} x1="120" y1="120" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#60A5FA" />
+          <stop offset="55%" stopColor="#2563FF" />
+          <stop offset="100%" stopColor="#1E3A8A" />
+        </linearGradient>
+      </defs>
+
+      {/* Q ring */}
+      <circle cx="240" cy="240" r="150" fill="none" stroke={paint} strokeWidth="48" strokeLinecap="round" />
+      {/* Slot dot */}
+      <circle cx="240" cy="240" r="34" fill={paint} />
+      {/* Tail */}
+      <g transform="rotate(45 348 348)">
+        <rect x="292" y="330" width="130" height="40" rx="20" fill={paint} />
+      </g>
+    </svg>
+  );
+}
+
 function Card({
   title, tag, tagline, children, dark = false,
 }: { title: string; tag: string; tagline: string; children: React.ReactNode; dark?: boolean }) {
