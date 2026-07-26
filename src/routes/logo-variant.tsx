@@ -22,20 +22,11 @@ export const Route = createFileRoute("/logo-variant")({
   component: LogoVariantsPage,
 });
 
-type Theme = {
-  paper: string;
-  panel: string;
-  ink: string;
-  muted: string;
-  line: string;
-  glow: string;
-};
-
 type MarkProps = {
   id: string;
-  theme: Theme;
   className?: string;
   label: string;
+  dark?: boolean;
 };
 
 type Direction = {
@@ -46,48 +37,27 @@ type Direction = {
   render: (props: Omit<MarkProps, "label">) => React.ReactNode;
 };
 
-const LIGHT: Theme = {
-  paper: "var(--color-signature-cream)",
-  panel: "var(--color-card)",
-  ink: "var(--color-signature-navy)",
-  muted: "var(--color-muted-foreground)",
-  line: "var(--color-border)",
-  glow: "color-mix(in oklab, var(--color-primary) 18%, transparent)",
-};
-
-const DARK: Theme = {
-  paper: "oklch(0.145 0.015 255)",
-  panel: "oklch(0.18 0.018 255)",
-  ink: "var(--color-signature-cream)",
-  muted: "oklch(0.78 0.012 255)",
-  line: "oklch(0.28 0.018 255)",
-  glow: "color-mix(in oklab, var(--color-signature-coral-bright) 22%, transparent)",
-};
-
-function BrandDefs({ id, theme }: { id: string; theme: Theme }) {
+function BrandDefs({ id, dark }: { id: string; dark?: boolean }) {
   return (
     <defs>
       <linearGradient id={`${id}-ink`} x1="18" x2="86" y1="16" y2="88" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stopColor="var(--color-foreground)" />
-        <stop offset="0.42" stopColor={theme.ink} />
-        <stop offset="1" stopColor="color-mix(in oklab, var(--color-primary) 72%, var(--color-signature-navy))" />
+        <stop offset="0" stopColor={dark ? "var(--color-signature-cream)" : "var(--color-signature-navy)"} />
+        <stop offset="0.52" stopColor={dark ? "var(--color-signature-cream)" : "var(--color-signature-navy)"} />
+        <stop offset="1" stopColor={dark ? "var(--color-outline-soft)" : "var(--color-primary)"} />
       </linearGradient>
       <linearGradient id={`${id}-signal`} x1="50" x2="84" y1="56" y2="88" gradientUnits="userSpaceOnUse">
         <stop offset="0" stopColor="var(--color-signature-coral-bright)" />
         <stop offset="1" stopColor="var(--color-signature-coral)" />
       </linearGradient>
-      <linearGradient id={`${id}-quiet`} x1="16" x2="88" y1="88" y2="16" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stopColor={theme.ink} stopOpacity="0.12" />
-        <stop offset="1" stopColor={theme.ink} stopOpacity="0.34" />
-      </linearGradient>
-      <filter id={`${id}-soft`} x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="8" stdDeviation="7" floodColor="var(--color-signature-navy)" floodOpacity="0.18" />
-      </filter>
+      <mask id={`${id}-soft-fade`}>
+        <rect width="104" height="104" fill="white" />
+        <circle cx="52" cy="52" r="18" fill="black" opacity="0.58" />
+      </mask>
     </defs>
   );
 }
 
-function MarkShell({ id, theme, className = "h-36 w-36", label, children }: MarkProps & { children: React.ReactNode }) {
+function MarkShell({ id, dark, className = "h-36 w-36", label, children }: MarkProps & { children: React.ReactNode }) {
   return (
     <svg
       viewBox="0 0 104 104"
@@ -96,82 +66,76 @@ function MarkShell({ id, theme, className = "h-36 w-36", label, children }: Mark
       aria-label={label}
       xmlns="http://www.w3.org/2000/svg"
     >
-      <BrandDefs id={id} theme={theme} />
+      <BrandDefs id={id} dark={dark} />
       {children}
     </svg>
   );
 }
 
-function Keystone({ id, theme, className }: Omit<MarkProps, "label">) {
+function StripeOrbit({ id, dark, className }: Omit<MarkProps, "label">) {
   return (
-    <MarkShell id={id} theme={theme} className={className} label="QUE Keystone appointment monogram">
-      <mask id={`${id}-cut`}>
+    <MarkShell id={id} dark={dark} className={className} label="QUE Stripe Orbit monogram">
+      <mask id={`${id}-orbit-cut`}>
         <rect width="104" height="104" fill="black" />
-        <circle cx="52" cy="49" r="39" fill="white" />
-        <circle cx="52" cy="49" r="21" fill="black" />
-        <path d="M62 61 L88 84" stroke="black" strokeWidth="19" strokeLinecap="round" />
-        <rect x="35" y="44" width="34" height="10" rx="5" fill="black" />
+        <path d="M27 29H67C78 29 86 37 86 48C86 59 78 67 67 67H27" stroke="white" strokeWidth="13" strokeLinecap="round" />
+        <path d="M19 43H59C69 43 77 50.5 77 60.5C77 70.5 69 78 59 78H31" stroke="white" strokeWidth="13" strokeLinecap="round" />
+        <path d="M25 57H55C63.5 57 70 63.5 70 72" stroke="white" strokeWidth="13" strokeLinecap="round" />
+        <path d="M59 63L87 84" stroke="white" strokeWidth="13" strokeLinecap="round" />
+        <circle cx="52" cy="52" r="19" fill="black" opacity="0.85" />
       </mask>
-      <circle cx="52" cy="49" r="39" fill={`url(#${id}-ink)`} mask={`url(#${id}-cut)`} filter={`url(#${id}-soft)`} />
-      <path d="M62 61 L84 80" stroke={`url(#${id}-signal)`} strokeWidth="10" strokeLinecap="round" />
-      <circle cx="52" cy="49" r="8" fill={theme.paper} />
+      <rect width="104" height="104" fill={`url(#${id}-ink)`} mask={`url(#${id}-orbit-cut)`} />
+      <path d="M60 63L84.5 81.5" stroke={`url(#${id}-signal)`} strokeWidth="9.5" strokeLinecap="round" />
     </MarkShell>
   );
 }
 
-function Meridian({ id, theme, className }: Omit<MarkProps, "label">) {
+function QueueFold({ id, dark, className }: Omit<MarkProps, "label">) {
   return (
-    <MarkShell id={id} theme={theme} className={className} label="QUE Meridian flow monogram">
+    <MarkShell id={id} dark={dark} className={className} label="QUE Queue Fold monogram">
       <path
-        d="M77.5 68.5A32.5 32.5 0 1 1 82 51.7"
+        d="M76 27C66 18.8 49.5 17.6 37.6 25.8C21.8 36.7 19.6 60.7 33.3 73.8C44.7 84.7 63.4 83.9 74.6 72.4"
         fill="none"
         stroke={`url(#${id}-ink)`}
-        strokeWidth="16"
+        strokeWidth="12"
         strokeLinecap="round"
-        filter={`url(#${id}-soft)`}
       />
-      <path d="M33 47.5H57" stroke={theme.paper} strokeWidth="8" strokeLinecap="round" />
-      <path d="M62.5 61.5L85 81" stroke={`url(#${id}-signal)`} strokeWidth="11" strokeLinecap="round" />
-      <path d="M69 31.5C74.5 36 77 42.5 77.5 49" stroke={`url(#${id}-quiet)`} strokeWidth="5" strokeLinecap="round" />
+      <g transform="rotate(-10 52 52)">
+        <path d="M30 39H65" stroke={`url(#${id}-ink)`} strokeWidth="10" strokeLinecap="round" />
+        <path d="M24 52H69" stroke={`url(#${id}-ink)`} strokeWidth="10" strokeLinecap="round" />
+        <path d="M34 65H62" stroke={`url(#${id}-ink)`} strokeWidth="10" strokeLinecap="round" />
+      </g>
+      <path d="M63 64L85 81" stroke={`url(#${id}-signal)`} strokeWidth="10" strokeLinecap="round" />
     </MarkShell>
   );
 }
 
-function IndexMark({ id, theme, className }: Omit<MarkProps, "label">) {
+function ApertureSlots({ id, dark, className }: Omit<MarkProps, "label">) {
   return (
-    <MarkShell id={id} theme={theme} className={className} label="QUE Index booking monogram">
-      <mask id={`${id}-slots`}>
+    <MarkShell id={id} dark={dark} className={className} label="QUE Aperture Slots monogram">
+      <mask id={`${id}-aperture-cut`}>
         <rect width="104" height="104" fill="black" />
-        <circle cx="52" cy="52" r="38" fill="white" />
-        <circle cx="52" cy="52" r="20" fill="black" />
-        <path d="M27 37H48" stroke="black" strokeWidth="8" strokeLinecap="round" />
-        <path d="M30 52H58" stroke="black" strokeWidth="8" strokeLinecap="round" />
-        <path d="M37 67H62" stroke="black" strokeWidth="8" strokeLinecap="round" />
-        <path d="M63 63L88 84" stroke="black" strokeWidth="19" strokeLinecap="round" />
+        <path d="M76 68C68 80 50.5 84.8 36 75.2C19.7 64.5 17.6 40 32.7 27.7C45.8 17 65.2 20 75.2 32.5" stroke="white" strokeWidth="15" strokeLinecap="round" />
+        <path d="M35 39H66" stroke="black" strokeWidth="8" strokeLinecap="round" />
+        <path d="M29 52H73" stroke="black" strokeWidth="8" strokeLinecap="round" />
+        <path d="M39 65H65" stroke="black" strokeWidth="8" strokeLinecap="round" />
+        <path d="M62 63L87 84" stroke="white" strokeWidth="13" strokeLinecap="round" />
       </mask>
-      <rect x="14" y="14" width="76" height="76" rx="38" fill={`url(#${id}-ink)`} mask={`url(#${id}-slots)`} filter={`url(#${id}-soft)`} />
-      <path d="M63 63L84.5 81" stroke={`url(#${id}-signal)`} strokeWidth="10" strokeLinecap="round" />
-      <path d="M70 23L80 33" stroke={`url(#${id}-quiet)`} strokeWidth="7" strokeLinecap="round" />
+      <rect width="104" height="104" fill={`url(#${id}-ink)`} mask={`url(#${id}-aperture-cut)`} />
+      <path d="M62 63L84.5 81" stroke={`url(#${id}-signal)`} strokeWidth="9.5" strokeLinecap="round" />
     </MarkShell>
   );
 }
 
-function SignalGate({ id, theme, className }: Omit<MarkProps, "label">) {
+function Portal({ id, dark, className }: Omit<MarkProps, "label">) {
   return (
-    <MarkShell id={id} theme={theme} className={className} label="QUE Signal Gate monogram">
-      <path
-        d="M70 25C61 17 45.5 16.5 35 24C20.5 34.5 17.5 56 29.2 69.7C39.8 82.1 59.7 82.8 71.6 71.2"
-        fill="none"
-        stroke={`url(#${id}-ink)`}
-        strokeWidth="16"
-        strokeLinecap="round"
-        filter={`url(#${id}-soft)`}
-      />
-      <path d="M39 38H63" stroke={theme.paper} strokeWidth="7.5" strokeLinecap="round" />
-      <path d="M34 52H67" stroke={theme.paper} strokeWidth="7.5" strokeLinecap="round" />
-      <path d="M43 66H64" stroke={theme.paper} strokeWidth="7.5" strokeLinecap="round" />
-      <path d="M63 64L84.5 80.5" stroke={`url(#${id}-signal)`} strokeWidth="10" strokeLinecap="round" />
-      <circle cx="78" cy="28" r="4.5" fill={`url(#${id}-signal)`} />
+    <MarkShell id={id} dark={dark} className={className} label="QUE Portal monogram">
+      <g transform="rotate(45 52 52)">
+        <rect x="26" y="21" width="52" height="12" rx="6" fill={`url(#${id}-ink)`} />
+        <rect x="14" y="46" width="76" height="12" rx="6" fill={`url(#${id}-ink)`} />
+        <rect x="26" y="71" width="38" height="12" rx="6" fill={`url(#${id}-ink)`} />
+        <circle cx="78" cy="77" r="6" fill={`url(#${id}-signal)`} />
+      </g>
+      <path d="M63.5 63.5L84 80.5" stroke={`url(#${id}-signal)`} strokeWidth="9" strokeLinecap="round" />
     </MarkShell>
   );
 }
@@ -179,58 +143,54 @@ function SignalGate({ id, theme, className }: Omit<MarkProps, "label">) {
 const DIRECTIONS: Direction[] = [
   {
     tag: "01",
-    title: "Keystone",
-    thesis: "The strongest primary candidate: Q mass, appointment slot, one decisive tail.",
-    detail: "A solid ring gives enterprise weight while the inner slot makes it booking-native, not just a letter.",
-    render: (props) => <Keystone {...props} />,
+    title: "Stripe Orbit",
+    thesis: "The approved three-stripe language, bent into a queue loop with one appointment exit.",
+    detail: "It avoids a font-like Q: the monogram is assembled from motion lanes, negative space, and a coral selected slot.",
+    render: (props) => <StripeOrbit {...props} />,
   },
   {
     tag: "02",
-    title: "Meridian",
-    thesis: "A cleaner premium mark with motion and calm — more SaaS, less app icon.",
-    detail: "The open ring reads as a queue/flow loop, with a precise internal slot and coral confirmation axis.",
-    render: (props) => <Meridian {...props} />,
+    title: "Queue Fold",
+    thesis: "A serious SaaS mark: ring, queue, and appointment lanes fused into one calm system.",
+    detail: "The inner stripes create operational rhythm; the outer contour only implies Q rather than drawing a type glyph.",
+    render: (props) => <QueueFold {...props} />,
   },
   {
     tag: "03",
-    title: "Index",
-    thesis: "A monogram built from stacked appointments inside a Q counter.",
-    detail: "The knocked-out lines create a calendar/index metaphor without using a literal calendar shape.",
-    render: (props) => <IndexMark {...props} />,
+    title: "Aperture Slots",
+    thesis: "A heavier institutional option with booking slots cut directly into the mark.",
+    detail: "This has stronger favicon mass while still carrying the appointment metaphor through three horizontal cuts.",
+    render: (props) => <ApertureSlots {...props} />,
   },
   {
     tag: "04",
-    title: "Signal Gate",
-    thesis: "Closest to the three-stripe language: minimal, technical, and memorable.",
-    detail: "Three negative slots sit inside a guided Q arc, with a small coral signal for the selected moment.",
-    render: (props) => <SignalGate {...props} />,
+    title: "Portal",
+    thesis: "The most minimal direction: the old three stripes become a monogram through rotation and signal placement.",
+    detail: "It is abstract enough for a startup logo, but the coral dot and tail still hint at queue confirmation.",
+    render: (props) => <Portal {...props} />,
   },
 ];
 
-function DirectionCard({ direction, theme, mode }: { direction: Direction; theme: Theme; mode: "light" | "dark" }) {
+function DirectionCard({ direction, mode }: { direction: Direction; mode: "light" | "dark" }) {
   const baseId = `${mode}-${direction.tag}`;
+  const isDark = mode === "dark";
   return (
     <article className="overflow-hidden rounded-lg border bg-card">
       <div
-        className="relative flex h-72 items-center justify-center border-b"
-        style={{ background: theme.paper, borderColor: theme.line }}
+        className={`relative flex h-72 items-center justify-center border-b ${isDark ? "bg-signature-navy" : "bg-signature-cream"}`}
       >
-        <div
-          className="absolute inset-x-12 bottom-8 h-px"
-          style={{ background: `linear-gradient(90deg, transparent, ${theme.glow}, transparent)` }}
-        />
-        {direction.render({ id: baseId, theme, className: "h-40 w-40" })}
+        <div className="absolute inset-x-12 bottom-8 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+        {direction.render({ id: baseId, dark: isDark, className: "h-40 w-40" })}
       </div>
       <div
-        className="flex items-center justify-between border-b px-6 py-5"
-        style={{ background: theme.paper, borderColor: theme.line }}
+        className={`flex items-center justify-between border-b px-6 py-5 ${isDark ? "bg-signature-navy" : "bg-signature-cream"}`}
       >
         <div className="flex items-center gap-5">
-          {direction.render({ id: `${baseId}-32`, theme, className: "h-8 w-8" })}
-          {direction.render({ id: `${baseId}-24`, theme, className: "h-6 w-6" })}
-          {direction.render({ id: `${baseId}-16`, theme, className: "h-4 w-4" })}
+          {direction.render({ id: `${baseId}-32`, dark: isDark, className: "h-8 w-8" })}
+          {direction.render({ id: `${baseId}-24`, dark: isDark, className: "h-6 w-6" })}
+          {direction.render({ id: `${baseId}-16`, dark: isDark, className: "h-4 w-4" })}
         </div>
-        <span className="text-xs font-medium uppercase text-muted-foreground">{mode} bg</span>
+        <span className={`text-xs font-medium uppercase ${isDark ? "text-signature-cream" : "text-muted-foreground"}`}>{mode} bg</span>
       </div>
       <div className="px-6 py-5">
         <div className="flex items-center gap-3">
@@ -250,15 +210,15 @@ function LogoVariantsPage() {
       <header className="mb-12 grid gap-8 lg:grid-cols-[1fr_420px] lg:items-end">
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase text-muted-foreground">QUE · logo system</p>
-          <h1 className="mt-4 text-4xl font-semibold text-foreground sm:text-5xl">Serious marks with a booking soul.</h1>
+          <h1 className="mt-4 text-4xl font-semibold text-foreground sm:text-5xl">A sharper QUE monogram system.</h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Rebuilt from scratch as monograms, not icons: heavier geometry, clean negative-space counters, a subtle ink gradient, and one coral signal that represents the selected appointment.
+            Rebuilt from the three-stripe brand language: not a font Q, not a task-app icon — a set of abstract queue, slot, and appointment-flow monograms with stronger small-size presence.
           </p>
         </div>
         <div className="grid grid-cols-4 gap-3 rounded-lg border bg-card p-4">
           {DIRECTIONS.map((direction) => (
             <div key={direction.tag} className="flex aspect-square items-center justify-center rounded-md bg-muted">
-              {direction.render({ id: `summary-${direction.tag}`, theme: LIGHT, className: "h-12 w-12" })}
+              {direction.render({ id: `summary-${direction.tag}`, className: "h-12 w-12" })}
             </div>
           ))}
         </div>
@@ -266,10 +226,10 @@ function LogoVariantsPage() {
 
       <section className="grid gap-6 lg:grid-cols-2">
         {DIRECTIONS.map((direction) => (
-          <DirectionCard key={`light-${direction.tag}`} direction={direction} theme={LIGHT} mode="light" />
+          <DirectionCard key={`light-${direction.tag}`} direction={direction} mode="light" />
         ))}
         {DIRECTIONS.map((direction) => (
-          <DirectionCard key={`dark-${direction.tag}`} direction={direction} theme={DARK} mode="dark" />
+          <DirectionCard key={`dark-${direction.tag}`} direction={direction} mode="dark" />
         ))}
       </section>
     </main>
