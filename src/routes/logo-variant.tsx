@@ -117,8 +117,7 @@ function Interval({ t, size }: { t: Tone; id: string; size?: string }) {
     <Mark label="QUE interval mark" size={size}>
       <path d={arc(98, 172)} fill="none" stroke={t.ink} strokeWidth="9" strokeLinecap="round" />
       <path d={arc(188, 262)} fill="none" stroke={t.ink} strokeWidth="9" strokeLinecap="round" />
-      <path d={arc(278, 352)} fill="none" stroke={t.ink} strokeWidth="9" strokeLinecap="round" />
-      <path d={arc(8, 22)} fill="none" stroke={t.signal} strokeWidth="9" strokeLinecap="round" />
+      <path d={arc(278, 352)} fill="none" stroke={t.signal} strokeWidth="9" strokeLinecap="round" />
       <path
         d="M66.9 66.9 L79.5 79.5"
         fill="none"
