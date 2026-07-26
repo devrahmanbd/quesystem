@@ -95,15 +95,15 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
   const gradId = `que-stripe-${variant}`;
   const dotGradId = `que-dot-${variant}`;
 
-  // Compact Q: 5 parallel diagonal stripes clipped to a rounded-square body,
-  // with a coral signal dot as the Q tail at the bottom-right.
+  // Traced from the reference: three parallel 45° strokes (long centre,
+  // two shorter flanks) with a coral signal dot at each opposing open end.
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 200 200"
       className="h-40 w-40"
       role="img"
-      aria-label={`QUE five-stripe Q mark for ${variant} backgrounds`}
+      aria-label={`QUE diagonal stroke mark for ${variant} backgrounds`}
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
@@ -114,25 +114,25 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
           <stop offset="0%" stopColor={dotGlow} />
           <stop offset="100%" stopColor={dotFill} />
         </radialGradient>
-        <clipPath id={`que-clip-${variant}`}>
-          <rect x="20" y="20" width="160" height="160" rx="36" />
-        </clipPath>
       </defs>
 
-      <g clipPath={`url(#que-clip-${variant})`} fill={`url(#${gradId})`}>
-        <rect x="-40" y="30" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-        <rect x="-40" y="64" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-        <rect x="-40" y="98" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-        <rect x="-40" y="132" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-        <rect x="-40" y="166" width="280" height="14" rx="7" transform="rotate(45 100 100)" />
-      </g>
+      <g transform="rotate(45 100 100)">
+        {/* Flanking strokes */}
+        <rect x="58" y="59" width="84" height="14" rx="7" fill={`url(#${gradId})`} />
+        <rect x="58" y="127" width="84" height="14" rx="7" fill={`url(#${gradId})`} />
+        {/* Centre stroke — longest */}
+        <rect x="36" y="93" width="128" height="14" rx="7" fill={`url(#${gradId})`} />
 
-      {/* Q tail — signal beacon */}
-      <circle cx="168" cy="168" r="18" fill={dotFill} opacity="0.18" />
-      <circle cx="168" cy="168" r="11" fill={`url(#${dotGradId})`} />
+        {/* Coral signal dots at opposing open ends */}
+        <circle cx="157" cy="66" r="14" fill={dotFill} opacity="0.16" />
+        <circle cx="157" cy="66" r="7.5" fill={`url(#${dotGradId})`} />
+        <circle cx="43" cy="134" r="14" fill={dotFill} opacity="0.16" />
+        <circle cx="43" cy="134" r="7.5" fill={`url(#${dotGradId})`} />
+      </g>
     </svg>
   );
 }
+
 
 
 function Card({
