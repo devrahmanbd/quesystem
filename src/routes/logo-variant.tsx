@@ -4,9 +4,9 @@ export const Route = createFileRoute("/logo-variant")({
   head: () => ({
     meta: [
       { title: "QUE Icon Directions — Qubickle" },
-      { name: "description", content: "Minimal stroke-language brand marks for QUE, a Qubickle product." },
+      { name: "description", content: "Implied-Q brand marks for QUE: minimal stroke monograms built from scheduling metaphors." },
       { property: "og:title", content: "QUE Icon Directions — Qubickle" },
-      { property: "og:description", content: "Minimal stroke-language brand marks for QUE, a Qubickle product." },
+      { property: "og:description", content: "Implied-Q brand marks for QUE: minimal stroke monograms built from scheduling metaphors." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -15,15 +15,9 @@ export const Route = createFileRoute("/logo-variant")({
 });
 
 const CORAL = "#F43F5E";
+const W = 15; // one stroke weight for the whole system
 
-/* Shared canvas: 200×200, ink = currentColor so every mark is theme-aware. */
-function Mark({
-  children,
-  label,
-}: {
-  children: React.ReactNode;
-  label: string;
-}) {
+function Mark({ children, label }: { children: React.ReactNode; label: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -32,120 +26,95 @@ function Mark({
       role="img"
       aria-label={label}
     >
-      {children}
+      <g fill="none" stroke="currentColor" strokeWidth={W} strokeLinecap="round">
+        {children}
+      </g>
     </svg>
   );
 }
 
-/* 01 — Baseline: the approved three stripes. */
-function ThreeStripes() {
+/* 01 — Q Clock: the ring is the Q body, the two hands are clock hands, and the
+   hour hand overshoots the ring at 4-o'clock as the Q tail (coral). */
+function QClock() {
   return (
-    <Mark label="QUE three stripes">
-      <g transform="rotate(45 100 100)" fill="currentColor">
-        <rect x="58" y="59" width="84" height="14" rx="7" />
-        <rect x="36" y="93" width="128" height="14" rx="7" />
-        <rect x="58" y="127" width="84" height="14" rx="7" />
-      </g>
-      <g transform="rotate(45 100 100)">
-        <circle cx="157" cy="66" r="7.5" fill={CORAL} />
-        <circle cx="43" cy="134" r="7.5" fill={CORAL} />
-      </g>
+    <Mark label="QUE clock monogram">
+      <circle cx="100" cy="100" r="66" />
+      <path d="M100 100V62" />
+      <path d="M100 100l28 28" />
+      <path d="M137 137l24 24" stroke={CORAL} />
     </Mark>
   );
 }
 
-/* 02 — "Stack": five stripes whose lengths swell then taper, tracing a round
-   silhouette. The bottom stripe overshoots — the Q tail, in coral. */
-function StackMark() {
-  const rows = [
-    { y: 46, w: 62 },
-    { y: 74, w: 96 },
-    { y: 102, w: 108 },
-    { y: 130, w: 84 },
+/* 02 — Slot Ring: a circle drawn as time ticks (available slots). One coral
+   tick steps outward at the tail position — the booked slot, and the Q tail. */
+function SlotRing() {
+  const ticks = Array.from({ length: 12 }, (_, i) => i * 30 - 90).filter((a) => a !== 45);
+  const r1 = 52;
+  const r2 = 70;
+  const pt = (a: number, r: number) => [
+    100 + r * Math.cos((a * Math.PI) / 180),
+    100 + r * Math.sin((a * Math.PI) / 180),
   ];
   return (
-    <Mark label="QUE stack mark">
-      <g transform="rotate(45 100 100)">
-        {rows.map((r) => (
-          <rect
-            key={r.y}
-            x={100 - r.w / 2}
-            y={r.y}
-            width={r.w}
-            height="13"
-            rx="6.5"
-            fill="currentColor"
-          />
-        ))}
-        <rect x="76" y="158" width="34" height="13" rx="6.5" fill="currentColor" />
-        <rect x="118" y="158" width="30" height="13" rx="6.5" fill={CORAL} />
-      </g>
+    <Mark label="QUE slot ring monogram">
+      {ticks.map((a) => {
+        const [x1, y1] = pt(a, r1);
+        const [x2, y2] = pt(a, r2);
+        return <path key={a} d={`M${x1} ${y1}L${x2} ${y2}`} />;
+      })}
+      <path d={`M${pt(45, r1)[0]} ${pt(45, r1)[1]}L${pt(45, 94)[0]} ${pt(45, 94)[1]}`} stroke={CORAL} />
     </Mark>
   );
 }
 
-/* 03 — "Aperture": four strokes set tangent to an invisible ring. The eye
-   closes the circle; the coral dot sits in the gap as the tail. */
-function ApertureMark() {
+/* 03 — Confirmed: an open ring whose gap is closed by a coral check —
+   the tick of a confirmed appointment doubling as the Q tail. */
+function ConfirmedMark() {
   return (
-    <Mark label="QUE aperture mark">
-      <g fill="currentColor">
-        <rect x="66" y="30" width="68" height="13" rx="6.5" />
-        <rect x="157" y="66" width="13" height="68" rx="6.5" />
-        <rect x="30" y="66" width="13" height="68" rx="6.5" />
-        <rect x="66" y="157" width="48" height="13" rx="6.5" />
-      </g>
-      <circle cx="150" cy="150" r="9" fill={CORAL} />
+    <Mark label="QUE confirmed monogram">
+      <path d="M148 148A66 66 0 1 1 100 34a66 66 0 0 1 55 34" />
+      <path d="M84 104l20 20 44-46" stroke={CORAL} />
     </Mark>
   );
 }
 
-/* 04 — "Cut Ring": one open ring in the stroke weight of the stripes, sliced
-   by a parallel stripe at the lower right — Q by metaphor, not letterform. */
-function CutRingMark() {
+/* 04 — Agenda: three stacked day-lines (the queue of appointments) held inside
+   an arc that closes into a Q; the last line runs long as the tail. */
+function AgendaMark() {
   return (
-    <Mark label="QUE cut ring mark">
-      <path
-        d="M100 32a68 68 0 1 1-48.1 116.1"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="14"
-        strokeLinecap="round"
-      />
-      <g transform="rotate(45 100 100)">
-        <rect x="118" y="93" width="54" height="14" rx="7" fill={CORAL} />
-      </g>
+    <Mark label="QUE agenda monogram">
+      <path d="M128 42a66 66 0 1 0 0 116" />
+      <path d="M74 74h44" />
+      <path d="M74 100h44" />
+      <path d="M74 126h30" />
+      <path d="M126 126h34" stroke={CORAL} />
     </Mark>
   );
 }
 
-/* 05 — "Drift": three stripes staggered off-axis so their ends spiral,
-   suggesting rotation into a ring. Coral dot leads the motion. */
-function DriftMark() {
+/* 05 — Timeslot: a ring split into booked (solid) and open (short strokes)
+   spans, with one coral span pulled out past the circle as the tail. */
+function TimeslotMark() {
   return (
-    <Mark label="QUE drift mark">
-      <g fill="currentColor">
-        <rect x="44" y="52" width="112" height="13" rx="6.5" transform="rotate(28 100 58)" />
-        <rect x="36" y="94" width="128" height="13" rx="6.5" />
-        <rect x="44" y="136" width="112" height="13" rx="6.5" transform="rotate(28 100 142)" />
-      </g>
-      <circle cx="163" cy="137" r="9" fill={CORAL} />
+    <Mark label="QUE timeslot monogram">
+      <path d="M100 34a66 66 0 0 1 46 113" />
+      <path d="M34 100a66 66 0 0 1 66-66" />
+      <path d="M50 140a66 66 0 0 0 24 22" />
+      <path d="M118 156a66 66 0 0 1-20 10" />
+      <path d="M132 132l30 30" stroke={CORAL} />
     </Mark>
   );
 }
 
-/* 06 — "Slot": stripes of equal weight arranged as a horseshoe — open at the
-   bottom right where the coral stripe steps out as the tail. */
-function SlotMark() {
+/* 06 — Pin Drop: ring plus a coral dot marking the chosen moment inside it,
+   the classic Q anatomy stated with a single point instead of a stroke. */
+function PinDropMark() {
   return (
-    <Mark label="QUE slot mark">
-      <g fill="currentColor">
-        <rect x="36" y="40" width="14" height="120" rx="7" />
-        <rect x="72" y="40" width="14" height="86" rx="7" />
-        <rect x="108" y="40" width="14" height="120" rx="7" />
-        <rect x="144" y="40" width="14" height="86" rx="7" />
-      </g>
-      <rect x="144" y="140" width="14" height="30" rx="7" fill={CORAL} />
+    <Mark label="QUE pin monogram">
+      <circle cx="100" cy="100" r="62" />
+      <path d="M100 100l40 40" stroke={CORAL} strokeWidth={W} />
+      <circle cx="100" cy="100" r="9" fill={CORAL} stroke="none" />
     </Mark>
   );
 }
@@ -177,14 +146,6 @@ function Card({
         <div className="text-lg font-semibold">{title}</div>
         <p className="mt-1 max-w-[16rem] text-sm text-muted-foreground">{tagline}</p>
       </div>
-      <div className="flex items-center gap-3 border-t pt-3">
-        <div className="flex h-6 w-6 items-center justify-center overflow-hidden">
-          <div className="origin-center scale-[0.15]">{children}</div>
-        </div>
-        <div className="flex h-10 w-10 items-center justify-center overflow-hidden">
-          <div className="origin-center scale-[0.25]">{children}</div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -192,39 +153,39 @@ function Card({
 const DIRECTIONS = [
   {
     tag: "Direction 01",
-    title: "Three Stripes",
-    tagline: "The approved baseline — parallel strokes, long centre, two coral signals.",
-    render: () => <ThreeStripes />,
+    title: "Q Clock",
+    tagline: "Ring as Q body, clock hands inside; the hour hand overshoots as the coral tail.",
+    render: () => <QClock />,
   },
   {
     tag: "Direction 02",
-    title: "Stack",
-    tagline: "Stripe lengths swell then taper, tracing a round body; coral stripe breaks out as the tail.",
-    render: () => <StackMark />,
+    title: "Slot Ring",
+    tagline: "Twelve time ticks form the circle; one coral tick steps out — booked slot and Q tail.",
+    render: () => <SlotRing />,
   },
   {
     tag: "Direction 03",
-    title: "Aperture",
-    tagline: "Four tangent strokes; the eye closes the ring, coral dot lands in the open corner.",
-    render: () => <ApertureMark />,
+    title: "Confirmed",
+    tagline: "Open ring closed by a coral check — appointment confirmed, Q completed.",
+    render: () => <ConfirmedMark />,
   },
   {
     tag: "Direction 04",
-    title: "Cut Ring",
-    tagline: "One open ring at stripe weight, sliced by a coral stripe — Q by metaphor.",
-    render: () => <CutRingMark />,
+    title: "Agenda",
+    tagline: "Arc wraps three day-lines; the last line runs long past the ring as the tail.",
+    render: () => <AgendaMark />,
   },
   {
     tag: "Direction 05",
-    title: "Drift",
-    tagline: "Stripes rotated off-axis so the ends spiral into an implied circle.",
-    render: () => <DriftMark />,
+    title: "Timeslot",
+    tagline: "Ring broken into booked and open spans, one coral span pulled out to the tail.",
+    render: () => <TimeslotMark />,
   },
   {
     tag: "Direction 06",
-    title: "Slot",
-    tagline: "Vertical stripe field with one stripe stepping down — the tail of the queue.",
-    render: () => <SlotMark />,
+    title: "Pin Drop",
+    tagline: "Ring, coral tail stroke, and a dot marking the chosen moment — Q at its simplest.",
+    render: () => <PinDropMark />,
   },
 ];
 
@@ -235,9 +196,9 @@ function LogoVariantsPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
           QUE · a Qubickle product
         </p>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight">Implied-Q Brand Marks</h1>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight">Q Monograms from Scheduling Metaphors</h1>
         <p className="mt-2 text-muted-foreground">
-          One stroke vocabulary, no letterforms, no backgrounds — each direction shown light and dark.
+          One stroke weight, one coral signal. Every mark reads as a Q and as an appointment — no letterforms, no backgrounds.
         </p>
       </header>
 
