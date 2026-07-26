@@ -126,12 +126,13 @@ function Facet({ t, id }: { t: Tone; id: string }) {
         <rect width="200" height="200" fill="black" />
         <circle cx="100" cy="100" r="76" fill="white" />
         <circle cx="100" cy="100" r="30" fill="black" />
+        <rect x="105" y="-30" width="14" height="280" rx="7" transform="rotate(45 105 100)" fill="black" />
       </mask>
       <g mask={`url(#m-fac-${id})`}>
         <rect width="200" height="200" fill={t.ink} />
-        <path d="M0 200L200 0v200z" fill={t.ink} opacity="0.45" />
-        <rect x="104" y="-30" width="18" height="280" rx="9" transform="rotate(45 104 100)" fill="#FFFFFF" opacity="0.95" />
+        <path d="M0 200L200 0v200z" fill={t.ink} opacity="0.42" />
       </g>
+
       <rect x="126" y="126" width="58" height="18" rx="9" transform="rotate(45 126 126)" fill={t.signal} />
     </Mark>
   );
