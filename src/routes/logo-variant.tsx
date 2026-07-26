@@ -238,6 +238,72 @@ function BareQMark({ tone = "brand" }: { tone?: "brand" | "mono" }) {
   );
 }
 
+/* --------------------------------------------------------------------------
+ * 06 — "Implied Q" — monogram by metaphor, not by letterform. Built only from
+ * the three-stripes vocabulary (rounded strokes + one coral signal dot); the
+ * Q is read as negative space, the way a cloud reads as a palace.
+ * -------------------------------------------------------------------------- */
+function ImpliedQMark({ style = "orbit" }: { style?: "orbit" | "arc" | "lens" }) {
+  const ink = "currentColor";
+  const coral = "#F43F5E";
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 200 200"
+      className="h-40 w-40 text-foreground"
+      role="img"
+      aria-label={`QUE implied-Q stroke mark (${style})`}
+    >
+      {style === "orbit" && (
+        /* Three equal strokes placed tangent to an invisible ring — the eye
+           closes the circle; the coral dot sits in the open corner as the tail. */
+        <g fill={ink}>
+          <g transform="rotate(-45 100 100)">
+            <rect x="52" y="34" width="96" height="13" rx="6.5" />
+            <rect x="34" y="93.5" width="13" height="60" rx="6.5" />
+            <rect x="153" y="93.5" width="13" height="60" rx="6.5" />
+            <rect x="52" y="153" width="70" height="13" rx="6.5" />
+          </g>
+          <circle cx="150" cy="150" r="15" fill={coral} opacity="0.16" />
+          <circle cx="150" cy="150" r="8" fill={coral} />
+        </g>
+      )}
+
+      {style === "arc" && (
+        /* Two concentric arcs, open at the lower right; the coral stroke cuts
+           across the opening exactly where a Q's tail would land. */
+        <g fill="none" strokeLinecap="round">
+          <path
+            d="M100 22a78 78 0 1 1-55.2 133.2"
+            stroke={ink}
+            strokeWidth="14"
+          />
+          <path
+            d="M100 52a48 48 0 1 1-33.9 81.9"
+            stroke={ink}
+            strokeWidth="14"
+            opacity="0.35"
+          />
+          <path d="M132 132l34 34" stroke={coral} strokeWidth="14" />
+        </g>
+      )}
+
+      {style === "lens" && (
+        /* The original three parallel stripes, re-cut so their lengths trace a
+           circular silhouette — short / long / short — with the centre stripe
+           breaking the outline as the tail. */
+        <g transform="rotate(45 100 100)">
+          <rect x="62" y="58" width="76" height="14" rx="7" fill={ink} />
+          <rect x="40" y="93" width="120" height="14" rx="7" fill={ink} />
+          <rect x="62" y="128" width="60" height="14" rx="7" fill={ink} />
+          <rect x="132" y="128" width="36" height="14" rx="7" fill={coral} />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 function Card({
   title, tag, tagline, children, dark = false,
 }: { title: string; tag: string; tagline: string; children: React.ReactNode; dark?: boolean }) {
@@ -347,7 +413,31 @@ function LogoVariantsPage() {
         >
           <BareQMark tone="mono" />
         </Card>
+
+        <Card
+          title="Implied Q — Orbit"
+          tag="Direction 06a"
+          tagline="Four tangent strokes; the eye closes the ring. Coral dot lands as the tail."
+        >
+          <ImpliedQMark style="orbit" />
+        </Card>
+        <Card
+          title="Implied Q — Arc"
+          tag="Direction 06b"
+          tagline="Open concentric arcs with a coral stroke cutting the gap — Q by metaphor."
+          dark
+        >
+          <ImpliedQMark style="arc" />
+        </Card>
+        <Card
+          title="Implied Q — Lens"
+          tag="Direction 06c"
+          tagline="The three stripes, re-cut so their lengths trace a circle; coral stripe breaks out."
+        >
+          <ImpliedQMark style="lens" />
+        </Card>
       </div>
+
     </div>
   );
 }
