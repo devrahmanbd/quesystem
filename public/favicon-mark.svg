@@ -1,8 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <rect width="200" height="200" rx="44" fill="#F43F5E"/>
-  <g transform="rotate(45 100 100)" fill="#FFFFFF">
-    <rect x="56" y="49" width="88" height="22" rx="11"/>
-    <rect x="34" y="89" width="132" height="22" rx="11"/>
-    <rect x="56" y="129" width="88" height="22" rx="11"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="QUE">
+  <style>
+    .stripe { fill: url(#stripe-light); }
+    @media (prefers-color-scheme: dark) {
+      .stripe { fill: url(#stripe-dark); }
+    }
+  </style>
+  <defs>
+    <linearGradient id="stripe-light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A0A0A"/>
+      <stop offset="100%" stop-color="#1F2937"/>
+    </linearGradient>
+    <linearGradient id="stripe-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D1D5DB"/>
+    </linearGradient>
+    <radialGradient id="dot" cx="35%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </radialGradient>
+  </defs>
+  <g transform="rotate(45 100 100)">
+    <rect class="stripe" x="58" y="59" width="84" height="14" rx="7"/>
+    <rect class="stripe" x="58" y="127" width="84" height="14" rx="7"/>
+    <rect class="stripe" x="36" y="93" width="128" height="14" rx="7"/>
+    <circle cx="157" cy="66" r="14" fill="#F43F5E" opacity="0.16"/>
+    <circle cx="157" cy="66" r="7.5" fill="url(#dot)"/>
+    <circle cx="43" cy="134" r="14" fill="#F43F5E" opacity="0.16"/>
+    <circle cx="43" cy="134" r="7.5" fill="url(#dot)"/>
   </g>
 </svg>
