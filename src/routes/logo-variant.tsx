@@ -411,7 +411,9 @@ function LogoVariantsPage() {
           tagline="Single-colour glyph using currentColor; flips with light/dark theme."
           dark
         >
+          <BareQMark tone="mono" />
         </Card>
+
         <Card
           title="Implied Q — Orbit"
           tag="Direction 06a"
