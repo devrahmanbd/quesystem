@@ -4,9 +4,9 @@ export const Route = createFileRoute("/logo-variant")({
   head: () => ({
     meta: [
       { title: "QUE Icon Directions — Qubickle" },
-      { name: "description", content: "Implied-Q brand marks for QUE: minimal stroke monograms built from scheduling metaphors." },
+      { name: "description", content: "Bold gradient Q monograms for QUE: heavy geometry, negative-space counters, single coral signal." },
       { property: "og:title", content: "QUE Icon Directions — Qubickle" },
-      { property: "og:description", content: "Implied-Q brand marks for QUE: minimal stroke monograms built from scheduling metaphors." },
+      { property: "og:description", content: "Bold gradient Q monograms for QUE: heavy geometry, negative-space counters, single coral signal." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -14,110 +14,184 @@ export const Route = createFileRoute("/logo-variant")({
   component: LogoVariantsPage,
 });
 
-const CORAL = "#F43F5E";
-const W = 15; // one stroke weight for the whole system
-
-function Mark({ children, label }: { children: React.ReactNode; label: string }) {
+/* ---------------------------------------------------------------------------
+   Shared palette + gradient defs. Declared once, referenced by every mark.
+   Ink gradient is deep indigo → violet; the signal is a coral→amber flare.
+--------------------------------------------------------------------------- */
+function BrandDefs() {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 200 200"
-      className="h-40 w-40"
-      role="img"
-      aria-label={label}
-    >
-      <g fill="none" stroke="currentColor" strokeWidth={W} strokeLinecap="round">
-        {children}
-      </g>
+    <svg width="0" height="0" aria-hidden className="absolute">
+      <defs>
+        <linearGradient id="que-ink" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#4F46E5" />
+          <stop offset="52%" stopColor="#6D28D9" />
+          <stop offset="100%" stopColor="#1E1B4B" />
+        </linearGradient>
+        <linearGradient id="que-ink-dark" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#A5B4FC" />
+          <stop offset="50%" stopColor="#818CF8" />
+          <stop offset="100%" stopColor="#6366F1" />
+        </linearGradient>
+        <linearGradient id="que-signal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FB7185" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </linearGradient>
+      </defs>
     </svg>
   );
 }
 
-/* 01 — Q Clock: the ring is the Q body, the two hands are clock hands, and the
-   hour hand overshoots the ring at 4-o'clock as the Q tail (coral). */
-function QClock() {
+type Tone = { ink: string; signal: string };
+const LIGHT: Tone = { ink: "url(#que-ink)", signal: "url(#que-signal)" };
+const DARK: Tone = { ink: "url(#que-ink-dark)", signal: "url(#que-signal)" };
+
+function Mark({ children, label }: { children: React.ReactNode; label: string }) {
   return (
-    <Mark label="QUE clock monogram">
-      <circle cx="100" cy="100" r="66" />
-      <path d="M100 100V62" />
-      <path d="M100 100l28 28" />
-      <path d="M137 137l24 24" stroke={CORAL} />
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" className="h-40 w-40" role="img" aria-label={label}>
+      {children}
+    </svg>
+  );
+}
+
+/* 01 — ECLIPSE: a solid gradient disc with the Q counter cut clean out of it,
+   and the tail sliced through the lower-right edge. Maximum mass, no outline. */
+function Eclipse({ t, id }: { t: Tone; id: string }) {
+  return (
+    <Mark label="QUE eclipse monogram">
+      <mask id={`m-ecl-${id}`}>
+        <rect width="200" height="200" fill="black" />
+        <circle cx="100" cy="100" r="76" fill="white" />
+        <circle cx="100" cy="100" r="34" fill="black" />
+        <rect x="112" y="112" width="72" height="26" rx="13" transform="rotate(45 112 112)" fill="black" />
+      </mask>
+      <rect width="200" height="200" fill={t.ink} mask={`url(#m-ecl-${id})`} />
+      <rect x="118" y="118" width="60" height="20" rx="10" transform="rotate(45 118 118)" fill={t.signal} />
     </Mark>
   );
 }
 
-/* 02 — Slot Ring: a circle drawn as time ticks (available slots). One coral
-   tick steps outward at the tail position — the booked slot, and the Q tail. */
-function SlotRing() {
-  const ticks = Array.from({ length: 12 }, (_, i) => i * 30 - 90).filter((a) => a !== 45);
-  const r1 = 52;
-  const r2 = 70;
-  const pt = (a: number, r: number) => [
-    100 + r * Math.cos((a * Math.PI) / 180),
-    100 + r * Math.sin((a * Math.PI) / 180),
-  ];
+/* 02 — APERTURE: heavy gradient ring, opened at the tail, with the signal bar
+   striking through the gap. Confident, architectural, reads at 16px. */
+function Aperture({ t }: { t: Tone; id: string }) {
   return (
-    <Mark label="QUE slot ring monogram">
-      {ticks.map((a) => {
-        const [x1, y1] = pt(a, r1);
-        const [x2, y2] = pt(a, r2);
-        return <path key={a} d={`M${x1} ${y1}L${x2} ${y2}`} />;
-      })}
-      <path d={`M${pt(45, r1)[0]} ${pt(45, r1)[1]}L${pt(45, 94)[0]} ${pt(45, 94)[1]}`} stroke={CORAL} />
+    <Mark label="QUE aperture monogram">
+      <path
+        d="M100 26a74 74 0 1 1-52.3 126.3"
+        fill="none"
+        stroke={t.ink}
+        strokeWidth="30"
+        strokeLinecap="round"
+      />
+      <rect x="116" y="116" width="66" height="24" rx="12" transform="rotate(45 116 116)" fill={t.signal} />
     </Mark>
   );
 }
 
-/* 03 — Confirmed: an open ring whose gap is closed by a coral check —
-   the tick of a confirmed appointment doubling as the Q tail. */
-function ConfirmedMark() {
+/* 03 — MERIDIAN: disc with a wide negative-space slot through the middle —
+   the counter of the Q read as a booking bar — plus the offset tail. */
+function Meridian({ t, id }: { t: Tone; id: string }) {
   return (
-    <Mark label="QUE confirmed monogram">
-      <path d="M148 148A66 66 0 1 1 100 34a66 66 0 0 1 55 34" />
-      <path d="M84 104l20 20 44-46" stroke={CORAL} />
+    <Mark label="QUE meridian monogram">
+      <mask id={`m-mer-${id}`}>
+        <rect width="200" height="200" fill="black" />
+        <circle cx="100" cy="100" r="76" fill="white" />
+        <rect x="40" y="84" width="120" height="32" rx="16" fill="black" />
+        <rect x="112" y="118" width="80" height="28" rx="14" transform="rotate(45 112 118)" fill="black" />
+      </mask>
+      <rect width="200" height="200" fill={t.ink} mask={`url(#m-mer-${id})`} />
+      <rect x="52" y="90" width="42" height="20" rx="10" fill={t.signal} />
+      <rect x="122" y="124" width="56" height="22" rx="11" transform="rotate(45 122 124)" fill={t.signal} />
     </Mark>
   );
 }
 
-/* 04 — Agenda: three stacked day-lines (the queue of appointments) held inside
-   an arc that closes into a Q; the last line runs long as the tail. */
-function AgendaMark() {
+/* 04 — ORBIT: two concentric heavy arcs rotating out of phase; the outer arc
+   terminates in the signal cap. Motion and depth from weight alone. */
+function Orbit({ t }: { t: Tone; id: string }) {
   return (
-    <Mark label="QUE agenda monogram">
-      <path d="M128 42a66 66 0 1 0 0 116" />
-      <path d="M74 74h44" />
-      <path d="M74 100h44" />
-      <path d="M74 126h30" />
-      <path d="M126 126h34" stroke={CORAL} />
+    <Mark label="QUE orbit monogram">
+      <path d="M100 22a78 78 0 1 1-55.2 133.2" fill="none" stroke={t.ink} strokeWidth="22" strokeLinecap="round" />
+      <path d="M100 62a38 38 0 1 0 26.9 64.9" fill="none" stroke={t.ink} strokeWidth="22" strokeLinecap="round" opacity="0.5" />
+      <circle cx="153" cy="153" r="15" fill={t.signal} />
     </Mark>
   );
 }
 
-/* 05 — Timeslot: a ring split into booked (solid) and open (short strokes)
-   spans, with one coral span pulled out past the circle as the tail. */
-function TimeslotMark() {
+/* 05 — FACET: the disc split by a diagonal seam into two masses of different
+   density; the seam runs out past the edge as the tail. */
+function Facet({ t, id }: { t: Tone; id: string }) {
   return (
-    <Mark label="QUE timeslot monogram">
-      <path d="M100 34a66 66 0 0 1 46 113" />
-      <path d="M34 100a66 66 0 0 1 66-66" />
-      <path d="M50 140a66 66 0 0 0 24 22" />
-      <path d="M118 156a66 66 0 0 1-20 10" />
-      <path d="M132 132l30 30" stroke={CORAL} />
+    <Mark label="QUE facet monogram">
+      <mask id={`m-fac-${id}`}>
+        <rect width="200" height="200" fill="black" />
+        <circle cx="100" cy="100" r="76" fill="white" />
+        <circle cx="100" cy="100" r="30" fill="black" />
+        <rect x="105" y="-30" width="14" height="280" rx="7" transform="rotate(45 105 100)" fill="black" />
+      </mask>
+      <g mask={`url(#m-fac-${id})`}>
+        <rect width="200" height="200" fill={t.ink} />
+        <path d="M0 200L200 0v200z" fill={t.ink} opacity="0.42" />
+      </g>
+
+      <rect x="126" y="126" width="58" height="18" rx="9" transform="rotate(45 126 126)" fill={t.signal} />
     </Mark>
   );
 }
 
-/* 06 — Pin Drop: ring plus a coral dot marking the chosen moment inside it,
-   the classic Q anatomy stated with a single point instead of a stroke. */
-function PinDropMark() {
+/* 06 — PILLAR: the ring reduced to four heavy arcs with wide breathing gaps;
+   the eye closes the Q, the signal arc finishes the tail. */
+function Pillar({ t }: { t: Tone; id: string }) {
   return (
-    <Mark label="QUE pin monogram">
-      <circle cx="100" cy="100" r="62" />
-      <path d="M100 100l40 40" stroke={CORAL} strokeWidth={W} />
-      <circle cx="100" cy="100" r="9" fill={CORAL} stroke="none" />
+    <Mark label="QUE pillar monogram">
+      <g fill="none" strokeWidth="26" strokeLinecap="round">
+        <path d="M62 34a76 76 0 0 1 76 0" stroke={t.ink} />
+        <path d="M166 62a76 76 0 0 1 0 76" stroke={t.ink} />
+        <path d="M34 138a76 76 0 0 1 0-76" stroke={t.ink} />
+        <path d="M62 166a76 76 0 0 0 42 12" stroke={t.ink} />
+        <path d="M140 140l24 24" stroke={t.signal} />
+      </g>
     </Mark>
   );
 }
+
+const DIRECTIONS = [
+  {
+    tag: "Direction 01",
+    title: "Eclipse",
+    tagline: "Solid gradient disc, counter cut clean, tail sliced through the edge. Pure mass.",
+    render: (t: Tone, id: string) => <Eclipse t={t} id={id} />,
+  },
+  {
+    tag: "Direction 02",
+    title: "Aperture",
+    tagline: "One heavy gradient ring opened at the tail, struck by the coral signal bar.",
+    render: (t: Tone, id: string) => <Aperture t={t} id={id} />,
+  },
+  {
+    tag: "Direction 03",
+    title: "Meridian",
+    tagline: "Negative-space slot through the disc — the Q counter read as a booking bar.",
+    render: (t: Tone, id: string) => <Meridian t={t} id={id} />,
+  },
+  {
+    tag: "Direction 04",
+    title: "Orbit",
+    tagline: "Concentric arcs out of phase, terminating in a coral cap. Depth from weight.",
+    render: (t: Tone, id: string) => <Orbit t={t} id={id} />,
+  },
+  {
+    tag: "Direction 05",
+    title: "Facet",
+    tagline: "Disc split by a diagonal seam into two densities; the seam exits as the tail.",
+    render: (t: Tone, id: string) => <Facet t={t} id={id} />,
+  },
+  {
+    tag: "Direction 06",
+    title: "Pillar",
+    tagline: "Four heavy arcs with wide gaps — the eye closes the Q, coral finishes it.",
+    render: (t: Tone, id: string) => <Pillar t={t} id={id} />,
+  },
+];
 
 function Card({
   title,
@@ -133,16 +207,16 @@ function Card({
   dark?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-8 shadow-sm">
+    <div className="flex flex-col items-center gap-5 rounded-2xl border bg-card p-8 shadow-sm">
       <div
-        className={`flex h-48 w-48 items-center justify-center rounded-xl ${
-          dark ? "bg-[#0A0A0A] text-white" : "border bg-white text-[#0A0A0A]"
+        className={`flex h-48 w-48 items-center justify-center rounded-2xl ${
+          dark ? "bg-[#0B0B14]" : "border bg-[#FAFAFC]"
         }`}
       >
         {children}
       </div>
       <div className="text-center">
-        <div className="text-xs uppercase tracking-wider text-muted-foreground">{tag}</div>
+        <div className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{tag}</div>
         <div className="text-lg font-semibold">{title}</div>
         <p className="mt-1 max-w-[16rem] text-sm text-muted-foreground">{tagline}</p>
       </div>
@@ -150,73 +224,35 @@ function Card({
   );
 }
 
-const DIRECTIONS = [
-  {
-    tag: "Direction 01",
-    title: "Q Clock",
-    tagline: "Ring as Q body, clock hands inside; the hour hand overshoots as the coral tail.",
-    render: () => <QClock />,
-  },
-  {
-    tag: "Direction 02",
-    title: "Slot Ring",
-    tagline: "Twelve time ticks form the circle; one coral tick steps out — booked slot and Q tail.",
-    render: () => <SlotRing />,
-  },
-  {
-    tag: "Direction 03",
-    title: "Confirmed",
-    tagline: "Open ring closed by a coral check — appointment confirmed, Q completed.",
-    render: () => <ConfirmedMark />,
-  },
-  {
-    tag: "Direction 04",
-    title: "Agenda",
-    tagline: "Arc wraps three day-lines; the last line runs long past the ring as the tail.",
-    render: () => <AgendaMark />,
-  },
-  {
-    tag: "Direction 05",
-    title: "Timeslot",
-    tagline: "Ring broken into booked and open spans, one coral span pulled out to the tail.",
-    render: () => <TimeslotMark />,
-  },
-  {
-    tag: "Direction 06",
-    title: "Pin Drop",
-    tagline: "Ring, coral tail stroke, and a dot marking the chosen moment — Q at its simplest.",
-    render: () => <PinDropMark />,
-  },
-];
-
 function LogoVariantsPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
-      <header className="mb-10 text-center">
+      <BrandDefs />
+      <header className="mb-12 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">
           QUE · a Qubickle product
         </p>
-        <h1 className="mt-3 text-4xl font-bold tracking-tight">Q Monograms from Scheduling Metaphors</h1>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight">Heavy Q — Gradient Monograms</h1>
         <p className="mt-2 text-muted-foreground">
-          One stroke weight, one coral signal. Every mark reads as a Q and as an appointment — no letterforms, no backgrounds.
+          Indigo→violet mass, one coral signal, negative-space counters. Built for presence at every size.
         </p>
       </header>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {DIRECTIONS.map((d) => (
+        {DIRECTIONS.map((d, i) => (
           <Card key={d.tag} tag={d.tag} title={d.title} tagline={d.tagline}>
-            {d.render()}
+            {d.render(LIGHT, `l${i}`)}
           </Card>
         ))}
-        {DIRECTIONS.map((d) => (
+        {DIRECTIONS.map((d, i) => (
           <Card
             key={`${d.tag}-dark`}
             tag={`${d.tag} · dark`}
             title={`${d.title} — Dark BG`}
-            tagline="Same geometry reversed for dark surfaces."
+            tagline="Lifted indigo for dark surfaces, same geometry."
             dark
           >
-            {d.render()}
+            {d.render(DARK, `d${i}`)}
           </Card>
         ))}
       </div>
