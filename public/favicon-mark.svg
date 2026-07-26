@@ -1,31 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="QUE">
-  <style>
-    .stripe { fill: url(#stripe-light); }
-    @media (prefers-color-scheme: dark) {
-      .stripe { fill: url(#stripe-dark); }
-    }
-  </style>
   <defs>
-    <linearGradient id="stripe-light" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0A0A0A"/>
-      <stop offset="100%" stop-color="#1F2937"/>
-    </linearGradient>
-    <linearGradient id="stripe-dark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#D1D5DB"/>
-    </linearGradient>
-    <radialGradient id="dot" cx="35%" cy="35%" r="75%">
+    <linearGradient id="tile" x1="28" y1="18" x2="172" y2="184" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FB7185"/>
-      <stop offset="100%" stop-color="#F43F5E"/>
-    </radialGradient>
+      <stop offset="48%" stop-color="#F43F5E"/>
+      <stop offset="100%" stop-color="#BE123C"/>
+    </linearGradient>
+    <linearGradient id="cut" x1="48" y1="48" x2="152" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFE4E6"/>
+    </linearGradient>
   </defs>
-  <g transform="rotate(45 100 100)">
-    <rect class="stripe" x="58" y="59" width="84" height="14" rx="7"/>
-    <rect class="stripe" x="58" y="127" width="84" height="14" rx="7"/>
-    <rect class="stripe" x="36" y="93" width="128" height="14" rx="7"/>
-    <circle cx="157" cy="66" r="14" fill="#F43F5E" opacity="0.16"/>
-    <circle cx="157" cy="66" r="7.5" fill="url(#dot)"/>
-    <circle cx="43" cy="134" r="14" fill="#F43F5E" opacity="0.16"/>
-    <circle cx="43" cy="134" r="7.5" fill="url(#dot)"/>
+  <rect x="10" y="10" width="180" height="180" rx="44" fill="url(#tile)"/>
+  <g transform="rotate(45 100 100)" fill="url(#cut)">
+    <rect x="54" y="54" width="92" height="24" rx="12"/>
+    <rect x="28" y="88" width="144" height="24" rx="12"/>
+    <rect x="54" y="122" width="92" height="24" rx="12"/>
   </g>
 </svg>
