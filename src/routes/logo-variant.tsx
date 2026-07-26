@@ -133,7 +133,74 @@ function ThreeStripesMark({ variant = "light" }: { variant?: "light" | "dark" })
   );
 }
 
+/* --------------------------------------------------------------------------
+ * 04 — "Round Q" — three variants of the blue badge, circular instead of a
+ * rounded square so it reads as a brand medallion rather than an app icon.
+ * -------------------------------------------------------------------------- */
+function RoundQMark({ style = "solid" }: { style?: "solid" | "ring" | "duo" }) {
+  const id = `rq-${style}`;
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 512 512"
+      className="h-40 w-40"
+      role="img"
+      aria-label={`QUE round badge mark (${style})`}
+    >
+      <defs>
+        <linearGradient id={`${id}-bg`} x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#3B82F6" />
+          <stop offset="55%" stopColor="#2563FF" />
+          <stop offset="100%" stopColor="#1E3A8A" />
+        </linearGradient>
+        <linearGradient id={`${id}-tail`} x1="288" y1="288" x2="432" y2="432" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#60A5FA" />
+          <stop offset="100%" stopColor="#2563FF" />
+        </linearGradient>
+        <linearGradient id={`${id}-sheen`} x1="130" y1="130" x2="300" y2="300" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
 
+      {/* Circular backdrop — the key change from the rounded-square icon */}
+      {style === "ring" ? (
+        <>
+          <circle cx="256" cy="256" r="208" fill="none" stroke={`url(#${id}-bg)`} strokeWidth="28" />
+          <circle cx="256" cy="256" r="180" fill="#ffffff" fillOpacity="0.04" />
+        </>
+      ) : (
+        <>
+          <circle cx="256" cy="256" r="208" fill={`url(#${id}-bg)`} />
+          <circle cx="256" cy="256" r="208" fill={`url(#${id}-sheen)`} />
+          {style === "duo" && (
+            <circle cx="256" cy="256" r="176" fill="none" stroke="#ffffff" strokeWidth="6" strokeOpacity="0.35" />
+          )}
+        </>
+      )}
+
+      {/* Q ring */}
+      <circle
+        cx="256" cy="256" r="118"
+        fill="none"
+        stroke={style === "ring" ? `url(#${id}-bg)` : "#ffffff"}
+        strokeWidth="38" strokeLinecap="round"
+      />
+
+      {/* Inner accent dot (bookable slot) */}
+      <circle cx="256" cy="256" r="32" fill={style === "ring" ? "#2563FF" : "#ffffff"} fillOpacity="0.15" />
+      <circle cx="256" cy="256" r="13" fill={style === "ring" ? "#2563FF" : "#ffffff"} />
+
+      {/* Q tail */}
+      <g transform="rotate(45 350 322)">
+        <rect x="306" y="306" width="88" height="32" rx="16" fill={`url(#${id}-tail)`} />
+        {style !== "ring" && (
+          <rect x="306" y="306" width="88" height="32" rx="16" fill="#ffffff" fillOpacity="0.3" />
+        )}
+      </g>
+    </svg>
+  );
+}
 
 function Card({
   title, tag, tagline, children, dark = false,
@@ -206,6 +273,28 @@ function LogoVariantsPage() {
           dark
         >
           <ThreeStripesMark variant="dark" />
+        </Card>
+        <Card
+          title="Round Q — Solid"
+          tag="Direction 04a"
+          tagline="Circular blue medallion; reads as a brand seal, not an app icon."
+        >
+          <RoundQMark style="solid" />
+        </Card>
+        <Card
+          title="Round Q — Outline Ring"
+          tag="Direction 04b"
+          tagline="Open blue ring on transparent ground for light surfaces."
+        >
+          <RoundQMark style="ring" />
+        </Card>
+        <Card
+          title="Round Q — Haloed"
+          tag="Direction 04c"
+          tagline="Solid medallion with an inset halo line for extra depth."
+          dark
+        >
+          <RoundQMark style="duo" />
         </Card>
       </div>
     </div>
