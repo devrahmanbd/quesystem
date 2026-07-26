@@ -1,32 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="qGrad" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="55%" stop-color="#2563FF"/>
-      <stop offset="100%" stop-color="#1E3A8A"/>
-    </linearGradient>
-    <linearGradient id="tailGrad" x1="288" y1="288" x2="432" y2="432" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#60A5FA"/>
-      <stop offset="100%" stop-color="#2563FF"/>
-    </linearGradient>
-    <linearGradient id="sheen" x1="140" y1="140" x2="260" y2="260" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Rounded square backdrop -->
-  <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#qGrad)"/>
-  <rect x="48" y="48" width="416" height="416" rx="96" fill="url(#sheen)"/>
-
-  <!-- Q ring -->
-  <circle cx="256" cy="256" r="128" fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round"/>
-
-  <!-- Inner accent dot (bookable slot) -->
-  <circle cx="256" cy="256" r="34" fill="#ffffff" fill-opacity="0.15"/>
-  <circle cx="256" cy="256" r="14" fill="#ffffff"/>
-
-  <!-- Q tail -->
-  <rect x="312" y="312" width="88" height="32" rx="16" fill="url(#tailGrad)" transform="rotate(45 356 328)"/>
-  <rect x="312" y="312" width="88" height="32" rx="16" fill="#ffffff" fill-opacity="0.25" transform="rotate(45 356 328)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <style>
+    .ink { fill: #0A0A0A }
+    @media (prefers-color-scheme: dark) { .ink { fill: #FFFFFF } }
+  </style>
+  <g transform="rotate(45 100 100)">
+    <rect class="ink" x="58" y="59" width="84" height="14" rx="7"/>
+    <rect class="ink" x="58" y="127" width="84" height="14" rx="7"/>
+    <rect class="ink" x="36" y="93" width="128" height="14" rx="7"/>
+    <circle cx="157" cy="66" r="14" fill="#F43F5E" opacity="0.16"/>
+    <circle cx="157" cy="66" r="7.5" fill="#F43F5E"/>
+    <circle cx="43" cy="134" r="14" fill="#F43F5E" opacity="0.16"/>
+    <circle cx="43" cy="134" r="7.5" fill="#F43F5E"/>
+  </g>
 </svg>
