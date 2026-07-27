@@ -4,7 +4,34 @@ Tracked during the end-to-end walkthrough (owner → staff → user → admin).
 
 ## 🔴 Open
 
-_None — walkthrough complete. Optimization pass is next._
+### B-006 — `anon` still holds a leftover `SELECT` grant on `public.profiles` (and `public.permissions`)
+- **Severity:** P0 (limited — the permissive `using (true)` policy was already replaced with an authenticated-only policy, so rows are not readable in practice).
+- **Origin:** migration `20260621123443` ran `grant select on public.profiles to anon;`.
+- **Blocked by:** the database migration tool is disabled in this project's tool approval settings, so the `REVOKE` cannot be applied.
+- **Fix to apply once enabled:**
+  ```sql
+  REVOKE SELECT ON public.profiles FROM anon;
+  REVOKE SELECT ON public.permissions FROM anon;
+  ```
+- **Verify:** signed-out `select` on `profiles` / `permissions` must return a permission error, and dashboards for authenticated users must still load.
+
+## ✅ Fixed / verified this session (audit pass)
+
+### P0/P1
+- Deleted `src/lib/smtp.functions.ts` — `sendSmtpEmail` was an unauthenticated, unrated-limited open email relay with zero callers.
+- `profiles` read policy replaced with an authenticated-only policy (grant revoke still pending, see B-006).
+- `src/lib/forms.public.functions.ts` — monthly submission-quota window now computed with `Date.UTC` instead of local time.
+- `src/lib/marketing-config.public.functions.ts` — errors are logged instead of silently swallowed when falling back to static config.
+
+### P2–P4
+- `src/routes/api/public/webhook.stripe.ts` — booking ownership is now derived from the database rather than trusted Stripe metadata; ids, fee, and provider are validated.
+- `src/lib/pages.public.functions.ts` — `signMedia()` rejects unsafe/traversing storage keys.
+- `src/routes/_authenticated/route.tsx` — added an `errorComponent` for the dashboard subtree.
+- `src/routes/docs.index.tsx`, `src/routes/u.$slug.tsx` — added `head()` metadata (title, description, OG/Twitter).
+
+### Known, accepted
+- `booking.functions.ts` vs `bookings.functions.ts` naming is confusing but functional; rename deferred.
+- Dashboard route guarding in `_authenticated/route.tsx` is UX-only; real enforcement stays in per-server-function auth checks and RLS.
 
 ## ✅ Fixed / verified this session
 
