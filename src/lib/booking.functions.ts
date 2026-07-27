@@ -181,6 +181,15 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     const { data: company } = await sb
       .from("companies").select("id, is_published").eq("id", data.companyId).maybeSingle();
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
+
+    // Plan limit: bookings are a public, unauthenticated write path, so the
+    // monthly quota must be enforced here with a service-role read (the anon
+    // client cannot see `subscriptions`, which would silently skip the check).
+    {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { enforceQuota } = await import("./quota-enforce");
+      await enforceQuota(supabaseAdmin, data.companyId, "bookings_per_month");
+    }
     const { data: svc } = await sb
       .from("services")
       .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days, assignment_mode, assigned_staff_ids, daily_booking_cap, weekly_booking_cap, booking_questions")
