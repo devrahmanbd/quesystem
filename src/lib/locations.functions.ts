@@ -26,6 +26,12 @@ export const upsertLocation = createServerFn({ method: "POST" })
     }).parse(i),
   )
   .handler(async ({ data, context }) => {
+    const { requireCompanyAccess } = await import("./company-access");
+    await requireCompanyAccess(context.supabase, context.userId, data.companyId);
+    if (!data.id) {
+      const { enforceQuota } = await import("./quota-enforce");
+      await enforceQuota(context.supabase, data.companyId, "locations");
+    }
     const row = {
       company_id: data.companyId,
       name: data.name,
@@ -35,7 +41,8 @@ export const upsertLocation = createServerFn({ method: "POST" })
       is_active: data.isActive ?? true,
     };
     if (data.id) {
-      const { error } = await context.supabase.from("locations").update(row).eq("id", data.id);
+      const { error } = await context.supabase
+        .from("locations").update(row).eq("id", data.id).eq("company_id", data.companyId);
       if (error) throw new Error(error.message);
     } else {
       const { error } = await context.supabase.from("locations").insert(row);
