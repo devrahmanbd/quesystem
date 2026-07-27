@@ -187,7 +187,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // client cannot see `subscriptions`, which would silently skip the check).
     {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { enforceQuota } = await import("./quota.functions");
+      const { enforceQuota } = await import("./quota-enforce");
       await enforceQuota(supabaseAdmin, data.companyId, "bookings_per_month");
     }
     const { data: svc } = await sb
