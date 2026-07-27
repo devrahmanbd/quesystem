@@ -40,7 +40,7 @@ export const Route = createFileRoute("/blog/$slug")({
             publisher: {
               "@type": "Organization",
               name: "QUE",
-              logo: { "@type": "ImageObject", url: "/qubickle-logo.svg" },
+              logo: { "@type": "ImageObject", url: "/que-logo.svg" },
             },
           }),
         },

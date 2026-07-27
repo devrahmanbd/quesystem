@@ -380,7 +380,7 @@ function Nav() {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link to="/" className="flex shrink-0 items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900" aria-label="Que home">
-          <img src="/qubickle-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
+          <img src="/que-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
         </Link>
         <div className="hidden items-center gap-8 md:flex">
           <a href="#features" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">Product</a>
@@ -1087,7 +1087,7 @@ function Footer({ social }: { social: { twitter: string | null; linkedin: string
         <div className="grid gap-12 border-b border-slate-200 pb-12 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-md">
             <Link to="/" className="flex items-center" aria-label="Que home">
-              <img src="/qubickle-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
+              <img src="/que-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
             </Link>
             <p style={serif} className="mt-6 text-2xl leading-snug text-slate-900 md:text-3xl">
               The operating system for the world's most sophisticated service brands.
