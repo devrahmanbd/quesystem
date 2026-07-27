@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <style>
-    .stripe { fill: #0A0A0A; }
+    .tile { fill: #0A0A0A; }
     @media (prefers-color-scheme: dark) {
-      .stripe { fill: #FFFFFF; }
+      .tile { fill: #FFFFFF; }
+      .stripe { fill: #0A0A0A; }
     }
   </style>
   <defs>
@@ -11,11 +12,12 @@
       <stop offset="100%" stop-color="#F43F5E"/>
     </radialGradient>
   </defs>
-  <g transform="rotate(45 100 100) scale(1.14) translate(-12 -12)">
-    <rect class="stripe" x="56" y="56" width="88" height="19" rx="9.5"/>
-    <rect class="stripe" x="56" y="125" width="88" height="19" rx="9.5"/>
-    <rect class="stripe" x="32" y="90" width="136" height="19" rx="9.5"/>
-    <circle cx="158" cy="65" r="12" fill="url(#que-dot)"/>
-    <circle cx="42" cy="135" r="12" fill="url(#que-dot)"/>
+  <rect class="tile" x="0" y="0" width="200" height="200" rx="44"/>
+  <g transform="rotate(45 100 100) scale(0.86) translate(16 16)" fill="#FFFFFF">
+    <rect class="stripe" x="56" y="56" width="88" height="21" rx="10.5"/>
+    <rect class="stripe" x="56" y="125" width="88" height="21" rx="10.5"/>
+    <rect class="stripe" x="32" y="90" width="136" height="21" rx="10.5"/>
+    <circle cx="158" cy="66" r="13" fill="url(#que-dot)"/>
+    <circle cx="42" cy="136" r="13" fill="url(#que-dot)"/>
   </g>
 </svg>
