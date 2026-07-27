@@ -1,17 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <defs>
-    <linearGradient id="bg" x1="0" y1="512" x2="512" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#071326"/>
-      <stop offset="100%" stop-color="#2563FF"/>
+    <linearGradient id="stripe" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E5E7EB"/>
     </linearGradient>
+    <radialGradient id="dot" cx="35%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </radialGradient>
   </defs>
 
-  <!-- full-bleed tile so the mark stays readable at 16px -->
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- full-bleed dark tile so the mark pops at 16px -->
+  <rect width="200" height="200" rx="44" fill="#0A0A0A"/>
 
-  <!-- bold bracket mark -->
-  <path fill="#FFFFFF"
-        d="M144 104H304C330 104 352 126 352 152V208H288V168H160V344H240V408H144C118 408 96 386 96 360V152C96 126 118 104 144 104Z"/>
-  <rect x="288" y="256" width="128" height="128" rx="28" fill="#FFFFFF" opacity="0.95"/>
-  <rect x="320" y="288" width="64" height="64" rx="14" fill="#2563FF"/>
+  <g transform="rotate(45 100 100) scale(1.12) translate(-11 -11)">
+    <rect x="58" y="57" width="84" height="18" rx="9" fill="url(#stripe)"/>
+    <rect x="58" y="125" width="84" height="18" rx="9" fill="url(#stripe)"/>
+    <rect x="34" y="91" width="132" height="18" rx="9" fill="url(#stripe)"/>
+    <circle cx="157" cy="66" r="11" fill="url(#dot)"/>
+    <circle cx="43" cy="134" r="11" fill="url(#dot)"/>
+  </g>
 </svg>
