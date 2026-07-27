@@ -30,9 +30,18 @@ async function setEdgeCache() {
   }
 }
 
+// Only object keys inside the tenant media namespace may be signed. Without this
+// an attacker-controlled row value could coerce a signed URL for any object in
+// the bucket (or escape the prefix with `..`).
+const MEDIA_KEY = /^[A-Za-z0-9][A-Za-z0-9/_.-]{0,511}$/;
+function isSafeMediaKey(path: string): boolean {
+  return MEDIA_KEY.test(path) && !path.includes("..") && !path.startsWith("/");
+}
+
 async function signMedia(path: string | null | undefined): Promise<string | null> {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
+  if (!isSafeMediaKey(path)) return null;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin.storage.from("media").createSignedUrl(path, 60 * 60 * 24 * 7);
   return data?.signedUrl ?? null;
