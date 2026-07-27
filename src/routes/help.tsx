@@ -54,7 +54,7 @@ function HelpPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
       <Link to="/" className="flex items-center" aria-label="Que home">
-        <img src="/qubickle-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
+        <img src="/que-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
       </Link>
       <h1 className="mt-8 font-display text-3xl">Account help & recovery</h1>
       <p className="mt-2 text-sm text-muted-foreground">

@@ -70,7 +70,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <header className="border-b border-border bg-card">
         <div className="container-editorial flex h-16 items-center justify-between gap-3">
           <Link to="/" className="flex items-center" aria-label="Que home">
-            <img src="/qubickle-logo.svg" alt="Que" className="h-8 w-8" width={32} height={32} />
+            <img src="/que-logo.svg" alt="Que" className="h-8 w-8" width={32} height={32} />
           </Link>
           <nav className="hidden gap-6 md:flex" aria-label="Primary">
             {visibleLinks.map((l) => (
