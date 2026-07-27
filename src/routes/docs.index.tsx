@@ -2,6 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { listCmsPosts } from "@/lib/content.public.functions";
 
 export const Route = createFileRoute("/docs/")({
+  head: () => ({
+    meta: [
+      { title: "Documentation — QUE" },
+      { name: "description", content: "Set up your QUE tenant, embed the booker, wire webhooks and call the public API." },
+      { property: "og:title", content: "Documentation — QUE" },
+      { property: "og:description", content: "Set up your tenant, embed the booker, wire webhooks and call the public API." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   loader: () => listCmsPosts({ data: { kind: "doc" } }),
   component: DocsIndex,
 });
