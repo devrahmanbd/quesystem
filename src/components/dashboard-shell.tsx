@@ -7,6 +7,7 @@ import { useRoles, type AppRole } from "@/hooks/use-roles";
 import { TrialBanner } from "@/components/trial-banner";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { QueLogo } from "@/components/que-logo";
 
 
 type NavLink = { to: string; label: string; roles?: AppRole[]; staffAllowed?: boolean };
@@ -70,7 +71,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <header className="border-b border-border bg-card">
         <div className="container-editorial flex h-16 items-center justify-between gap-3">
           <Link to="/" className="flex items-center" aria-label="Que home">
-            <img src="/que-logo.svg" alt="Que" className="h-8 w-8" width={32} height={32} />
+            <QueLogo className="h-8 w-8 text-foreground" />
           </Link>
           <nav className="hidden gap-6 md:flex" aria-label="Primary">
             {visibleLinks.map((l) => (
@@ -89,7 +90,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </SheetTrigger>
               <SheetContent side="right" className="w-72 overflow-y-auto">
                 <SheetHeader>
-                  <SheetTitle>Navigation</SheetTitle>
+                  <SheetTitle className="flex items-center gap-2">
+                    <QueLogo className="h-8 w-8 text-foreground" />
+                    Navigation
+                  </SheetTitle>
                 </SheetHeader>
                 <nav className="mt-6 flex flex-col gap-1" aria-label="Mobile">
                   {visibleLinks.map((l) => (

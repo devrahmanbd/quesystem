@@ -6,6 +6,7 @@ import { getTenantTheme } from "@/lib/tenant-theme.functions";
 import { getTenantPage } from "@/lib/pages.public.functions";
 import { TenantHomeInline, WildcardUnknown } from "@/components/tenant-host-render";
 import { BrandStyle } from "@/components/brand-style";
+import { QueLogo } from "@/components/que-logo";
 import { listPublicTestimonials } from "@/lib/testimonials.functions";
 import { getMarketingConfig, formatPlanPrice, type MarketingConfig, type MarketingPlan } from "@/lib/marketing-config.public.functions";
 import { track, getAbVariant, getExperimentVariant } from "@/lib/analytics";
@@ -380,7 +381,7 @@ function Nav() {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link to="/" className="flex shrink-0 items-center rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900" aria-label="Que home">
-          <img src="/que-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
+          <QueLogo className="h-9 w-9 text-slate-900" />
         </Link>
         <div className="hidden items-center gap-8 md:flex">
           <a href="#features" className="text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-900">Product</a>
@@ -414,6 +415,9 @@ function Nav() {
       </div>
       {open && (
         <div id="mobile-menu" className="border-t border-slate-200 bg-white px-4 py-4 sm:px-6 md:hidden">
+          <Link to="/" onClick={() => setOpen(false)} className="mb-3 flex items-center" aria-label="Que home">
+            <QueLogo className="h-9 w-9 text-slate-900" />
+          </Link>
           <div className="flex flex-col text-base font-medium text-slate-700">
             <a href="#features" onClick={() => setOpen(false)} className="min-h-11 py-3">Product</a>
             <a href="#workflow" onClick={() => setOpen(false)} className="min-h-11 py-3">How it works</a>
@@ -1087,7 +1091,7 @@ function Footer({ social }: { social: { twitter: string | null; linkedin: string
         <div className="grid gap-12 border-b border-slate-200 pb-12 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="max-w-md">
             <Link to="/" className="flex items-center" aria-label="Que home">
-              <img src="/que-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
+              <QueLogo className="h-9 w-9 text-slate-900" />
             </Link>
             <p style={serif} className="mt-6 text-2xl leading-snug text-slate-900 md:text-3xl">
               The operating system for the world's most sophisticated service brands.
