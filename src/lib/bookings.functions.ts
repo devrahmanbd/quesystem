@@ -1,14 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { resolveCallerCompanyId } from "./company-access";
 
-async function myCompanyId(supabase: any, userId: string): Promise<string> {
-  const { data, error } = await supabase
-    .from("companies").select("id").eq("owner_id", userId).maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error("No company found for this account.");
-  return data.id as string;
-}
+// Owner OR member — matches the `is_company_member` rule used by RLS everywhere
+// else. The previous owner-only lookup silently locked staff out of bookings.
+const myCompanyId = resolveCallerCompanyId;
 
 export const listMyBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { requireCompanyAccess } from "./company-access";
 
 export type QuotaKey =
   | "staff"
@@ -32,6 +33,7 @@ export const getCompanyQuotaUsage = createServerFn({ method: "GET" })
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
+    await requireCompanyAccess(supabase, context.userId, data.companyId);
     // Resolve plan via subscription -> plan
     const { data: sub } = await supabase
       .from("subscriptions")
@@ -77,6 +79,7 @@ export const assertQuota = createServerFn({ method: "POST" })
     const cfg = COUNT_QUERY[data.key as QuotaKey];
     if (!cfg) return { ok: true };
     const { supabase } = context;
+    await requireCompanyAccess(supabase, context.userId, data.companyId);
     const { data: sub } = await supabase
       .from("subscriptions").select("plan_id, plans(*)").eq("company_id", data.companyId).maybeSingle();
     const plan: any = (sub as any)?.plans ?? null;
