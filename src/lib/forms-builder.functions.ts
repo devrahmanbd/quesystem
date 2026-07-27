@@ -104,6 +104,10 @@ export const saveForm = createServerFn({ method: "POST" })
       settings: data.settings,
       is_active: data.is_active,
     };
+    if (!data.id) {
+      const { enforceQuota } = await import("./quota-enforce");
+      await enforceQuota(context.supabase, companyId, "forms");
+    }
     const q = data.id
       ? context.supabase.from("forms").update(row).eq("id", data.id).eq("company_id", companyId).select().single()
       : context.supabase.from("forms").insert(row).select().single();
