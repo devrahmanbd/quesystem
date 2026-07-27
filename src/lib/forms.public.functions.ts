@@ -40,7 +40,8 @@ export const submitForm = createServerFn({ method: "POST" })
       .eq("company_id", company.id).maybeSingle();
     const maxSubs = (sub as any)?.plans?.max_submissions_per_month ?? null;
     if (maxSubs != null) {
-      const since = new Date(); since.setDate(1); since.setHours(0,0,0,0);
+      const now = new Date();
+      const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0));
       const { count } = await supabaseAdmin
         .from("form_submissions").select("*", { count: "exact", head: true })
         .eq("company_id", company.id).gte("created_at", since.toISOString());
