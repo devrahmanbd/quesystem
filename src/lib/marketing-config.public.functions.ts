@@ -139,7 +139,8 @@ export const getMarketingConfig = createServerFn({ method: "GET" }).handler(asyn
       }
     }
     return { plans, social, trustLogos };
-  } catch {
+  } catch (err) {
+    console.error("[marketing-config] falling back to static config:", err);
     return FALLBACK;
   }
 });
