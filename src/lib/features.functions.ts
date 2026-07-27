@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { requireCompanyAccess } from "./company-access";
 
 // Feature keys that can live in plans.features jsonb or as direct boolean columns.
 export type FeatureKey =
@@ -60,6 +61,7 @@ export const hasFeature = createServerFn({ method: "GET" })
     z.object({ companyId: z.string().uuid(), key: z.string() }).parse(d),
   )
   .handler(async ({ data, context }) => {
+    await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const ok = await hasFeatureFor(context.supabase as any, data.companyId, data.key as FeatureKey);
     return { ok };
   });
@@ -70,6 +72,7 @@ export const getCompanyPlanStatus = createServerFn({ method: "GET" })
     z.object({ companyId: z.string().uuid() }).parse(d),
   )
   .handler(async ({ data, context }) => {
+    await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const { plan, sub } = await loadPlan(context.supabase as any, data.companyId);
     const { data: co } = await (context.supabase as any)
       .from("companies").select("quota_locked_at").eq("id", data.companyId).maybeSingle();

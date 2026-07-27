@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireCompanyAccess } from "./company-access";
 import { promises as dns } from "node:dns";
 import crypto from "node:crypto";
 
@@ -37,6 +38,7 @@ export const requestCustomDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => HostInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const token = `que-verify=${crypto.randomBytes(18).toString("base64url")}`;
     const domain = data.domain.toLowerCase().replace(/^www\./, "");
     const { error } = await context.supabase
@@ -81,6 +83,7 @@ export const verifyCustomDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
+    await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const { data: company, error } = await context.supabase
       .from("companies")
       .select("id, custom_domain, custom_domain_verify_token, custom_domain_check_attempts")
@@ -116,6 +119,7 @@ export const getCustomDomainStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
+    await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const { data: row, error } = await context.supabase
       .from("companies")
       .select("custom_domain, custom_domain_status, custom_domain_verified_at, custom_domain_verify_token, custom_domain_last_checked_at, custom_domain_check_attempts")
@@ -129,6 +133,7 @@ export const listDomainAuditLog = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid(), limit: z.number().int().min(1).max(200).optional() }).parse(input))
   .handler(async ({ data, context }) => {
+    await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const { data: rows, error } = await context.supabase
       .from("domain_audit_log")
       .select("id, actor_id, action, domain, outcome, details, created_at")
