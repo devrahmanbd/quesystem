@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { checkAuthRateLimit } from "@/lib/auth-protection.functions";
+import { QueLogo } from "@/components/que-logo";
 
 // 2.6: strict allow-list on query params. `error`/`message` are sanitized to
 // printable ASCII and length-capped before any rendering, so reflected XSS
@@ -222,7 +223,7 @@ function AuthPage() {
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/40 px-4 py-12">
       <div className="w-full max-w-md">
         <Link to="/" className="inline-flex items-center gap-2" aria-label="Que home">
-          <img src="/que-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
+          <QueLogo className="h-9 w-9 text-foreground" />
         </Link>
         <div className="mt-6 rounded-2xl border border-border bg-card p-7 shadow-sm sm:p-8">
           <h1 className="font-display text-3xl tracking-tight">{heading}</h1>
