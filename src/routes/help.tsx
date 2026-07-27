@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { submitSupportTicket } from "@/lib/tickets.functions";
+import { QueLogo } from "@/components/que-logo";
 
 export const Route = createFileRoute("/help")({
   ssr: false,
@@ -54,7 +55,7 @@ function HelpPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
       <Link to="/" className="flex items-center" aria-label="Que home">
-        <img src="/que-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
+        <QueLogo className="h-9 w-9 text-foreground" />
       </Link>
       <h1 className="mt-8 font-display text-3xl">Account help & recovery</h1>
       <p className="mt-2 text-sm text-muted-foreground">

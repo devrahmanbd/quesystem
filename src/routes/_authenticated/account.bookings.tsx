@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { listMyCustomerBookings } from "@/lib/customer.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
+import { QueLogo } from "@/components/que-logo";
 
 export const Route = createFileRoute("/_authenticated/account/bookings")({
   component: AccountBookings,
@@ -30,7 +31,7 @@ function AccountBookings() {
       <header className="border-b border-border bg-card">
         <div className="container-editorial flex h-16 items-center justify-between">
           <Link to="/" className="flex items-center" aria-label="Que home">
-            <img src="/que-logo.svg" alt="Que" className="h-8 w-8" width={32} height={32} />
+            <QueLogo className="h-8 w-8 text-foreground" />
           </Link>
           <span className="text-sm text-muted-foreground">{email}</span>
         </div>
