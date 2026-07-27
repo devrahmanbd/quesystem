@@ -1,0 +1,77 @@
+/**
+ * Single source of truth for "may this caller act on this company?".
+ *
+ * RLS is the hard boundary, but every server fn that accepts a client-supplied
+ * `companyId` must ALSO check membership in application code. Without this,
+ * loosening (or forgetting) one policy — or swapping a handler to
+ * `supabaseAdmin` — turns instantly into a cross-tenant read/write.
+ */
+
+export class ForbiddenError extends Error {
+  status = 403;
+  code = "forbidden";
+  constructor(message = "You do not have access to this workspace.") {
+    super(message);
+    this.name = "ForbiddenError";
+  }
+}
+
+/** True when the user owns the company, is a member, or is a platform super admin. */
+export async function isCompanyMember(
+  supabase: any,
+  userId: string,
+  companyId: string,
+): Promise<boolean> {
+  if (!userId || !companyId) return false;
+
+  const { data: viaRpc, error: rpcError } = await supabase.rpc("is_company_member", {
+    _company: companyId,
+    _user: userId,
+  });
+  // Only trust a definitive `true`. An error must never be read as "allowed".
+  if (!rpcError && viaRpc === true) return true;
+
+  const [{ data: owned }, { data: member }, { data: superAdmin }] = await Promise.all([
+    supabase.from("companies").select("id").eq("id", companyId).eq("owner_id", userId).maybeSingle(),
+    supabase
+      .from("company_members")
+      .select("user_id")
+      .eq("company_id", companyId)
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" }),
+  ]);
+
+  return !!owned || !!member || superAdmin === true;
+}
+
+/** Throws `ForbiddenError` unless the caller may act on `companyId`. */
+export async function requireCompanyAccess(
+  supabase: any,
+  userId: string,
+  companyId: string,
+): Promise<void> {
+  if (!(await isCompanyMember(supabase, userId, companyId))) throw new ForbiddenError();
+}
+
+/**
+ * Resolves the caller's company for dashboard fns that don't take a companyId.
+ * Owner OR member — matching the `is_company_member` convention used by RLS.
+ */
+export async function resolveCallerCompanyId(supabase: any, userId: string): Promise<string> {
+  const { data: owned } = await supabase
+    .from("companies")
+    .select("id")
+    .eq("owner_id", userId)
+    .maybeSingle();
+  if (owned?.id) return owned.id as string;
+
+  const { data: member } = await supabase
+    .from("company_members")
+    .select("company_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (member?.company_id) return member.company_id as string;
+
+  throw new Error("No company found for this account.");
+}
