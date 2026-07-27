@@ -415,6 +415,9 @@ function Nav() {
       </div>
       {open && (
         <div id="mobile-menu" className="border-t border-slate-200 bg-white px-4 py-4 sm:px-6 md:hidden">
+          <Link to="/" onClick={() => setOpen(false)} className="mb-3 flex items-center" aria-label="Que home">
+            <QueLogo className="h-9 w-9 text-slate-900" />
+          </Link>
           <div className="flex flex-col text-base font-medium text-slate-700">
             <a href="#features" onClick={() => setOpen(false)} className="min-h-11 py-3">Product</a>
             <a href="#workflow" onClick={() => setOpen(false)} className="min-h-11 py-3">How it works</a>

@@ -90,7 +90,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </SheetTrigger>
               <SheetContent side="right" className="w-72 overflow-y-auto">
                 <SheetHeader>
-                  <SheetTitle>Navigation</SheetTitle>
+                  <SheetTitle className="flex items-center gap-2">
+                    <QueLogo className="h-8 w-8 text-foreground" />
+                    Navigation
+                  </SheetTitle>
                 </SheetHeader>
                 <nav className="mt-6 flex flex-col gap-1" aria-label="Mobile">
                   {visibleLinks.map((l) => (
