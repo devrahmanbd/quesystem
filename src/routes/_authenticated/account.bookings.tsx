@@ -30,7 +30,7 @@ function AccountBookings() {
       <header className="border-b border-border bg-card">
         <div className="container-editorial flex h-16 items-center justify-between">
           <Link to="/" className="flex items-center" aria-label="Que home">
-            <img src="/qubickle-logo.svg" alt="Que" className="h-8 w-8" width={32} height={32} />
+            <img src="/que-logo.svg" alt="Que" className="h-8 w-8" width={32} height={32} />
           </Link>
           <span className="text-sm text-muted-foreground">{email}</span>
         </div>
