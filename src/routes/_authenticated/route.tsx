@@ -11,7 +11,27 @@ export const Route = createFileRoute("/_authenticated")({
     return { user: data.user };
   },
   component: GuardedOutlet,
+  errorComponent: DashboardError,
 });
+
+function DashboardError({ error }: { error: Error }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
+      <div className="max-w-md">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Something broke</p>
+        <h1 className="mt-4 font-display text-3xl">We couldn't load this page</h1>
+        <p className="mt-3 text-sm text-muted-foreground">{error?.message ?? "Unexpected error."}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-6 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Try again
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function GuardedOutlet() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
