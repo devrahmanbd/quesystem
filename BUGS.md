@@ -17,6 +17,9 @@ Tracked during the end-to-end walkthrough (owner → staff → user → admin).
 
 ## ✅ Fixed / verified this session (audit pass)
 
+### Supply chain
+- `seroval` / `seroval-plugins` pinned to `^1.5.6` via `package.json` overrides, closing GHSA-mv8w-475r-vwqw (`fromJSON()` Promise resolver type confusion, vulnerable `<= 1.5.2`) pulled in transitively by `@tanstack/react-router`, `@tanstack/react-start`, and `@tanstack/router-plugin`. Dev server verified booting after the bump.
+
 ### P0/P1
 - Deleted `src/lib/smtp.functions.ts` — `sendSmtpEmail` was an unauthenticated, unrated-limited open email relay with zero callers.
 - `profiles` read policy replaced with an authenticated-only policy (grant revoke still pending, see B-006).
