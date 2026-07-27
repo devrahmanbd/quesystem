@@ -28,9 +28,14 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
 
         if (event.type === "checkout.session.completed") {
           const session = event.data.object as StripeNS.Checkout.Session;
-          const bookingId = session.metadata?.booking_id;
-          const companyId = session.metadata?.company_id;
+          const bookingId = isUuid(session.metadata?.booking_id) ? session.metadata!.booking_id : null;
           if (bookingId) {
+            // Never trust metadata for ownership: read the booking's real company.
+            const { data: booking } = await (supabaseAdmin as any)
+              .from("bookings").select("id, company_id").eq("id", bookingId).maybeSingle();
+            if (!booking) return new Response("ok");
+
+            const companyId = booking.company_id as string | null;
             await (supabaseAdmin as any)
               .from("bookings")
               .update({
@@ -41,7 +46,10 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
               .eq("id", bookingId);
 
             if (companyId && session.amount_total) {
-              const fee = Number(session.metadata?.platform_fee ?? 0);
+              const rawFee = Number(session.metadata?.platform_fee ?? 0);
+              const fee = Number.isFinite(rawFee)
+                ? Math.min(Math.max(Math.round(rawFee), 0), session.amount_total)
+                : 0;
               const net = session.amount_total - fee;
               await (supabaseAdmin as any).from("wallet_ledger").insert({
                 company_id: companyId,
@@ -51,7 +59,9 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
                 gross_cents: session.amount_total,
                 platform_fee_cents: fee,
                 net_to_tenant_cents: net,
-                provider: session.metadata?.provider ?? "stripe",
+                provider: ALLOWED_PROVIDERS.has(session.metadata?.provider ?? "")
+                  ? session.metadata!.provider
+                  : "stripe",
                 currency: session.currency || "usd",
                 description: "Booking payment",
                 external_ref: session.id,
