@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Que">
+  <style>
+    .que-stripe { fill: #0A0A0A; }
+    @media (prefers-color-scheme: dark) {
+      .que-stripe { fill: #FFFFFF; }
+    }
+  </style>
+  <defs>
+    <radialGradient id="que-logo-dot" cx="35%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </radialGradient>
+  </defs>
+  <g transform="rotate(45 100 100)">
+    <rect class="que-stripe" x="58" y="59" width="84" height="14" rx="7"/>
+    <rect class="que-stripe" x="58" y="127" width="84" height="14" rx="7"/>
+    <rect class="que-stripe" x="36" y="93" width="128" height="14" rx="7"/>
+    <circle cx="157" cy="66" r="14" fill="#F43F5E" opacity="0.16"/>
+    <circle cx="157" cy="66" r="7.5" fill="url(#que-logo-dot)"/>
+    <circle cx="43" cy="134" r="14" fill="#F43F5E" opacity="0.16"/>
+    <circle cx="43" cy="134" r="7.5" fill="url(#que-logo-dot)"/>
+  </g>
+</svg>
