@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { QueMark } from "@/components/que-mark";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
@@ -46,7 +45,7 @@ function ResetPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-md">
         <Link to="/" className="flex items-center" aria-label="Que home">
-          <QueMark className="h-9 w-9" />
+          <img src="/qubickle-logo.svg" alt="Que" className="h-9 w-9" width={36} height={36} />
         </Link>
         <div className="mt-8 rounded-xl border border-border bg-card p-8">
           <h1 className="font-display text-3xl">Set a new password</h1>
