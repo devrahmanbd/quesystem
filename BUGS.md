@@ -4,6 +4,10 @@ Tracked during the end-to-end walkthrough (owner → staff → user → admin).
 
 ## 🔴 Open
 
+### B-007 — quota enforcement is still count-then-insert (TOCTOU)
+- **Severity:** P2. Concurrent requests can each pass the plan-limit check before either insert lands, overshooting a plan limit by a few rows.
+- **Fix when the migration tool is enabled:** move the check into a Postgres trigger / `SELECT ... FOR UPDATE` on `subscriptions` so the count and the insert share one transaction.
+
 ### B-006 — `anon` still holds a leftover `SELECT` grant on `public.profiles` (and `public.permissions`)
 - **Severity:** P0 (limited — the permissive `using (true)` policy was already replaced with an authenticated-only policy, so rows are not readable in practice).
 - **Origin:** migration `20260621123443` ran `grant select on public.profiles to anon;`.
@@ -15,7 +19,19 @@ Tracked during the end-to-end walkthrough (owner → staff → user → admin).
   ```
 - **Verify:** signed-out `select` on `profiles` / `permissions` must return a permission error, and dashboards for authenticated users must still load.
 
-## ✅ Fixed / verified this session (audit pass)
+## ✅ Fixed / verified this session (tenant + billing audit)
+
+### Cross-tenant isolation (P1)
+- New `src/lib/company-access.ts` — single source of truth (`requireCompanyAccess`, `isCompanyMember`, `resolveCallerCompanyId`). An RPC error can no longer be read as "allowed".
+- Added application-layer membership checks (defence-in-depth on top of RLS) to every handler that accepts a client-supplied `companyId`: `webhooks.functions.ts` (incl. id-based delete/test/deliveries and re-parenting guard on update), `domain.functions.ts`, `features.functions.ts`, `quota.functions.ts`, `locations.functions.ts`.
+- `bookings.functions.ts` resolved the tenant via `companies.owner_id` only, locking staff out; it now uses the owner-OR-member rule that matches RLS. Location updates are now `company_id`-scoped.
+
+### Subscription / plan enforcement (P0)
+- `createPublicBooking` (public, unauthenticated) performed **no** quota check, so any plan could create unlimited bookings. It now calls `enforceQuota(..., "bookings_per_month")` with a service-role read (the anon client cannot see `subscriptions`, which would have silently skipped the check).
+- Added missing `forms` and `locations` limit enforcement on their create paths.
+- `enforceQuota` moved out of the `createServerFn` module into `src/lib/quota-enforce.ts` (+ `quota-shared.ts`) so the server-fn splitter cannot strip it; limit-column mapping de-duplicated.
+
+## ✅ Fixed / verified earlier this session (audit pass)
 
 ### Supply chain
 - `seroval` / `seroval-plugins` pinned to `^1.5.6` via `package.json` overrides, closing GHSA-mv8w-475r-vwqw (`fromJSON()` Promise resolver type confusion, vulnerable `<= 1.5.2`) pulled in transitively by `@tanstack/react-router`, `@tanstack/react-start`, and `@tanstack/router-plugin`. Dev server verified booting after the bump.
