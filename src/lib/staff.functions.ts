@@ -35,7 +35,7 @@ export const upsertMyStaff = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
     if (!data.id) {
-      const { enforceQuota } = await import("./quota.functions");
+      const { enforceQuota } = await import("./quota-enforce");
       await enforceQuota(context.supabase, companyId, "staff");
     }
     const row = { ...data, company_id: companyId };

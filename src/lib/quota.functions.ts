@@ -4,7 +4,6 @@ import { z } from "zod";
 import { requireCompanyAccess } from "./company-access";
 import { COUNT_QUERY, LIMIT_COLUMN, type QuotaKey } from "./quota-shared";
 export type { QuotaKey };
-export { enforceQuota } from "./quota-enforce";
 
 export const getCompanyQuotaUsage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
