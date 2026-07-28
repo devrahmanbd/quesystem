@@ -145,10 +145,18 @@ async function checkRow(row: Row): Promise<VerifyResult> {
         : { id: row.id, hostname: host, status: "failed", reason: `CNAME != ${target}` };
     }
     // http-01 style probe on port 80 (edge proxies it back to the app)
-    const res = await fetch(`http://${host}/.well-known/que-verify/${row.verification_token}`, {
+    if (!(await resolvesToPublicIp(host))) {
+      return {
+        id: row.id,
+        hostname: host,
+        status: "failed",
+        reason: "hostname does not resolve to a public address",
+      };
+    }
+    const res = await fetch(`http://${host}/.well-known/que-verify/${encodeURIComponent(row.verification_token)}`, {
       redirect: "manual",
     }).catch(() => null);
-    const body = res ? await res.text().catch(() => "") : "";
+    const body = res ? (await res.text().catch(() => "")).slice(0, 512) : "";
     return body.trim() === row.verification_token
       ? { id: row.id, hostname: host, status: "verified" }
       : { id: row.id, hostname: host, status: "failed", reason: "HTTP probe mismatch" };
