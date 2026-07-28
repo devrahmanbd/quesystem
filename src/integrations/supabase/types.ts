@@ -2099,6 +2099,7 @@ export type Database = {
           company_id: string
           created_at: string
           id: string
+          published_at: string | null
           published_version_id: string | null
           scheduled_for: string | null
           scheduled_version_id: string | null
@@ -2112,6 +2113,7 @@ export type Database = {
           company_id: string
           created_at?: string
           id?: string
+          published_at?: string | null
           published_version_id?: string | null
           scheduled_for?: string | null
           scheduled_version_id?: string | null
@@ -2125,6 +2127,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           id?: string
+          published_at?: string | null
           published_version_id?: string | null
           scheduled_for?: string | null
           scheduled_version_id?: string | null
@@ -4073,11 +4076,16 @@ export type Database = {
         Returns: number
       }
       get_experiment_metrics: {
-        Args: { _company_id: string; _experiment_key: string }
+        Args: { _days?: number }
         Returns: {
-          conversions: number
-          impressions: number
-          variant: string
+          ab_variant: string
+          event_id: string
+          event_type: string
+          first_seen: string
+          last_seen: string
+          n: number
+          page: string
+          visitors: number
         }[]
       }
       get_gtm_id: { Args: never; Returns: string }
