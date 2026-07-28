@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          metadata: Json
+          target_id: string | null
+          target_type: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           cancel_reason: string | null
@@ -23,7 +53,10 @@ export type Database = {
           customer_email: string | null
           customer_name: string
           customer_phone: string | null
+          google_calendar_id: string | null
+          google_event_id: string | null
           id: string
+          location_id: string | null
           notes: string | null
           party_size: number
           scheduled_at: string
@@ -40,7 +73,10 @@ export type Database = {
           customer_email?: string | null
           customer_name: string
           customer_phone?: string | null
+          google_calendar_id?: string | null
+          google_event_id?: string | null
           id?: string
+          location_id?: string | null
           notes?: string | null
           party_size?: number
           scheduled_at: string
@@ -57,7 +93,10 @@ export type Database = {
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string | null
+          google_calendar_id?: string | null
+          google_event_id?: string | null
           id?: string
+          location_id?: string | null
           notes?: string | null
           party_size?: number
           scheduled_at?: string
@@ -72,6 +111,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
             referencedColumns: ["id"]
           },
           {
@@ -104,6 +150,7 @@ export type Database = {
           hero_image_url: string | null
           id: string
           is_published: boolean
+          is_suspended: boolean
           logo_url: string | null
           name: string
           notify_email_enabled: boolean
@@ -117,6 +164,8 @@ export type Database = {
           resend_api_key: string | null
           secondary_color: string | null
           slug: string
+          suspended_at: string | null
+          suspended_reason: string | null
           tagline: string | null
           template_key: string
           timezone: string
@@ -140,6 +189,7 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           is_published?: boolean
+          is_suspended?: boolean
           logo_url?: string | null
           name: string
           notify_email_enabled?: boolean
@@ -153,6 +203,8 @@ export type Database = {
           resend_api_key?: string | null
           secondary_color?: string | null
           slug: string
+          suspended_at?: string | null
+          suspended_reason?: string | null
           tagline?: string | null
           template_key?: string
           timezone?: string
@@ -176,6 +228,7 @@ export type Database = {
           hero_image_url?: string | null
           id?: string
           is_published?: boolean
+          is_suspended?: boolean
           logo_url?: string | null
           name?: string
           notify_email_enabled?: boolean
@@ -189,6 +242,8 @@ export type Database = {
           resend_api_key?: string | null
           secondary_color?: string | null
           slug?: string
+          suspended_at?: string | null
+          suspended_reason?: string | null
           tagline?: string | null
           template_key?: string
           timezone?: string
@@ -419,6 +474,53 @@ export type Database = {
           },
         ]
       }
+      locations: {
+        Row: {
+          address: string | null
+          company_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          phone: string | null
+          sort_order: number
+          timezone: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          phone?: string | null
+          sort_order?: number
+          timezone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          phone?: string | null
+          sort_order?: number
+          timezone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       media_assets: {
         Row: {
           alt: string | null
@@ -624,6 +726,27 @@ export type Database = {
           },
         ]
       }
+      oauth_state: {
+        Row: {
+          created_at: string
+          staff_id: string
+          state: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          staff_id: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          staff_id?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       page_versions: {
         Row: {
           blocks: Json
@@ -815,6 +938,66 @@ export type Database = {
         }
         Relationships: []
       }
+      reviews: {
+        Row: {
+          body: string | null
+          booking_id: string
+          company_id: string
+          created_at: string
+          customer_id: string
+          id: string
+          is_published: boolean
+          owner_replied_at: string | null
+          owner_reply: string | null
+          rating: number
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          booking_id: string
+          company_id: string
+          created_at?: string
+          customer_id: string
+          id?: string
+          is_published?: boolean
+          owner_replied_at?: string | null
+          owner_reply?: string | null
+          rating: number
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          booking_id?: string
+          company_id?: string
+          created_at?: string
+          customer_id?: string
+          id?: string
+          is_published?: boolean
+          owner_replied_at?: string | null
+          owner_reply?: string | null
+          rating?: number
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           buffer_after_min: number
@@ -828,6 +1011,7 @@ export type Database = {
           id: string
           is_active: boolean
           is_recurring: boolean
+          location_id: string | null
           name: string
           price_cents: number
           recurrence_rule: string | null
@@ -846,6 +1030,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_recurring?: boolean
+          location_id?: string | null
           name: string
           price_cents?: number
           recurrence_rule?: string | null
@@ -864,6 +1049,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_recurring?: boolean
+          location_id?: string | null
           name?: string
           price_cents?: number
           recurrence_rule?: string | null
@@ -876,6 +1062,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "services_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
             referencedColumns: ["id"]
           },
         ]
@@ -918,6 +1111,69 @@ export type Database = {
           },
         ]
       }
+      staff_calendar_connections: {
+        Row: {
+          access_token: string
+          calendar_id: string
+          company_id: string
+          created_at: string
+          google_email: string | null
+          id: string
+          last_sync_at: string | null
+          provider: string
+          refresh_token: string
+          staff_id: string
+          sync_token: string | null
+          token_expires_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          access_token: string
+          calendar_id?: string
+          company_id: string
+          created_at?: string
+          google_email?: string | null
+          id?: string
+          last_sync_at?: string | null
+          provider?: string
+          refresh_token: string
+          staff_id: string
+          sync_token?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          calendar_id?: string
+          company_id?: string
+          created_at?: string
+          google_email?: string | null
+          id?: string
+          last_sync_at?: string | null
+          provider?: string
+          refresh_token?: string
+          staff_id?: string
+          sync_token?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_calendar_connections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_calendar_connections_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_members: {
         Row: {
           avatar_url: string | null
@@ -926,6 +1182,7 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          location_id: string | null
           sort_order: number
           title: string | null
           updated_at: string
@@ -938,6 +1195,7 @@ export type Database = {
           created_at?: string
           display_name: string
           id?: string
+          location_id?: string | null
           sort_order?: number
           title?: string | null
           updated_at?: string
@@ -950,6 +1208,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          location_id?: string | null
           sort_order?: number
           title?: string | null
           updated_at?: string
@@ -961,6 +1220,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_members_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
             referencedColumns: ["id"]
           },
         ]
