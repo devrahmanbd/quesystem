@@ -115,7 +115,7 @@ export async function dispatchBookingNotification(
     } {
       const custom = templates?.find((t) => t.channel === channel);
       if (custom)
-        return { subject: custom.subject ?? undefined, body: custom.body, enabled: custom.enabled };
+        return { subject: custom.subject ?? undefined, body: custom.body ?? "", enabled: custom.enabled };
       const def = (DEFAULT_TEMPLATES as any)[eventKey]?.[channel];
       return { subject: def?.subject, body: def?.body ?? "", enabled: true };
     }
