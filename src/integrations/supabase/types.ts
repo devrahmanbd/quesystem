@@ -195,6 +195,223 @@ export type Database = {
           },
         ]
       }
+      builder_documents: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          current_version_id: string | null
+          id: string
+          kind: string
+          name: string
+          owner_id: string
+          published_version_id: string | null
+          site_id: string | null
+          slug: string | null
+          status: string
+          thumbnail_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          current_version_id?: string | null
+          id?: string
+          kind: string
+          name: string
+          owner_id: string
+          published_version_id?: string | null
+          site_id?: string | null
+          slug?: string | null
+          status?: string
+          thumbnail_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          current_version_id?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          owner_id?: string
+          published_version_id?: string | null
+          site_id?: string | null
+          slug?: string | null
+          status?: string
+          thumbnail_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builder_documents_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "builder_documents_current_version_fk"
+            columns: ["current_version_id"]
+            isOneToOne: false
+            referencedRelation: "builder_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "builder_documents_published_version_fk"
+            columns: ["published_version_id"]
+            isOneToOne: false
+            referencedRelation: "builder_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "builder_documents_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "builder_sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      builder_sites: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          footer: Json
+          home_document_id: string | null
+          id: string
+          is_published: boolean
+          name: string
+          nav: Json
+          owner_id: string
+          slug: string
+          theme: Json
+          updated_at: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          footer?: Json
+          home_document_id?: string | null
+          id?: string
+          is_published?: boolean
+          name: string
+          nav?: Json
+          owner_id: string
+          slug: string
+          theme?: Json
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          footer?: Json
+          home_document_id?: string | null
+          id?: string
+          is_published?: boolean
+          name?: string
+          nav?: Json
+          owner_id?: string
+          slug?: string
+          theme?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builder_sites_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "builder_sites_home_doc_fk"
+            columns: ["home_document_id"]
+            isOneToOne: false
+            referencedRelation: "builder_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      builder_templates: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          is_system: boolean
+          kind: string
+          name: string
+          owner_id: string | null
+          thumbnail_url: string | null
+          tree: Json
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          kind: string
+          name: string
+          owner_id?: string | null
+          thumbnail_url?: string | null
+          tree: Json
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          kind?: string
+          name?: string
+          owner_id?: string | null
+          thumbnail_url?: string | null
+          tree?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      builder_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          document_id: string
+          id: string
+          kind: string
+          label: string | null
+          tree: Json
+          version_number: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          document_id: string
+          id?: string
+          kind?: string
+          label?: string | null
+          tree?: Json
+          version_number: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          document_id?: string
+          id?: string
+          kind?: string
+          label?: string | null
+          tree?: Json
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builder_versions_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "builder_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkout_sessions: {
         Row: {
           abandoned_at: string | null
@@ -630,6 +847,74 @@ export type Database = {
           },
         ]
       }
+      custom_role_permissions: {
+        Row: {
+          custom_role_id: string
+          permission_key: string
+        }
+        Insert: {
+          custom_role_id: string
+          permission_key: string
+        }
+        Update: {
+          custom_role_id?: string
+          permission_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_role_permissions_custom_role_id_fkey"
+            columns: ["custom_role_id"]
+            isOneToOne: false
+            referencedRelation: "custom_roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "custom_role_permissions_permission_key_fkey"
+            columns: ["permission_key"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      custom_roles: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_roles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feature_flags: {
         Row: {
           company_id: string
@@ -885,6 +1170,63 @@ export type Database = {
           },
         ]
       }
+      marketing_leads: {
+        Row: {
+          consent_marketing: boolean
+          created_at: string
+          email: string
+          id: string
+          ip: string | null
+          metadata: Json
+          name: string | null
+          page: string | null
+          referrer: string | null
+          source: string | null
+          user_agent: string | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        Insert: {
+          consent_marketing?: boolean
+          created_at?: string
+          email: string
+          id?: string
+          ip?: string | null
+          metadata?: Json
+          name?: string | null
+          page?: string | null
+          referrer?: string | null
+          source?: string | null
+          user_agent?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          consent_marketing?: boolean
+          created_at?: string
+          email?: string
+          id?: string
+          ip?: string | null
+          metadata?: Json
+          name?: string | null
+          page?: string | null
+          referrer?: string | null
+          source?: string | null
+          user_agent?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Relationships: []
+      }
       media_assets: {
         Row: {
           alt: string | null
@@ -979,6 +1321,62 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "navigation"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_subscribers: {
+        Row: {
+          company_id: string
+          confirmed_at: string | null
+          created_at: string
+          email: string
+          id: string
+          metadata: Json | null
+          name: string | null
+          source: string | null
+          status: string
+          tags: string[] | null
+          unsubscribe_token: string
+          unsubscribed_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          confirmed_at?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          metadata?: Json | null
+          name?: string | null
+          source?: string | null
+          status?: string
+          tags?: string[] | null
+          unsubscribe_token?: string
+          unsubscribed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          confirmed_at?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          metadata?: Json | null
+          name?: string | null
+          source?: string | null
+          status?: string
+          tags?: string[] | null
+          unsubscribe_token?: string
+          unsubscribed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_subscribers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -1251,6 +1649,145 @@ export type Database = {
           },
         ]
       }
+      payment_accounts: {
+        Row: {
+          account_id: string | null
+          charges_enabled: boolean
+          commission_bps: number | null
+          commission_flat_cents: number | null
+          company_id: string
+          created_at: string
+          credentials: Json
+          details_submitted: boolean
+          id: string
+          is_default: boolean
+          mode: string
+          payouts_enabled: boolean
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          account_id?: string | null
+          charges_enabled?: boolean
+          commission_bps?: number | null
+          commission_flat_cents?: number | null
+          company_id: string
+          created_at?: string
+          credentials?: Json
+          details_submitted?: boolean
+          id?: string
+          is_default?: boolean
+          mode?: string
+          payouts_enabled?: boolean
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          charges_enabled?: boolean
+          commission_bps?: number | null
+          commission_flat_cents?: number | null
+          company_id?: string
+          created_at?: string
+          credentials?: Json
+          details_submitted?: boolean
+          id?: string
+          is_default?: boolean
+          mode?: string
+          payouts_enabled?: boolean
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_accounts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payouts: {
+        Row: {
+          amount_cents: number
+          commission_cents: number
+          company_id: string
+          created_at: string
+          currency: string
+          external_ref: string | null
+          id: string
+          net_cents: number
+          notes: string | null
+          paid_at: string | null
+          provider: string
+          scheduled_for: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          commission_cents?: number
+          company_id: string
+          created_at?: string
+          currency?: string
+          external_ref?: string | null
+          id?: string
+          net_cents: number
+          notes?: string | null
+          paid_at?: string | null
+          provider: string
+          scheduled_for?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          commission_cents?: number
+          company_id?: string
+          created_at?: string
+          currency?: string
+          external_ref?: string | null
+          id?: string
+          net_cents?: number
+          notes?: string | null
+          paid_at?: string | null
+          provider?: string
+          scheduled_for?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payouts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      permissions: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          key: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description: string
+          key: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          key?: string
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           allow_custom_domain: boolean
@@ -1422,6 +1959,72 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_payment_settings: {
+        Row: {
+          commission_bps: number
+          commission_flat_cents: number
+          enabled: boolean
+          id: string
+          min_fee_cents: number
+          notes: string | null
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          commission_bps?: number
+          commission_flat_cents?: number
+          enabled?: boolean
+          id?: string
+          min_fee_cents?: number
+          notes?: string | null
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          commission_bps?: number
+          commission_flat_cents?: number
+          enabled?: boolean
+          id?: string
+          min_fee_cents?: number
+          notes?: string | null
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      platform_settings: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          is_secret: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: string | null
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          is_secret?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          is_secret?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1499,6 +2102,70 @@ export type Database = {
           },
           {
             foreignKeyName: "reviews_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      role_permissions: {
+        Row: {
+          permission_key: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Insert: {
+          permission_key: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Update: {
+          permission_key?: string
+          role?: Database["public"]["Enums"]["app_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_key_fkey"
+            columns: ["permission_key"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      seo_keywords: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: Database["public"]["Enums"]["seo_entity_type"] | null
+          id: string
+          keyword: string
+          last_checked: string | null
+          last_position: number | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: Database["public"]["Enums"]["seo_entity_type"] | null
+          id?: string
+          keyword: string
+          last_checked?: string | null
+          last_position?: number | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: Database["public"]["Enums"]["seo_entity_type"] | null
+          id?: string
+          keyword?: string
+          last_checked?: string | null
+          last_position?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_keywords_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -1631,6 +2298,68 @@ export type Database = {
             foreignKeyName: "seo_redirects_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seo_settings: {
+        Row: {
+          allow_ai_bots: boolean
+          auto_internal_links: boolean
+          company_id: string | null
+          created_at: string
+          default_og_image: string | null
+          disallow_paths: string[] | null
+          enable_breadcrumbs: boolean
+          enable_faq_schema: boolean
+          id: string
+          noindex_archives: boolean
+          organization_json: Json | null
+          site_name: string | null
+          title_template: string | null
+          twitter_handle: string | null
+          updated_at: string
+        }
+        Insert: {
+          allow_ai_bots?: boolean
+          auto_internal_links?: boolean
+          company_id?: string | null
+          created_at?: string
+          default_og_image?: string | null
+          disallow_paths?: string[] | null
+          enable_breadcrumbs?: boolean
+          enable_faq_schema?: boolean
+          id?: string
+          noindex_archives?: boolean
+          organization_json?: Json | null
+          site_name?: string | null
+          title_template?: string | null
+          twitter_handle?: string | null
+          updated_at?: string
+        }
+        Update: {
+          allow_ai_bots?: boolean
+          auto_internal_links?: boolean
+          company_id?: string | null
+          created_at?: string
+          default_og_image?: string | null
+          disallow_paths?: string[] | null
+          enable_breadcrumbs?: boolean
+          enable_faq_schema?: boolean
+          id?: string
+          noindex_archives?: boolean
+          organization_json?: Json | null
+          site_name?: string | null
+          title_template?: string | null
+          twitter_handle?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
@@ -2068,6 +2797,32 @@ export type Database = {
         }
         Relationships: []
       }
+      user_custom_roles: {
+        Row: {
+          assigned_at: string
+          custom_role_id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          custom_role_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          custom_role_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_custom_roles_custom_role_id_fkey"
+            columns: ["custom_role_id"]
+            isOneToOne: false
+            referencedRelation: "custom_roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -2095,8 +2850,14 @@ export type Database = {
           currency: string
           description: string | null
           external_ref: string | null
+          gross_cents: number | null
           id: string
           kind: string
+          net_to_tenant_cents: number | null
+          payout_id: string | null
+          payout_status: string
+          platform_fee_cents: number
+          provider: string | null
         }
         Insert: {
           amount_cents: number
@@ -2106,8 +2867,14 @@ export type Database = {
           currency?: string
           description?: string | null
           external_ref?: string | null
+          gross_cents?: number | null
           id?: string
           kind: string
+          net_to_tenant_cents?: number | null
+          payout_id?: string | null
+          payout_status?: string
+          platform_fee_cents?: number
+          provider?: string | null
         }
         Update: {
           amount_cents?: number
@@ -2117,8 +2884,14 @@ export type Database = {
           currency?: string
           description?: string | null
           external_ref?: string | null
+          gross_cents?: number | null
           id?: string
           kind?: string
+          net_to_tenant_cents?: number | null
+          payout_id?: string | null
+          payout_status?: string
+          platform_fee_cents?: number
+          provider?: string | null
         }
         Relationships: [
           {
@@ -2135,6 +2908,13 @@ export type Database = {
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "wallet_ledger_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "payouts"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -2144,6 +2924,10 @@ export type Database = {
     Functions: {
       can_edit_cms: { Args: { _uid: string }; Returns: boolean }
       get_gtm_id: { Args: never; Returns: string }
+      has_permission: {
+        Args: { _company_id?: string; _permission: string; _user_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
