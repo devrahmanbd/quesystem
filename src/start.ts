@@ -112,7 +112,6 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next, reque
   return response;
 });
 
-
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
   requestMiddleware: [errorMiddleware, securityHeadersMiddleware],

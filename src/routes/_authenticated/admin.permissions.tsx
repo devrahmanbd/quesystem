@@ -26,8 +26,16 @@ function PermissionsAdmin() {
   const listRpFn = useServerFn(listRolePermissions);
   const setRpFn = useServerFn(setRolePermission);
 
-  const perms = useQuery({ queryKey: ["permissions"], queryFn: () => listPermsFn(), enabled: isSuperAdmin });
-  const rp = useQuery({ queryKey: ["role-permissions"], queryFn: () => listRpFn(), enabled: isSuperAdmin });
+  const perms = useQuery({
+    queryKey: ["permissions"],
+    queryFn: () => listPermsFn(),
+    enabled: isSuperAdmin,
+  });
+  const rp = useQuery({
+    queryKey: ["role-permissions"],
+    queryFn: () => listRpFn(),
+    enabled: isSuperAdmin,
+  });
 
   const lookup = useMemo(() => {
     const m = new Map<string, Set<string>>();
@@ -45,9 +53,18 @@ function PermissionsAdmin() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  if (loading) return <DashboardShell><p>Loading…</p></DashboardShell>;
+  if (loading)
+    return (
+      <DashboardShell>
+        <p>Loading…</p>
+      </DashboardShell>
+    );
   if (!isSuperAdmin) {
-    return <DashboardShell><p className="text-destructive">Super admin only.</p></DashboardShell>;
+    return (
+      <DashboardShell>
+        <p className="text-destructive">Super admin only.</p>
+      </DashboardShell>
+    );
   }
 
   const grouped: Record<string, typeof perms.data> = {};
@@ -67,14 +84,18 @@ function PermissionsAdmin() {
 
         {Object.entries(grouped).map(([cat, list]) => (
           <Card key={cat}>
-            <CardHeader><CardTitle className="capitalize">{cat}</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle className="capitalize">{cat}</CardTitle>
+            </CardHeader>
             <CardContent>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-muted-foreground">
                     <th className="py-2">Permission</th>
                     {EDITABLE_ROLES.map((r) => (
-                      <th key={r} className="w-24 py-2 text-center capitalize">{r}</th>
+                      <th key={r} className="w-24 py-2 text-center capitalize">
+                        {r}
+                      </th>
                     ))}
                   </tr>
                 </thead>

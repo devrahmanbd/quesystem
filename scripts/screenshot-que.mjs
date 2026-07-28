@@ -24,9 +24,21 @@ async function screenshot(label, url, path) {
   }
 }
 
-await screenshot("Landing page", "https://app.flamelearner.com/", `${outDir}/landing-page-current.png`);
-await screenshot("Auth / login page", "https://app.flamelearner.com/auth", `${outDir}/auth-page-current.png`);
-await screenshot("Pricing page", "https://app.flamelearner.com/pricing", `${outDir}/pricing-current.png`);
+await screenshot(
+  "Landing page",
+  "https://app.flamelearner.com/",
+  `${outDir}/landing-page-current.png`,
+);
+await screenshot(
+  "Auth / login page",
+  "https://app.flamelearner.com/auth",
+  `${outDir}/auth-page-current.png`,
+);
+await screenshot(
+  "Pricing page",
+  "https://app.flamelearner.com/pricing",
+  `${outDir}/pricing-current.png`,
+);
 
 await browser.close();
 

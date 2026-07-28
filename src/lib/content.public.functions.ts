@@ -4,11 +4,9 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 
 function publicClient() {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-  );
+  return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
 }
 
 const KindSchema = z.enum(["blog", "doc", "legal"]);
@@ -29,7 +27,9 @@ export const listCmsPosts = createServerFn({ method: "GET" })
   });
 
 export const getCmsPost = createServerFn({ method: "GET" })
-  .inputValidator((i: unknown) => z.object({ kind: KindSchema, slug: z.string().min(1).max(120) }).parse(i))
+  .inputValidator((i: unknown) =>
+    z.object({ kind: KindSchema, slug: z.string().min(1).max(120) }).parse(i),
+  )
   .handler(async ({ data }) => {
     const sb = publicClient();
     const { data: row } = await sb
@@ -62,4 +62,3 @@ export const getDocsSearchIndex = createServerFn({ method: "GET" }).handler(asyn
     .limit(500);
   return data ?? [];
 });
-

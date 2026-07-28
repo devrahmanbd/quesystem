@@ -13,8 +13,8 @@ export function normalizeBuilderTree(tree: unknown): Block[] {
     (tree as Loose)?.sections && Array.isArray((tree as Loose).sections)
       ? (tree as Loose).sections
       : Array.isArray(tree)
-      ? (tree as Loose[])
-      : [];
+        ? (tree as Loose[])
+        : [];
 
   const out: Block[] = [];
   for (let i = 0; i < sections.length; i++) {
@@ -50,11 +50,18 @@ export function normalizeBuilderTree(tree: unknown): Block[] {
         out.push({
           id: uid("rt"),
           type: "richText",
-          props: { body: `${"#".repeat(Math.min(6, Math.max(1, s.level ?? 2)))} ${String(s.text ?? "")}` },
+          props: {
+            body: `${"#".repeat(Math.min(6, Math.max(1, s.level ?? 2)))} ${String(s.text ?? "")}`,
+          },
         });
         break;
       case "text":
-        if (s.text) out.push({ id: uid("rt"), type: "richText", props: { body: String(s.text).slice(0, 20000) } });
+        if (s.text)
+          out.push({
+            id: uid("rt"),
+            type: "richText",
+            props: { body: String(s.text).slice(0, 20000) },
+          });
         break;
       case "button":
         out.push({
@@ -74,7 +81,10 @@ export function normalizeBuilderTree(tree: unknown): Block[] {
           props: {
             items: Array.isArray(s.items)
               ? s.items
-                  .map((it: Loose) => ({ q: String(it.q ?? "").slice(0, 200), a: String(it.a ?? "").slice(0, 2000) }))
+                  .map((it: Loose) => ({
+                    q: String(it.q ?? "").slice(0, 200),
+                    a: String(it.a ?? "").slice(0, 2000),
+                  }))
                   .filter((it: { q: string; a: string }) => it.q && it.a)
                   .slice(0, 30)
               : [],

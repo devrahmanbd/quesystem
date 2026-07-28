@@ -43,7 +43,9 @@ export const getExperimentMetrics = createServerFn({ method: "POST" })
   .inputValidator((d) => FilterSchema.parse(d))
   .handler(async ({ context, data }): Promise<ExperimentRow[]> => {
     await assertAdmin(context);
-    const { data: rows, error } = await context.supabase.rpc("get_experiment_metrics", { _days: data.days });
+    const { data: rows, error } = await context.supabase.rpc("get_experiment_metrics", {
+      _days: data.days,
+    });
     if (error) throw new Response(error.message, { status: 500 });
     return applyFilters((rows ?? []) as ExperimentRow[], data);
   });
@@ -53,10 +55,21 @@ export const exportExperimentCsv = createServerFn({ method: "POST" })
   .inputValidator((d) => FilterSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
-    const { data: rows, error } = await context.supabase.rpc("get_experiment_metrics", { _days: data.days });
+    const { data: rows, error } = await context.supabase.rpc("get_experiment_metrics", {
+      _days: data.days,
+    });
     if (error) throw new Response(error.message, { status: 500 });
     const filtered = applyFilters((rows ?? []) as ExperimentRow[], data);
-    const header = ["ab_variant", "event_type", "event_id", "page", "n", "visitors", "first_seen", "last_seen"];
+    const header = [
+      "ab_variant",
+      "event_type",
+      "event_id",
+      "page",
+      "n",
+      "visitors",
+      "first_seen",
+      "last_seen",
+    ];
     const esc = (v: unknown) => {
       const s = v == null ? "" : String(v);
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -68,7 +81,9 @@ export const exportExperimentCsv = createServerFn({ method: "POST" })
       data.variants?.length ? `v-${data.variants.join("+")}` : null,
       data.event_types?.length ? `e-${data.event_types.join("+")}` : null,
       data.page ? `p-${data.page.replace(/[^a-z0-9]+/gi, "_")}` : null,
-    ].filter(Boolean).join("_");
+    ]
+      .filter(Boolean)
+      .join("_");
     return {
       csv: lines.join("\n"),
       filename: `experiments-${tag}-${new Date().toISOString().slice(0, 10)}.csv`,

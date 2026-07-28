@@ -12,9 +12,10 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const slug = (params as { _splat?: string; slug?: string; "slug.svg"?: string }).slug
-          ?? (params as Record<string, string>)["slug.svg"]?.replace(/\.svg$/i, "")
-          ?? "";
+        const slug =
+          (params as { _splat?: string; slug?: string; "slug.svg"?: string }).slug ??
+          (params as Record<string, string>)["slug.svg"]?.replace(/\.svg$/i, "") ??
+          "";
         const sb = createClient<Database>(
           process.env.SUPABASE_URL!,
           process.env.SUPABASE_PUBLISHABLE_KEY!,
@@ -33,7 +34,11 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
         const secondary = company?.secondary_color ?? "#0f172a";
 
         const esc = (s: string) =>
-          s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+          s
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
 
         const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">

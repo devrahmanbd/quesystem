@@ -24,7 +24,10 @@ const MODE_LABEL: Record<Mode, string> = {
 
 function EmbedPage() {
   const getMine = useServerFn(getMyCompany);
-  const { data: company, isLoading } = useQuery({ queryKey: ["my-company"], queryFn: () => getMine() });
+  const { data: company, isLoading } = useQuery({
+    queryKey: ["my-company"],
+    queryFn: () => getMine(),
+  });
   const [mode, setMode] = useState<Mode>("inline");
   const [color, setColor] = useState("#0f172a");
   const [label, setLabel] = useState("Book now");
@@ -70,7 +73,9 @@ function EmbedPage() {
     return (
       <div className="rounded-xl border border-border bg-card p-8">
         <h1 className="font-display text-2xl">Create a company first</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Set up your profile to generate an embed snippet.</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Set up your profile to generate an embed snippet.
+        </p>
       </div>
     );
   }
@@ -78,11 +83,13 @@ function EmbedPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <section className="lg:col-span-2 rounded-xl border border-border bg-card p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Embed</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
+          Embed
+        </p>
         <h1 className="mt-3 font-display text-3xl">Add booking to any website</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Pick a variant, paste the snippet on your site. Pass <code>?utm_source=…</code>, <code>?lang=es</code>, or{" "}
-          <code>?name=&amp;email=</code> on the link to prefill and track.
+          Pick a variant, paste the snippet on your site. Pass <code>?utm_source=…</code>,{" "}
+          <code>?lang=es</code>, or <code>?name=&amp;email=</code> on the link to prefill and track.
         </p>
 
         <div className="mt-6 flex flex-wrap gap-1 rounded-lg border border-border p-1">
@@ -101,11 +108,21 @@ function EmbedPage() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="fab-label">Button label</Label>
-              <Input id="fab-label" value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} />
+              <Input
+                id="fab-label"
+                value={label}
+                maxLength={40}
+                onChange={(e) => setLabel(e.target.value)}
+              />
             </div>
             <div>
               <Label htmlFor="fab-color">Button color</Label>
-              <Input id="fab-color" type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+              <Input
+                id="fab-color"
+                type="color"
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+              />
             </div>
           </div>
         )}
@@ -130,10 +147,21 @@ function EmbedPage() {
         <details className="mt-6 rounded-lg border border-border bg-muted/30 p-4 text-sm">
           <summary className="cursor-pointer font-medium">Prefill &amp; tracking options</summary>
           <ul className="mt-3 grid gap-2 text-xs text-muted-foreground">
-            <li><code>?name=Jane&amp;email=jane@x.com&amp;phone=…&amp;notes=…</code> — prefill customer fields</li>
-            <li><code>?service=&lt;uuid&gt;&amp;staff=&lt;uuid&gt;</code> — preselect service or provider</li>
-            <li><code>?lang=en|es|fr|de</code> — set booker language</li>
-            <li><code>?utm_source=&amp;utm_medium=&amp;utm_campaign=&amp;ref=</code> — captured into the booking</li>
+            <li>
+              <code>?name=Jane&amp;email=jane@x.com&amp;phone=…&amp;notes=…</code> — prefill
+              customer fields
+            </li>
+            <li>
+              <code>?service=&lt;uuid&gt;&amp;staff=&lt;uuid&gt;</code> — preselect service or
+              provider
+            </li>
+            <li>
+              <code>?lang=en|es|fr|de</code> — set booker language
+            </li>
+            <li>
+              <code>?utm_source=&amp;utm_medium=&amp;utm_campaign=&amp;ref=</code> — captured into
+              the booking
+            </li>
           </ul>
         </details>
       </section>

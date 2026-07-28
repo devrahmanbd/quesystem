@@ -12,13 +12,16 @@ export const Route = createFileRoute("/api/public/tenant-sitemap/$slug.xml")({
   server: {
     handlers: {
       GET: async ({ params, request }) => {
-        const slug = ((params as Record<string, string>).slug
-          ?? (params as Record<string, string>)["slug.xml"]
-          ?? "").replace(/\.xml$/i, "");
+        const slug = (
+          (params as Record<string, string>).slug ??
+          (params as Record<string, string>)["slug.xml"] ??
+          ""
+        ).replace(/\.xml$/i, "");
 
         const url = new URL(request.url);
         const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
-        const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
+        const host =
+          request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
         const base = `${proto}://${host}`;
 
         const sb = createClient<Database>(

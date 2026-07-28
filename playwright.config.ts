@@ -40,13 +40,14 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         // Local sandbox ships chromium-1194; CI uses the Playwright-managed binary.
-        launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
-          ? {
-              executablePath:
-                process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
-                "/chromium-1194/chrome-linux/chrome",
-            }
-          : undefined,
+        launchOptions:
+          process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
+            ? {
+                executablePath:
+                  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
+                  "/chromium-1194/chrome-linux/chrome",
+              }
+            : undefined,
       },
     },
   ],

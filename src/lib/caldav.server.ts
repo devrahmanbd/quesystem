@@ -13,7 +13,10 @@ function basicAuth(username: string, password: string) {
 
 function ts(d: Date) {
   // RFC5545 UTC: 19980119T070000Z
-  return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return d
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 }
 
 function escapeText(t: string) {
@@ -100,7 +103,9 @@ export async function pushBookingToCalDAVFeeds(bookingId: string) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: b } = await supabaseAdmin
       .from("bookings")
-      .select("id, staff_id, scheduled_at, customer_name, customer_email, notes, service:services(name, duration_minutes), company:companies(name)")
+      .select(
+        "id, staff_id, scheduled_at, customer_name, customer_email, notes, service:services(name, duration_minutes), company:companies(name)",
+      )
       .eq("id", bookingId)
       .maybeSingle();
     if (!b?.staff_id) return;
@@ -116,7 +121,8 @@ export async function pushBookingToCalDAVFeeds(bookingId: string) {
     const end = new Date(start.getTime() + duration * 60_000);
     const ics = buildIcs({
       uid: `booking-${b.id}@que`,
-      start, end,
+      start,
+      end,
       summary: `${(b.service as any)?.name ?? "Booking"} — ${b.customer_name}`,
       description: b.notes ?? "",
       attendeeEmail: b.customer_email ?? undefined,

@@ -2,7 +2,14 @@
 // Slack incoming-webhook, HubSpot CRM, Salesforce REST. HMAC-SHA256 signed.
 import { createHmac } from "node:crypto";
 
-export type WebhookKind = "generic" | "zapier" | "make" | "n8n" | "hubspot" | "salesforce" | "slack";
+export type WebhookKind =
+  | "generic"
+  | "zapier"
+  | "make"
+  | "n8n"
+  | "hubspot"
+  | "salesforce"
+  | "slack";
 
 function sign(secret: string, body: string): string {
   return createHmac("sha256", secret).update(body).digest("hex");
@@ -37,8 +44,12 @@ function shapePayload(kind: WebhookKind, event: string, payload: Record<string, 
 
 export async function deliverWebhook(opts: {
   webhook: {
-    id: string; url: string; secret: string | null; headers: Record<string, string> | null;
-    kind: WebhookKind; events: string[];
+    id: string;
+    url: string;
+    secret: string | null;
+    headers: Record<string, string> | null;
+    kind: WebhookKind;
+    events: string[];
   };
   event: string;
   payload: Record<string, unknown>;
@@ -68,7 +79,11 @@ export async function deliverWebhook(opts: {
 }
 
 /** Find all enabled webhooks for a company subscribed to `event` and dispatch. */
-export async function fanoutBookingEvent(companyId: string, event: string, payload: Record<string, unknown>) {
+export async function fanoutBookingEvent(
+  companyId: string,
+  event: string,
+  payload: Record<string, unknown>,
+) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: hooks } = await supabaseAdmin
     .from("outbound_webhooks")
@@ -79,15 +94,20 @@ export async function fanoutBookingEvent(companyId: string, event: string, paylo
     if (!(h.events as string[]).includes(event) && !(h.events as string[]).includes("*")) continue;
     const result = await deliverWebhook({
       webhook: {
-        id: h.id, url: h.url, secret: h.secret,
+        id: h.id,
+        url: h.url,
+        secret: h.secret,
         headers: (h.headers as Record<string, string>) ?? {},
         kind: (h.kind as WebhookKind) ?? "generic",
         events: h.events as string[],
       },
-      event, payload,
+      event,
+      payload,
     });
     await supabaseAdmin.from("webhook_deliveries").insert({
-      webhook_id: h.id, event, payload: payload as never,
+      webhook_id: h.id,
+      event,
+      payload: payload as never,
       status_code: result.status ?? null,
       response_body: result.body ?? null,
       error: result.error ?? null,

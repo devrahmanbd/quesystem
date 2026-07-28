@@ -37,6 +37,7 @@ export const ROUTE_PERMISSIONS: { prefix: string; permission: string | string[] 
 export function permissionForPath(pathname: string): string | string[] | null {
   // longest-prefix wins
   const sorted = [...ROUTE_PERMISSIONS].sort((a, b) => b.prefix.length - a.prefix.length);
-  for (const r of sorted) if (pathname === r.prefix || pathname.startsWith(r.prefix + "/")) return r.permission;
+  for (const r of sorted)
+    if (pathname === r.prefix || pathname.startsWith(r.prefix + "/")) return r.permission;
   return null;
 }

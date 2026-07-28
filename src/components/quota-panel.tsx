@@ -24,7 +24,8 @@ export function QuotaPanel({ companyId }: { companyId: string }) {
     enabled: !!companyId,
   });
 
-  if (isLoading || !data) return <div className="text-sm text-muted-foreground">Loading usage…</div>;
+  if (isLoading || !data)
+    return <div className="text-sm text-muted-foreground">Loading usage…</div>;
 
   return (
     <div className="rounded-lg border bg-card p-4">
@@ -54,7 +55,13 @@ export function QuotaPanel({ companyId }: { companyId: string }) {
               {limit != null && (
                 <div className="mt-2 h-1.5 overflow-hidden rounded bg-muted">
                   <div
-                    className={over ? "h-full bg-destructive" : pct > 80 ? "h-full bg-amber-500" : "h-full bg-primary"}
+                    className={
+                      over
+                        ? "h-full bg-destructive"
+                        : pct > 80
+                          ? "h-full bg-amber-500"
+                          : "h-full bg-primary"
+                    }
                     style={{ width: `${pct}%` }}
                   />
                 </div>

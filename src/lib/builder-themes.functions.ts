@@ -49,10 +49,16 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
 
     // Premium theme gate
     if (theme.tier === "pro" && !roleRow) {
-      const themesPremium = !!(plan?.builder_themes_premium ?? plan?.features?.builder_themes_premium);
+      const themesPremium = !!(
+        plan?.builder_themes_premium ?? plan?.features?.builder_themes_premium
+      );
       if (!themesPremium) {
-        const err: any = new Error(`"${theme.name}" is a premium theme. Upgrade your plan to unlock it.`);
-        err.status = 402; err.code = "feature_locked"; err.feature = "builder_themes_premium";
+        const err: any = new Error(
+          `"${theme.name}" is a premium theme. Upgrade your plan to unlock it.`,
+        );
+        err.status = 402;
+        err.code = "feature_locked";
+        err.feature = "builder_themes_premium";
         throw err;
       }
     }

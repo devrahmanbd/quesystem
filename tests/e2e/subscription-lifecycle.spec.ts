@@ -17,9 +17,9 @@ const PASSWORD = "Test1234!";
 type Persona = { label: string; email: string; canBill: boolean };
 const PERSONAS: Persona[] = [
   { label: "super_admin", email: "super@test.lovable.dev", canBill: true },
-  { label: "owner",       email: "owner-a@test.lovable.dev", canBill: true },
-  { label: "staff",       email: "staff-a@test.lovable.dev", canBill: false },
-  { label: "customer",    email: "customer-a@test.lovable.dev", canBill: false },
+  { label: "owner", email: "owner-a@test.lovable.dev", canBill: true },
+  { label: "staff", email: "staff-a@test.lovable.dev", canBill: false },
+  { label: "customer", email: "customer-a@test.lovable.dev", canBill: false },
 ];
 
 async function preAcceptCookies(page: import("@playwright/test").Page) {
@@ -37,8 +37,13 @@ async function signIn(page: import("@playwright/test").Page, email: string) {
   await page.goto("/auth");
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
-  await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 }).catch(() => {});
+  await page
+    .getByRole("button", { name: /^sign in$/i })
+    .first()
+    .click();
+  await page
+    .waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 })
+    .catch(() => {});
 }
 
 // ───────────────────────── Public pricing ─────────────────────────
@@ -77,12 +82,18 @@ test.describe("Billing page per persona", () => {
       const url = page.url();
       if (p.canBill) {
         expect(url).toContain("/dashboard/billing");
-        const body = await page.locator("body").innerText().catch(() => "");
+        const body = await page
+          .locator("body")
+          .innerText()
+          .catch(() => "");
         expect(body).toMatch(/plan|subscription|invoice|usage|portal|upgrade/i);
       } else {
         // Staff/customers must NOT land on billing admin — either redirected or forbidden.
         const forbidden = /forbidden|not authori[sz]ed|access denied/i.test(
-          await page.locator("body").innerText().catch(() => ""),
+          await page
+            .locator("body")
+            .innerText()
+            .catch(() => ""),
         );
         const redirected = !/\/dashboard\/billing/.test(url);
         expect(forbidden || redirected).toBeTruthy();
@@ -101,7 +112,9 @@ test.describe("Billing page per persona", () => {
 // ───────────────────────── Webhook signature handling ─────────────────────────
 test.describe("Stripe webhook", () => {
   test("rejects unsigned payloads", async () => {
-    const api = await pwRequest.newContext({ baseURL: process.env.BASE_URL ?? "http://localhost:8080" });
+    const api = await pwRequest.newContext({
+      baseURL: process.env.BASE_URL ?? "http://localhost:8080",
+    });
     const res = await api.post("/api/public/webhook/stripe", {
       headers: { "Content-Type": "application/json" },
       data: { id: "evt_unsigned", type: "checkout.session.completed" },
@@ -111,11 +124,14 @@ test.describe("Stripe webhook", () => {
   });
 
   test("rejects payloads with a forged signature", async () => {
-    const api = await pwRequest.newContext({ baseURL: process.env.BASE_URL ?? "http://localhost:8080" });
+    const api = await pwRequest.newContext({
+      baseURL: process.env.BASE_URL ?? "http://localhost:8080",
+    });
     const body = JSON.stringify({ id: "evt_forged", type: "invoice.paid" });
     const ts = Math.floor(Date.now() / 1000);
     const sig = createHmac("sha256", "definitely-not-the-real-secret")
-      .update(`${ts}.${body}`).digest("hex");
+      .update(`${ts}.${body}`)
+      .digest("hex");
     const res = await api.post("/api/public/webhook/stripe", {
       headers: { "Content-Type": "application/json", "Stripe-Signature": `t=${ts},v1=${sig}` },
       data: body,
@@ -131,7 +147,9 @@ test.describe("Stripe webhook", () => {
     "invoice.payment_failed",
   ]) {
     test(`rejects unsigned ${evt} (no silent acceptance)`, async () => {
-      const api = await pwRequest.newContext({ baseURL: process.env.BASE_URL ?? "http://localhost:8080" });
+      const api = await pwRequest.newContext({
+        baseURL: process.env.BASE_URL ?? "http://localhost:8080",
+      });
       const res = await api.post("/api/public/webhook/stripe", {
         headers: { "Content-Type": "application/json" },
         data: { id: `evt_${evt}`, type: evt, data: { object: {} } },
@@ -144,7 +162,9 @@ test.describe("Stripe webhook", () => {
 
 // ───────────────────────── Checkout / portal redirect ─────────────────────────
 test.describe("Checkout & customer portal redirects", () => {
-  test("owner clicking a billing CTA gets routed to Stripe or shows an error gracefully", async ({ browser }) => {
+  test("owner clicking a billing CTA gets routed to Stripe or shows an error gracefully", async ({
+    browser,
+  }) => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await preAcceptCookies(page);
@@ -154,19 +174,27 @@ test.describe("Checkout & customer portal redirects", () => {
     // Intercept Stripe redirects so we don't leave the test origin.
     let stripeNavSeen = false;
     page.on("framenavigated", (f) => {
-      if (/stripe\.com|checkout\.stripe\.com|billing\.stripe\.com/.test(f.url())) stripeNavSeen = true;
+      if (/stripe\.com|checkout\.stripe\.com|billing\.stripe\.com/.test(f.url()))
+        stripeNavSeen = true;
     });
 
-    const cta = page.getByRole("button", { name: /upgrade|manage|change plan|portal|checkout|subscribe/i }).first();
+    const cta = page
+      .getByRole("button", { name: /upgrade|manage|change plan|portal|checkout|subscribe/i })
+      .first();
     if (await cta.count()) {
       // Wait for whichever resolves first: a Stripe navigation, a checkout/portal
       // API response, or a visible error/status surface in the DOM.
       const navPromise = page
         .waitForRequest((r) => /stripe\.com/.test(r.url()), { timeout: 8_000 })
-        .then(() => { stripeNavSeen = true; })
+        .then(() => {
+          stripeNavSeen = true;
+        })
         .catch(() => {});
       const apiPromise = page
-        .waitForResponse((r) => /\/(api|_serverFn)\//.test(r.url()) && r.request().method() !== "GET", { timeout: 8_000 })
+        .waitForResponse(
+          (r) => /\/(api|_serverFn)\//.test(r.url()) && r.request().method() !== "GET",
+          { timeout: 8_000 },
+        )
         .catch(() => {});
       const domPromise = page
         .locator("text=/stripe|configure|error|unavailable|portal/i")
@@ -175,7 +203,10 @@ test.describe("Checkout & customer portal redirects", () => {
         .catch(() => {});
       await cta.click().catch(() => {});
       await Promise.race([navPromise, apiPromise, domPromise]);
-      const body = await page.locator("body").innerText().catch(() => "");
+      const body = await page
+        .locator("body")
+        .innerText()
+        .catch(() => "");
       // Either we got a Stripe redirect, or the page surfaced a friendly error
       // (e.g. "Stripe not configured"). It must never crash.
       expect(stripeNavSeen || /stripe|configure|error|unavailable|portal/i.test(body)).toBeTruthy();

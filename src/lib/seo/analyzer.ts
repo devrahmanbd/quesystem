@@ -3,7 +3,15 @@
 export type CheckSeverity = "good" | "warn" | "bad";
 export interface SeoCheck {
   id: string;
-  group: "basic" | "title" | "description" | "content" | "media" | "schema" | "technical" | "modern";
+  group:
+    | "basic"
+    | "title"
+    | "description"
+    | "content"
+    | "media"
+    | "schema"
+    | "technical"
+    | "modern";
   severity: CheckSeverity;
   passed: boolean;
   message: string;
@@ -67,7 +75,10 @@ export function analyzeSeo(input: SeoInput): SeoReport {
   const plain = stripMd(input.content ?? "");
   const words = countWords(plain);
   const firstPara = plain.split(/\n|\.\s/)[0] ?? "";
-  const density = kw && words ? Math.round(((plain.toLowerCase().split(kw.toLowerCase()).length - 1) / words) * 10000) / 100 : 0;
+  const density =
+    kw && words
+      ? Math.round(((plain.toLowerCase().split(kw.toLowerCase()).length - 1) / words) * 10000) / 100
+      : 0;
   const readability = fleschReadingEase(plain);
 
   const push = (c: SeoCheck) => checks.push(c);
@@ -88,7 +99,9 @@ export function analyzeSeo(input: SeoInput): SeoReport {
       group: "title",
       severity: contains(title, kw) ? "good" : "bad",
       passed: contains(title, kw),
-      message: contains(title, kw) ? "Focus keyword present in title." : "Focus keyword missing from title.",
+      message: contains(title, kw)
+        ? "Focus keyword present in title."
+        : "Focus keyword missing from title.",
     });
   }
 
@@ -107,7 +120,9 @@ export function analyzeSeo(input: SeoInput): SeoReport {
       group: "description",
       severity: contains(desc, kw) ? "good" : "warn",
       passed: contains(desc, kw),
-      message: contains(desc, kw) ? "Focus keyword in meta description." : "Add focus keyword to meta description.",
+      message: contains(desc, kw)
+        ? "Focus keyword in meta description."
+        : "Add focus keyword to meta description.",
     });
   }
 
@@ -137,7 +152,9 @@ export function analyzeSeo(input: SeoInput): SeoReport {
       group: "content",
       severity: contains(firstPara, kw) ? "good" : "warn",
       passed: contains(firstPara, kw),
-      message: contains(firstPara, kw) ? "Focus keyword in opening paragraph." : "Mention focus keyword in the first paragraph.",
+      message: contains(firstPara, kw)
+        ? "Focus keyword in opening paragraph."
+        : "Mention focus keyword in the first paragraph.",
     });
     push({
       id: "content.density",
@@ -169,7 +186,9 @@ export function analyzeSeo(input: SeoInput): SeoReport {
     group: "media",
     severity: input.ogImage ? "good" : "warn",
     passed: !!input.ogImage,
-    message: input.ogImage ? "Social share image set." : "Set an Open Graph image for richer link previews.",
+    message: input.ogImage
+      ? "Social share image set."
+      : "Set an Open Graph image for richer link previews.",
   });
 
   // Schema
@@ -178,7 +197,9 @@ export function analyzeSeo(input: SeoInput): SeoReport {
     group: "schema",
     severity: input.schemaType ? "good" : "warn",
     passed: !!input.schemaType,
-    message: input.schemaType ? `Schema type: ${input.schemaType}.` : "Pick a schema.org type for richer search results.",
+    message: input.schemaType
+      ? `Schema type: ${input.schemaType}.`
+      : "Pick a schema.org type for richer search results.",
   });
 
   // Technical
@@ -187,7 +208,9 @@ export function analyzeSeo(input: SeoInput): SeoReport {
     group: "technical",
     severity: input.canonical ? "good" : "warn",
     passed: !!input.canonical,
-    message: input.canonical ? "Canonical URL set." : "Canonical URL not set — defaults to the page URL.",
+    message: input.canonical
+      ? "Canonical URL set."
+      : "Canonical URL not set — defaults to the page URL.",
   });
   push({
     id: "tech.index",
@@ -203,7 +226,9 @@ export function analyzeSeo(input: SeoInput): SeoReport {
     group: "modern",
     severity: input.authorName ? "good" : "warn",
     passed: !!input.authorName,
-    message: input.authorName ? "Author identified — improves E-E-A-T." : "Add an author/byline to strengthen E-E-A-T.",
+    message: input.authorName
+      ? "Author identified — improves E-E-A-T."
+      : "Add an author/byline to strengthen E-E-A-T.",
   });
   push({
     id: "modern.helpful",
@@ -214,7 +239,9 @@ export function analyzeSeo(input: SeoInput): SeoReport {
   });
 
   const weight = (c: SeoCheck) => (c.severity === "good" ? 1 : c.severity === "warn" ? 0.5 : 0);
-  const score = checks.length ? Math.round((checks.reduce((s, c) => s + weight(c), 0) / checks.length) * 100) : 0;
+  const score = checks.length
+    ? Math.round((checks.reduce((s, c) => s + weight(c), 0) / checks.length) * 100)
+    : 0;
 
   return { score, checks, stats: { words, density, readability } };
 }

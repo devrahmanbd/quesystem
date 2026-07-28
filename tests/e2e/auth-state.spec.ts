@@ -26,11 +26,31 @@ type Persona = {
 };
 
 const PERSONAS: Persona[] = [
-  { name: "super_admin", storage: "tests/.artifacts/super.json", expectSignedIn: true, landing: "/admin" },
-  { name: "owner",       storage: "tests/.artifacts/owner.json", expectSignedIn: true, landing: "/dashboard" },
-  { name: "staff",       storage: "tests/.artifacts/staff.json", expectSignedIn: true, landing: "/dashboard" },
-  { name: "customer",    storage: "tests/.artifacts/customer.json", expectSignedIn: true, landing: "/account" },
-  { name: "visitor",     expectSignedIn: false, landing: "/" },
+  {
+    name: "super_admin",
+    storage: "tests/.artifacts/super.json",
+    expectSignedIn: true,
+    landing: "/admin",
+  },
+  {
+    name: "owner",
+    storage: "tests/.artifacts/owner.json",
+    expectSignedIn: true,
+    landing: "/dashboard",
+  },
+  {
+    name: "staff",
+    storage: "tests/.artifacts/staff.json",
+    expectSignedIn: true,
+    landing: "/dashboard",
+  },
+  {
+    name: "customer",
+    storage: "tests/.artifacts/customer.json",
+    expectSignedIn: true,
+    landing: "/account",
+  },
+  { name: "visitor", expectSignedIn: false, landing: "/" },
   {
     name: "bot",
     expectSignedIn: false,
@@ -47,7 +67,9 @@ for (const p of PERSONAS) {
     });
     await ctx.addInitScript(
       ([key, val]) => {
-        try { localStorage.setItem(key, val); } catch {}
+        try {
+          localStorage.setItem(key, val);
+        } catch {}
       },
       [COOKIE_KEY, COOKIE_VALUE],
     );
@@ -61,7 +83,9 @@ for (const p of PERSONAS) {
 
     // Auth state assertion via the supabase storage entry.
     const session = await page.evaluate(() => {
-      const k = Object.keys(localStorage).find((x) => x.startsWith("sb-") && x.endsWith("-auth-token"));
+      const k = Object.keys(localStorage).find(
+        (x) => x.startsWith("sb-") && x.endsWith("-auth-token"),
+      );
       return k ? JSON.parse(localStorage.getItem(k) ?? "null") : null;
     });
     if (p.expectSignedIn) {

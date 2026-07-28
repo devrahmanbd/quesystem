@@ -4,7 +4,6 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { platformPages, solutionPages } from "@/lib/marketing-content";
 
-
 function resolveBaseUrl(request: Request): string {
   const envBase = process.env.PUBLIC_SITE_URL ?? process.env.SITE_URL;
   if (envBase) return envBase.replace(/\/$/, "");
@@ -44,8 +43,6 @@ export const Route = createFileRoute("/sitemap.xml")({
             priority: "0.8",
           })),
         ];
-
-
 
         try {
           const sb = createClient<Database>(

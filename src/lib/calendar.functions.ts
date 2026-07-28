@@ -8,7 +8,11 @@ function redirectUri() {
 }
 
 async function ownerCompanyId(supabase: any, userId: string): Promise<string> {
-  const { data } = await supabase.from("companies").select("id").eq("owner_id", userId).maybeSingle();
+  const { data } = await supabase
+    .from("companies")
+    .select("id")
+    .eq("owner_id", userId)
+    .maybeSingle();
   if (!data) throw new Error("No company found.");
   return data.id;
 }
@@ -20,13 +24,19 @@ export const startGoogleCalendarConnect = createServerFn({ method: "POST" })
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     // verify staff belongs to my company
     const { data: staff } = await context.supabase
-      .from("staff_members").select("id").eq("id", data.staffId).eq("company_id", companyId).maybeSingle();
+      .from("staff_members")
+      .select("id")
+      .eq("id", data.staffId)
+      .eq("company_id", companyId)
+      .maybeSingle();
     if (!staff) throw new Error("Staff not found.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const state = crypto.randomUUID();
     await supabaseAdmin.from("oauth_state").insert({
-      state, user_id: context.userId, staff_id: data.staffId,
+      state,
+      user_id: context.userId,
+      staff_id: data.staffId,
     });
     const { googleAuthUrl } = await import("./calendar.server");
     return { url: await googleAuthUrl(state, redirectUri()) };
@@ -52,7 +62,9 @@ export const listStaffCalendarConnections = createServerFn({ method: "GET" })
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("staff_calendar_connections")
-      .select("staff_id, google_email, calendar_id, last_sync_at, sync_status, last_sync_error, last_sync_event_count, updated_at")
+      .select(
+        "staff_id, google_email, calendar_id, last_sync_at, sync_status, last_sync_error, last_sync_event_count, updated_at",
+      )
       .eq("company_id", companyId);
     if (error) throw error;
     return data ?? [];
@@ -66,7 +78,9 @@ export const listExternalFeeds = createServerFn({ method: "GET" })
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("external_calendar_feeds")
-      .select("id, staff_id, label, kind, url, sync_status, last_sync_at, last_sync_error, last_event_count, writable, caldav_home")
+      .select(
+        "id, staff_id, label, kind, url, sync_status, last_sync_at, last_sync_error, last_event_count, writable, caldav_home",
+      )
       .eq("company_id", companyId)
       .order("created_at");
     if (error) throw error;
@@ -114,7 +128,10 @@ export const removeExternalFeed = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { error } = await context.supabase
-      .from("external_calendar_feeds").delete().eq("id", data.id).eq("company_id", companyId);
+      .from("external_calendar_feeds")
+      .delete()
+      .eq("id", data.id)
+      .eq("company_id", companyId);
     if (error) throw error;
     return { ok: true };
   });
@@ -126,29 +143,48 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: feed } = await supabaseAdmin
-      .from("external_calendar_feeds").select("*").eq("id", data.id).eq("company_id", companyId).maybeSingle();
+      .from("external_calendar_feeds")
+      .select("*")
+      .eq("id", data.id)
+      .eq("company_id", companyId)
+      .maybeSingle();
     if (!feed) throw new Error("Feed not found");
-    await supabaseAdmin.from("external_calendar_feeds")
-      .update({ sync_status: "syncing", last_sync_error: null }).eq("id", feed.id);
+    await supabaseAdmin
+      .from("external_calendar_feeds")
+      .update({ sync_status: "syncing", last_sync_error: null })
+      .eq("id", feed.id);
     try {
       const { fetchIcalFeed, parseIcal } = await import("./ical-parser.server");
-      const { body } = await fetchIcalFeed(feed.url, { username: feed.username ?? undefined, password: feed.password ?? undefined });
+      const { body } = await fetchIcalFeed(feed.url, {
+        username: feed.username ?? undefined,
+        password: feed.password ?? undefined,
+      });
       const events = parseIcal(body);
-      const busy = events.map(e => ({ start: e.startUtc, end: e.endUtc, title: e.summary ?? null }));
-      await supabaseAdmin.from("external_calendar_feeds").update({
-        busy_blocks: busy,
-        sync_status: "ok",
-        last_sync_at: new Date().toISOString(),
-        last_event_count: events.length,
-        last_sync_error: null,
-      }).eq("id", feed.id);
+      const busy = events.map((e) => ({
+        start: e.startUtc,
+        end: e.endUtc,
+        title: e.summary ?? null,
+      }));
+      await supabaseAdmin
+        .from("external_calendar_feeds")
+        .update({
+          busy_blocks: busy,
+          sync_status: "ok",
+          last_sync_at: new Date().toISOString(),
+          last_event_count: events.length,
+          last_sync_error: null,
+        })
+        .eq("id", feed.id);
       return { ok: true, count: events.length };
     } catch (err: any) {
-      await supabaseAdmin.from("external_calendar_feeds").update({
-        sync_status: "error",
-        last_sync_at: new Date().toISOString(),
-        last_sync_error: String(err?.message ?? err).slice(0, 500),
-      }).eq("id", feed.id);
+      await supabaseAdmin
+        .from("external_calendar_feeds")
+        .update({
+          sync_status: "error",
+          last_sync_at: new Date().toISOString(),
+          last_sync_error: String(err?.message ?? err).slice(0, 500),
+        })
+        .eq("id", feed.id);
       throw err;
     }
   });
@@ -160,11 +196,16 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: conn } = await supabaseAdmin
-      .from("staff_calendar_connections").select("*")
-      .eq("staff_id", data.staffId).eq("company_id", companyId).maybeSingle();
+      .from("staff_calendar_connections")
+      .select("*")
+      .eq("staff_id", data.staffId)
+      .eq("company_id", companyId)
+      .maybeSingle();
     if (!conn) throw new Error("Not connected");
-    await supabaseAdmin.from("staff_calendar_connections")
-      .update({ sync_status: "syncing", last_sync_error: null }).eq("id", conn.id);
+    await supabaseAdmin
+      .from("staff_calendar_connections")
+      .update({ sync_status: "syncing", last_sync_error: null })
+      .eq("id", conn.id);
     try {
       const { refreshAccessToken, gcalListEvents } = await import("./calendar.server");
       const { access_token, expires_in } = await refreshAccessToken(conn.refresh_token);
@@ -173,25 +214,33 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
         timeMin: conn.sync_token ? undefined : new Date().toISOString(),
       });
       if ((result as any).invalidSync) {
-        result = await gcalListEvents(access_token, conn.calendar_id, { timeMin: new Date().toISOString() });
+        result = await gcalListEvents(access_token, conn.calendar_id, {
+          timeMin: new Date().toISOString(),
+        });
       }
       const r = result as any;
-      await supabaseAdmin.from("staff_calendar_connections").update({
-        access_token,
-        token_expires_at: new Date(Date.now() + expires_in * 1000).toISOString(),
-        sync_token: r.nextSyncToken ?? conn.sync_token,
-        sync_status: "ok",
-        last_sync_at: new Date().toISOString(),
-        last_sync_event_count: (r.items ?? []).length,
-        last_sync_error: null,
-      }).eq("id", conn.id);
+      await supabaseAdmin
+        .from("staff_calendar_connections")
+        .update({
+          access_token,
+          token_expires_at: new Date(Date.now() + expires_in * 1000).toISOString(),
+          sync_token: r.nextSyncToken ?? conn.sync_token,
+          sync_status: "ok",
+          last_sync_at: new Date().toISOString(),
+          last_sync_event_count: (r.items ?? []).length,
+          last_sync_error: null,
+        })
+        .eq("id", conn.id);
       return { ok: true, count: (r.items ?? []).length };
     } catch (err: any) {
-      await supabaseAdmin.from("staff_calendar_connections").update({
-        sync_status: "error",
-        last_sync_at: new Date().toISOString(),
-        last_sync_error: String(err?.message ?? err).slice(0, 500),
-      }).eq("id", conn.id);
+      await supabaseAdmin
+        .from("staff_calendar_connections")
+        .update({
+          sync_status: "error",
+          last_sync_at: new Date().toISOString(),
+          last_sync_error: String(err?.message ?? err).slice(0, 500),
+        })
+        .eq("id", conn.id);
       throw err;
     }
   });
@@ -202,7 +251,9 @@ export async function pushBookingToCalendar(bookingId: string) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: b } = await supabaseAdmin
       .from("bookings")
-      .select("id, staff_id, scheduled_at, customer_name, customer_email, notes, google_event_id, service:services(name, duration_minutes), company:companies(timezone)")
+      .select(
+        "id, staff_id, scheduled_at, customer_name, customer_email, notes, google_event_id, service:services(name, duration_minutes), company:companies(timezone)",
+      )
       .eq("id", bookingId)
       .maybeSingle();
     if (!b || !b.staff_id) return;
@@ -220,7 +271,8 @@ export async function pushBookingToCalendar(bookingId: string) {
     const summary = `${(b.service as any)?.name ?? "Booking"} — ${b.customer_name}`;
 
     if (conn.provider === "microsoft") {
-      const { msftRefresh, msftCreateEvent, msftDeleteEvent } = await import("./calendar-msft.server");
+      const { msftRefresh, msftCreateEvent, msftDeleteEvent } =
+        await import("./calendar-msft.server");
       const { access_token, expires_in, refresh_token } = await msftRefresh(conn.refresh_token);
       await supabaseAdmin
         .from("staff_calendar_connections")
@@ -231,7 +283,11 @@ export async function pushBookingToCalendar(bookingId: string) {
         })
         .eq("id", conn.id);
       if (b.google_event_id) {
-        try { await msftDeleteEvent(access_token, b.google_event_id); } catch { /* ignore */ }
+        try {
+          await msftDeleteEvent(access_token, b.google_event_id);
+        } catch {
+          /* ignore */
+        }
       }
       const ev = await msftCreateEvent(access_token, {
         subject: summary,
@@ -239,7 +295,12 @@ export async function pushBookingToCalendar(bookingId: string) {
         start: { dateTime: start.toISOString(), timeZone: tz },
         end: { dateTime: end.toISOString(), timeZone: tz },
         attendees: b.customer_email
-          ? [{ emailAddress: { address: b.customer_email, name: b.customer_name }, type: "required" }]
+          ? [
+              {
+                emailAddress: { address: b.customer_email, name: b.customer_name },
+                type: "required",
+              },
+            ]
           : undefined,
       });
       await supabaseAdmin
@@ -249,7 +310,8 @@ export async function pushBookingToCalendar(bookingId: string) {
       return;
     }
 
-    const { refreshAccessToken, gcalCreateEvent, gcalDeleteEvent } = await import("./calendar.server");
+    const { refreshAccessToken, gcalCreateEvent, gcalDeleteEvent } =
+      await import("./calendar.server");
     // Always refresh — simpler than tracking expiry precisely
     const { access_token, expires_in } = await refreshAccessToken(conn.refresh_token);
     await supabaseAdmin
@@ -268,7 +330,9 @@ export async function pushBookingToCalendar(bookingId: string) {
       description: b.notes ?? "",
       start: { dateTime: start.toISOString(), timeZone: tz },
       end: { dateTime: end.toISOString(), timeZone: tz },
-      attendees: b.customer_email ? [{ email: b.customer_email, displayName: b.customer_name }] : undefined,
+      attendees: b.customer_email
+        ? [{ email: b.customer_email, displayName: b.customer_name }]
+        : undefined,
     });
     await supabaseAdmin
       .from("bookings")
@@ -279,7 +343,9 @@ export async function pushBookingToCalendar(bookingId: string) {
     try {
       const { pushBookingToCalDAVFeeds } = await import("./caldav.server");
       await pushBookingToCalDAVFeeds(b.id);
-    } catch (e) { console.error("caldav push failed", e); }
+    } catch (e) {
+      console.error("caldav push failed", e);
+    }
   } catch (err) {
     console.error("pushBookingToCalendar failed", err);
   }
@@ -302,11 +368,12 @@ export async function removeBookingFromCalendar(bookingId: string) {
     if (!conn) return;
     const { refreshAccessToken, gcalDeleteEvent } = await import("./calendar.server");
     const { access_token } = await refreshAccessToken(conn.refresh_token);
-    await gcalDeleteEvent(access_token, b.google_calendar_id ?? conn.calendar_id, b.google_event_id);
-    await supabaseAdmin
-      .from("bookings")
-      .update({ google_event_id: null })
-      .eq("id", b.id);
+    await gcalDeleteEvent(
+      access_token,
+      b.google_calendar_id ?? conn.calendar_id,
+      b.google_event_id,
+    );
+    await supabaseAdmin.from("bookings").update({ google_event_id: null }).eq("id", b.id);
   } catch (err) {
     console.error("removeBookingFromCalendar failed", err);
   }

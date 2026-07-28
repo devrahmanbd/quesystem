@@ -18,16 +18,21 @@ export const getBookingConfig = createServerFn({ method: "GET" })
     if (!company) return null;
 
     const [{ data: services }, { data: staff }, { data: availability }] = await Promise.all([
-      sb.from("services")
+      sb
+        .from("services")
         .select(
           "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size",
         )
-        .eq("company_id", company.id).eq("is_active", true).order("sort_order"),
-      sb.from("staff_members").select("id, display_name, title")
-        .eq("company_id", company.id).order("sort_order"),
+        .eq("company_id", company.id)
+        .eq("is_active", true)
+        .order("sort_order"),
+      sb
+        .from("staff_members")
+        .select("id, display_name, title")
+        .eq("company_id", company.id)
+        .order("sort_order"),
       sb.from("staff_availability").select("staff_id, weekday, start_time, end_time"),
     ]);
-
 
     const staffIds = new Set((staff ?? []).map((s) => s.id));
     return {
@@ -42,32 +47,53 @@ export const getBookingConfig = createServerFn({ method: "GET" })
 export const getAvailableSlots = createServerFn({ method: "GET" })
   .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
-    z.object({
-      companyId: z.string().uuid(),
-      staffId: z.string().uuid(),
-      serviceId: z.string().uuid(),
-      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // YYYY-MM-DD (company-local day)
-      partySize: z.number().int().min(1).max(50).optional(),
-    }).parse(data),
+    z
+      .object({
+        companyId: z.string().uuid(),
+        staffId: z.string().uuid(),
+        serviceId: z.string().uuid(),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // YYYY-MM-DD (company-local day)
+        partySize: z.number().int().min(1).max(50).optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
     const partySize = data.partySize ?? 1;
 
-    const [{ data: company }, { data: service }, { data: avail }, { data: bookings }, { data: holidays }, { data: timeOff }] = await Promise.all([
+    const [
+      { data: company },
+      { data: service },
+      { data: avail },
+      { data: bookings },
+      { data: holidays },
+      { data: timeOff },
+    ] = await Promise.all([
       sb.from("companies").select("timezone").eq("id", data.companyId).maybeSingle(),
-      sb.from("services")
-        .select("duration_minutes, buffer_before_min, buffer_after_min, capacity, min_notice_minutes, booking_window_days")
-        .eq("id", data.serviceId).maybeSingle(),
-      sb.from("staff_availability").select("weekday, start_time, end_time").eq("staff_id", data.staffId),
+      sb
+        .from("services")
+        .select(
+          "duration_minutes, buffer_before_min, buffer_after_min, capacity, min_notice_minutes, booking_window_days",
+        )
+        .eq("id", data.serviceId)
+        .maybeSingle(),
+      sb
+        .from("staff_availability")
+        .select("weekday, start_time, end_time")
+        .eq("staff_id", data.staffId),
       (sb as any).rpc("booking_blocks_for_day", {
         _company_id: data.companyId,
         _staff_id: data.staffId,
         _day: data.date,
       }),
-      sb.from("company_holidays").select("holiday_date")
-        .eq("company_id", data.companyId).eq("holiday_date", data.date),
-      sb.from("staff_time_off").select("starts_at, ends_at")
+      sb
+        .from("company_holidays")
+        .select("holiday_date")
+        .eq("company_id", data.companyId)
+        .eq("holiday_date", data.date),
+      sb
+        .from("staff_time_off")
+        .select("starts_at, ends_at")
         .eq("staff_id", data.staffId)
         .gte("ends_at", `${data.date}T00:00:00.000Z`)
         .lt("starts_at", `${data.date}T23:59:59.999Z`),
@@ -87,9 +113,18 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     const [y, m, d] = data.date.split("-").map(Number);
 
     // weekday in the company's timezone for the given local date
-    const weekdayName = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" })
-      .format(new Date(Date.UTC(y, m - 1, d, 12, 0)));
-    const weekdayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const weekdayName = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" }).format(
+      new Date(Date.UTC(y, m - 1, d, 12, 0)),
+    );
+    const weekdayMap: Record<string, number> = {
+      Sun: 0,
+      Mon: 1,
+      Tue: 2,
+      Wed: 3,
+      Thu: 4,
+      Fri: 5,
+      Sat: 6,
+    };
     const weekday = weekdayMap[weekdayName] ?? new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 
     const windows = (avail ?? []).filter((w) => w.weekday === weekday);
@@ -98,13 +133,25 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     // Wall-clock (y,m,d,hh,mm) in `tz` → UTC epoch ms
     const tzOffsetMs = (when: Date): number => {
       const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: tz, hour12: false,
-        year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        timeZone: tz,
+        hour12: false,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
       }).formatToParts(when);
       const p: Record<string, string> = {};
       for (const x of parts) if (x.type !== "literal") p[x.type] = x.value;
-      const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour === 24 ? 0 : +p.hour, +p.minute, +p.second);
+      const asUtc = Date.UTC(
+        +p.year,
+        +p.month - 1,
+        +p.day,
+        +p.hour === 24 ? 0 : +p.hour,
+        +p.minute,
+        +p.second,
+      );
       return asUtc - when.getTime();
     };
     const zonedToUtcMs = (hh: number, mm: number): number => {
@@ -158,28 +205,36 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
 export const createPublicBooking = createServerFn({ method: "POST" })
   .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
-    z.object({
-      companyId: z.string().uuid(),
-      serviceId: z.string().uuid(),
-      staffId: z.string().uuid(),
-      scheduledAt: z.string().min(10),
-      customerName: z.string().min(1).max(120),
-      customerEmail: z.string().email().optional().or(z.literal("").transform(() => undefined)),
-      customerPhone: z.string().max(40).optional(),
-      notes: z.string().max(1000).optional(),
-      partySize: z.number().int().min(1).max(500).optional(),
-      questionAnswers: z.record(z.any()).optional(),
-      // Recurring: book this same slot N more times, every `repeatIntervalDays` days.
-      repeatCount: z.number().int().min(0).max(52).optional(),
-      repeatIntervalDays: z.number().int().min(1).max(180).optional(),
-    }).parse(data),
-
+    z
+      .object({
+        companyId: z.string().uuid(),
+        serviceId: z.string().uuid(),
+        staffId: z.string().uuid(),
+        scheduledAt: z.string().min(10),
+        customerName: z.string().min(1).max(120),
+        customerEmail: z
+          .string()
+          .email()
+          .optional()
+          .or(z.literal("").transform(() => undefined)),
+        customerPhone: z.string().max(40).optional(),
+        notes: z.string().max(1000).optional(),
+        partySize: z.number().int().min(1).max(500).optional(),
+        questionAnswers: z.record(z.any()).optional(),
+        // Recurring: book this same slot N more times, every `repeatIntervalDays` days.
+        repeatCount: z.number().int().min(0).max(52).optional(),
+        repeatIntervalDays: z.number().int().min(1).max(180).optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
 
     const { data: company } = await sb
-      .from("companies").select("id, is_published").eq("id", data.companyId).maybeSingle();
+      .from("companies")
+      .select("id, is_published")
+      .eq("id", data.companyId)
+      .maybeSingle();
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
 
     // Plan limit: bookings are a public, unauthenticated write path, so the
@@ -192,11 +247,19 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     }
     const { data: svc } = await sb
       .from("services")
-      .select("id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days, assignment_mode, assigned_staff_ids, daily_booking_cap, weekly_booking_cap, booking_questions")
-      .eq("id", data.serviceId).eq("company_id", data.companyId).maybeSingle();
+      .select(
+        "id, duration_minutes, buffer_before_min, buffer_after_min, capacity, is_event, event_start_at, event_end_at, allow_group, max_party_size, min_notice_minutes, booking_window_days, assignment_mode, assigned_staff_ids, daily_booking_cap, weekly_booking_cap, booking_questions",
+      )
+      .eq("id", data.serviceId)
+      .eq("company_id", data.companyId)
+      .maybeSingle();
     if (!svc) throw new Error("Service not available.");
     const { data: st } = await sb
-      .from("staff_members").select("id").eq("id", data.staffId).eq("company_id", data.companyId).maybeSingle();
+      .from("staff_members")
+      .select("id")
+      .eq("id", data.staffId)
+      .eq("company_id", data.companyId)
+      .maybeSingle();
     if (!st) throw new Error("Staff member not available.");
 
     const partySize = data.partySize ?? 1;
@@ -210,11 +273,14 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     const answers = data.questionAnswers ?? {};
     for (const q of questions) {
       const visible = !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
-      if (visible && q.required && (answers[q.id] === undefined || answers[q.id] === "" || answers[q.id] === null)) {
+      if (
+        visible &&
+        q.required &&
+        (answers[q.id] === undefined || answers[q.id] === "" || answers[q.id] === null)
+      ) {
         throw new Error(`Please answer: ${q.label}`);
       }
     }
-
 
     // Events: lock the scheduled time to the event's fixed start; ignore client clock.
     const scheduledAt = svc.is_event && svc.event_start_at ? svc.event_start_at : data.scheduledAt;
@@ -225,26 +291,35 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       const minNoticeMs = (svc.min_notice_minutes ?? 0) * 60_000;
       const windowMs = (svc.booking_window_days ?? 60) * 86_400_000;
       if (slotStart < Date.now() + minNoticeMs) {
-        throw new Error(`Bookings require at least ${Math.ceil(minNoticeMs / 60_000)} minutes notice.`);
+        throw new Error(
+          `Bookings require at least ${Math.ceil(minNoticeMs / 60_000)} minutes notice.`,
+        );
       }
       if (slotStart > Date.now() + windowMs) {
-        throw new Error(`Bookings can only be made up to ${svc.booking_window_days} days in advance.`);
+        throw new Error(
+          `Bookings can only be made up to ${svc.booking_window_days} days in advance.`,
+        );
       }
     }
-    const duration = svc.is_event && svc.event_end_at
-      ? Math.max(5, Math.round((new Date(svc.event_end_at).getTime() - slotStart) / 60_000))
-      : svc.duration_minutes;
+    const duration =
+      svc.is_event && svc.event_end_at
+        ? Math.max(5, Math.round((new Date(svc.event_end_at).getTime() - slotStart) / 60_000))
+        : svc.duration_minutes;
     const slotEnd = slotStart + duration * 60_000;
 
     // Holiday + time-off checks only apply to non-event services (events are fixed).
     if (!svc.is_event) {
       const dateStr = new Date(slotStart).toISOString().slice(0, 10);
       const { data: hol } = await sb
-        .from("company_holidays").select("id")
-        .eq("company_id", data.companyId).eq("holiday_date", dateStr).maybeSingle();
+        .from("company_holidays")
+        .select("id")
+        .eq("company_id", data.companyId)
+        .eq("holiday_date", dateStr)
+        .maybeSingle();
       if (hol) throw new Error("That date is closed.");
       const { data: off } = await sb
-        .from("staff_time_off").select("id")
+        .from("staff_time_off")
+        .select("id")
         .eq("staff_id", data.staffId)
         .lt("starts_at", new Date(slotEnd).toISOString())
         .gt("ends_at", new Date(slotStart).toISOString())
@@ -256,17 +331,20 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // returns only aggregate party size, never another tenant/customer row.
     const newStart = slotStart - (svc.buffer_before_min ?? 0) * 60_000;
     const newEnd = slotEnd + (svc.buffer_after_min ?? 0) * 60_000;
-    const { data: overlapPartyRaw, error: overlapErr } = await (sb as any).rpc("booking_overlap_party", {
-      _company_id: data.companyId,
-      _service_id: data.serviceId,
-      _staff_id: data.staffId,
-      _slot_start: new Date(slotStart).toISOString(),
-      _slot_end: new Date(slotEnd).toISOString(),
-      _buffer_before_minutes: svc.buffer_before_min ?? 0,
-      _buffer_after_minutes: svc.buffer_after_min ?? 0,
-      _is_event: Boolean(svc.is_event),
-      _exclude_booking_id: null,
-    });
+    const { data: overlapPartyRaw, error: overlapErr } = await (sb as any).rpc(
+      "booking_overlap_party",
+      {
+        _company_id: data.companyId,
+        _service_id: data.serviceId,
+        _staff_id: data.staffId,
+        _slot_start: new Date(slotStart).toISOString(),
+        _slot_end: new Date(slotEnd).toISOString(),
+        _buffer_before_minutes: svc.buffer_before_min ?? 0,
+        _buffer_after_minutes: svc.buffer_after_min ?? 0,
+        _is_event: Boolean(svc.is_event),
+        _exclude_booking_id: null,
+      },
+    );
     if (overlapErr) throw overlapErr;
     const overlapParty = Number(overlapPartyRaw ?? 0);
     if (overlapParty + partySize > capacity) {
@@ -277,21 +355,29 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (svc.daily_booking_cap || svc.weekly_booking_cap) {
       const d = new Date(slotStart);
       if (svc.daily_booking_cap) {
-        const ds = new Date(d); ds.setUTCHours(0, 0, 0, 0);
+        const ds = new Date(d);
+        ds.setUTCHours(0, 0, 0, 0);
         const de = new Date(ds.getTime() + 86_400_000);
         const { data: cnt } = await sb.rpc("count_service_bookings", {
-          _service_id: data.serviceId, _from: ds.toISOString(), _to: de.toISOString(),
+          _service_id: data.serviceId,
+          _from: ds.toISOString(),
+          _to: de.toISOString(),
         });
-        if ((cnt ?? 0) >= svc.daily_booking_cap) throw new Error("Daily booking limit reached for this service.");
+        if ((cnt ?? 0) >= svc.daily_booking_cap)
+          throw new Error("Daily booking limit reached for this service.");
       }
       if (svc.weekly_booking_cap) {
-        const ws = new Date(d); ws.setUTCHours(0, 0, 0, 0);
+        const ws = new Date(d);
+        ws.setUTCHours(0, 0, 0, 0);
         ws.setUTCDate(ws.getUTCDate() - ws.getUTCDay());
         const we = new Date(ws.getTime() + 7 * 86_400_000);
         const { data: cnt } = await sb.rpc("count_service_bookings", {
-          _service_id: data.serviceId, _from: ws.toISOString(), _to: we.toISOString(),
+          _service_id: data.serviceId,
+          _from: ws.toISOString(),
+          _to: we.toISOString(),
         });
-        if ((cnt ?? 0) >= svc.weekly_booking_cap) throw new Error("Weekly booking limit reached for this service.");
+        if ((cnt ?? 0) >= svc.weekly_booking_cap)
+          throw new Error("Weekly booking limit reached for this service.");
       }
     }
 
@@ -328,22 +414,34 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         if (userEmail && userEmail.toLowerCase() === data.customerEmail.toLowerCase()) {
           // Refuse to mint a customer row if user is owner/staff of this tenant.
           const [{ data: mem }, { data: own }] = await Promise.all([
-            sb.from("company_members").select("user_id")
-              .eq("company_id", data.companyId).eq("user_id", context.userId).maybeSingle(),
-            sb.from("companies").select("id")
-              .eq("id", data.companyId).eq("owner_id", context.userId).maybeSingle(),
+            sb
+              .from("company_members")
+              .select("user_id")
+              .eq("company_id", data.companyId)
+              .eq("user_id", context.userId)
+              .maybeSingle(),
+            sb
+              .from("companies")
+              .select("id")
+              .eq("id", data.companyId)
+              .eq("owner_id", context.userId)
+              .maybeSingle(),
           ]);
           if (!mem && !own) {
-            const { data: acct } = await sb.from("customer_accounts")
+            const { data: acct } = await sb
+              .from("customer_accounts")
               .upsert(
                 { user_id: context.userId, company_id: data.companyId, email: data.customerEmail },
                 { onConflict: "user_id,company_id" },
               )
-              .select("id").single();
+              .select("id")
+              .single();
             customerAccountId = acct?.id ?? null;
           }
         }
-      } catch { /* non-fatal: booking continues as guest */ }
+      } catch {
+        /* non-fatal: booking continues as guest */
+      }
     }
 
     const baseRow = {
@@ -394,16 +492,17 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     return created;
   });
 
-
 /** Customer-initiated cancellation. Enforces the service's cancellation window. */
 export const cancelPublicBooking = createServerFn({ method: "POST" })
   .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
-    z.object({
-      bookingId: z.string().uuid(),
-      customerEmail: z.string().email(),
-      reason: z.string().max(500).optional(),
-    }).parse(data),
+    z
+      .object({
+        bookingId: z.string().uuid(),
+        customerEmail: z.string().email(),
+        reason: z.string().max(500).optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
@@ -426,7 +525,9 @@ export const getBookingByToken = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ token: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const { data: b, error } = await (sb as any).rpc("booking_by_management_token", { _token: data.token });
+    const { data: b, error } = await (sb as any).rpc("booking_by_management_token", {
+      _token: data.token,
+    });
     if (error) throw error;
     return b ?? null;
   });
@@ -461,10 +562,13 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
     const newStart = new Date(data.scheduledAt).getTime();
     if (Number.isNaN(newStart)) throw new Error("Invalid time.");
     const sb = context.supabase;
-    const { data: result, error } = await (sb as any).rpc("reschedule_booking_by_management_token", {
-      _token: data.token,
-      _scheduled_at: new Date(newStart).toISOString(),
-    });
+    const { data: result, error } = await (sb as any).rpc(
+      "reschedule_booking_by_management_token",
+      {
+        _token: data.token,
+        _scheduled_at: new Date(newStart).toISOString(),
+      },
+    );
     if (error) throw error;
     const { dispatchBookingNotification } = await import("./notifications.functions");
     await dispatchBookingNotification(result?.booking_id, "booking_confirmed");
@@ -472,4 +576,3 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
     await pushBookingToCalendar(result?.booking_id);
     return { ok: true };
   });
-

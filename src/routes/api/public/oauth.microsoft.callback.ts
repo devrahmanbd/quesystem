@@ -13,7 +13,10 @@ export const Route = createFileRoute("/api/public/oauth/microsoft/callback")({
         const { msftExchangeCode } = await import("@/lib/calendar-msft.server");
 
         const { data: stateRow } = await supabaseAdmin
-          .from("oauth_state").select("*").eq("state", state).maybeSingle();
+          .from("oauth_state")
+          .select("*")
+          .eq("state", state)
+          .maybeSingle();
         if (!stateRow) return new Response("invalid state", { status: 400 });
 
         const redirectUri = `${url.origin}/api/public/oauth/microsoft/callback`;
@@ -22,19 +25,25 @@ export const Route = createFileRoute("/api/public/oauth/microsoft/callback")({
         if (!staffId) return new Response("missing staff", { status: 400 });
 
         const { data: staffRow } = await supabaseAdmin
-          .from("staff_members").select("company_id").eq("id", staffId).maybeSingle();
+          .from("staff_members")
+          .select("company_id")
+          .eq("id", staffId)
+          .maybeSingle();
         if (!staffRow?.company_id) return new Response("staff company missing", { status: 400 });
 
-        await supabaseAdmin.from("staff_calendar_connections").upsert({
-          staff_id: staffId,
-          company_id: staffRow.company_id,
-          provider: "microsoft",
-          access_token: tok.access_token,
-          refresh_token: tok.refresh_token ?? "",
-          token_expires_at: new Date(Date.now() + tok.expires_in * 1000).toISOString(),
-          calendar_id: "primary",
-          sync_status: "ok",
-        }, { onConflict: "staff_id,provider" });
+        await supabaseAdmin.from("staff_calendar_connections").upsert(
+          {
+            staff_id: staffId,
+            company_id: staffRow.company_id,
+            provider: "microsoft",
+            access_token: tok.access_token,
+            refresh_token: tok.refresh_token ?? "",
+            token_expires_at: new Date(Date.now() + tok.expires_in * 1000).toISOString(),
+            calendar_id: "primary",
+            sync_status: "ok",
+          },
+          { onConflict: "staff_id,provider" },
+        );
         await supabaseAdmin.from("oauth_state").delete().eq("state", state);
 
         return new Response(null, {

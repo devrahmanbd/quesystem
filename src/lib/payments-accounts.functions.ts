@@ -22,14 +22,16 @@ export const listPaymentAccounts = createServerFn({ method: "POST" })
 export const upsertPaymentAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
-    z.object({
-      companyId: z.string().uuid(),
-      provider: ProviderEnum,
-      mode: z.enum(["platform", "byo"]),
-      account_id: z.string().optional().nullable(),
-      credentials: z.record(z.any()).optional(),
-      is_default: z.boolean().optional(),
-    }).parse(d),
+    z
+      .object({
+        companyId: z.string().uuid(),
+        provider: ProviderEnum,
+        mode: z.enum(["platform", "byo"]),
+        account_id: z.string().optional().nullable(),
+        credentials: z.record(z.any()).optional(),
+        is_default: z.boolean().optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     if (data.is_default) {
@@ -79,16 +81,20 @@ export const deletePaymentAccount = createServerFn({ method: "POST" })
 export const startOnboarding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
-    z.object({
-      companyId: z.string().uuid(),
-      provider: ProviderEnum,
-    }).parse(d),
+    z
+      .object({
+        companyId: z.string().uuid(),
+        provider: ProviderEnum,
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { getProvider } = await import("./payments/registry");
     const provider = getProvider(data.provider as ProviderId);
     if (!provider.createOnboardingLink) {
-      throw new Error(`${provider.label} doesn't support hosted onboarding. Enter credentials in BYO mode.`);
+      throw new Error(
+        `${provider.label} doesn't support hosted onboarding. Enter credentials in BYO mode.`,
+      );
     }
     const { data: existing } = await (context.supabase as any)
       .from("payment_accounts")
@@ -108,17 +114,15 @@ export const startOnboarding = createServerFn({ method: "POST" })
       email: context.claims?.email,
     });
 
-    await (context.supabase as any)
-      .from("payment_accounts")
-      .upsert(
-        {
-          company_id: data.companyId,
-          provider: data.provider,
-          mode: "platform",
-          account_id,
-        },
-        { onConflict: "company_id,provider" },
-      );
+    await (context.supabase as any).from("payment_accounts").upsert(
+      {
+        company_id: data.companyId,
+        provider: data.provider,
+        mode: "platform",
+        account_id,
+      },
+      { onConflict: "company_id,provider" },
+    );
 
     return { url };
   });
@@ -144,13 +148,15 @@ export const listCommissionSettings = createServerFn({ method: "GET" })
 export const updateCommissionSetting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
-    z.object({
-      provider: ProviderEnum,
-      commission_bps: z.number().int().min(0).max(5000),
-      commission_flat_cents: z.number().int().min(0).max(10_000),
-      min_fee_cents: z.number().int().min(0).max(10_000),
-      enabled: z.boolean(),
-    }).parse(d),
+    z
+      .object({
+        provider: ProviderEnum,
+        commission_bps: z.number().int().min(0).max(5000),
+        commission_flat_cents: z.number().int().min(0).max(10_000),
+        min_fee_cents: z.number().int().min(0).max(10_000),
+        enabled: z.boolean(),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await (context.supabase as any).rpc("has_role", {
@@ -171,11 +177,13 @@ export const updateCommissionSetting = createServerFn({ method: "POST" })
 
 export const listPayouts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ companyId: z.string().uuid().optional() }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ data, context }) => {
-    let q = (context.supabase as any).from("payouts").select("*").order("created_at", { ascending: false }).limit(200);
+    let q = (context.supabase as any)
+      .from("payouts")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(200);
     if (data.companyId) q = q.eq("company_id", data.companyId);
     const { data: rows, error } = await q;
     if (error) throw error;
@@ -185,14 +193,16 @@ export const listPayouts = createServerFn({ method: "POST" })
 export const recordPayout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
-    z.object({
-      companyId: z.string().uuid(),
-      provider: ProviderEnum,
-      amountCents: z.number().int(),
-      commissionCents: z.number().int(),
-      status: z.enum(["pending", "processing", "paid", "failed", "reversed"]),
-      notes: z.string().optional(),
-    }).parse(d),
+    z
+      .object({
+        companyId: z.string().uuid(),
+        provider: ProviderEnum,
+        amountCents: z.number().int(),
+        commissionCents: z.number().int(),
+        status: z.enum(["pending", "processing", "paid", "failed", "reversed"]),
+        notes: z.string().optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await (context.supabase as any).rpc("has_role", {

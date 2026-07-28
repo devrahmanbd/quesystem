@@ -3,15 +3,27 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
-  Building2, CreditCard, LayoutGrid, Percent, Wallet, MessageSquareQuote,
-  Settings, ScrollText, Activity, DatabaseBackup,
+  Building2,
+  CreditCard,
+  LayoutGrid,
+  Percent,
+  Wallet,
+  MessageSquareQuote,
+  Settings,
+  ScrollText,
+  Activity,
+  DatabaseBackup,
 } from "lucide-react";
 import { usePagination } from "@/hooks/use-pagination";
 import { TablePager } from "@/components/admin/table-pager";
 import { DashboardShell } from "@/components/dashboard-shell";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-
-
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 import {
   checkIsAdmin,
@@ -27,9 +39,22 @@ import {
 import { ObservabilityPanel } from "@/components/admin/observability-panel";
 import { BackupsPanel } from "@/components/admin/backups-panel";
 import { PlanMatrixPanel } from "@/components/admin/plan-matrix";
-import { listAllTestimonials, upsertTestimonial, deleteTestimonial } from "@/lib/testimonials.functions";
-import { listCommissionSettings, updateCommissionSetting, listPayouts } from "@/lib/payments-accounts.functions";
-import { listPlatformSettings, upsertPlatformSetting, deletePlatformSetting, seedPlatformSettings } from "@/lib/platform-settings.functions";
+import {
+  listAllTestimonials,
+  upsertTestimonial,
+  deleteTestimonial,
+} from "@/lib/testimonials.functions";
+import {
+  listCommissionSettings,
+  updateCommissionSetting,
+  listPayouts,
+} from "@/lib/payments-accounts.functions";
+import {
+  listPlatformSettings,
+  upsertPlatformSetting,
+  deletePlatformSetting,
+  seedPlatformSettings,
+} from "@/lib/platform-settings.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({ component: AdminPage });
 
@@ -73,7 +98,7 @@ const TABS = [
   { id: "observability", label: "Observability", icon: Activity },
   { id: "backups", label: "Backups", icon: DatabaseBackup },
 ] as const;
-type TabId = typeof TABS[number]["id"];
+type TabId = (typeof TABS)[number]["id"];
 
 function AdminConsole() {
   const [tab, setTab] = useState<TabId>("tenants");
@@ -81,56 +106,64 @@ function AdminConsole() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Platform admin</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
+          Platform admin
+        </p>
         <h1 className="font-display text-2xl sm:text-3xl">Super admin console</h1>
-        <p className="text-sm text-muted-foreground">{active.label} · manage tenants, billing, and platform-wide settings.</p>
+        <p className="text-sm text-muted-foreground">
+          {active.label} · manage tenants, billing, and platform-wide settings.
+        </p>
       </div>
 
       {/* Mobile: select. Desktop: scrollable pill bar. Sticky for quick navigation. */}
       <div className="sticky top-0 z-20 -mx-4 border-b border-border/60 bg-background/85 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/60 sm:-mx-6 sm:px-6">
         <div className="sm:hidden">
-          <label htmlFor="admin-tab" className="sr-only">Section</label>
+          <label htmlFor="admin-tab" className="sr-only">
+            Section
+          </label>
           <select
             id="admin-tab"
             value={tab}
             onChange={(e) => setTab(e.target.value as TabId)}
             className="block w-full min-h-11 rounded-lg border border-border bg-card px-3 text-sm font-medium"
           >
-            {TABS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            {TABS.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
           </select>
         </div>
 
         <div className="hidden sm:block">
-
-        <div
-          role="tablist"
-          aria-label="Admin sections"
-          className="-mx-1 flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 scrollbar-thin"
-        >
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const isActive = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setTab(t.id)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 min-h-11 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-foreground text-background shadow-sm"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                }`}
-              >
-                <Icon className="h-4 w-4" aria-hidden />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+          <div
+            role="tablist"
+            aria-label="Admin sections"
+            className="-mx-1 flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 scrollbar-thin"
+          >
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const isActive = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setTab(t.id)}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 min-h-11 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-foreground text-background shadow-sm"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
-
 
       <div className="min-h-[300px]">
         {tab === "tenants" && <TenantsPanel />}
@@ -148,7 +181,6 @@ function AdminConsole() {
   );
 }
 
-
 function CommissionPanel() {
   const qc = useQueryClient();
   const list = useServerFn(listCommissionSettings);
@@ -162,7 +194,8 @@ function CommissionPanel() {
     <div className="rounded-xl border border-border bg-card p-6">
       <h2 className="font-display text-xl">Commission per provider</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Set your cut. Stripe & PayPal split at the gateway (application_fee). 2Checkout & Authorize.net settle via invoice.
+        Set your cut. Stripe & PayPal split at the gateway (application_fee). 2Checkout &
+        Authorize.net settle via invoice.
       </p>
       <div className="mt-4 grid gap-3">
         {(rows ?? []).map((r: any) => (
@@ -182,23 +215,44 @@ function CommissionPanel() {
             }}
           >
             <div className="font-medium capitalize">{r.provider}</div>
-            <label className="text-xs">% (bps, 100 = 1%)
-              <input name="bps" type="number" min={0} max={5000} defaultValue={r.commission_bps}
-                className="mt-1 w-full rounded border border-border bg-background px-2 py-1" />
+            <label className="text-xs">
+              % (bps, 100 = 1%)
+              <input
+                name="bps"
+                type="number"
+                min={0}
+                max={5000}
+                defaultValue={r.commission_bps}
+                className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
+              />
             </label>
-            <label className="text-xs">Flat (cents)
-              <input name="flat" type="number" min={0} defaultValue={r.commission_flat_cents}
-                className="mt-1 w-full rounded border border-border bg-background px-2 py-1" />
+            <label className="text-xs">
+              Flat (cents)
+              <input
+                name="flat"
+                type="number"
+                min={0}
+                defaultValue={r.commission_flat_cents}
+                className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
+              />
             </label>
-            <label className="text-xs">Min fee (cents)
-              <input name="min" type="number" min={0} defaultValue={r.min_fee_cents}
-                className="mt-1 w-full rounded border border-border bg-background px-2 py-1" />
+            <label className="text-xs">
+              Min fee (cents)
+              <input
+                name="min"
+                type="number"
+                min={0}
+                defaultValue={r.min_fee_cents}
+                className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
+              />
             </label>
             <label className="flex items-center gap-2 text-xs">
               <input name="enabled" type="checkbox" defaultChecked={r.enabled} />
               Enabled
             </label>
-            <button className="rounded bg-foreground px-3 py-1.5 text-xs text-background">Save</button>
+            <button className="rounded bg-foreground px-3 py-1.5 text-xs text-background">
+              Save
+            </button>
           </form>
         ))}
       </div>
@@ -218,7 +272,14 @@ function PayoutsPanel() {
     { gross: 0, fee: 0, net: 0 },
   );
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
-  const { page, setPage, pageCount, pageItems, total: rowsTotal, pageSize } = usePagination<any>(rows, 10);
+  const {
+    page,
+    setPage,
+    pageCount,
+    pageItems,
+    total: rowsTotal,
+    pageSize,
+  } = usePagination<any>(rows, 10);
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -230,7 +291,15 @@ function PayoutsPanel() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-              <tr><th className="p-3">Date</th><th>Tenant</th><th>Provider</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>
+              <tr>
+                <th className="p-3">Date</th>
+                <th>Tenant</th>
+                <th>Provider</th>
+                <th>Gross</th>
+                <th>Fee</th>
+                <th>Net</th>
+                <th>Status</th>
+              </tr>
             </thead>
             <tbody>
               {pageItems.map((p: any) => (
@@ -241,21 +310,35 @@ function PayoutsPanel() {
                   <td>{money(p.amount_cents)}</td>
                   <td>{money(p.commission_cents)}</td>
                   <td>{money(p.net_cents)}</td>
-                  <td><span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">{p.status}</span></td>
+                  <td>
+                    <span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">
+                      {p.status}
+                    </span>
+                  </td>
                 </tr>
               ))}
               {rowsTotal === 0 && (
-                <tr><td colSpan={7} className="p-6 text-center text-muted-foreground">No payouts yet.</td></tr>
+                <tr>
+                  <td colSpan={7} className="p-6 text-center text-muted-foreground">
+                    No payouts yet.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
-        <TablePager page={page} pageCount={pageCount} total={rowsTotal} pageSize={pageSize} onPageChange={setPage} label="payouts" />
+        <TablePager
+          page={page}
+          pageCount={pageCount}
+          total={rowsTotal}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          label="payouts"
+        />
       </div>
     </div>
   );
 }
-
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -312,7 +395,11 @@ function TenantsPanel() {
                     <select
                       aria-label={`Plan for ${t.name}`}
                       className="min-h-9 rounded border border-border bg-background px-2 text-xs"
-                      value={sub?.plans?.code ? plans?.find((p: any) => p.code === sub.plans.code)?.id ?? "" : ""}
+                      value={
+                        sub?.plans?.code
+                          ? (plans?.find((p: any) => p.code === sub.plans.code)?.id ?? "")
+                          : ""
+                      }
                       onChange={(e) =>
                         e.target.value && planM.mutate({ companyId: t.id, planId: e.target.value })
                       }
@@ -363,42 +450,78 @@ function TenantsPanel() {
           </tbody>
         </table>
       </div>
-      <TablePager page={page} pageCount={pageCount} total={total} pageSize={pageSize} onPageChange={setPage} label="tenants" />
+      <TablePager
+        page={page}
+        pageCount={pageCount}
+        total={total}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        label="tenants"
+      />
     </div>
   );
 }
 
-
 type PlanRow = {
-  id?: string; code: string; name: string; description?: string | null;
-  price_cents: number; currency: string; is_active: boolean; highlight: boolean;
+  id?: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  price_cents: number;
+  currency: string;
+  is_active: boolean;
+  highlight: boolean;
   sort_order: number;
-  max_bookings_per_month: number | null; max_staff: number | null;
-  max_forms: number | null; max_submissions_per_month: number | null;
-  max_pages: number | null; max_locations: number | null;
-  max_customers: number | null; max_branches: number | null;
-  max_blog_posts: number | null; max_newsletter_subscribers: number | null;
+  max_bookings_per_month: number | null;
+  max_staff: number | null;
+  max_forms: number | null;
+  max_submissions_per_month: number | null;
+  max_pages: number | null;
+  max_locations: number | null;
+  max_customers: number | null;
+  max_branches: number | null;
+  max_blog_posts: number | null;
+  max_newsletter_subscribers: number | null;
   media_storage_mb: number | null;
-  allow_remove_branding: boolean; allow_custom_domain: boolean;
-  allow_white_label: boolean; allow_priority_support: boolean;
+  allow_remove_branding: boolean;
+  allow_custom_domain: boolean;
+  allow_white_label: boolean;
+  allow_priority_support: boolean;
   billing_interval: "month" | "year" | "week" | "one_time";
-  trial_days: number; stripe_price_id?: string | null;
+  trial_days: number;
+  stripe_price_id?: string | null;
   features: Record<string, boolean | string | number>;
 };
 
 const blankPlan = (): PlanRow => ({
-  code: "", name: "", description: "", price_cents: 0, currency: "usd",
-  is_active: true, highlight: false, sort_order: 0,
-  max_bookings_per_month: null, max_staff: null, max_forms: null,
-  max_submissions_per_month: null, max_pages: null, max_locations: null,
-  max_customers: null, max_branches: null, max_blog_posts: null,
-  max_newsletter_subscribers: null, media_storage_mb: null,
-  allow_remove_branding: false, allow_custom_domain: false,
-  allow_white_label: false, allow_priority_support: false,
-  billing_interval: "month", trial_days: 0, stripe_price_id: "",
+  code: "",
+  name: "",
+  description: "",
+  price_cents: 0,
+  currency: "usd",
+  is_active: true,
+  highlight: false,
+  sort_order: 0,
+  max_bookings_per_month: null,
+  max_staff: null,
+  max_forms: null,
+  max_submissions_per_month: null,
+  max_pages: null,
+  max_locations: null,
+  max_customers: null,
+  max_branches: null,
+  max_blog_posts: null,
+  max_newsletter_subscribers: null,
+  media_storage_mb: null,
+  allow_remove_branding: false,
+  allow_custom_domain: false,
+  allow_white_label: false,
+  allow_priority_support: false,
+  billing_interval: "month",
+  trial_days: 0,
+  stripe_price_id: "",
   features: {},
 });
-
 
 function PlansPanel() {
   const qc = useQueryClient();
@@ -410,7 +533,10 @@ function PlansPanel() {
 
   const save = useMutation({
     mutationFn: (p: PlanRow) => upFn({ data: p as any }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["all-plans"] }); setEditing(null); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["all-plans"] });
+      setEditing(null);
+    },
   });
   const del = useMutation({
     mutationFn: (id: string) => delFn({ data: { id } }),
@@ -420,13 +546,19 @@ function PlansPanel() {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <button onClick={() => setEditing(blankPlan())} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">
+        <button
+          onClick={() => setEditing(blankPlan())}
+          className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground"
+        >
           New plan
         </button>
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {plans?.map((p: any) => (
-          <div key={p.id} className={`rounded-xl border bg-card p-5 ${p.highlight ? "border-primary" : "border-border"}`}>
+          <div
+            key={p.id}
+            className={`rounded-xl border bg-card p-5 ${p.highlight ? "border-primary" : "border-border"}`}
+          >
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs uppercase text-muted-foreground">{p.code}</p>
@@ -436,16 +568,28 @@ function PlansPanel() {
             </div>
             <p className="mt-2 text-2xl font-semibold">
               ${(p.price_cents / 100).toFixed(0)}
-              <span className="text-sm font-normal text-muted-foreground">/{p.billing_interval ?? "month"}</span>
-              {p.trial_days > 0 && <span className="ml-2 text-xs text-primary">· {p.trial_days}d trial</span>}
+              <span className="text-sm font-normal text-muted-foreground">
+                /{p.billing_interval ?? "month"}
+              </span>
+              {p.trial_days > 0 && (
+                <span className="ml-2 text-xs text-primary">· {p.trial_days}d trial</span>
+              )}
             </p>
             {p.description && <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>}
             <ul className="mt-4 space-y-1 text-xs text-muted-foreground">
               <li>Bookings/mo: {p.max_bookings_per_month ?? "∞"}</li>
-              <li>Staff: {p.max_staff ?? "∞"} · Branches: {p.max_branches ?? "∞"}</li>
-              <li>Customers: {p.max_customers ?? "∞"} · Locations: {p.max_locations ?? "∞"}</li>
-              <li>Pages: {p.max_pages ?? "∞"} · Blog: {p.max_blog_posts ?? "∞"}</li>
-              <li>Forms: {p.max_forms ?? "∞"} · Submissions/mo: {p.max_submissions_per_month ?? "∞"}</li>
+              <li>
+                Staff: {p.max_staff ?? "∞"} · Branches: {p.max_branches ?? "∞"}
+              </li>
+              <li>
+                Customers: {p.max_customers ?? "∞"} · Locations: {p.max_locations ?? "∞"}
+              </li>
+              <li>
+                Pages: {p.max_pages ?? "∞"} · Blog: {p.max_blog_posts ?? "∞"}
+              </li>
+              <li>
+                Forms: {p.max_forms ?? "∞"} · Submissions/mo: {p.max_submissions_per_month ?? "∞"}
+              </li>
               <li>Newsletter subs: {p.max_newsletter_subscribers ?? "∞"}</li>
               <li>Media storage: {p.media_storage_mb ? `${p.media_storage_mb} MB` : "∞"}</li>
               <li className="pt-1 text-foreground/70">
@@ -456,77 +600,295 @@ function PlansPanel() {
               </li>
             </ul>
             <div className="mt-4 flex gap-3">
-              <button onClick={() => setEditing(p)} className="text-xs underline">Edit</button>
-              <button onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)} className="text-xs text-destructive underline">Delete</button>
+              <button onClick={() => setEditing(p)} className="text-xs underline">
+                Edit
+              </button>
+              <button
+                onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)}
+                className="text-xs text-destructive underline"
+              >
+                Delete
+              </button>
             </div>
           </div>
-
         ))}
       </div>
 
-      {editing && <PlanEditor plan={editing} onClose={() => setEditing(null)} onSave={(p) => save.mutate(p)} saving={save.isPending} />}
+      {editing && (
+        <PlanEditor
+          plan={editing}
+          onClose={() => setEditing(null)}
+          onSave={(p) => save.mutate(p)}
+          saving={save.isPending}
+        />
+      )}
     </div>
   );
 }
 
-function PlanEditor({ plan, onClose, onSave, saving }: { plan: PlanRow; onClose: () => void; onSave: (p: PlanRow) => void; saving: boolean }) {
+function PlanEditor({
+  plan,
+  onClose,
+  onSave,
+  saving,
+}: {
+  plan: PlanRow;
+  onClose: () => void;
+  onSave: (p: PlanRow) => void;
+  saving: boolean;
+}) {
   const [p, setP] = useState<PlanRow>(plan);
   const set = (k: keyof PlanRow, v: any) => setP({ ...p, [k]: v });
-  const num = (v: string): number | null => v === "" ? null : Math.max(0, parseInt(v, 10) || 0);
+  const num = (v: string): number | null => (v === "" ? null : Math.max(0, parseInt(v, 10) || 0));
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+    >
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">{p.id ? "Edit plan" : "New plan"}</DialogTitle>
+          <DialogTitle className="font-display text-2xl">
+            {p.id ? "Edit plan" : "New plan"}
+          </DialogTitle>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <L label="Code"><input className="i" value={p.code} onChange={(e) => set("code", e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))} /></L>
-          <L label="Name"><input className="i" value={p.name} onChange={(e) => set("name", e.target.value)} /></L>
-          <L label="Price (cents)"><input type="number" className="i" value={p.price_cents} onChange={(e) => set("price_cents", parseInt(e.target.value || "0", 10))} /></L>
-          <L label="Currency"><input className="i" value={p.currency} onChange={(e) => set("currency", e.target.value.toLowerCase())} maxLength={3} /></L>
-          <L label="Sort order"><input type="number" className="i" value={p.sort_order} onChange={(e) => set("sort_order", parseInt(e.target.value || "0", 10))} /></L>
-          <L label="Description" full><textarea className="i h-20" value={p.description ?? ""} onChange={(e) => set("description", e.target.value)} /></L>
-          <L label="Max bookings/mo"><input className="i" placeholder="∞" value={p.max_bookings_per_month ?? ""} onChange={(e) => set("max_bookings_per_month", num(e.target.value))} /></L>
-          <L label="Max staff"><input className="i" placeholder="∞" value={p.max_staff ?? ""} onChange={(e) => set("max_staff", num(e.target.value))} /></L>
-          <L label="Max forms"><input className="i" placeholder="∞" value={p.max_forms ?? ""} onChange={(e) => set("max_forms", num(e.target.value))} /></L>
-          <L label="Max submissions/mo"><input className="i" placeholder="∞" value={p.max_submissions_per_month ?? ""} onChange={(e) => set("max_submissions_per_month", num(e.target.value))} /></L>
-          <L label="Max pages"><input className="i" placeholder="∞" value={p.max_pages ?? ""} onChange={(e) => set("max_pages", num(e.target.value))} /></L>
-          <L label="Max locations"><input className="i" placeholder="∞" value={p.max_locations ?? ""} onChange={(e) => set("max_locations", num(e.target.value))} /></L>
-          <L label="Max customers"><input className="i" placeholder="∞" value={p.max_customers ?? ""} onChange={(e) => set("max_customers", num(e.target.value))} /></L>
-          <L label="Max branches"><input className="i" placeholder="∞" value={p.max_branches ?? ""} onChange={(e) => set("max_branches", num(e.target.value))} /></L>
-          <L label="Max blog posts"><input className="i" placeholder="∞" value={p.max_blog_posts ?? ""} onChange={(e) => set("max_blog_posts", num(e.target.value))} /></L>
-          <L label="Max newsletter subscribers"><input className="i" placeholder="∞" value={p.max_newsletter_subscribers ?? ""} onChange={(e) => set("max_newsletter_subscribers", num(e.target.value))} /></L>
-          <L label="Media storage (MB)"><input className="i" placeholder="∞" value={p.media_storage_mb ?? ""} onChange={(e) => set("media_storage_mb", num(e.target.value))} /></L>
+          <L label="Code">
+            <input
+              className="i"
+              value={p.code}
+              onChange={(e) =>
+                set("code", e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))
+              }
+            />
+          </L>
+          <L label="Name">
+            <input className="i" value={p.name} onChange={(e) => set("name", e.target.value)} />
+          </L>
+          <L label="Price (cents)">
+            <input
+              type="number"
+              className="i"
+              value={p.price_cents}
+              onChange={(e) => set("price_cents", parseInt(e.target.value || "0", 10))}
+            />
+          </L>
+          <L label="Currency">
+            <input
+              className="i"
+              value={p.currency}
+              onChange={(e) => set("currency", e.target.value.toLowerCase())}
+              maxLength={3}
+            />
+          </L>
+          <L label="Sort order">
+            <input
+              type="number"
+              className="i"
+              value={p.sort_order}
+              onChange={(e) => set("sort_order", parseInt(e.target.value || "0", 10))}
+            />
+          </L>
+          <L label="Description" full>
+            <textarea
+              className="i h-20"
+              value={p.description ?? ""}
+              onChange={(e) => set("description", e.target.value)}
+            />
+          </L>
+          <L label="Max bookings/mo">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_bookings_per_month ?? ""}
+              onChange={(e) => set("max_bookings_per_month", num(e.target.value))}
+            />
+          </L>
+          <L label="Max staff">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_staff ?? ""}
+              onChange={(e) => set("max_staff", num(e.target.value))}
+            />
+          </L>
+          <L label="Max forms">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_forms ?? ""}
+              onChange={(e) => set("max_forms", num(e.target.value))}
+            />
+          </L>
+          <L label="Max submissions/mo">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_submissions_per_month ?? ""}
+              onChange={(e) => set("max_submissions_per_month", num(e.target.value))}
+            />
+          </L>
+          <L label="Max pages">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_pages ?? ""}
+              onChange={(e) => set("max_pages", num(e.target.value))}
+            />
+          </L>
+          <L label="Max locations">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_locations ?? ""}
+              onChange={(e) => set("max_locations", num(e.target.value))}
+            />
+          </L>
+          <L label="Max customers">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_customers ?? ""}
+              onChange={(e) => set("max_customers", num(e.target.value))}
+            />
+          </L>
+          <L label="Max branches">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_branches ?? ""}
+              onChange={(e) => set("max_branches", num(e.target.value))}
+            />
+          </L>
+          <L label="Max blog posts">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_blog_posts ?? ""}
+              onChange={(e) => set("max_blog_posts", num(e.target.value))}
+            />
+          </L>
+          <L label="Max newsletter subscribers">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.max_newsletter_subscribers ?? ""}
+              onChange={(e) => set("max_newsletter_subscribers", num(e.target.value))}
+            />
+          </L>
+          <L label="Media storage (MB)">
+            <input
+              className="i"
+              placeholder="∞"
+              value={p.media_storage_mb ?? ""}
+              onChange={(e) => set("media_storage_mb", num(e.target.value))}
+            />
+          </L>
           <L label="Billing interval">
-            <select className="i" value={p.billing_interval} onChange={(e) => set("billing_interval", e.target.value)}>
+            <select
+              className="i"
+              value={p.billing_interval}
+              onChange={(e) => set("billing_interval", e.target.value)}
+            >
               <option value="month">Monthly</option>
               <option value="year">Yearly</option>
               <option value="week">Weekly</option>
               <option value="one_time">One-time</option>
             </select>
           </L>
-          <L label="Trial days"><input type="number" className="i" value={p.trial_days} onChange={(e) => set("trial_days", parseInt(e.target.value || "0", 10))} /></L>
-          <L label="Stripe price ID" full><input className="i" placeholder="price_xxx" value={p.stripe_price_id ?? ""} onChange={(e) => set("stripe_price_id", e.target.value)} /></L>
+          <L label="Trial days">
+            <input
+              type="number"
+              className="i"
+              value={p.trial_days}
+              onChange={(e) => set("trial_days", parseInt(e.target.value || "0", 10))}
+            />
+          </L>
+          <L label="Stripe price ID" full>
+            <input
+              className="i"
+              placeholder="price_xxx"
+              value={p.stripe_price_id ?? ""}
+              onChange={(e) => set("stripe_price_id", e.target.value)}
+            />
+          </L>
           <div className="sm:col-span-2 grid grid-cols-2 gap-2 rounded border border-border p-3">
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.allow_remove_branding} onChange={(e) => set("allow_remove_branding", e.target.checked)} />Allow remove branding</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.allow_custom_domain} onChange={(e) => set("allow_custom_domain", e.target.checked)} />Allow custom domain</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.allow_white_label} onChange={(e) => set("allow_white_label", e.target.checked)} />White-label</label>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.allow_priority_support} onChange={(e) => set("allow_priority_support", e.target.checked)} />Priority support</label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={p.allow_remove_branding}
+                onChange={(e) => set("allow_remove_branding", e.target.checked)}
+              />
+              Allow remove branding
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={p.allow_custom_domain}
+                onChange={(e) => set("allow_custom_domain", e.target.checked)}
+              />
+              Allow custom domain
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={p.allow_white_label}
+                onChange={(e) => set("allow_white_label", e.target.checked)}
+              />
+              White-label
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={p.allow_priority_support}
+                onChange={(e) => set("allow_priority_support", e.target.checked)}
+              />
+              Priority support
+            </label>
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.is_active} onChange={(e) => set("is_active", e.target.checked)} />Active</label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.highlight} onChange={(e) => set("highlight", e.target.checked)} />Featured</label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={p.is_active}
+              onChange={(e) => set("is_active", e.target.checked)}
+            />
+            Active
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={p.highlight}
+              onChange={(e) => set("highlight", e.target.checked)}
+            />
+            Featured
+          </label>
 
           <L label="Feature flags JSON" full>
             <textarea
               className="i h-24 font-mono text-xs"
               defaultValue={JSON.stringify(p.features ?? {}, null, 2)}
-              onBlur={(e) => { try { set("features", JSON.parse(e.target.value || "{}")); } catch { /* ignore */ } }}
+              onBlur={(e) => {
+                try {
+                  set("features", JSON.parse(e.target.value || "{}"));
+                } catch {
+                  /* ignore */
+                }
+              }}
             />
           </L>
         </div>
         <DialogFooter className="mt-5">
-          <button onClick={onClose} className="rounded border border-border px-4 py-2 text-sm">Cancel</button>
-          <button onClick={() => onSave(p)} disabled={saving} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">{saving ? "Saving…" : "Save plan"}</button>
+          <button onClick={onClose} className="rounded border border-border px-4 py-2 text-sm">
+            Cancel
+          </button>
+          <button
+            onClick={() => onSave(p)}
+            disabled={saving}
+            className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground"
+          >
+            {saving ? "Saving…" : "Save plan"}
+          </button>
         </DialogFooter>
         <style>{`.i{width:100%;border:1px solid hsl(var(--border));background:hsl(var(--background));padding:0.4rem 0.6rem;border-radius:.375rem;font-size:.875rem}`}</style>
       </DialogContent>
@@ -534,8 +896,15 @@ function PlanEditor({ plan, onClose, onSave, saving }: { plan: PlanRow; onClose:
   );
 }
 
-
-function L({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) {
+function L({
+  label,
+  full,
+  children,
+}: {
+  label: string;
+  full?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <label className={`block ${full ? "sm:col-span-2" : ""}`}>
       <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
@@ -585,18 +954,27 @@ function AuditPanel() {
           </tbody>
         </table>
       </div>
-      <TablePager page={page} pageCount={pageCount} total={total} pageSize={pageSize} onPageChange={setPage} label="events" />
+      <TablePager
+        page={page}
+        pageCount={pageCount}
+        total={total}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        label="events"
+      />
     </div>
   );
 }
-
 
 function TestimonialsPanel() {
   const qc = useQueryClient();
   const listFn = useServerFn(listAllTestimonials);
   const upsertFn = useServerFn(upsertTestimonial);
   const deleteFn = useServerFn(deleteTestimonial);
-  const { data: items = [] } = useQuery({ queryKey: ["admin-testimonials"], queryFn: () => listFn() });
+  const { data: items = [] } = useQuery({
+    queryKey: ["admin-testimonials"],
+    queryFn: () => listFn(),
+  });
 
   const save = useMutation({
     mutationFn: (data: any) => upsertFn({ data }),
@@ -622,17 +1000,53 @@ function TestimonialsPanel() {
       <div className="rounded-xl border border-border bg-card p-5">
         <h2 className="mb-3 font-medium">Add testimonial</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <input className="rounded border border-border bg-background px-3 py-2 text-sm sm:col-span-2" placeholder="Quote" value={draft.quote} onChange={(e) => setDraft({ ...draft, quote: e.target.value })} />
-          <input className="rounded border border-border bg-background px-3 py-2 text-sm" placeholder="Author name" value={draft.author_name} onChange={(e) => setDraft({ ...draft, author_name: e.target.value })} />
-          <input className="rounded border border-border bg-background px-3 py-2 text-sm" placeholder="Author role (e.g. Owner, Halo Studio)" value={draft.author_role} onChange={(e) => setDraft({ ...draft, author_role: e.target.value })} />
-          <input className="rounded border border-border bg-background px-3 py-2 text-sm" placeholder="Avatar URL (optional)" value={draft.author_avatar_url} onChange={(e) => setDraft({ ...draft, author_avatar_url: e.target.value })} />
+          <input
+            className="rounded border border-border bg-background px-3 py-2 text-sm sm:col-span-2"
+            placeholder="Quote"
+            value={draft.quote}
+            onChange={(e) => setDraft({ ...draft, quote: e.target.value })}
+          />
+          <input
+            className="rounded border border-border bg-background px-3 py-2 text-sm"
+            placeholder="Author name"
+            value={draft.author_name}
+            onChange={(e) => setDraft({ ...draft, author_name: e.target.value })}
+          />
+          <input
+            className="rounded border border-border bg-background px-3 py-2 text-sm"
+            placeholder="Author role (e.g. Owner, Halo Studio)"
+            value={draft.author_role}
+            onChange={(e) => setDraft({ ...draft, author_role: e.target.value })}
+          />
+          <input
+            className="rounded border border-border bg-background px-3 py-2 text-sm"
+            placeholder="Avatar URL (optional)"
+            value={draft.author_avatar_url}
+            onChange={(e) => setDraft({ ...draft, author_avatar_url: e.target.value })}
+          />
           <div className="flex items-center gap-3">
             <label className="text-xs text-muted-foreground">Rating</label>
-            <input type="number" min={1} max={5} className="w-20 rounded border border-border bg-background px-2 py-2 text-sm" value={draft.rating} onChange={(e) => setDraft({ ...draft, rating: Number(e.target.value) })} />
+            <input
+              type="number"
+              min={1}
+              max={5}
+              className="w-20 rounded border border-border bg-background px-2 py-2 text-sm"
+              value={draft.rating}
+              onChange={(e) => setDraft({ ...draft, rating: Number(e.target.value) })}
+            />
             <label className="text-xs text-muted-foreground">Order</label>
-            <input type="number" className="w-20 rounded border border-border bg-background px-2 py-2 text-sm" value={draft.sort_order} onChange={(e) => setDraft({ ...draft, sort_order: Number(e.target.value) })} />
+            <input
+              type="number"
+              className="w-20 rounded border border-border bg-background px-2 py-2 text-sm"
+              value={draft.sort_order}
+              onChange={(e) => setDraft({ ...draft, sort_order: Number(e.target.value) })}
+            />
             <label className="flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={draft.is_published} onChange={(e) => setDraft({ ...draft, is_published: e.target.checked })} />
+              <input
+                type="checkbox"
+                checked={draft.is_published}
+                onChange={(e) => setDraft({ ...draft, is_published: e.target.checked })}
+              />
               Published
             </label>
           </div>
@@ -642,7 +1056,15 @@ function TestimonialsPanel() {
             onClick={() => {
               if (!draft.quote || !draft.author_name) return;
               save.mutate(draft);
-              setDraft({ quote: "", author_name: "", author_role: "", author_avatar_url: "", rating: 5, is_published: true, sort_order: 0 });
+              setDraft({
+                quote: "",
+                author_name: "",
+                author_role: "",
+                author_avatar_url: "",
+                rating: 5,
+                is_published: true,
+                sort_order: 0,
+              });
             }}
             disabled={save.isPending}
             className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground"
@@ -656,26 +1078,69 @@ function TestimonialsPanel() {
         {items.map((it: any) => (
           <div key={it.id} className="rounded-xl border border-border bg-card p-5">
             <div className="grid gap-3 sm:grid-cols-2">
-              <textarea className="rounded border border-border bg-background px-3 py-2 text-sm sm:col-span-2" rows={2} defaultValue={it.quote} onBlur={(e) => save.mutate({ ...it, quote: e.target.value })} />
-              <input className="rounded border border-border bg-background px-3 py-2 text-sm" defaultValue={it.author_name} onBlur={(e) => save.mutate({ ...it, author_name: e.target.value })} />
-              <input className="rounded border border-border bg-background px-3 py-2 text-sm" defaultValue={it.author_role ?? ""} onBlur={(e) => save.mutate({ ...it, author_role: e.target.value })} />
-              <input className="rounded border border-border bg-background px-3 py-2 text-sm" placeholder="Avatar URL" defaultValue={it.author_avatar_url ?? ""} onBlur={(e) => save.mutate({ ...it, author_avatar_url: e.target.value })} />
+              <textarea
+                className="rounded border border-border bg-background px-3 py-2 text-sm sm:col-span-2"
+                rows={2}
+                defaultValue={it.quote}
+                onBlur={(e) => save.mutate({ ...it, quote: e.target.value })}
+              />
+              <input
+                className="rounded border border-border bg-background px-3 py-2 text-sm"
+                defaultValue={it.author_name}
+                onBlur={(e) => save.mutate({ ...it, author_name: e.target.value })}
+              />
+              <input
+                className="rounded border border-border bg-background px-3 py-2 text-sm"
+                defaultValue={it.author_role ?? ""}
+                onBlur={(e) => save.mutate({ ...it, author_role: e.target.value })}
+              />
+              <input
+                className="rounded border border-border bg-background px-3 py-2 text-sm"
+                placeholder="Avatar URL"
+                defaultValue={it.author_avatar_url ?? ""}
+                onBlur={(e) => save.mutate({ ...it, author_avatar_url: e.target.value })}
+              />
               <div className="flex items-center gap-3 sm:col-span-2">
                 <label className="text-xs text-muted-foreground">Rating</label>
-                <input type="number" min={1} max={5} className="w-20 rounded border border-border bg-background px-2 py-2 text-sm" defaultValue={it.rating} onBlur={(e) => save.mutate({ ...it, rating: Number(e.target.value) })} />
+                <input
+                  type="number"
+                  min={1}
+                  max={5}
+                  className="w-20 rounded border border-border bg-background px-2 py-2 text-sm"
+                  defaultValue={it.rating}
+                  onBlur={(e) => save.mutate({ ...it, rating: Number(e.target.value) })}
+                />
                 <label className="text-xs text-muted-foreground">Order</label>
-                <input type="number" className="w-20 rounded border border-border bg-background px-2 py-2 text-sm" defaultValue={it.sort_order} onBlur={(e) => save.mutate({ ...it, sort_order: Number(e.target.value) })} />
+                <input
+                  type="number"
+                  className="w-20 rounded border border-border bg-background px-2 py-2 text-sm"
+                  defaultValue={it.sort_order}
+                  onBlur={(e) => save.mutate({ ...it, sort_order: Number(e.target.value) })}
+                />
                 <label className="flex items-center gap-2 text-xs">
-                  <input type="checkbox" defaultChecked={it.is_published} onChange={(e) => save.mutate({ ...it, is_published: e.target.checked })} />
+                  <input
+                    type="checkbox"
+                    defaultChecked={it.is_published}
+                    onChange={(e) => save.mutate({ ...it, is_published: e.target.checked })}
+                  />
                   Published
                 </label>
-                <button onClick={() => { if (confirm("Delete this testimonial?")) remove.mutate(it.id); }} className="ml-auto rounded border border-border px-3 py-1.5 text-xs text-destructive">Delete</button>
+                <button
+                  onClick={() => {
+                    if (confirm("Delete this testimonial?")) remove.mutate(it.id);
+                  }}
+                  className="ml-auto rounded border border-border px-3 py-1.5 text-xs text-destructive"
+                >
+                  Delete
+                </button>
               </div>
             </div>
           </div>
         ))}
         {items.length === 0 && (
-          <div className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">No testimonials yet.</div>
+          <div className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
+            No testimonials yet.
+          </div>
         )}
       </div>
     </div>
@@ -690,7 +1155,10 @@ function SettingsPanel() {
   const seed = useServerFn(seedPlatformSettings);
   const seedMut = useMutation({
     mutationFn: () => seed(),
-    onSuccess: (r: any) => { qc.invalidateQueries({ queryKey: ["platform-settings"] }); alert(`Seeded ${r?.inserted ?? 0} new keys.`); },
+    onSuccess: (r: any) => {
+      qc.invalidateQueries({ queryKey: ["platform-settings"] });
+      alert(`Seeded ${r?.inserted ?? 0} new keys.`);
+    },
   });
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["platform-settings"],
@@ -698,8 +1166,13 @@ function SettingsPanel() {
     refetchInterval: 10_000,
   });
   const saveMut = useMutation({
-    mutationFn: (input: { key: string; value: string; is_secret?: boolean; category?: string; description?: string }) =>
-      save({ data: input }),
+    mutationFn: (input: {
+      key: string;
+      value: string;
+      is_secret?: boolean;
+      category?: string;
+      description?: string;
+    }) => save({ data: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["platform-settings"] }),
   });
   const delMut = useMutation({
@@ -709,7 +1182,13 @@ function SettingsPanel() {
 
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [reveal, setReveal] = useState<Record<string, boolean>>({});
-  const [newRow, setNewRow] = useState({ key: "", value: "", category: "general", is_secret: false, description: "" });
+  const [newRow, setNewRow] = useState({
+    key: "",
+    value: "",
+    category: "general",
+    is_secret: false,
+    description: "",
+  });
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading settings…</p>;
 
@@ -721,7 +1200,12 @@ function SettingsPanel() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-        <p className="max-w-2xl">Edit runtime configuration. Values are read by the server with a 10-second cache, so changes propagate within seconds without a redeploy. Secret values are masked; type a new value and Save to overwrite. Infra keys (database, Supabase, service role) stay in the deployment environment.</p>
+        <p className="max-w-2xl">
+          Edit runtime configuration. Values are read by the server with a 10-second cache, so
+          changes propagate within seconds without a redeploy. Secret values are masked; type a new
+          value and Save to overwrite. Infra keys (database, Supabase, service role) stay in the
+          deployment environment.
+        </p>
         <button
           type="button"
           className="rounded bg-foreground px-3 py-1.5 text-xs text-background disabled:opacity-50"
@@ -731,7 +1215,6 @@ function SettingsPanel() {
           {seedMut.isPending ? "Seeding…" : "Seed default keys"}
         </button>
       </div>
-
 
       {Object.entries(groups).map(([cat, rows]) => (
         <div key={cat} className="space-y-2">
@@ -749,19 +1232,28 @@ function SettingsPanel() {
                 {rows.map((it) => {
                   const isSecret = it.is_secret;
                   const showReveal = reveal[it.key];
-                  const current = draft[it.key] ?? (isSecret && !showReveal ? "" : it.value ?? "");
+                  const current =
+                    draft[it.key] ?? (isSecret && !showReveal ? "" : (it.value ?? ""));
                   return (
                     <tr key={it.key} className="border-t border-border">
                       <td className="px-3 py-2 align-top">
                         <div className="font-mono text-xs">{it.key}</div>
-                        {it.description && <div className="mt-1 text-xs text-muted-foreground">{it.description}</div>}
-                        {isSecret && <span className="mt-1 inline-block rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] uppercase text-amber-600">secret</span>}
+                        {it.description && (
+                          <div className="mt-1 text-xs text-muted-foreground">{it.description}</div>
+                        )}
+                        {isSecret && (
+                          <span className="mt-1 inline-block rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] uppercase text-amber-600">
+                            secret
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2">
                         <input
                           type={isSecret && !showReveal ? "password" : "text"}
                           className="w-full rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
-                          placeholder={isSecret && it.has_value ? "•••••••• (set — type to replace)" : ""}
+                          placeholder={
+                            isSecret && it.has_value ? "•••••••• (set — type to replace)" : ""
+                          }
                           value={current}
                           onChange={(e) => setDraft((d) => ({ ...d, [it.key]: e.target.value }))}
                         />
@@ -783,7 +1275,11 @@ function SettingsPanel() {
                             disabled={draft[it.key] === undefined || saveMut.isPending}
                             onClick={() => {
                               saveMut.mutate({ key: it.key, value: draft[it.key] ?? "" });
-                              setDraft((d) => { const n = { ...d }; delete n[it.key]; return n; });
+                              setDraft((d) => {
+                                const n = { ...d };
+                                delete n[it.key];
+                                return n;
+                              });
                             }}
                           >
                             Save
@@ -791,7 +1287,9 @@ function SettingsPanel() {
                           <button
                             type="button"
                             className="rounded border border-border px-2 py-1 text-xs text-destructive"
-                            onClick={() => { if (confirm(`Delete ${it.key}?`)) delMut.mutate(it.key); }}
+                            onClick={() => {
+                              if (confirm(`Delete ${it.key}?`)) delMut.mutate(it.key);
+                            }}
                           >
                             Delete
                           </button>
@@ -809,18 +1307,51 @@ function SettingsPanel() {
       <div className="rounded-xl border border-border bg-card p-4">
         <h3 className="font-display text-lg">Add new setting</h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <input className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs" placeholder="KEY_NAME" value={newRow.key} onChange={(e) => setNewRow({ ...newRow, key: e.target.value.toUpperCase() })} />
-          <input className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs" placeholder="Value" value={newRow.value} onChange={(e) => setNewRow({ ...newRow, value: e.target.value })} />
-          <input className="rounded border border-border bg-background px-2 py-1.5 text-xs" placeholder="Category" value={newRow.category} onChange={(e) => setNewRow({ ...newRow, category: e.target.value })} />
-          <input className="rounded border border-border bg-background px-2 py-1.5 text-xs" placeholder="Description" value={newRow.description} onChange={(e) => setNewRow({ ...newRow, description: e.target.value })} />
-          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={newRow.is_secret} onChange={(e) => setNewRow({ ...newRow, is_secret: e.target.checked })} /> Secret value (mask)</label>
+          <input
+            className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+            placeholder="KEY_NAME"
+            value={newRow.key}
+            onChange={(e) => setNewRow({ ...newRow, key: e.target.value.toUpperCase() })}
+          />
+          <input
+            className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+            placeholder="Value"
+            value={newRow.value}
+            onChange={(e) => setNewRow({ ...newRow, value: e.target.value })}
+          />
+          <input
+            className="rounded border border-border bg-background px-2 py-1.5 text-xs"
+            placeholder="Category"
+            value={newRow.category}
+            onChange={(e) => setNewRow({ ...newRow, category: e.target.value })}
+          />
+          <input
+            className="rounded border border-border bg-background px-2 py-1.5 text-xs"
+            placeholder="Description"
+            value={newRow.description}
+            onChange={(e) => setNewRow({ ...newRow, description: e.target.value })}
+          />
+          <label className="flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={newRow.is_secret}
+              onChange={(e) => setNewRow({ ...newRow, is_secret: e.target.checked })}
+            />{" "}
+            Secret value (mask)
+          </label>
         </div>
         <button
           className="mt-3 rounded bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-50"
           disabled={!newRow.key || saveMut.isPending}
           onClick={() => {
             saveMut.mutate(newRow);
-            setNewRow({ key: "", value: "", category: "general", is_secret: false, description: "" });
+            setNewRow({
+              key: "",
+              value: "",
+              category: "general",
+              is_secret: false,
+              description: "",
+            });
           }}
         >
           Add setting

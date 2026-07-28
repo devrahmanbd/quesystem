@@ -2,12 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import {
-  listForms,
-  saveForm,
-  deleteForm,
-  type FormField,
-} from "@/lib/forms-builder.functions";
+import { listForms, saveForm, deleteForm, type FormField } from "@/lib/forms-builder.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/forms")({
   component: FormsPage,
@@ -27,8 +22,15 @@ const FIELD_TYPES: { type: FormField["type"]; label: string }[] = [
   { type: "hidden", label: "Hidden" },
 ];
 
-function uid() { return Math.random().toString(36).slice(2, 10); }
-function slugify(s: string) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+function uid() {
+  return Math.random().toString(36).slice(2, 10);
+}
+function slugify(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
 
 function FormsPage() {
   const qc = useQueryClient();
@@ -42,7 +44,15 @@ function FormsPage() {
   });
 
   if (editing) {
-    return <FormBuilder initial={editing} onClose={() => { setEditing(null); qc.invalidateQueries({ queryKey: ["forms"] }); }} />;
+    return (
+      <FormBuilder
+        initial={editing}
+        onClose={() => {
+          setEditing(null);
+          qc.invalidateQueries({ queryKey: ["forms"] });
+        }}
+      />
+    );
   }
 
   const forms = data?.forms ?? [];
@@ -54,11 +64,20 @@ function FormsPage() {
         <div>
           <h1 className="font-display text-3xl">Forms</h1>
           <p className="text-sm text-muted-foreground">
-            Build forms with drag-and-drop. {quota?.maxForms != null && `${forms.length}/${quota.maxForms} used.`}
+            Build forms with drag-and-drop.{" "}
+            {quota?.maxForms != null && `${forms.length}/${quota.maxForms} used.`}
           </p>
         </div>
         <button
-          onClick={() => setEditing({ name: "Untitled form", slug: "form-" + uid(), schema: { fields: [] }, settings: {}, is_active: true })}
+          onClick={() =>
+            setEditing({
+              name: "Untitled form",
+              slug: "form-" + uid(),
+              schema: { fields: [] },
+              settings: {},
+              is_active: true,
+            })
+          }
           className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground"
         >
           New form
@@ -73,16 +92,25 @@ function FormsPage() {
                 <h3 className="font-semibold">{f.name}</h3>
                 <p className="text-xs text-muted-foreground">/{f.slug}</p>
               </div>
-              <span className={`rounded px-2 py-0.5 text-xs ${f.is_active ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground"}`}>
+              <span
+                className={`rounded px-2 py-0.5 text-xs ${f.is_active ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground"}`}
+              >
                 {f.is_active ? "Active" : "Off"}
               </span>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              {(f.schema?.fields?.length ?? 0)} fields · {f.submission_count ?? 0} submissions
+              {f.schema?.fields?.length ?? 0} fields · {f.submission_count ?? 0} submissions
             </p>
             <div className="mt-4 flex gap-2">
-              <button onClick={() => setEditing(f)} className="text-xs underline">Edit</button>
-              <button onClick={() => confirm("Delete form?") && del.mutate(f.id)} className="text-xs text-destructive underline">Delete</button>
+              <button onClick={() => setEditing(f)} className="text-xs underline">
+                Edit
+              </button>
+              <button
+                onClick={() => confirm("Delete form?") && del.mutate(f.id)}
+                className="text-xs text-destructive underline"
+              >
+                Delete
+              </button>
             </div>
           </div>
         ))}
@@ -108,32 +136,45 @@ function FormBuilder({ initial, onClose }: { initial: any; onClose: () => void }
   const [err, setErr] = useState<string | null>(null);
 
   const saveM = useMutation({
-    mutationFn: () => save({ data: {
-      id: initial.id, name, slug: slugify(slug),
-      schema: { fields }, settings, is_active: active,
-    }}),
+    mutationFn: () =>
+      save({
+        data: {
+          id: initial.id,
+          name,
+          slug: slugify(slug),
+          schema: { fields },
+          settings,
+          is_active: active,
+        },
+      }),
     onSuccess: () => onClose(),
     onError: (e: any) => setErr(e?.message ?? "Failed to save"),
   });
 
   function addField(type: FormField["type"]) {
-    const n = fields.filter(f => f.type === type).length + 1;
-    setFields([...fields, {
-      id: uid(),
-      type, label: `${type} ${n}`,
-      name: `${type}_${n}`,
-      required: false,
-      options: ["select", "radio"].includes(type) ? ["Option 1", "Option 2"] : undefined,
-    }]);
+    const n = fields.filter((f) => f.type === type).length + 1;
+    setFields([
+      ...fields,
+      {
+        id: uid(),
+        type,
+        label: `${type} ${n}`,
+        name: `${type}_${n}`,
+        required: false,
+        options: ["select", "radio"].includes(type) ? ["Option 1", "Option 2"] : undefined,
+      },
+    ]);
   }
   function updateField(id: string, patch: Partial<FormField>) {
-    setFields(fields.map(f => f.id === id ? { ...f, ...patch } : f));
+    setFields(fields.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   }
   function removeField(id: string) {
-    setFields(fields.filter(f => f.id !== id));
+    setFields(fields.filter((f) => f.id !== id));
     if (selected === id) setSelected(null);
   }
-  function onDragStart(i: number) { setDragIndex(i); }
+  function onDragStart(i: number) {
+    setDragIndex(i);
+  }
   function onDragOver(e: React.DragEvent, i: number) {
     e.preventDefault();
     if (dragIndex == null || dragIndex === i) return;
@@ -144,31 +185,61 @@ function FormBuilder({ initial, onClose }: { initial: any; onClose: () => void }
     setFields(next);
   }
 
-  const selectedField = useMemo(() => fields.find(f => f.id === selected) ?? null, [fields, selected]);
+  const selectedField = useMemo(
+    () => fields.find((f) => f.id === selected) ?? null,
+    [fields, selected],
+  );
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <button onClick={onClose} className="text-sm text-muted-foreground">← Back</button>
+        <button onClick={onClose} className="text-sm text-muted-foreground">
+          ← Back
+        </button>
         <div className="flex flex-1 items-center gap-2">
-          <input value={name} onChange={e => setName(e.target.value)} className="flex-1 rounded border border-border bg-background px-3 py-2 text-sm" placeholder="Form name" />
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="flex-1 rounded border border-border bg-background px-3 py-2 text-sm"
+            placeholder="Form name"
+          />
           <span className="text-xs text-muted-foreground">/</span>
-          <input value={slug} onChange={e => setSlug(e.target.value)} className="w-40 rounded border border-border bg-background px-3 py-2 text-sm" placeholder="slug" />
-          <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} />Active</label>
-          <button onClick={() => saveM.mutate()} disabled={saveM.isPending} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">
+          <input
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+            className="w-40 rounded border border-border bg-background px-3 py-2 text-sm"
+            placeholder="slug"
+          />
+          <label className="flex items-center gap-1 text-xs">
+            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+            Active
+          </label>
+          <button
+            onClick={() => saveM.mutate()}
+            disabled={saveM.isPending}
+            className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground"
+          >
             {saveM.isPending ? "Saving…" : "Save"}
           </button>
         </div>
       </div>
-      {err && <p className="rounded border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">{err}</p>}
+      {err && (
+        <p className="rounded border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
+          {err}
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[200px_1fr_280px]">
         {/* Palette */}
         <div className="rounded-xl border border-border bg-card p-3">
           <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Add field</p>
           <div className="grid gap-1">
-            {FIELD_TYPES.map(t => (
-              <button key={t.type} onClick={() => addField(t.type)} className="rounded border border-border px-2 py-1.5 text-left text-xs hover:bg-accent">
+            {FIELD_TYPES.map((t) => (
+              <button
+                key={t.type}
+                onClick={() => addField(t.type)}
+                className="rounded border border-border px-2 py-1.5 text-left text-xs hover:bg-accent"
+              >
                 + {t.label}
               </button>
             ))}
@@ -177,7 +248,11 @@ function FormBuilder({ initial, onClose }: { initial: any; onClose: () => void }
 
         {/* Canvas */}
         <div className="rounded-xl border border-border bg-card p-4">
-          {fields.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">Drag fields here or click from the left.</p>}
+          {fields.length === 0 && (
+            <p className="py-12 text-center text-sm text-muted-foreground">
+              Drag fields here or click from the left.
+            </p>
+          )}
           <div className="space-y-2">
             {fields.map((f, i) => (
               <div
@@ -191,10 +266,23 @@ function FormBuilder({ initial, onClose }: { initial: any; onClose: () => void }
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium">{f.label}{f.required && " *"}</p>
-                    <p className="text-xs text-muted-foreground">{f.type} · {f.name}</p>
+                    <p className="text-sm font-medium">
+                      {f.label}
+                      {f.required && " *"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {f.type} · {f.name}
+                    </p>
                   </div>
-                  <button onClick={(e) => { e.stopPropagation(); removeField(f.id); }} className="text-xs text-destructive">Remove</button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeField(f.id);
+                    }}
+                    className="text-xs text-destructive"
+                  >
+                    Remove
+                  </button>
                 </div>
                 <FieldPreview field={f} />
               </div>
@@ -205,20 +293,63 @@ function FormBuilder({ initial, onClose }: { initial: any; onClose: () => void }
         {/* Inspector */}
         <div className="rounded-xl border border-border bg-card p-3">
           <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Properties</p>
-          {!selectedField && <p className="text-xs text-muted-foreground">Select a field to edit it, or update form settings below.</p>}
+          {!selectedField && (
+            <p className="text-xs text-muted-foreground">
+              Select a field to edit it, or update form settings below.
+            </p>
+          )}
           {selectedField && (
             <div className="space-y-2 text-sm">
-              <Field label="Label"><input className="w-full rounded border border-border bg-background px-2 py-1 text-sm" value={selectedField.label} onChange={e => updateField(selectedField.id, { label: e.target.value })} /></Field>
-              <Field label="Name"><input className="w-full rounded border border-border bg-background px-2 py-1 text-sm" value={selectedField.name} onChange={e => updateField(selectedField.id, { name: e.target.value.replace(/[^a-z0-9_]/gi, "_") })} /></Field>
-              <Field label="Placeholder"><input className="w-full rounded border border-border bg-background px-2 py-1 text-sm" value={selectedField.placeholder ?? ""} onChange={e => updateField(selectedField.id, { placeholder: e.target.value })} /></Field>
-              <Field label="Help"><input className="w-full rounded border border-border bg-background px-2 py-1 text-sm" value={selectedField.help ?? ""} onChange={e => updateField(selectedField.id, { help: e.target.value })} /></Field>
-              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!selectedField.required} onChange={e => updateField(selectedField.id, { required: e.target.checked })} />Required</label>
+              <Field label="Label">
+                <input
+                  className="w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                  value={selectedField.label}
+                  onChange={(e) => updateField(selectedField.id, { label: e.target.value })}
+                />
+              </Field>
+              <Field label="Name">
+                <input
+                  className="w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                  value={selectedField.name}
+                  onChange={(e) =>
+                    updateField(selectedField.id, {
+                      name: e.target.value.replace(/[^a-z0-9_]/gi, "_"),
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Placeholder">
+                <input
+                  className="w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                  value={selectedField.placeholder ?? ""}
+                  onChange={(e) => updateField(selectedField.id, { placeholder: e.target.value })}
+                />
+              </Field>
+              <Field label="Help">
+                <input
+                  className="w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                  value={selectedField.help ?? ""}
+                  onChange={(e) => updateField(selectedField.id, { help: e.target.value })}
+                />
+              </Field>
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={!!selectedField.required}
+                  onChange={(e) => updateField(selectedField.id, { required: e.target.checked })}
+                />
+                Required
+              </label>
               {(selectedField.type === "select" || selectedField.type === "radio") && (
                 <Field label="Options (one per line)">
                   <textarea
                     className="h-24 w-full rounded border border-border bg-background px-2 py-1 text-xs"
                     value={(selectedField.options ?? []).join("\n")}
-                    onChange={e => updateField(selectedField.id, { options: e.target.value.split("\n").filter(Boolean) })}
+                    onChange={(e) =>
+                      updateField(selectedField.id, {
+                        options: e.target.value.split("\n").filter(Boolean),
+                      })
+                    }
                   />
                 </Field>
               )}
@@ -227,10 +358,35 @@ function FormBuilder({ initial, onClose }: { initial: any; onClose: () => void }
           <hr className="my-3 border-border" />
           <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Settings</p>
           <div className="space-y-2 text-sm">
-            <Field label="Submit button"><input className="w-full rounded border border-border bg-background px-2 py-1 text-sm" value={settings.submitLabel ?? ""} onChange={e => setSettings({ ...settings, submitLabel: e.target.value })} placeholder="Submit" /></Field>
-            <Field label="Success message"><input className="w-full rounded border border-border bg-background px-2 py-1 text-sm" value={settings.successMessage ?? ""} onChange={e => setSettings({ ...settings, successMessage: e.target.value })} /></Field>
-            <Field label="Redirect URL"><input className="w-full rounded border border-border bg-background px-2 py-1 text-sm" value={settings.redirectUrl ?? ""} onChange={e => setSettings({ ...settings, redirectUrl: e.target.value })} /></Field>
-            <Field label="Notify email"><input className="w-full rounded border border-border bg-background px-2 py-1 text-sm" value={settings.notifyEmail ?? ""} onChange={e => setSettings({ ...settings, notifyEmail: e.target.value })} /></Field>
+            <Field label="Submit button">
+              <input
+                className="w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                value={settings.submitLabel ?? ""}
+                onChange={(e) => setSettings({ ...settings, submitLabel: e.target.value })}
+                placeholder="Submit"
+              />
+            </Field>
+            <Field label="Success message">
+              <input
+                className="w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                value={settings.successMessage ?? ""}
+                onChange={(e) => setSettings({ ...settings, successMessage: e.target.value })}
+              />
+            </Field>
+            <Field label="Redirect URL">
+              <input
+                className="w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                value={settings.redirectUrl ?? ""}
+                onChange={(e) => setSettings({ ...settings, redirectUrl: e.target.value })}
+              />
+            </Field>
+            <Field label="Notify email">
+              <input
+                className="w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                value={settings.notifyEmail ?? ""}
+                onChange={(e) => setSettings({ ...settings, notifyEmail: e.target.value })}
+              />
+            </Field>
           </div>
         </div>
       </div>
@@ -249,11 +405,35 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function FieldPreview({ field }: { field: FormField }) {
   const cls = "mt-2 w-full rounded border border-border bg-muted/40 px-2 py-1.5 text-sm";
-  if (field.type === "textarea") return <textarea className={cls} placeholder={field.placeholder} disabled />;
+  if (field.type === "textarea")
+    return <textarea className={cls} placeholder={field.placeholder} disabled />;
   if (field.type === "select")
-    return <select className={cls} disabled>{(field.options ?? []).map(o => <option key={o}>{o}</option>)}</select>;
+    return (
+      <select className={cls} disabled>
+        {(field.options ?? []).map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    );
   if (field.type === "radio" || field.type === "checkbox")
-    return <div className="mt-2 space-y-1 text-xs">{(field.options ?? ["Option"]).map(o => <label key={o} className="flex items-center gap-2"><input type={field.type} disabled />{o}</label>)}</div>;
-  if (field.type === "hidden") return <p className="mt-1 text-xs text-muted-foreground italic">hidden</p>;
-  return <input type={field.type === "phone" ? "tel" : field.type} className={cls} placeholder={field.placeholder} disabled />;
+    return (
+      <div className="mt-2 space-y-1 text-xs">
+        {(field.options ?? ["Option"]).map((o) => (
+          <label key={o} className="flex items-center gap-2">
+            <input type={field.type} disabled />
+            {o}
+          </label>
+        ))}
+      </div>
+    );
+  if (field.type === "hidden")
+    return <p className="mt-1 text-xs text-muted-foreground italic">hidden</p>;
+  return (
+    <input
+      type={field.type === "phone" ? "tel" : field.type}
+      className={cls}
+      placeholder={field.placeholder}
+      disabled
+    />
+  );
 }

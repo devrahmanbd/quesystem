@@ -7,7 +7,11 @@ import crypto from "node:crypto";
 
 const HostInput = z.object({
   companyId: z.string().uuid(),
-  domain: z.string().min(3).max(253).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "invalid host"),
+  domain: z
+    .string()
+    .min(3)
+    .max(253)
+    .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "invalid host"),
 });
 
 async function logAudit(
@@ -32,7 +36,6 @@ async function logAudit(
     /* audit best-effort */
   }
 }
-
 
 export const requestCustomDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -72,9 +75,19 @@ async function probeDomain(domain: string, token: string) {
   try {
     const txt = await dns.resolveTxt(`_lovable.${domain}`);
     result.txt = txt.flat();
-  } catch { /* ignore */ }
-  try { result.a = await dns.resolve4(domain); } catch { /* ignore */ }
-  try { result.cname = await dns.resolveCname(`www.${domain}`); } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
+  try {
+    result.a = await dns.resolve4(domain);
+  } catch {
+    /* ignore */
+  }
+  try {
+    result.cname = await dns.resolveCname(`www.${domain}`);
+  } catch {
+    /* ignore */
+  }
   result.matched = result.txt.some((r) => r.trim() === token);
   return result;
 }
@@ -104,14 +117,9 @@ export const verifyCustomDomain = createServerFn({ method: "POST" })
         custom_domain_check_attempts: (company.custom_domain_check_attempts ?? 0) + 1,
       })
       .eq("id", company.id);
-    await logAudit(
-      context,
-      company.id,
-      "domain.verified",
-      company.custom_domain,
-      status,
-      { probe },
-    );
+    await logAudit(context, company.id, "domain.verified", company.custom_domain, status, {
+      probe,
+    });
     return { verified: probe.matched, expected: company.custom_domain_verify_token, probe };
   });
 
@@ -122,7 +130,9 @@ export const getCustomDomainStatus = createServerFn({ method: "GET" })
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const { data: row, error } = await context.supabase
       .from("companies")
-      .select("custom_domain, custom_domain_status, custom_domain_verified_at, custom_domain_verify_token, custom_domain_last_checked_at, custom_domain_check_attempts")
+      .select(
+        "custom_domain, custom_domain_status, custom_domain_verified_at, custom_domain_verify_token, custom_domain_last_checked_at, custom_domain_check_attempts",
+      )
       .eq("id", data.companyId)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -131,7 +141,11 @@ export const getCustomDomainStatus = createServerFn({ method: "GET" })
 
 export const listDomainAuditLog = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid(), limit: z.number().int().min(1).max(200).optional() }).parse(input))
+  .inputValidator((input: unknown) =>
+    z
+      .object({ companyId: z.string().uuid(), limit: z.number().int().min(1).max(200).optional() })
+      .parse(input),
+  )
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const { data: rows, error } = await context.supabase

@@ -20,7 +20,11 @@ export function ErrorTracker() {
     const onError = (e: ErrorEvent) => send("error", e.message || "Unknown error", e.error?.stack);
     const onRejection = (e: PromiseRejectionEvent) => {
       const reason: any = e.reason;
-      send("error", typeof reason === "string" ? reason : reason?.message ?? "Unhandled rejection", reason?.stack);
+      send(
+        "error",
+        typeof reason === "string" ? reason : (reason?.message ?? "Unhandled rejection"),
+        reason?.stack,
+      );
     };
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);

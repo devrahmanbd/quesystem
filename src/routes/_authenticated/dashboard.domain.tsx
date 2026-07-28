@@ -2,7 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { requestCustomDomain, verifyCustomDomain, getCustomDomainStatus } from "@/lib/domain.functions";
+import {
+  requestCustomDomain,
+  verifyCustomDomain,
+  getCustomDomainStatus,
+} from "@/lib/domain.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/dashboard/domain")({
@@ -18,8 +22,15 @@ function DomainPage() {
   useQuery({
     queryKey: ["my-company"],
     queryFn: async () => {
-      const { data } = await supabase.from("companies").select("id, custom_domain").limit(1).maybeSingle();
-      if (data) { setCompanyId(data.id); setDomain(data.custom_domain ?? ""); }
+      const { data } = await supabase
+        .from("companies")
+        .select("id, custom_domain")
+        .limit(1)
+        .maybeSingle();
+      if (data) {
+        setCompanyId(data.id);
+        setDomain(data.custom_domain ?? "");
+      }
       return data;
     },
   });
@@ -51,12 +62,15 @@ function DomainPage() {
       <div>
         <h1 className="text-2xl font-display">Custom domain</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Add your own domain (e.g. <code>acme.com</code>), verify ownership via DNS, and we'll route traffic to your workspace automatically.
+          Add your own domain (e.g. <code>acme.com</code>), verify ownership via DNS, and we'll
+          route traffic to your workspace automatically.
         </p>
       </div>
 
       <div className="rounded-lg border border-border bg-card p-5 space-y-3">
-        <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Domain</label>
+        <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          Domain
+        </label>
         <input
           value={domain}
           onChange={(e) => setDomain(e.target.value.trim().toLowerCase())}
@@ -79,14 +93,20 @@ function DomainPage() {
               Status:{" "}
               <span
                 className={`font-mono text-xs ${
-                  s.custom_domain_status === "verified" ? "text-emerald-600"
-                    : s.custom_domain_status === "failed" ? "text-destructive"
-                    : "text-amber-600"
+                  s.custom_domain_status === "verified"
+                    ? "text-emerald-600"
+                    : s.custom_domain_status === "failed"
+                      ? "text-destructive"
+                      : "text-amber-600"
                 }`}
               >
                 {s.custom_domain_status}
               </span>
-              {s.custom_domain_verified_at && <span className="ml-2 text-xs text-muted-foreground">(verified {new Date(s.custom_domain_verified_at).toLocaleDateString()})</span>}
+              {s.custom_domain_verified_at && (
+                <span className="ml-2 text-xs text-muted-foreground">
+                  (verified {new Date(s.custom_domain_verified_at).toLocaleDateString()})
+                </span>
+              )}
             </p>
             <button
               onClick={() => verMut.mutate()}
@@ -101,20 +121,49 @@ function DomainPage() {
             <p className="font-medium">Add these DNS records at your registrar:</p>
             <table className="w-full text-xs">
               <thead className="text-left text-muted-foreground">
-                <tr><th className="py-1">Type</th><th>Name</th><th>Value</th></tr>
+                <tr>
+                  <th className="py-1">Type</th>
+                  <th>Name</th>
+                  <th>Value</th>
+                </tr>
               </thead>
               <tbody className="font-mono">
-                <tr className="border-t border-border"><td className="py-2">A</td><td>@</td><td>185.158.133.1</td></tr>
-                <tr className="border-t border-border"><td className="py-2">CNAME</td><td>www</td><td>{s.custom_domain}</td></tr>
-                <tr className="border-t border-border"><td className="py-2">TXT</td><td>_lovable.{s.custom_domain}</td><td className="break-all">{s.custom_domain_verify_token}</td></tr>
+                <tr className="border-t border-border">
+                  <td className="py-2">A</td>
+                  <td>@</td>
+                  <td>185.158.133.1</td>
+                </tr>
+                <tr className="border-t border-border">
+                  <td className="py-2">CNAME</td>
+                  <td>www</td>
+                  <td>{s.custom_domain}</td>
+                </tr>
+                <tr className="border-t border-border">
+                  <td className="py-2">TXT</td>
+                  <td>_lovable.{s.custom_domain}</td>
+                  <td className="break-all">{s.custom_domain_verify_token}</td>
+                </tr>
               </tbody>
             </table>
-            <p className="text-xs text-muted-foreground">DNS can take up to 24 hours to propagate. We re-check on demand and SSL is provisioned automatically once verified.</p>
+            <p className="text-xs text-muted-foreground">
+              DNS can take up to 24 hours to propagate. We re-check on demand and SSL is provisioned
+              automatically once verified.
+            </p>
           </div>
 
           {verMut.data && !verMut.data.verified && (
             <p className="text-xs text-destructive">
-              TXT didn't match. Expected <span className="font-mono">{verMut.data.expected}</span>; saw {verMut.data.probe.txt.length ? verMut.data.probe.txt.map((f: string, i: number) => <span key={i} className="font-mono">{f}{i < verMut.data!.probe.txt.length - 1 ? ", " : ""}</span>) : "no records"}.
+              TXT didn't match. Expected <span className="font-mono">{verMut.data.expected}</span>;
+              saw{" "}
+              {verMut.data.probe.txt.length
+                ? verMut.data.probe.txt.map((f: string, i: number) => (
+                    <span key={i} className="font-mono">
+                      {f}
+                      {i < verMut.data!.probe.txt.length - 1 ? ", " : ""}
+                    </span>
+                  ))
+                : "no records"}
+              .
             </p>
           )}
         </div>

@@ -4,7 +4,9 @@ import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage } from "@/lib/pages.public.functions";
 import { BlockRenderer } from "@/cms/renderer";
 
-type Fetcher = (args: { data: { slug: string; pageSlug?: string } }) => Promise<Awaited<ReturnType<typeof getTenantPage>>>;
+type Fetcher = (args: {
+  data: { slug: string; pageSlug?: string };
+}) => Promise<Awaited<ReturnType<typeof getTenantPage>>>;
 
 const childPageQuery = (slug: string, pageSlug: string, fetcher: Fetcher) =>
   queryOptions({
@@ -28,7 +30,9 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
     const { company, page, seoMeta, seoSettings } = loaderData;
     const baseTitle = page?.seoTitle ?? `${page?.title ?? "Page"} — ${company.name}`;
     const tpl = seoSettings?.title_template ?? null;
-    const title = tpl ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name) : baseTitle;
+    const title = tpl
+      ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name)
+      : baseTitle;
     const description = page?.seoDescription ?? company.tagline ?? `${company.name}`;
     const ogImage = page?.seoOgImage ?? seoSettings?.default_og_image ?? company.hero_image_url;
     const url = seoMeta?.canonical ?? `/u/${params.slug}/${params.pageSlug}`;
@@ -46,10 +50,14 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
         { property: "og:description", content: seoMeta?.og_description ?? description },
         { property: "og:url", content: url },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
-        ...(seoMeta?.twitter_card ? [{ name: "twitter:card" as const, content: seoMeta.twitter_card }] : []),
+        ...(seoMeta?.twitter_card
+          ? [{ name: "twitter:card" as const, content: seoMeta.twitter_card }]
+          : []),
       ],
       links: [{ rel: "canonical", href: url }],
-      scripts: schemaLd ? [{ type: "application/ld+json", children: JSON.stringify(schemaLd) }] : [],
+      scripts: schemaLd
+        ? [{ type: "application/ld+json", children: JSON.stringify(schemaLd) }]
+        : [],
     };
   },
   notFoundComponent: () => (
@@ -57,7 +65,12 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">404</p>
         <h1 className="mt-4 font-display text-4xl">Page not found</h1>
-        <Link to="/" className="mt-6 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">Back home</Link>
+        <Link
+          to="/"
+          className="mt-6 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Back home
+        </Link>
       </div>
     </div>
   ),
@@ -79,8 +92,18 @@ function ChildPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-background">
         <nav className="container-editorial flex h-20 items-center justify-between">
-          <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold tracking-tight">{company.name}</Link>
-          <Link to="/u/$slug/book" params={{ slug }} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+          <Link
+            to="/u/$slug"
+            params={{ slug }}
+            className="font-display text-2xl font-bold tracking-tight"
+          >
+            {company.name}
+          </Link>
+          <Link
+            to="/u/$slug/book"
+            params={{ slug }}
+            className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
             Book Appointment
           </Link>
         </nav>
@@ -88,12 +111,22 @@ function ChildPage() {
       <BlockRenderer
         blocks={blocks}
         tenant={{
-          company: { id: company.id, slug: company.slug, name: company.name, accent_color: company.accent_color },
-          services, staff, gallery,
+          company: {
+            id: company.id,
+            slug: company.slug,
+            name: company.name,
+            accent_color: company.accent_color,
+          },
+          services,
+          staff,
+          gallery,
         }}
       />
       <footer className="container-editorial py-12 text-sm text-muted-foreground">
-        © {new Date().getFullYear()} {company.name} · Powered by <Link to="/" className="underline">Que</Link>
+        © {new Date().getFullYear()} {company.name} · Powered by{" "}
+        <Link to="/" className="underline">
+          Que
+        </Link>
       </footer>
     </div>
   );

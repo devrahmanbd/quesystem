@@ -36,7 +36,10 @@ export function ObservabilityPanel() {
 
   const set = (k: string, v: any) => setForm((f: any) => ({ ...f, [k]: v }));
 
-  const metricsUrl = typeof window !== "undefined" ? `${window.location.origin}/api/public/metrics` : "/api/public/metrics";
+  const metricsUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/api/public/metrics`
+      : "/api/public/metrics";
 
   return (
     <div className="space-y-8">
@@ -51,10 +54,28 @@ export function ObservabilityPanel() {
       {/* Sentry */}
       <Section title="Sentry" subtitle="Error tracking & performance">
         <Grid>
-          <Field label="DSN" value={form.sentry_dsn ?? ""} onChange={(v) => set("sentry_dsn", v)} placeholder="https://xxx@oXXX.ingest.sentry.io/XXX" />
-          <Field label="Environment" value={form.sentry_environment ?? ""} onChange={(v) => set("sentry_environment", v)} placeholder="production" />
-          <Field label="Org slug" value={form.sentry_org_slug ?? ""} onChange={(v) => set("sentry_org_slug", v)} />
-          <Field label="Project slug" value={form.sentry_project_slug ?? ""} onChange={(v) => set("sentry_project_slug", v)} />
+          <Field
+            label="DSN"
+            value={form.sentry_dsn ?? ""}
+            onChange={(v) => set("sentry_dsn", v)}
+            placeholder="https://xxx@oXXX.ingest.sentry.io/XXX"
+          />
+          <Field
+            label="Environment"
+            value={form.sentry_environment ?? ""}
+            onChange={(v) => set("sentry_environment", v)}
+            placeholder="production"
+          />
+          <Field
+            label="Org slug"
+            value={form.sentry_org_slug ?? ""}
+            onChange={(v) => set("sentry_org_slug", v)}
+          />
+          <Field
+            label="Project slug"
+            value={form.sentry_project_slug ?? ""}
+            onChange={(v) => set("sentry_project_slug", v)}
+          />
           <Field
             label="Traces sample rate"
             type="number"
@@ -77,12 +98,26 @@ export function ObservabilityPanel() {
       {/* Grafana */}
       <Section title="Grafana" subtitle="Dashboards & visualization">
         <Grid>
-          <Field label="Grafana URL" value={form.grafana_url ?? ""} onChange={(v) => set("grafana_url", v)} placeholder="https://grafana.example.com" />
-          <Field label="Embed dashboard URL" value={form.grafana_dashboard_url ?? ""} onChange={(v) => set("grafana_dashboard_url", v)} placeholder="https://.../d-solo/...?panelId=1" />
+          <Field
+            label="Grafana URL"
+            value={form.grafana_url ?? ""}
+            onChange={(v) => set("grafana_url", v)}
+            placeholder="https://grafana.example.com"
+          />
+          <Field
+            label="Embed dashboard URL"
+            value={form.grafana_dashboard_url ?? ""}
+            onChange={(v) => set("grafana_dashboard_url", v)}
+            placeholder="https://.../d-solo/...?panelId=1"
+          />
         </Grid>
         {form.grafana_dashboard_url && (
           <div className="mt-4 overflow-hidden rounded-xl border border-border">
-            <iframe src={form.grafana_dashboard_url} className="h-[400px] w-full" title="Grafana dashboard" />
+            <iframe
+              src={form.grafana_dashboard_url}
+              className="h-[400px] w-full"
+              title="Grafana dashboard"
+            />
           </div>
         )}
       </Section>
@@ -90,9 +125,23 @@ export function ObservabilityPanel() {
       {/* Prometheus */}
       <Section title="Prometheus" subtitle="Metrics scrape endpoint">
         <Grid>
-          <Field label="Prometheus URL" value={form.prometheus_url ?? ""} onChange={(v) => set("prometheus_url", v)} placeholder="https://prometheus.example.com" />
-          <Field label="Pushgateway URL" value={form.prometheus_pushgateway_url ?? ""} onChange={(v) => set("prometheus_pushgateway_url", v)} />
-          <Field label="Scrape bearer token" value={form.prometheus_scrape_token ?? ""} onChange={(v) => set("prometheus_scrape_token", v)} placeholder="leave empty for public" />
+          <Field
+            label="Prometheus URL"
+            value={form.prometheus_url ?? ""}
+            onChange={(v) => set("prometheus_url", v)}
+            placeholder="https://prometheus.example.com"
+          />
+          <Field
+            label="Pushgateway URL"
+            value={form.prometheus_pushgateway_url ?? ""}
+            onChange={(v) => set("prometheus_pushgateway_url", v)}
+          />
+          <Field
+            label="Scrape bearer token"
+            value={form.prometheus_scrape_token ?? ""}
+            onChange={(v) => set("prometheus_scrape_token", v)}
+            placeholder="leave empty for public"
+          />
         </Grid>
         <div className="mt-4 rounded-lg border border-border bg-muted/30 p-4 text-sm">
           <p className="font-medium">Scrape endpoint</p>
@@ -105,7 +154,10 @@ export function ObservabilityPanel() {
       </Section>
 
       {/* Google Tag Manager */}
-      <Section title="Google Tag Manager" subtitle="Inject GTM site-wide for analytics & marketing tags">
+      <Section
+        title="Google Tag Manager"
+        subtitle="Inject GTM site-wide for analytics & marketing tags"
+      >
         <Grid>
           <Field
             label="GTM Container ID"
@@ -130,7 +182,6 @@ export function ObservabilityPanel() {
           Enable platform-wide tracking
         </label>
       </Section>
-
 
       <div className="flex gap-3">
         <button
@@ -159,15 +210,27 @@ export function ObservabilityPanel() {
             <tbody>
               {(errors ?? []).map((e: any) => (
                 <tr key={e.id} className="border-t border-border align-top">
-                  <td className="p-3 text-xs text-muted-foreground whitespace-nowrap">{new Date(e.occurred_at).toLocaleString()}</td>
-                  <td className="p-3"><LevelBadge level={e.level} /></td>
+                  <td className="p-3 text-xs text-muted-foreground whitespace-nowrap">
+                    {new Date(e.occurred_at).toLocaleString()}
+                  </td>
+                  <td className="p-3">
+                    <LevelBadge level={e.level} />
+                  </td>
                   <td className="p-3 text-xs">{e.source}</td>
-                  <td className="p-3 text-xs max-w-md truncate" title={e.message}>{e.message}</td>
-                  <td className="p-3 text-xs text-muted-foreground max-w-xs truncate">{e.url ?? "—"}</td>
+                  <td className="p-3 text-xs max-w-md truncate" title={e.message}>
+                    {e.message}
+                  </td>
+                  <td className="p-3 text-xs text-muted-foreground max-w-xs truncate">
+                    {e.url ?? "—"}
+                  </td>
                 </tr>
               ))}
               {(errors ?? []).length === 0 && (
-                <tr><td colSpan={5} className="p-8 text-center text-sm text-muted-foreground">No errors recorded</td></tr>
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-sm text-muted-foreground">
+                    No errors recorded
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
@@ -186,7 +249,15 @@ function Card({ title, value, accent }: { title: string; value: number; accent?:
   );
 }
 
-function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+function Section({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="rounded-xl border border-border bg-card p-6">
       <div className="mb-4">
@@ -203,8 +274,18 @@ function Grid({ children }: { children: React.ReactNode }) {
 }
 
 function Field({
-  label, value, onChange, placeholder, type = "text",
-}: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string }) {
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  type?: string;
+}) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
@@ -221,8 +302,10 @@ function Field({
 
 function LevelBadge({ level }: { level: string }) {
   const cls =
-    level === "error" ? "bg-red-100 text-red-700" :
-    level === "warning" ? "bg-amber-100 text-amber-700" :
-    "bg-slate-100 text-slate-700";
+    level === "error"
+      ? "bg-red-100 text-red-700"
+      : level === "warning"
+        ? "bg-amber-100 text-amber-700"
+        : "bg-slate-100 text-slate-700";
   return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}>{level}</span>;
 }

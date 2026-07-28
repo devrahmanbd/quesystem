@@ -3,7 +3,11 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 async function ownerCompanyId(supabase: any, userId: string): Promise<string> {
-  const { data } = await supabase.from("companies").select("id, timezone").eq("owner_id", userId).maybeSingle();
+  const { data } = await supabase
+    .from("companies")
+    .select("id, timezone")
+    .eq("owner_id", userId)
+    .maybeSingle();
   if (!data) throw new Error("No company found.");
   return data.id;
 }
@@ -26,7 +30,12 @@ const createInput = z.object({
   title: z.string().min(1).max(200),
   description: z.string().max(2000).optional().nullable(),
   scheduledAt: z.string().min(1),
-  durationMinutes: z.number().int().min(5).max(8 * 60).default(30),
+  durationMinutes: z
+    .number()
+    .int()
+    .min(5)
+    .max(8 * 60)
+    .default(30),
   provider: z.enum(["google_meet", "zoom", "manual"]).default("manual"),
   hostStaffId: z.string().uuid().optional().nullable(),
   joinUrl: z.string().url().optional().nullable(),
@@ -40,7 +49,10 @@ export const createMeeting = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => createInput.parse(d))
   .handler(async ({ data, context }) => {
     const { data: company } = await context.supabase
-      .from("companies").select("id, timezone").eq("owner_id", context.userId).maybeSingle();
+      .from("companies")
+      .select("id, timezone")
+      .eq("owner_id", context.userId)
+      .maybeSingle();
     if (!company) throw new Error("No company found.");
     const tz = company.timezone ?? "UTC";
 
@@ -56,13 +68,20 @@ export const createMeeting = createServerFn({ method: "POST" })
     if (data.provider === "google_meet") {
       if (!data.hostStaffId) throw new Error("Select a host with Google Calendar connected.");
       const { data: conn } = await supabaseAdmin
-        .from("staff_calendar_connections").select("*").eq("staff_id", data.hostStaffId).maybeSingle();
+        .from("staff_calendar_connections")
+        .select("*")
+        .eq("staff_id", data.hostStaffId)
+        .maybeSingle();
       if (!conn?.refresh_token) throw new Error("Host has no Google Calendar connection.");
       const { refreshAccessToken, gcalCreateEvent } = await import("./calendar.server");
       const { access_token, expires_in } = await refreshAccessToken(conn.refresh_token);
-      await supabaseAdmin.from("staff_calendar_connections").update({
-        access_token, token_expires_at: new Date(Date.now() + expires_in * 1000).toISOString(),
-      }).eq("id", conn.id);
+      await supabaseAdmin
+        .from("staff_calendar_connections")
+        .update({
+          access_token,
+          token_expires_at: new Date(Date.now() + expires_in * 1000).toISOString(),
+        })
+        .eq("id", conn.id);
       const ev = await gcalCreateEvent(
         access_token,
         conn.calendar_id,
@@ -73,7 +92,10 @@ export const createMeeting = createServerFn({ method: "POST" })
           end: { dateTime: end.toISOString(), timeZone: tz },
           attendees: data.attendees.map((a) => ({ email: a.email, displayName: a.name })),
           conferenceData: {
-            createRequest: { requestId: crypto.randomUUID(), conferenceSolutionKey: { type: "hangoutsMeet" } },
+            createRequest: {
+              requestId: crypto.randomUUID(),
+              conferenceSolutionKey: { type: "hangoutsMeet" },
+            },
           },
         },
         { conferenceDataVersion: 1, sendUpdates: "all" },
@@ -91,7 +113,8 @@ export const createMeeting = createServerFn({ method: "POST" })
         getPlatformSetting("ZOOM_CLIENT_ID"),
         getPlatformSetting("ZOOM_CLIENT_SECRET"),
       ]);
-      if (!accId || !cid || !sec) throw new Error("Zoom credentials not configured in platform settings.");
+      if (!accId || !cid || !sec)
+        throw new Error("Zoom credentials not configured in platform settings.");
       const { zoomGetAccessToken, zoomCreateMeeting } = await import("./calendar.server");
       const { access_token } = await zoomGetAccessToken(accId, cid, sec);
       const zm = await zoomCreateMeeting(access_token, {
@@ -132,18 +155,29 @@ export const cancelMeeting = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { data: m } = await context.supabase
-      .from("meetings").select("*").eq("id", data.id).eq("company_id", companyId).maybeSingle();
+      .from("meetings")
+      .select("*")
+      .eq("id", data.id)
+      .eq("company_id", companyId)
+      .maybeSingle();
     if (!m) throw new Error("Meeting not found.");
 
     if (m.gcal_event_id && m.host_staff_id) {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: conn } = await supabaseAdmin
-          .from("staff_calendar_connections").select("*").eq("staff_id", m.host_staff_id).maybeSingle();
+          .from("staff_calendar_connections")
+          .select("*")
+          .eq("staff_id", m.host_staff_id)
+          .maybeSingle();
         if (conn?.refresh_token) {
           const { refreshAccessToken, gcalDeleteEvent } = await import("./calendar.server");
           const { access_token } = await refreshAccessToken(conn.refresh_token);
-          await gcalDeleteEvent(access_token, m.gcal_calendar_id ?? conn.calendar_id, m.gcal_event_id);
+          await gcalDeleteEvent(
+            access_token,
+            m.gcal_calendar_id ?? conn.calendar_id,
+            m.gcal_event_id,
+          );
         }
       } catch (e) {
         console.error("cancel gcal failed", e);
@@ -151,7 +185,9 @@ export const cancelMeeting = createServerFn({ method: "POST" })
     }
 
     const { error } = await context.supabase
-      .from("meetings").update({ status: "cancelled" }).eq("id", data.id);
+      .from("meetings")
+      .update({ status: "cancelled" })
+      .eq("id", data.id);
     if (error) throw error;
     return { ok: true };
   });

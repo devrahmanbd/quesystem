@@ -16,9 +16,15 @@ export const Route = createFileRoute("/u/$slug")({
   head: ({ params }) => ({
     meta: [
       { title: `${params.slug} — Book online with QUE` },
-      { name: "description", content: `Browse services, check availability and book an appointment with ${params.slug} online.` },
+      {
+        name: "description",
+        content: `Browse services, check availability and book an appointment with ${params.slug} online.`,
+      },
       { property: "og:title", content: `${params.slug} — Book online` },
-      { property: "og:description", content: `Browse services, check availability and book an appointment with ${params.slug} online.` },
+      {
+        property: "og:description",
+        content: `Browse services, check availability and book an appointment with ${params.slug} online.`,
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

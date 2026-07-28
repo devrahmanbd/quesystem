@@ -36,10 +36,10 @@ export const twocheckoutProvider: PaymentProvider = {
     const fee = computeCommission(args.amountCents, commission);
     const url = buildHostedRedirect("https://secure.2checkout.com/checkout/buy", {
       merchant,
-      "prod": args.description,
-      "price": (args.amountCents / 100).toFixed(2),
-      "qty": "1",
-      "tangible": "N",
+      prod: args.description,
+      price: (args.amountCents / 100).toFixed(2),
+      qty: "1",
+      tangible: "N",
       "return-url": args.successUrl,
       "return-type": "redirect",
       "merchant-order-id": args.bookingId,

@@ -16,8 +16,7 @@ export const Route = createFileRoute("/docs/$slug")({
     if (!loaderData) return { meta: [{ title: "Not found" }] };
     const { post } = loaderData;
     const title = post.seo_title ?? `${post.title} — QUE Docs`;
-    const description =
-      post.seo_description ?? post.excerpt ?? "QUE documentation.";
+    const description = post.seo_description ?? post.excerpt ?? "QUE documentation.";
     const url = `/docs/${params.slug}`;
     return {
       meta: [
@@ -34,9 +33,7 @@ export const Route = createFileRoute("/docs/$slug")({
   notFoundComponent: () => (
     <div className="py-12 text-center">
       <h1 className="font-display text-3xl">Doc not found</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        We couldn't find that page.
-      </p>
+      <p className="mt-2 text-sm text-muted-foreground">We couldn't find that page.</p>
       <Link to="/docs" className="mt-6 inline-block text-sm underline">
         ← Back to docs
       </Link>
@@ -199,18 +196,24 @@ function DocPage() {
   return (
     <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_220px]">
       <article className="min-w-0">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-          <Link to="/docs" className="hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Docs</Link>
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground"
+        >
+          <Link
+            to="/docs"
+            className="hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+          >
+            Docs
+          </Link>
           <span aria-hidden>/</span>
-          <span className="text-foreground" aria-current="page">{post.title}</span>
+          <span className="text-foreground" aria-current="page">
+            {post.title}
+          </span>
         </nav>
-        <h1 className="font-display mt-4 text-4xl tracking-tight lg:text-5xl">
-          {post.title}
-        </h1>
+        <h1 className="font-display mt-4 text-4xl tracking-tight lg:text-5xl">{post.title}</h1>
         {post.excerpt && (
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-            {post.excerpt}
-          </p>
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{post.excerpt}</p>
         )}
         <div className="mt-5 flex items-center gap-4 text-xs text-muted-foreground">
           <span>{readingTime} min read</span>
@@ -230,7 +233,9 @@ function DocPage() {
             onToggle={(e) => setTocOpen((e.currentTarget as HTMLDetailsElement).open)}
           >
             <summary className="cursor-pointer list-none text-sm font-medium text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
-              <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">On this page</span>
+              <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                On this page
+              </span>
             </summary>
             <div className="mt-2 max-h-72 overflow-auto pr-2">{tocList}</div>
           </details>
@@ -243,7 +248,10 @@ function DocPage() {
         />
 
         {related.length > 0 && (
-          <section aria-labelledby="related-heading" className="mt-16 rounded-xl border border-border bg-muted/30 p-6">
+          <section
+            aria-labelledby="related-heading"
+            className="mt-16 rounded-xl border border-border bg-muted/30 p-6"
+          >
             <h2 id="related-heading" className="font-display text-lg tracking-tight">
               Related documentation
             </h2>
@@ -263,7 +271,10 @@ function DocPage() {
           </section>
         )}
 
-        <nav aria-label="Pagination" className="mt-12 grid grid-cols-1 gap-4 border-t border-border pt-8 sm:grid-cols-2">
+        <nav
+          aria-label="Pagination"
+          className="mt-12 grid grid-cols-1 gap-4 border-t border-border pt-8 sm:grid-cols-2"
+        >
           {prev ? (
             <Link
               to="/docs/$slug"
@@ -277,7 +288,9 @@ function DocPage() {
               </div>
               <div className="mt-1 font-medium text-foreground">{prev.title}</div>
             </Link>
-          ) : <div aria-hidden />}
+          ) : (
+            <div aria-hidden />
+          )}
           {next ? (
             <Link
               to="/docs/$slug"
@@ -286,12 +299,12 @@ function DocPage() {
               rel="next"
               className="group rounded-lg border border-border p-4 text-right transition hover:border-foreground/40 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                Next →
-              </div>
+              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Next →</div>
               <div className="mt-1 font-medium text-foreground">{next.title}</div>
             </Link>
-          ) : <div aria-hidden />}
+          ) : (
+            <div aria-hidden />
+          )}
         </nav>
 
         <div className="mt-8 text-xs text-muted-foreground">
@@ -333,10 +346,14 @@ function DocPage() {
                 rel="prev"
                 className="flex min-h-11 flex-1 flex-col justify-center rounded-md border border-border px-3 py-2 text-left text-xs hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="text-[10px] uppercase tracking-widest text-muted-foreground">← Prev</span>
+                <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  ← Prev
+                </span>
                 <span className="truncate font-medium text-foreground">{prev.title}</span>
               </Link>
-            ) : <div className="flex-1" aria-hidden />}
+            ) : (
+              <div className="flex-1" aria-hidden />
+            )}
             {next ? (
               <Link
                 to="/docs/$slug"
@@ -348,7 +365,9 @@ function DocPage() {
                 <span className="text-[10px] uppercase tracking-widest opacity-80">Next →</span>
                 <span className="truncate font-medium">{next.title}</span>
               </Link>
-            ) : <div className="flex-1" aria-hidden />}
+            ) : (
+              <div className="flex-1" aria-hidden />
+            )}
           </div>
         </nav>
       )}

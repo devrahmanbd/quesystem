@@ -5,9 +5,15 @@ export const Route = createFileRoute("/docs/")({
   head: () => ({
     meta: [
       { title: "Documentation — QUE" },
-      { name: "description", content: "Set up your QUE tenant, embed the booker, wire webhooks and call the public API." },
+      {
+        name: "description",
+        content: "Set up your QUE tenant, embed the booker, wire webhooks and call the public API.",
+      },
       { property: "og:title", content: "Documentation — QUE" },
-      { property: "og:description", content: "Set up your tenant, embed the booker, wire webhooks and call the public API." },
+      {
+        property: "og:description",
+        content: "Set up your tenant, embed the booker, wire webhooks and call the public API.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -28,15 +34,13 @@ function DocsIndex() {
   const docs = Route.useLoaderData() as DocItem[];
   return (
     <div>
-      <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-        Welcome
-      </p>
+      <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Welcome</p>
       <h1 className="font-display mt-3 text-4xl tracking-tight lg:text-5xl">
         Build, embed, and ship with QUE.
       </h1>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-        Everything you need to set up your tenant, embed the booker, wire
-        webhooks, and call the public API.
+        Everything you need to set up your tenant, embed the booker, wire webhooks, and call the
+        public API.
       </p>
 
       <div className="mt-12 grid gap-4 sm:grid-cols-2">
@@ -48,17 +52,13 @@ function DocsIndex() {
             className="group rounded-xl border border-border bg-card p-6 transition hover:border-foreground/40 hover:shadow-sm"
           >
             <h2 className="font-display text-xl tracking-tight">{d.title}</h2>
-            {d.excerpt && (
-              <p className="mt-2 text-sm text-muted-foreground">{d.excerpt}</p>
-            )}
+            {d.excerpt && <p className="mt-2 text-sm text-muted-foreground">{d.excerpt}</p>}
             <span className="mt-4 inline-block text-xs uppercase tracking-widest text-muted-foreground group-hover:text-foreground">
               Read →
             </span>
           </Link>
         ))}
-        {docs.length === 0 && (
-          <p className="text-sm text-muted-foreground">No docs yet.</p>
-        )}
+        {docs.length === 0 && <p className="text-sm text-muted-foreground">No docs yet.</p>}
       </div>
     </div>
   );
