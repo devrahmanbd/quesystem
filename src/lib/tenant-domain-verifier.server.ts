@@ -71,6 +71,42 @@ export async function disallowDomain(hostname: string) {
   await redisCmd(["SREM", REDIS_KEY, hostname.toLowerCase()]);
 }
 
+/** Current allow-list contents, or null when Redis is unconfigured. */
+export async function listAllowedDomains(): Promise<string[] | null> {
+  const raw = (await redisCmd(["SMEMBERS", REDIS_KEY])) as any;
+  if (raw == null) return null;
+  const arr = Array.isArray(raw) ? raw : (raw.result ?? raw.SMEMBERS ?? []);
+  return Array.isArray(arr) ? arr.map((m: unknown) => String(m).toLowerCase()) : [];
+}
+
+// --- SSRF guard -------------------------------------------------------------
+// The http-01 style probe fetches an attacker-supplied hostname from our
+// server. Resolve it first and refuse private / loopback / link-local space so
+// a tenant cannot point a domain at 127.0.0.1 or 169.254.169.254 and use the
+// verifier as an internal HTTP client.
+function isPrivateIPv4(ip: string): boolean {
+  const p = ip.split(".").map(Number);
+  if (p.length !== 4 || p.some((n) => Number.isNaN(n))) return true;
+  const [a, b] = p;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 192 && b === 0) ||
+    a >= 224
+  );
+}
+
+async function resolvesToPublicIp(host: string): Promise<boolean> {
+  const a = await dohQuery(host, "A");
+  if (a.length === 0) return false;
+  return a.every((ip) => !isPrivateIPv4(ip));
+}
+
 export type VerifyResult = {
   id: string;
   hostname: string;
@@ -109,10 +145,18 @@ async function checkRow(row: Row): Promise<VerifyResult> {
         : { id: row.id, hostname: host, status: "failed", reason: `CNAME != ${target}` };
     }
     // http-01 style probe on port 80 (edge proxies it back to the app)
-    const res = await fetch(`http://${host}/.well-known/que-verify/${row.verification_token}`, {
+    if (!(await resolvesToPublicIp(host))) {
+      return {
+        id: row.id,
+        hostname: host,
+        status: "failed",
+        reason: "hostname does not resolve to a public address",
+      };
+    }
+    const res = await fetch(`http://${host}/.well-known/que-verify/${encodeURIComponent(row.verification_token)}`, {
       redirect: "manual",
     }).catch(() => null);
-    const body = res ? await res.text().catch(() => "") : "";
+    const body = res ? (await res.text().catch(() => "")).slice(0, 512) : "";
     return body.trim() === row.verification_token
       ? { id: row.id, hostname: host, status: "verified" }
       : { id: row.id, hostname: host, status: "failed", reason: "HTTP probe mismatch" };
@@ -165,6 +209,23 @@ export async function verifyTenantDomainById(id: string): Promise<VerifyResult> 
   return result;
 }
 
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const i = cursor++;
+      out[i] = await fn(items[i]);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
 /** Cron entry point — verify every non-verified domain, reconcile Redis. */
 export async function verifyPendingTenantDomains(): Promise<VerifyResult[]> {
   const { data, error } = await supabaseAdmin
@@ -172,26 +233,62 @@ export async function verifyPendingTenantDomains(): Promise<VerifyResult[]> {
     .select("id,hostname,verification_method,verification_token,check_attempts,status")
     .in("status" as never, ["pending", "verifying"])
     .lt("check_attempts" as never, MAX_ATTEMPTS)
+    .order("last_checked_at" as never, { ascending: true, nullsFirst: true })
     .limit(100);
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as unknown as Row[];
-  const results: VerifyResult[] = [];
-  for (const row of rows) {
+  // DNS lookups are I/O bound; serial execution blew the cron time budget at
+  // 100 rows. Bounded fan-out keeps wall time ~ (rows / 8) * lookup latency.
+  const results = await mapWithConcurrency(rows, 8, async (row) => {
     const result = await checkRow(row);
     await persist(result, row.check_attempts);
-    results.push(result);
-  }
-  // reconcile: ensure every verified/active row is in the Redis allow-list
+    return result;
+  });
+
+  await reconcileAllowList();
+  return results;
+}
+
+/**
+ * Reconcile Postgres (source of truth) against the edge allow-list.
+ * Diff-based, not blind re-SADD: it adds what's missing AND removes hostnames
+ * that were deleted or un-verified, which the previous version never did —
+ * stale entries kept renewing certs for domains no longer owned by anyone.
+ */
+export async function reconcileAllowList(): Promise<{
+  added: number;
+  removed: number;
+  missing: string[];
+  extra: string[];
+} | null> {
   const { data: verified } = await supabaseAdmin
     .from("tenant_domains" as never)
     .select("hostname")
     .in("status" as never, ["verified", "active"]);
-  for (const r of (verified ?? []) as unknown as { hostname: string }[]) {
+  const want = new Set(
+    ((verified ?? []) as unknown as { hostname: string }[]).map((r) => r.hostname.toLowerCase()),
+  );
+
+  const current = await listAllowedDomains();
+  if (current === null) return null; // Redis unconfigured — nothing to reconcile
+  const have = new Set(current);
+
+  const missing = [...want].filter((h) => !have.has(h));
+  const extra = [...have].filter((h) => !want.has(h));
+
+  for (const h of missing) {
     try {
-      await allowDomain(r.hostname);
-    } catch {
-      /* ignore */
+      await allowDomain(h);
+    } catch (e) {
+      console.error("[tenant-domain] SADD failed", h, (e as Error).message);
     }
   }
-  return results;
+  for (const h of extra) {
+    try {
+      await disallowDomain(h);
+    } catch (e) {
+      console.error("[tenant-domain] SREM failed", h, (e as Error).message);
+    }
+  }
+  return { added: missing.length, removed: extra.length, missing, extra };
 }

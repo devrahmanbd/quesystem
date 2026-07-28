@@ -34,15 +34,27 @@ export async function collectDomainMetrics(): Promise<DomainMetrics> {
     if (r.cert_renews_at && new Date(r.cert_renews_at).getTime() < soon) certExpiringSoon += 1;
   }
 
-  const verifiedCount = rows.filter((r) => r.status === "verified" || r.status === "active").length;
+  const wanted = new Set(
+    rows.filter((r) => r.status === "verified" || r.status === "active").map((r) => r.hostname.toLowerCase()),
+  );
+  const verifiedCount = wanted.size;
   const key = process.env.EDGE_ALLOWED_DOMAINS_KEY ?? "tls:allowed_domains";
   const members = await setMembers(key);
+  // Symmetric difference, not |a| - |b|: an equal-sized swap (one host dropped,
+  // another added) has the same cardinality but is real, dangerous drift.
+  let drift: number | null = null;
+  if (members) {
+    const have = new Set(members.map((m) => m.toLowerCase()));
+    const missing = [...wanted].filter((h) => !have.has(h)).length;
+    const extra = [...have].filter((h) => !wanted.has(h)).length;
+    drift = missing + extra;
+  }
   return {
     byStatus,
     byCertStatus,
     verifiedCount,
     allowListSize: members ? members.length : null,
-    drift: members ? Math.abs(members.length - verifiedCount) : null,
+    drift,
     certExpiringSoon,
   };
 }
