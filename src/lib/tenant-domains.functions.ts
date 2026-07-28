@@ -85,15 +85,15 @@ export const requestTenantDomainVerification = createServerFn({ method: 'POST' }
   .middleware([requireSupabaseAuth])
   .inputValidator((raw) => verifyInput.parse(raw))
   .handler(async ({ data, context }) => {
+    // Authorize: caller must own/belong to the company that owns this row.
     const { data: row, error } = await context.supabase
       .from('tenant_domains' as never)
-      .update({
-        status: 'verifying',
-        last_checked_at: new Date().toISOString(),
-      } as never)
+      .select('id,company_id,hostname,status')
       .eq('id' as never, data.id)
-      .select('*')
       .single();
-    if (error) throw new Error(error.message);
-    return row;
+    if (error || !row) throw new Error(error?.message ?? 'not found');
+    // RLS already scoped the select; if we got a row, the caller is allowed.
+    const { verifyTenantDomainById } = await import('@/lib/tenant-domain-verifier.server');
+    const result = await verifyTenantDomainById(data.id);
+    return result;
   });
