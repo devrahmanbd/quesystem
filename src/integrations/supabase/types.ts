@@ -160,6 +160,7 @@ export type Database = {
           meeting_url: string | null
           notes: string | null
           party_size: number
+          question_answers: Json | null
           recurrence_index: number | null
           recurrence_parent_id: string | null
           scheduled_at: string
@@ -188,6 +189,7 @@ export type Database = {
           meeting_url?: string | null
           notes?: string | null
           party_size?: number
+          question_answers?: Json | null
           recurrence_index?: number | null
           recurrence_parent_id?: string | null
           scheduled_at: string
@@ -216,6 +218,7 @@ export type Database = {
           meeting_url?: string | null
           notes?: string | null
           party_size?: number
+          question_answers?: Json | null
           recurrence_index?: number | null
           recurrence_parent_id?: string | null
           scheduled_at?: string
@@ -694,6 +697,11 @@ export type Database = {
           created_at: string
           custom_css: string | null
           custom_domain: string | null
+          custom_domain_check_attempts: number | null
+          custom_domain_last_checked_at: string | null
+          custom_domain_status: string | null
+          custom_domain_verified_at: string | null
+          custom_domain_verify_token: string | null
           description: string | null
           email: string | null
           font_body: string | null
@@ -733,6 +741,11 @@ export type Database = {
           created_at?: string
           custom_css?: string | null
           custom_domain?: string | null
+          custom_domain_check_attempts?: number | null
+          custom_domain_last_checked_at?: string | null
+          custom_domain_status?: string | null
+          custom_domain_verified_at?: string | null
+          custom_domain_verify_token?: string | null
           description?: string | null
           email?: string | null
           font_body?: string | null
@@ -772,6 +785,11 @@ export type Database = {
           created_at?: string
           custom_css?: string | null
           custom_domain?: string | null
+          custom_domain_check_attempts?: number | null
+          custom_domain_last_checked_at?: string | null
+          custom_domain_status?: string | null
+          custom_domain_verified_at?: string | null
+          custom_domain_verify_token?: string | null
           description?: string | null
           email?: string | null
           font_body?: string | null
@@ -2283,11 +2301,14 @@ export type Database = {
           max_bookings_per_month: number | null
           max_branches: number | null
           max_customers: number | null
+          max_forms: number | null
+          max_locations: number | null
           max_newsletter_subscribers: number | null
           max_pages: number | null
           max_services: number | null
           max_staff: number | null
           max_storage_mb: number | null
+          max_submissions_per_month: number | null
           media_storage_mb: number | null
           name: string
           price_cents: number
@@ -2315,11 +2336,14 @@ export type Database = {
           max_bookings_per_month?: number | null
           max_branches?: number | null
           max_customers?: number | null
+          max_forms?: number | null
+          max_locations?: number | null
           max_newsletter_subscribers?: number | null
           max_pages?: number | null
           max_services?: number | null
           max_staff?: number | null
           max_storage_mb?: number | null
+          max_submissions_per_month?: number | null
           media_storage_mb?: number | null
           name: string
           price_cents?: number
@@ -2347,11 +2371,14 @@ export type Database = {
           max_bookings_per_month?: number | null
           max_branches?: number | null
           max_customers?: number | null
+          max_forms?: number | null
+          max_locations?: number | null
           max_newsletter_subscribers?: number | null
           max_pages?: number | null
           max_services?: number | null
           max_staff?: number | null
           max_storage_mb?: number | null
+          max_submissions_per_month?: number | null
           media_storage_mb?: number | null
           name?: string
           price_cents?: number
