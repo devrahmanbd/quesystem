@@ -1,0 +1,16 @@
+{
+  "redis_host": "redis",
+  "redis_port": 6379,
+  "http_host": "0.0.0.0",
+  "http_port": 7379,
+  "threads": 4,
+  "pool_size": 8,
+  "daemonize": false,
+  "verbosity": 4,
+  "database": 0,
+  "http_basic_auth": "que:quedev",
+  "acl": [
+    { "http_basic_auth": "que:quedev", "enabled": ["SADD", "SREM", "SMEMBERS", "SCARD", "SISMEMBER", "GET", "SET", "DEL", "INCR", "EXPIRE", "TTL", "PING"] },
+    { "disabled": ["DEBUG", "FLUSHDB", "FLUSHALL", "CONFIG", "SHUTDOWN"] }
+  ]
+}
