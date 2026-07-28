@@ -71,6 +71,42 @@ export async function disallowDomain(hostname: string) {
   await redisCmd(["SREM", REDIS_KEY, hostname.toLowerCase()]);
 }
 
+/** Current allow-list contents, or null when Redis is unconfigured. */
+export async function listAllowedDomains(): Promise<string[] | null> {
+  const raw = (await redisCmd(["SMEMBERS", REDIS_KEY])) as any;
+  if (raw == null) return null;
+  const arr = Array.isArray(raw) ? raw : (raw.result ?? raw.SMEMBERS ?? []);
+  return Array.isArray(arr) ? arr.map((m: unknown) => String(m).toLowerCase()) : [];
+}
+
+// --- SSRF guard -------------------------------------------------------------
+// The http-01 style probe fetches an attacker-supplied hostname from our
+// server. Resolve it first and refuse private / loopback / link-local space so
+// a tenant cannot point a domain at 127.0.0.1 or 169.254.169.254 and use the
+// verifier as an internal HTTP client.
+function isPrivateIPv4(ip: string): boolean {
+  const p = ip.split(".").map(Number);
+  if (p.length !== 4 || p.some((n) => Number.isNaN(n))) return true;
+  const [a, b] = p;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 192 && b === 0) ||
+    a >= 224
+  );
+}
+
+async function resolvesToPublicIp(host: string): Promise<boolean> {
+  const a = await dohQuery(host, "A");
+  if (a.length === 0) return false;
+  return a.every((ip) => !isPrivateIPv4(ip));
+}
+
 export type VerifyResult = {
   id: string;
   hostname: string;
