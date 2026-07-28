@@ -18,7 +18,23 @@ export const Route = createFileRoute("/api/public/cron/tenant-domain-verify")({
             "@/lib/tenant-domain-verifier.server"
           );
           const results = await verifyPendingTenantDomains();
-          return Response.json({ ok: true, checked: results.length, results });
+          const { scheduleMissingCertRetries, drainAcmeRetryQueue } = await import(
+            "@/lib/acme-retry.server"
+          );
+          const queued = await scheduleMissingCertRetries();
+          const acme = await drainAcmeRetryQueue();
+          const { collectDomainMetrics } = await import("@/lib/tenant-domain-metrics.server");
+          const metrics = await collectDomainMetrics();
+          if (metrics.drift && metrics.drift > 0) {
+            const { captureServerError } = await import("@/lib/adapters/errors");
+            await captureServerError({
+              message: `TLS allow-list drift: ${metrics.drift} hostname(s)`,
+              level: "warning",
+              path: "/api/public/cron/tenant-domain-verify",
+              context: { verified: metrics.verifiedCount, allowList: metrics.allowListSize },
+            });
+          }
+          return Response.json({ ok: true, checked: results.length, results, queued, acme, metrics });
         } catch (err) {
           return Response.json(
             { ok: false, error: (err as Error).message },
