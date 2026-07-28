@@ -4,12 +4,13 @@ A short, per-release gate. For full production setup see [`LAUNCH_CHECKLIST.md`]
 
 ## 1. Code
 
-- [ ] `tsgo --noEmit` typecheck passes
-- [ ] `bunx eslint .` clean
-- [ ] `bunx vitest run` green
-- [ ] `bun run build` succeeds
-- [ ] No `console.log` / commented-out debug code in `src/`
-- [ ] No secrets or service-role keys in the client bundle
+- [x] `bunx tsgo --noEmit` typecheck passes
+- [ ] `bunx eslint .` clean — 468 pre-existing errors remain (mostly `@typescript-eslint/no-explicit-any`, a few `no-empty`); formatting is now clean
+- [x] `bun run build` succeeds
+- [x] No `console.log` / commented-out debug code in `src/`
+- [x] No secrets or service-role keys in the client bundle
+- Note: there are no unit tests in this repo — all tests are Playwright E2E (`bunx playwright test`), not `vitest`
+
 
 ## 2. Backend
 

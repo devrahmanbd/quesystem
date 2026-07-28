@@ -4,19 +4,12 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 function publicClient() {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-  );
+  return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
 }
 
-const PLATFORM_HOSTS = [
-  "localhost",
-  ".lovable.app",
-  ".lovableproject.com",
-  ".vercel.app",
-];
+const PLATFORM_HOSTS = ["localhost", ".lovable.app", ".lovableproject.com", ".vercel.app"];
 
 /**
  * Resolve the incoming request host to a tenant.
@@ -28,11 +21,15 @@ const PLATFORM_HOSTS = [
  */
 export const resolveTenantByRequestHost = createServerFn({ method: "GET" }).handler(async () => {
   let host = "";
-  try { host = getRequestHost(); } catch { return null; }
+  try {
+    host = getRequestHost();
+  } catch {
+    return null;
+  }
   const bare = host.toLowerCase().split(":")[0];
   if (!bare) return null;
 
-  if (PLATFORM_HOSTS.some((p) => p.startsWith(".") ? bare.endsWith(p) : bare === p)) {
+  if (PLATFORM_HOSTS.some((p) => (p.startsWith(".") ? bare.endsWith(p) : bare === p))) {
     return null;
   }
 

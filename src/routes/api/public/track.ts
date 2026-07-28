@@ -30,9 +30,17 @@ export const Route = createFileRoute("/api/public/track")({
         }),
       POST: async ({ request }) => {
         try {
-          const rl = await rateLimit({ bucket: "track", key: clientIp(request), limit: 120, windowSec: 60 });
+          const rl = await rateLimit({
+            bucket: "track",
+            key: clientIp(request),
+            limit: 120,
+            windowSec: 60,
+          });
           if (!rl.ok) {
-            return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
+            return new Response(null, {
+              status: 204,
+              headers: { "Access-Control-Allow-Origin": "*" },
+            });
           }
           const raw = await request.json();
           const evt = EventSchema.parse(raw);
@@ -56,7 +64,10 @@ export const Route = createFileRoute("/api/public/track")({
               .maybeSingle();
             tenant_id = data?.id ?? null;
           }
-          const country = request.headers.get("cf-ipcountry") ?? request.headers.get("x-vercel-ip-country") ?? null;
+          const country =
+            request.headers.get("cf-ipcountry") ??
+            request.headers.get("x-vercel-ip-country") ??
+            null;
           await sb.from("analytics_events").insert({
             session_id: evt.session_id,
             event_type: evt.event_type,
@@ -70,7 +81,10 @@ export const Route = createFileRoute("/api/public/track")({
             user_agent: request.headers.get("user-agent")?.slice(0, 500) ?? null,
             props: (evt.props ?? {}) as never,
           });
-          return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
+          return new Response(null, {
+            status: 204,
+            headers: { "Access-Control-Allow-Origin": "*" },
+          });
         } catch (e) {
           return new Response(JSON.stringify({ error: (e as Error).message }), {
             status: 400,

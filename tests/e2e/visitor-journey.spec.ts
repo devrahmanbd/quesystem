@@ -17,7 +17,10 @@ test("marketing → pricing → docs all reachable with no JS errors", async ({ 
   for (const path of ["/pricing", "/docs", "/blog", "/contact"]) {
     const res = await page.goto(path, { waitUntil: "domcontentloaded" });
     expect(res?.status() ?? 0, `status ${path}`).toBeLessThan(500);
-    const text = await page.locator("body").innerText().catch(() => "");
+    const text = await page
+      .locator("body")
+      .innerText()
+      .catch(() => "");
     expect(text.length, `content on ${path}`).toBeGreaterThan(40);
   }
 

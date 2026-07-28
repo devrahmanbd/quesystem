@@ -57,7 +57,10 @@ test.beforeAll(async () => {
   if (!SERVICE_KEY) return;
   const a = adminClient();
   const { data: company } = await a
-    .from("companies").select("id").eq("slug", TENANT_A.slug).maybeSingle();
+    .from("companies")
+    .select("id")
+    .eq("slug", TENANT_A.slug)
+    .maybeSingle();
   tenantId = company?.id ?? null;
 });
 

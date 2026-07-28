@@ -88,13 +88,29 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
 test.describe("SECURITY DEFINER — anon EXECUTE must be revoked", () => {
   const FORBIDDEN_RPCS: Array<[string, Record<string, unknown>]> = [
     ["has_role", { _user_id: "00000000-0000-0000-0000-000000000001", _role: "super_admin" }],
-    ["is_company_member", { _company: "00000000-0000-0000-0000-000000000000", _user: "00000000-0000-0000-0000-000000000001" }],
-    ["count_service_bookings", { _service_id: "00000000-0000-0000-0000-000000000000", _from: new Date().toISOString(), _to: new Date().toISOString() }],
+    [
+      "is_company_member",
+      {
+        _company: "00000000-0000-0000-0000-000000000000",
+        _user: "00000000-0000-0000-0000-000000000001",
+      },
+    ],
+    [
+      "count_service_bookings",
+      {
+        _service_id: "00000000-0000-0000-0000-000000000000",
+        _from: new Date().toISOString(),
+        _to: new Date().toISOString(),
+      },
+    ],
     ["get_db_hotspots", { _limit: 5 }],
     ["reset_db_hotspots", {}],
     ["prune_observability", {}],
     ["can_edit_cms", { _user_id: "00000000-0000-0000-0000-000000000001" }],
-    ["has_permission", { _user_id: "00000000-0000-0000-0000-000000000001", _permission: "anything" }],
+    [
+      "has_permission",
+      { _user_id: "00000000-0000-0000-0000-000000000001", _permission: "anything" },
+    ],
   ];
 
   for (const [fn, args] of FORBIDDEN_RPCS) {
@@ -121,7 +137,10 @@ test.describe("RLS — anon SELECT on sensitive tables", () => {
   for (const table of FORBIDDEN_READS) {
     test(`anon cannot read ${table}`, async () => {
       const sb = anon();
-      const { data, error } = await sb.from(table as any).select("*").limit(1);
+      const { data, error } = await sb
+        .from(table as any)
+        .select("*")
+        .limit(1);
       // RLS returns empty array OR explicit error — both prove no leakage.
       if (!error) expect(data ?? []).toEqual([]);
     });

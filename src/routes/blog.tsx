@@ -4,13 +4,24 @@ import { listCmsPosts } from "@/lib/content.public.functions";
 export const Route = createFileRoute("/blog")({
   loader: () => listCmsPosts({ data: { kind: "blog" } }),
   head: ({ loaderData }) => {
-    const posts = (loaderData ?? []) as Array<{ slug: string; title: string; excerpt: string | null; published_at: string | null }>;
+    const posts = (loaderData ?? []) as Array<{
+      slug: string;
+      title: string;
+      excerpt: string | null;
+      published_at: string | null;
+    }>;
     return {
       meta: [
         { title: "Blog — QUE" },
-        { name: "description", content: "Product updates, customer stories, and notes from the QUE team." },
+        {
+          name: "description",
+          content: "Product updates, customer stories, and notes from the QUE team.",
+        },
         { property: "og:title", content: "Blog — QUE" },
-        { property: "og:description", content: "Product updates, customer stories, and notes from the QUE team." },
+        {
+          property: "og:description",
+          content: "Product updates, customer stories, and notes from the QUE team.",
+        },
         { property: "og:type", content: "website" },
         { property: "og:url", content: "/blog" },
       ],
@@ -38,7 +49,6 @@ export const Route = createFileRoute("/blog")({
   component: BlogIndex,
 });
 
-
 function BlogIndex() {
   const posts = Route.useLoaderData();
   return (
@@ -47,19 +57,27 @@ function BlogIndex() {
       <p className="mt-3 text-muted-foreground">Updates and stories from the QUE team.</p>
       <ul className="mt-12 space-y-8">
         {posts.length === 0 && <li className="text-sm text-muted-foreground">No posts yet.</li>}
-        {posts.map((p: { slug: string; title: string; excerpt: string | null; published_at: string | null; cover_url: string | null }) => (
-          <li key={p.slug} className="border-b border-border pb-8">
-            <Link to="/blog/$slug" params={{ slug: p.slug }} className="block group">
-              <h2 className="font-display text-2xl group-hover:underline">{p.title}</h2>
-              {p.excerpt && <p className="mt-2 text-muted-foreground">{p.excerpt}</p>}
-              {p.published_at && (
-                <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
-                  {new Date(p.published_at).toLocaleDateString()}
-                </p>
-              )}
-            </Link>
-          </li>
-        ))}
+        {posts.map(
+          (p: {
+            slug: string;
+            title: string;
+            excerpt: string | null;
+            published_at: string | null;
+            cover_url: string | null;
+          }) => (
+            <li key={p.slug} className="border-b border-border pb-8">
+              <Link to="/blog/$slug" params={{ slug: p.slug }} className="block group">
+                <h2 className="font-display text-2xl group-hover:underline">{p.title}</h2>
+                {p.excerpt && <p className="mt-2 text-muted-foreground">{p.excerpt}</p>}
+                {p.published_at && (
+                  <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
+                    {new Date(p.published_at).toLocaleDateString()}
+                  </p>
+                )}
+              </Link>
+            </li>
+          ),
+        )}
       </ul>
     </main>
   );

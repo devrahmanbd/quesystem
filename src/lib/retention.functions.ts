@@ -10,7 +10,13 @@ async function assertAdmin(ctx: { supabase: any; userId: string }) {
 }
 
 export type RetentionStatus = {
-  tables: { name: string; rows: number; oldest: string | null; retentionDays: number; cap?: number }[];
+  tables: {
+    name: string;
+    rows: number;
+    oldest: string | null;
+    retentionDays: number;
+    cap?: number;
+  }[];
   lastPrune: {
     ran_at: string;
     analytics_deleted: number;
@@ -66,7 +72,9 @@ export const getRetentionStatus = createServerFn({ method: "GET" })
 
     const { data: log } = await supabaseAdmin
       .from("observability_prune_log")
-      .select("ran_at, analytics_deleted, errors_deleted, notifications_deleted, duration_ms, ok, error")
+      .select(
+        "ran_at, analytics_deleted, errors_deleted, notifications_deleted, duration_ms, ok, error",
+      )
       .order("ran_at", { ascending: false })
       .limit(10);
 
@@ -76,7 +84,12 @@ export const getRetentionStatus = createServerFn({ method: "GET" })
       .eq("key", "security_audit_last")
       .maybeSingle();
 
-    let security: RetentionStatus["security"] = { ran_at: null, passed: null, failed: null, output: null };
+    let security: RetentionStatus["security"] = {
+      ran_at: null,
+      passed: null,
+      failed: null,
+      output: null,
+    };
     if (sec?.value) {
       try {
         const parsed = JSON.parse(sec.value);
@@ -86,7 +99,9 @@ export const getRetentionStatus = createServerFn({ method: "GET" })
           failed: parsed.failed ?? null,
           output: parsed.output ?? null,
         };
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     }
 
     return {

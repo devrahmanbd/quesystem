@@ -30,8 +30,13 @@ async function signIn(page: import("@playwright/test").Page, email: string) {
   await page.goto("/auth");
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
-  await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 }).catch(() => {});
+  await page
+    .getByRole("button", { name: /^sign in$/i })
+    .first()
+    .click();
+  await page
+    .waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 })
+    .catch(() => {});
 }
 
 async function signOut(page: import("@playwright/test").Page) {
@@ -66,24 +71,33 @@ test.describe("Cross-tenant booking isolation", () => {
     const firstSlot = bookerPage.locator('[data-testid*="slot"], button:has-text(":")').first();
     await firstSlot.waitFor({ state: "visible", timeout: 10_000 });
     await firstSlot.click();
-    const nameInput = bookerPage.locator('input[name="name"], input[placeholder*="name" i]').first();
+    const nameInput = bookerPage
+      .locator('input[name="name"], input[placeholder*="name" i]')
+      .first();
     await nameInput.waitFor({ state: "visible", timeout: 10_000 });
     await nameInput.fill(bookerLabel);
     const noteInput = bookerPage.locator('textarea, input[name="notes"]').first();
     if (await noteInput.count()) await noteInput.fill(bookerLabel);
-    const confirm = bookerPage.getByRole("button", { name: /confirm|book|submit|reserve/i }).first();
+    const confirm = bookerPage
+      .getByRole("button", { name: /confirm|book|submit|reserve/i })
+      .first();
     await confirm.waitFor({ state: "visible", timeout: 10_000 });
     // Wait for the booking POST to complete instead of a blind sleep.
-    const bookingResponse = bookerPage.waitForResponse(
-      (r) => /\/(api|_serverFn)\//.test(r.url()) && r.request().method() !== "GET",
-      { timeout: 15_000 },
-    ).catch(() => null);
+    const bookingResponse = bookerPage
+      .waitForResponse(
+        (r) => /\/(api|_serverFn)\//.test(r.url()) && r.request().method() !== "GET",
+        { timeout: 15_000 },
+      )
+      .catch(() => null);
     await confirm.click();
     await bookingResponse;
 
     // 3. Tenant A's dashboard must NOT show this tenant-B booking.
     await bookerPage.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
-    const tenantAText = await bookerPage.locator("body").innerText().catch(() => "");
+    const tenantAText = await bookerPage
+      .locator("body")
+      .innerText()
+      .catch(() => "");
     expect(
       tenantAText.includes(bookerLabel),
       "tenant-B booking must not appear in tenant-A owner's dashboard",
@@ -98,7 +112,10 @@ test.describe("Cross-tenant booking isolation", () => {
     await preAcceptCookies(adminPage);
     await signIn(adminPage, T_B.ownerEmail);
     await adminPage.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
-    const adminText = await adminPage.locator("body").innerText().catch(() => "");
+    const adminText = await adminPage
+      .locator("body")
+      .innerText()
+      .catch(() => "");
     // We tolerate environments where seed data prevents an actual booking write,
     // but if the booker label is anywhere, it must be on tenant B (not A).
     if (adminText.includes(bookerLabel)) {
@@ -107,7 +124,9 @@ test.describe("Cross-tenant booking isolation", () => {
     await adminCtx.close();
   });
 
-  test("anonymous customer on tenant-A cannot see tenant-B bookings via public surface", async ({ browser }) => {
+  test("anonymous customer on tenant-A cannot see tenant-B bookings via public surface", async ({
+    browser,
+  }) => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await preAcceptCookies(page);
@@ -128,7 +147,10 @@ test.describe("Cross-tenant booking isolation", () => {
     await preAcceptCookies(page);
     await signIn(page, T_A.staffEmail!);
     await page.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
-    const text = await page.locator("body").innerText().catch(() => "");
+    const text = await page
+      .locator("body")
+      .innerText()
+      .catch(() => "");
     // Any reference to tenant B's slug in staff-A's dashboard is a leak.
     expect(text.toLowerCase()).not.toContain(TENANT_B);
     await ctx.close();

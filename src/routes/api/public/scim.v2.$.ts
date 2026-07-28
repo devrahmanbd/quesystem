@@ -74,8 +74,7 @@ async function handle(request: Request, splat: string) {
       const { data: list } = await scimAdmin.listScimAuthUsers(1, 200);
       const found = (list?.users ?? []).find(
         (u: any) =>
-          u.email?.toLowerCase() === m[1].toLowerCase() &&
-          (!scopedIds || scopedIds.has(u.id)),
+          u.email?.toLowerCase() === m[1].toLowerCase() && (!scopedIds || scopedIds.has(u.id)),
       );
       return Response.json({
         schemas: ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
@@ -97,7 +96,6 @@ async function handle(request: Request, splat: string) {
       itemsPerPage: users.length,
     });
   }
-
 
   if (request.method === "GET" && id) {
     const { data, error } = await scimAdmin.getScimAuthUser(id);
@@ -139,7 +137,6 @@ async function handle(request: Request, splat: string) {
     if ((res as any)?.error) return scimError(403, (res as any).error.message ?? "Forbidden");
     return new Response(null, { status: 204 });
   }
-
 
   return scimError(405, "Method not allowed");
 }

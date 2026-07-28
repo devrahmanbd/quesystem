@@ -31,11 +31,9 @@ const CHILD_PATHS = (slug: string) => [
 ];
 
 async function readAccent(page: Page): Promise<string | null> {
-  await page.waitForFunction(
-    () => document.querySelector(".que-brand") !== null,
-    undefined,
-    { timeout: 15_000 },
-  );
+  await page.waitForFunction(() => document.querySelector(".que-brand") !== null, undefined, {
+    timeout: 15_000,
+  });
   return page.evaluate(() => {
     const el = document.querySelector(".que-brand") as HTMLElement | null;
     if (!el) return null;

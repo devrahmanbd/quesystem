@@ -18,18 +18,18 @@ import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 const PASSWORD = "Test1234!";
 const PERSONAS = {
   superAdmin: { email: "super@test.lovable.dev", file: "tests/.artifacts/super.json" },
-  owner:      { email: "owner-a@test.lovable.dev", file: "tests/.artifacts/owner.json" },
-  staff:      { email: "staff-a@test.lovable.dev", file: "tests/.artifacts/staff.json" },
-  customer:   { email: "customer-a@test.lovable.dev", file: "tests/.artifacts/customer.json" },
+  owner: { email: "owner-a@test.lovable.dev", file: "tests/.artifacts/owner.json" },
+  staff: { email: "staff-a@test.lovable.dev", file: "tests/.artifacts/staff.json" },
+  customer: { email: "customer-a@test.lovable.dev", file: "tests/.artifacts/customer.json" },
 } as const;
 
 // Surfaces grouped by who *should* see real content (HTTP <500 + no redirect to /auth).
 const ROUTES = {
   superAdminOnly: ["/admin", "/admin/permissions"],
-  ownerArea:     ["/dashboard", "/dashboard/services", "/dashboard/bookings", "/dashboard/billing"],
-  staffArea:     ["/staff"],
-  customerArea:  ["/account/bookings", "/account/reviews"],
-  publicOnly:    ["/", "/pricing", "/about", "/contact", "/blog"],
+  ownerArea: ["/dashboard", "/dashboard/services", "/dashboard/bookings", "/dashboard/billing"],
+  staffArea: ["/staff"],
+  customerArea: ["/account/bookings", "/account/reviews"],
+  publicOnly: ["/", "/pricing", "/about", "/contact", "/blog"],
 } as const;
 
 async function signIn(page: Page, email: string) {
@@ -46,7 +46,10 @@ async function signIn(page: Page, email: string) {
   await page.locator('input[type="email"]').first().waitFor({ timeout: 15_000 });
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page
+    .getByRole("button", { name: /^sign in$/i })
+    .first()
+    .click();
   await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 });
 }
 
@@ -56,8 +59,14 @@ async function expectRenders(ctx: BrowserContext, route: string) {
   page.on("pageerror", (e) => errors.push(String(e)));
   const res = await page.goto(route, { waitUntil: "domcontentloaded" });
   expect(res?.status(), `status for ${route}`).toBeLessThan(500);
-  await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 20, undefined, { timeout: 10_000 });
-  const text = (await page.locator("body").innerText().catch(() => "")) ?? "";
+  await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 20, undefined, {
+    timeout: 10_000,
+  });
+  const text =
+    (await page
+      .locator("body")
+      .innerText()
+      .catch(() => "")) ?? "";
   expect(text.length, `non-empty body on ${route}`).toBeGreaterThan(20);
   expect(errors, `no pageerror on ${route}`).toEqual([]);
   await page.close();
@@ -68,16 +77,24 @@ async function expectBlocked(ctx: BrowserContext, route: string, allowedRedirect
   const res = await page.goto(route, { waitUntil: "domcontentloaded" });
   expect(res?.status(), `status for ${route}`).toBeLessThan(500);
   await page.waitForURL(
-    (u) => allowedRedirects.some((rx) => rx.test(u.pathname)) || u.pathname === new URL(route, u.origin).pathname,
+    (u) =>
+      allowedRedirects.some((rx) => rx.test(u.pathname)) ||
+      u.pathname === new URL(route, u.origin).pathname,
     { timeout: 10_000 },
   );
-  await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 0, undefined, { timeout: 10_000 });
+  await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 0, undefined, {
+    timeout: 10_000,
+  });
   const final = new URL(page.url()).pathname;
   // Must have either redirected to an allowed location OR rendered a clear
   // "no access" placeholder rather than the protected page itself.
   const redirected = allowedRedirects.some((rx) => rx.test(final));
   if (!redirected) {
-    const text = (await page.locator("body").innerText().catch(() => "")) ?? "";
+    const text =
+      (await page
+        .locator("body")
+        .innerText()
+        .catch(() => "")) ?? "";
     expect(text, `blocked surface ${route} should not expose protected UI`).toMatch(
       /unauthor|forbidden|sign in|log in|not allowed|access|claim your profile|welcome to que|onboarding|not linked to a team/i,
     );
@@ -136,7 +153,13 @@ test.describe("Persona: staff", () => {
   for (const r of [...ROUTES.superAdminOnly, "/dashboard/billing", "/dashboard/payments"]) {
     test(`staff blocked from ${r}`, async ({ browser }) => {
       const ctx = await browser.newContext({ storageState: PERSONAS.staff.file });
-      await expectBlocked(ctx, r, [/^\/staff/, /^\/dashboard$/, /^\/unauthorized/, /^\/auth/, /^\/$/]);
+      await expectBlocked(ctx, r, [
+        /^\/staff/,
+        /^\/dashboard$/,
+        /^\/unauthorized/,
+        /^\/auth/,
+        /^\/$/,
+      ]);
       await ctx.close();
     });
   }
@@ -206,8 +229,7 @@ test.describe("Persona: tracker (anonymous POST)", () => {
 
   test("cannot read analytics_events table from the anon Data API", async ({ request }) => {
     const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL!;
-    const key =
-      process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY!;
+    const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY!;
     const r = await request.get(`${url}/rest/v1/analytics_events?select=id&limit=1`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
     });

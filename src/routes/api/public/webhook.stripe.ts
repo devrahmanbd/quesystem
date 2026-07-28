@@ -21,7 +21,9 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
         if (!sig) {
           return new Response("Missing stripe-signature", { status: 400 });
         }
-        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: "2025-08-27.basil" as any });
+        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+          apiVersion: "2025-08-27.basil" as any,
+        });
 
         let event: StripeNS.Event;
         try {
@@ -32,11 +34,16 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
 
         if (event.type === "checkout.session.completed") {
           const session = event.data.object as StripeNS.Checkout.Session;
-          const bookingId = isUuid(session.metadata?.booking_id) ? session.metadata!.booking_id : null;
+          const bookingId = isUuid(session.metadata?.booking_id)
+            ? session.metadata!.booking_id
+            : null;
           if (bookingId) {
             // Never trust metadata for ownership: read the booking's real company.
             const { data: booking } = await (supabaseAdmin as any)
-              .from("bookings").select("id, company_id").eq("id", bookingId).maybeSingle();
+              .from("bookings")
+              .select("id, company_id")
+              .eq("id", bookingId)
+              .maybeSingle();
             if (!booking) return new Response("ok");
 
             const companyId = booking.company_id as string | null;
@@ -45,7 +52,8 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
               .update({
                 payment_status: "paid",
                 paid_at: new Date().toISOString(),
-                stripe_payment_intent: typeof session.payment_intent === "string" ? session.payment_intent : null,
+                stripe_payment_intent:
+                  typeof session.payment_intent === "string" ? session.payment_intent : null,
               })
               .eq("id", bookingId);
 
@@ -79,7 +87,10 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
           const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : null;
           if (pi) {
             const { data: b } = await (supabaseAdmin as any)
-              .from("bookings").select("id, company_id").eq("stripe_payment_intent", pi).maybeSingle();
+              .from("bookings")
+              .select("id, company_id")
+              .eq("stripe_payment_intent", pi)
+              .maybeSingle();
             if (b) {
               await (supabaseAdmin as any).from("wallet_ledger").insert({
                 company_id: b.company_id,
@@ -90,8 +101,10 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
                 description: "Refund",
                 external_ref: charge.id,
               });
-              await (supabaseAdmin as any).from("bookings")
-                .update({ payment_status: "refunded" }).eq("id", b.id);
+              await (supabaseAdmin as any)
+                .from("bookings")
+                .update({ payment_status: "refunded" })
+                .eq("id", b.id);
             }
           }
         }
@@ -105,29 +118,40 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
           const priceId = sub.items.data[0]?.price?.id ?? null;
           // Map Stripe price → plan row (plans table has stripe_price_id).
           const { data: plan } = priceId
-            ? await (supabaseAdmin as any).from("plans").select("id").eq("stripe_price_id", priceId).maybeSingle()
+            ? await (supabaseAdmin as any)
+                .from("plans")
+                .select("id")
+                .eq("stripe_price_id", priceId)
+                .maybeSingle()
             : { data: null };
-          const planId = event.type === "customer.subscription.deleted" ? null : plan?.id ?? null;
+          const planId = event.type === "customer.subscription.deleted" ? null : (plan?.id ?? null);
           // Find company by stripe_customer_id
           const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
           const { data: existing } = await (supabaseAdmin as any)
-            .from("subscriptions").select("company_id, plan_id")
-            .eq("stripe_customer_id", customerId).maybeSingle();
+            .from("subscriptions")
+            .select("company_id, plan_id")
+            .eq("stripe_customer_id", customerId)
+            .maybeSingle();
           if (existing?.company_id) {
-            await (supabaseAdmin as any).from("subscriptions").update({
-              plan_id: planId,
-              status: sub.status,
-              stripe_subscription_id: sub.id,
-              current_period_end: (sub as any).current_period_end
-                ? new Date((sub as any).current_period_end * 1000).toISOString() : null,
-            }).eq("company_id", existing.company_id);
+            await (supabaseAdmin as any)
+              .from("subscriptions")
+              .update({
+                plan_id: planId,
+                status: sub.status,
+                stripe_subscription_id: sub.id,
+                current_period_end: (sub as any).current_period_end
+                  ? new Date((sub as any).current_period_end * 1000).toISOString()
+                  : null,
+              })
+              .eq("company_id", existing.company_id);
 
             // Soft-lock: if downgrade, mark over-quota assets as needing attention.
             // We don't delete data — set companies.quota_locked = true so the UI
             // can warn and disable creating new ones until the user clears it.
             const downgrade = existing.plan_id && existing.plan_id !== planId;
             if (downgrade) {
-              await (supabaseAdmin as any).from("companies")
+              await (supabaseAdmin as any)
+                .from("companies")
                 .update({ quota_locked_at: new Date().toISOString() })
                 .eq("id", existing.company_id);
               await (supabaseAdmin as any).from("audit_log").insert({

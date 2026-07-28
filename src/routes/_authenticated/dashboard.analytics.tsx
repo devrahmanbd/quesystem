@@ -14,9 +14,20 @@ export const Route = createFileRoute("/_authenticated/dashboard/analytics")({
   head: () => ({ meta: [{ title: "Analytics · QUE" }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(analyticsQuery(30)),
   errorComponent: ({ error, reset }) => (
-    <DashboardShell><div className="p-6 text-sm text-destructive">{(error as Error).message}<button className="ml-3 underline" onClick={reset}>retry</button></div></DashboardShell>
+    <DashboardShell>
+      <div className="p-6 text-sm text-destructive">
+        {(error as Error).message}
+        <button className="ml-3 underline" onClick={reset}>
+          retry
+        </button>
+      </div>
+    </DashboardShell>
   ),
-  notFoundComponent: () => <DashboardShell><div className="p-6">Not found</div></DashboardShell>,
+  notFoundComponent: () => (
+    <DashboardShell>
+      <div className="p-6">Not found</div>
+    </DashboardShell>
+  ),
   component: AnalyticsPage,
 });
 
@@ -82,13 +93,18 @@ function AnalyticsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="font-display text-3xl font-semibold">Analytics</h1>
-          <p className="text-sm text-muted-foreground mt-1">Traffic and checkout funnel for your public pages.</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Traffic and checkout funnel for your public pages.
+          </p>
         </div>
         <div className="flex gap-2">
           {[7, 30, 90].map((d) => (
             <button
               key={d}
-              onClick={() => { setDays(d); router.invalidate(); }}
+              onClick={() => {
+                setDays(d);
+                router.invalidate();
+              }}
               className={`rounded-md border border-border px-3 py-1.5 text-sm ${days === d ? "bg-foreground text-background" : "bg-card hover:bg-accent"}`}
             >
               {d}d
@@ -101,20 +117,31 @@ function AnalyticsPage() {
         <Card label="Page views" value={data.pageViews} />
         <Card label="Unique sessions" value={data.uniqueSessions} />
         <Card label="Checkouts started" value={data.checkoutStarts} />
-        <Card label="Conversion rate" value={`${data.conversionRate}%`} sub={`${data.checkoutCompletes} completed`} />
+        <Card
+          label="Conversion rate"
+          value={`${data.conversionRate}%`}
+          sub={`${data.checkoutCompletes} completed`}
+        />
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card label="Abandoned carts" value={data.abandonment.abandoned} sub={`${data.abandonment.rate}% of ${data.abandonment.total}`} />
+        <Card
+          label="Abandoned carts"
+          value={data.abandonment.abandoned}
+          sub={`${data.abandonment.rate}% of ${data.abandonment.total}`}
+        />
         <Card label="In progress" value={data.abandonment.inProgress} />
         <Card label="Completed checkouts" value={data.abandonment.completed} />
-        <Card label="Lost revenue" value={`$${(data.abandonment.lostRevenueCents / 100).toFixed(2)}`} sub="from abandoned carts" />
+        <Card
+          label="Lost revenue"
+          value={`$${(data.abandonment.lostRevenueCents / 100).toFixed(2)}`}
+          sub="from abandoned carts"
+        />
       </div>
 
       <div className="mt-6">
         <List title="Abandonment by step" rows={data.abandonment.byStep} />
       </div>
-
 
       <div className="mt-6 rounded-lg border border-border bg-card p-5">
         <h3 className="text-sm font-medium mb-4">Traffic over time</h3>
@@ -123,9 +150,18 @@ function AnalyticsPage() {
         ) : (
           <div className="flex items-end gap-1 h-40">
             {data.series.map((s) => (
-              <div key={s.day} className="flex-1 flex flex-col items-center gap-1" title={`${s.day}: ${s.views} views`}>
-                <div className="w-full bg-primary/80 rounded-t" style={{ height: `${(s.views / maxViews) * 100}%` }} />
-                <div className="text-[10px] text-muted-foreground rotate-45 origin-left mt-1">{s.day.slice(5)}</div>
+              <div
+                key={s.day}
+                className="flex-1 flex flex-col items-center gap-1"
+                title={`${s.day}: ${s.views} views`}
+              >
+                <div
+                  className="w-full bg-primary/80 rounded-t"
+                  style={{ height: `${(s.views / maxViews) * 100}%` }}
+                />
+                <div className="text-[10px] text-muted-foreground rotate-45 origin-left mt-1">
+                  {s.day.slice(5)}
+                </div>
               </div>
             ))}
           </div>
@@ -141,7 +177,10 @@ function AnalyticsPage() {
               <div key={f.key} className="flex items-center gap-3">
                 <div className="w-24 text-xs text-muted-foreground">{f.label}</div>
                 <div className="flex-1 h-6 bg-muted rounded overflow-hidden">
-                  <div className="h-full bg-primary" style={{ width: `${(v / funnelMax) * 100}%` }} />
+                  <div
+                    className="h-full bg-primary"
+                    style={{ width: `${(v / funnelMax) * 100}%` }}
+                  />
                 </div>
                 <div className="w-12 text-right text-sm font-mono tabular-nums">{v}</div>
               </div>

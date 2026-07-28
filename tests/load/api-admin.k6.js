@@ -35,15 +35,18 @@ export const options = {
 };
 
 const ENDPOINTS = [
-  { path: "/api/public/healthz",  metric: healthLatency },
-  { path: "/sitemap.xml",          metric: sitemapLatency },
-  { path: "/robots.txt",           metric: null },
-  { path: "/api/public/metrics",   metric: null,
+  { path: "/api/public/healthz", metric: healthLatency },
+  { path: "/sitemap.xml", metric: sitemapLatency },
+  { path: "/robots.txt", metric: null },
+  {
+    path: "/api/public/metrics",
+    metric: null,
     headers: __ENV.PROMETHEUS_SCRAPE_TOKEN
       ? { Authorization: `Bearer ${__ENV.PROMETHEUS_SCRAPE_TOKEN}` }
-      : undefined },
-  { path: "/",                     metric: null },
-  { path: "/pricing",              metric: null },
+      : undefined,
+  },
+  { path: "/", metric: null },
+  { path: "/pricing", metric: null },
 ];
 
 export default function () {

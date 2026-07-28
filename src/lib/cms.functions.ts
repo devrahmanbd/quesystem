@@ -57,7 +57,11 @@ export const adminGetPost = createServerFn({ method: "GET" })
 const UpsertSchema = z.object({
   id: z.string().uuid().optional(),
   kind: KindSchema,
-  slug: z.string().min(1).max(120).regex(/^[a-z0-9-]+$/, "lowercase, numbers, dashes only"),
+  slug: z
+    .string()
+    .min(1)
+    .max(120)
+    .regex(/^[a-z0-9-]+$/, "lowercase, numbers, dashes only"),
   title: z.string().min(1).max(200),
   excerpt: z.string().max(500).nullable().optional(),
   body_md: z.string().default(""),
@@ -91,10 +95,17 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
     let wasPublished = false;
     if (data.id) {
       const { data: prev } = await context.supabase
-        .from("cms_posts").select("published").eq("id", data.id).maybeSingle();
+        .from("cms_posts")
+        .select("published")
+        .eq("id", data.id)
+        .maybeSingle();
       wasPublished = !!prev?.published;
       const r = await context.supabase
-        .from("cms_posts").update(payload).eq("id", data.id).select().single();
+        .from("cms_posts")
+        .update(payload)
+        .eq("id", data.id)
+        .select()
+        .single();
       if (r.error) throw new Response(r.error.message, { status: 500 });
       row = r.data;
     } else {
@@ -108,8 +119,10 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
       const trig = !data.id
         ? "create"
         : publishStateChanged
-        ? (data.published ? "publish" : "unpublish")
-        : "update";
+          ? data.published
+            ? "publish"
+            : "unpublish"
+          : "update";
       await runRegen(context, trig as any, row.id);
     }
     return row;
@@ -203,7 +216,6 @@ export const adminTriggerRegen = createServerFn({ method: "POST" })
     await runRegen(context, "manual", null);
     return { ok: true };
   });
-
 
 // ---- Version history -------------------------------------------------------
 export const adminListVersions = createServerFn({ method: "GET" })

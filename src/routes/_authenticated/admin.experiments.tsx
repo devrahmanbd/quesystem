@@ -26,7 +26,12 @@ function ExperimentsPage() {
   const [eventTypes, setEventTypes] = useState<string[]>([]);
   const [page, setPage] = useState("");
 
-  const filters = { days, variants: variants.length ? variants : undefined, event_types: eventTypes.length ? eventTypes : undefined, page: page || undefined };
+  const filters = {
+    days,
+    variants: variants.length ? variants : undefined,
+    event_types: eventTypes.length ? eventTypes : undefined,
+    page: page || undefined,
+  };
 
   const q = useQuery<ExperimentRow[]>({
     queryKey: ["experiment-metrics", filters],
@@ -74,9 +79,17 @@ function ExperimentsPage() {
   }
 
   if (access.isLoading)
-    return <DashboardShell><p className="text-sm text-muted-foreground">Loading…</p></DashboardShell>;
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      </DashboardShell>
+    );
   if (!access.data?.isAdmin)
-    return <DashboardShell><p className="text-sm text-muted-foreground">Super-admin only.</p></DashboardShell>;
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Super-admin only.</p>
+      </DashboardShell>
+    );
 
   return (
     <DashboardShell>
@@ -106,7 +119,9 @@ function ExperimentsPage() {
                 className="w-full rounded-md border border-border bg-background px-2 py-2"
               >
                 {[7, 14, 30, 60, 90, 180].map((d) => (
-                  <option key={d} value={d}>last {d}d</option>
+                  <option key={d} value={d}>
+                    last {d}d
+                  </option>
                 ))}
               </select>
             </label>
@@ -128,7 +143,9 @@ function ExperimentsPage() {
                     key={v}
                     onClick={() => toggle(variants, setVariants, v)}
                     className={`rounded-md border px-2 py-1 ${variants.includes(v) ? "border-foreground bg-foreground text-background" : "border-border bg-background"}`}
-                  >{v}</button>
+                  >
+                    {v}
+                  </button>
                 ))}
               </div>
             </div>
@@ -140,7 +157,9 @@ function ExperimentsPage() {
                     key={t}
                     onClick={() => toggle(eventTypes, setEventTypes, t)}
                     className={`rounded-md border px-2 py-1 ${eventTypes.includes(t) ? "border-foreground bg-foreground text-background" : "border-border bg-background"}`}
-                  >{t}</button>
+                  >
+                    {t}
+                  </button>
                 ))}
               </div>
             </div>
@@ -151,14 +170,22 @@ function ExperimentsPage() {
             </p>
             <div className="flex gap-2">
               <button
-                onClick={() => { setVariants([]); setEventTypes([]); setPage(""); }}
+                onClick={() => {
+                  setVariants([]);
+                  setEventTypes([]);
+                  setPage("");
+                }}
                 className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
-              >Reset</button>
+              >
+                Reset
+              </button>
               <button
                 onClick={download}
                 disabled={!q.data?.length}
                 className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
-              >Export CSV</button>
+              >
+                Export CSV
+              </button>
             </div>
           </div>
         </section>
@@ -173,13 +200,19 @@ function ExperimentsPage() {
               <div key={s.variant} className="rounded-md border border-border bg-card p-4">
                 <div className="flex items-baseline justify-between">
                   <p className="font-display text-lg">Variant {s.variant}</p>
-                  <p className="text-xs text-muted-foreground">{s.events.toLocaleString()} events</p>
+                  <p className="text-xs text-muted-foreground">
+                    {s.events.toLocaleString()} events
+                  </p>
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-y-1 text-xs">
-                  <dt className="text-muted-foreground">CTA clicks</dt><dd className="text-right">{s.cta_clicks}</dd>
-                  <dt className="text-muted-foreground">Pricing engage</dt><dd className="text-right">{s.pricing_engage}</dd>
-                  <dt className="text-muted-foreground">Scroll depth</dt><dd className="text-right">{s.scroll_depth}</dd>
-                  <dt className="text-muted-foreground">Page views</dt><dd className="text-right">{s.page_views}</dd>
+                  <dt className="text-muted-foreground">CTA clicks</dt>
+                  <dd className="text-right">{s.cta_clicks}</dd>
+                  <dt className="text-muted-foreground">Pricing engage</dt>
+                  <dd className="text-right">{s.pricing_engage}</dd>
+                  <dt className="text-muted-foreground">Scroll depth</dt>
+                  <dd className="text-right">{s.scroll_depth}</dd>
+                  <dt className="text-muted-foreground">Page views</dt>
+                  <dd className="text-right">{s.page_views}</dd>
                 </dl>
               </div>
             ))}
@@ -209,14 +242,20 @@ function ExperimentsPage() {
                     <td className="px-3 py-1.5 font-mono">{r.event_id || "—"}</td>
                     <td className="px-3 py-1.5 text-muted-foreground">{r.page || "—"}</td>
                     <td className="px-3 py-1.5 text-right">{Number(r.n).toLocaleString()}</td>
-                    <td className="px-3 py-1.5 text-right">{Number(r.visitors).toLocaleString()}</td>
+                    <td className="px-3 py-1.5 text-right">
+                      {Number(r.visitors).toLocaleString()}
+                    </td>
                     <td className="px-3 py-1.5 text-muted-foreground">
                       {r.last_seen ? new Date(r.last_seen).toLocaleString() : "—"}
                     </td>
                   </tr>
                 ))}
                 {q.isLoading && (
-                  <tr><td className="px-3 py-3 text-muted-foreground" colSpan={7}>Loading…</td></tr>
+                  <tr>
+                    <td className="px-3 py-3 text-muted-foreground" colSpan={7}>
+                      Loading…
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>

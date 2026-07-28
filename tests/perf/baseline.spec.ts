@@ -10,11 +10,11 @@ type Budget = { path: string; p50ms: number; samples?: number };
 
 const BUDGETS: Budget[] = [
   { path: "/api/public/healthz", p50ms: 250 },
-  { path: "/sitemap.xml",         p50ms: 800 },
-  { path: "/robots.txt",          p50ms: 300 },
-  { path: "/",                    p50ms: 1500 },
-  { path: "/pricing",             p50ms: 1500 },
-  { path: "/docs",                p50ms: 1500 },
+  { path: "/sitemap.xml", p50ms: 800 },
+  { path: "/robots.txt", p50ms: 300 },
+  { path: "/", p50ms: 1500 },
+  { path: "/pricing", p50ms: 1500 },
+  { path: "/docs", p50ms: 1500 },
 ];
 
 const SAMPLES = Number(process.env.PERF_SAMPLES ?? 5);
@@ -39,7 +39,7 @@ test.describe("perf regressions", () => {
         samples.push(dt);
       }
       const p50 = median(samples);
-      // eslint-disable-next-line no-console
+
       console.log(`[perf] ${b.path} samples=${samples.join(",")} p50=${p50}ms budget=${b.p50ms}ms`);
       expect(p50, `${b.path} p50 regressed`).toBeLessThan(b.p50ms);
       await ctx.dispose();

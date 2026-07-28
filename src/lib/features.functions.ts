@@ -54,7 +54,6 @@ export async function hasFeatureFor(supabase: any, companyId: string, key: Featu
   return planHas(plan, key);
 }
 
-
 export const hasFeature = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; key: string }) =>
@@ -68,22 +67,23 @@ export const hasFeature = createServerFn({ method: "GET" })
 
 export const getCompanyPlanStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { companyId: string }) =>
-    z.object({ companyId: z.string().uuid() }).parse(d),
-  )
+  .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const { plan, sub } = await loadPlan(context.supabase as any, data.companyId);
     const { data: co } = await (context.supabase as any)
-      .from("companies").select("quota_locked_at").eq("id", data.companyId).maybeSingle();
+      .from("companies")
+      .select("quota_locked_at")
+      .eq("id", data.companyId)
+      .maybeSingle();
     const trialEndsAt = (sub as any)?.trial_ends_at ?? null;
     const now = Date.now();
     const trialMsLeft = trialEndsAt ? new Date(trialEndsAt).getTime() - now : null;
-    const trialDaysLeft = trialMsLeft != null ? Math.max(0, Math.ceil(trialMsLeft / 86_400_000)) : null;
+    const trialDaysLeft =
+      trialMsLeft != null ? Math.max(0, Math.ceil(trialMsLeft / 86_400_000)) : null;
     const trialExpired = trialMsLeft != null ? trialMsLeft <= 0 : false;
     const trialActive = isTrialActive(sub);
     const unlock = (k: FeatureKey) => trialActive || planHas(plan, k);
-
 
     return {
       plan_id: plan?.id ?? null,
@@ -110,9 +110,12 @@ export const getCompanyPlanStatus = createServerFn({ method: "GET" })
 export async function requireFeature(supabase: any, companyId: string, key: FeatureKey) {
   const ok = await hasFeatureFor(supabase, companyId, key);
   if (!ok) {
-    const err: any = new Error(`This feature (${key}) is not included in your plan. Upgrade to unlock it.`);
-    err.status = 402; err.code = "feature_locked"; err.feature = key;
+    const err: any = new Error(
+      `This feature (${key}) is not included in your plan. Upgrade to unlock it.`,
+    );
+    err.status = 402;
+    err.code = "feature_locked";
+    err.feature = key;
     throw err;
   }
 }
-

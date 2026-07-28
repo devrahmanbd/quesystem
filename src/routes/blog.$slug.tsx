@@ -21,7 +21,9 @@ export const Route = createFileRoute("/blog/$slug")({
         { property: "og:description", content: description },
         { property: "og:type", content: "article" },
         { property: "og:url", content: url },
-        ...(loaderData.cover_url ? [{ property: "og:image" as const, content: loaderData.cover_url }] : []),
+        ...(loaderData.cover_url
+          ? [{ property: "og:image" as const, content: loaderData.cover_url }]
+          : []),
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [
@@ -45,17 +47,20 @@ export const Route = createFileRoute("/blog/$slug")({
           }),
         },
       ],
-
     };
   },
   notFoundComponent: () => (
     <main className="mx-auto max-w-2xl px-6 py-24 text-center">
       <h1 className="font-display text-3xl">Post not found</h1>
-      <Link to="/blog" className="mt-6 inline-block underline">Back to blog</Link>
+      <Link to="/blog" className="mt-6 inline-block underline">
+        Back to blog
+      </Link>
     </main>
   ),
   errorComponent: ({ error }) => (
-    <main className="mx-auto max-w-2xl px-6 py-24 text-center text-destructive">{error.message}</main>
+    <main className="mx-auto max-w-2xl px-6 py-24 text-center text-destructive">
+      {error.message}
+    </main>
   ),
   component: BlogPost,
 });
@@ -64,7 +69,9 @@ function BlogPost() {
   const post = Route.useLoaderData();
   return (
     <main className="mx-auto max-w-2xl px-6 py-24">
-      <Link to="/blog" className="text-xs uppercase tracking-widest text-muted-foreground">← Blog</Link>
+      <Link to="/blog" className="text-xs uppercase tracking-widest text-muted-foreground">
+        ← Blog
+      </Link>
       <h1 className="mt-6 font-display text-4xl tracking-tight">{post.title}</h1>
       {post.published_at && (
         <p className="mt-3 text-xs uppercase tracking-widest text-muted-foreground">

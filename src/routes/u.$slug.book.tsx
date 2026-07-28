@@ -120,7 +120,9 @@ function BookingPage() {
   const [repeatCount, setRepeatCount] = useState(0);
   const [repeatIntervalDays, setRepeatIntervalDays] = useState(7);
   const [submitting, setSubmitting] = useState(false);
-  const [confirmation, setConfirmation] = useState<{ id: string; scheduled_at: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ id: string; scheduled_at: string } | null>(
+    null,
+  );
   const [timezone, setTimezone] = useState<string>(() =>
     typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
   );
@@ -142,10 +144,17 @@ function BookingPage() {
   }, [urlParams, locale]);
 
   const fmtTime = (iso: string) =>
-    new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: timezone });
+    new Date(iso).toLocaleTimeString(locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: timezone,
+    });
   const fmtDateTime = (iso: string) =>
-    new Date(iso).toLocaleString(locale, { timeZone: timezone, dateStyle: "medium", timeStyle: "short" });
-
+    new Date(iso).toLocaleString(locale, {
+      timeZone: timezone,
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
 
   const startedRef = useRef(false);
   function setStep(next: Step) {
@@ -171,8 +180,10 @@ function BookingPage() {
     });
   }, [config.company.id, slug]);
 
-
-  const service = useMemo(() => config.services.find((s) => s.id === serviceId) as any, [config.services, serviceId]);
+  const service = useMemo(
+    () => config.services.find((s) => s.id === serviceId) as any,
+    [config.services, serviceId],
+  );
   const staffWithAvail = useMemo(() => {
     const ids = new Set(config.availability.map((a) => a.staff_id));
     return config.staff.filter((s) => ids.has(s.id));
@@ -180,7 +191,8 @@ function BookingPage() {
 
   const slotsQuery = useQuery({
     queryKey: ["slots", config.company.id, staffId, serviceId, date, partySize],
-    queryFn: () => slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date, partySize } }),
+    queryFn: () =>
+      slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date, partySize } }),
     enabled: step === "slot" && !!serviceId && !!staffId && !!date && !service?.is_event,
   });
 
@@ -216,7 +228,8 @@ function BookingPage() {
           notes: notes || undefined,
           partySize,
           repeatCount: !service?.is_event && repeatCount > 0 ? repeatCount : undefined,
-          repeatIntervalDays: !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
+          repeatIntervalDays:
+            !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
           questionAnswers: (() => {
             const merged: Record<string, any> = { ...answers };
             if (utmRef.current) merged.__utm = utmRef.current;
@@ -243,7 +256,6 @@ function BookingPage() {
     }
   }
 
-
   return (
     <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
       {!isEmbed && (
@@ -252,14 +264,22 @@ function BookingPage() {
             <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold">
               {config.company.name}
             </Link>
-            <Link to="/u/$slug" params={{ slug }} className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              to="/u/$slug"
+              params={{ slug }}
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
               ← Back
             </Link>
           </nav>
         </header>
       )}
 
-      <main className={isEmbed ? "container-editorial max-w-3xl py-6" : "container-editorial max-w-3xl py-12"}>
+      <main
+        className={
+          isEmbed ? "container-editorial max-w-3xl py-6" : "container-editorial max-w-3xl py-12"
+        }
+      >
         <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
           {t("book.reservation")}
         </p>
@@ -270,9 +290,17 @@ function BookingPage() {
           aria-label="Booking progress"
         >
           {(["service", "staff", "slot", "details"] as Step[]).map((s, i) => (
-            <li key={s} className={step === s ? "text-foreground" : ""} aria-current={step === s ? "step" : undefined}>
+            <li
+              key={s}
+              className={step === s ? "text-foreground" : ""}
+              aria-current={step === s ? "step" : undefined}
+            >
               {i + 1}. {t(`book.step.${s}` as any)}
-              {i < 3 && <span className="mx-2" aria-hidden="true">/</span>}
+              {i < 3 && (
+                <span className="mx-2" aria-hidden="true">
+                  /
+                </span>
+              )}
             </li>
           ))}
         </ol>
@@ -295,22 +323,32 @@ function BookingPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-display text-xl">{s.name}</h3>
                             {s.is_event && (
-                              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest">Event</span>
+                              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest">
+                                Event
+                              </span>
                             )}
                             {s.allow_group && (
-                              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest">Group</span>
+                              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest">
+                                Group
+                              </span>
                             )}
                           </div>
-                          {s.description && <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>}
+                          {s.description && (
+                            <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>
+                          )}
                           {s.is_event && s.event_start_at ? (
                             <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
                               {new Date(s.event_start_at).toLocaleString()}
                             </p>
                           ) : (
-                            <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">{s.duration_minutes} min</p>
+                            <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
+                              {s.duration_minutes} min
+                            </p>
                           )}
                         </div>
-                        <span className="font-display text-2xl tabular-nums">${(s.price_cents / 100).toFixed(0)}</span>
+                        <span className="font-display text-2xl tabular-nums">
+                          ${(s.price_cents / 100).toFixed(0)}
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -319,29 +357,39 @@ function BookingPage() {
             </section>
           )}
 
-
           {step === "staff" && (
             <section>
               <h2 className="font-display text-2xl">Choose your provider</h2>
               {staffWithAvail.length === 0 ? (
-                <p className="mt-4 text-sm text-muted-foreground">No providers are accepting bookings yet.</p>
+                <p className="mt-4 text-sm text-muted-foreground">
+                  No providers are accepting bookings yet.
+                </p>
               ) : (
                 <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                   {staffWithAvail.map((m) => (
                     <li key={m.id}>
                       <button
-                        onClick={() => { setStaffId(m.id); setStep(service?.is_event ? "details" : "slot"); }}
+                        onClick={() => {
+                          setStaffId(m.id);
+                          setStep(service?.is_event ? "details" : "slot");
+                        }}
                         className={`w-full rounded-lg border p-5 text-left transition hover:border-foreground ${staffId === m.id ? "border-foreground" : "border-border"}`}
                       >
                         <h3 className="font-display text-xl">{m.display_name}</h3>
-                        {m.title && <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">{m.title}</p>}
+                        {m.title && (
+                          <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">
+                            {m.title}
+                          </p>
+                        )}
                       </button>
                     </li>
                   ))}
                 </ul>
               )}
               <div className="mt-6">
-                <Button variant="ghost" onClick={() => setStep("service")}>← Back</Button>
+                <Button variant="ghost" onClick={() => setStep("service")}>
+                  ← Back
+                </Button>
               </div>
             </section>
           )}
@@ -352,7 +400,17 @@ function BookingPage() {
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="date">Date</Label>
-                  <Input id="date" type="date" value={date} min={todayISO()} onChange={(e) => { setDate(e.target.value); setSlot(""); }} className="mt-1" />
+                  <Input
+                    id="date"
+                    type="date"
+                    value={date}
+                    min={todayISO()}
+                    onChange={(e) => {
+                      setDate(e.target.value);
+                      setSlot("");
+                    }}
+                    className="mt-1"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="tz">Your timezone</Label>
@@ -362,17 +420,37 @@ function BookingPage() {
                     onChange={(e) => setTimezone(e.target.value)}
                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
-                    {[timezone, "UTC", "America/New_York", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney"]
+                    {[
+                      timezone,
+                      "UTC",
+                      "America/New_York",
+                      "America/Los_Angeles",
+                      "Europe/London",
+                      "Europe/Berlin",
+                      "Asia/Kolkata",
+                      "Asia/Tokyo",
+                      "Australia/Sydney",
+                    ]
                       .filter((tz, i, a) => a.indexOf(tz) === i)
-                      .map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+                      .map((tz) => (
+                        <option key={tz} value={tz}>
+                          {tz}
+                        </option>
+                      ))}
                   </select>
                 </div>
               </div>
 
               <div className="mt-6">
-                {slotsQuery.isLoading && <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{t("book.loading_slots")}</p>}
+                {slotsQuery.isLoading && (
+                  <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+                    {t("book.loading_slots")}
+                  </p>
+                )}
                 {slotsQuery.data && slotsQuery.data.length === 0 && (
-                  <p className="text-sm text-muted-foreground" role="status" aria-live="polite">{t("book.no_avail")}</p>
+                  <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+                    {t("book.no_avail")}
+                  </p>
                 )}
                 {slotsQuery.data && slotsQuery.data.length > 0 && (
                   <div
@@ -401,8 +479,12 @@ function BookingPage() {
                 )}
               </div>
               <div className="mt-6 flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setStep("staff")}>{t("book.back")}</Button>
-                <Button disabled={!slot} onClick={() => setStep("details")}>{t("book.continue")}</Button>
+                <Button variant="ghost" onClick={() => setStep("staff")}>
+                  {t("book.back")}
+                </Button>
+                <Button disabled={!slot} onClick={() => setStep("details")}>
+                  {t("book.continue")}
+                </Button>
               </div>
             </section>
           )}
@@ -413,93 +495,192 @@ function BookingPage() {
               <div className="mt-6 grid gap-4">
                 <div>
                   <Label htmlFor="name">Full name</Label>
-                  <Input id="name" required value={customerName} onChange={(e) => setName(e.target.value)} />
+                  <Input
+                    id="name"
+                    required
+                    value={customerName}
+                    onChange={(e) => setName(e.target.value)}
+                  />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" value={customerEmail} onChange={(e) => setEmail(e.target.value)} />
+                    <Input
+                      id="email"
+                      type="email"
+                      value={customerEmail}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="phone">Phone</Label>
-                    <Input id="phone" value={customerPhone} onChange={(e) => setPhone(e.target.value)} />
+                    <Input
+                      id="phone"
+                      value={customerPhone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
                   </div>
                 </div>
                 <div>
                   <Label htmlFor="notes">Notes (optional)</Label>
-                  <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                  <Textarea
+                    id="notes"
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
                 </div>
                 {service?.allow_group && (
                   <div>
                     <Label htmlFor="party">Party size</Label>
-                    <Input id="party" type="number" min={1} max={service.max_party_size ?? 1}
+                    <Input
+                      id="party"
+                      type="number"
+                      min={1}
+                      max={service.max_party_size ?? 1}
                       value={partySize}
-                      onChange={(e) => setPartySize(Math.max(1, Math.min(service.max_party_size ?? 1, Number(e.target.value) || 1)))}
-                      className="max-w-[8rem]" />
-                    <p className="mt-1 text-xs text-muted-foreground">Up to {service.max_party_size} per booking.</p>
+                      onChange={(e) =>
+                        setPartySize(
+                          Math.max(
+                            1,
+                            Math.min(service.max_party_size ?? 1, Number(e.target.value) || 1),
+                          ),
+                        )
+                      }
+                      className="max-w-[8rem]"
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Up to {service.max_party_size} per booking.
+                    </p>
                   </div>
                 )}
                 {!service?.is_event && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <Label htmlFor="repeat">Repeat (extra dates)</Label>
-                      <Input id="repeat" type="number" min={0} max={52} value={repeatCount}
-                        onChange={(e) => setRepeatCount(Math.max(0, Math.min(52, Number(e.target.value) || 0)))} />
-                      <p className="mt-1 text-xs text-muted-foreground">0 = single booking. Add weekly/biweekly visits.</p>
+                      <Input
+                        id="repeat"
+                        type="number"
+                        min={0}
+                        max={52}
+                        value={repeatCount}
+                        onChange={(e) =>
+                          setRepeatCount(Math.max(0, Math.min(52, Number(e.target.value) || 0)))
+                        }
+                      />
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        0 = single booking. Add weekly/biweekly visits.
+                      </p>
                     </div>
                     {repeatCount > 0 && (
                       <div>
                         <Label htmlFor="interval">Every (days)</Label>
-                        <Input id="interval" type="number" min={1} max={180} value={repeatIntervalDays}
-                          onChange={(e) => setRepeatIntervalDays(Math.max(1, Math.min(180, Number(e.target.value) || 7)))} />
+                        <Input
+                          id="interval"
+                          type="number"
+                          min={1}
+                          max={180}
+                          value={repeatIntervalDays}
+                          onChange={(e) =>
+                            setRepeatIntervalDays(
+                              Math.max(1, Math.min(180, Number(e.target.value) || 7)),
+                            )
+                          }
+                        />
                       </div>
                     )}
                   </div>
                 )}
-                {Array.isArray(service?.booking_questions) && service.booking_questions.length > 0 && (
-                  <div className="grid gap-4 border-t border-border pt-4">
-                    <p className="text-sm font-medium">A few questions</p>
-                    {service.booking_questions.map((q: any) => {
-                      const visible = !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
-                      if (!visible) return null;
-                      const val = answers[q.id] ?? "";
-                      const set = (v: any) => setAnswers((a) => ({ ...a, [q.id]: v }));
-                      return (
-                        <div key={q.id}>
-                          <Label htmlFor={`q-${q.id}`}>{q.label}{q.required ? " *" : ""}</Label>
-                          {q.type === "textarea" ? (
-                            <Textarea id={`q-${q.id}`} rows={3} value={val} onChange={(e) => set(e.target.value)} />
-                          ) : q.type === "select" ? (
-                            <select id={`q-${q.id}`} value={val} onChange={(e) => set(e.target.value)}
-                              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                              <option value="">Select…</option>
-                              {(q.options ?? []).map((o: string) => <option key={o} value={o}>{o}</option>)}
-                            </select>
-                          ) : q.type === "checkbox" ? (
-                            <label className="mt-1 flex items-center gap-2 text-sm">
-                              <input type="checkbox" checked={!!val} onChange={(e) => set(e.target.checked)} /> Yes
-                            </label>
-                          ) : (
-                            <Input id={`q-${q.id}`} type={q.type === "number" ? "number" : "text"}
-                              value={val} onChange={(e) => set(e.target.value)} />
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                {Array.isArray(service?.booking_questions) &&
+                  service.booking_questions.length > 0 && (
+                    <div className="grid gap-4 border-t border-border pt-4">
+                      <p className="text-sm font-medium">A few questions</p>
+                      {service.booking_questions.map((q: any) => {
+                        const visible =
+                          !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
+                        if (!visible) return null;
+                        const val = answers[q.id] ?? "";
+                        const set = (v: any) => setAnswers((a) => ({ ...a, [q.id]: v }));
+                        return (
+                          <div key={q.id}>
+                            <Label htmlFor={`q-${q.id}`}>
+                              {q.label}
+                              {q.required ? " *" : ""}
+                            </Label>
+                            {q.type === "textarea" ? (
+                              <Textarea
+                                id={`q-${q.id}`}
+                                rows={3}
+                                value={val}
+                                onChange={(e) => set(e.target.value)}
+                              />
+                            ) : q.type === "select" ? (
+                              <select
+                                id={`q-${q.id}`}
+                                value={val}
+                                onChange={(e) => set(e.target.value)}
+                                className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                              >
+                                <option value="">Select…</option>
+                                {(q.options ?? []).map((o: string) => (
+                                  <option key={o} value={o}>
+                                    {o}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : q.type === "checkbox" ? (
+                              <label className="mt-1 flex items-center gap-2 text-sm">
+                                <input
+                                  type="checkbox"
+                                  checked={!!val}
+                                  onChange={(e) => set(e.target.checked)}
+                                />{" "}
+                                Yes
+                              </label>
+                            ) : (
+                              <Input
+                                id={`q-${q.id}`}
+                                type={q.type === "number" ? "number" : "text"}
+                                value={val}
+                                onChange={(e) => set(e.target.value)}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
               </div>
               <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
-                <p><span className="text-muted-foreground">Service:</span> {service?.name}</p>
-                <p><span className="text-muted-foreground">When:</span> {(service?.is_event ? service.event_start_at : slot) && fmtDateTime(service?.is_event ? service.event_start_at : slot)} <span className="text-muted-foreground">({timezone})</span></p>
+                <p>
+                  <span className="text-muted-foreground">Service:</span> {service?.name}
+                </p>
+                <p>
+                  <span className="text-muted-foreground">When:</span>{" "}
+                  {(service?.is_event ? service.event_start_at : slot) &&
+                    fmtDateTime(service?.is_event ? service.event_start_at : slot)}{" "}
+                  <span className="text-muted-foreground">({timezone})</span>
+                </p>
 
-                {service?.allow_group && <p><span className="text-muted-foreground">Party:</span> {partySize}</p>}
+                {service?.allow_group && (
+                  <p>
+                    <span className="text-muted-foreground">Party:</span> {partySize}
+                  </p>
+                )}
                 {!service?.is_event && repeatCount > 0 && (
-                  <p><span className="text-muted-foreground">Repeats:</span> +{repeatCount} every {repeatIntervalDays}d</p>
+                  <p>
+                    <span className="text-muted-foreground">Repeats:</span> +{repeatCount} every{" "}
+                    {repeatIntervalDays}d
+                  </p>
                 )}
               </div>
               <div className="mt-6 flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setStep(service?.is_event ? "staff" : "slot")}>← Back</Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => setStep(service?.is_event ? "staff" : "slot")}
+                >
+                  ← Back
+                </Button>
                 <Button disabled={!customerName || submitting} onClick={submit}>
                   {submitting ? "Booking…" : "Confirm booking"}
                 </Button>
@@ -509,13 +690,24 @@ function BookingPage() {
 
           {step === "done" && confirmation && (
             <section className="text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>Confirmed</p>
+              <p
+                className="text-xs font-semibold uppercase tracking-[0.2em]"
+                style={{ color: accent }}
+              >
+                Confirmed
+              </p>
               <h2 className="mt-3 font-display text-3xl">You're booked.</h2>
               <p className="mt-3 text-sm text-muted-foreground">
                 {fmtDateTime(confirmation.scheduled_at)} ({timezone}) · {service?.name}
               </p>
-              <p className="mt-2 text-xs text-muted-foreground">Reference: {confirmation.id.slice(0, 8)}</p>
-              <Link to="/u/$slug" params={{ slug }} className="mt-8 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90">
+              <p className="mt-2 text-xs text-muted-foreground">
+                Reference: {confirmation.id.slice(0, 8)}
+              </p>
+              <Link
+                to="/u/$slug"
+                params={{ slug }}
+                className="mt-8 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+              >
                 Back to profile
               </Link>
             </section>

@@ -26,7 +26,10 @@ export const getCompanyQuotaUsage = createServerFn({ method: "GET" })
     monthStart.setUTCHours(0, 0, 0, 0);
 
     for (const [k, cfg] of Object.entries(COUNT_QUERY)) {
-      let q = supabase.from(cfg.table as any).select("id", { count: "exact", head: true }).eq("company_id", data.companyId);
+      let q = supabase
+        .from(cfg.table as any)
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", data.companyId);
       if (cfg.scope === "monthly") q = q.gte("created_at", monthStart.toISOString());
       const { count } = await q;
       usage[k] = count ?? 0;
@@ -46,18 +49,28 @@ export const assertQuota = createServerFn({ method: "POST" })
     const { supabase } = context;
     await requireCompanyAccess(supabase, context.userId, data.companyId);
     const { data: sub } = await supabase
-      .from("subscriptions").select("plan_id, plans(*)").eq("company_id", data.companyId).maybeSingle();
+      .from("subscriptions")
+      .select("plan_id, plans(*)")
+      .eq("company_id", data.companyId)
+      .maybeSingle();
     const plan: any = (sub as any)?.plans ?? null;
     const limit = plan ? plan[LIMIT_COLUMN[data.key as QuotaKey]] : null;
     if (limit == null) return { ok: true };
-    let q = supabase.from(cfg.table as any).select("id", { count: "exact", head: true }).eq("company_id", data.companyId);
+    let q = supabase
+      .from(cfg.table as any)
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", data.companyId);
     if (cfg.scope === "monthly") {
-      const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0,0,0,0);
+      const monthStart = new Date();
+      monthStart.setUTCDate(1);
+      monthStart.setUTCHours(0, 0, 0, 0);
       q = q.gte("created_at", monthStart.toISOString());
     }
     const { count } = await q;
     if ((count ?? 0) >= limit) {
-      throw new Error(`Plan limit reached for ${data.key}: ${count}/${limit}. Upgrade to add more.`);
+      throw new Error(
+        `Plan limit reached for ${data.key}: ${count}/${limit}. Upgrade to add more.`,
+      );
     }
     return { ok: true, used: count, limit };
   });

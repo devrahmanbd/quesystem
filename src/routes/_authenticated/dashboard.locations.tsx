@@ -12,15 +12,32 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard/locations")({
   component: LocationsPage,
-  errorComponent: ({ error }) => <DashboardShell><p className="text-destructive">{error.message}</p></DashboardShell>,
-  notFoundComponent: () => <DashboardShell><p>Not found.</p></DashboardShell>,
+  errorComponent: ({ error }) => (
+    <DashboardShell>
+      <p className="text-destructive">{error.message}</p>
+    </DashboardShell>
+  ),
+  notFoundComponent: () => (
+    <DashboardShell>
+      <p>Not found.</p>
+    </DashboardShell>
+  ),
 });
 
 function LocationsPage() {
   const getCompany = useServerFn(getMyCompany);
   const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => getCompany() });
-  if (!company) return <DashboardShell><p>Create a business first.</p></DashboardShell>;
-  return <DashboardShell><Manager companyId={company.id} /></DashboardShell>;
+  if (!company)
+    return (
+      <DashboardShell>
+        <p>Create a business first.</p>
+      </DashboardShell>
+    );
+  return (
+    <DashboardShell>
+      <Manager companyId={company.id} />
+    </DashboardShell>
+  );
 }
 
 const emptyForm = { name: "", address: "", phone: "", timezone: "" };
@@ -39,17 +56,21 @@ function Manager({ companyId }: { companyId: string }) {
   });
 
   const saveMut = useMutation({
-    mutationFn: () => save({ data: {
-      id: editId ?? undefined,
-      companyId,
-      name: form.name,
-      address: form.address || null,
-      phone: form.phone || null,
-      timezone: form.timezone || null,
-    } }),
+    mutationFn: () =>
+      save({
+        data: {
+          id: editId ?? undefined,
+          companyId,
+          name: form.name,
+          address: form.address || null,
+          phone: form.phone || null,
+          timezone: form.timezone || null,
+        },
+      }),
     onSuccess: () => {
       toast.success("Saved");
-      setForm(emptyForm); setEditId(null);
+      setForm(emptyForm);
+      setEditId(null);
       qc.invalidateQueries({ queryKey: ["locations", companyId] });
     },
     onError: (e: any) => toast.error(e.message),
@@ -62,29 +83,74 @@ function Manager({ companyId }: { companyId: string }) {
 
   function edit(r: any) {
     setEditId(r.id);
-    setForm({ name: r.name ?? "", address: r.address ?? "", phone: r.phone ?? "", timezone: r.timezone ?? "" });
+    setForm({
+      name: r.name ?? "",
+      address: r.address ?? "",
+      phone: r.phone ?? "",
+      timezone: r.timezone ?? "",
+    });
   }
 
   return (
     <div className="space-y-8">
-      <header><h1 className="font-display text-3xl">Locations</h1></header>
+      <header>
+        <h1 className="font-display text-3xl">Locations</h1>
+      </header>
 
       <div className="grid gap-4 md:grid-cols-4 rounded-lg border p-4">
-        <div><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-        <div><Label>Address</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
-        <div><Label>Phone</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-        <div><Label>Timezone</Label><Input value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })} placeholder="UTC, America/New_York" /></div>
+        <div>
+          <Label>Name</Label>
+          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </div>
+        <div>
+          <Label>Address</Label>
+          <Input
+            value={form.address}
+            onChange={(e) => setForm({ ...form, address: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label>Phone</Label>
+          <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        </div>
+        <div>
+          <Label>Timezone</Label>
+          <Input
+            value={form.timezone}
+            onChange={(e) => setForm({ ...form, timezone: e.target.value })}
+            placeholder="UTC, America/New_York"
+          />
+        </div>
         <div className="md:col-span-4 flex gap-2">
-          <Button onClick={() => saveMut.mutate()} disabled={!form.name || saveMut.isPending}>{editId ? "Update" : "Add"} location</Button>
-          {editId && <Button variant="ghost" onClick={() => { setEditId(null); setForm(emptyForm); }}>Cancel</Button>}
+          <Button onClick={() => saveMut.mutate()} disabled={!form.name || saveMut.isPending}>
+            {editId ? "Update" : "Add"} location
+          </Button>
+          {editId && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setEditId(null);
+                setForm(emptyForm);
+              }}
+            >
+              Cancel
+            </Button>
+          )}
         </div>
       </div>
 
       <div className="rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-left"><tr>
-            <th className="p-3">Name</th><th className="p-3">Address</th><th className="p-3">Phone</th><th className="p-3">Timezone</th><th className="p-3">Active</th><th></th>
-          </tr></thead>
+          <thead className="bg-muted/40 text-left">
+            <tr>
+              <th className="p-3">Name</th>
+              <th className="p-3">Address</th>
+              <th className="p-3">Phone</th>
+              <th className="p-3">Timezone</th>
+              <th className="p-3">Active</th>
+              <th></th>
+            </tr>
+          </thead>
           <tbody>
             {rows.map((r: any) => (
               <tr key={r.id} className="border-t">
@@ -94,12 +160,22 @@ function Manager({ companyId }: { companyId: string }) {
                 <td className="p-3">{r.timezone ?? "—"}</td>
                 <td className="p-3">{r.is_active ? "Yes" : "No"}</td>
                 <td className="p-3 text-right space-x-2">
-                  <Button variant="ghost" size="sm" onClick={() => edit(r)}>Edit</Button>
-                  <Button variant="ghost" size="sm" onClick={() => delMut.mutate(r.id)}>Delete</Button>
+                  <Button variant="ghost" size="sm" onClick={() => edit(r)}>
+                    Edit
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => delMut.mutate(r.id)}>
+                    Delete
+                  </Button>
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">No locations yet.</td></tr>}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                  No locations yet.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

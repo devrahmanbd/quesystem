@@ -65,7 +65,11 @@ export const BookingWidgetProps = z.object({
 });
 
 export const FormFieldSchema = z.object({
-  name: z.string().min(1).max(40).regex(/^[a-z][a-z0-9_]*$/i, "letters, numbers, underscore"),
+  name: z
+    .string()
+    .min(1)
+    .max(40)
+    .regex(/^[a-z][a-z0-9_]*$/i, "letters, numbers, underscore"),
   label: z.string().min(1).max(80),
   type: z.enum(["text", "email", "tel", "textarea"]),
   required: z.boolean().optional(),
@@ -129,7 +133,9 @@ export const blockRegistry = {
   cta: {
     schema: CTAProps,
     description: "Call-to-action panel with a button.",
-    default: { title: "Ready?", ctaLabel: "Get started", ctaHref: "#" } satisfies z.infer<typeof CTAProps>,
+    default: { title: "Ready?", ctaLabel: "Get started", ctaHref: "#" } satisfies z.infer<
+      typeof CTAProps
+    >,
   },
   bookingWidget: {
     schema: BookingWidgetProps,

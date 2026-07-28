@@ -20,7 +20,10 @@ export const listMyPages = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: ok, error: rErr } = await context.supabase.rpc("is_company_member", { _company: data.companyId, _user: context.userId });
+    const { data: ok, error: rErr } = await context.supabase.rpc("is_company_member", {
+      _company: data.companyId,
+      _user: context.userId,
+    });
     if (rErr) throw rErr;
     if (!ok) throw new Error("Forbidden");
     const { data: rows, error } = await context.supabase
@@ -38,11 +41,16 @@ export const getPageDraft = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
       .from("pages")
-      .select("id, company_id, slug, title, status, published_version_id, scheduled_version_id, scheduled_for, published_at, seo")
+      .select(
+        "id, company_id, slug, title, status, published_version_id, scheduled_version_id, scheduled_for, published_at, seo",
+      )
       .eq("id", data.pageId)
       .single();
     if (error) throw error;
-    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    const { data: ok } = await context.supabase.rpc("is_company_member", {
+      _company: page.company_id,
+      _user: context.userId,
+    });
     if (!ok) throw new Error("Forbidden");
 
     const { data: latest, error: vErr } = await context.supabase
@@ -56,24 +64,26 @@ export const getPageDraft = createServerFn({ method: "GET" })
     return { page, latestVersion: latest };
   });
 
-
 export const createPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({
-      companyId: z.string().uuid(),
-      slug: slugSchema,
-      title: z.string().min(1).max(120),
-    }).parse(input),
+    z
+      .object({
+        companyId: z.string().uuid(),
+        slug: slugSchema,
+        title: z.string().min(1).max(120),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: data.companyId, _user: context.userId });
+    const { data: ok } = await context.supabase.rpc("is_company_member", {
+      _company: data.companyId,
+      _user: context.userId,
+    });
     if (!ok) throw new Error("Forbidden");
 
     const { enforceQuota } = await import("./quota-enforce");
     await enforceQuota(context.supabase, data.companyId, "pages");
-
-
 
     const { data: page, error } = await context.supabase
       .from("pages")
@@ -88,7 +98,11 @@ export const createPage = createServerFn({ method: "POST" })
     if (error) throw error;
 
     const seedBlocks = [
-      { id: crypto.randomUUID(), type: "hero", props: { ...blockRegistry.hero.default, title: data.title } },
+      {
+        id: crypto.randomUUID(),
+        type: "hero",
+        props: { ...blockRegistry.hero.default, title: data.title },
+      },
       { id: crypto.randomUUID(), type: "servicesList", props: blockRegistry.servicesList.default },
       { id: crypto.randomUUID(), type: "cta", props: blockRegistry.cta.default },
     ];
@@ -106,24 +120,36 @@ export const createPage = createServerFn({ method: "POST" })
 export const saveDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({
-      pageId: z.string().uuid(),
-      blocks: BlocksSchema,
-      seo: SeoSchema.optional(),
-      title: z.string().min(1).max(120).optional(),
-      note: z.string().max(200).optional(),
-    }).parse(input),
+    z
+      .object({
+        pageId: z.string().uuid(),
+        blocks: BlocksSchema,
+        seo: SeoSchema.optional(),
+        title: z.string().min(1).max(120).optional(),
+        note: z.string().max(200).optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
-      .from("pages").select("id, company_id").eq("id", data.pageId).single();
+      .from("pages")
+      .select("id, company_id")
+      .eq("id", data.pageId)
+      .single();
     if (error) throw error;
-    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    const { data: ok } = await context.supabase.rpc("is_company_member", {
+      _company: page.company_id,
+      _user: context.userId,
+    });
     if (!ok) throw new Error("Forbidden");
 
     const { data: maxRow, error: mErr } = await context.supabase
-      .from("page_versions").select("version_no").eq("page_id", page.id)
-      .order("version_no", { ascending: false }).limit(1).maybeSingle();
+      .from("page_versions")
+      .select("version_no")
+      .eq("page_id", page.id)
+      .order("version_no", { ascending: false })
+      .limit(1)
+      .maybeSingle();
     if (mErr) throw mErr;
     const nextVersion = (maxRow?.version_no ?? 0) + 1;
 
@@ -143,12 +169,13 @@ export const saveDraft = createServerFn({ method: "POST" })
 
     if (data.title) {
       const { error: tErr } = await context.supabase
-        .from("pages").update({ title: data.title }).eq("id", page.id);
+        .from("pages")
+        .update({ title: data.title })
+        .eq("id", page.id);
       if (tErr) throw tErr;
     }
     return version;
   });
-
 
 export const publishPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -157,13 +184,22 @@ export const publishPage = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
-      .from("pages").select("id, company_id").eq("id", data.pageId).single();
+      .from("pages")
+      .select("id, company_id")
+      .eq("id", data.pageId)
+      .single();
     if (error) throw error;
-    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    const { data: ok } = await context.supabase.rpc("is_company_member", {
+      _company: page.company_id,
+      _user: context.userId,
+    });
     if (!ok) throw new Error("Forbidden");
 
     const { data: version, error: vErr } = await context.supabase
-      .from("page_versions").select("id, page_id").eq("id", data.versionId).single();
+      .from("page_versions")
+      .select("id, page_id")
+      .eq("id", data.versionId)
+      .single();
     if (vErr) throw vErr;
     if (version.page_id !== page.id) throw new Error("Version does not belong to page");
 
@@ -181,18 +217,25 @@ export const publishPage = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-
 export const unpublishPage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
-      .from("pages").select("id, company_id").eq("id", data.pageId).single();
+      .from("pages")
+      .select("id, company_id")
+      .eq("id", data.pageId)
+      .single();
     if (error) throw error;
-    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    const { data: ok } = await context.supabase.rpc("is_company_member", {
+      _company: page.company_id,
+      _user: context.userId,
+    });
     if (!ok) throw new Error("Forbidden");
     const { error: uErr } = await context.supabase
-      .from("pages").update({ status: "draft" }).eq("id", page.id);
+      .from("pages")
+      .update({ status: "draft" })
+      .eq("id", page.id);
     if (uErr) throw uErr;
     return { ok: true };
   });
@@ -202,9 +245,15 @@ export const deletePage = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
-      .from("pages").select("id, company_id").eq("id", data.pageId).single();
+      .from("pages")
+      .select("id, company_id")
+      .eq("id", data.pageId)
+      .single();
     if (error) throw error;
-    const { data: ok } = await context.supabase.rpc("is_company_member", { _company: page.company_id, _user: context.userId });
+    const { data: ok } = await context.supabase.rpc("is_company_member", {
+      _company: page.company_id,
+      _user: context.userId,
+    });
     if (!ok) throw new Error("Forbidden");
     const { error: dErr } = await context.supabase.from("pages").delete().eq("id", page.id);
     if (dErr) throw dErr;
@@ -221,7 +270,10 @@ async function loadAuthorizedPage(
   pageId: string,
 ) {
   const { data: page, error } = await context.supabase
-    .from("pages").select("id, company_id").eq("id", pageId).single();
+    .from("pages")
+    .select("id, company_id")
+    .eq("id", pageId)
+    .single();
   if (error) throw error;
   const { data: ok } = await context.supabase.rpc("is_company_member", {
     _company: page.company_id,
@@ -234,11 +286,13 @@ async function loadAuthorizedPage(
 export const schedulePage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({
-      pageId: z.string().uuid(),
-      versionId: z.string().uuid(),
-      scheduledFor: z.string().datetime(),
-    }).parse(input),
+    z
+      .object({
+        pageId: z.string().uuid(),
+        versionId: z.string().uuid(),
+        scheduledFor: z.string().datetime(),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const page = await loadAuthorizedPage(context, data.pageId);
@@ -247,7 +301,10 @@ export const schedulePage = createServerFn({ method: "POST" })
     if (when.getTime() <= Date.now()) throw new Error("Scheduled time must be in the future");
 
     const { data: version, error: vErr } = await context.supabase
-      .from("page_versions").select("id, page_id").eq("id", data.versionId).single();
+      .from("page_versions")
+      .select("id, page_id")
+      .eq("id", data.versionId)
+      .single();
     if (vErr) throw vErr;
     if (version.page_id !== page.id) throw new Error("Version does not belong to page");
 
@@ -269,7 +326,10 @@ export const cancelSchedule = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const page = await loadAuthorizedPage(context, data.pageId);
     const { data: row } = await context.supabase
-      .from("pages").select("published_version_id").eq("id", page.id).single();
+      .from("pages")
+      .select("published_version_id")
+      .eq("id", page.id)
+      .single();
     const nextStatus = row?.published_version_id ? "published" : "draft";
     const { error } = await context.supabase
       .from("pages")
@@ -310,8 +370,12 @@ export const revertToVersion = createServerFn({ method: "POST" })
     if (src.page_id !== page.id) throw new Error("Version does not belong to page");
 
     const { data: maxRow } = await context.supabase
-      .from("page_versions").select("version_no").eq("page_id", page.id)
-      .order("version_no", { ascending: false }).limit(1).maybeSingle();
+      .from("page_versions")
+      .select("version_no")
+      .eq("page_id", page.id)
+      .order("version_no", { ascending: false })
+      .limit(1)
+      .maybeSingle();
     const nextVersion = (maxRow?.version_no ?? 0) + 1;
 
     const { data: copy, error: iErr } = await context.supabase
@@ -329,4 +393,3 @@ export const revertToVersion = createServerFn({ method: "POST" })
     if (iErr) throw iErr;
     return copy;
   });
-

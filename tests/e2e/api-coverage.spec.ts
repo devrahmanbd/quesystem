@@ -48,7 +48,9 @@ test.describe("API coverage", () => {
   });
 
   test("POST /api/public/marketing/lead validates input", async ({ request }) => {
-    const bad = await request.post("/api/public/marketing/lead", { data: { email: "not-an-email" } });
+    const bad = await request.post("/api/public/marketing/lead", {
+      data: { email: "not-an-email" },
+    });
     expect(bad.status()).toBe(400);
     const ok = await request.post("/api/public/marketing/lead", {
       data: { email: `lead+${Date.now()}@example.com`, source: "e2e" },
@@ -96,12 +98,16 @@ test.describe("API coverage", () => {
     expect([400, 401, 403, 503]).toContain(r.status());
   });
 
-  test("GET /api/public/oauth/google/callback without code → error response", async ({ request }) => {
+  test("GET /api/public/oauth/google/callback without code → error response", async ({
+    request,
+  }) => {
     const r = await request.get("/api/public/oauth/google/callback");
     expect(r.status()).toBeLessThan(500);
   });
 
-  test("GET /api/public/oauth/microsoft/callback without code → error response", async ({ request }) => {
+  test("GET /api/public/oauth/microsoft/callback without code → error response", async ({
+    request,
+  }) => {
     const r = await request.get("/api/public/oauth/microsoft/callback");
     expect(r.status()).toBeLessThan(500);
   });

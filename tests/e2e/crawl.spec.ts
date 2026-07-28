@@ -3,13 +3,10 @@ import { test, expect } from "@playwright/test";
 // Network-bound crawl; allow more retries to absorb cold-cache flakiness.
 test.describe.configure({ retries: 3 });
 
-
 // Crawl every URL in the sitemap and assert 200 + SEO basics.
 // Use the API request context (not a Page) so we can fan out in parallel
 // and avoid the 30s per-test cap when the sitemap grows.
-test("crawl all sitemap URLs — 200 + non-empty <title>/<meta description>", async ({
-  request,
-}) => {
+test("crawl all sitemap URLs — 200 + non-empty <title>/<meta description>", async ({ request }) => {
   test.setTimeout(120_000);
 
   const sm = await request.get("/sitemap.xml");

@@ -10,7 +10,9 @@ import { z } from "zod";
 export const syncBuilderThemeFromCompany = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { siteId?: string; companyId?: string }) =>
-    z.object({ siteId: z.string().uuid().optional(), companyId: z.string().uuid().optional() }).parse(d),
+    z
+      .object({ siteId: z.string().uuid().optional(), companyId: z.string().uuid().optional() })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
@@ -19,18 +21,25 @@ export const syncBuilderThemeFromCompany = createServerFn({ method: "POST" })
     let sites: Array<{ id: string; company_id: string | null; theme: any }>;
     if (data.siteId) {
       const { data: s } = await supabase
-        .from("builder_sites").select("id, company_id, theme").eq("id", data.siteId).maybeSingle();
+        .from("builder_sites")
+        .select("id, company_id, theme")
+        .eq("id", data.siteId)
+        .maybeSingle();
       sites = s ? [s as any] : [];
     } else if (data.companyId) {
       const { data: s } = await supabase
-        .from("builder_sites").select("id, company_id, theme").eq("company_id", data.companyId);
+        .from("builder_sites")
+        .select("id, company_id, theme")
+        .eq("company_id", data.companyId);
       sites = (s as any[]) ?? [];
     } else {
       return { synced: 0 };
     }
     if (sites.length === 0) return { synced: 0 };
 
-    const companyIds = Array.from(new Set(sites.map((s) => s.company_id).filter(Boolean))) as string[];
+    const companyIds = Array.from(
+      new Set(sites.map((s) => s.company_id).filter(Boolean)),
+    ) as string[];
     if (companyIds.length === 0) return { synced: 0 };
     const { data: companies } = await supabase
       .from("companies")

@@ -4,7 +4,15 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { analyzeSeo, type SeoInput } from "./seo/analyzer";
 
 const EntityType = z.enum([
-  "landing","marketing_page","cms_post","tenant_home","tenant_page","service","event","location","blog_post",
+  "landing",
+  "marketing_page",
+  "cms_post",
+  "tenant_home",
+  "tenant_page",
+  "service",
+  "event",
+  "location",
+  "blog_post",
 ]);
 
 const MetaInput = z.object({
@@ -104,7 +112,10 @@ export const listSeoRedirects = createServerFn({ method: "GET" })
     z.object({ company_id: z.string().uuid().nullable().optional() }).parse(i ?? {}),
   )
   .handler(async ({ data, context }) => {
-    let q = context.supabase.from("seo_redirects").select("*").order("created_at", { ascending: false });
+    let q = context.supabase
+      .from("seo_redirects")
+      .select("*")
+      .order("created_at", { ascending: false });
     if (data.company_id) q = q.eq("company_id", data.company_id);
     else q = q.is("company_id", null);
     const { data: rows, error } = await q;
@@ -115,18 +126,23 @@ export const listSeoRedirects = createServerFn({ method: "GET" })
 export const saveSeoRedirect = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) =>
-    z.object({
-      id: z.string().uuid().optional(),
-      company_id: z.string().uuid().nullable().optional(),
-      from_path: z.string().min(1),
-      to_path: z.string().min(1),
-      status_code: z.number().int().default(301),
-    }).parse(i),
+    z
+      .object({
+        id: z.string().uuid().optional(),
+        company_id: z.string().uuid().nullable().optional(),
+        from_path: z.string().min(1),
+        to_path: z.string().min(1),
+        status_code: z.number().int().default(301),
+      })
+      .parse(i),
   )
   .handler(async ({ data, context }) => {
     const { data: saved, error } = await context.supabase
       .from("seo_redirects")
-      .upsert({ ...data, company_id: data.company_id ?? null }, { onConflict: "company_id,from_path" })
+      .upsert(
+        { ...data, company_id: data.company_id ?? null },
+        { onConflict: "company_id,from_path" },
+      )
       .select("*")
       .single();
     if (error) throw new Response(error.message, { status: 500 });
@@ -159,20 +175,22 @@ export const getSeoSettings = createServerFn({ method: "GET" })
 export const saveSeoSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) =>
-    z.object({
-      company_id: z.string().uuid().nullable().optional(),
-      site_name: z.string().optional().nullable(),
-      title_template: z.string().optional().nullable(),
-      default_og_image: z.string().optional().nullable(),
-      twitter_handle: z.string().optional().nullable(),
-      organization_json: z.any().optional(),
-      enable_breadcrumbs: z.boolean().optional(),
-      enable_faq_schema: z.boolean().optional(),
-      noindex_archives: z.boolean().optional(),
-      auto_internal_links: z.boolean().optional(),
-      allow_ai_bots: z.boolean().optional(),
-      disallow_paths: z.array(z.string()).optional(),
-    }).parse(i),
+    z
+      .object({
+        company_id: z.string().uuid().nullable().optional(),
+        site_name: z.string().optional().nullable(),
+        title_template: z.string().optional().nullable(),
+        default_og_image: z.string().optional().nullable(),
+        twitter_handle: z.string().optional().nullable(),
+        organization_json: z.any().optional(),
+        enable_breadcrumbs: z.boolean().optional(),
+        enable_faq_schema: z.boolean().optional(),
+        noindex_archives: z.boolean().optional(),
+        auto_internal_links: z.boolean().optional(),
+        allow_ai_bots: z.boolean().optional(),
+        disallow_paths: z.array(z.string()).optional(),
+      })
+      .parse(i),
   )
   .handler(async ({ data, context }) => {
     const payload = { ...data, company_id: data.company_id ?? null };

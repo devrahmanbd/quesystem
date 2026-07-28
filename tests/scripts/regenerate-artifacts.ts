@@ -67,13 +67,16 @@ try {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await page.goto(BASE_URL);
-    await page.evaluate(
-      ([key, value]) => window.localStorage.setItem(key, value),
-      [STORAGE_KEY, JSON.stringify(data.session)] as const,
-    );
+    await page.evaluate(([key, value]) => window.localStorage.setItem(key, value), [
+      STORAGE_KEY,
+      JSON.stringify(data.session),
+    ] as const);
     await ctx.storageState({ path: p.file });
     await ctx.close();
-    writeFileSync(`${p.file}.meta.json`, JSON.stringify({ email: p.email, storageKey: STORAGE_KEY }, null, 2));
+    writeFileSync(
+      `${p.file}.meta.json`,
+      JSON.stringify({ email: p.email, storageKey: STORAGE_KEY }, null, 2),
+    );
     console.log(`[regen] wrote ${p.file}`);
   }
 } finally {

@@ -28,7 +28,9 @@ export const Route = createFileRoute("/solutions/$slug")({
     </main>
   ),
   errorComponent: ({ error }) => (
-    <main className="mx-auto max-w-2xl px-6 py-24 text-center text-destructive">{error.message}</main>
+    <main className="mx-auto max-w-2xl px-6 py-24 text-center text-destructive">
+      {error.message}
+    </main>
   ),
   component: () => <MarketingPageView page={Route.useLoaderData()} />,
 });

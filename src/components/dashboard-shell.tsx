@@ -9,7 +9,6 @@ import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/co
 import { Button } from "@/components/ui/button";
 import { QueLogo } from "@/components/que-logo";
 
-
 type NavLink = { to: string; label: string; roles?: AppRole[]; staffAllowed?: boolean };
 
 // roles undefined = visible to any authenticated user; staffAllowed = visible to staff-only users
@@ -22,12 +21,27 @@ const links: NavLink[] = [
   { to: "/dashboard/coupons", label: "Coupons", roles: ["owner", "super_admin"] },
   { to: "/dashboard/wallet", label: "Wallet", roles: ["owner", "super_admin"] },
   { to: "/dashboard/payments", label: "Payments", roles: ["owner", "super_admin"] },
-  { to: "/dashboard/calendar", label: "Calendar", roles: ["owner", "super_admin", "staff"], staffAllowed: true },
-  { to: "/dashboard/meetings", label: "Meetings", roles: ["owner", "super_admin", "staff"], staffAllowed: true },
+  {
+    to: "/dashboard/calendar",
+    label: "Calendar",
+    roles: ["owner", "super_admin", "staff"],
+    staffAllowed: true,
+  },
+  {
+    to: "/dashboard/meetings",
+    label: "Meetings",
+    roles: ["owner", "super_admin", "staff"],
+    staffAllowed: true,
+  },
   { to: "/dashboard/reviews", label: "Reviews", roles: ["owner", "super_admin"] },
   { to: "/dashboard/locations", label: "Locations", roles: ["owner", "super_admin"] },
   { to: "/dashboard/billing", label: "Billing", roles: ["owner", "super_admin"] },
-  { to: "/staff", label: "Staff queue", roles: ["staff", "owner", "super_admin"], staffAllowed: true },
+  {
+    to: "/staff",
+    label: "Staff queue",
+    roles: ["staff", "owner", "super_admin"],
+    staffAllowed: true,
+  },
   { to: "/dashboard/cms", label: "CMS (Blog)", roles: ["owner", "super_admin"] },
   { to: "/dashboard/forms", label: "Forms", roles: ["owner", "super_admin"] },
   { to: "/dashboard/leads", label: "Leads", roles: ["owner", "super_admin"] },
@@ -63,7 +77,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     return hasAnyRole(l.roles);
   });
 
-
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -75,16 +88,30 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </Link>
           <nav className="hidden gap-6 md:flex" aria-label="Primary">
             {visibleLinks.map((l) => (
-              <Link key={l.to} to={l.to} className={`text-sm ${pathname === l.to ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground"}`}>
+              <Link
+                key={l.to}
+                to={l.to}
+                className={`text-sm ${pathname === l.to ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground"}`}
+              >
                 {l.label}
               </Link>
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <button onClick={signOut} className="text-sm text-muted-foreground hover:text-foreground">Sign out</button>
+            <button
+              onClick={signOut}
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
+              Sign out
+            </button>
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation menu">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="md:hidden"
+                  aria-label="Open navigation menu"
+                >
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
@@ -115,6 +142,5 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <TrialBanner />
       <main className="container-editorial py-12">{children}</main>
     </div>
-
   );
 }

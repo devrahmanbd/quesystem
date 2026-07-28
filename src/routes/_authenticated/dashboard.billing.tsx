@@ -6,7 +6,9 @@ import { toast } from "sonner";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { getMySubscription, listPlans, openBillingPortal } from "@/lib/admin.functions";
 
-export const Route = createFileRoute("/_authenticated/dashboard/billing")({ component: BillingPage });
+export const Route = createFileRoute("/_authenticated/dashboard/billing")({
+  component: BillingPage,
+});
 
 function BillingPage() {
   const subFn = useServerFn(getMySubscription);
@@ -35,7 +37,9 @@ function BillingPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Billing</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
+              Billing
+            </p>
             <h1 className="mt-2 font-display text-3xl">Your plan</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Current plan: <strong>{(sub as any)?.plans?.name ?? "Free"}</strong>
@@ -52,7 +56,8 @@ function BillingPage() {
           </button>
         </div>
         <p className="text-xs text-muted-foreground">
-          The billing portal lets you update payment methods, view invoices, and cancel or change your plan.
+          The billing portal lets you update payment methods, view invoices, and cancel or change
+          your plan.
         </p>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {plans?.map((p: any) => {

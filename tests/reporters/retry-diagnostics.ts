@@ -9,7 +9,7 @@ class RetryDiagnosticsReporter implements Reporter {
   onTestEnd(test: TestCase, result: TestResult) {
     if (result.retry > 0 || (result.status !== "passed" && result.status !== "skipped")) {
       const firstErr = result.errors[0]?.message?.split("\n")[0] ?? "(no error message)";
-      // eslint-disable-next-line no-console
+
       console.log(
         `[retry-diag] ${test.titlePath().slice(2).join(" › ")} ` +
           `attempt=${result.retry} status=${result.status} duration=${result.duration}ms :: ${firstErr}`,

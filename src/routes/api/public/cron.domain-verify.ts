@@ -15,7 +15,9 @@ export const Route = createFileRoute("/api/public/cron/domain-verify")({
     handlers: {
       POST: async ({ request }) => {
         const expected = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY;
-        const got = request.headers.get("apikey") ?? request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+        const got =
+          request.headers.get("apikey") ??
+          request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
         if (!expected || got !== expected) {
           return new Response("unauthorized", { status: 401 });
         }

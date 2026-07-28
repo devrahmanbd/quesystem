@@ -6,7 +6,9 @@ import { QueLogo } from "@/components/que-logo";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Reset password — Que" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [{ title: "Reset password — Que" }, { name: "robots", content: "noindex, nofollow" }],
+  }),
   component: ResetPasswordPage,
 });
 
@@ -23,8 +25,12 @@ function ResetPasswordPage() {
     const sub = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") setReady(true);
     });
-    supabase.auth.getSession().then(({ data }) => { if (data.session) setReady(true); });
-    return () => { sub.data.subscription.unsubscribe(); };
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) setReady(true);
+    });
+    return () => {
+      sub.data.subscription.unsubscribe();
+    };
   }, []);
 
   async function submit(e: React.FormEvent) {
@@ -39,7 +45,9 @@ function ResetPasswordPage() {
       navigate({ to: "/dashboard" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update password");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -53,15 +61,36 @@ function ResetPasswordPage() {
           {!ready ? (
             <p className="mt-4 text-sm text-muted-foreground">
               Validating your reset link… If nothing happens, the link may have expired.
-              <Link to="/auth" className="ml-1 underline">Request a new one</Link>.
+              <Link to="/auth" className="ml-1 underline">
+                Request a new one
+              </Link>
+              .
             </p>
           ) : (
             <form onSubmit={submit} className="mt-6 space-y-3">
-              <input type="password" required minLength={8} placeholder="New password" value={password} onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
-              <input type="password" required minLength={8} placeholder="Confirm new password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
-              <button type="submit" disabled={busy} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
+              <input
+                type="password"
+                required
+                minLength={8}
+                placeholder="New password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+              />
+              <input
+                type="password"
+                required
+                minLength={8}
+                placeholder="Confirm new password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+              >
                 {busy ? "Updating…" : "Update password"}
               </button>
             </form>

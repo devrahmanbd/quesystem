@@ -43,14 +43,36 @@ function footerBlock(brand: string) {
       id: uid(),
       type: "footer",
       columns: [
-        { heading: "Company", links: [{ label: "About", href: "/about" }, { label: "Contact", href: "#contact" }] },
-        { heading: "Legal", links: [{ label: "Privacy", href: "/legal/privacy" }, { label: "Terms", href: "/legal/terms" }] },
+        {
+          heading: "Company",
+          links: [
+            { label: "About", href: "/about" },
+            { label: "Contact", href: "#contact" },
+          ],
+        },
+        {
+          heading: "Legal",
+          links: [
+            { label: "Privacy", href: "/legal/privacy" },
+            { label: "Terms", href: "/legal/terms" },
+          ],
+        },
       ],
     },
-    { id: uid(), type: "social_links", links: [
-      { network: "Instagram", url: "" }, { network: "LinkedIn", url: "" }, { network: "Facebook", url: "" },
-    ] },
-    { id: uid(), type: "copyright", text: `© ${new Date().getFullYear()} ${brand}. All rights reserved.` },
+    {
+      id: uid(),
+      type: "social_links",
+      links: [
+        { network: "Instagram", url: "" },
+        { network: "LinkedIn", url: "" },
+        { network: "Facebook", url: "" },
+      ],
+    },
+    {
+      id: uid(),
+      type: "copyright",
+      text: `© ${new Date().getFullYear()} ${brand}. All rights reserved.`,
+    },
   ];
 }
 
@@ -62,7 +84,6 @@ export type BuilderTheme = {
   tier?: "free" | "pro";
   build: () => Tree;
 };
-
 
 export const BUILDER_THEMES: BuilderTheme[] = [
   {
@@ -78,13 +99,26 @@ export const BUILDER_THEMES: BuilderTheme[] = [
           "Book a discovery call",
         ),
         ...services("Programs", [
-          { q: "Clarity Sprint (4 weeks)", a: "Cut through noise, define a 90-day plan, and ship your first wins." },
-          { q: "Leadership Accelerator (12 weeks)", a: "Manager → executive. Frameworks, role-plays, accountability." },
-          { q: "VIP Day", a: "One intensive day. Strategy, audit, deliverables you can use Monday." },
+          {
+            q: "Clarity Sprint (4 weeks)",
+            a: "Cut through noise, define a 90-day plan, and ship your first wins.",
+          },
+          {
+            q: "Leadership Accelerator (12 weeks)",
+            a: "Manager → executive. Frameworks, role-plays, accountability.",
+          },
+          {
+            q: "VIP Day",
+            a: "One intensive day. Strategy, audit, deliverables you can use Monday.",
+          },
         ]),
         ...testimonialsBlock([
           { quote: "Doubled my revenue in two quarters.", author: "Alex P.", role: "Founder" },
-          { quote: "The accountability changed everything.", author: "Maya R.", role: "VP Product" },
+          {
+            quote: "The accountability changed everything.",
+            author: "Maya R.",
+            role: "VP Product",
+          },
         ]),
         ...contactBlock("Book a free 20-min call"),
         ...footerBlock("Momentum Coaching"),
@@ -105,12 +139,26 @@ export const BUILDER_THEMES: BuilderTheme[] = [
         ),
         ...services("What we do", [
           { q: "Roof replacement", a: "Asphalt, metal, tile. 25-year workmanship warranty." },
-          { q: "Storm & leak repair", a: "Emergency tarping, insurance claim help, same-week repair." },
-          { q: "Inspections & maintenance", a: "Annual checks, gutter cleaning, preventative care." },
+          {
+            q: "Storm & leak repair",
+            a: "Emergency tarping, insurance claim help, same-week repair.",
+          },
+          {
+            q: "Inspections & maintenance",
+            a: "Annual checks, gutter cleaning, preventative care.",
+          },
         ]),
         ...testimonialsBlock([
-          { quote: "Showed up on time and finished early. Spotless.", author: "Dan M.", role: "Homeowner" },
-          { quote: "Handled the insurance paperwork for us.", author: "Sara L.", role: "Homeowner" },
+          {
+            quote: "Showed up on time and finished early. Spotless.",
+            author: "Dan M.",
+            role: "Homeowner",
+          },
+          {
+            quote: "Handled the insurance paperwork for us.",
+            author: "Sara L.",
+            role: "Homeowner",
+          },
         ]),
         {
           id: uid(),
@@ -177,7 +225,11 @@ export const BUILDER_THEMES: BuilderTheme[] = [
           title: "Other upcoming events",
         },
         ...testimonialsBlock([
-          { quote: "Best industry event I attended this year.", author: "Jamie W.", role: "Attendee 2025" },
+          {
+            quote: "Best industry event I attended this year.",
+            author: "Jamie W.",
+            role: "Attendee 2025",
+          },
           { quote: "Worth every minute.", author: "Carlos D.", role: "Speaker 2025" },
         ]),
         ...contactBlock("Save my spot"),
@@ -209,7 +261,10 @@ export const BUILDER_THEMES: BuilderTheme[] = [
           id: uid(),
           type: "faq",
           items: [
-            { q: "Do you accept my insurance?", a: "We accept most major plans. Call us to verify." },
+            {
+              q: "Do you accept my insurance?",
+              a: "We accept most major plans. Call us to verify.",
+            },
             { q: "How fast can I be seen?", a: "Same-day urgent slots; routine within 48 hours." },
             { q: "Is telehealth available?", a: "Yes — most specialties offer virtual visits." },
           ],
@@ -257,7 +312,10 @@ export const BUILDER_THEMES: BuilderTheme[] = [
           type: "faq",
           items: [
             { q: "Do you offer free consultations?", a: "Yes — 30 minutes, no obligation." },
-            { q: "How are fees structured?", a: "Hourly, flat fee, or contingency depending on matter." },
+            {
+              q: "How are fees structured?",
+              a: "Hourly, flat fee, or contingency depending on matter.",
+            },
           ],
         },
         ...contactBlock("Request a confidential consultation"),

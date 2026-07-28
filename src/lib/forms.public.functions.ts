@@ -29,7 +29,11 @@ export const submitForm = createServerFn({ method: "POST" })
     let formId: string | null = data.formId ?? null;
     if (!formId && data.formSlug) {
       const { data: f } = await supabaseAdmin
-        .from("forms").select("id").eq("company_id", company.id).eq("slug", data.formSlug).maybeSingle();
+        .from("forms")
+        .select("id")
+        .eq("company_id", company.id)
+        .eq("slug", data.formSlug)
+        .maybeSingle();
       formId = f?.id ?? null;
     }
 
@@ -37,14 +41,17 @@ export const submitForm = createServerFn({ method: "POST" })
     const { data: sub } = await supabaseAdmin
       .from("subscriptions")
       .select("plans(max_submissions_per_month)")
-      .eq("company_id", company.id).maybeSingle();
+      .eq("company_id", company.id)
+      .maybeSingle();
     const maxSubs = (sub as any)?.plans?.max_submissions_per_month ?? null;
     if (maxSubs != null) {
       const now = new Date();
       const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0));
       const { count } = await supabaseAdmin
-        .from("form_submissions").select("*", { count: "exact", head: true })
-        .eq("company_id", company.id).gte("created_at", since.toISOString());
+        .from("form_submissions")
+        .select("*", { count: "exact", head: true })
+        .eq("company_id", company.id)
+        .gte("created_at", since.toISOString());
       if ((count ?? 0) >= maxSubs) throw new Error("Submission quota reached for this month.");
     }
 
@@ -80,10 +87,16 @@ export const submitForm = createServerFn({ method: "POST" })
 
     if (formId) {
       const { data: cur } = await supabaseAdmin
-        .from("forms").select("submission_count").eq("id", formId).single();
-      await supabaseAdmin.from("forms").update({
-        submission_count: (cur?.submission_count ?? 0) + 1,
-      }).eq("id", formId);
+        .from("forms")
+        .select("submission_count")
+        .eq("id", formId)
+        .single();
+      await supabaseAdmin
+        .from("forms")
+        .update({
+          submission_count: (cur?.submission_count ?? 0) + 1,
+        })
+        .eq("id", formId);
     }
 
     return { ok: true as const };

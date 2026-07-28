@@ -5,7 +5,16 @@ export type RateLimitResult = { ok: boolean; remaining?: number };
 
 // Buckets that protect credential / account-takeover surfaces. These MUST
 // fail closed when the rate-limit infra is unavailable.
-const FAIL_CLOSED_PREFIXES = ["auth", "login", "signin", "signup", "password", "mfa", "otp", "magic"];
+const FAIL_CLOSED_PREFIXES = [
+  "auth",
+  "login",
+  "signin",
+  "signup",
+  "password",
+  "mfa",
+  "otp",
+  "magic",
+];
 function isSensitive(bucket: string): boolean {
   const b = bucket.toLowerCase();
   return FAIL_CLOSED_PREFIXES.some((p) => b.includes(p));

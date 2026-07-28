@@ -16,10 +16,7 @@ export function useRoles() {
       const { data: userData } = await supabase.auth.getUser();
       const uid = userData.user?.id;
       if (!uid) return [];
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", uid);
+      const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", uid);
       if (error) return [];
       return (data ?? []).map((r) => r.role as AppRole);
     },
