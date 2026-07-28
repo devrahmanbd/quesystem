@@ -1,0 +1,168 @@
+# Zero-vendor-lock-in local dev stack for QUE.
+# All services run on your machine; the app talks to them via localhost.
+#
+#   docker compose -f docker-compose.dev.yml up -d
+#
+# Ports:
+#   5432  Postgres        6379  Redis          5672 / 15672  RabbitMQ / mgmt UI
+#   9000  MinIO S3        9001  MinIO console  9090  Prometheus
+#   3000  Grafana         3100  Loki           3200  Tempo
+#   8000  GlitchTip       6081  Varnish (front of app on :8080)
+version: "3.9"
+
+networks:
+  que: {}
+
+volumes:
+  pg-data: {}
+  redis-data: {}
+  rabbit-data: {}
+  minio-data: {}
+  prom-data: {}
+  grafana-data: {}
+  loki-data: {}
+  tempo-data: {}
+  glitchtip-pg: {}
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: que
+      POSTGRES_PASSWORD: que
+      POSTGRES_DB: que
+    ports: ["5432:5432"]
+    volumes: ["pg-data:/var/lib/postgresql/data"]
+    networks: [que]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U que"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    volumes: ["redis-data:/data"]
+    networks: [que]
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: que
+      RABBITMQ_DEFAULT_PASS: que
+    ports: ["5672:5672", "15672:15672"]
+    volumes: ["rabbit-data:/var/lib/rabbitmq"]
+    networks: [que]
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: que
+      MINIO_ROOT_PASSWORD: quequeque
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["minio-data:/data"]
+    networks: [que]
+
+  varnish:
+    image: varnish:stable
+    restart: unless-stopped
+    depends_on: [minio]
+    environment:
+      # Points the edge micro-cache at the host's dev server (Vite on :8080).
+      VARNISH_BACKEND_HOST: host.docker.internal
+      VARNISH_BACKEND_PORT: "8080"
+    ports: ["6081:80"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [que]
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prom-data:/prometheus
+    ports: ["9090:9090"]
+    networks: [que]
+
+  loki:
+    image: grafana/loki:2.9.0
+    restart: unless-stopped
+    command: -config.file=/etc/loki/config.yml
+    volumes:
+      - ./ops/loki/loki-config.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    ports: ["3100:3100"]
+    networks: [que]
+
+  tempo:
+    image: grafana/tempo:latest
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo.yml"]
+    volumes:
+      - tempo-data:/var/tempo
+    ports: ["3200:3200", "4317:4317", "4318:4318"]
+    networks: [que]
+
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    depends_on: [prometheus, loki, tempo]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: que
+    volumes:
+      - ./ops/grafana:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["3000:3000"]
+    networks: [que]
+
+  # Sentry-API-compatible error tracker (self-hosted).
+  glitchtip-pg:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: glitchtip
+      POSTGRES_DB: glitchtip
+    volumes: ["glitchtip-pg:/var/lib/postgresql/data"]
+    networks: [que]
+
+  glitchtip:
+    image: glitchtip/glitchtip:latest
+    restart: unless-stopped
+    depends_on: [glitchtip-pg, redis]
+    environment:
+      DATABASE_URL: postgres://glitchtip:glitchtip@glitchtip-pg:5432/glitchtip
+      SECRET_KEY: change-me-dev-only
+      PORT: "8000"
+      REDIS_URL: redis://redis:6379/1
+      EMAIL_URL: consolemail://
+      GLITCHTIP_DOMAIN: http://localhost:8000
+      DEFAULT_FROM_EMAIL: glitchtip@localhost
+    ports: ["8000:8000"]
+    networks: [que]
+
+  # OpenResty edge with on-demand TLS (uses ops/edge/ config).
+  edge:
+    build: ./ops/edge
+    restart: unless-stopped
+    depends_on: [redis]
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      ACME_ACCOUNT_EMAIL: dev@que.local
+      # Staging CA in dev to avoid Let's Encrypt rate limits.
+      ACME_DIRECTORY_URL: https://acme-staging-v02.api.letsencrypt.org/directory
+      EDGE_ALLOWED_DOMAINS_KEY: tls:allowed_domains
+      APP_UPSTREAM: host.docker.internal:8080
+    ports: ["80:80", "443:443"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [que]
