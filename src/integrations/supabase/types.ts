@@ -14,6 +14,65 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_events: {
+        Row: {
+          country: string | null
+          created_at: string
+          event_type: string
+          id: number
+          path: string | null
+          props: Json
+          referrer: string | null
+          session_id: string
+          tenant_id: string | null
+          user_agent: string | null
+          user_id: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+        }
+        Insert: {
+          country?: string | null
+          created_at?: string
+          event_type: string
+          id?: number
+          path?: string | null
+          props?: Json
+          referrer?: string | null
+          session_id: string
+          tenant_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          event_type?: string
+          id?: number
+          path?: string | null
+          props?: Json
+          referrer?: string | null
+          session_id?: string
+          tenant_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -135,6 +194,204 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      checkout_sessions: {
+        Row: {
+          abandoned_at: string | null
+          amount_cents: number | null
+          booking_id: string | null
+          completed_at: string | null
+          created_at: string
+          customer_email: string | null
+          id: string
+          last_path: string | null
+          service_id: string | null
+          session_id: string
+          step: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          abandoned_at?: string | null
+          amount_cents?: number | null
+          booking_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          last_path?: string | null
+          service_id?: string | null
+          session_id: string
+          step?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          abandoned_at?: string | null
+          amount_cents?: number | null
+          booking_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          last_path?: string | null
+          service_id?: string | null
+          session_id?: string
+          step?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_sessions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_sessions_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cms_post_versions: {
+        Row: {
+          change_note: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          post_id: string
+          snapshot: Json
+          version_number: number
+        }
+        Insert: {
+          change_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          post_id: string
+          snapshot: Json
+          version_number: number
+        }
+        Update: {
+          change_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          post_id?: string
+          snapshot?: Json
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cms_post_versions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "cms_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cms_posts: {
+        Row: {
+          author_id: string | null
+          body_md: string
+          cover_url: string | null
+          created_at: string
+          excerpt: string | null
+          id: string
+          kind: Database["public"]["Enums"]["cms_kind"]
+          published: boolean
+          published_at: string | null
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_id?: string | null
+          body_md?: string
+          cover_url?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["cms_kind"]
+          published?: boolean
+          published_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string | null
+          body_md?: string
+          cover_url?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["cms_kind"]
+          published?: boolean
+          published_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      cms_regen_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          detail: Json
+          error: string | null
+          id: string
+          post_id: string | null
+          started_at: string | null
+          status: string
+          trigger: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          detail?: Json
+          error?: string | null
+          id?: string
+          post_id?: string | null
+          started_at?: string | null
+          status?: string
+          trigger: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          detail?: Json
+          error?: string | null
+          id?: string
+          post_id?: string | null
+          started_at?: string | null
+          status?: string
+          trigger?: string
+        }
+        Relationships: []
       }
       companies: {
         Row: {
@@ -323,6 +580,56 @@ export type Database = {
           },
         ]
       }
+      coupons: {
+        Row: {
+          code: string
+          company_id: string
+          created_at: string
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_uses: number | null
+          updated_at: string
+          used_count: number
+        }
+        Insert: {
+          code: string
+          company_id: string
+          created_at?: string
+          discount_type?: string
+          discount_value: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          updated_at?: string
+          used_count?: number
+        }
+        Update: {
+          code?: string
+          company_id?: string
+          created_at?: string
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          updated_at?: string
+          used_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupons_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feature_flags: {
         Row: {
           company_id: string
@@ -365,6 +672,7 @@ export type Database = {
           created_at: string
           email: string | null
           fields: Json
+          form_id: string | null
           form_name: string | null
           id: string
           message: string | null
@@ -385,6 +693,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           fields?: Json
+          form_id?: string | null
           form_name?: string | null
           id?: string
           message?: string | null
@@ -405,6 +714,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           fields?: Json
+          form_id?: string | null
           form_name?: string | null
           id?: string
           message?: string | null
@@ -428,10 +738,64 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "form_submissions_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "forms"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "form_submissions_page_id_fkey"
             columns: ["page_id"]
             isOneToOne: false
             referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      forms: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          schema: Json
+          settings: Json
+          slug: string
+          submission_count: number
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          schema?: Json
+          settings?: Json
+          slug: string
+          submission_count?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          schema?: Json
+          settings?: Json
+          slug?: string
+          submission_count?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forms_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -615,6 +979,57 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "navigation"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_log: {
+        Row: {
+          booking_id: string | null
+          channel: string
+          company_id: string
+          created_at: string
+          error: string | null
+          event_key: string
+          id: string
+          recipient: string
+          status: string
+        }
+        Insert: {
+          booking_id?: string | null
+          channel: string
+          company_id: string
+          created_at?: string
+          error?: string | null
+          event_key: string
+          id?: string
+          recipient: string
+          status?: string
+        }
+        Update: {
+          booking_id?: string | null
+          channel?: string
+          company_id?: string
+          created_at?: string
+          error?: string | null
+          event_key?: string
+          id?: string
+          recipient?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_log_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -914,6 +1329,99 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_errors: {
+        Row: {
+          company_id: string | null
+          context: Json | null
+          id: string
+          level: string
+          message: string
+          occurred_at: string
+          source: string
+          stack: string | null
+          url: string | null
+          user_id: string | null
+        }
+        Insert: {
+          company_id?: string | null
+          context?: Json | null
+          id?: string
+          level?: string
+          message: string
+          occurred_at?: string
+          source?: string
+          stack?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          context?: Json | null
+          id?: string
+          level?: string
+          message?: string
+          occurred_at?: string
+          source?: string
+          stack?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      platform_observability: {
+        Row: {
+          grafana_dashboard_url: string | null
+          grafana_url: string | null
+          gtm_container_id: string | null
+          id: boolean
+          prometheus_pushgateway_url: string | null
+          prometheus_scrape_token: string | null
+          prometheus_url: string | null
+          sentry_dsn: string | null
+          sentry_environment: string | null
+          sentry_org_slug: string | null
+          sentry_project_slug: string | null
+          sentry_traces_sample_rate: number | null
+          tracking_enabled: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          grafana_dashboard_url?: string | null
+          grafana_url?: string | null
+          gtm_container_id?: string | null
+          id?: boolean
+          prometheus_pushgateway_url?: string | null
+          prometheus_scrape_token?: string | null
+          prometheus_url?: string | null
+          sentry_dsn?: string | null
+          sentry_environment?: string | null
+          sentry_org_slug?: string | null
+          sentry_project_slug?: string | null
+          sentry_traces_sample_rate?: number | null
+          tracking_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          grafana_dashboard_url?: string | null
+          grafana_url?: string | null
+          gtm_container_id?: string | null
+          id?: boolean
+          prometheus_pushgateway_url?: string | null
+          prometheus_scrape_token?: string | null
+          prometheus_url?: string | null
+          sentry_dsn?: string | null
+          sentry_environment?: string | null
+          sentry_org_slug?: string | null
+          sentry_project_slug?: string | null
+          sentry_traces_sample_rate?: number | null
+          tracking_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -991,6 +1499,136 @@ export type Database = {
           },
           {
             foreignKeyName: "reviews_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seo_meta: {
+        Row: {
+          analysis: Json
+          breadcrumb_label: string | null
+          canonical: string | null
+          company_id: string | null
+          created_at: string
+          description: string | null
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["seo_entity_type"]
+          focus_keyword: string | null
+          id: string
+          og_description: string | null
+          og_image: string | null
+          og_title: string | null
+          redirect_code: number | null
+          redirect_to: string | null
+          robots_follow: boolean
+          robots_index: boolean
+          schema_json: Json | null
+          schema_type: string | null
+          score: number
+          title: string | null
+          twitter_card: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          analysis?: Json
+          breadcrumb_label?: string | null
+          canonical?: string | null
+          company_id?: string | null
+          created_at?: string
+          description?: string | null
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["seo_entity_type"]
+          focus_keyword?: string | null
+          id?: string
+          og_description?: string | null
+          og_image?: string | null
+          og_title?: string | null
+          redirect_code?: number | null
+          redirect_to?: string | null
+          robots_follow?: boolean
+          robots_index?: boolean
+          schema_json?: Json | null
+          schema_type?: string | null
+          score?: number
+          title?: string | null
+          twitter_card?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          analysis?: Json
+          breadcrumb_label?: string | null
+          canonical?: string | null
+          company_id?: string | null
+          created_at?: string
+          description?: string | null
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["seo_entity_type"]
+          focus_keyword?: string | null
+          id?: string
+          og_description?: string | null
+          og_image?: string | null
+          og_title?: string | null
+          redirect_code?: number | null
+          redirect_to?: string | null
+          robots_follow?: boolean
+          robots_index?: boolean
+          schema_json?: Json | null
+          schema_type?: string | null
+          score?: number
+          title?: string | null
+          twitter_card?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_meta_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seo_redirects: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          from_path: string
+          hits: number
+          id: string
+          status_code: number
+          to_path: string
+          updated_at: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          from_path: string
+          hits?: number
+          id?: string
+          status_code?: number
+          to_path: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          from_path?: string
+          hits?: number
+          id?: string
+          status_code?: number
+          to_path?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_redirects_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -1391,6 +2029,45 @@ export type Database = {
           },
         ]
       }
+      testimonials: {
+        Row: {
+          author_avatar_url: string | null
+          author_name: string
+          author_role: string | null
+          created_at: string
+          id: string
+          is_published: boolean
+          quote: string
+          rating: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          author_avatar_url?: string | null
+          author_name: string
+          author_role?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          quote: string
+          rating?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          author_avatar_url?: string | null
+          author_name?: string
+          author_role?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          quote?: string
+          rating?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -1409,11 +2086,64 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_ledger: {
+        Row: {
+          amount_cents: number
+          booking_id: string | null
+          company_id: string
+          created_at: string
+          currency: string
+          description: string | null
+          external_ref: string | null
+          id: string
+          kind: string
+        }
+        Insert: {
+          amount_cents: number
+          booking_id?: string | null
+          company_id: string
+          created_at?: string
+          currency?: string
+          description?: string | null
+          external_ref?: string | null
+          id?: string
+          kind: string
+        }
+        Update: {
+          amount_cents?: number
+          booking_id?: string | null
+          company_id?: string
+          created_at?: string
+          currency?: string
+          description?: string | null
+          external_ref?: string | null
+          id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_ledger_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_ledger_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      can_edit_cms: { Args: { _uid: string }; Returns: boolean }
+      get_gtm_id: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1425,6 +2155,7 @@ export type Database = {
         Args: { _company: string; _user: string }
         Returns: boolean
       }
+      mark_abandoned_checkouts: { Args: never; Returns: number }
       slugify: { Args: { input: string }; Returns: string }
       tenant_domain_edge_check: {
         Args: { _hostname: string }
@@ -1443,12 +2174,29 @@ export type Database = {
         | "completed"
         | "cancelled"
         | "no_show"
+      cms_kind: "blog" | "doc" | "legal"
+      seo_entity_type:
+        | "landing"
+        | "marketing_page"
+        | "cms_post"
+        | "tenant_home"
+        | "tenant_page"
+        | "service"
+        | "event"
+        | "location"
+        | "blog_post"
       subscription_status:
         | "trialing"
         | "active"
         | "past_due"
         | "cancelled"
         | "paused"
+      support_ticket_category:
+        | "account_recovery"
+        | "billing"
+        | "technical"
+        | "other"
+      support_ticket_status: "open" | "in_progress" | "resolved" | "closed"
       tenant_domain_cert_status: "none" | "pending" | "issued" | "renew_failed"
       tenant_domain_status:
         | "pending"
@@ -1593,6 +2341,18 @@ export const Constants = {
         "cancelled",
         "no_show",
       ],
+      cms_kind: ["blog", "doc", "legal"],
+      seo_entity_type: [
+        "landing",
+        "marketing_page",
+        "cms_post",
+        "tenant_home",
+        "tenant_page",
+        "service",
+        "event",
+        "location",
+        "blog_post",
+      ],
       subscription_status: [
         "trialing",
         "active",
@@ -1600,6 +2360,13 @@ export const Constants = {
         "cancelled",
         "paused",
       ],
+      support_ticket_category: [
+        "account_recovery",
+        "billing",
+        "technical",
+        "other",
+      ],
+      support_ticket_status: ["open", "in_progress", "resolved", "closed"],
       tenant_domain_cert_status: ["none", "pending", "issued", "renew_failed"],
       tenant_domain_status: [
         "pending",
