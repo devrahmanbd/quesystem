@@ -1332,6 +1332,65 @@ export type Database = {
           },
         ]
       }
+      tenant_domains: {
+        Row: {
+          cert_last_issued_at: string | null
+          cert_renews_at: string | null
+          cert_status: Database["public"]["Enums"]["tenant_domain_cert_status"]
+          check_attempts: number
+          company_id: string
+          created_at: string
+          hostname: string
+          id: string
+          is_primary: boolean
+          last_checked_at: string | null
+          status: Database["public"]["Enums"]["tenant_domain_status"]
+          updated_at: string
+          verification_method: Database["public"]["Enums"]["tenant_domain_verify_method"]
+          verification_token: string
+        }
+        Insert: {
+          cert_last_issued_at?: string | null
+          cert_renews_at?: string | null
+          cert_status?: Database["public"]["Enums"]["tenant_domain_cert_status"]
+          check_attempts?: number
+          company_id: string
+          created_at?: string
+          hostname: string
+          id?: string
+          is_primary?: boolean
+          last_checked_at?: string | null
+          status?: Database["public"]["Enums"]["tenant_domain_status"]
+          updated_at?: string
+          verification_method?: Database["public"]["Enums"]["tenant_domain_verify_method"]
+          verification_token: string
+        }
+        Update: {
+          cert_last_issued_at?: string | null
+          cert_renews_at?: string | null
+          cert_status?: Database["public"]["Enums"]["tenant_domain_cert_status"]
+          check_attempts?: number
+          company_id?: string
+          created_at?: string
+          hostname?: string
+          id?: string
+          is_primary?: boolean
+          last_checked_at?: string | null
+          status?: Database["public"]["Enums"]["tenant_domain_status"]
+          updated_at?: string
+          verification_method?: Database["public"]["Enums"]["tenant_domain_verify_method"]
+          verification_token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_domains_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -1367,6 +1426,14 @@ export type Database = {
         Returns: boolean
       }
       slugify: { Args: { input: string }; Returns: string }
+      tenant_domain_edge_check: {
+        Args: { _hostname: string }
+        Returns: {
+          allowed: boolean
+          company_id: string
+          slug: string
+        }[]
+      }
     }
     Enums: {
       app_role: "super_admin" | "owner" | "staff"
@@ -1382,6 +1449,15 @@ export type Database = {
         | "past_due"
         | "cancelled"
         | "paused"
+      tenant_domain_cert_status: "none" | "pending" | "issued" | "renew_failed"
+      tenant_domain_status:
+        | "pending"
+        | "verifying"
+        | "verified"
+        | "active"
+        | "failed"
+        | "removed"
+      tenant_domain_verify_method: "txt" | "http" | "cname"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1524,6 +1600,16 @@ export const Constants = {
         "cancelled",
         "paused",
       ],
+      tenant_domain_cert_status: ["none", "pending", "issued", "renew_failed"],
+      tenant_domain_status: [
+        "pending",
+        "verifying",
+        "verified",
+        "active",
+        "failed",
+        "removed",
+      ],
+      tenant_domain_verify_method: ["txt", "http", "cname"],
     },
   },
 } as const
