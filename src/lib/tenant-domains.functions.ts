@@ -81,6 +81,14 @@ export const removeTenantDomain = createServerFn({ method: 'POST' })
       .eq('id' as never, data.id);
     if (error) throw new Error(error.message);
     if (existing) {
+      // Pull the hostname out of the edge allow-list immediately, otherwise a
+      // deleted domain keeps a valid cert and keeps renewing at the edge.
+      try {
+        const { disallowDomain } = await import('@/lib/tenant-domain-verifier.server');
+        await disallowDomain((existing as any).hostname);
+      } catch (e) {
+        console.error('[tenant-domain] disallowDomain on delete failed', e);
+      }
       const { recordDomainAddonCredit } = await import('@/lib/tenant-domain-billing.server');
       await recordDomainAddonCredit(
         context.supabase,
