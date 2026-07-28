@@ -38,8 +38,21 @@ async function dohQuery(name: string, type: "TXT" | "A" | "CNAME"): Promise<stri
 async function redisCmd(cmd: (string | number)[]): Promise<unknown> {
   const url = process.env.REDIS_REST_URL;
   const token = process.env.REDIS_REST_TOKEN;
-  if (!url || !token) {
+  if (!url) {
     console.log("[tenant-domain] Redis not configured; skipping allow-list sync");
+    return null;
+  }
+  // Webdis (native, no Docker): GET {url}/SADD/key/member, optional HTTP basic auth.
+  if ((process.env.REDIS_REST_FLAVOR ?? "").toLowerCase() === "webdis") {
+    const path = cmd.map((p) => encodeURIComponent(String(p))).join("/");
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Basic ${btoa(token)}`; // token = "user:password"
+    const res = await fetch(`${url.replace(/\/$/, "")}/${path}`, { headers });
+    if (!res.ok) throw new Error(`redis ${cmd[0]} failed: ${res.status}`);
+    return res.json();
+  }
+  if (!token) {
+    console.log("[tenant-domain] Redis token missing; skipping allow-list sync");
     return null;
   }
   const res = await fetch(url, {
