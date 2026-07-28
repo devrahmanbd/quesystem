@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { attachOptionalSupabaseContext } from "@/integrations/supabase/auth-middleware";
+import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
