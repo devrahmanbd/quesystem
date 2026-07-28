@@ -10,6 +10,7 @@ import {
   removeTenantDomain,
   requestTenantDomainVerification,
 } from "@/lib/tenant-domains.functions";
+import { buyDomain, registrarStatus, searchDomains } from "@/lib/registrar.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/domains")({
   component: DomainsPage,
@@ -93,6 +94,22 @@ function DomainsPage() {
 
   const rows = (listQ.data ?? []) as Row[];
 
+  const [search, setSearch] = useState("");
+  const registrarFn = useServerFn(registrarStatus);
+  const searchFn = useServerFn(searchDomains);
+  const buyFn = useServerFn(buyDomain);
+  const registrarQ = useQuery({ queryKey: ["registrar-status"], queryFn: () => registrarFn({}) });
+  const searchM = useMutation({
+    mutationFn: () => searchFn({ data: { query: search.trim() } }),
+  });
+  const buyM = useMutation({
+    mutationFn: (domain: string) => buyFn({ data: { companyId: companyId!, domain, years: 1 } }),
+    onSuccess: () => {
+      searchM.reset();
+      invalidate();
+    },
+  });
+
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <header>
@@ -151,6 +168,58 @@ function DomainsPage() {
           <p className="text-sm text-destructive">{(addM.error as Error).message}</p>
         ) : null}
       </section>
+
+      {registrarQ.data?.enabled && (
+        <section className="rounded-lg border p-4 space-y-3">
+          <h2 className="font-medium">Buy a domain</h2>
+          <p className="text-xs text-muted-foreground">
+            Purchased through {registrarQ.data.provider}; DNS is pointed at our edge
+            automatically.
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            <input
+              className="flex-1 min-w-[220px] rounded border bg-background px-3 py-2 text-sm"
+              placeholder="yourbrand"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <button
+              className="rounded border px-4 py-2 text-sm disabled:opacity-50"
+              onClick={() => searchM.mutate()}
+              disabled={search.trim().length < 2 || searchM.isPending}
+            >
+              {searchM.isPending ? "Searching…" : "Search"}
+            </button>
+          </div>
+          {(searchM.data ?? []).length > 0 && (
+            <ul className="divide-y rounded border">
+              {(searchM.data ?? []).map((d) => (
+                <li key={d.domain} className="flex items-center justify-between gap-3 p-3 text-sm">
+                  <span className="font-mono">{d.domain}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="text-xs text-muted-foreground">
+                      {d.available ? "Available" : "Taken"}
+                      {d.priceCents != null && ` — $${(d.priceCents / 100).toFixed(2)}/yr`}
+                    </span>
+                    <button
+                      className="rounded bg-primary text-primary-foreground px-3 py-1.5 text-xs disabled:opacity-50"
+                      onClick={() => buyM.mutate(d.domain)}
+                      disabled={!d.available || !companyId || atLimit || buyM.isPending}
+                    >
+                      Buy
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {searchM.error || buyM.error ? (
+            <p className="text-sm text-destructive">
+              {((searchM.error ?? buyM.error) as Error).message}
+            </p>
+          ) : null}
+        </section>
+      )}
 
       <section className="rounded-lg border">
         <table className="w-full text-sm">
