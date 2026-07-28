@@ -5,6 +5,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   addTenantDomain,
+  getTenantDomainQuota,
   listTenantDomains,
   removeTenantDomain,
   requestTenantDomainVerification,
@@ -50,6 +51,18 @@ function DomainsPage() {
   const addFn = useServerFn(addTenantDomain);
   const removeFn = useServerFn(removeTenantDomain);
   const verifyFn = useServerFn(requestTenantDomainVerification);
+  const quotaFn = useServerFn(getTenantDomainQuota);
+
+  const quotaQ = useQuery({
+    queryKey: ["tenant-domain-quota", companyId],
+    enabled: !!companyId,
+    queryFn: () => quotaFn({ data: { companyId: companyId! } }),
+  });
+  const quota = quotaQ.data;
+  const atLimit =
+    !!quota &&
+    (!quota.allowed ||
+      (quota.addonPriceCents === 0 && quota.included > 0 && quota.used >= quota.included));
 
   const listQ = useQuery({
     queryKey: ["tenant-domains", companyId],
@@ -57,7 +70,10 @@ function DomainsPage() {
     queryFn: () => listFn({ data: { companyId: companyId! } }),
   });
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["tenant-domains", companyId] });
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["tenant-domains", companyId] });
+    qc.invalidateQueries({ queryKey: ["tenant-domain-quota", companyId] });
+  };
 
   const addM = useMutation({
     mutationFn: () => addFn({ data: { companyId: companyId!, hostname, method } }),
@@ -89,6 +105,24 @@ function DomainsPage() {
 
       <section className="rounded-lg border p-4 space-y-3">
         <h2 className="font-medium">Add domain</h2>
+        {quota && (
+          <p className="text-xs text-muted-foreground">
+            {quota.allowed
+              ? `${quota.used} of ${quota.included} included domain${quota.included === 1 ? "" : "s"} used` +
+                (quota.addonPriceCents > 0
+                  ? ` — extras billed at $${(quota.addonPriceCents / 100).toFixed(2)}/mo`
+                  : "")
+              : "Custom domains are not included in your current plan."}
+            {atLimit && (
+              <>
+                {" "}
+                <a className="underline" href="/pricing">
+                  Upgrade
+                </a>
+              </>
+            )}
+          </p>
+        )}
         <div className="flex gap-2 flex-wrap">
           <input
             className="flex-1 min-w-[220px] rounded border bg-background px-3 py-2 text-sm"
@@ -108,7 +142,7 @@ function DomainsPage() {
           <button
             className="rounded bg-primary text-primary-foreground px-4 py-2 text-sm disabled:opacity-50"
             onClick={() => addM.mutate()}
-            disabled={!companyId || !hostname || addM.isPending}
+            disabled={!companyId || !hostname || addM.isPending || atLimit}
           >
             {addM.isPending ? "Adding…" : "Add"}
           </button>
