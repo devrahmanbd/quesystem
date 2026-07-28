@@ -67,6 +67,7 @@ import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authe
 import { Route as AuthenticatedDashboardGalleryRouteImport } from './routes/_authenticated/dashboard.gallery'
 import { Route as AuthenticatedDashboardFormsRouteImport } from './routes/_authenticated/dashboard.forms'
 import { Route as AuthenticatedDashboardEmbedRouteImport } from './routes/_authenticated/dashboard.embed'
+import { Route as AuthenticatedDashboardDomainsRouteImport } from './routes/_authenticated/dashboard.domains'
 import { Route as AuthenticatedDashboardDomainRouteImport } from './routes/_authenticated/dashboard.domain'
 import { Route as AuthenticatedDashboardCouponsRouteImport } from './routes/_authenticated/dashboard.coupons'
 import { Route as AuthenticatedDashboardCmsRouteImport } from './routes/_authenticated/dashboard.cms'
@@ -418,6 +419,12 @@ const AuthenticatedDashboardEmbedRoute =
     path: '/embed',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardDomainsRoute =
+  AuthenticatedDashboardDomainsRouteImport.update({
+    id: '/domains',
+    path: '/domains',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardDomainRoute =
   AuthenticatedDashboardDomainRouteImport.update({
     id: '/domain',
@@ -679,6 +686,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/cms': typeof AuthenticatedDashboardCmsRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/dashboard/domain': typeof AuthenticatedDashboardDomainRoute
+  '/dashboard/domains': typeof AuthenticatedDashboardDomainsRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
@@ -773,6 +781,7 @@ export interface FileRoutesByTo {
   '/dashboard/cms': typeof AuthenticatedDashboardCmsRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/dashboard/domain': typeof AuthenticatedDashboardDomainRoute
+  '/dashboard/domains': typeof AuthenticatedDashboardDomainsRoute
   '/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
@@ -872,6 +881,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/cms': typeof AuthenticatedDashboardCmsRoute
   '/_authenticated/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
   '/_authenticated/dashboard/domain': typeof AuthenticatedDashboardDomainRoute
+  '/_authenticated/dashboard/domains': typeof AuthenticatedDashboardDomainsRoute
   '/_authenticated/dashboard/embed': typeof AuthenticatedDashboardEmbedRoute
   '/_authenticated/dashboard/forms': typeof AuthenticatedDashboardFormsRoute
   '/_authenticated/dashboard/gallery': typeof AuthenticatedDashboardGalleryRoute
@@ -971,6 +981,7 @@ export interface FileRouteTypes {
     | '/dashboard/cms'
     | '/dashboard/coupons'
     | '/dashboard/domain'
+    | '/dashboard/domains'
     | '/dashboard/embed'
     | '/dashboard/forms'
     | '/dashboard/gallery'
@@ -1065,6 +1076,7 @@ export interface FileRouteTypes {
     | '/dashboard/cms'
     | '/dashboard/coupons'
     | '/dashboard/domain'
+    | '/dashboard/domains'
     | '/dashboard/embed'
     | '/dashboard/forms'
     | '/dashboard/gallery'
@@ -1163,6 +1175,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/cms'
     | '/_authenticated/dashboard/coupons'
     | '/_authenticated/dashboard/domain'
+    | '/_authenticated/dashboard/domains'
     | '/_authenticated/dashboard/embed'
     | '/_authenticated/dashboard/forms'
     | '/_authenticated/dashboard/gallery'
@@ -1669,6 +1682,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardEmbedRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/domains': {
+      id: '/_authenticated/dashboard/domains'
+      path: '/domains'
+      fullPath: '/dashboard/domains'
+      preLoaderRoute: typeof AuthenticatedDashboardDomainsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/domain': {
       id: '/_authenticated/dashboard/domain'
       path: '/domain'
@@ -1986,6 +2006,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardCmsRoute: typeof AuthenticatedDashboardCmsRoute
   AuthenticatedDashboardCouponsRoute: typeof AuthenticatedDashboardCouponsRoute
   AuthenticatedDashboardDomainRoute: typeof AuthenticatedDashboardDomainRoute
+  AuthenticatedDashboardDomainsRoute: typeof AuthenticatedDashboardDomainsRoute
   AuthenticatedDashboardEmbedRoute: typeof AuthenticatedDashboardEmbedRoute
   AuthenticatedDashboardFormsRoute: typeof AuthenticatedDashboardFormsRoute
   AuthenticatedDashboardGalleryRoute: typeof AuthenticatedDashboardGalleryRoute
@@ -2023,6 +2044,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardCmsRoute: AuthenticatedDashboardCmsRoute,
     AuthenticatedDashboardCouponsRoute: AuthenticatedDashboardCouponsRoute,
     AuthenticatedDashboardDomainRoute: AuthenticatedDashboardDomainRoute,
+    AuthenticatedDashboardDomainsRoute: AuthenticatedDashboardDomainsRoute,
     AuthenticatedDashboardEmbedRoute: AuthenticatedDashboardEmbedRoute,
     AuthenticatedDashboardFormsRoute: AuthenticatedDashboardFormsRoute,
     AuthenticatedDashboardGalleryRoute: AuthenticatedDashboardGalleryRoute,
