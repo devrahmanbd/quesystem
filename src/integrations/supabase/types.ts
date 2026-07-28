@@ -1458,6 +1458,42 @@ export type Database = {
           },
         ]
       }
+      job_queue: {
+        Row: {
+          attempts: number
+          completed_at: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          payload: Json
+          queue: string
+          run_at: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          payload?: Json
+          queue: string
+          run_at?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          payload?: Json
+          queue?: string
+          run_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       locations: {
         Row: {
           address: string | null
@@ -2305,6 +2341,7 @@ export type Database = {
           currency: string
           custom_roles_enabled: boolean | null
           description: string | null
+          domain_addon_price_cents: number
           features: Json
           highlight: boolean
           id: string
@@ -2312,6 +2349,7 @@ export type Database = {
           max_blog_posts: number | null
           max_bookings_per_month: number | null
           max_branches: number | null
+          max_custom_domains: number
           max_customers: number | null
           max_forms: number | null
           max_locations: number | null
@@ -2340,6 +2378,7 @@ export type Database = {
           currency?: string
           custom_roles_enabled?: boolean | null
           description?: string | null
+          domain_addon_price_cents?: number
           features?: Json
           highlight?: boolean
           id?: string
@@ -2347,6 +2386,7 @@ export type Database = {
           max_blog_posts?: number | null
           max_bookings_per_month?: number | null
           max_branches?: number | null
+          max_custom_domains?: number
           max_customers?: number | null
           max_forms?: number | null
           max_locations?: number | null
@@ -2375,6 +2415,7 @@ export type Database = {
           currency?: string
           custom_roles_enabled?: boolean | null
           description?: string | null
+          domain_addon_price_cents?: number
           features?: Json
           highlight?: boolean
           id?: string
@@ -2382,6 +2423,7 @@ export type Database = {
           max_blog_posts?: number | null
           max_bookings_per_month?: number | null
           max_branches?: number | null
+          max_custom_domains?: number
           max_customers?: number | null
           max_forms?: number | null
           max_locations?: number | null

@@ -29,6 +29,10 @@ export const addTenantDomain = createServerFn({ method: 'POST' })
   .inputValidator((raw) => addInput.parse(raw))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
+    const { assertCanAddDomain, recordDomainAddonCharge } = await import(
+      '@/lib/tenant-domain-billing.server'
+    );
+    const quota = await assertCanAddDomain(supabase, data.companyId);
     const { data: row, error } = await supabase
       .from('tenant_domains' as never)
       .insert({
@@ -41,6 +45,7 @@ export const addTenantDomain = createServerFn({ method: 'POST' })
       .select('*')
       .single();
     if (error) throw new Error(error.message);
+    await recordDomainAddonCharge(supabase, data.companyId, data.hostname, quota);
     return row;
   });
 
@@ -65,12 +70,36 @@ export const removeTenantDomain = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((raw) => removeInput.parse(raw))
   .handler(async ({ data, context }) => {
+    const { data: existing } = await context.supabase
+      .from('tenant_domains' as never)
+      .select('company_id,hostname')
+      .eq('id' as never, data.id)
+      .maybeSingle();
     const { error } = await context.supabase
       .from('tenant_domains' as never)
       .delete()
       .eq('id' as never, data.id);
     if (error) throw new Error(error.message);
+    if (existing) {
+      const { recordDomainAddonCredit } = await import('@/lib/tenant-domain-billing.server');
+      await recordDomainAddonCredit(
+        context.supabase,
+        (existing as any).company_id,
+        (existing as any).hostname,
+      );
+    }
     return { ok: true };
+  });
+
+const quotaInput = z.object({ companyId: z.string().uuid() });
+
+/** Plan allowance for the domains UI (used / included / add-on price). */
+export const getTenantDomainQuota = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw) => quotaInput.parse(raw))
+  .handler(async ({ data, context }) => {
+    const { getDomainQuota } = await import('@/lib/tenant-domain-billing.server');
+    return getDomainQuota(context.supabase, data.companyId);
   });
 
 const verifyInput = z.object({ id: z.string().uuid() });

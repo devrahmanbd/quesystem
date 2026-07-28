@@ -1,0 +1,18 @@
+{
+  "title": "TLS Edge",
+  "uid": "que-tls-edge",
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "panels": [
+    { "type": "stat", "title": "Allow-list size", "gridPos": {"h":4,"w":6,"x":0,"y":0},
+      "targets": [{ "expr": "que_tls_allowlist_size" }] },
+    { "type": "stat", "title": "Allow-list drift", "gridPos": {"h":4,"w":6,"x":6,"y":0},
+      "targets": [{ "expr": "que_tls_allowlist_drift" }] },
+    { "type": "stat", "title": "Certs expiring <7d", "gridPos": {"h":4,"w":6,"x":12,"y":0},
+      "targets": [{ "expr": "que_tls_cert_expiring_soon" }] },
+    { "type": "stat", "title": "ACME failures", "gridPos": {"h":4,"w":6,"x":18,"y":0},
+      "targets": [{ "expr": "que_tenant_domain_certs{cert_status=\"renew_failed\"}" }] },
+    { "type": "timeseries", "title": "Cert status over time", "gridPos": {"h":9,"w":24,"x":0,"y":4},
+      "targets": [{ "expr": "que_tenant_domain_certs", "legendFormat": "{{cert_status}}" }] }
+  ]
+}

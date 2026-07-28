@@ -8,7 +8,8 @@ export type QuotaKey =
   | "customers"
   | "newsletter_subscribers"
   | "bookings_per_month"
-  | "submissions_per_month";
+  | "submissions_per_month"
+  | "custom_domains";
 
 export const COUNT_QUERY: Record<QuotaKey, { table: string; scope: "company" | "monthly" }> = {
   staff: { table: "staff_members", scope: "company" },
@@ -21,6 +22,7 @@ export const COUNT_QUERY: Record<QuotaKey, { table: string; scope: "company" | "
   newsletter_subscribers: { table: "newsletter_subscribers", scope: "company" },
   bookings_per_month: { table: "bookings", scope: "monthly" },
   submissions_per_month: { table: "form_submissions", scope: "monthly" },
+  custom_domains: { table: "tenant_domains", scope: "company" },
 };
 
 export const LIMIT_COLUMN: Record<QuotaKey, string> = {
@@ -34,4 +36,5 @@ export const LIMIT_COLUMN: Record<QuotaKey, string> = {
   newsletter_subscribers: "max_newsletter_subscribers",
   bookings_per_month: "max_bookings_per_month",
   submissions_per_month: "max_submissions_per_month",
+  custom_domains: "max_custom_domains",
 };
