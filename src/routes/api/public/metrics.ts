@@ -81,6 +81,14 @@ export const Route = createFileRoute("/api/public/metrics")({
         lines.push(`app_observability_prune_last_run_timestamp_seconds{${baseLabels}} ${pruneTs}`);
         lines.push(`# tracking_enabled ${settings?.tracking_enabled ? 1 : 0}`);
 
+        // TLS edge / tenant domain gauges (§8)
+        try {
+          const { domainMetricsPrometheus } = await import("@/lib/tenant-domain-metrics.server");
+          lines.push(await domainMetricsPrometheus());
+        } catch (e) {
+          console.warn("[metrics] domain metrics failed", (e as Error).message);
+        }
+
         return new Response(lines.join("\n") + "\n", {
           headers: { "Content-Type": "text/plain; version=0.0.4" },
         });
