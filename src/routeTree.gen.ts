@@ -97,6 +97,7 @@ import { Route as ApiPublicHooksBackupRouteImport } from './routes/api/public/ho
 import { Route as ApiPublicEmbedSplatRouteImport } from './routes/api/public/embed.$'
 import { Route as ApiPublicCronWorkflowsRouteImport } from './routes/api/public/cron.workflows'
 import { Route as ApiPublicCronWebhooksRouteImport } from './routes/api/public/cron.webhooks'
+import { Route as ApiPublicCronTenantDomainVerifyRouteImport } from './routes/api/public/cron.tenant-domain-verify'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
 import { Route as ApiPublicCronDomainVerifyRouteImport } from './routes/api/public/cron.domain-verify'
 import { Route as AuthenticatedDashboardIntegrationsStatusRouteImport } from './routes/_authenticated/dashboard.integrations.status'
@@ -587,6 +588,12 @@ const ApiPublicCronWebhooksRoute = ApiPublicCronWebhooksRouteImport.update({
   path: '/api/public/cron/webhooks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronTenantDomainVerifyRoute =
+  ApiPublicCronTenantDomainVerifyRouteImport.update({
+    id: '/api/public/cron/tenant-domain-verify',
+    path: '/api/public/cron/tenant-domain-verify',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronRemindersRoute = ApiPublicCronRemindersRouteImport.update({
   id: '/api/public/cron/reminders',
   path: '/api/public/cron/reminders',
@@ -707,6 +714,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/cron/tenant-domain-verify': typeof ApiPublicCronTenantDomainVerifyRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$': typeof ApiPublicEmbedSplatRoute
@@ -800,6 +808,7 @@ export interface FileRoutesByTo {
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/cron/tenant-domain-verify': typeof ApiPublicCronTenantDomainVerifyRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$': typeof ApiPublicEmbedSplatRoute
@@ -898,6 +907,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
+  '/api/public/cron/tenant-domain-verify': typeof ApiPublicCronTenantDomainVerifyRoute
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$': typeof ApiPublicEmbedSplatRoute
@@ -996,6 +1006,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations/status'
     | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
+    | '/api/public/cron/tenant-domain-verify'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
     | '/api/public/embed/$'
@@ -1089,6 +1100,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations/status'
     | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
+    | '/api/public/cron/tenant-domain-verify'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
     | '/api/public/embed/$'
@@ -1186,6 +1198,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/integrations/status'
     | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
+    | '/api/public/cron/tenant-domain-verify'
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
     | '/api/public/embed/$'
@@ -1231,6 +1244,7 @@ export interface RootRouteChildren {
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   ApiPublicCronDomainVerifyRoute: typeof ApiPublicCronDomainVerifyRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
+  ApiPublicCronTenantDomainVerifyRoute: typeof ApiPublicCronTenantDomainVerifyRoute
   ApiPublicCronWebhooksRoute: typeof ApiPublicCronWebhooksRoute
   ApiPublicCronWorkflowsRoute: typeof ApiPublicCronWorkflowsRoute
   ApiPublicEmbedSplatRoute: typeof ApiPublicEmbedSplatRoute
@@ -1865,6 +1879,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronWebhooksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/tenant-domain-verify': {
+      id: '/api/public/cron/tenant-domain-verify'
+      path: '/api/public/cron/tenant-domain-verify'
+      fullPath: '/api/public/cron/tenant-domain-verify'
+      preLoaderRoute: typeof ApiPublicCronTenantDomainVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/reminders': {
       id: '/api/public/cron/reminders'
       path: '/api/public/cron/reminders'
@@ -2128,6 +2149,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTrackRoute: ApiPublicTrackRoute,
   ApiPublicCronDomainVerifyRoute: ApiPublicCronDomainVerifyRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
+  ApiPublicCronTenantDomainVerifyRoute: ApiPublicCronTenantDomainVerifyRoute,
   ApiPublicCronWebhooksRoute: ApiPublicCronWebhooksRoute,
   ApiPublicCronWorkflowsRoute: ApiPublicCronWorkflowsRoute,
   ApiPublicEmbedSplatRoute: ApiPublicEmbedSplatRoute,
