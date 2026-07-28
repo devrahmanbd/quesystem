@@ -1,0 +1,184 @@
+/**
+ * Tenant custom-domain verifier (server-only).
+ *
+ * - Resolves DNS via DNS-over-HTTPS (Cloudflare 1.1.1.1) so it runs in
+ *   both Node and Cloudflare Workers with no `dns` module.
+ * - Flips `tenant_domains.status` between `pending` / `verifying` /
+ *   `verified` / `failed` based on the row's `verification_method`.
+ * - Mirrors verified hostnames into the OpenResty edge allow-list
+ *   (`tls:allowed_domains`) via an Upstash-compatible REST Redis, when
+ *   `REDIS_REST_URL` + `REDIS_REST_TOKEN` are configured. Missing Redis
+ *   config is a no-op (logged) so local/dev works without it.
+ *
+ * SERVER ONLY — the `.server.ts` extension keeps this out of the client
+ * bundle even though it's imported by server fns and cron routes.
+ */
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+
+const DOH_URL = "https://cloudflare-dns.com/dns-query";
+const A_TARGET = process.env.TENANT_DOMAIN_A_TARGET ?? "185.158.133.1";
+const CNAME_TARGET = process.env.TENANT_DOMAIN_CNAME_TARGET ?? "";
+const REDIS_KEY = process.env.EDGE_ALLOWED_DOMAINS_KEY ?? "tls:allowed_domains";
+const MAX_ATTEMPTS = 30;
+
+type DnsAnswer = { name: string; type: number; data: string };
+type DnsResponse = { Status: number; Answer?: DnsAnswer[] };
+
+async function dohQuery(name: string, type: "TXT" | "A" | "CNAME"): Promise<string[]> {
+  const url = `${DOH_URL}?name=${encodeURIComponent(name)}&type=${type}`;
+  const res = await fetch(url, { headers: { accept: "application/dns-json" } });
+  if (!res.ok) return [];
+  const body = (await res.json()) as DnsResponse;
+  if (body.Status !== 0 || !body.Answer) return [];
+  return body.Answer.filter((a) =>
+    type === "TXT" ? a.type === 16 : type === "A" ? a.type === 1 : a.type === 5,
+  ).map((a) => (type === "TXT" ? a.data.replace(/^"|"$/g, "").replace(/""/g, "") : a.data));
+}
+
+async function redisCmd(cmd: (string | number)[]): Promise<unknown> {
+  const url = process.env.REDIS_REST_URL;
+  const token = process.env.REDIS_REST_TOKEN;
+  if (!url || !token) {
+    console.log("[tenant-domain] Redis not configured; skipping allow-list sync");
+    return null;
+  }
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(cmd),
+  });
+  if (!res.ok) throw new Error(`redis ${cmd[0]} failed: ${res.status}`);
+  return res.json();
+}
+
+export async function allowDomain(hostname: string) {
+  await redisCmd(["SADD", REDIS_KEY, hostname.toLowerCase()]);
+}
+export async function disallowDomain(hostname: string) {
+  await redisCmd(["SREM", REDIS_KEY, hostname.toLowerCase()]);
+}
+
+export type VerifyResult = {
+  id: string;
+  hostname: string;
+  status: "verified" | "failed" | "verifying" | "pending";
+  reason?: string;
+};
+
+type Row = {
+  id: string;
+  hostname: string;
+  verification_method: "txt" | "http" | "cname";
+  verification_token: string;
+  check_attempts: number;
+  status: string;
+};
+
+async function checkRow(row: Row): Promise<VerifyResult> {
+  const host = row.hostname.toLowerCase();
+  try {
+    if (row.verification_method === "txt") {
+      const txt = await dohQuery(`_que-verify.${host}`, "TXT");
+      const ok = txt.some((v) => v.trim() === row.verification_token.trim());
+      if (!ok) return { id: row.id, hostname: host, status: "failed", reason: "TXT not found" };
+      // also confirm apex A record so the edge will actually receive traffic
+      const a = await dohQuery(host, "A");
+      if (!a.includes(A_TARGET))
+        return { id: row.id, hostname: host, status: "failed", reason: `A != ${A_TARGET}` };
+      return { id: row.id, hostname: host, status: "verified" };
+    }
+    if (row.verification_method === "cname") {
+      const target = CNAME_TARGET || row.verification_token;
+      const cname = await dohQuery(host, "CNAME");
+      const ok = cname.some((c) => c.replace(/\.$/, "").toLowerCase() === target.toLowerCase());
+      return ok
+        ? { id: row.id, hostname: host, status: "verified" }
+        : { id: row.id, hostname: host, status: "failed", reason: `CNAME != ${target}` };
+    }
+    // http-01 style probe on port 80 (edge proxies it back to the app)
+    const res = await fetch(`http://${host}/.well-known/que-verify/${row.verification_token}`, {
+      redirect: "manual",
+    }).catch(() => null);
+    const body = res ? await res.text().catch(() => "") : "";
+    return body.trim() === row.verification_token
+      ? { id: row.id, hostname: host, status: "verified" }
+      : { id: row.id, hostname: host, status: "failed", reason: "HTTP probe mismatch" };
+  } catch (err) {
+    return { id: row.id, hostname: host, status: "failed", reason: (err as Error).message };
+  }
+}
+
+async function persist(result: VerifyResult, attempts: number) {
+  const now = new Date().toISOString();
+  const patch: Record<string, unknown> = {
+    last_checked_at: now,
+    check_attempts: attempts + 1,
+    updated_at: now,
+  };
+  if (result.status === "verified") {
+    patch.status = "verified";
+    try {
+      await allowDomain(result.hostname);
+    } catch (e) {
+      console.error("[tenant-domain] allowDomain failed", e);
+    }
+  } else if (attempts + 1 >= MAX_ATTEMPTS) {
+    patch.status = "failed";
+    try {
+      await disallowDomain(result.hostname);
+    } catch {
+      /* ignore */
+    }
+  } else {
+    patch.status = "verifying";
+  }
+  await supabaseAdmin
+    .from("tenant_domains" as never)
+    .update(patch as never)
+    .eq("id" as never, result.id);
+}
+
+/** Verify one domain by id (used by the request-verification server fn). */
+export async function verifyTenantDomainById(id: string): Promise<VerifyResult> {
+  const { data, error } = await supabaseAdmin
+    .from("tenant_domains" as never)
+    .select("id,hostname,verification_method,verification_token,check_attempts,status")
+    .eq("id" as never, id)
+    .single();
+  if (error || !data) throw new Error(error?.message ?? "domain not found");
+  const row = data as unknown as Row;
+  const result = await checkRow(row);
+  await persist(result, row.check_attempts);
+  return result;
+}
+
+/** Cron entry point — verify every non-verified domain, reconcile Redis. */
+export async function verifyPendingTenantDomains(): Promise<VerifyResult[]> {
+  const { data, error } = await supabaseAdmin
+    .from("tenant_domains" as never)
+    .select("id,hostname,verification_method,verification_token,check_attempts,status")
+    .in("status" as never, ["pending", "verifying"])
+    .lt("check_attempts" as never, MAX_ATTEMPTS)
+    .limit(100);
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as unknown as Row[];
+  const results: VerifyResult[] = [];
+  for (const row of rows) {
+    const result = await checkRow(row);
+    await persist(result, row.check_attempts);
+    results.push(result);
+  }
+  // reconcile: ensure every verified/active row is in the Redis allow-list
+  const { data: verified } = await supabaseAdmin
+    .from("tenant_domains" as never)
+    .select("hostname")
+    .in("status" as never, ["verified", "active"]);
+  for (const r of (verified ?? []) as unknown as { hostname: string }[]) {
+    try {
+      await allowDomain(r.hostname);
+    } catch {
+      /* ignore */
+    }
+  }
+  return results;
+}
