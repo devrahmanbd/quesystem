@@ -137,20 +137,35 @@ export function PlanMatrixPanel() {
     const q = filter.toLowerCase();
     return CATALOG.map((g) => ({
       ...g,
-      cells: g.cells.filter((c) => c.label.toLowerCase().includes(q) || g.title.toLowerCase().includes(q)),
+      cells: g.cells.filter(
+        (c) => c.label.toLowerCase().includes(q) || g.title.toLowerCase().includes(q),
+      ),
     })).filter((g) => g.cells.length);
   }, [filter]);
 
   function createPlan() {
     const name = newName.trim();
     if (!name) return;
-    const code = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || `plan-${Date.now()}`;
+    const code =
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 40) || `plan-${Date.now()}`;
     save.mutate({
-      code, name, price_cents: 0, currency: "usd",
-      is_active: true, highlight: false, sort_order: (plans?.length ?? 0) + 1,
-      billing_interval: "month", trial_days: 14,
-      allow_remove_branding: false, allow_custom_domain: false,
-      allow_white_label: false, allow_priority_support: false,
+      code,
+      name,
+      price_cents: 0,
+      currency: "usd",
+      is_active: true,
+      highlight: false,
+      sort_order: (plans?.length ?? 0) + 1,
+      billing_interval: "month",
+      trial_days: 14,
+      allow_remove_branding: false,
+      allow_custom_domain: false,
+      allow_white_label: false,
+      allow_priority_support: false,
       features: {},
     } as any);
     setNewName("");
@@ -164,7 +179,9 @@ export function PlanMatrixPanel() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4">
         <div className="flex-1 min-w-[240px]">
-          <label className="block text-xs font-medium uppercase tracking-wide text-muted-foreground">New plan name</label>
+          <label className="block text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            New plan name
+          </label>
           <input
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
@@ -181,7 +198,9 @@ export function PlanMatrixPanel() {
           + Create plan column
         </button>
         <div className="flex-1 min-w-[200px]">
-          <label className="block text-xs font-medium uppercase tracking-wide text-muted-foreground">Filter features</label>
+          <label className="block text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Filter features
+          </label>
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
@@ -211,7 +230,9 @@ export function PlanMatrixPanel() {
                 </th>
               ))}
               {plans.length === 0 && (
-                <th className="px-6 py-3 text-left text-xs text-muted-foreground">← Create your first plan</th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground">
+                  ← Create your first plan
+                </th>
               )}
             </tr>
           </thead>
@@ -219,7 +240,10 @@ export function PlanMatrixPanel() {
             {filtered.map((group) => (
               <>
                 <tr key={`g-${group.title}`} className="bg-muted/30">
-                  <td colSpan={plans.length + 1} className="sticky left-0 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <td
+                    colSpan={plans.length + 1}
+                    className="sticky left-0 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                  >
                     {group.title}
                   </td>
                 </tr>

@@ -14,7 +14,10 @@ export function computeChargeable(args: {
   depositPercent: number;
   discountCents: number;
 }) {
-  const subtotal = Math.max(0, args.basePriceCents * Math.max(1, args.partySize) - args.discountCents);
+  const subtotal = Math.max(
+    0,
+    args.basePriceCents * Math.max(1, args.partySize) - args.discountCents,
+  );
   if (args.paymentMode === "none") return { total: subtotal, due: 0 };
   if (args.paymentMode === "full") return { total: subtotal, due: subtotal };
   // deposit

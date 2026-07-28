@@ -11,7 +11,10 @@ export const Route = createFileRoute("/api/public/oauth/google/callback")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: row } = await supabaseAdmin
-          .from("oauth_state").select("*").eq("state", state).maybeSingle();
+          .from("oauth_state")
+          .select("*")
+          .eq("state", state)
+          .maybeSingle();
         if (!row) return new Response("Invalid state", { status: 400 });
         await supabaseAdmin.from("oauth_state").delete().eq("state", state);
 
@@ -27,7 +30,10 @@ export const Route = createFileRoute("/api/public/oauth/google/callback")({
 
         // staff → company
         const { data: staff } = await supabaseAdmin
-          .from("staff_members").select("company_id").eq("id", row.staff_id).maybeSingle();
+          .from("staff_members")
+          .select("company_id")
+          .eq("id", row.staff_id)
+          .maybeSingle();
         if (!staff) return new Response("Staff not found", { status: 404 });
 
         await supabaseAdmin.from("staff_calendar_connections").upsert(

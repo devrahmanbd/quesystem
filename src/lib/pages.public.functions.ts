@@ -13,11 +13,9 @@ import { normalizeBuilderTree } from "@/lib/builder-normalize";
 // -----------------------------------------------------------------------------
 
 function publicClient() {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-  );
+  return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
 }
 
 async function setEdgeCache() {
@@ -43,16 +41,20 @@ async function signMedia(path: string | null | undefined): Promise<string | null
   if (/^https?:\/\//i.test(path)) return path;
   if (!isSafeMediaKey(path)) return null;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.storage.from("media").createSignedUrl(path, 60 * 60 * 24 * 7);
+  const { data } = await supabaseAdmin.storage
+    .from("media")
+    .createSignedUrl(path, 60 * 60 * 24 * 7);
   return data?.signedUrl ?? null;
 }
 
 export const getTenantPage = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) =>
-    z.object({
-      slug: z.string().min(1).max(64),
-      pageSlug: z.string().min(1).max(120).optional(),
-    }).parse(input),
+    z
+      .object({
+        slug: z.string().min(1).max(64),
+        pageSlug: z.string().min(1).max(120).optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     await setEdgeCache();
@@ -60,7 +62,9 @@ export const getTenantPage = createServerFn({ method: "GET" })
 
     const { data: company, error: companyErr } = await sb
       .from("companies")
-      .select("id, slug, name, tagline, description, logo_url, hero_image_url, accent_color, secondary_color, font_heading, font_body, custom_css, template_key, phone, email, address, is_published")
+      .select(
+        "id, slug, name, tagline, description, logo_url, hero_image_url, accent_color, secondary_color, font_heading, font_body, custom_css, template_key, phone, email, address, is_published",
+      )
       .eq("slug", data.slug)
       .eq("is_published", true)
       .maybeSingle();
@@ -93,7 +97,11 @@ export const getTenantPage = createServerFn({ method: "GET" })
       if (version) {
         const parsed = BlocksSchema.safeParse(version.blocks);
         blocks = parsed.success ? parsed.data : [];
-        const seo = (version.seo ?? page.seo ?? {}) as { title?: unknown; description?: unknown; ogImage?: unknown };
+        const seo = (version.seo ?? page.seo ?? {}) as {
+          title?: unknown;
+          description?: unknown;
+          ogImage?: unknown;
+        };
         pageSeoTitle = typeof seo.title === "string" ? seo.title : null;
         pageSeoDescription = typeof seo.description === "string" ? seo.description : null;
         pageSeoOgImage = typeof seo.ogImage === "string" ? seo.ogImage : null;
@@ -125,16 +133,26 @@ export const getTenantPage = createServerFn({ method: "GET" })
     }
 
     // SEO meta override (per-page) + tenant SEO settings (defaults)
-    const seoEntityType = page ? (page.slug === "home" ? "tenant_home" : "tenant_page") : "tenant_home";
+    const seoEntityType = page
+      ? page.slug === "home"
+        ? "tenant_home"
+        : "tenant_page"
+      : "tenant_home";
     const seoEntityId = page?.id ?? company.id;
     const [seoMetaRes, seoSettingsRes] = await Promise.all([
-      sb.from("seo_meta")
-        .select("title, description, og_title, og_description, og_image, canonical, twitter_card, robots_index, robots_follow, schema_type, schema_json")
+      sb
+        .from("seo_meta")
+        .select(
+          "title, description, og_title, og_description, og_image, canonical, twitter_card, robots_index, robots_follow, schema_type, schema_json",
+        )
         .eq("entity_type", seoEntityType)
         .eq("entity_id", seoEntityId)
         .maybeSingle(),
-      sb.from("seo_settings")
-        .select("site_name, title_template, default_og_image, twitter_handle, organization_json, enable_breadcrumbs")
+      sb
+        .from("seo_settings")
+        .select(
+          "site_name, title_template, default_og_image, twitter_handle, organization_json, enable_breadcrumbs",
+        )
         .eq("company_id", company.id)
         .maybeSingle(),
     ]);
@@ -146,24 +164,44 @@ export const getTenantPage = createServerFn({ method: "GET" })
 
     const [servicesRes, staffRes, galleryRes] = await Promise.all([
       needs.services
-        ? sb.from("services").select("id, name, description, duration_minutes, price_cents")
-            .eq("company_id", company.id).eq("is_active", true).order("sort_order")
+        ? sb
+            .from("services")
+            .select("id, name, description, duration_minutes, price_cents")
+            .eq("company_id", company.id)
+            .eq("is_active", true)
+            .order("sort_order")
         : Promise.resolve({ data: [], error: null as null }),
       needs.staff
-        ? sb.from("staff_members").select("id, display_name, title, bio, avatar_url")
-            .eq("company_id", company.id).order("sort_order")
+        ? sb
+            .from("staff_members")
+            .select("id, display_name, title, bio, avatar_url")
+            .eq("company_id", company.id)
+            .order("sort_order")
         : Promise.resolve({ data: [], error: null as null }),
       needs.gallery
-        ? sb.from("gallery_items").select("id, title, caption, image_url")
-            .eq("company_id", company.id).order("sort_order")
+        ? sb
+            .from("gallery_items")
+            .select("id, title, caption, image_url")
+            .eq("company_id", company.id)
+            .order("sort_order")
         : Promise.resolve({ data: [], error: null as null }),
     ]);
 
     const [logo, hero, staffSigned, gallerySigned] = await Promise.all([
       signMedia(company.logo_url),
       signMedia(company.hero_image_url),
-      Promise.all((staffRes.data ?? []).map(async (s) => ({ ...s, avatar_url: await signMedia(s.avatar_url) }))),
-      Promise.all((galleryRes.data ?? []).map(async (g) => ({ ...g, image_url: (await signMedia(g.image_url)) ?? "" }))),
+      Promise.all(
+        (staffRes.data ?? []).map(async (s) => ({
+          ...s,
+          avatar_url: await signMedia(s.avatar_url),
+        })),
+      ),
+      Promise.all(
+        (galleryRes.data ?? []).map(async (g) => ({
+          ...g,
+          image_url: (await signMedia(g.image_url)) ?? "",
+        })),
+      ),
     ]);
 
     // Apply page-level SEO meta overrides on top of block-level seo
@@ -178,17 +216,34 @@ export const getTenantPage = createServerFn({ method: "GET" })
       const proto = getRequestHeader("x-forwarded-proto") ?? "https";
       const host = getRequestHost();
       if (host) origin = `${proto}://${host}`;
-    } catch { /* not in request scope */ }
+    } catch {
+      /* not in request scope */
+    }
 
     return {
       hasPage,
       origin,
       company: { ...company, logo_url: logo, hero_image_url: hero },
-      page: hasPage && page
-        ? { id: page.id, slug: page.slug, title: page.title, seoTitle: finalSeoTitle, seoDescription: finalSeoDescription, seoOgImage: finalSeoOgImage }
-        : (seoMeta
-            ? { id: company.id, slug: "home", title: company.name, seoTitle: finalSeoTitle, seoDescription: finalSeoDescription, seoOgImage: finalSeoOgImage }
-            : null),
+      page:
+        hasPage && page
+          ? {
+              id: page.id,
+              slug: page.slug,
+              title: page.title,
+              seoTitle: finalSeoTitle,
+              seoDescription: finalSeoDescription,
+              seoOgImage: finalSeoOgImage,
+            }
+          : seoMeta
+            ? {
+                id: company.id,
+                slug: "home",
+                title: company.name,
+                seoTitle: finalSeoTitle,
+                seoDescription: finalSeoDescription,
+                seoOgImage: finalSeoOgImage,
+              }
+            : null,
       seoMeta,
       seoSettings,
       blocks,

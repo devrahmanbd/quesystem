@@ -6,14 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { bindCustomerAccount } from "@/lib/customer.functions";
 
-
 export const Route = createFileRoute("/u/$slug/login")({
   ssr: false,
   head: ({ params }) => ({
-    meta: [
-      { title: `Sign in — ${params.slug}` },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: [{ title: `Sign in — ${params.slug}` }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: TenantLogin,
 });
@@ -67,22 +63,29 @@ function TenantLogin() {
         toast.error(e.message ?? "Could not link account");
       }
     });
-    return () => { sub.subscription.unsubscribe(); };
+    return () => {
+      sub.subscription.unsubscribe();
+    };
   }, [navigate, portal, slug, bind]);
 
   async function run<T>(fn: () => Promise<T>) {
     setBusy(true);
-    try { await fn(); } catch (e: any) { toast.error(e.message ?? "Failed"); }
-    finally { setBusy(false); }
+    try {
+      await fn();
+    } catch (e: any) {
+      toast.error(e.message ?? "Failed");
+    } finally {
+      setBusy(false);
+    }
   }
-
 
   async function pwd(e: React.FormEvent) {
     e.preventDefault();
     await run(async () => {
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
-          email, password,
+          email,
+          password,
           options: { emailRedirectTo: window.location.origin + portal },
         });
         if (error) throw error;
@@ -91,7 +94,6 @@ function TenantLogin() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         navigate({ to: portal });
-
       }
     });
   }
@@ -100,7 +102,8 @@ function TenantLogin() {
     e.preventDefault();
     await run(async () => {
       const { error } = await supabase.auth.signInWithOtp({
-        email, options: { emailRedirectTo: window.location.origin + portal },
+        email,
+        options: { emailRedirectTo: window.location.origin + portal },
       });
       if (error) throw error;
       toast.success("Magic link sent");
@@ -111,7 +114,8 @@ function TenantLogin() {
     e.preventDefault();
     await run(async () => {
       const { error } = await supabase.auth.signInWithOtp({
-        email, options: { shouldCreateUser: true },
+        email,
+        options: { shouldCreateUser: true },
       });
       if (error) throw error;
       setOtpSent(true);
@@ -125,7 +129,6 @@ function TenantLogin() {
       const { error } = await supabase.auth.verifyOtp({ email, token: otp, type: "email" });
       if (error) throw error;
       navigate({ to: portal });
-
     });
   }
 
@@ -159,31 +162,59 @@ function TenantLogin() {
 
         <div className="flex gap-1 rounded-lg bg-muted p-1 text-xs">
           {(["magic", "otp", "password", "forgot"] as Tab[]).map((t) => (
-            <button key={t} onClick={() => { setTab(t); setOtpSent(false); }}
-              className={`flex-1 rounded-md px-2 py-1.5 capitalize ${tab === t ? "bg-background shadow-sm" : ""}`}>
+            <button
+              key={t}
+              onClick={() => {
+                setTab(t);
+                setOtpSent(false);
+              }}
+              className={`flex-1 rounded-md px-2 py-1.5 capitalize ${tab === t ? "bg-background shadow-sm" : ""}`}
+            >
               {t === "magic" ? "Magic link" : t === "otp" ? "Email code" : t}
             </button>
           ))}
         </div>
 
-        <form onSubmit={
-          tab === "password" ? pwd
-          : tab === "magic" ? magic
-          : tab === "forgot" ? forgot
-          : otpSent ? verifyOtp : sendOtp
-        } className="space-y-3">
-          <input type="email" required placeholder="you@email.com" value={email}
+        <form
+          onSubmit={
+            tab === "password"
+              ? pwd
+              : tab === "magic"
+                ? magic
+                : tab === "forgot"
+                  ? forgot
+                  : otpSent
+                    ? verifyOtp
+                    : sendOtp
+          }
+          className="space-y-3"
+        >
+          <input
+            type="email"
+            required
+            placeholder="you@email.com"
+            value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm" />
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+          />
 
           {tab === "password" && (
             <>
-              <input type="password" required minLength={6} placeholder="Password"
-                value={password} onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm" />
+              <input
+                type="password"
+                required
+                minLength={6}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              />
               <div className="flex justify-between text-xs">
-                <button type="button" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-                  className="text-muted-foreground hover:underline">
+                <button
+                  type="button"
+                  onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+                  className="text-muted-foreground hover:underline"
+                >
                   {mode === "signin" ? "Create account" : "Have an account? Sign in"}
                 </button>
               </div>
@@ -191,28 +222,53 @@ function TenantLogin() {
           )}
 
           {tab === "otp" && otpSent && (
-            <input type="text" required placeholder="6-digit code" value={otp}
-              onChange={(e) => setOtp(e.target.value)} maxLength={6}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm tracking-widest text-center" />
+            <input
+              type="text"
+              required
+              placeholder="6-digit code"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+              maxLength={6}
+              className="w-full rounded-md border bg-background px-3 py-2 text-sm tracking-widest text-center"
+            />
           )}
 
-          <button type="submit" disabled={busy}
-            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
-            {busy ? "Working…" :
-              tab === "password" ? (mode === "signup" ? "Sign up" : "Sign in") :
-              tab === "magic" ? "Send magic link" :
-              tab === "forgot" ? "Send reset link" :
-              otpSent ? "Verify code" : "Send code"}
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            {busy
+              ? "Working…"
+              : tab === "password"
+                ? mode === "signup"
+                  ? "Sign up"
+                  : "Sign in"
+                : tab === "magic"
+                  ? "Send magic link"
+                  : tab === "forgot"
+                    ? "Send reset link"
+                    : otpSent
+                      ? "Verify code"
+                      : "Send code"}
           </button>
         </form>
 
         <div className="relative">
-          <div className="absolute inset-0 flex items-center"><div className="w-full border-t" /></div>
-          <div className="relative flex justify-center text-xs"><span className="bg-card px-2 text-muted-foreground">or</span></div>
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs">
+            <span className="bg-card px-2 text-muted-foreground">or</span>
+          </div>
         </div>
 
-        <button type="button" onClick={google} disabled={busy}
-          className="w-full rounded-md border bg-background px-4 py-2 text-sm font-medium hover:bg-accent">
+        <button
+          type="button"
+          onClick={google}
+          disabled={busy}
+          className="w-full rounded-md border bg-background px-4 py-2 text-sm font-medium hover:bg-accent"
+        >
           Continue with Google
         </button>
       </div>

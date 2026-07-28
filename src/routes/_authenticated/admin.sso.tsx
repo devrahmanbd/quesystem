@@ -44,7 +44,12 @@ function SsoPage() {
     },
   });
 
-  if (loading) return <DashboardShell><p className="text-sm text-muted-foreground">Loading…</p></DashboardShell>;
+  if (loading)
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      </DashboardShell>
+    );
   if (!isSuperAdmin)
     return (
       <DashboardShell>
@@ -68,26 +73,39 @@ function SsoPage() {
         <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="font-display text-lg">SAML 2.0</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Paste your IdP metadata URL and the email domains to route through SAML. After saving, enable the
-            provider once in <strong>Cloud → Auth → SAML</strong> using the same metadata URL.
+            Paste your IdP metadata URL and the email domains to route through SAML. After saving,
+            enable the provider once in <strong>Cloud → Auth → SAML</strong> using the same metadata
+            URL.
           </p>
           <div className="mt-4 space-y-3">
-            {isLoading
-              ? <p className="text-sm text-muted-foreground">Loading…</p>
-              : data
-                  ?.filter((r) => r.key.startsWith("SAML_"))
-                  .map((row) => <Field key={row.key} row={row} onSave={(v) => mSave.mutate({ key: row.key, value: v })} />)}
+            {isLoading ? (
+              <p className="text-sm text-muted-foreground">Loading…</p>
+            ) : (
+              data
+                ?.filter((r) => r.key.startsWith("SAML_"))
+                .map((row) => (
+                  <Field
+                    key={row.key}
+                    row={row}
+                    onSave={(v) => mSave.mutate({ key: row.key, value: v })}
+                  />
+                ))
+            )}
           </div>
         </section>
 
         <section className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg">SCIM 2.0 provisioning</h2>
-            <Button size="sm" variant="outline" onClick={() => mGen.mutate()}>Generate token</Button>
+            <Button size="sm" variant="outline" onClick={() => mGen.mutate()}>
+              Generate token
+            </Button>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Endpoint: <code className="rounded bg-muted px-1.5 py-0.5">/api/public/scim/v2/Users</code>.
-            IdP authenticates with a Bearer token. Supported ops: list/get/create/update (active) /delete.
+            Endpoint:{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5">/api/public/scim/v2/Users</code>. IdP
+            authenticates with a Bearer token. Supported ops: list/get/create/update (active)
+            /delete.
           </p>
           {revealed && (
             <div className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
@@ -98,7 +116,13 @@ function SsoPage() {
           <div className="mt-4 space-y-3">
             {data
               ?.filter((r) => r.key.startsWith("SCIM_"))
-              .map((row) => <Field key={row.key} row={row} onSave={(v) => mSave.mutate({ key: row.key, value: v })} />)}
+              .map((row) => (
+                <Field
+                  key={row.key}
+                  row={row}
+                  onSave={(v) => mSave.mutate({ key: row.key, value: v })}
+                />
+              ))}
           </div>
         </section>
       </div>
@@ -118,7 +142,16 @@ function Field({ row, onSave }: { row: any; onSave: (v: string) => void }) {
           placeholder={row.has_value ? row.value : "Not set"}
           onChange={(e) => setV(e.target.value)}
         />
-        <Button size="sm" onClick={() => { onSave(v); setV(""); }} disabled={!v}>Save</Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            onSave(v);
+            setV("");
+          }}
+          disabled={!v}
+        >
+          Save
+        </Button>
       </div>
     </div>
   );

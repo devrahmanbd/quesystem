@@ -8,10 +8,24 @@ import { createFileRoute } from "@tanstack/react-router";
 // `partial` / `failed` so the Super Admin dashboard widget can alert.
 
 const TABLES = [
-  "companies","company_members","services","staff_members","bookings",
-  "pages","cms_posts","marketing_leads","newsletter_subscribers","form_submissions",
-  "plans","subscriptions","payouts","wallet_ledger","testimonials",
-  "user_roles","custom_roles","audit_log",
+  "companies",
+  "company_members",
+  "services",
+  "staff_members",
+  "bookings",
+  "pages",
+  "cms_posts",
+  "marketing_leads",
+  "newsletter_subscribers",
+  "form_submissions",
+  "plans",
+  "subscriptions",
+  "payouts",
+  "wallet_ledger",
+  "testimonials",
+  "user_roles",
+  "custom_roles",
+  "audit_log",
 ];
 
 type DestResult = {
@@ -27,7 +41,9 @@ type DestResult = {
 async function sha256Hex(input: string | ArrayBuffer): Promise<string> {
   const buf = typeof input === "string" ? new TextEncoder().encode(input) : new Uint8Array(input);
   const digest = await crypto.subtle.digest("SHA-256", buf);
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export const Route = createFileRoute("/api/public/hooks/backup")({
@@ -39,9 +55,10 @@ export const Route = createFileRoute("/api/public/hooks/backup")({
         if (!expected) {
           return new Response("Backup cron not configured", { status: 503 });
         }
-        const provided = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
-          ?? request.headers.get("x-backup-secret")
-          ?? "";
+        const provided =
+          request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
+          request.headers.get("x-backup-secret") ??
+          "";
         if (provided !== expected) {
           return new Response("Unauthorized", { status: 401 });
         }
@@ -52,10 +69,17 @@ export const Route = createFileRoute("/api/public/hooks/backup")({
         const s3Key = `backups/${objectKey}`;
 
         // Export
-        const snapshot: Record<string, unknown> = { created_at: new Date().toISOString(), version: 1, tables: {} };
+        const snapshot: Record<string, unknown> = {
+          created_at: new Date().toISOString(),
+          version: 1,
+          tables: {},
+        };
         const tables = snapshot.tables as Record<string, unknown>;
         for (const t of TABLES) {
-          const { data, error } = await supabaseAdmin.from(t as never).select("*").limit(50000);
+          const { data, error } = await supabaseAdmin
+            .from(t as never)
+            .select("*")
+            .limit(50000);
           tables[t] = error ? { error: error.message } : data;
         }
         const body = JSON.stringify(snapshot);
@@ -66,16 +90,25 @@ export const Route = createFileRoute("/api/public/hooks/backup")({
         // 1. Supabase Storage — primary, always-on. Verify by re-downloading.
         try {
           await supabaseAdmin.storage.createBucket("backups", { public: false }).catch(() => {});
-          const { error: upErr } = await supabaseAdmin.storage.from("backups")
+          const { error: upErr } = await supabaseAdmin.storage
+            .from("backups")
             .upload(objectKey, body, { contentType: "application/json", upsert: false });
           if (upErr) throw upErr;
-          const { data: dl, error: dlErr } = await supabaseAdmin.storage.from("backups").download(objectKey);
+          const { data: dl, error: dlErr } = await supabaseAdmin.storage
+            .from("backups")
+            .download(objectKey);
           if (dlErr || !dl) throw dlErr ?? new Error("download failed");
           const downloadedSha = await sha256Hex(await dl.arrayBuffer());
           const verified = downloadedSha === payloadSha;
           results.push({
-            name: "supabase-storage", ok: verified, bytes, sha256: downloadedSha, verified,
-            error: verified ? undefined : `checksum mismatch (expected ${payloadSha}, got ${downloadedSha})`,
+            name: "supabase-storage",
+            ok: verified,
+            bytes,
+            sha256: downloadedSha,
+            verified,
+            error: verified
+              ? undefined
+              : `checksum mismatch (expected ${payloadSha}, got ${downloadedSha})`,
           });
         } catch (e) {
           results.push({ name: "supabase-storage", ok: false, error: (e as Error).message });
@@ -109,7 +142,12 @@ export const Route = createFileRoute("/api/public/hooks/backup")({
             results.push({ name: "s3", ok: false, error: (e as Error).message });
           }
         } else {
-          results.push({ name: "s3", ok: true, skipped: true, error: "skipped: AWS_S3 connector not linked" });
+          results.push({
+            name: "s3",
+            ok: true,
+            skipped: true,
+            error: "skipped: AWS_S3 connector not linked",
+          });
         }
 
         // 3. Microsoft OneDrive (via connector gateway, if linked)
@@ -135,24 +173,37 @@ export const Route = createFileRoute("/api/public/hooks/backup")({
             results.push({ name: "onedrive", ok: false, error: (e as Error).message });
           }
         } else {
-          results.push({ name: "onedrive", ok: true, skipped: true, error: "skipped: OneDrive connector not linked" });
+          results.push({
+            name: "onedrive",
+            ok: true,
+            skipped: true,
+            error: "skipped: OneDrive connector not linked",
+          });
         }
 
         // Retention: keep last 30 days in supabase-storage
         try {
-          const { data: list } = await supabaseAdmin.storage.from("backups").list("", { limit: 1000 });
+          const { data: list } = await supabaseAdmin.storage
+            .from("backups")
+            .list("", { limit: 1000 });
           const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
-          const stale = (list ?? []).filter((f) => new Date(f.created_at ?? 0).getTime() < cutoff).map((f) => f.name);
+          const stale = (list ?? [])
+            .filter((f) => new Date(f.created_at ?? 0).getTime() < cutoff)
+            .map((f) => f.name);
           if (stale.length) await supabaseAdmin.storage.from("backups").remove(stale);
-        } catch { /* best-effort */ }
+        } catch {
+          /* best-effort */
+        }
 
         // Overall status
         const activeResults = results.filter((r) => !r.skipped);
         const failures = activeResults.filter((r) => !r.ok);
         const status: "ok" | "partial" | "failed" =
-          failures.length === 0 ? "ok"
-          : failures.length === activeResults.length ? "failed"
-          : "partial";
+          failures.length === 0
+            ? "ok"
+            : failures.length === activeResults.length
+              ? "failed"
+              : "partial";
 
         await supabaseAdmin.from("backup_runs" as never).insert({
           stamp,
@@ -161,7 +212,9 @@ export const Route = createFileRoute("/api/public/hooks/backup")({
           sha256: payloadSha,
           object_key: objectKey,
           destinations: results as never,
-          error_message: failures.length ? failures.map((f) => `${f.name}: ${f.error}`).join("; ") : null,
+          error_message: failures.length
+            ? failures.map((f) => `${f.name}: ${f.error}`).join("; ")
+            : null,
         } as never);
 
         await supabaseAdmin.from("audit_log").insert({
@@ -172,8 +225,22 @@ export const Route = createFileRoute("/api/public/hooks/backup")({
         });
 
         return new Response(
-          JSON.stringify({ ok: status !== "failed", status, bytes, stamp, sha256: payloadSha, destinations: results }, null, 2),
-          { status: status === "failed" ? 500 : 200, headers: { "Content-Type": "application/json" } },
+          JSON.stringify(
+            {
+              ok: status !== "failed",
+              status,
+              bytes,
+              stamp,
+              sha256: payloadSha,
+              destinations: results,
+            },
+            null,
+            2,
+          ),
+          {
+            status: status === "failed" ? 500 : 200,
+            headers: { "Content-Type": "application/json" },
+          },
         );
       },
     },

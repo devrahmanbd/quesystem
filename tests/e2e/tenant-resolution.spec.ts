@@ -23,7 +23,9 @@ test("path-mode tenant route renders with absolute canonical + og:url", async ({
   if (ogUrl) expect(ogUrl).toMatch(/^https?:\/\//);
 });
 
-test("wildcard-unknown subdomain returns 404-style page, not platform landing", async ({ request }) => {
+test("wildcard-unknown subdomain returns 404-style page, not platform landing", async ({
+  request,
+}) => {
   // Simulate a wildcard hit by overriding Host. Only meaningful when the server
   // resolves tenants via headers; otherwise this asserts the platform host
   // still responds normally.

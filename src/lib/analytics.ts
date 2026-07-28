@@ -10,7 +10,13 @@ const CONSENT_KEY = "que_cookie_consent_v1";
 const ENDPOINT = "/api/public/track";
 
 type ConsentShape = { necessary: true; analytics: boolean; marketing: boolean; ts: number };
-type QueuedEvent = { event_type: string; props: Record<string, unknown>; ts: number; path: string; referrer?: string };
+type QueuedEvent = {
+  event_type: string;
+  props: Record<string, unknown>;
+  ts: number;
+  path: string;
+  referrer?: string;
+};
 
 const queue: QueuedEvent[] = [];
 let consentChecked = false;
@@ -113,7 +119,12 @@ function send(evt: QueuedEvent) {
   } catch {
     /* fall through */
   }
-  fetch(ENDPOINT, { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
+  fetch(ENDPOINT, {
+    method: "POST",
+    body,
+    headers: { "Content-Type": "application/json" },
+    keepalive: true,
+  }).catch(() => {});
 }
 
 function refreshConsent() {
@@ -189,7 +200,10 @@ export function getExperimentVariant(
   let chosen = fallback;
   for (const v of variants) {
     r -= Math.max(0, v.weight ?? 1);
-    if (r <= 0) { chosen = v.key; break; }
+    if (r <= 0) {
+      chosen = v.key;
+      break;
+    }
   }
   try {
     window.localStorage.setItem(storageKey, JSON.stringify({ variant: chosen, sig: signature }));
@@ -198,4 +212,3 @@ export function getExperimentVariant(
   }
   return chosen;
 }
-

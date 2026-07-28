@@ -31,7 +31,11 @@ export function TenantHomeInline({ slug }: { slug: string }) {
     <div className="que-brand min-h-screen bg-background">
       <header className="border-b border-border bg-background">
         <nav className="container-editorial flex h-20 items-center justify-between">
-          <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold tracking-tight">
+          <Link
+            to="/u/$slug"
+            params={{ slug }}
+            className="font-display text-2xl font-bold tracking-tight"
+          >
             {company.name}
           </Link>
           <Link
@@ -48,7 +52,12 @@ export function TenantHomeInline({ slug }: { slug: string }) {
         <BlockRenderer
           blocks={blocks}
           tenant={{
-            company: { id: company.id, slug: company.slug, name: company.name, accent_color: company.accent_color },
+            company: {
+              id: company.id,
+              slug: company.slug,
+              name: company.name,
+              accent_color: company.accent_color,
+            },
             services,
             staff,
             gallery,
@@ -60,7 +69,9 @@ export function TenantHomeInline({ slug }: { slug: string }) {
             {company.tagline ?? company.name}
           </h1>
           {company.description && (
-            <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground md:text-lg">{company.description}</p>
+            <p className="mx-auto mt-6 max-w-xl text-base text-muted-foreground md:text-lg">
+              {company.description}
+            </p>
           )}
           <Link
             to="/u/$slug/book"
@@ -86,9 +97,18 @@ export function WildcardUnknown({ attempted }: { attempted?: string }) {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">404</p>
         <h1 className="mt-4 font-display text-4xl">No workspace at this address</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          {attempted ? <>We couldn't find a tenant called <span className="font-mono">{attempted}</span>.</> : "This subdomain isn't claimed."}
+          {attempted ? (
+            <>
+              We couldn't find a tenant called <span className="font-mono">{attempted}</span>.
+            </>
+          ) : (
+            "This subdomain isn't claimed."
+          )}
         </p>
-        <a href="/" className="mt-6 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+        <a
+          href="/"
+          className="mt-6 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
           Go to Que
         </a>
       </div>

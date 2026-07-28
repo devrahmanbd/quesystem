@@ -6,7 +6,10 @@ const RangeSchema = z.object({ days: z.number().int().min(1).max(90).default(30)
 
 async function resolveTenantId(context: { supabase: any; userId: string }) {
   const { data } = await context.supabase
-    .from("companies").select("id").eq("owner_id", context.userId).maybeSingle();
+    .from("companies")
+    .select("id")
+    .eq("owner_id", context.userId)
+    .maybeSingle();
   return data?.id as string | undefined;
 }
 
@@ -38,8 +41,8 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
     const inProgress = checkouts.filter((c: any) => !c.abandoned_at && !c.completed_at);
     const lostRevenueCents = abandoned.reduce((s: number, c: any) => s + (c.amount_cents ?? 0), 0);
     const abandonByStep: Record<string, number> = {};
-    for (const c of abandoned) abandonByStep[c.step ?? "unknown"] = (abandonByStep[c.step ?? "unknown"] ?? 0) + 1;
-
+    for (const c of abandoned)
+      abandonByStep[c.step ?? "unknown"] = (abandonByStep[c.step ?? "unknown"] ?? 0) + 1;
 
     const events = rows ?? [];
     const totals: Record<string, number> = {};
@@ -88,7 +91,10 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
       .map(([day, v]) => ({ day, views: v.views, sessions: v.sessions.size }));
 
     const top = (obj: Record<string, number>, n = 8) =>
-      Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n).map(([key, count]) => ({ key, count }));
+      Object.entries(obj)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, n)
+        .map(([key, count]) => ({ key, count }));
 
     return {
       tenantId,
@@ -113,7 +119,8 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
         abandoned: abandoned.length,
         completed: completed.length,
         inProgress: inProgress.length,
-        rate: checkouts.length > 0 ? Math.round((abandoned.length / checkouts.length) * 1000) / 10 : 0,
+        rate:
+          checkouts.length > 0 ? Math.round((abandoned.length / checkouts.length) * 1000) / 10 : 0,
         lostRevenueCents,
         byStep: Object.entries(abandonByStep)
           .sort((a, b) => b[1] - a[1])

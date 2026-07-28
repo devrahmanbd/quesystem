@@ -40,9 +40,7 @@ function DocsLayout() {
 
   const nav = (
     <nav className="mt-4 space-y-1" aria-label="Documentation">
-      {docs.length === 0 && (
-        <p className="px-3 py-2 text-sm text-muted-foreground">No docs yet.</p>
-      )}
+      {docs.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">No docs yet.</p>}
       {docs.map((d) => {
         const active = currentSlug === d.slug;
         return (
@@ -63,7 +61,6 @@ function DocsLayout() {
       })}
     </nav>
   );
-
 
   return (
     <main id="main" className="mx-auto max-w-7xl px-6 py-10 lg:py-24">

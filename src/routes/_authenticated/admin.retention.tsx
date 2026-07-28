@@ -5,7 +5,9 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { checkIsAdmin } from "@/lib/admin.functions";
 import { getRetentionStatus, runPruneNow, type RetentionStatus } from "@/lib/retention.functions";
 
-export const Route = createFileRoute("/_authenticated/admin/retention")({ component: RetentionPage });
+export const Route = createFileRoute("/_authenticated/admin/retention")({
+  component: RetentionPage,
+});
 
 function fmt(d: string | null) {
   if (!d) return "—";
@@ -37,15 +39,25 @@ function RetentionPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["retention-status"] }),
   });
 
-  if (access.isLoading) return <DashboardShell><p className="text-sm text-muted-foreground">Loading…</p></DashboardShell>;
+  if (access.isLoading)
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      </DashboardShell>
+    );
   if (!access.data?.isAdmin) {
-    return <DashboardShell><p className="text-sm text-muted-foreground">Super-admin only.</p></DashboardShell>;
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Super-admin only.</p>
+      </DashboardShell>
+    );
   }
   const d = q.data;
   const sec = d?.security;
   const secOk = sec?.failed === 0 && sec?.passed != null;
   const lastPrune = d?.lastPrune;
-  const prunStale = !lastPrune || Date.now() - new Date(lastPrune.ran_at).getTime() > 36 * 3600 * 1000;
+  const prunStale =
+    !lastPrune || Date.now() - new Date(lastPrune.ran_at).getTime() > 36 * 3600 * 1000;
 
   return (
     <DashboardShell>
@@ -54,7 +66,8 @@ function RetentionPage() {
           <div>
             <h1 className="font-display text-2xl">Retention & security audit</h1>
             <p className="text-sm text-muted-foreground">
-              Observability table sizes, nightly prune status, and the latest infrastructure audit result.
+              Observability table sizes, nightly prune status, and the latest infrastructure audit
+              result.
             </p>
           </div>
           <button
@@ -79,7 +92,9 @@ function RetentionPage() {
                     keep {t.retentionDays}d · oldest {fmt(t.oldest)}
                   </p>
                   {t.cap != null && (
-                    <p className={`mt-1 text-xs ${overCap ? "text-destructive" : "text-muted-foreground"}`}>
+                    <p
+                      className={`mt-1 text-xs ${overCap ? "text-destructive" : "text-muted-foreground"}`}
+                    >
                       cap {t.cap.toLocaleString()} {overCap ? "· OVER" : ""}
                     </p>
                   )}
@@ -91,21 +106,29 @@ function RetentionPage() {
 
         <section>
           <h2 className="mb-3 text-sm font-medium">Last prune</h2>
-          <div className={`rounded-md border p-4 ${prunStale ? "border-destructive/40 bg-destructive/5" : "border-border bg-card"}`}>
+          <div
+            className={`rounded-md border p-4 ${prunStale ? "border-destructive/40 bg-destructive/5" : "border-border bg-card"}`}
+          >
             {lastPrune ? (
               <>
                 <p className="text-sm">
-                  {fmt(lastPrune.ran_at)} <span className="text-muted-foreground">({ago(lastPrune.ran_at)})</span>
-                  {prunStale && <span className="ml-2 text-xs text-destructive">stale (&gt;36h)</span>}
+                  {fmt(lastPrune.ran_at)}{" "}
+                  <span className="text-muted-foreground">({ago(lastPrune.ran_at)})</span>
+                  {prunStale && (
+                    <span className="ml-2 text-xs text-destructive">stale (&gt;36h)</span>
+                  )}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  analytics −{lastPrune.analytics_deleted.toLocaleString()} · errors −{lastPrune.errors_deleted.toLocaleString()} ·
-                  notifications −{lastPrune.notifications_deleted.toLocaleString()} · {lastPrune.duration_ms}ms ·
+                  analytics −{lastPrune.analytics_deleted.toLocaleString()} · errors −
+                  {lastPrune.errors_deleted.toLocaleString()} · notifications −
+                  {lastPrune.notifications_deleted.toLocaleString()} · {lastPrune.duration_ms}ms ·
                   {lastPrune.ok ? " ok" : ` failed: ${lastPrune.error ?? "unknown"}`}
                 </p>
               </>
             ) : (
-              <p className="text-sm text-destructive">Prune has never run. Schedule with pg_cron.</p>
+              <p className="text-sm text-destructive">
+                Prune has never run. Schedule with pg_cron.
+              </p>
             )}
           </div>
           {d && d.recentPrunes.length > 1 && (
@@ -114,7 +137,8 @@ function RetentionPage() {
               <ul className="mt-2 space-y-1">
                 {d.recentPrunes.map((r) => (
                   <li key={r.ran_at}>
-                    {fmt(r.ran_at)} — a−{r.analytics_deleted} e−{r.errors_deleted} n−{r.notifications_deleted} {r.ok ? "✓" : "✗"}
+                    {fmt(r.ran_at)} — a−{r.analytics_deleted} e−{r.errors_deleted} n−
+                    {r.notifications_deleted} {r.ok ? "✓" : "✗"}
                   </li>
                 ))}
               </ul>
@@ -124,30 +148,39 @@ function RetentionPage() {
 
         <section>
           <h2 className="mb-3 text-sm font-medium">Security audit (9.13–9.18)</h2>
-          <div className={`rounded-md border p-4 ${
-            sec?.ran_at == null ? "border-border bg-card"
-              : secOk ? "border-emerald-500/40 bg-emerald-500/5"
-              : "border-destructive/40 bg-destructive/5"
-          }`}>
+          <div
+            className={`rounded-md border p-4 ${
+              sec?.ran_at == null
+                ? "border-border bg-card"
+                : secOk
+                  ? "border-emerald-500/40 bg-emerald-500/5"
+                  : "border-destructive/40 bg-destructive/5"
+            }`}
+          >
             {sec?.ran_at ? (
               <>
                 <p className="text-sm">
-                  Last run {fmt(sec.ran_at)} <span className="text-muted-foreground">({ago(sec.ran_at)})</span>
+                  Last run {fmt(sec.ran_at)}{" "}
+                  <span className="text-muted-foreground">({ago(sec.ran_at)})</span>
                 </p>
                 <p className="mt-1 text-xs">
-                  <span className="text-emerald-700">{sec.passed ?? 0} passed</span>{" · "}
+                  <span className="text-emerald-700">{sec.passed ?? 0} passed</span>
+                  {" · "}
                   <span className={sec.failed ? "text-destructive" : "text-muted-foreground"}>
                     {sec.failed ?? 0} failed
                   </span>
                 </p>
                 {sec.output && (
-                  <pre className="mt-3 max-h-64 overflow-auto rounded bg-muted p-3 text-xs">{sec.output}</pre>
+                  <pre className="mt-3 max-h-64 overflow-auto rounded bg-muted p-3 text-xs">
+                    {sec.output}
+                  </pre>
                 )}
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No audit recorded yet. Run <code>scripts/remediate/security-audit-9.13-9.18.sh</code> from your deployment pipeline; it
-                writes results to <code>platform_settings.security_audit_last</code>.
+                No audit recorded yet. Run{" "}
+                <code>scripts/remediate/security-audit-9.13-9.18.sh</code> from your deployment
+                pipeline; it writes results to <code>platform_settings.security_audit_last</code>.
               </p>
             )}
           </div>

@@ -43,15 +43,24 @@ test.describe("Embed SDK – loader contract", () => {
     expect(body).not.toContain(`/u/${TENANT_B}/book`);
   });
 
-  test("loader sanitizes slug and never reflects script-injection payloads", async ({ request, baseURL }) => {
-    const res = await request.get(`${baseURL}/api/public/embed/${encodeURIComponent("<script>alert(1)</script>")}.js`);
+  test("loader sanitizes slug and never reflects script-injection payloads", async ({
+    request,
+    baseURL,
+  }) => {
+    const res = await request.get(
+      `${baseURL}/api/public/embed/${encodeURIComponent("<script>alert(1)</script>")}.js`,
+    );
     const body = await res.text();
     expect(body).not.toMatch(/<script>alert/i);
   });
 });
 
 test.describe("Embed SDK – host-page mounting", () => {
-  test("inline mode mounts an iframe pointed at the tenant booking surface", async ({ page, baseURL, context }) => {
+  test("inline mode mounts an iframe pointed at the tenant booking surface", async ({
+    page,
+    baseURL,
+    context,
+  }) => {
     await context.route(`${HOST_ORIGIN}/`, (route) =>
       route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
     );
@@ -73,7 +82,11 @@ test.describe("Embed SDK – host-page mounting", () => {
 
   test("popup mode opens a modal on click and traps focus", async ({ page, baseURL, context }) => {
     await context.route(`${HOST_ORIGIN}/`, (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A, "popup") }),
+      route.fulfill({
+        status: 200,
+        contentType: "text/html",
+        body: hostPage(baseURL!, TENANT_A, "popup"),
+      }),
     );
     await page.goto(`${HOST_ORIGIN}/`, { waitUntil: "networkidle" });
     await page.locator("#open").click();
@@ -84,7 +97,11 @@ test.describe("Embed SDK – host-page mounting", () => {
 });
 
 test.describe("Embed SDK – end-to-end booking traffic", () => {
-  test("API calls from the embedded iframe stay same-origin and tenant-scoped", async ({ page, baseURL, context }) => {
+  test("API calls from the embedded iframe stay same-origin and tenant-scoped", async ({
+    page,
+    baseURL,
+    context,
+  }) => {
     await context.route(`${HOST_ORIGIN}/`, (route) =>
       route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
     );
@@ -105,10 +122,16 @@ test.describe("Embed SDK – end-to-end booking traffic", () => {
       expect(url.startsWith(HOST_ORIGIN)).toBeFalsy();
     }
     // No call should reference the *other* tenant's slug.
-    expect(apiCalls.some((u) => u.includes(`/${TENANT_B}/`) || u.includes(`slug=${TENANT_B}`))).toBeFalsy();
+    expect(
+      apiCalls.some((u) => u.includes(`/${TENANT_B}/`) || u.includes(`slug=${TENANT_B}`)),
+    ).toBeFalsy();
   });
 
-  test("tenant-A and tenant-B embeds mount independent iframes", async ({ page, baseURL, context }) => {
+  test("tenant-A and tenant-B embeds mount independent iframes", async ({
+    page,
+    baseURL,
+    context,
+  }) => {
     const dual = `
       <!doctype html><html><body>
       <div data-que-booking="${TENANT_A}"></div>
@@ -138,7 +161,11 @@ test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
   // Secure-only cookies served over http) silently break the embedded booking flow.
   // These assertions make those regressions fail loudly.
 
-  test("app-origin cookies are scoped to app origin only — never leak to host", async ({ page, baseURL, context }) => {
+  test("app-origin cookies are scoped to app origin only — never leak to host", async ({
+    page,
+    baseURL,
+    context,
+  }) => {
     await context.route(`${HOST_ORIGIN}/`, (route) =>
       route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
     );
@@ -161,7 +188,11 @@ test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
     }
   });
 
-  test("iframe cookies are first-party to app origin with safe SameSite/Secure flags", async ({ page, baseURL, context }) => {
+  test("iframe cookies are first-party to app origin with safe SameSite/Secure flags", async ({
+    page,
+    baseURL,
+    context,
+  }) => {
     await context.route(`${HOST_ORIGIN}/`, (route) =>
       route.fulfill({ status: 200, contentType: "text/html", body: hostPage(baseURL!, TENANT_A) }),
     );
@@ -187,13 +218,23 @@ test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
     }
   });
 
-  test("Set-Cookie headers from booking surface use Secure + SameSite=None on https", async ({ page, baseURL, context }) => {
-    if (!baseURL?.startsWith("https://")) test.skip(true, "Set-Cookie flag assertions require https baseURL");
+  test("Set-Cookie headers from booking surface use Secure + SameSite=None on https", async ({
+    page,
+    baseURL,
+    context,
+  }) => {
+    if (!baseURL?.startsWith("https://"))
+      test.skip(true, "Set-Cookie flag assertions require https baseURL");
 
     const setCookieHeaders: string[] = [];
     page.on("response", (res) => {
       const url = res.url();
-      if (url.startsWith(baseURL!) && (url.includes(`/u/${TENANT_A}/book`) || url.includes("/_serverFn/") || url.includes("/api/"))) {
+      if (
+        url.startsWith(baseURL!) &&
+        (url.includes(`/u/${TENANT_A}/book`) ||
+          url.includes("/_serverFn/") ||
+          url.includes("/api/"))
+      ) {
         const sc = res.headers()["set-cookie"];
         if (sc) setCookieHeaders.push(sc);
       }
@@ -213,7 +254,9 @@ test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
         // Skip pure deletion cookies (Max-Age=0) which browsers tolerate without flags.
         if (/max-age=0\b/.test(flags) || /expires=thu, 01 jan 1970/.test(flags)) continue;
         expect(flags, `Set-Cookie must be Secure on https: ${c}`).toContain("secure");
-        expect(flags, `Set-Cookie must declare SameSite for cross-site embed: ${c}`).toMatch(/samesite=(none|lax|strict)/);
+        expect(flags, `Set-Cookie must declare SameSite for cross-site embed: ${c}`).toMatch(
+          /samesite=(none|lax|strict)/,
+        );
         if (/samesite=none/.test(flags)) {
           expect(flags, "SameSite=None requires Secure").toContain("secure");
         }
@@ -221,4 +264,3 @@ test.describe("Embed SDK – cookie domain / SameSite / Secure", () => {
     }
   });
 });
-

@@ -16,10 +16,34 @@ type Expected = {
 };
 
 const TENANTS: Expected[] = [
-  { slug: "acme-studio", accent: "#0ea5e9", secondary: "#f97316", fontHeading: "Playfair Display", fontBody: "Inter" },
-  { slug: "beam-co", accent: "#16a34a", secondary: "#dc2626", fontHeading: "Merriweather", fontBody: "Source Sans Pro" },
-  { slug: "glow-studio", accent: "#7c3aed", secondary: "#facc15", fontHeading: "Lora", fontBody: "Roboto" },
-  { slug: "nahid", accent: "#db2777", secondary: "#0891b2", fontHeading: "Georgia", fontBody: "Helvetica" },
+  {
+    slug: "acme-studio",
+    accent: "#0ea5e9",
+    secondary: "#f97316",
+    fontHeading: "Playfair Display",
+    fontBody: "Inter",
+  },
+  {
+    slug: "beam-co",
+    accent: "#16a34a",
+    secondary: "#dc2626",
+    fontHeading: "Merriweather",
+    fontBody: "Source Sans Pro",
+  },
+  {
+    slug: "glow-studio",
+    accent: "#7c3aed",
+    secondary: "#facc15",
+    fontHeading: "Lora",
+    fontBody: "Roboto",
+  },
+  {
+    slug: "nahid",
+    accent: "#db2777",
+    secondary: "#0891b2",
+    fontHeading: "Georgia",
+    fontBody: "Helvetica",
+  },
 ];
 
 function hexToRgb(hex: string): [number, number, number] {

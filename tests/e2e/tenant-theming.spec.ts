@@ -23,11 +23,9 @@ interface BrandVars {
 
 async function readBrandVars(page: Page, slug: string): Promise<BrandVars> {
   await page.goto(`/u/${slug}`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(
-    () => document.querySelector(".que-brand") !== null,
-    undefined,
-    { timeout: 15_000 },
-  );
+  await page.waitForFunction(() => document.querySelector(".que-brand") !== null, undefined, {
+    timeout: 15_000,
+  });
   return page.evaluate(() => {
     const el = document.querySelector(".que-brand") as HTMLElement | null;
     if (!el) throw new Error(".que-brand not found");
@@ -63,9 +61,7 @@ test.describe("Tenant theming — cross-tenant variable remap", () => {
     expect(v.brandAccent).toBe("#1d4ed8");
   });
 
-  test("theming variables differ across tenants (no cross-tenant bleed)", async ({
-    browser,
-  }) => {
+  test("theming variables differ across tenants (no cross-tenant bleed)", async ({ browser }) => {
     // Use isolated contexts so a cached style sheet from tenant A cannot
     // leak into tenant B's read.
     const ctxA = await browser.newContext();

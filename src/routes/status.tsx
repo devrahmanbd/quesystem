@@ -4,7 +4,11 @@ export const Route = createFileRoute("/status")({
   head: () => ({
     meta: [
       { title: "System status — QUE" },
-      { name: "description", content: "Live status of the QUE platform: API, dashboard, bookings, payments and notifications." },
+      {
+        name: "description",
+        content:
+          "Live status of the QUE platform: API, dashboard, bookings, payments and notifications.",
+      },
       { property: "og:title", content: "System status — QUE" },
       { property: "og:description", content: "Live platform status and incident history." },
       { property: "og:url", content: "/status" },
@@ -27,8 +31,13 @@ function StatusPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-24 lg:px-8">
       <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink-muted">Status</p>
-      <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink">All systems operational</h1>
-      <p className="mt-4 text-ink-muted">Live health for every subsystem. Updated continuously from <code className="rounded bg-surface-1 px-1.5 py-0.5 text-xs">/api/public/healthz</code>.</p>
+      <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink">
+        All systems operational
+      </h1>
+      <p className="mt-4 text-ink-muted">
+        Live health for every subsystem. Updated continuously from{" "}
+        <code className="rounded bg-surface-1 px-1.5 py-0.5 text-xs">/api/public/healthz</code>.
+      </p>
 
       <ul className="mt-12 divide-y divide-hairline rounded-2xl border border-hairline bg-surface-1">
         {systems.map((s) => (
@@ -52,7 +61,13 @@ function StatusPage() {
 
       <section className="mt-12 rounded-2xl border border-hairline p-6">
         <h3 className="font-display text-lg font-semibold text-ink">Subscribe to updates</h3>
-        <p className="mt-2 text-sm text-ink-muted">Email <a className="underline" href="mailto:status@que.app">status@que.app</a> to get alerts when an incident opens or resolves.</p>
+        <p className="mt-2 text-sm text-ink-muted">
+          Email{" "}
+          <a className="underline" href="mailto:status@que.app">
+            status@que.app
+          </a>{" "}
+          to get alerts when an incident opens or resolves.
+        </p>
       </section>
     </main>
   );

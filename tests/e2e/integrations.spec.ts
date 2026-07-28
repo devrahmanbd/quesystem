@@ -62,9 +62,18 @@ test.describe("JS embed loader", () => {
       window.postMessage({ type: "que:height", slug, height: 1234 }, "*");
     }, TENANT);
     await expect
-      .poll(async () => Number((await iframe.evaluate((el) => (el as HTMLIFrameElement).style.height)).replace("px", "")), {
-        timeout: 5_000,
-      })
+      .poll(
+        async () =>
+          Number(
+            (await iframe.evaluate((el) => (el as HTMLIFrameElement).style.height)).replace(
+              "px",
+              "",
+            ),
+          ),
+        {
+          timeout: 5_000,
+        },
+      )
       .toBe(1234);
   });
 });
@@ -96,10 +105,7 @@ test.describe("Public REST API", () => {
   test("rejects unauthenticated writes to protected endpoints", async ({ request }) => {
     // Cron / admin endpoints must require a secret. 401/403/404 are all
     // acceptable — what is *not* acceptable is 200.
-    const probes = [
-      "/api/public/cron/reminders",
-      "/api/public/cron/backups",
-    ];
+    const probes = ["/api/public/cron/reminders", "/api/public/cron/backups"];
     for (const path of probes) {
       const res = await request.post(path, { data: {} });
       expect([401, 403, 404, 405]).toContain(res.status());
@@ -122,8 +128,7 @@ test.describe("Non-browser (PHP/cURL/SDK) callers", () => {
 test.describe("Bot / crawler perspective", () => {
   test("Googlebot sees SSR title, h1, canonical", async ({ browser }) => {
     const ctx = await browser.newContext({
-      userAgent:
-        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      userAgent: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
     });
     const page = await ctx.newPage();
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -144,7 +149,10 @@ test.describe("Bot / crawler perspective", () => {
     const page = await ctx.newPage();
     const res = await page.goto(`/u/${TENANT}`, { waitUntil: "domcontentloaded" });
     expect(res?.status() ?? 0).toBeLessThan(500);
-    const text = await page.locator("body").innerText().catch(() => "");
+    const text = await page
+      .locator("body")
+      .innerText()
+      .catch(() => "");
     expect(text.length).toBeGreaterThan(40);
     await ctx.close();
   });

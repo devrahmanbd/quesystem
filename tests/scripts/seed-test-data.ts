@@ -45,9 +45,7 @@ async function ensureUser(email: string, password: string, fullName: string) {
 }
 
 async function ensureRole(userId: string, role: string) {
-  await admin
-    .from("user_roles")
-    .upsert({ user_id: userId, role }, { onConflict: "user_id,role" });
+  await admin.from("user_roles").upsert({ user_id: userId, role }, { onConflict: "user_id,role" });
 }
 
 async function seed() {
@@ -90,32 +88,28 @@ async function seed() {
         { onConflict: "company_id,user_id" },
       );
 
-    await admin
-      .from("services")
-      .upsert(
-        {
-          company_id: company.id,
-          slug: "intro-call",
-          name: "Intro Call",
-          duration_minutes: 30,
-          price_cents: 0,
-          active: true,
-        },
-        { onConflict: "company_id,slug" },
-      );
+    await admin.from("services").upsert(
+      {
+        company_id: company.id,
+        slug: "intro-call",
+        name: "Intro Call",
+        duration_minutes: 30,
+        price_cents: 0,
+        active: true,
+      },
+      { onConflict: "company_id,slug" },
+    );
 
-    await admin
-      .from("pages")
-      .upsert(
-        {
-          company_id: company.id,
-          slug: "home",
-          title: `${t.name} — Home`,
-          status: "published",
-          published_at: new Date().toISOString(),
-        },
-        { onConflict: "company_id,slug" },
-      );
+    await admin.from("pages").upsert(
+      {
+        company_id: company.id,
+        slug: "home",
+        title: `${t.name} — Home`,
+        status: "published",
+        published_at: new Date().toISOString(),
+      },
+      { onConflict: "company_id,slug" },
+    );
 
     out.push({
       slug: t.slug,

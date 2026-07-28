@@ -14,9 +14,15 @@ import {
 export const Route = createFileRoute("/_authenticated/dashboard/payments")({
   component: PaymentsPage,
   errorComponent: ({ error }) => (
-    <DashboardShell><p className="text-destructive">{error.message}</p></DashboardShell>
+    <DashboardShell>
+      <p className="text-destructive">{error.message}</p>
+    </DashboardShell>
   ),
-  notFoundComponent: () => <DashboardShell><p>Not found.</p></DashboardShell>,
+  notFoundComponent: () => (
+    <DashboardShell>
+      <p>Not found.</p>
+    </DashboardShell>
+  ),
 });
 
 type ProviderId = "stripe" | "paypal" | "twocheckout" | "authorizenet";
@@ -45,7 +51,9 @@ function PaymentsPage() {
 
   const onboardM = useMutation({
     mutationFn: (p: ProviderId) => onboard({ data: { companyId: company!.id, provider: p } }),
-    onSuccess: ({ url }) => { if (url) window.location.href = url; },
+    onSuccess: ({ url }) => {
+      if (url) window.location.href = url;
+    },
   });
 
   const removeM = useMutation({
@@ -53,7 +61,12 @@ function PaymentsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["payment-accounts"] }),
   });
 
-  if (!company) return <DashboardShell><p>Create a business first.</p></DashboardShell>;
+  if (!company)
+    return (
+      <DashboardShell>
+        <p>Create a business first.</p>
+      </DashboardShell>
+    );
 
   return (
     <DashboardShell>
@@ -61,9 +74,9 @@ function PaymentsPage() {
         <header>
           <h1 className="font-display text-3xl">Payment providers</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Connect a gateway so your clients can pay you. We take a small commission per transaction
-            (set by the platform). Stripe & PayPal split automatically; for 2Checkout & Authorize.net
-            we invoice the commission.
+            Connect a gateway so your clients can pay you. We take a small commission per
+            transaction (set by the platform). Stripe & PayPal split automatically; for 2Checkout &
+            Authorize.net we invoice the commission.
           </p>
         </header>
 
@@ -80,14 +93,24 @@ function PaymentsPage() {
                     </p>
                   </div>
                   {acc?.charges_enabled && (
-                    <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">Active</span>
+                    <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">
+                      Active
+                    </span>
                   )}
                 </div>
 
                 {acc ? (
                   <div className="mt-3 space-y-2 text-xs">
-                    <div className="flex justify-between"><span className="text-muted-foreground">Mode</span><span className="capitalize">{acc.mode}</span></div>
-                    {acc.account_id && <div className="flex justify-between"><span className="text-muted-foreground">Account</span><span className="font-mono">{acc.account_id.slice(0, 18)}…</span></div>}
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Mode</span>
+                      <span className="capitalize">{acc.mode}</span>
+                    </div>
+                    {acc.account_id && (
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Account</span>
+                        <span className="font-mono">{acc.account_id.slice(0, 18)}…</span>
+                      </div>
+                    )}
                     <div className="flex gap-2 pt-2">
                       {p.needsOnboarding && (
                         <button
@@ -97,7 +120,10 @@ function PaymentsPage() {
                           {acc.charges_enabled ? "Manage" : "Continue onboarding"}
                         </button>
                       )}
-                      <button onClick={() => removeM.mutate(acc.id)} className="rounded border px-3 py-1.5 text-xs">
+                      <button
+                        onClick={() => removeM.mutate(acc.id)}
+                        className="rounded border px-3 py-1.5 text-xs"
+                      >
                         Disconnect
                       </button>
                     </div>
@@ -133,8 +159,16 @@ function PaymentsPage() {
 }
 
 function ByoForm({
-  provider, companyId, onDone, save,
-}: { provider: ProviderId; companyId: string; onDone: () => void; save: any }) {
+  provider,
+  companyId,
+  onDone,
+  save,
+}: {
+  provider: ProviderId;
+  companyId: string;
+  onDone: () => void;
+  save: any;
+}) {
   const [open, setOpen] = useState(false);
   const fields: Record<ProviderId, { name: string; placeholder: string }[]> = {
     stripe: [{ name: "secret_key", placeholder: "sk_live_…" }],
@@ -181,7 +215,11 @@ function ByoForm({
       ))}
       <div className="flex gap-2">
         <button className="rounded bg-foreground px-3 py-1.5 text-xs text-background">Save</button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded border px-3 py-1.5 text-xs">
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="rounded border px-3 py-1.5 text-xs"
+        >
           Cancel
         </button>
       </div>
@@ -199,8 +237,8 @@ function KycBanner({ company }: { company: any }) {
   }
   return (
     <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-      <strong>Payments are not yet enabled.</strong> Complete onboarding with at least one provider above.
-      The platform admin will activate your account once KYC review passes (status:{" "}
+      <strong>Payments are not yet enabled.</strong> Complete onboarding with at least one provider
+      above. The platform admin will activate your account once KYC review passes (status:{" "}
       <span className="font-mono">{company.kyc_status}</span>).
     </div>
   );

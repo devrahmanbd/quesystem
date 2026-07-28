@@ -51,8 +51,14 @@ test.describe.serial("dashboard smoke (authenticated)", () => {
     });
     await page.goto("/auth");
     await page.getByLabel(/email/i).first().fill(CREDS.email);
-    await page.getByLabel(/password/i).first().fill(CREDS.password);
-    await page.getByRole("button", { name: /^sign in$/i }).first().click();
+    await page
+      .getByLabel(/password/i)
+      .first()
+      .fill(CREDS.password);
+    await page
+      .getByRole("button", { name: /^sign in$/i })
+      .first()
+      .click();
     await page.waitForURL(/\/(dashboard|admin)/, { timeout: 30_000 });
     // Persist storage to reuse below.
     await context.storageState({ path: "tests/.artifacts/owner.json" });
@@ -66,9 +72,15 @@ test.describe.serial("dashboard smoke (authenticated)", () => {
       page.on("pageerror", (e) => errors.push(String(e)));
       const res = await page.goto(route, { waitUntil: "domcontentloaded" });
       expect(res?.status(), `status for ${route}`).toBeLessThan(500);
-      await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 20, undefined, { timeout: 15_000 });
+      await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 20, undefined, {
+        timeout: 15_000,
+      });
       expect(page.url(), `not redirected to /auth from ${route}`).not.toMatch(/\/auth(\?|$)/);
-      const bodyText = (await page.locator("body").innerText().catch(() => "")) ?? "";
+      const bodyText =
+        (await page
+          .locator("body")
+          .innerText()
+          .catch(() => "")) ?? "";
       expect(bodyText.length, `content on ${route}`).toBeGreaterThan(20);
       expect(errors, `page errors on ${route}`).toEqual([]);
       await ctx.close();

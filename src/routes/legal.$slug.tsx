@@ -11,7 +11,8 @@ export const Route = createFileRoute("/legal/$slug")({
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
     const title = loaderData.seo_title ?? `${loaderData.title} — QUE`;
-    const description = loaderData.seo_description ?? loaderData.excerpt ?? "QUE legal information.";
+    const description =
+      loaderData.seo_description ?? loaderData.excerpt ?? "QUE legal information.";
     const url = `/legal/${params.slug}`;
     return {
       meta: [
@@ -28,11 +29,15 @@ export const Route = createFileRoute("/legal/$slug")({
   notFoundComponent: () => (
     <main className="mx-auto max-w-2xl px-6 py-24 text-center">
       <h1 className="font-display text-3xl">Page not found</h1>
-      <Link to="/" className="mt-6 inline-block underline">Home</Link>
+      <Link to="/" className="mt-6 inline-block underline">
+        Home
+      </Link>
     </main>
   ),
   errorComponent: ({ error }) => (
-    <main className="mx-auto max-w-2xl px-6 py-24 text-center text-destructive">{error.message}</main>
+    <main className="mx-auto max-w-2xl px-6 py-24 text-center text-destructive">
+      {error.message}
+    </main>
   ),
   component: LegalPage,
 });
@@ -46,8 +51,10 @@ function LegalPage() {
         className="prose prose-neutral mt-10 max-w-none dark:prose-invert"
         dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body_md) }}
       />
-      <p className="mt-12 border-t border-hairline pt-6 text-sm text-ink-subtle">Que is a product of Qubickle, Inc. All trademarks and legal notices in this document apply to Qubickle, Inc. and its Que product line.</p>
+      <p className="mt-12 border-t border-hairline pt-6 text-sm text-ink-subtle">
+        Que is a product of Qubickle, Inc. All trademarks and legal notices in this document apply
+        to Qubickle, Inc. and its Que product line.
+      </p>
     </main>
-
   );
 }

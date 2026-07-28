@@ -25,7 +25,10 @@ function LeadsPage() {
     if (!s) return leads ?? [];
     return (leads ?? []).filter((l: any) =>
       [l.name, l.email, l.phone, l.subject, l.message, JSON.stringify(l.fields)]
-        .filter(Boolean).join(" ").toLowerCase().includes(s)
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(s),
     );
   }, [leads, q]);
 
@@ -34,15 +37,29 @@ function LeadsPage() {
     if (!rows.length) return;
     const keys = Array.from(new Set(rows.flatMap((r: any) => Object.keys(r.fields ?? {}))));
     const header = ["created_at", "form", "name", "email", "phone", "status", ...keys];
-    const csv = [header.join(",")].concat(rows.map((r: any) =>
-      [r.created_at, r.forms?.name ?? "", r.name ?? "", r.email ?? "", r.phone ?? "", r.status,
-        ...keys.map(k => JSON.stringify(r.fields?.[k] ?? ""))]
-        .map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")
-    )).join("\n");
+    const csv = [header.join(",")]
+      .concat(
+        rows.map((r: any) =>
+          [
+            r.created_at,
+            r.forms?.name ?? "",
+            r.name ?? "",
+            r.email ?? "",
+            r.phone ?? "",
+            r.status,
+            ...keys.map((k) => JSON.stringify(r.fields?.[k] ?? "")),
+          ]
+            .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+            .join(","),
+        ),
+      )
+      .join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = `leads-${Date.now()}.csv`; a.click();
+    a.href = url;
+    a.download = `leads-${Date.now()}.csv`;
+    a.click();
     URL.revokeObjectURL(url);
   }
 
@@ -54,12 +71,30 @@ function LeadsPage() {
           <p className="text-sm text-muted-foreground">All form submissions in one place.</p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={formId} onChange={e => setFormId(e.target.value)} className="rounded border border-border bg-background px-2 py-1.5 text-sm">
+          <select
+            value={formId}
+            onChange={(e) => setFormId(e.target.value)}
+            className="rounded border border-border bg-background px-2 py-1.5 text-sm"
+          >
             <option value="">All forms</option>
-            {forms?.forms?.map((f: any) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            {forms?.forms?.map((f: any) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
           </select>
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search…" className="rounded border border-border bg-background px-2 py-1.5 text-sm" />
-          <button onClick={exportCsv} className="rounded bg-primary px-3 py-1.5 text-sm text-primary-foreground">Export CSV</button>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search…"
+            className="rounded border border-border bg-background px-2 py-1.5 text-sm"
+          />
+          <button
+            onClick={exportCsv}
+            className="rounded bg-primary px-3 py-1.5 text-sm text-primary-foreground"
+          >
+            Export CSV
+          </button>
         </div>
       </div>
 
@@ -78,16 +113,24 @@ function LeadsPage() {
           <tbody>
             {filtered.map((l: any) => (
               <tr key={l.id} className="border-b border-border last:border-0 align-top">
-                <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString()}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">
+                  {new Date(l.created_at).toLocaleString()}
+                </td>
                 <td className="px-4 py-3 text-xs">{l.forms?.name ?? l.form_name ?? "—"}</td>
                 <td className="px-4 py-3">{l.name ?? "—"}</td>
                 <td className="px-4 py-3">{l.email ?? "—"}</td>
                 <td className="px-4 py-3">{l.phone ?? "—"}</td>
-                <td className="px-4 py-3"><span className="rounded bg-muted px-2 py-0.5 text-xs">{l.status}</span></td>
+                <td className="px-4 py-3">
+                  <span className="rounded bg-muted px-2 py-0.5 text-xs">{l.status}</span>
+                </td>
               </tr>
             ))}
             {!filtered.length && (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">No leads yet.</td></tr>
+              <tr>
+                <td colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                  No leads yet.
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

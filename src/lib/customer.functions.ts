@@ -15,7 +15,9 @@ export const listMyCustomerBookings = createServerFn({ method: "GET" })
 
     // accounts the user owns
     const { data: accts } = await context.supabase
-      .from("customer_accounts").select("id").eq("user_id", context.userId);
+      .from("customer_accounts")
+      .select("id")
+      .eq("user_id", context.userId);
     const acctIds = (accts ?? []).map((a) => a.id);
 
     let query = context.supabase.from("bookings").select(select);
@@ -53,7 +55,8 @@ export const bindCustomerAccount = createServerFn({ method: "POST" })
     const ip =
       getRequestHeader("cf-connecting-ip") ??
       getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
-      getRequestIP({ xForwardedFor: true }) ?? "unknown";
+      getRequestIP({ xForwardedFor: true }) ??
+      "unknown";
     const { data: ok } = await context.supabase.rpc("check_rate_limit", {
       _bucket: "customer_signup",
       _key: `${context.userId}|${ip}`,
@@ -63,15 +66,25 @@ export const bindCustomerAccount = createServerFn({ method: "POST" })
     if (ok === false) throw new Error("Too many sign-up attempts. Please wait.");
 
     const { data: company } = await context.supabase
-      .from("companies").select("id").eq("slug", data.slug).maybeSingle();
+      .from("companies")
+      .select("id")
+      .eq("slug", data.slug)
+      .maybeSingle();
     if (!company) throw new Error("Business not found");
 
     // Refuse if the user is already a privileged member of this tenant.
     const { data: member } = await context.supabase
-      .from("company_members").select("user_id")
-      .eq("company_id", company.id).eq("user_id", context.userId).maybeSingle();
+      .from("company_members")
+      .select("user_id")
+      .eq("company_id", company.id)
+      .eq("user_id", context.userId)
+      .maybeSingle();
     const { data: owned } = await context.supabase
-      .from("companies").select("id").eq("id", company.id).eq("owner_id", context.userId).maybeSingle();
+      .from("companies")
+      .select("id")
+      .eq("id", company.id)
+      .eq("owner_id", context.userId)
+      .maybeSingle();
     if (member || owned) {
       return { bound: false as const, reason: "privileged_member" };
     }

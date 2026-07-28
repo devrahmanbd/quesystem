@@ -23,7 +23,12 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
         try {
-          const rl = await rateLimit({ bucket: "newsletter.subscribe", key: clientIp(request), limit: 8, windowSec: 60 });
+          const rl = await rateLimit({
+            bucket: "newsletter.subscribe",
+            key: clientIp(request),
+            limit: 8,
+            windowSec: 60,
+          });
           if (!rl.ok) return tooManyRequests(CORS);
           const json = await request.json();
           const data = Body.parse(json);

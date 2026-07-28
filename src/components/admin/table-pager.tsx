@@ -9,7 +9,14 @@ type Props = {
   label?: string;
 };
 
-export function TablePager({ page, pageCount, total, pageSize, onPageChange, label = "rows" }: Props) {
+export function TablePager({
+  page,
+  pageCount,
+  total,
+  pageSize,
+  onPageChange,
+  label = "rows",
+}: Props) {
   if (total === 0) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);

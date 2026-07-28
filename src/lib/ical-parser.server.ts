@@ -23,11 +23,16 @@ function unfold(raw: string): string[] {
   return out;
 }
 
-function parseIcsDate(value: string, params: Record<string, string>): { iso: string; allDay: boolean } {
+function parseIcsDate(
+  value: string,
+  params: Record<string, string>,
+): { iso: string; allDay: boolean } {
   // Forms: 20251225, 20251225T130000Z, 20251225T130000 (+TZID param)
   const allDay = /^\d{8}$/.test(value);
   if (allDay) {
-    const y = value.slice(0, 4), m = value.slice(4, 6), d = value.slice(6, 8);
+    const y = value.slice(0, 4),
+      m = value.slice(4, 6),
+      d = value.slice(6, 8);
     return { iso: new Date(`${y}-${m}-${d}T00:00:00Z`).toISOString(), allDay: true };
   }
   const m = value.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/);
@@ -38,7 +43,9 @@ function parseIcsDate(value: string, params: Record<string, string>): { iso: str
   return { iso: new Date(iso).toISOString(), allDay: false };
 }
 
-function splitProp(line: string): { name: string; params: Record<string, string>; value: string } | null {
+function splitProp(
+  line: string,
+): { name: string; params: Record<string, string>; value: string } | null {
   const colon = line.indexOf(":");
   if (colon === -1) return null;
   const left = line.slice(0, colon);
@@ -58,9 +65,17 @@ export function parseIcal(raw: string, opts?: { horizonDays?: number }): IcalEve
   const maxTime = Date.now() + horizon * 86_400 * 1000;
   const events: IcalEvent[] = [];
   const lines = unfold(raw);
-  let cur: Partial<IcalEvent> & { _start?: { iso: string; allDay: boolean }; _end?: { iso: string; allDay: boolean } } | null = null;
+  let cur:
+    | (Partial<IcalEvent> & {
+        _start?: { iso: string; allDay: boolean };
+        _end?: { iso: string; allDay: boolean };
+      })
+    | null = null;
   for (const line of lines) {
-    if (line === "BEGIN:VEVENT") { cur = {}; continue; }
+    if (line === "BEGIN:VEVENT") {
+      cur = {};
+      continue;
+    }
     if (line === "END:VEVENT") {
       if (cur && cur._start && cur._end && cur.uid) {
         const startMs = Date.parse(cur._start.iso);
@@ -82,10 +97,18 @@ export function parseIcal(raw: string, opts?: { horizonDays?: number }): IcalEve
     const prop = splitProp(line);
     if (!prop) continue;
     switch (prop.name) {
-      case "UID": cur.uid = prop.value; break;
-      case "SUMMARY": cur.summary = prop.value; break;
-      case "DTSTART": cur._start = parseIcsDate(prop.value, prop.params); break;
-      case "DTEND": cur._end = parseIcsDate(prop.value, prop.params); break;
+      case "UID":
+        cur.uid = prop.value;
+        break;
+      case "SUMMARY":
+        cur.summary = prop.value;
+        break;
+      case "DTSTART":
+        cur._start = parseIcsDate(prop.value, prop.params);
+        break;
+      case "DTEND":
+        cur._end = parseIcsDate(prop.value, prop.params);
+        break;
     }
   }
   return events;

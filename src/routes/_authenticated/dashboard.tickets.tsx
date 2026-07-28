@@ -27,8 +27,11 @@ function TenantTicketsPage() {
   const [staff, setStaff] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
   const [form, setForm] = useState({
-    subject: "", body: "", customer_email: "",
-    assigned_to: "", priority: "normal" as typeof PRIORITIES[number],
+    subject: "",
+    body: "",
+    customer_email: "",
+    assigned_to: "",
+    priority: "normal" as (typeof PRIORITIES)[number],
   });
 
   async function load() {
@@ -43,7 +46,9 @@ function TenantTicketsPage() {
       toast.error(err instanceof Error ? err.message : "Failed to load");
     }
   }
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => {
+    load(); /* eslint-disable-next-line */
+  }, []);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -80,19 +85,35 @@ function TenantTicketsPage() {
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <h1 className="text-2xl font-semibold">Tickets</h1>
 
-      <form onSubmit={create} className="grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2">
-        <input placeholder="Subject" required value={form.subject}
+      <form
+        onSubmit={create}
+        className="grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2"
+      >
+        <input
+          placeholder="Subject"
+          required
+          value={form.subject}
           onChange={(e) => setForm({ ...form, subject: e.target.value })}
-          className="sm:col-span-2 rounded-md border bg-background px-3 py-2 text-sm" />
-        <textarea placeholder="Description" value={form.body}
+          className="sm:col-span-2 rounded-md border bg-background px-3 py-2 text-sm"
+        />
+        <textarea
+          placeholder="Description"
+          value={form.body}
           onChange={(e) => setForm({ ...form, body: e.target.value })}
-          className="sm:col-span-2 min-h-[80px] rounded-md border bg-background px-3 py-2 text-sm" />
-        <input type="email" placeholder="Customer email (optional)" value={form.customer_email}
+          className="sm:col-span-2 min-h-[80px] rounded-md border bg-background px-3 py-2 text-sm"
+        />
+        <input
+          type="email"
+          placeholder="Customer email (optional)"
+          value={form.customer_email}
           onChange={(e) => setForm({ ...form, customer_email: e.target.value })}
-          className="rounded-md border bg-background px-3 py-2 text-sm" />
-        <select value={form.assigned_to}
+          className="rounded-md border bg-background px-3 py-2 text-sm"
+        />
+        <select
+          value={form.assigned_to}
           onChange={(e) => setForm({ ...form, assigned_to: e.target.value })}
-          className="rounded-md border bg-background px-3 py-2 text-sm">
+          className="rounded-md border bg-background px-3 py-2 text-sm"
+        >
           <option value="">Unassigned</option>
           {staff.map((s) => (
             <option key={s.user_id} value={s.user_id}>
@@ -100,10 +121,18 @@ function TenantTicketsPage() {
             </option>
           ))}
         </select>
-        <select value={form.priority}
-          onChange={(e) => setForm({ ...form, priority: e.target.value as typeof PRIORITIES[number] })}
-          className="rounded-md border bg-background px-3 py-2 text-sm">
-          {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+        <select
+          value={form.priority}
+          onChange={(e) =>
+            setForm({ ...form, priority: e.target.value as (typeof PRIORITIES)[number] })
+          }
+          className="rounded-md border bg-background px-3 py-2 text-sm"
+        >
+          {PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
         </select>
         <button className="sm:col-span-2 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">
           Create ticket
@@ -111,7 +140,9 @@ function TenantTicketsPage() {
       </form>
 
       <div className="rounded-xl border bg-card divide-y">
-        {tickets.length === 0 && <div className="p-6 text-sm text-muted-foreground">No tickets yet.</div>}
+        {tickets.length === 0 && (
+          <div className="p-6 text-sm text-muted-foreground">No tickets yet.</div>
+        )}
         {tickets.map((t) => (
           <div key={t.id} className="p-4 space-y-2">
             <div className="flex items-start justify-between gap-3">
@@ -123,16 +154,33 @@ function TenantTicketsPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <select value={t.status} onChange={(e) => update(t.id, { status: e.target.value })}
-                  className="rounded-md border bg-background px-2 py-1 text-xs">
-                  {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                <select
+                  value={t.status}
+                  onChange={(e) => update(t.id, { status: e.target.value })}
+                  className="rounded-md border bg-background px-2 py-1 text-xs"
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
                 </select>
-                <select value={t.priority} onChange={(e) => update(t.id, { priority: e.target.value })}
-                  className="rounded-md border bg-background px-2 py-1 text-xs">
-                  {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+                <select
+                  value={t.priority}
+                  onChange={(e) => update(t.id, { priority: e.target.value })}
+                  className="rounded-md border bg-background px-2 py-1 text-xs"
+                >
+                  {PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
                 </select>
-                <select value={t.assigned_to ?? ""} onChange={(e) => update(t.id, { assigned_to: e.target.value || null })}
-                  className="rounded-md border bg-background px-2 py-1 text-xs">
+                <select
+                  value={t.assigned_to ?? ""}
+                  onChange={(e) => update(t.id, { assigned_to: e.target.value || null })}
+                  className="rounded-md border bg-background px-2 py-1 text-xs"
+                >
                   <option value="">Unassigned</option>
                   {staff.map((s) => (
                     <option key={s.user_id} value={s.user_id}>

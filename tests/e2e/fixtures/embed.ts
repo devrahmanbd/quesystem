@@ -16,20 +16,22 @@ const BOOKER_INTERACTIVE_SELECTOR = [
   'button:has-text("Book")',
   'button:has-text("Select")',
   'button:has-text("Choose")',
-  'form',
-  'h1, h2',
+  "form",
+  "h1, h2",
 ].join(", ");
 
 /**
  * Wait for the host page to mount an iframe pointing at /u/<slug>/book.
  * Returns the matched Frame, never null.
  */
-export async function waitForBookerIframe(page: Page, slug: string, timeout = 10_000): Promise<Frame> {
-  await page.waitForFunction(
-    (s) => !!document.querySelector(`iframe[src*="/u/${s}/book"]`),
-    slug,
-    { timeout },
-  );
+export async function waitForBookerIframe(
+  page: Page,
+  slug: string,
+  timeout = 10_000,
+): Promise<Frame> {
+  await page.waitForFunction((s) => !!document.querySelector(`iframe[src*="/u/${s}/book"]`), slug, {
+    timeout,
+  });
   const frame = page.frames().find((f) => f.url().includes(`/u/${slug}/book`));
   if (!frame) throw new Error(`booker iframe for ${slug} did not attach`);
   return frame;
@@ -41,10 +43,7 @@ export async function waitForBookerIframe(page: Page, slug: string, timeout = 10
  */
 export async function waitForBookerInteractive(frame: Frame, timeout = 15_000): Promise<void> {
   await frame.waitForLoadState("domcontentloaded");
-  await frame
-    .locator(BOOKER_INTERACTIVE_SELECTOR)
-    .first()
-    .waitFor({ state: "visible", timeout });
+  await frame.locator(BOOKER_INTERACTIVE_SELECTOR).first().waitFor({ state: "visible", timeout });
   await frame.waitForLoadState("networkidle", { timeout }).catch(() => {});
 }
 
@@ -58,7 +57,12 @@ export async function waitForBookerPostMessage(page: Page, timeout = 10_000): Pr
       (resolve) => {
         const handler = (e: MessageEvent) => {
           const d = e.data as { type?: string } | null;
-          if (d && typeof d === "object" && typeof d.type === "string" && d.type.startsWith("que:embed")) {
+          if (
+            d &&
+            typeof d === "object" &&
+            typeof d.type === "string" &&
+            d.type.startsWith("que:embed")
+          ) {
             window.removeEventListener("message", handler);
             resolve();
           }
@@ -67,14 +71,19 @@ export async function waitForBookerPostMessage(page: Page, timeout = 10_000): Pr
       },
     );
   });
-  await page.waitForFunction(
-    async () => {
-      const w = window as unknown as { __queMsgReady?: Promise<void> };
-      if (!w.__queMsgReady) return false;
-      const winner = await Promise.race([w.__queMsgReady.then(() => true), Promise.resolve(false)]);
-      return winner;
-    },
-    undefined,
-    { timeout },
-  ).catch(() => {});
+  await page
+    .waitForFunction(
+      async () => {
+        const w = window as unknown as { __queMsgReady?: Promise<void> };
+        if (!w.__queMsgReady) return false;
+        const winner = await Promise.race([
+          w.__queMsgReady.then(() => true),
+          Promise.resolve(false),
+        ]);
+        return winner;
+      },
+      undefined,
+      { timeout },
+    )
+    .catch(() => {});
 }

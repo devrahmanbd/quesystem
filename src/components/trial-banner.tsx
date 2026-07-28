@@ -8,7 +8,9 @@ export function TrialBanner() {
   const getCompany = useServerFn(getMyPrimaryCompany);
   const [companyId, setCompanyId] = useState<string | null>(null);
   useEffect(() => {
-    getCompany().then((r) => setCompanyId((r?.company as any)?.id ?? null)).catch(() => setCompanyId(null));
+    getCompany()
+      .then((r) => setCompanyId((r?.company as any)?.id ?? null))
+      .catch(() => setCompanyId(null));
   }, [getCompany]);
   const fn = useServerFn(getCompanyPlanStatus);
   const { data } = useQuery({
@@ -24,8 +26,13 @@ export function TrialBanner() {
     return (
       <div className="border-b border-amber-200 bg-amber-50 text-amber-900">
         <div className="container-editorial py-2 text-sm flex items-center justify-between gap-4">
-          <span>⚠ Your account is over the {data.plan_name} plan limits. Some actions are paused until you upgrade or reduce usage.</span>
-          <a href="/dashboard/billing" className="font-medium underline">Manage billing</a>
+          <span>
+            ⚠ Your account is over the {data.plan_name} plan limits. Some actions are paused until
+            you upgrade or reduce usage.
+          </span>
+          <a href="/dashboard/billing" className="font-medium underline">
+            Manage billing
+          </a>
         </div>
       </div>
     );
@@ -36,7 +43,9 @@ export function TrialBanner() {
       <div className="border-b border-rose-200 bg-rose-50 text-rose-900">
         <div className="container-editorial py-2 text-sm flex items-center justify-between gap-4">
           <span>Your free trial of {data.plan_name} has ended.</span>
-          <a href="/dashboard/billing" className="font-medium underline">Choose a plan</a>
+          <a href="/dashboard/billing" className="font-medium underline">
+            Choose a plan
+          </a>
         </div>
       </div>
     );
@@ -46,8 +55,13 @@ export function TrialBanner() {
     return (
       <div className="border-b border-sky-200 bg-sky-50 text-sky-900">
         <div className="container-editorial py-2 text-sm flex items-center justify-between gap-4">
-          <span>{data.trial_days_left} day{data.trial_days_left === 1 ? "" : "s"} left in your {data.plan_name} trial.</span>
-          <a href="/dashboard/billing" className="font-medium underline">Add billing</a>
+          <span>
+            {data.trial_days_left} day{data.trial_days_left === 1 ? "" : "s"} left in your{" "}
+            {data.plan_name} trial.
+          </span>
+          <a href="/dashboard/billing" className="font-medium underline">
+            Add billing
+          </a>
         </div>
       </div>
     );

@@ -6,21 +6,29 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 function publicClient() {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-  );
+  return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
 }
 
 // --- PUBLIC: list published reviews for a company by slug ---
 export const listPublicReviews = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) =>
-    z.object({ slug: z.string().min(1).max(64), limit: z.number().int().min(1).max(50).optional() }).parse(input),
+    z
+      .object({
+        slug: z.string().min(1).max(64),
+        limit: z.number().int().min(1).max(50).optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const sb = publicClient();
-    const { data: company } = await sb.from("companies").select("id").eq("slug", data.slug).eq("is_published", true).maybeSingle();
+    const { data: company } = await sb
+      .from("companies")
+      .select("id")
+      .eq("slug", data.slug)
+      .eq("is_published", true)
+      .maybeSingle();
     if (!company) return { reviews: [], avg: 0, count: 0 };
     const { data: rows } = await sb
       .from("reviews")
@@ -43,14 +51,19 @@ export const listMyReviewableBookings = createServerFn({ method: "GET" })
     if (!email) return [];
     const { data: bookings } = await context.supabase
       .from("bookings")
-      .select("id, scheduled_at, status, company_id, service_id, companies(name, slug), services(name)")
+      .select(
+        "id, scheduled_at, status, company_id, service_id, companies(name, slug), services(name)",
+      )
       .ilike("customer_email", email)
       .in("status", ["confirmed", "completed"])
       .order("scheduled_at", { ascending: false })
       .limit(50);
     if (!bookings) return [];
     const ids = bookings.map((b) => b.id);
-    const { data: reviewed } = await context.supabase.from("reviews").select("booking_id").in("booking_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+    const { data: reviewed } = await context.supabase
+      .from("reviews")
+      .select("booking_id")
+      .in("booking_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
     const reviewedSet = new Set((reviewed ?? []).map((r) => r.booking_id));
     return bookings.filter((b) => !reviewedSet.has(b.id));
   });
@@ -59,13 +72,15 @@ export const listMyReviewableBookings = createServerFn({ method: "GET" })
 export const createReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({
-      bookingId: z.string().uuid(),
-      companyId: z.string().uuid(),
-      rating: z.number().int().min(1).max(5),
-      title: z.string().max(120).optional(),
-      body: z.string().max(2000).optional(),
-    }).parse(input),
+    z
+      .object({
+        bookingId: z.string().uuid(),
+        companyId: z.string().uuid(),
+        rating: z.number().int().min(1).max(5),
+        title: z.string().max(120).optional(),
+        body: z.string().max(2000).optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("reviews").insert({
@@ -87,7 +102,9 @@ export const listCompanyReviews = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
       .from("reviews")
-      .select("id, rating, title, body, is_published, owner_reply, owner_replied_at, created_at, booking_id")
+      .select(
+        "id, rating, title, body, is_published, owner_reply, owner_replied_at, created_at, booking_id",
+      )
       .eq("company_id", data.companyId)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
@@ -98,11 +115,13 @@ export const listCompanyReviews = createServerFn({ method: "GET" })
 export const updateReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({
-      id: z.string().uuid(),
-      ownerReply: z.string().max(2000).nullable().optional(),
-      isPublished: z.boolean().optional(),
-    }).parse(input),
+    z
+      .object({
+        id: z.string().uuid(),
+        ownerReply: z.string().max(2000).nullable().optional(),
+        isPublished: z.boolean().optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const patch: Database["public"]["Tables"]["reviews"]["Update"] = {};
@@ -115,4 +134,3 @@ export const updateReview = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
-

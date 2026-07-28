@@ -34,7 +34,10 @@ const UpsertSchema = z.object({
 });
 
 async function assertAdmin(ctx: { supabase: any; userId: string }) {
-  const { data } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "super_admin" });
+  const { data } = await ctx.supabase.rpc("has_role", {
+    _user_id: ctx.userId,
+    _role: "super_admin",
+  });
   if (!data) throw new Response("Forbidden", { status: 403 });
 }
 

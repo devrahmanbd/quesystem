@@ -90,7 +90,7 @@ export const reportClientError = createServerFn({ method: "POST" })
         level: z.enum(["error", "warning", "info"]).default("error"),
         context: z.record(z.string(), z.any()).optional(),
       })
-      .parse(d)
+      .parse(d),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

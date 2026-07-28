@@ -12,8 +12,7 @@ const ENVIRONMENT =
   (import.meta.env.VITE_SENTRY_ENVIRONMENT as string | undefined) ||
   (import.meta.env.MODE as string | undefined) ||
   "production";
-const PROJECT_NAME =
-  (import.meta.env.VITE_PROJECT_NAME as string | undefined) || "que";
+const PROJECT_NAME = (import.meta.env.VITE_PROJECT_NAME as string | undefined) || "que";
 
 export function initSentry() {
   if (typeof window === "undefined") return;
@@ -22,10 +21,17 @@ export function initSentry() {
 }
 
 export function captureClientError(err: unknown, context: Record<string, unknown> = {}) {
-  const enriched = { ...context, project: PROJECT_NAME, release: RELEASE, environment: ENVIRONMENT };
+  const enriched = {
+    ...context,
+    project: PROJECT_NAME,
+    release: RELEASE,
+    environment: ENVIRONMENT,
+  };
   try {
     reportLovableError(err instanceof Error ? err : new Error(String(err)), enriched);
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
   if (!DSN || typeof fetch === "undefined") return;
   try {
     const payload = {
@@ -39,7 +45,13 @@ export function captureClientError(err: unknown, context: Record<string, unknown
       ts: new Date().toISOString(),
       url: typeof location !== "undefined" ? location.href : "",
     };
-    fetch(DSN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), keepalive: true })
-      .catch(() => {});
-  } catch { /* noop */ }
+    fetch(DSN, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    /* noop */
+  }
 }
