@@ -37,3 +37,31 @@ against Redis membership to fix drift.
 
 Only `80` (ACME HTTP-01 + redirect) and `443` (TLS + app) are public. Redis
 and the app upstream are on the private network only.
+
+## Local ACME drill (Pebble)
+
+Proves on-demand TLS end-to-end without touching Let's Encrypt:
+
+```bash
+./scripts/ops/pebble-drill.sh tenant.que.local
+```
+
+What it does:
+1. Boots `redis`, `pebble`, `pebble-challtestsrv`, `webdis` from
+   `docker-compose.dev.yml` + `docker-compose.pebble.yml`.
+2. Fetches the Pebble root from `https://localhost:15000/roots/0` and appends it to
+   `ops/pebble/trusted.pem`, which the edge mounts as `lua_ssl_trusted_certificate`.
+3. Builds and starts the edge pointed at `ACME_DIRECTORY_URL=https://pebble:14000/dir`.
+4. `SADD tls:allowed_domains <host>` — the same write the app's domain verifier makes.
+5. Opens a TLS handshake with that SNI and asserts the served cert is Pebble-issued.
+6. Negative check: an SNI that is *not* in the set must keep the fallback cert.
+
+Webdis is exposed on `:7379` so the app can drive the allow-list over HTTP locally:
+
+```
+REDIS_REST_URL=http://localhost:7379
+REDIS_REST_TOKEN=que:quedev
+REDIS_REST_FLAVOR=webdis
+```
+
+Tear down: `docker compose -f docker-compose.dev.yml -f docker-compose.pebble.yml down`

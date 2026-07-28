@@ -1,0 +1,56 @@
+# Local ACME drill: proves the on-demand TLS path end-to-end without touching
+# Let's Encrypt. Pebble is a tiny ACME CA; pebble-challtestsrv answers the
+# HTTP-01/DNS challenges. Redis is the same allow-list the app writes to.
+#
+#   ./scripts/ops/pebble-drill.sh
+#
+# or manually:
+#   docker compose -f docker-compose.dev.yml -f docker-compose.pebble.yml up -d redis pebble pebble-challtestsrv edge
+version: "3.9"
+
+services:
+  pebble:
+    image: ghcr.io/letsencrypt/pebble:latest
+    restart: unless-stopped
+    command: ["-config", "/test/config/pebble-config.json", "-dnsserver", "pebble-challtestsrv:8053"]
+    environment:
+      # Skip real internet-facing validation so the drill works on a laptop.
+      PEBBLE_VA_ALWAYS_VALID: "1"
+      PEBBLE_VA_NOSLEEP: "1"
+    volumes:
+      - ./ops/pebble/pebble-config.json:/test/config/pebble-config.json:ro
+    ports: ["14000:14000", "15000:15000"]
+    networks: [que]
+
+  pebble-challtestsrv:
+    image: ghcr.io/letsencrypt/pebble-challtestsrv:latest
+    restart: unless-stopped
+    command: ["-defaultIPv6", "", "-defaultIPv4", "0.0.0.0"]
+    ports: ["8055:8055"]
+    networks: [que]
+
+  edge:
+    depends_on: [redis, pebble]
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      ACME_ACCOUNT_EMAIL: dev@que.local
+      ACME_DIRECTORY_URL: https://pebble:14000/dir
+      ACME_STAGING: "0"
+      EDGE_ALLOWED_DOMAINS_KEY: tls:allowed_domains
+      APP_UPSTREAM: host.docker.internal:8080
+    volumes:
+      # Written by scripts/ops/pebble-drill.sh: system CA bundle + Pebble root.
+      - ./ops/pebble/trusted.pem:/etc/nginx/certs/trusted.pem:ro
+
+  # HTTP front for native Redis, so the app's allow-list writer has a REST
+  # endpoint locally (REDIS_REST_FLAVOR=webdis).
+  webdis:
+    image: nicolas/webdis:latest
+    restart: unless-stopped
+    depends_on: [redis]
+    command: ["/usr/local/bin/webdis", "/config/webdis.json"]
+    volumes:
+      - ./ops/pebble/webdis.json:/config/webdis.json:ro
+    ports: ["7379:7379"]
+    networks: [que]
