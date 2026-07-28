@@ -17,11 +17,19 @@ export async function enqueueAcmeRetry(domainId: string, hostname: string, runAt
   await enqueue({ queue: QUEUE, payload: { domainId, hostname } }, { runAt });
 }
 
-/** Probe the edge: does a TLS handshake for this host present a real cert? */
+/**
+ * Probe the edge for this host. A TLS error (fallback/self-signed cert) makes
+ * fetch reject, so reaching a response at all means a trusted cert was served.
+ * We additionally require the app to answer the health route, so a 502 from a
+ * dead upstream is not mistaken for "domain is live".
+ */
 async function certIssued(hostname: string): Promise<boolean> {
   try {
-    const res = await fetch(`https://${hostname}/api/public/healthz`, { redirect: "manual" });
-    return res.status > 0;
+    const res = await fetch(`https://${hostname}/api/public/healthz`, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.status < 400 || res.status === 401 || res.status === 403;
   } catch {
     return false;
   }
@@ -91,9 +99,24 @@ export async function scheduleMissingCertRetries(): Promise<number> {
     hostname: string;
     cert_status: string | null;
   }[];
+  // Dedupe: without this the cron re-enqueued every certless domain on every
+  // run, so the queue grew unboundedly and backoff was meaningless.
+  const { data: openJobs } = await supabaseAdmin
+    .from("job_queue" as never)
+    .select("payload")
+    .eq("queue" as never, QUEUE)
+    .is("completed_at" as never, null)
+    .limit(1000);
+  const inFlight = new Set(
+    ((openJobs ?? []) as unknown as { payload: { domainId?: string } | null }[])
+      .map((j) => j.payload?.domainId)
+      .filter(Boolean) as string[],
+  );
+
   let queued = 0;
   for (const r of rows) {
     if (r.cert_status === "issued") continue;
+    if (inFlight.has(r.id)) continue;
     await enqueueAcmeRetry(r.id, r.hostname);
     await supabaseAdmin
       .from("tenant_domains" as never)
