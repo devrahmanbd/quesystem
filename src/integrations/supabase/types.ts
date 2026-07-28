@@ -145,6 +145,7 @@ export type Database = {
           cancelled_at: string | null
           company_id: string
           created_at: string
+          customer_account_id: string | null
           customer_email: string | null
           customer_name: string
           customer_phone: string | null
@@ -152,8 +153,14 @@ export type Database = {
           google_event_id: string | null
           id: string
           location_id: string | null
+          management_token: string
+          meeting_id: string | null
+          meeting_provider: string | null
+          meeting_url: string | null
           notes: string | null
           party_size: number
+          recurrence_index: number | null
+          recurrence_parent_id: string | null
           scheduled_at: string
           service_id: string | null
           staff_id: string | null
@@ -165,6 +172,7 @@ export type Database = {
           cancelled_at?: string | null
           company_id: string
           created_at?: string
+          customer_account_id?: string | null
           customer_email?: string | null
           customer_name: string
           customer_phone?: string | null
@@ -172,8 +180,14 @@ export type Database = {
           google_event_id?: string | null
           id?: string
           location_id?: string | null
+          management_token?: string
+          meeting_id?: string | null
+          meeting_provider?: string | null
+          meeting_url?: string | null
           notes?: string | null
           party_size?: number
+          recurrence_index?: number | null
+          recurrence_parent_id?: string | null
           scheduled_at: string
           service_id?: string | null
           staff_id?: string | null
@@ -185,6 +199,7 @@ export type Database = {
           cancelled_at?: string | null
           company_id?: string
           created_at?: string
+          customer_account_id?: string | null
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string | null
@@ -192,8 +207,14 @@ export type Database = {
           google_event_id?: string | null
           id?: string
           location_id?: string | null
+          management_token?: string
+          meeting_id?: string | null
+          meeting_provider?: string | null
+          meeting_url?: string | null
           notes?: string | null
           party_size?: number
+          recurrence_index?: number | null
+          recurrence_parent_id?: string | null
           scheduled_at?: string
           service_id?: string | null
           staff_id?: string | null
@@ -209,10 +230,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "bookings_customer_account_id_fkey"
+            columns: ["customer_account_id"]
+            isOneToOne: false
+            referencedRelation: "customer_accounts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "bookings_location_id_fkey"
             columns: ["location_id"]
             isOneToOne: false
             referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_recurrence_parent_id_fkey"
+            columns: ["recurrence_parent_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
             referencedColumns: ["id"]
           },
           {
@@ -321,6 +356,7 @@ export type Database = {
           owner_id: string
           slug: string
           theme: Json
+          theme_synced_from_company_at: string | null
           updated_at: string
         }
         Insert: {
@@ -335,6 +371,7 @@ export type Database = {
           owner_id: string
           slug: string
           theme?: Json
+          theme_synced_from_company_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -349,6 +386,7 @@ export type Database = {
           owner_id?: string
           slug?: string
           theme?: Json
+          theme_synced_from_company_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1041,6 +1079,77 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      domain_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          company_id: string
+          created_at: string
+          details: Json
+          domain: string | null
+          id: string
+          outcome: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          company_id: string
+          created_at?: string
+          details?: Json
+          domain?: string | null
+          id?: string
+          outcome?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          company_id?: string
+          created_at?: string
+          details?: Json
+          domain?: string | null
+          id?: string
+          outcome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "domain_audit_log_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      experiments: {
+        Row: {
+          created_at: string
+          description: string | null
+          enabled: boolean
+          id: string
+          key: string
+          updated_at: string
+          variants: Json
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          key: string
+          updated_at?: string
+          variants?: Json
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          key?: string
+          updated_at?: string
+          variants?: Json
+        }
+        Relationships: []
       }
       external_calendar_feeds: {
         Row: {
@@ -1837,6 +1946,39 @@ export type Database = {
         }
         Relationships: []
       }
+      observability_prune_log: {
+        Row: {
+          analytics_deleted: number
+          duration_ms: number
+          error: string | null
+          errors_deleted: number
+          id: string
+          notifications_deleted: number
+          ok: boolean
+          ran_at: string
+        }
+        Insert: {
+          analytics_deleted?: number
+          duration_ms?: number
+          error?: string | null
+          errors_deleted?: number
+          id?: string
+          notifications_deleted?: number
+          ok?: boolean
+          ran_at?: string
+        }
+        Update: {
+          analytics_deleted?: number
+          duration_ms?: number
+          error?: string | null
+          errors_deleted?: number
+          id?: string
+          notifications_deleted?: number
+          ok?: boolean
+          ran_at?: string
+        }
+        Relationships: []
+      }
       outbound_webhooks: {
         Row: {
           company_id: string
@@ -1893,6 +2035,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          note: string | null
           page_id: string
           seo: Json
           version_no: number
@@ -1902,6 +2045,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          note?: string | null
           page_id: string
           seo?: Json
           version_no: number
@@ -1911,6 +2055,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          note?: string | null
           page_id?: string
           seo?: Json
           version_no?: number
@@ -2125,19 +2270,26 @@ export type Database = {
           code: string
           created_at: string
           currency: string
+          custom_roles_enabled: boolean | null
           description: string | null
           features: Json
           highlight: boolean
           id: string
           is_active: boolean
-          max_bookings_per_month: number
+          max_blog_posts: number | null
+          max_bookings_per_month: number | null
+          max_branches: number | null
+          max_customers: number | null
+          max_newsletter_subscribers: number | null
           max_pages: number
           max_services: number
           max_staff: number
           max_storage_mb: number
+          media_storage_mb: number | null
           name: string
           price_cents: number
           sort_order: number
+          stripe_price_id: string | null
           trial_days: number
           updated_at: string
         }
@@ -2150,19 +2302,26 @@ export type Database = {
           code: string
           created_at?: string
           currency?: string
+          custom_roles_enabled?: boolean | null
           description?: string | null
           features?: Json
           highlight?: boolean
           id?: string
           is_active?: boolean
-          max_bookings_per_month?: number
+          max_blog_posts?: number | null
+          max_bookings_per_month?: number | null
+          max_branches?: number | null
+          max_customers?: number | null
+          max_newsletter_subscribers?: number | null
           max_pages?: number
           max_services?: number
           max_staff?: number
           max_storage_mb?: number
+          media_storage_mb?: number | null
           name: string
           price_cents?: number
           sort_order?: number
+          stripe_price_id?: string | null
           trial_days?: number
           updated_at?: string
         }
@@ -2175,19 +2334,26 @@ export type Database = {
           code?: string
           created_at?: string
           currency?: string
+          custom_roles_enabled?: boolean | null
           description?: string | null
           features?: Json
           highlight?: boolean
           id?: string
           is_active?: boolean
-          max_bookings_per_month?: number
+          max_blog_posts?: number | null
+          max_bookings_per_month?: number | null
+          max_branches?: number | null
+          max_customers?: number | null
+          max_newsletter_subscribers?: number | null
           max_pages?: number
           max_services?: number
           max_staff?: number
           max_storage_mb?: number
+          media_storage_mb?: number | null
           name?: string
           price_cents?: number
           sort_order?: number
+          stripe_price_id?: string | null
           trial_days?: number
           updated_at?: string
         }
@@ -2828,6 +2994,8 @@ export type Database = {
       }
       services: {
         Row: {
+          allow_group: boolean
+          booking_window_days: number
           buffer_after_min: number
           buffer_before_min: number
           cancellation_window_hours: number
@@ -2836,10 +3004,15 @@ export type Database = {
           created_at: string
           description: string | null
           duration_minutes: number
+          event_end_at: string | null
+          event_start_at: string | null
           id: string
           is_active: boolean
+          is_event: boolean
           is_recurring: boolean
           location_id: string | null
+          max_party_size: number
+          min_notice_minutes: number
           name: string
           price_cents: number
           recurrence_rule: string | null
@@ -2847,6 +3020,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          allow_group?: boolean
+          booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
           cancellation_window_hours?: number
@@ -2855,10 +3030,15 @@ export type Database = {
           created_at?: string
           description?: string | null
           duration_minutes?: number
+          event_end_at?: string | null
+          event_start_at?: string | null
           id?: string
           is_active?: boolean
+          is_event?: boolean
           is_recurring?: boolean
           location_id?: string | null
+          max_party_size?: number
+          min_notice_minutes?: number
           name: string
           price_cents?: number
           recurrence_rule?: string | null
@@ -2866,6 +3046,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allow_group?: boolean
+          booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
           cancellation_window_hours?: number
@@ -2874,10 +3056,15 @@ export type Database = {
           created_at?: string
           description?: string | null
           duration_minutes?: number
+          event_end_at?: string | null
+          event_start_at?: string | null
           id?: string
           is_active?: boolean
+          is_event?: boolean
           is_recurring?: boolean
           location_id?: string | null
+          max_party_size?: number
+          min_notice_minutes?: number
           name?: string
           price_cents?: number
           recurrence_rule?: string | null
@@ -2948,9 +3135,12 @@ export type Database = {
           google_email: string | null
           id: string
           last_sync_at: string | null
+          last_sync_error: string | null
+          last_sync_event_count: number
           provider: string
           refresh_token: string
           staff_id: string
+          sync_status: string
           sync_token: string | null
           token_expires_at: string | null
           updated_at: string
@@ -2963,9 +3153,12 @@ export type Database = {
           google_email?: string | null
           id?: string
           last_sync_at?: string | null
+          last_sync_error?: string | null
+          last_sync_event_count?: number
           provider?: string
           refresh_token: string
           staff_id: string
+          sync_status?: string
           sync_token?: string | null
           token_expires_at?: string | null
           updated_at?: string
@@ -2978,9 +3171,12 @@ export type Database = {
           google_email?: string | null
           id?: string
           last_sync_at?: string | null
+          last_sync_error?: string | null
+          last_sync_event_count?: number
           provider?: string
           refresh_token?: string
           staff_id?: string
+          sync_status?: string
           sync_token?: string | null
           token_expires_at?: string | null
           updated_at?: string
@@ -3256,6 +3452,51 @@ export type Database = {
           subject?: string
           updated_at?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      system_updates: {
+        Row: {
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          kind: string
+          log: string
+          previous_tag: string | null
+          progress: Json
+          requested_by: string | null
+          started_at: string | null
+          status: string
+          target_tag: string
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          kind?: string
+          log?: string
+          previous_tag?: string | null
+          progress?: Json
+          requested_by?: string | null
+          started_at?: string | null
+          status?: string
+          target_tag: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          kind?: string
+          log?: string
+          previous_tag?: string | null
+          progress?: Json
+          requested_by?: string | null
+          started_at?: string | null
+          status?: string
+          target_tag?: string
         }
         Relationships: []
       }
@@ -3773,6 +4014,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      count_service_bookings: {
+        Args: { _from: string; _service_id: string; _to: string }
+        Returns: number
+      }
       get_gtm_id: { Args: never; Returns: string }
       get_platform_setting: { Args: { _key: string }; Returns: string }
       has_permission: {
@@ -3791,6 +4036,17 @@ export type Database = {
         Returns: boolean
       }
       mark_abandoned_checkouts: { Args: never; Returns: number }
+      prune_observability: {
+        Args: {
+          _analytics_days?: number
+          _errors_days?: number
+          _notifications_days?: number
+        }
+        Returns: {
+          deleted_rows: number
+          table_name: string
+        }[]
+      }
       slugify: { Args: { input: string }; Returns: string }
       tenant_domain_edge_check: {
         Args: { _hostname: string }
