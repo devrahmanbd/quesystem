@@ -56,8 +56,10 @@ export async function captureServerError(evt: ErrorEvent): Promise<void> {
     await (supabaseAdmin as any).from("platform_errors").insert({
       message: evt.message,
       stack: evt.stack ?? null,
-      path: evt.path ?? null,
-      severity: evt.level ?? "error",
+      url: evt.path ?? null,
+      level: evt.level ?? "error",
+      source: "server",
+      context: (evt.context ?? null) as any,
     });
   } catch (e) {
     console.warn("[errors] db fallback failed", (e as Error).message);

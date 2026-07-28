@@ -41,17 +41,8 @@ export async function sendMail(msg: MailMessage): Promise<boolean> {
       console.warn("[mail] relay error", (e as Error).message);
     }
   }
-  try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await (supabaseAdmin as any).from("notification_log").insert({
-      channel: "email",
-      recipient: msg.to,
-      subject: msg.subject,
-      body: msg.text ?? msg.html ?? "",
-      status: mailDriver() === "relay" ? "failed" : "queued",
-    });
-  } catch (e) {
-    console.warn("[mail] log fallback failed", (e as Error).message);
-  }
+  // No relay configured (or it failed): fall back to structured logging so the
+  // existing notification pipeline stays the single writer of notification_log.
+  console.warn("[mail] undelivered", JSON.stringify({ to: msg.to, subject: msg.subject }));
   return false;
 }
