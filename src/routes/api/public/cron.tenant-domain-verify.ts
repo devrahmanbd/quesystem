@@ -8,11 +8,19 @@ export const Route = createFileRoute("/api/public/cron/tenant-domain-verify")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const expected = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY;
+        // Must be a dedicated secret: the publishable/anon key ships in the
+        // client bundle, so it is NOT an authentication factor for cron.
+        const expected = process.env.CRON_SECRET;
         const got =
-          request.headers.get("apikey") ??
-          request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-        if (!expected || got !== expected) return new Response("unauthorized", { status: 401 });
+          request.headers.get("x-cron-secret") ??
+          request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
+          "";
+        const ok =
+          !!expected &&
+          got.length === expected.length &&
+          // constant-time-ish compare
+          got.split("").reduce((acc, c, i) => acc | (c.charCodeAt(0) ^ expected.charCodeAt(i)), 0) === 0;
+        if (!ok) return new Response("unauthorized", { status: 401 });
         try {
           const { verifyPendingTenantDomains } = await import(
             "@/lib/tenant-domain-verifier.server"
