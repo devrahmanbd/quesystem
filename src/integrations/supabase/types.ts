@@ -141,6 +141,7 @@ export type Database = {
       }
       bookings: {
         Row: {
+          assigned_staff_ids: string[]
           cancel_reason: string | null
           cancelled_at: string | null
           company_id: string
@@ -168,6 +169,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assigned_staff_ids?: string[]
           cancel_reason?: string | null
           cancelled_at?: string | null
           company_id: string
@@ -195,6 +197,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assigned_staff_ids?: string[]
           cancel_reason?: string | null
           cancelled_at?: string | null
           company_id?: string
@@ -2281,16 +2284,16 @@ export type Database = {
           max_branches: number | null
           max_customers: number | null
           max_newsletter_subscribers: number | null
-          max_pages: number
-          max_services: number
-          max_staff: number
-          max_storage_mb: number
+          max_pages: number | null
+          max_services: number | null
+          max_staff: number | null
+          max_storage_mb: number | null
           media_storage_mb: number | null
           name: string
           price_cents: number
           sort_order: number
           stripe_price_id: string | null
-          trial_days: number
+          trial_days: number | null
           updated_at: string
         }
         Insert: {
@@ -2313,16 +2316,16 @@ export type Database = {
           max_branches?: number | null
           max_customers?: number | null
           max_newsletter_subscribers?: number | null
-          max_pages?: number
-          max_services?: number
-          max_staff?: number
-          max_storage_mb?: number
+          max_pages?: number | null
+          max_services?: number | null
+          max_staff?: number | null
+          max_storage_mb?: number | null
           media_storage_mb?: number | null
           name: string
           price_cents?: number
           sort_order?: number
           stripe_price_id?: string | null
-          trial_days?: number
+          trial_days?: number | null
           updated_at?: string
         }
         Update: {
@@ -2345,16 +2348,16 @@ export type Database = {
           max_branches?: number | null
           max_customers?: number | null
           max_newsletter_subscribers?: number | null
-          max_pages?: number
-          max_services?: number
-          max_staff?: number
-          max_storage_mb?: number
+          max_pages?: number | null
+          max_services?: number | null
+          max_staff?: number | null
+          max_storage_mb?: number | null
           media_storage_mb?: number | null
           name?: string
           price_cents?: number
           sort_order?: number
           stripe_price_id?: string | null
-          trial_days?: number
+          trial_days?: number | null
           updated_at?: string
         }
         Relationships: []
@@ -2995,6 +2998,9 @@ export type Database = {
       services: {
         Row: {
           allow_group: boolean
+          assigned_staff_ids: string[]
+          assignment_mode: string
+          booking_questions: Json
           booking_window_days: number
           buffer_after_min: number
           buffer_before_min: number
@@ -3002,6 +3008,7 @@ export type Database = {
           capacity: number
           company_id: string
           created_at: string
+          daily_booking_cap: number | null
           description: string | null
           duration_minutes: number
           event_end_at: string | null
@@ -3018,9 +3025,13 @@ export type Database = {
           recurrence_rule: string | null
           sort_order: number
           updated_at: string
+          weekly_booking_cap: number | null
         }
         Insert: {
           allow_group?: boolean
+          assigned_staff_ids?: string[]
+          assignment_mode?: string
+          booking_questions?: Json
           booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
@@ -3028,6 +3039,7 @@ export type Database = {
           capacity?: number
           company_id: string
           created_at?: string
+          daily_booking_cap?: number | null
           description?: string | null
           duration_minutes?: number
           event_end_at?: string | null
@@ -3044,9 +3056,13 @@ export type Database = {
           recurrence_rule?: string | null
           sort_order?: number
           updated_at?: string
+          weekly_booking_cap?: number | null
         }
         Update: {
           allow_group?: boolean
+          assigned_staff_ids?: string[]
+          assignment_mode?: string
+          booking_questions?: Json
           booking_window_days?: number
           buffer_after_min?: number
           buffer_before_min?: number
@@ -3054,6 +3070,7 @@ export type Database = {
           capacity?: number
           company_id?: string
           created_at?: string
+          daily_booking_cap?: number | null
           description?: string | null
           duration_minutes?: number
           event_end_at?: string | null
@@ -3070,6 +3087,7 @@ export type Database = {
           recurrence_rule?: string | null
           sort_order?: number
           updated_at?: string
+          weekly_booking_cap?: number | null
         }
         Relationships: [
           {
