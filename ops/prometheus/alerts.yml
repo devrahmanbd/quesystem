@@ -221,3 +221,36 @@ groups:
         annotations:
           summary: "Postgres deadlocks rising on {{ $labels.datname }}"
 
+  - name: tls-edge
+    rules:
+      - alert: TenantCertExpiringSoon
+        expr: que_tls_cert_expiring_soon > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} tenant cert(s) renew in <7 days"
+
+      - alert: TlsAllowListDrift
+        expr: que_tls_allowlist_drift > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Edge allow-list differs from verified tenant_domains by {{ $value }}"
+
+      - alert: AcmeIssuanceFailing
+        expr: que_tenant_domain_certs{cert_status="renew_failed"} > 0
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} tenant domain(s) failed ACME issuance"
+
+      - alert: TenantDomainsStuckVerifying
+        expr: que_tenant_domains{status="verifying"} > 5
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} tenant domains stuck in verifying"
