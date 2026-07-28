@@ -103,6 +103,42 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_runs: {
+        Row: {
+          bytes: number
+          created_at: string
+          destinations: Json
+          error_message: string | null
+          id: string
+          object_key: string | null
+          sha256: string
+          stamp: string
+          status: string
+        }
+        Insert: {
+          bytes?: number
+          created_at?: string
+          destinations?: Json
+          error_message?: string | null
+          id?: string
+          object_key?: string | null
+          sha256: string
+          stamp: string
+          status: string
+        }
+        Update: {
+          bytes?: number
+          created_at?: string
+          destinations?: Json
+          error_message?: string | null
+          id?: string
+          object_key?: string | null
+          sha256?: string
+          stamp?: string
+          status?: string
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           cancel_reason: string | null
@@ -797,6 +833,56 @@ export type Database = {
           },
         ]
       }
+      company_secrets: {
+        Row: {
+          company_id: string
+          created_at: string
+          resend_api_key: string | null
+          stripe_secret_key: string | null
+          stripe_webhook_secret: string | null
+          twilio_account_sid: string | null
+          twilio_auth_token: string | null
+          twilio_from_number: string | null
+          ultramsg_instance_id: string | null
+          ultramsg_token: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          resend_api_key?: string | null
+          stripe_secret_key?: string | null
+          stripe_webhook_secret?: string | null
+          twilio_account_sid?: string | null
+          twilio_auth_token?: string | null
+          twilio_from_number?: string | null
+          ultramsg_instance_id?: string | null
+          ultramsg_token?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          resend_api_key?: string | null
+          stripe_secret_key?: string | null
+          stripe_webhook_secret?: string | null
+          twilio_account_sid?: string | null
+          twilio_auth_token?: string | null
+          twilio_from_number?: string | null
+          ultramsg_instance_id?: string | null
+          ultramsg_token?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_secrets_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coupons: {
         Row: {
           code: string
@@ -911,6 +997,125 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_accounts: {
+        Row: {
+          company_id: string
+          created_at: string
+          display_name: string | null
+          email: string
+          id: string
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          display_name?: string | null
+          email: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          display_name?: string | null
+          email?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_accounts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      external_calendar_feeds: {
+        Row: {
+          busy_blocks: Json
+          caldav_home: string | null
+          company_id: string
+          created_at: string
+          etag: string | null
+          id: string
+          kind: string
+          label: string
+          last_event_count: number
+          last_sync_at: string | null
+          last_sync_error: string | null
+          password: string | null
+          staff_id: string
+          sync_status: string
+          updated_at: string
+          url: string
+          username: string | null
+          writable: boolean
+        }
+        Insert: {
+          busy_blocks?: Json
+          caldav_home?: string | null
+          company_id: string
+          created_at?: string
+          etag?: string | null
+          id?: string
+          kind?: string
+          label: string
+          last_event_count?: number
+          last_sync_at?: string | null
+          last_sync_error?: string | null
+          password?: string | null
+          staff_id: string
+          sync_status?: string
+          updated_at?: string
+          url: string
+          username?: string | null
+          writable?: boolean
+        }
+        Update: {
+          busy_blocks?: Json
+          caldav_home?: string | null
+          company_id?: string
+          created_at?: string
+          etag?: string | null
+          id?: string
+          kind?: string
+          label?: string
+          last_event_count?: number
+          last_sync_at?: string | null
+          last_sync_error?: string | null
+          password?: string | null
+          staff_id?: string
+          sync_status?: string
+          updated_at?: string
+          url?: string
+          username?: string | null
+          writable?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_calendar_feeds_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_calendar_feeds_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
             referencedColumns: ["id"]
           },
         ]
@@ -1277,6 +1482,78 @@ export type Database = {
           },
         ]
       }
+      meetings: {
+        Row: {
+          attendees: Json
+          company_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          duration_minutes: number
+          gcal_calendar_id: string | null
+          gcal_event_id: string | null
+          host_staff_id: string | null
+          id: string
+          join_url: string | null
+          provider: string
+          scheduled_at: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          attendees?: Json
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_minutes?: number
+          gcal_calendar_id?: string | null
+          gcal_event_id?: string | null
+          host_staff_id?: string | null
+          id?: string
+          join_url?: string | null
+          provider?: string
+          scheduled_at: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          attendees?: Json
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          duration_minutes?: number
+          gcal_calendar_id?: string | null
+          gcal_event_id?: string | null
+          host_staff_id?: string | null
+          id?: string
+          join_url?: string | null
+          provider?: string
+          scheduled_at?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meetings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meetings_host_staff_id_fkey"
+            columns: ["host_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       navigation: {
         Row: {
           company_id: string
@@ -1559,6 +1836,56 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      outbound_webhooks: {
+        Row: {
+          company_id: string
+          created_at: string
+          enabled: boolean
+          events: string[]
+          headers: Json
+          id: string
+          kind: string
+          name: string
+          secret: string | null
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          enabled?: boolean
+          events?: string[]
+          headers?: Json
+          id?: string
+          kind?: string
+          name: string
+          secret?: string | null
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          enabled?: boolean
+          events?: string[]
+          headers?: Json
+          id?: string
+          kind?: string
+          name?: string
+          secret?: string | null
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outbound_webhooks_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       page_versions: {
         Row: {
@@ -2049,6 +2376,27 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limits: {
+        Row: {
+          bucket: string
+          hits: number
+          key: string
+          window_start: string
+        }
+        Insert: {
+          bucket: string
+          hits?: number
+          key: string
+          window_start: string
+        }
+        Update: {
+          bucket?: string
+          hits?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           body: string | null
@@ -2129,6 +2477,119 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "permissions"
             referencedColumns: ["key"]
+          },
+        ]
+      }
+      routing_forms: {
+        Row: {
+          company_id: string
+          created_at: string
+          enabled: boolean
+          id: string
+          name: string
+          questions: Json
+          routes: Json
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name: string
+          questions?: Json
+          routes?: Json
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          questions?: Json
+          routes?: Json
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routing_forms_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      routing_submissions: {
+        Row: {
+          answers: Json
+          booking_id: string | null
+          company_id: string
+          created_at: string
+          form_id: string
+          id: string
+          matched_service_id: string | null
+          matched_staff_id: string | null
+        }
+        Insert: {
+          answers?: Json
+          booking_id?: string | null
+          company_id: string
+          created_at?: string
+          form_id: string
+          id?: string
+          matched_service_id?: string | null
+          matched_staff_id?: string | null
+        }
+        Update: {
+          answers?: Json
+          booking_id?: string | null
+          company_id?: string
+          created_at?: string
+          form_id?: string
+          id?: string
+          matched_service_id?: string | null
+          matched_staff_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routing_submissions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_submissions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_submissions_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "routing_forms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_submissions_matched_service_id_fkey"
+            columns: ["matched_service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_submissions_matched_staff_id_fkey"
+            columns: ["matched_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2541,6 +3002,60 @@ export type Database = {
           },
         ]
       }
+      staff_hour_overrides: {
+        Row: {
+          company_id: string
+          created_at: string
+          end_time: string | null
+          id: string
+          is_closed: boolean
+          note: string | null
+          override_date: string
+          staff_id: string
+          start_time: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          is_closed?: boolean
+          note?: string | null
+          override_date: string
+          staff_id: string
+          start_time?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          is_closed?: boolean
+          note?: string | null
+          override_date?: string
+          staff_id?: string
+          start_time?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_hour_overrides_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_hour_overrides_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_members: {
         Row: {
           avatar_url: string | null
@@ -2699,6 +3214,51 @@ export type Database = {
           },
         ]
       }
+      support_tickets: {
+        Row: {
+          admin_notes: string | null
+          assigned_to: string | null
+          category: Database["public"]["Enums"]["support_ticket_category"]
+          contact_email: string
+          created_at: string
+          id: string
+          message: string
+          priority: number
+          status: Database["public"]["Enums"]["support_ticket_status"]
+          subject: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          assigned_to?: string | null
+          category?: Database["public"]["Enums"]["support_ticket_category"]
+          contact_email: string
+          created_at?: string
+          id?: string
+          message: string
+          priority?: number
+          status?: Database["public"]["Enums"]["support_ticket_status"]
+          subject: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          assigned_to?: string | null
+          category?: Database["public"]["Enums"]["support_ticket_category"]
+          contact_email?: string
+          created_at?: string
+          id?: string
+          message?: string
+          priority?: number
+          status?: Database["public"]["Enums"]["support_ticket_status"]
+          subject?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       tenant_domains: {
         Row: {
           cert_last_issued_at: string | null
@@ -2751,6 +3311,56 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "tenant_domains_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_tickets: {
+        Row: {
+          assigned_to: string | null
+          body: string | null
+          company_id: string
+          created_at: string
+          created_by: string
+          customer_email: string | null
+          id: string
+          priority: string
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          body?: string | null
+          company_id: string
+          created_at?: string
+          created_by: string
+          customer_email?: string | null
+          id?: string
+          priority?: string
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          body?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          customer_email?: string | null
+          id?: string
+          priority?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_tickets_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -2841,6 +3451,79 @@ export type Database = {
         }
         Relationships: []
       }
+      waitlist: {
+        Row: {
+          company_id: string
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string | null
+          id: string
+          notified_at: string | null
+          notify_token: string | null
+          preferred_from: string | null
+          preferred_to: string | null
+          service_id: string
+          staff_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone?: string | null
+          id?: string
+          notified_at?: string | null
+          notify_token?: string | null
+          preferred_from?: string | null
+          preferred_to?: string | null
+          service_id: string
+          staff_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string | null
+          id?: string
+          notified_at?: string | null
+          notify_token?: string | null
+          preferred_from?: string | null
+          preferred_to?: string | null
+          service_id?: string
+          staff_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_ledger: {
         Row: {
           amount_cents: number
@@ -2917,13 +3600,181 @@ export type Database = {
           },
         ]
       }
+      webhook_deliveries: {
+        Row: {
+          attempts: number
+          created_at: string
+          delivered_at: string | null
+          error: string | null
+          event: string
+          id: string
+          next_retry_at: string | null
+          payload: Json
+          response_body: string | null
+          status_code: number | null
+          webhook_id: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          error?: string | null
+          event: string
+          id?: string
+          next_retry_at?: string | null
+          payload: Json
+          response_body?: string | null
+          status_code?: number | null
+          webhook_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          error?: string | null
+          event?: string
+          id?: string
+          next_retry_at?: string | null
+          payload?: Json
+          response_body?: string | null
+          status_code?: number | null
+          webhook_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_deliveries_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "outbound_webhooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workflow_runs: {
+        Row: {
+          booking_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          scheduled_for: string
+          sent_at: string | null
+          status: string
+          workflow_id: string
+        }
+        Insert: {
+          booking_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          scheduled_for: string
+          sent_at?: string | null
+          status?: string
+          workflow_id: string
+        }
+        Update: {
+          booking_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          scheduled_for?: string
+          sent_at?: string | null
+          status?: string
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_runs_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflow_runs_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workflows: {
+        Row: {
+          body: string
+          channel: string
+          company_id: string
+          created_at: string
+          enabled: boolean
+          id: string
+          name: string
+          offset_minutes: number
+          service_id: string | null
+          subject: string | null
+          trigger: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          channel?: string
+          company_id: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name: string
+          offset_minutes?: number
+          service_id?: string | null
+          subject?: string | null
+          trigger: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          channel?: string
+          company_id?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          offset_minutes?: number
+          service_id?: string | null
+          subject?: string | null
+          trigger?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflows_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflows_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       can_edit_cms: { Args: { _uid: string }; Returns: boolean }
+      check_rate_limit: {
+        Args: {
+          _bucket: string
+          _key: string
+          _limit: number
+          _window_seconds: number
+        }
+        Returns: boolean
+      }
       get_gtm_id: { Args: never; Returns: string }
+      get_platform_setting: { Args: { _key: string }; Returns: string }
       has_permission: {
         Args: { _company_id?: string; _permission: string; _user_id: string }
         Returns: boolean
