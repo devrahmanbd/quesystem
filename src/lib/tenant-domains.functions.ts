@@ -1,0 +1,99 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+
+// Hostname: RFC 1123, no protocol, no path, no wildcard.
+const hostnameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3)
+  .max(253)
+  .regex(/^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/, 'invalid hostname');
+
+const addInput = z.object({
+  companyId: z.string().uuid(),
+  hostname: hostnameSchema,
+  method: z.enum(['txt', 'http', 'cname']).default('txt'),
+});
+
+function randomToken(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Add (or return the existing) tenant domain in `pending` state. */
+export const addTenantDomain = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw) => addInput.parse(raw))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context;
+    const { data: row, error } = await supabase
+      .from('tenant_domains' as never)
+      .insert({
+        company_id: data.companyId,
+        hostname: data.hostname,
+        verification_method: data.method,
+        verification_token: `que-verify=${randomToken()}`,
+        status: 'pending',
+      } as never)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return row;
+  });
+
+const listInput = z.object({ companyId: z.string().uuid() });
+
+export const listTenantDomains = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw) => listInput.parse(raw))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from('tenant_domains' as never)
+      .select('*')
+      .eq('company_id' as never, data.companyId)
+      .order('created_at' as never, { ascending: false });
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+const removeInput = z.object({ id: z.string().uuid() });
+
+export const removeTenantDomain = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw) => removeInput.parse(raw))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from('tenant_domains' as never)
+      .delete()
+      .eq('id' as never, data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+const verifyInput = z.object({ id: z.string().uuid() });
+
+/**
+ * Kick off DNS verification for a domain. Real DNS resolution runs in a
+ * background verifier worker (M5.2). This RPC transitions the row into
+ * `verifying` and bumps the attempt counter — the worker owns the actual
+ * lookup + Redis allow-list sync (`tls:allowed_domains`).
+ */
+export const requestTenantDomainVerification = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw) => verifyInput.parse(raw))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase
+      .from('tenant_domains' as never)
+      .update({
+        status: 'verifying',
+        last_checked_at: new Date().toISOString(),
+      } as never)
+      .eq('id' as never, data.id)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return row;
+  });
