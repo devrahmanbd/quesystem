@@ -96,9 +96,18 @@ function BuilderIndex() {
         <header className="space-y-2">
           <h1 className="font-display text-3xl font-bold">Page Builder</h1>
           <p className="text-muted-foreground">
-            Drag-and-drop pages, sites, and templates. {q ? (
+            Drag-and-drop pages, sites, and templates.{" "}
+            {q ? (
               <span>
-                Plan quota: <b>{docsUsed}/{q.builder_pages_max}</b> pages, <b>{sitesUsed}/{q.builder_sites_max}</b> sites.
+                Plan quota:{" "}
+                <b>
+                  {docsUsed}/{q.builder_pages_max}
+                </b>{" "}
+                pages,{" "}
+                <b>
+                  {sitesUsed}/{q.builder_sites_max}
+                </b>{" "}
+                sites.
               </span>
             ) : null}
           </p>
@@ -110,13 +119,17 @@ function BuilderIndex() {
               <p className="mb-4 text-muted-foreground">
                 The visual page builder is part of Pro / Team / Enterprise plans.
               </p>
-              <Button asChild><Link to="/dashboard/billing">View plans</Link></Button>
+              <Button asChild>
+                <Link to="/dashboard/billing">View plans</Link>
+              </Button>
             </CardContent>
           </Card>
         ) : (
           <>
             <Card>
-              <CardHeader><CardTitle>New page</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>New page</CardTitle>
+              </CardHeader>
               <CardContent className="flex flex-wrap gap-3">
                 <Input
                   className="flex-1 min-w-[200px]"
@@ -157,7 +170,9 @@ function BuilderIndex() {
                       key={t.key}
                       className="rounded-lg border bg-card p-4 transition hover:border-primary/60"
                     >
-                      <Badge variant="outline" className="mb-2">{t.industry}</Badge>
+                      <Badge variant="outline" className="mb-2">
+                        {t.industry}
+                      </Badge>
                       <h3 className="font-display text-lg font-semibold">{t.name}</h3>
                       <p className="mt-1 text-sm text-muted-foreground">{t.tagline}</p>
                       <Button
@@ -173,7 +188,6 @@ function BuilderIndex() {
                 </div>
               </CardContent>
             </Card>
-
 
             <section className="space-y-3">
               <h2 className="font-display text-xl font-semibold">Your pages</h2>
@@ -196,13 +210,11 @@ function BuilderIndex() {
                       <p className="text-xs text-muted-foreground">{d.kind}</p>
                       <div className="flex gap-2 pt-2">
                         <Button asChild size="sm" variant="outline">
-                          <Link to="/dashboard/builder/$id" params={{ id: d.id }}>Edit</Link>
+                          <Link to="/dashboard/builder/$id" params={{ id: d.id }}>
+                            Edit
+                          </Link>
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => removeDoc.mutate(d.id)}
-                        >
+                        <Button size="sm" variant="ghost" onClick={() => removeDoc.mutate(d.id)}>
                           Delete
                         </Button>
                       </div>
@@ -210,13 +222,17 @@ function BuilderIndex() {
                   </Card>
                 ))}
                 {docs.data && docs.data.length === 0 && (
-                  <p className="text-sm text-muted-foreground">No pages yet — create your first one above.</p>
+                  <p className="text-sm text-muted-foreground">
+                    No pages yet — create your first one above.
+                  </p>
                 )}
               </div>
             </section>
 
             <Card>
-              <CardHeader><CardTitle>New thematic site</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>New thematic site</CardTitle>
+              </CardHeader>
               <CardContent className="flex flex-wrap gap-3">
                 <Input
                   className="flex-1 min-w-[180px]"
@@ -228,7 +244,9 @@ function BuilderIndex() {
                   className="flex-1 min-w-[180px]"
                   placeholder="slug"
                   value={newSiteSlug}
-                  onChange={(e) => setNewSiteSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                  onChange={(e) =>
+                    setNewSiteSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))
+                  }
                 />
                 <Button
                   disabled={!newSiteName || !newSiteSlug || sitesLocked || createSite.isPending}

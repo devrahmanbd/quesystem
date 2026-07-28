@@ -87,20 +87,27 @@ function DbHealth() {
                 return (
                   <tr key={r.query_hash} className={flag ? "bg-red-50/60" : ""}>
                     <td className="max-w-[420px] p-2 font-mono text-[11px]">
-                      <div className="truncate" title={r.query_preview}>{r.query_preview}</div>
+                      <div className="truncate" title={r.query_preview}>
+                        {r.query_preview}
+                      </div>
                     </td>
                     <td className="p-2">{Number(r.calls).toLocaleString()}</td>
                     <td className="p-2">{r.mean_ms}</td>
                     <td className="p-2">{r.max_ms}</td>
                     <td className="p-2">{Number(r.total_ms).toFixed(0)}</td>
                     <td className="p-2">
-                      {Number(r.cache_hits).toLocaleString()} / {Number(r.disk_reads).toLocaleString()}
+                      {Number(r.cache_hits).toLocaleString()} /{" "}
+                      {Number(r.disk_reads).toLocaleString()}
                     </td>
                   </tr>
                 );
               })}
               {rows.length === 0 && (
-                <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">No data yet.</td></tr>
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                    No data yet.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>

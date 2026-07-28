@@ -11,12 +11,36 @@ async function assertSuperAdmin(ctx: { supabase: any; userId: string }) {
 }
 
 const SSO_KEYS = [
-  { key: "SAML_METADATA_URL", description: "Identity provider SAML metadata URL", is_secret: false },
-  { key: "SAML_DOMAINS", description: "Comma-separated email domains routed to SAML (e.g. acme.com,acme.io)", is_secret: false },
-  { key: "SAML_ENTITY_ID", description: "Service provider Entity ID (informational, set in Cloud)", is_secret: false },
-  { key: "SAML_ACS_URL", description: "Service provider ACS URL (informational, set in Cloud)", is_secret: false },
-  { key: "SCIM_BEARER_TOKEN", description: "Bearer token IdP uses to authenticate to /api/public/scim/v2", is_secret: true },
-  { key: "SCIM_DEFAULT_ROLE", description: "Role granted to SCIM-provisioned users (owner|staff|customer)", is_secret: false },
+  {
+    key: "SAML_METADATA_URL",
+    description: "Identity provider SAML metadata URL",
+    is_secret: false,
+  },
+  {
+    key: "SAML_DOMAINS",
+    description: "Comma-separated email domains routed to SAML (e.g. acme.com,acme.io)",
+    is_secret: false,
+  },
+  {
+    key: "SAML_ENTITY_ID",
+    description: "Service provider Entity ID (informational, set in Cloud)",
+    is_secret: false,
+  },
+  {
+    key: "SAML_ACS_URL",
+    description: "Service provider ACS URL (informational, set in Cloud)",
+    is_secret: false,
+  },
+  {
+    key: "SCIM_BEARER_TOKEN",
+    description: "Bearer token IdP uses to authenticate to /api/public/scim/v2",
+    is_secret: true,
+  },
+  {
+    key: "SCIM_DEFAULT_ROLE",
+    description: "Role granted to SCIM-provisioned users (owner|staff|customer)",
+    is_secret: false,
+  },
 ];
 
 export const getSsoConfig = createServerFn({ method: "GET" })
@@ -35,7 +59,7 @@ export const getSsoConfig = createServerFn({ method: "GET" })
       const row: any = map.get(meta.key);
       return {
         ...meta,
-        value: row?.is_secret && row?.value ? "••••••••" : row?.value ?? "",
+        value: row?.is_secret && row?.value ? "••••••••" : (row?.value ?? ""),
         has_value: Boolean(row?.value),
       };
     });
@@ -72,7 +96,10 @@ export const generateScimToken = createServerFn({ method: "POST" })
     const bytes = new Uint8Array(32);
     crypto.getRandomValues(bytes);
     const token =
-      "scim_" + Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+      "scim_" +
+      Array.from(bytes)
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("platform_settings").upsert(
       {

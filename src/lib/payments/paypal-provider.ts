@@ -8,7 +8,9 @@ import type {
 import { computeCommission } from "./providers";
 
 const PAYPAL_BASE =
-  process.env.PAYPAL_ENV === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+  process.env.PAYPAL_ENV === "live"
+    ? "https://api-m.paypal.com"
+    : "https://api-m.sandbox.paypal.com";
 
 async function paypalToken(): Promise<string> {
   const id = process.env.PAYPAL_CLIENT_ID;
@@ -78,14 +80,16 @@ export const paypalProvider: PaymentProvider = {
       "Content-Type": "application/json",
     };
     if (account.mode === "platform" && account.account_id) {
-      headers["PayPal-Auth-Assertion"] = Buffer.from(
-        JSON.stringify({ alg: "none" }),
-      ).toString("base64") + "." + Buffer.from(
-        JSON.stringify({
-          iss: process.env.PAYPAL_CLIENT_ID,
-          payer_id: account.account_id,
-        }),
-      ).toString("base64") + ".";
+      headers["PayPal-Auth-Assertion"] =
+        Buffer.from(JSON.stringify({ alg: "none" })).toString("base64") +
+        "." +
+        Buffer.from(
+          JSON.stringify({
+            iss: process.env.PAYPAL_CLIENT_ID,
+            payer_id: account.account_id,
+          }),
+        ).toString("base64") +
+        ".";
     }
 
     const body: any = {

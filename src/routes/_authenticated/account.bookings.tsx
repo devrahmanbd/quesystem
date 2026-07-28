@@ -24,7 +24,10 @@ function AccountBookings() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
   }, []);
-  const { data: rows = [], isLoading } = useQuery({ queryKey: ["account-bookings"], queryFn: () => fn() });
+  const { data: rows = [], isLoading } = useQuery({
+    queryKey: ["account-bookings"],
+    queryFn: () => fn(),
+  });
 
   return (
     <div className="min-h-screen bg-background">
@@ -38,13 +41,16 @@ function AccountBookings() {
       </header>
       <main className="container-editorial py-12">
         <h1 className="font-display text-3xl">My bookings</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Appointments you've booked using <strong>{email ?? "your account email"}</strong>.</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Appointments you've booked using <strong>{email ?? "your account email"}</strong>.
+        </p>
 
         {isLoading ? (
           <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
         ) : rows.length === 0 ? (
           <div className="mt-10 rounded-lg border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
-            No bookings found for {email}. When you book an appointment, make sure to enter this email so it shows up here.
+            No bookings found for {email}. When you book an appointment, make sure to enter this
+            email so it shows up here.
           </div>
         ) : (
           <ul className="mt-8 space-y-3">
@@ -52,14 +58,30 @@ function AccountBookings() {
               <li key={r.id} className="rounded-lg border border-border bg-card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="font-display text-lg">{r.service?.name ?? "Appointment"} <span className="text-sm font-normal text-muted-foreground">at {r.company?.name}</span></div>
-                    <div className="text-sm text-muted-foreground">{new Date(r.scheduled_at).toLocaleString()} · {r.duration_minutes} min{r.staff ? ` · with ${r.staff.display_name}` : ""}</div>
+                    <div className="font-display text-lg">
+                      {r.service?.name ?? "Appointment"}{" "}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        at {r.company?.name}
+                      </span>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {new Date(r.scheduled_at).toLocaleString()} · {r.duration_minutes} min
+                      {r.staff ? ` · with ${r.staff.display_name}` : ""}
+                    </div>
                     {r.notes && <p className="mt-2 text-sm">{r.notes}</p>}
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyle[r.status] ?? "bg-muted text-muted-foreground"}`}>{r.status}</span>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyle[r.status] ?? "bg-muted text-muted-foreground"}`}
+                  >
+                    {r.status}
+                  </span>
                 </div>
                 {r.company?.slug && (
-                  <Link to="/u/$slug" params={{ slug: r.company.slug }} className="mt-3 inline-flex text-xs text-primary hover:underline">
+                  <Link
+                    to="/u/$slug"
+                    params={{ slug: r.company.slug }}
+                    className="mt-3 inline-flex text-xs text-primary hover:underline"
+                  >
                     Visit {r.company.name} →
                   </Link>
                 )}

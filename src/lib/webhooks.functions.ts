@@ -5,7 +5,10 @@ import { requireCompanyAccess, ForbiddenError } from "./company-access";
 /** Loads a webhook's owning company and verifies the caller belongs to it. */
 async function assertWebhookAccess(supabase: any, userId: string, webhookId: string) {
   const { data: row } = await supabase
-    .from("outbound_webhooks").select("company_id").eq("id", webhookId).maybeSingle();
+    .from("outbound_webhooks")
+    .select("company_id")
+    .eq("id", webhookId)
+    .maybeSingle();
   if (!row) throw new ForbiddenError("Webhook not found.");
   await requireCompanyAccess(supabase, userId, row.company_id as string);
 }
@@ -13,7 +16,10 @@ async function assertWebhookAccess(supabase: any, userId: string, webhookId: str
 /** Prevents re-parenting an existing webhook into another tenant via update. */
 async function assertWebhookInCompany(supabase: any, webhookId: string, companyId: string) {
   const { data: row } = await supabase
-    .from("outbound_webhooks").select("company_id").eq("id", webhookId).maybeSingle();
+    .from("outbound_webhooks")
+    .select("company_id")
+    .eq("id", webhookId)
+    .maybeSingle();
   if (!row || row.company_id !== companyId) throw new ForbiddenError("Webhook not found.");
 }
 
@@ -25,7 +31,9 @@ export const listWebhooks = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const { data: rows, error } = await context.supabase
-      .from("outbound_webhooks").select("*").eq("company_id", data.companyId)
+      .from("outbound_webhooks")
+      .select("*")
+      .eq("company_id", data.companyId)
       .order("created_at", { ascending: false });
     if (error) throw error;
     return rows ?? [];
@@ -33,27 +41,45 @@ export const listWebhooks = createServerFn({ method: "POST" })
 
 export const upsertWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: {
-    id?: string; companyId: string; name: string; url: string;
-    events: string[]; secret?: string | null;
-    headers?: Record<string, string> | null;
-    kind: typeof KINDS[number]; enabled: boolean;
-  }) => d)
+  .inputValidator(
+    (d: {
+      id?: string;
+      companyId: string;
+      name: string;
+      url: string;
+      events: string[];
+      secret?: string | null;
+      headers?: Record<string, string> | null;
+      kind: (typeof KINDS)[number];
+      enabled: boolean;
+    }) => d,
+  )
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     if (data.id) await assertWebhookInCompany(context.supabase, data.id, data.companyId);
     const payload = {
-      company_id: data.companyId, name: data.name, url: data.url,
-      events: data.events, secret: data.secret ?? null,
+      company_id: data.companyId,
+      name: data.name,
+      url: data.url,
+      events: data.events,
+      secret: data.secret ?? null,
       headers: (data.headers ?? {}) as never,
-      kind: data.kind, enabled: data.enabled,
+      kind: data.kind,
+      enabled: data.enabled,
     };
     if (data.id) {
-      const { error } = await context.supabase.from("outbound_webhooks").update(payload).eq("id", data.id);
+      const { error } = await context.supabase
+        .from("outbound_webhooks")
+        .update(payload)
+        .eq("id", data.id);
       if (error) throw error;
       return { id: data.id };
     }
-    const { data: row, error } = await context.supabase.from("outbound_webhooks").insert(payload).select("id").single();
+    const { data: row, error } = await context.supabase
+      .from("outbound_webhooks")
+      .insert(payload)
+      .select("id")
+      .single();
     if (error) throw error;
     return { id: row.id };
   });
@@ -74,12 +100,17 @@ export const testWebhook = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertWebhookAccess(context.supabase, context.userId, data.id);
     const { data: hook, error } = await context.supabase
-      .from("outbound_webhooks").select("*").eq("id", data.id).single();
+      .from("outbound_webhooks")
+      .select("*")
+      .eq("id", data.id)
+      .single();
     if (error || !hook) throw error ?? new Error("Not found");
     const { deliverWebhook } = await import(/* @vite-ignore */ "./webhooks.server");
     const result = await deliverWebhook({
       webhook: {
-        id: hook.id, url: hook.url, secret: hook.secret,
+        id: hook.id,
+        url: hook.url,
+        secret: hook.secret,
         headers: (hook.headers as Record<string, string>) ?? {},
         kind: (hook.kind as never) ?? "generic",
         events: ["*", ...(hook.events as string[])],
@@ -96,8 +127,11 @@ export const listDeliveries = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertWebhookAccess(context.supabase, context.userId, data.webhookId);
     const { data: rows, error } = await context.supabase
-      .from("webhook_deliveries").select("*").eq("webhook_id", data.webhookId)
-      .order("created_at", { ascending: false }).limit(50);
+      .from("webhook_deliveries")
+      .select("*")
+      .eq("webhook_id", data.webhookId)
+      .order("created_at", { ascending: false })
+      .limit(50);
     if (error) throw error;
     return rows ?? [];
   });

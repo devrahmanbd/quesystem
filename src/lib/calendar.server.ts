@@ -91,7 +91,8 @@ export async function gcalCreateEvent(
   opts: { conferenceDataVersion?: 0 | 1; sendUpdates?: "all" | "none" } = {},
 ) {
   const params = new URLSearchParams();
-  if (opts.conferenceDataVersion) params.set("conferenceDataVersion", String(opts.conferenceDataVersion));
+  if (opts.conferenceDataVersion)
+    params.set("conferenceDataVersion", String(opts.conferenceDataVersion));
   if (opts.sendUpdates) params.set("sendUpdates", opts.sendUpdates);
   const qs = params.toString();
   const res = await fetch(
@@ -115,7 +116,11 @@ export async function gcalCreateEvent(
 }
 
 // ─── Zoom (Server-to-Server OAuth) ────────────────────────────────────────────
-export async function zoomGetAccessToken(accountId: string, clientId: string, clientSecret: string) {
+export async function zoomGetAccessToken(
+  accountId: string,
+  clientId: string,
+  clientSecret: string,
+) {
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
   const res = await fetch(
     `https://zoom.us/oauth/token?grant_type=account_credentials&account_id=${encodeURIComponent(accountId)}`,
@@ -138,12 +143,7 @@ export async function zoomCreateMeeting(
   return res.json() as Promise<{ id: number; join_url: string; start_url: string }>;
 }
 
-
-export async function gcalDeleteEvent(
-  accessToken: string,
-  calendarId: string,
-  eventId: string,
-) {
+export async function gcalDeleteEvent(accessToken: string, calendarId: string, eventId: string) {
   const res = await fetch(
     `${API_BASE}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
     { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } },

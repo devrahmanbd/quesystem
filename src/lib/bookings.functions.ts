@@ -31,8 +31,12 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
     const { data: updated, error } = await context.supabase
-      .from("bookings").update({ status: data.status })
-      .eq("id", data.id).eq("company_id", companyId).select().single();
+      .from("bookings")
+      .update({ status: data.status })
+      .eq("id", data.id)
+      .eq("company_id", companyId)
+      .select()
+      .single();
     if (error) throw error;
     return updated;
   });

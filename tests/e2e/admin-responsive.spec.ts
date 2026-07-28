@@ -34,10 +34,9 @@ for (const bp of BREAKPOINTS) {
       `,
     });
 
-    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot(
-      `admin-${bp.name}.png`,
-      { maxDiffPixelRatio: 0.02 },
-    );
+    expect(await page.screenshot({ fullPage: false })).toMatchSnapshot(`admin-${bp.name}.png`, {
+      maxDiffPixelRatio: 0.02,
+    });
   });
 }
 

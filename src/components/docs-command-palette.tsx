@@ -17,7 +17,14 @@ type IndexRow = { slug: string; title: string; excerpt: string | null; body_md: 
 
 type Entry =
   | { kind: "page"; slug: string; title: string; subtitle: string }
-  | { kind: "heading"; slug: string; title: string; headingId: string; headingText: string; depth: number }
+  | {
+      kind: "heading";
+      slug: string;
+      title: string;
+      headingId: string;
+      headingText: string;
+      depth: number;
+    }
   | { kind: "endpoint"; slug: string; title: string; method: string; path: string };
 
 function buildEntries(rows: IndexRow[]): Entry[] {
@@ -81,7 +88,10 @@ function Highlight({ text, query }: { text: string; query: string }) {
     <>
       {parts.map((p, k) =>
         p.hit ? (
-          <mark key={k} className="rounded bg-yellow-200/70 px-0.5 text-foreground dark:bg-yellow-400/30">
+          <mark
+            key={k}
+            className="rounded bg-yellow-200/70 px-0.5 text-foreground dark:bg-yellow-400/30"
+          >
             {p.t}
           </mark>
         ) : (
@@ -110,9 +120,7 @@ export function DocsCommandPalette() {
       const target = e.target as HTMLElement | null;
       const isTyping =
         target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable);
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpen((v) => !v);
@@ -233,9 +241,7 @@ export function DocsCommandPalette() {
                         <span className="truncate font-medium">
                           <Highlight text={e.headingText} query={query} />
                         </span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          in {e.title}
-                        </span>
+                        <span className="truncate text-xs text-muted-foreground">in {e.title}</span>
                       </div>
                     </CommandItem>
                   );

@@ -73,9 +73,17 @@ function ConfigPage() {
   });
 
   if (access.isLoading)
-    return <DashboardShell><p className="text-sm text-muted-foreground">Loading…</p></DashboardShell>;
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      </DashboardShell>
+    );
   if (!access.data?.isAdmin)
-    return <DashboardShell><p className="text-sm text-muted-foreground">Super-admin only.</p></DashboardShell>;
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Super-admin only.</p>
+      </DashboardShell>
+    );
 
   return (
     <DashboardShell>
@@ -88,7 +96,10 @@ function ConfigPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <a href="/admin/experiments" className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
+            <a
+              href="/admin/experiments"
+              className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
+            >
               ← Back to metrics
             </a>
             <button
@@ -107,14 +118,17 @@ function ConfigPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{e.key}</code>
-                    <span className={`text-xs ${e.enabled ? "text-emerald-600" : "text-muted-foreground"}`}>
+                    <span
+                      className={`text-xs ${e.enabled ? "text-emerald-600" : "text-muted-foreground"}`}
+                    >
                       {e.enabled ? "● live" : "○ paused"}
                     </span>
                   </div>
-                  {e.description && <p className="mt-1 text-xs text-muted-foreground">{e.description}</p>}
+                  {e.description && (
+                    <p className="mt-1 text-xs text-muted-foreground">{e.description}</p>
+                  )}
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {e.variants?.length ?? 0} variants ·
-                    {" "}
+                    {e.variants?.length ?? 0} variants ·{" "}
                     {(e.variants ?? []).map((v) => `${v.key}(w${v.weight})`).join(", ")}
                   </p>
                 </div>
@@ -122,7 +136,9 @@ function ConfigPage() {
                   <button
                     onClick={() => setDraft(toDraft(e))}
                     className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
-                  >Edit</button>
+                  >
+                    Edit
+                  </button>
                   <button
                     onClick={() => {
                       if (confirm(`Delete experiment "${e.key}"? Analytics data is preserved.`)) {
@@ -130,13 +146,17 @@ function ConfigPage() {
                       }
                     }}
                     className="rounded-md border border-border px-3 py-1.5 text-xs text-destructive hover:bg-muted"
-                  >Delete</button>
+                  >
+                    Delete
+                  </button>
                 </div>
               </div>
             </div>
           ))}
           {q.data?.length === 0 && (
-            <p className="text-sm text-muted-foreground">No experiments yet. Click "New experiment" to start.</p>
+            <p className="text-sm text-muted-foreground">
+              No experiments yet. Click "New experiment" to start.
+            </p>
           )}
         </div>
 
@@ -156,7 +176,12 @@ function ConfigPage() {
 }
 
 function Editor({
-  draft, setDraft, onSave, onCancel, saving, error,
+  draft,
+  setDraft,
+  onSave,
+  onCancel,
+  saving,
+  error,
 }: {
   draft: Draft;
   setDraft: (d: Draft) => void;
@@ -202,8 +227,15 @@ function Editor({
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4">
       <div className="my-8 w-full max-w-3xl rounded-lg border border-border bg-background p-5 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg">{draft.id ? "Edit experiment" : "New experiment"}</h2>
-          <button onClick={onCancel} className="text-sm text-muted-foreground hover:text-foreground">✕</button>
+          <h2 className="font-display text-lg">
+            {draft.id ? "Edit experiment" : "New experiment"}
+          </h2>
+          <button
+            onClick={onCancel}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            ✕
+          </button>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -211,7 +243,9 @@ function Editor({
             <span className="mb-1 block text-muted-foreground">Key (slug)</span>
             <input
               value={draft.key}
-              onChange={(e) => update({ key: e.target.value.replace(/[^a-z0-9_-]/gi, "_").toLowerCase() })}
+              onChange={(e) =>
+                update({ key: e.target.value.replace(/[^a-z0-9_-]/gi, "_").toLowerCase() })
+              }
               placeholder="home_hero"
               className="w-full rounded-md border border-border bg-background px-2 py-2"
             />
@@ -238,7 +272,10 @@ function Editor({
 
         <div className="mt-5 flex items-center justify-between">
           <h3 className="text-sm font-medium">Variants</h3>
-          <button onClick={addVariant} className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">
+          <button
+            onClick={addVariant}
+            className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+          >
             + Add variant
           </button>
         </div>
@@ -270,12 +307,16 @@ function Editor({
                   onClick={() => removeVariant(i)}
                   disabled={draft.variants.length <= 1}
                   className="ml-auto rounded-md border border-border px-2 py-1 text-xs text-destructive hover:bg-muted disabled:opacity-40"
-                >Remove</button>
+                >
+                  Remove
+                </button>
               </div>
 
               <div className="mt-3 space-y-2">
                 {Object.keys(v.copy).length === 0 && (
-                  <p className="text-xs text-muted-foreground">No copy fields. Click "Add field" to start.</p>
+                  <p className="text-xs text-muted-foreground">
+                    No copy fields. Click "Add field" to start.
+                  </p>
                 )}
                 {Object.entries(v.copy).map(([k, val]) => (
                   <div key={k} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]">
@@ -293,10 +334,15 @@ function Editor({
                     <button
                       onClick={() => removeCopyField(i, k)}
                       className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
-                    >✕</button>
+                    >
+                      ✕
+                    </button>
                   </div>
                 ))}
-                <button onClick={() => addCopyField(i)} className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted">
+                <button
+                  onClick={() => addCopyField(i)}
+                  className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
+                >
                   + Add field
                 </button>
               </div>
@@ -307,7 +353,10 @@ function Editor({
         {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
 
         <div className="mt-5 flex justify-end gap-2">
-          <button onClick={onCancel} className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">
+          <button
+            onClick={onCancel}
+            className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted"
+          >
             Cancel
           </button>
           <button

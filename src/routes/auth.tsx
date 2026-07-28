@@ -13,7 +13,10 @@ import { QueLogo } from "@/components/que-logo";
 // via ?error=<script>… is impossible even if a future change displays them.
 const sanitizeMsg = (v: unknown) =>
   typeof v === "string"
-    ? v.replace(/[<>"'`\\\r\n\t]/g, "").replace(/[^\x20-\x7E]/g, "").slice(0, 200)
+    ? v
+        .replace(/[<>"'`\\\r\n\t]/g, "")
+        .replace(/[^\x20-\x7E]/g, "")
+        .slice(0, 200)
     : undefined;
 const searchSchema = z.object({
   mode: z.enum(["signin", "signup"]).optional(),
@@ -24,7 +27,13 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/auth")({
   validateSearch: searchSchema,
   ssr: false,
-  head: () => ({ meta: [{ title: "Sign in — Que" }, { name: "description", content: "Sign in or create a Que account." }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [
+      { title: "Sign in — Que" },
+      { name: "description", content: "Sign in or create a Que account." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: AuthPage,
 });
 
@@ -72,7 +81,6 @@ function AuthPage() {
     // Only fires when sanitized values change.
   }, [search.error, search.message]);
 
-
   async function guardLimit(action: string) {
     const limit = await checkLimit({ data: { email, action } });
     if (!limit.allowed) throw new Error(limit.message ?? "Too many attempts");
@@ -86,7 +94,8 @@ function AuthPage() {
       await guardLimit(mode === "signup" ? "signup" : "signin");
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
-          email, password,
+          email,
+          password,
           options: { emailRedirectTo: window.location.origin + "/dashboard" },
         });
         if (error) throw error;
@@ -112,17 +121,31 @@ function AuthPage() {
       } else {
         toast.error(err instanceof Error ? err.message : "Auth failed");
       }
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function sendEmailCode() {
-    if (!email) { toast.error("Enter your email first."); return; }
-    if (accountLocked) { toast.error("Account locked. Contact account recovery."); return; }
-    if (resendCooldown > 0) { toast.error(`Please wait ${resendCooldown}s before resending.`); return; }
+    if (!email) {
+      toast.error("Enter your email first.");
+      return;
+    }
+    if (accountLocked) {
+      toast.error("Account locked. Contact account recovery.");
+      return;
+    }
+    if (resendCooldown > 0) {
+      toast.error(`Please wait ${resendCooldown}s before resending.`);
+      return;
+    }
     setBusy(true);
     try {
       await guardLimit("otp");
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true },
+      });
       if (error) throw error;
       setOtpSent(true);
       setLastMethod("code");
@@ -132,8 +155,12 @@ function AuthPage() {
       toast.success("6-digit code sent. Check your inbox (and spam).");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not send code";
-      toast.error(/rate|too many/i.test(msg) ? "Too many attempts. Try again in a few minutes." : msg);
-    } finally { setBusy(false); }
+      toast.error(
+        /rate|too many/i.test(msg) ? "Too many attempts. Try again in a few minutes." : msg,
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleOtpVerify(e: React.FormEvent) {
@@ -149,13 +176,24 @@ function AuthPage() {
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Invalid or expired code");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function sendMagicLink() {
-    if (!email) { toast.error("Enter your email first."); return; }
-    if (accountLocked) { toast.error("Account locked. Contact account recovery."); return; }
-    if (resendCooldown > 0) { toast.error(`Please wait ${resendCooldown}s before resending.`); return; }
+    if (!email) {
+      toast.error("Enter your email first.");
+      return;
+    }
+    if (accountLocked) {
+      toast.error("Account locked. Contact account recovery.");
+      return;
+    }
+    if (resendCooldown > 0) {
+      toast.error(`Please wait ${resendCooldown}s before resending.`);
+      return;
+    }
     setBusy(true);
     try {
       await guardLimit("magic_link");
@@ -171,8 +209,12 @@ function AuthPage() {
       setView("main");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not send link";
-      toast.error(/rate|too many/i.test(msg) ? "Too many attempts. Try again in a few minutes." : msg);
-    } finally { setBusy(false); }
+      toast.error(
+        /rate|too many/i.test(msg) ? "Too many attempts. Try again in a few minutes." : msg,
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function resendLogin() {
@@ -180,10 +222,12 @@ function AuthPage() {
     return sendEmailCode();
   }
 
-
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault();
-    if (!email) { toast.error("Enter your email first."); return; }
+    if (!email) {
+      toast.error("Enter your email first.");
+      return;
+    }
     setBusy(true);
     try {
       await guardLimit("forgot");
@@ -194,30 +238,47 @@ function AuthPage() {
       toast.success("Password reset link sent.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send reset email");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleGoogle() {
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/dashboard" });
-    if (result.error) { toast.error(result.error.message || "Google sign-in failed"); setBusy(false); return; }
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin + "/dashboard",
+    });
+    if (result.error) {
+      toast.error(result.error.message || "Google sign-in failed");
+      setBusy(false);
+      return;
+    }
     if (result.redirected) return;
     const { data } = await supabase.auth.getSession();
     navigate({ to: data.session ? await destinationFor(data.session.user.id) : "/dashboard" });
   }
 
   const heading =
-    view === "forgot" ? "Reset password"
-    : view === "otp" ? "Enter your code"
-    : view === "emaillogin" ? "Email me a login"
-    : mode === "signup" ? "Create your account" : "Welcome back";
+    view === "forgot"
+      ? "Reset password"
+      : view === "otp"
+        ? "Enter your code"
+        : view === "emaillogin"
+          ? "Email me a login"
+          : mode === "signup"
+            ? "Create your account"
+            : "Welcome back";
 
   const subheading =
-    view === "forgot" ? "Enter your email to receive a secure reset link."
-    : view === "otp" ? "We emailed you a 6-digit code. It expires in 10 minutes."
-    : view === "emaillogin" ? "Enter your email, then choose how you want to sign in."
-    : mode === "signup" ? "Claim your editorial profile in under a minute."
-    : "Sign in to your dashboard.";
+    view === "forgot"
+      ? "Enter your email to receive a secure reset link."
+      : view === "otp"
+        ? "We emailed you a 6-digit code. It expires in 10 minutes."
+        : view === "emaillogin"
+          ? "Enter your email, then choose how you want to sign in."
+          : mode === "signup"
+            ? "Claim your editorial profile in under a minute."
+            : "Sign in to your dashboard.";
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/40 px-4 py-12">
@@ -231,36 +292,86 @@ function AuthPage() {
 
           {view === "main" && (
             <>
-              <button onClick={handleGoogle} disabled={busy} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium shadow-sm hover:bg-accent disabled:opacity-60">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-7.8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.3 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.2V7.2H2.1a11 11 0 0 0 0 9.6l3.7-2.6z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.1 7.2L5.8 10c.9-2.6 3.3-4.5 6.2-4.5z"/></svg>
+              <button
+                onClick={handleGoogle}
+                disabled={busy}
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium shadow-sm hover:bg-accent disabled:opacity-60"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M22.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-7.8z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.3 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.8 14.2a6.6 6.6 0 0 1 0-4.2V7.2H2.1a11 11 0 0 0 0 9.6l3.7-2.6z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.1 7.2L5.8 10c.9-2.6 3.3-4.5 6.2-4.5z"
+                  />
+                </svg>
                 Continue with Google
               </button>
 
               <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest text-muted-foreground">
-                <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+                <span className="h-px flex-1 bg-border" /> or{" "}
+                <span className="h-px flex-1 bg-border" />
               </div>
 
               {passwordLocked && (
                 <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-                  Password sign-in is temporarily locked after repeated failed attempts. Use the <strong>email code</strong> below, or reset your password.
+                  Password sign-in is temporarily locked after repeated failed attempts. Use the{" "}
+                  <strong>email code</strong> below, or reset your password.
                 </div>
               )}
 
               <form onSubmit={handlePassword} className="space-y-3">
-                <input type="email" aria-label="Email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
-                <input type="password" aria-label="Password" required minLength={8} placeholder="Password (8+ chars)" value={password} onChange={(e) => setPassword(e.target.value)}
+                <input
+                  type="email"
+                  aria-label="Email"
+                  required
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+                />
+                <input
+                  type="password"
+                  aria-label="Password"
+                  required
+                  minLength={8}
+                  placeholder="Password (8+ chars)"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   disabled={passwordLocked}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none disabled:opacity-60" />
-                <button type="submit" disabled={busy || passwordLocked} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
+                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none disabled:opacity-60"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || passwordLocked}
+                  className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                >
                   {busy ? "Working…" : mode === "signup" ? "Create account" : "Sign in"}
                 </button>
                 <div className="flex items-center justify-between text-xs">
-                  <button type="button" onClick={() => setMode(mode === "signup" ? "signin" : "signup")} className="text-muted-foreground hover:text-foreground">
+                  <button
+                    type="button"
+                    onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
                     {mode === "signup" ? "Have an account? Sign in" : "New here? Create account"}
                   </button>
                   {mode === "signin" && (
-                    <button type="button" onClick={() => setView("forgot")} className="font-medium text-primary hover:underline">
+                    <button
+                      type="button"
+                      onClick={() => setView("forgot")}
+                      className="font-medium text-primary hover:underline"
+                    >
                       Forgot password?
                     </button>
                   )}
@@ -269,8 +380,14 @@ function AuthPage() {
 
               {mode === "signin" && (
                 <div className="mt-5 border-t border-border pt-4 text-center">
-                  <button type="button" onClick={() => setView("emaillogin")} disabled={busy} className="text-xs text-muted-foreground hover:text-foreground">
-                    Trouble signing in? <span className="font-medium text-primary underline">Email me a login</span>
+                  <button
+                    type="button"
+                    onClick={() => setView("emaillogin")}
+                    disabled={busy}
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Trouble signing in?{" "}
+                    <span className="font-medium text-primary underline">Email me a login</span>
                   </button>
                 </div>
               )}
@@ -280,82 +397,172 @@ function AuthPage() {
           {view === "emaillogin" && (
             <div className="mt-6 space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Step 1 — Your email</label>
-                <input type="email" aria-label="Email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                  Step 1 — Your email
+                </label>
+                <input
+                  type="email"
+                  aria-label="Email"
+                  required
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+                />
               </div>
               <div>
-                <p className="mb-2 text-xs font-medium text-muted-foreground">Step 2 — How should we sign you in?</p>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  Step 2 — How should we sign you in?
+                </p>
                 <div className="grid gap-2">
-                  <button type="button" onClick={sendEmailCode} disabled={busy || !email}
-                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60">
-                    <span className="mt-0.5 text-base" aria-hidden>🔢</span>
+                  <button
+                    type="button"
+                    onClick={sendEmailCode}
+                    disabled={busy || !email}
+                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60"
+                  >
+                    <span className="mt-0.5 text-base" aria-hidden>
+                      🔢
+                    </span>
                     <span>
                       <span className="block font-medium">6-digit code</span>
-                      <span className="block text-xs text-muted-foreground">We email an alphanumeric code you type here.</span>
+                      <span className="block text-xs text-muted-foreground">
+                        We email an alphanumeric code you type here.
+                      </span>
                     </span>
                   </button>
-                  <button type="button" onClick={sendMagicLink} disabled={busy || !email}
-                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60">
-                    <span className="mt-0.5 text-base" aria-hidden>🔗</span>
+                  <button
+                    type="button"
+                    onClick={sendMagicLink}
+                    disabled={busy || !email}
+                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60"
+                  >
+                    <span className="mt-0.5 text-base" aria-hidden>
+                      🔗
+                    </span>
                     <span>
                       <span className="block font-medium">Magic link</span>
-                      <span className="block text-xs text-muted-foreground">We email a one-tap link that signs you in.</span>
+                      <span className="block text-xs text-muted-foreground">
+                        We email a one-tap link that signs you in.
+                      </span>
                     </span>
                   </button>
                 </div>
               </div>
-              <button type="button" onClick={() => setView("main")} className="text-xs text-muted-foreground hover:text-foreground">
+              <button
+                type="button"
+                onClick={() => setView("main")}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
                 ← Back to sign in
               </button>
             </div>
           )}
-
 
           {view === "otp" && (
             <form onSubmit={handleOtpVerify} className="mt-6 space-y-3">
               {accountLocked && (
                 <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
                   <p className="font-medium">Account locked after 3 resend attempts.</p>
-                  <p className="mt-1">To recover access, <Link to="/help" className="underline">contact account recovery</Link>. You'll be asked for proof of ownership — a recent invoice or a photo of the credit/debit card used on your account (mask all digits except the last 4), plus answers to security questions.</p>
+                  <p className="mt-1">
+                    To recover access,{" "}
+                    <Link to="/help" className="underline">
+                      contact account recovery
+                    </Link>
+                    . You'll be asked for proof of ownership — a recent invoice or a photo of the
+                    credit/debit card used on your account (mask all digits except the last 4), plus
+                    answers to security questions.
+                  </p>
                 </div>
               )}
-              <input inputMode="numeric" maxLength={6} required placeholder="123456" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+              <input
+                inputMode="numeric"
+                maxLength={6}
+                required
+                placeholder="123456"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                 disabled={accountLocked}
-                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-center font-mono text-lg tracking-[0.5em] focus:border-primary focus:outline-none disabled:opacity-60" />
-              <button type="submit" disabled={busy || otp.length !== 6 || accountLocked} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
+                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-center font-mono text-lg tracking-[0.5em] focus:border-primary focus:outline-none disabled:opacity-60"
+              />
+              <button
+                type="submit"
+                disabled={busy || otp.length !== 6 || accountLocked}
+                className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+              >
                 {busy ? "Verifying…" : "Verify & sign in"}
               </button>
               <div className="flex items-center justify-between text-xs">
-                <button type="button" onClick={() => { setView("main"); setOtp(""); setOtpSent(false); }} className="text-muted-foreground hover:text-foreground">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView("main");
+                    setOtp("");
+                    setOtpSent(false);
+                  }}
+                  className="text-muted-foreground hover:text-foreground"
+                >
                   ← Back to sign in
                 </button>
-                <button type="button" onClick={resendLogin} disabled={busy || accountLocked || resendCooldown > 0} className="text-primary hover:underline disabled:opacity-60 disabled:no-underline">
-                  {accountLocked ? "Locked"
-                    : resendCooldown > 0 ? `Resend in ${resendCooldown}s`
-                    : `Resend ${lastMethod === "link" ? "link" : "code"} (${3 - resendCount} left)`}
+                <button
+                  type="button"
+                  onClick={resendLogin}
+                  disabled={busy || accountLocked || resendCooldown > 0}
+                  className="text-primary hover:underline disabled:opacity-60 disabled:no-underline"
+                >
+                  {accountLocked
+                    ? "Locked"
+                    : resendCooldown > 0
+                      ? `Resend in ${resendCooldown}s`
+                      : `Resend ${lastMethod === "link" ? "link" : "code"} (${3 - resendCount} left)`}
                 </button>
               </div>
             </form>
           )}
 
-
           {view === "forgot" && (
             <div className="mt-6 space-y-4">
               <form onSubmit={handleForgot} className="space-y-3">
-                <input type="email" aria-label="Email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
-                <button type="submit" disabled={busy || !email} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
+                <input
+                  type="email"
+                  aria-label="Email"
+                  required
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !email}
+                  className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                >
                   {busy ? "Sending…" : "Send reset link"}
                 </button>
               </form>
               <div className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
                 <p className="font-medium text-foreground">Reset link didn't arrive?</p>
-                <p className="mt-1">Check your spam folder, then try an <button type="button" onClick={sendEmailCode} className="underline hover:text-foreground">email code</button>. Still locked out?{" "}
-                  <Link to="/help" className="underline hover:text-foreground">Contact account recovery</Link>.
+                <p className="mt-1">
+                  Check your spam folder, then try an{" "}
+                  <button
+                    type="button"
+                    onClick={sendEmailCode}
+                    className="underline hover:text-foreground"
+                  >
+                    email code
+                  </button>
+                  . Still locked out?{" "}
+                  <Link to="/help" className="underline hover:text-foreground">
+                    Contact account recovery
+                  </Link>
+                  .
                 </p>
               </div>
-              <button type="button" onClick={() => setView("main")} className="text-xs text-muted-foreground hover:text-foreground">
+              <button
+                type="button"
+                onClick={() => setView("main")}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
                 ← Back to sign in
               </button>
             </div>

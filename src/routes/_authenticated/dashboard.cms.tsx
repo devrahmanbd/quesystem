@@ -26,8 +26,16 @@ type Kind = "blog" | "doc" | "legal";
 
 function CmsPage() {
   const check = useServerFn(checkCmsAccess);
-  const { data: access, isLoading } = useQuery({ queryKey: ["cms-access"], queryFn: () => check() });
-  if (isLoading) return <DashboardShell><p className="text-sm text-muted-foreground">Checking access…</p></DashboardShell>;
+  const { data: access, isLoading } = useQuery({
+    queryKey: ["cms-access"],
+    queryFn: () => check(),
+  });
+  if (isLoading)
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Checking access…</p>
+      </DashboardShell>
+    );
   if (!access?.canEdit) {
     return (
       <DashboardShell>
@@ -40,7 +48,11 @@ function CmsPage() {
       </DashboardShell>
     );
   }
-  return <DashboardShell><CmsConsole /></DashboardShell>;
+  return (
+    <DashboardShell>
+      <CmsConsole />
+    </DashboardShell>
+  );
 }
 
 function CmsConsole() {
@@ -74,7 +86,17 @@ function CmsConsole() {
   });
 
   const blank = useMemo(
-    () => ({ kind, slug: "", title: "", excerpt: "", body_md: "", cover_url: "", seo_title: "", seo_description: "", published: false }),
+    () => ({
+      kind,
+      slug: "",
+      title: "",
+      excerpt: "",
+      body_md: "",
+      cover_url: "",
+      seo_title: "",
+      seo_description: "",
+      published: false,
+    }),
     [kind],
   );
   const [form, setForm] = useState<any>(blank);
@@ -121,7 +143,12 @@ function CmsConsole() {
     onError: (e: any) => toast.error(e?.message ?? "Restore failed"),
   });
 
-  const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slugify = (s: string) =>
+    s
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
 
   // ---------------------------------------------------------------------------
   // Image optimization happens at the upload edge, in the browser:
@@ -145,7 +172,9 @@ function CmsConsole() {
     return btoa(bin);
   }
 
-  async function optimizeImage(file: File): Promise<{ blob: Blob; filename: string; contentType: string }> {
+  async function optimizeImage(
+    file: File,
+  ): Promise<{ blob: Blob; filename: string; contentType: string }> {
     // SVG and animated GIFs: keep as-is. Tiny files (<60KB): not worth re-encoding.
     if (
       file.type === "image/svg+xml" ||
@@ -153,7 +182,11 @@ function CmsConsole() {
       !file.type.startsWith("image/") ||
       file.size < 60_000
     ) {
-      return { blob: file, filename: file.name, contentType: file.type || "application/octet-stream" };
+      return {
+        blob: file,
+        filename: file.name,
+        contentType: file.type || "application/octet-stream",
+      };
     }
     try {
       const url = URL.createObjectURL(file);
@@ -193,7 +226,11 @@ function CmsConsole() {
       const base = file.name.replace(/\.[^.]+$/, "");
       return { blob: out, filename: `${base}.${ext}`, contentType: ct };
     } catch {
-      return { blob: file, filename: file.name, contentType: file.type || "application/octet-stream" };
+      return {
+        blob: file,
+        filename: file.name,
+        contentType: file.type || "application/octet-stream",
+      };
     }
   }
 
@@ -238,13 +275,16 @@ function CmsConsole() {
     }
   }
 
-
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Content</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
+          Content
+        </p>
         <h1 className="mt-2 font-display text-3xl">CMS — Blog, Docs & Legal</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Write in Markdown. SEO, sitemap & schema auto-regenerate.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Write in Markdown. SEO, sitemap & schema auto-regenerate.
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border">
@@ -252,14 +292,20 @@ function CmsConsole() {
           {(["blog", "doc", "legal"] as const).map((k) => (
             <button
               key={k}
-              onClick={() => { setKind(k); setEditingId(null); }}
+              onClick={() => {
+                setKind(k);
+                setEditingId(null);
+              }}
               className={`px-4 py-2 text-sm capitalize ${kind === k ? "border-b-2 border-foreground font-medium" : "text-muted-foreground"}`}
             >
               {k}
             </button>
           ))}
         </div>
-        <button onClick={() => setShowAudit((v) => !v)} className="text-xs text-muted-foreground underline">
+        <button
+          onClick={() => setShowAudit((v) => !v)}
+          className="text-xs text-muted-foreground underline"
+        >
           {showAudit ? "Hide" : "Show"} activity log
         </button>
       </div>
@@ -278,7 +324,10 @@ function CmsConsole() {
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
         <aside className="space-y-2">
           <button
-            onClick={() => { setEditingId(null); setForm(blank); }}
+            onClick={() => {
+              setEditingId(null);
+              setForm(blank);
+            }}
             className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             + New {kind}
@@ -292,7 +341,9 @@ function CmsConsole() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-medium">{p.title || "(untitled)"}</span>
-                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] ${p.published ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"}`}>
+                    <span
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] ${p.published ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"}`}
+                    >
                       {p.published ? "live" : "draft"}
                     </span>
                   </div>
@@ -306,11 +357,23 @@ function CmsConsole() {
 
         <section className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Title" value={form.title} onChange={(v) => setForm((f: any) => ({ ...f, title: v, slug: f.slug || slugify(v) }))} />
-            <Field label="Slug" value={form.slug} onChange={(v) => setForm((f: any) => ({ ...f, slug: slugify(v) }))} />
+            <Field
+              label="Title"
+              value={form.title}
+              onChange={(v) =>
+                setForm((f: any) => ({ ...f, title: v, slug: f.slug || slugify(v) }))
+              }
+            />
+            <Field
+              label="Slug"
+              value={form.slug}
+              onChange={(v) => setForm((f: any) => ({ ...f, slug: slugify(v) }))}
+            />
 
             <div className="md:col-span-2">
-              <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">Cover image</span>
+              <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Cover image
+              </span>
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   value={form.cover_url ?? ""}
@@ -331,18 +394,35 @@ function CmsConsole() {
                     }}
                   />
                 </label>
-                {form.cover_url && <img src={form.cover_url} alt="" className="h-10 w-16 rounded object-cover" />}
+                {form.cover_url && (
+                  <img src={form.cover_url} alt="" className="h-10 w-16 rounded object-cover" />
+                )}
               </div>
             </div>
 
-            <Field label="Excerpt" value={form.excerpt ?? ""} onChange={(v) => setForm((f: any) => ({ ...f, excerpt: v }))} className="md:col-span-2" />
-            <Field label="SEO title" value={form.seo_title ?? ""} onChange={(v) => setForm((f: any) => ({ ...f, seo_title: v }))} />
-            <Field label="SEO description" value={form.seo_description ?? ""} onChange={(v) => setForm((f: any) => ({ ...f, seo_description: v }))} />
+            <Field
+              label="Excerpt"
+              value={form.excerpt ?? ""}
+              onChange={(v) => setForm((f: any) => ({ ...f, excerpt: v }))}
+              className="md:col-span-2"
+            />
+            <Field
+              label="SEO title"
+              value={form.seo_title ?? ""}
+              onChange={(v) => setForm((f: any) => ({ ...f, seo_title: v }))}
+            />
+            <Field
+              label="SEO description"
+              value={form.seo_description ?? ""}
+              onChange={(v) => setForm((f: any) => ({ ...f, seo_description: v }))}
+            />
           </div>
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">Markdown</label>
+              <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Markdown
+              </label>
               <label className="cursor-pointer text-xs text-signature-coral underline">
                 Insert image
                 <input
@@ -374,7 +454,11 @@ function CmsConsole() {
 
           <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
             <label className="inline-flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={!!form.published} onChange={(e) => setForm((f: any) => ({ ...f, published: e.target.checked }))} />
+              <input
+                type="checkbox"
+                checked={!!form.published}
+                onChange={(e) => setForm((f: any) => ({ ...f, published: e.target.checked }))}
+              />
               Published
             </label>
             <button
@@ -401,7 +485,9 @@ function CmsConsole() {
                   View ↗
                 </a>
                 <button
-                  onClick={() => { if (confirm("Delete this post?")) del.mutate(editingId); }}
+                  onClick={() => {
+                    if (confirm("Delete this post?")) del.mutate(editingId);
+                  }}
                   className="ml-auto rounded-lg border border-destructive px-4 py-2 text-sm text-destructive hover:bg-destructive/10"
                 >
                   Delete
@@ -437,10 +523,22 @@ function CmsConsole() {
   );
 }
 
-function Field({ label, value, onChange, className = "" }: { label: string; value: string; onChange: (v: string) => void; className?: string }) {
+function Field({
+  label,
+  value,
+  onChange,
+  className = "",
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  className?: string;
+}) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -469,29 +567,40 @@ function HistoryDrawer({
   });
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
-      <div className="h-full w-full max-w-md overflow-y-auto bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="h-full w-full max-w-md overflow-y-auto bg-card p-5 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-xl">Version history</h2>
-          <button onClick={onClose} className="text-sm text-muted-foreground">✕</button>
+          <button onClick={onClose} className="text-sm text-muted-foreground">
+            ✕
+          </button>
         </div>
         <ul className="space-y-2">
           {versions.map((v: any) => (
             <li key={v.id} className="rounded-md border border-border p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">v{v.version_number}</span>
-                <span className="text-xs text-muted-foreground">{new Date(v.created_at).toLocaleString()}</span>
+                <span className="text-xs text-muted-foreground">
+                  {new Date(v.created_at).toLocaleString()}
+                </span>
               </div>
               <div className="mt-1 truncate text-xs text-muted-foreground">{v.snapshot?.title}</div>
               <button
                 disabled={isRestoring}
-                onClick={() => { if (confirm(`Restore v${v.version_number}?`)) onRestore(v.id); }}
+                onClick={() => {
+                  if (confirm(`Restore v${v.version_number}?`)) onRestore(v.id);
+                }}
                 className="mt-2 rounded border border-border px-2 py-1 text-xs hover:bg-accent disabled:opacity-50"
               >
                 Restore
               </button>
             </li>
           ))}
-          {versions.length === 0 && <li className="text-xs text-muted-foreground">No versions yet.</li>}
+          {versions.length === 0 && (
+            <li className="text-xs text-muted-foreground">No versions yet.</li>
+          )}
         </ul>
       </div>
     </div>
@@ -510,10 +619,17 @@ function AuditPanel({ auditFn, postId }: { auditFn: any; postId: string | null }
       </div>
       <ul className="max-h-60 space-y-1 overflow-y-auto text-xs">
         {rows.map((r: any) => (
-          <li key={r.id} className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5">
+          <li
+            key={r.id}
+            className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5"
+          >
             <span className="font-mono">{r.action}</span>
-            <span className="truncate text-muted-foreground">{r.metadata?.title} (/{r.metadata?.slug})</span>
-            <span className="shrink-0 text-muted-foreground">{new Date(r.created_at).toLocaleString()}</span>
+            <span className="truncate text-muted-foreground">
+              {r.metadata?.title} (/{r.metadata?.slug})
+            </span>
+            <span className="shrink-0 text-muted-foreground">
+              {new Date(r.created_at).toLocaleString()}
+            </span>
           </li>
         ))}
         {rows.length === 0 && <li className="text-muted-foreground">No activity yet.</li>}
@@ -548,10 +664,13 @@ function RegenPanel({
     onError: (e: any) => toast.error(e?.message ?? "Regen failed"),
   });
   const statusColor = (s: string) =>
-    s === "completed" ? "bg-green-100 text-green-800"
-    : s === "failed" ? "bg-red-100 text-red-800"
-    : s === "processing" ? "bg-amber-100 text-amber-800"
-    : "bg-muted text-muted-foreground";
+    s === "completed"
+      ? "bg-green-100 text-green-800"
+      : s === "failed"
+        ? "bg-red-100 text-red-800"
+        : s === "processing"
+          ? "bg-amber-100 text-amber-800"
+          : "bg-muted text-muted-foreground";
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -560,7 +679,8 @@ function RegenPanel({
             Sitemap · robots.txt · JSON-LD
           </div>
           <div className="mt-0.5 text-xs text-muted-foreground">
-            Auto-runs after publish, unpublish, or delete. robots.txt is static; JSON-LD is per-route.
+            Auto-runs after publish, unpublish, or delete. robots.txt is static; JSON-LD is
+            per-route.
           </div>
         </div>
         <button
@@ -578,8 +698,13 @@ function RegenPanel({
       )}
       <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
         {jobs.map((j: any) => (
-          <li key={j.id} className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5">
-            <span className={`shrink-0 rounded px-1.5 py-0.5 ${statusColor(j.status)}`}>{j.status}</span>
+          <li
+            key={j.id}
+            className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5"
+          >
+            <span className={`shrink-0 rounded px-1.5 py-0.5 ${statusColor(j.status)}`}>
+              {j.status}
+            </span>
             <span className="font-mono text-muted-foreground">{j.trigger}</span>
             <span className="truncate text-muted-foreground" title={j.error ?? ""}>
               {j.detail?.sitemap ? `sitemap: ${j.detail.sitemap}` : ""}

@@ -26,7 +26,9 @@ export const listTenants = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { data, error } = await context.supabase
       .from("companies")
-      .select("id, name, slug, is_suspended, suspended_at, suspended_reason, created_at, subscriptions(plan_id, status, plans(code, name))")
+      .select(
+        "id, name, slug, is_suspended, suspended_at, suspended_reason, created_at, subscriptions(plan_id, status, plans(code, name))",
+      )
       .order("created_at", { ascending: false });
     if (error) throw new Response(error.message, { status: 500 });
     return data ?? [];
@@ -35,7 +37,13 @@ export const listTenants = createServerFn({ method: "GET" })
 export const setTenantSuspension = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    z.object({ companyId: z.string().uuid(), suspended: z.boolean(), reason: z.string().optional() }).parse(d)
+    z
+      .object({
+        companyId: z.string().uuid(),
+        suspended: z.boolean(),
+        reason: z.string().optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
@@ -44,7 +52,7 @@ export const setTenantSuspension = createServerFn({ method: "POST" })
       .update({
         is_suspended: data.suspended,
         suspended_at: data.suspended ? new Date().toISOString() : null,
-        suspended_reason: data.suspended ? data.reason ?? null : null,
+        suspended_reason: data.suspended ? (data.reason ?? null) : null,
       })
       .eq("id", data.companyId);
     if (error) throw new Response(error.message, { status: 500 });
@@ -61,21 +69,27 @@ export const setTenantSuspension = createServerFn({ method: "POST" })
 export const listPlans = createServerFn({ method: "GET" }).handler(async () => {
   const { createClient } = await import("@supabase/supabase-js");
   const sb = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!);
-  const { data, error } = await sb.from("plans").select("*").eq("is_active", true).order("sort_order");
+  const { data, error } = await sb
+    .from("plans")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order");
   if (error) throw new Response(error.message, { status: 500 });
   return data ?? [];
 });
 
 export const setTenantPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ companyId: z.string().uuid(), planId: z.string().uuid() }).parse(d))
+  .inputValidator((d) =>
+    z.object({ companyId: z.string().uuid(), planId: z.string().uuid() }).parse(d),
+  )
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
     const { error } = await context.supabase
       .from("subscriptions")
       .upsert(
         { company_id: data.companyId, plan_id: data.planId, status: "active" },
-        { onConflict: "company_id" }
+        { onConflict: "company_id" },
       );
     if (error) throw new Response(error.message, { status: 500 });
     await context.supabase.from("audit_log").insert({
@@ -134,9 +148,12 @@ export const openBillingPortal = createServerFn({ method: "POST" })
     if (!key) throw new Response("Stripe not configured", { status: 503 });
 
     const auth = `Bearer ${key}`;
-    const lookup = await fetch(`https://api.stripe.com/v1/customers?email=${encodeURIComponent(email)}&limit=1`, {
-      headers: { Authorization: auth },
-    });
+    const lookup = await fetch(
+      `https://api.stripe.com/v1/customers?email=${encodeURIComponent(email)}&limit=1`,
+      {
+        headers: { Authorization: auth },
+      },
+    );
     if (!lookup.ok) throw new Response(await lookup.text(), { status: 502 });
     const found = (await lookup.json()) as { data: { id: string }[] };
     let customerId = found.data[0]?.id;
@@ -165,8 +182,7 @@ export const listAllPlans = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context);
-    const { data, error } = await context.supabase
-      .from("plans").select("*").order("sort_order");
+    const { data, error } = await context.supabase.from("plans").select("*").order("sort_order");
     if (error) throw new Response(error.message, { status: 500 });
     return data ?? [];
   });
@@ -174,7 +190,11 @@ export const listAllPlans = createServerFn({ method: "GET" })
 const nInt = z.number().int().nullable().optional();
 const planSchema = z.object({
   id: z.string().uuid().optional(),
-  code: z.string().min(1).max(40).regex(/^[a-z0-9_-]+$/),
+  code: z
+    .string()
+    .min(1)
+    .max(40)
+    .regex(/^[a-z0-9_-]+$/),
   name: z.string().min(1).max(80),
   description: z.string().max(400).optional().nullable(),
   price_cents: z.number().int().min(0),
@@ -183,10 +203,17 @@ const planSchema = z.object({
   highlight: z.boolean().default(false),
   sort_order: z.number().int().default(0),
   // Quotas
-  max_bookings_per_month: nInt, max_staff: nInt, max_forms: nInt,
-  max_submissions_per_month: nInt, max_pages: nInt, max_locations: nInt,
-  max_customers: nInt, max_branches: nInt, max_blog_posts: nInt,
-  max_newsletter_subscribers: nInt, media_storage_mb: nInt,
+  max_bookings_per_month: nInt,
+  max_staff: nInt,
+  max_forms: nInt,
+  max_submissions_per_month: nInt,
+  max_pages: nInt,
+  max_locations: nInt,
+  max_customers: nInt,
+  max_branches: nInt,
+  max_blog_posts: nInt,
+  max_newsletter_subscribers: nInt,
+  media_storage_mb: nInt,
   // Branding & feature flags
   allow_remove_branding: z.boolean().default(false),
   allow_custom_domain: z.boolean().default(false),
@@ -198,7 +225,6 @@ const planSchema = z.object({
   stripe_price_id: z.string().max(120).nullable().optional(),
   features: z.record(z.string(), z.union([z.boolean(), z.string(), z.number()])).default({}),
 });
-
 
 export const upsertPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -228,7 +254,10 @@ export const deletePlan = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("plans").delete().eq("id", data.id);
     if (error) throw new Response(error.message, { status: 500 });
     await context.supabase.from("audit_log").insert({
-      actor_id: context.userId, action: "plan.delete", target_type: "plan", target_id: data.id,
+      actor_id: context.userId,
+      action: "plan.delete",
+      target_type: "plan",
+      target_id: data.id,
     });
     return { ok: true as const };
   });

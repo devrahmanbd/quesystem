@@ -17,15 +17,26 @@ export const Route = createFileRoute("/api/public/embed/$")({
     handlers: {
       GET: async ({ request, params }) => {
         const raw = (params as { _splat?: string })._splat ?? "";
-        const slug = raw.replace(/\.js$/i, "").replace(/[^a-z0-9-]/gi, "").slice(0, 64);
-        if (!slug) return new Response("// invalid slug", { status: 404, headers: { "Content-Type": "application/javascript; charset=utf-8" } });
+        const slug = raw
+          .replace(/\.js$/i, "")
+          .replace(/[^a-z0-9-]/gi, "")
+          .slice(0, 64);
+        if (!slug)
+          return new Response("// invalid slug", {
+            status: 404,
+            headers: { "Content-Type": "application/javascript; charset=utf-8" },
+          });
 
         // Validate slug corresponds to a real published tenant before emitting JS.
         try {
           const { createClient } = await import("@supabase/supabase-js");
-          const sb = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-            auth: { persistSession: false, autoRefreshToken: false },
-          });
+          const sb = createClient(
+            process.env.SUPABASE_URL!,
+            process.env.SUPABASE_PUBLISHABLE_KEY!,
+            {
+              auth: { persistSession: false, autoRefreshToken: false },
+            },
+          );
           const { data } = await sb.from("companies").select("slug").eq("slug", slug).maybeSingle();
           if (!data) {
             return new Response("// tenant not found", {
@@ -34,13 +45,20 @@ export const Route = createFileRoute("/api/public/embed/$")({
             });
           }
         } catch {
-          return new Response("// lookup failed", { status: 500, headers: { "Content-Type": "application/javascript; charset=utf-8" } });
+          return new Response("// lookup failed", {
+            status: 500,
+            headers: { "Content-Type": "application/javascript; charset=utf-8" },
+          });
         }
 
         const url = new URL(request.url);
         const mode = (url.searchParams.get("mode") || "inline").toLowerCase();
-        const color = (url.searchParams.get("color") || "#0f172a").replace(/[^#a-zA-Z0-9(),.\s%-]/g, "").slice(0, 32);
-        const label = (url.searchParams.get("label") || "Book now").slice(0, 40).replace(/[<>"'`\\]/g, "");
+        const color = (url.searchParams.get("color") || "#0f172a")
+          .replace(/[^#a-zA-Z0-9(),.\s%-]/g, "")
+          .slice(0, 32);
+        const label = (url.searchParams.get("label") || "Book now")
+          .slice(0, 40)
+          .replace(/[<>"'`\\]/g, "");
 
         const origin = url.origin;
         const src = `${origin}/u/${slug}/book?embed=1`;

@@ -11,8 +11,7 @@ import { test, expect } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const URL = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL!;
-const KEY =
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY!;
+const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY!;
 
 const PASSWORD = "Test1234!";
 const USERS = {
@@ -75,7 +74,11 @@ test.describe("RBAC: has_role RPC", () => {
 test.describe("RBAC: is_company_member", () => {
   test("owner A is a member of tenant A but NOT tenant B", async () => {
     const { client } = await signIn(USERS.ownerA);
-    const a = await client.from("companies").select("id, slug").eq("slug", "acme-studio").maybeSingle();
+    const a = await client
+      .from("companies")
+      .select("id, slug")
+      .eq("slug", "acme-studio")
+      .maybeSingle();
     const b = await client.from("companies").select("id, slug").eq("slug", "beam-co").maybeSingle();
     expect(a.data?.id, "tenant A visible to owner A").toBeTruthy();
 
@@ -96,7 +99,11 @@ test.describe("RLS: cross-tenant mutations are blocked", () => {
   test("owner B cannot update tenant A's services", async () => {
     // Read tenant A's service id with a privileged-enough public read (services are public).
     const reader = freshClient();
-    const aCompany = await reader.from("companies").select("id").eq("slug", "acme-studio").maybeSingle();
+    const aCompany = await reader
+      .from("companies")
+      .select("id")
+      .eq("slug", "acme-studio")
+      .maybeSingle();
     if (!aCompany.data?.id) test.skip(true, "tenant A not seeded");
     const someService = await reader
       .from("services")
@@ -120,7 +127,11 @@ test.describe("RLS: cross-tenant mutations are blocked", () => {
 
   test("owner B cannot insert a page for tenant A", async () => {
     const reader = freshClient();
-    const aCompany = await reader.from("companies").select("id").eq("slug", "acme-studio").maybeSingle();
+    const aCompany = await reader
+      .from("companies")
+      .select("id")
+      .eq("slug", "acme-studio")
+      .maybeSingle();
     if (!aCompany.data?.id) test.skip(true, "tenant A not seeded");
 
     const { client: bClient } = await signIn(USERS.ownerB);
@@ -202,7 +213,11 @@ test.describe("RLS: CMS posts (cms_posts)", () => {
 
   test("anon cannot read unpublished cms_posts", async () => {
     const c = freshClient();
-    const { data } = await c.from("cms_posts").select("id, published").eq("published", false).limit(5);
+    const { data } = await c
+      .from("cms_posts")
+      .select("id, published")
+      .eq("published", false)
+      .limit(5);
     expect((data ?? []).length, "anon must not see drafts").toBe(0);
   });
 });
@@ -219,12 +234,25 @@ test.describe("RLS: media assets (media_assets)", () => {
 
   test("owner B cannot delete owner A's media_assets", async () => {
     const ownerARead = await signIn(USERS.ownerA);
-    const a = await ownerARead.client.from("companies").select("id").eq("slug", "acme-studio").maybeSingle();
+    const a = await ownerARead.client
+      .from("companies")
+      .select("id")
+      .eq("slug", "acme-studio")
+      .maybeSingle();
     if (!a.data?.id) test.skip(true, "tenant A not seeded");
-    const someAsset = await ownerARead.client.from("media_assets").select("id").eq("company_id", a.data!.id).limit(1).maybeSingle();
+    const someAsset = await ownerARead.client
+      .from("media_assets")
+      .select("id")
+      .eq("company_id", a.data!.id)
+      .limit(1)
+      .maybeSingle();
     if (!someAsset.data?.id) test.skip(true, "no media seeded for tenant A");
     const { client } = await signIn(USERS.ownerB);
-    const { data, error } = await client.from("media_assets").delete().eq("id", someAsset.data!.id).select();
+    const { data, error } = await client
+      .from("media_assets")
+      .delete()
+      .eq("id", someAsset.data!.id)
+      .select();
     const blocked = !!error || !data || data.length === 0;
     expect(blocked).toBe(true);
   });
@@ -276,4 +304,3 @@ test.describe("RLS: observability + admin tables", () => {
     expect(error).not.toBeNull();
   });
 });
-

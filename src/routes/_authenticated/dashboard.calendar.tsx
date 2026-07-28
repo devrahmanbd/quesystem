@@ -18,7 +18,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard/calendar")({
@@ -53,7 +59,9 @@ function relTime(iso?: string | null) {
 }
 
 function CalendarPage() {
-  const search = useSearch({ from: "/_authenticated/dashboard/calendar" }) as { connected?: string };
+  const search = useSearch({ from: "/_authenticated/dashboard/calendar" }) as {
+    connected?: string;
+  };
   const fetchStaff = useServerFn(listMyStaff);
   const fetchConns = useServerFn(listStaffCalendarConnections);
   const startConnect = useServerFn(startGoogleCalendarConnect);
@@ -65,8 +73,16 @@ function CalendarPage() {
   const syncFeed = useServerFn(syncExternalFeed);
 
   const staffQ = useQuery({ queryKey: ["staff"], queryFn: () => fetchStaff() });
-  const connsQ = useQuery({ queryKey: ["staff-calendar-conns"], queryFn: () => fetchConns(), refetchInterval: 15000 });
-  const feedsQ = useQuery({ queryKey: ["external-feeds"], queryFn: () => fetchFeeds(), refetchInterval: 15000 });
+  const connsQ = useQuery({
+    queryKey: ["staff-calendar-conns"],
+    queryFn: () => fetchConns(),
+    refetchInterval: 15000,
+  });
+  const feedsQ = useQuery({
+    queryKey: ["external-feeds"],
+    queryFn: () => fetchFeeds(),
+    refetchInterval: 15000,
+  });
   const [busy, setBusy] = useState<string | null>(null);
 
   const connByStaff = new Map(((connsQ.data ?? []) as any[]).map((c) => [c.staff_id, c]));
@@ -76,7 +92,8 @@ function CalendarPage() {
       <header>
         <h1 className="font-display text-3xl font-bold">Calendar sync</h1>
         <p className="text-muted-foreground text-sm">
-          Two-way Google Calendar plus read-only iCal / CalDAV feeds (Apple, Outlook, Fastmail…) for conflict-free booking.
+          Two-way Google Calendar plus read-only iCal / CalDAV feeds (Apple, Outlook, Fastmail…) for
+          conflict-free booking.
         </p>
         {search.connected === "1" && (
           <div className="mt-3 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">
@@ -106,7 +123,9 @@ function CalendarPage() {
                       : "Not connected"}
                   </div>
                   {c?.last_sync_error && (
-                    <div className="mt-1 text-xs text-red-600 truncate max-w-md">{c.last_sync_error}</div>
+                    <div className="mt-1 text-xs text-red-600 truncate max-w-md">
+                      {c.last_sync_error}
+                    </div>
                   )}
                 </div>
                 <div className="flex gap-2">
@@ -121,10 +140,15 @@ function CalendarPage() {
                           const r = await syncGoogle({ data: { staffId: s.id } });
                           toast.success(`Synced ${r.count} events`);
                           connsQ.refetch();
-                        } catch (e: any) { toast.error(e.message ?? "Sync failed"); }
-                        finally { setBusy(null); }
+                        } catch (e: any) {
+                          toast.error(e.message ?? "Sync failed");
+                        } finally {
+                          setBusy(null);
+                        }
                       }}
-                    >Sync now</Button>
+                    >
+                      Sync now
+                    </Button>
                   )}
                   {c ? (
                     <Button
@@ -137,10 +161,15 @@ function CalendarPage() {
                           await disconnect({ data: { staffId: s.id } });
                           toast.success("Disconnected");
                           connsQ.refetch();
-                        } catch (e: any) { toast.error(e.message ?? "Failed"); }
-                        finally { setBusy(null); }
+                        } catch (e: any) {
+                          toast.error(e.message ?? "Failed");
+                        } finally {
+                          setBusy(null);
+                        }
                       }}
-                    >Disconnect</Button>
+                    >
+                      Disconnect
+                    </Button>
                   ) : (
                     <Button
                       size="sm"
@@ -155,7 +184,9 @@ function CalendarPage() {
                           setBusy(null);
                         }
                       }}
-                    >Connect Google</Button>
+                    >
+                      Connect Google
+                    </Button>
                   )}
                 </div>
               </div>
@@ -167,13 +198,15 @@ function CalendarPage() {
       <section className="space-y-3">
         <h2 className="font-display text-lg">External calendars (read-only)</h2>
         <p className="text-xs text-muted-foreground">
-          Paste an iCal subscription URL (Apple iCloud "Public Calendar", Outlook "Publish", Fastmail, etc.).
-          Events block availability but are not modified.
+          Paste an iCal subscription URL (Apple iCloud "Public Calendar", Outlook "Publish",
+          Fastmail, etc.). Events block availability but are not modified.
         </p>
         <AddFeedForm
           staff={staffQ.data ?? []}
           onAdded={() => feedsQ.refetch()}
-          submit={async (v) => { await addFeed({ data: v }); }}
+          submit={async (v) => {
+            await addFeed({ data: v });
+          }}
         />
         <Card className="divide-y">
           {(feedsQ.data ?? []).length === 0 && (
@@ -196,34 +229,50 @@ function CalendarPage() {
                     last sync {relTime(f.last_sync_at)} · {f.last_event_count} events
                   </div>
                   {f.last_sync_error && (
-                    <div className="mt-1 text-xs text-red-600 truncate max-w-lg">{f.last_sync_error}</div>
+                    <div className="mt-1 text-xs text-red-600 truncate max-w-lg">
+                      {f.last_sync_error}
+                    </div>
                   )}
                 </div>
                 <div className="flex gap-2">
                   <Button
-                    variant="outline" size="sm" disabled={busy === `sf-${f.id}`}
+                    variant="outline"
+                    size="sm"
+                    disabled={busy === `sf-${f.id}`}
                     onClick={async () => {
                       setBusy(`sf-${f.id}`);
                       try {
                         const r = await syncFeed({ data: { id: f.id } });
                         toast.success(`Pulled ${r.count} events`);
                         feedsQ.refetch();
-                      } catch (e: any) { toast.error(e.message ?? "Sync failed"); }
-                      finally { setBusy(null); }
+                      } catch (e: any) {
+                        toast.error(e.message ?? "Sync failed");
+                      } finally {
+                        setBusy(null);
+                      }
                     }}
-                  >Sync</Button>
+                  >
+                    Sync
+                  </Button>
                   <Button
-                    variant="ghost" size="sm" disabled={busy === `rm-${f.id}`}
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy === `rm-${f.id}`}
                     onClick={async () => {
                       if (!confirm("Remove this feed?")) return;
                       setBusy(`rm-${f.id}`);
                       try {
                         await removeFeed({ data: { id: f.id } });
                         feedsQ.refetch();
-                      } catch (e: any) { toast.error(e.message ?? "Failed"); }
-                      finally { setBusy(null); }
+                      } catch (e: any) {
+                        toast.error(e.message ?? "Failed");
+                      } finally {
+                        setBusy(null);
+                      }
                     }}
-                  >Remove</Button>
+                  >
+                    Remove
+                  </Button>
                 </div>
               </div>
             );
@@ -235,10 +284,21 @@ function CalendarPage() {
 }
 
 function AddFeedForm({
-  staff, submit, onAdded,
+  staff,
+  submit,
+  onAdded,
 }: {
   staff: any[];
-  submit: (v: { staffId: string; label: string; kind: "ical" | "caldav"; url: string; username?: string; password?: string; writable?: boolean; caldav_home?: string }) => Promise<void>;
+  submit: (v: {
+    staffId: string;
+    label: string;
+    kind: "ical" | "caldav";
+    url: string;
+    username?: string;
+    password?: string;
+    writable?: boolean;
+    caldav_home?: string;
+  }) => Promise<void>;
   onAdded: () => void;
 }) {
   const [staffId, setStaffId] = useState("");
@@ -257,9 +317,15 @@ function AddFeedForm({
         <div>
           <Label>Staff</Label>
           <Select value={staffId} onValueChange={setStaffId}>
-            <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
             <SelectContent>
-              {staff.map((s) => <SelectItem key={s.id} value={s.id}>{s.display_name}</SelectItem>)}
+              {staff.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.display_name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -270,7 +336,9 @@ function AddFeedForm({
         <div>
           <Label>Type</Label>
           <Select value={kind} onValueChange={(v) => setKind(v as any)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="ical">iCal URL</SelectItem>
               <SelectItem value="caldav">CalDAV (Apple, Fastmail, Nextcloud)</SelectItem>
@@ -279,24 +347,47 @@ function AddFeedForm({
         </div>
         <div className="md:col-span-2">
           <Label>URL</Label>
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={kind === "caldav" ? "https://caldav.icloud.com/…/calendars/home/" : "https://… .ics"} />
+          <Input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder={
+              kind === "caldav" ? "https://caldav.icloud.com/…/calendars/home/" : "https://… .ics"
+            }
+          />
         </div>
         {kind === "caldav" && (
           <>
             <div>
               <Label>Username</Label>
-              <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="apple-id@icloud.com" />
+              <Input
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="apple-id@icloud.com"
+              />
             </div>
             <div>
               <Label>App-specific password</Label>
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </div>
             <div className="md:col-span-2">
               <Label>Write-back collection URL (optional)</Label>
-              <Input value={caldavHome} onChange={(e) => setCaldavHome(e.target.value)} placeholder="Defaults to URL above" />
+              <Input
+                value={caldavHome}
+                onChange={(e) => setCaldavHome(e.target.value)}
+                placeholder="Defaults to URL above"
+              />
             </div>
             <div className="flex items-center gap-2 md:col-span-1 pt-6">
-              <input id="writable" type="checkbox" checked={writable} onChange={(e) => setWritable(e.target.checked)} />
+              <input
+                id="writable"
+                type="checkbox"
+                checked={writable}
+                onChange={(e) => setWritable(e.target.checked)}
+              />
               <Label htmlFor="writable">Push bookings back</Label>
             </div>
           </>
@@ -308,25 +399,38 @@ function AddFeedForm({
               setSaving(true);
               try {
                 await submit({
-                  staffId, label, url, kind,
+                  staffId,
+                  label,
+                  url,
+                  kind,
                   username: username || undefined,
                   password: password || undefined,
                   writable: kind === "caldav" ? writable : false,
                   caldav_home: caldavHome || undefined,
                 });
-                setLabel(""); setUrl(""); setUsername(""); setPassword(""); setCaldavHome(""); setWritable(false);
+                setLabel("");
+                setUrl("");
+                setUsername("");
+                setPassword("");
+                setCaldavHome("");
+                setWritable(false);
                 toast.success("Feed added — click Sync to pull events");
                 onAdded();
-              } catch (e: any) { toast.error(e.message ?? "Failed"); }
-              finally { setSaving(false); }
+              } catch (e: any) {
+                toast.error(e.message ?? "Failed");
+              } finally {
+                setSaving(false);
+              }
             }}
-          >Add feed</Button>
+          >
+            Add feed
+          </Button>
         </div>
       </div>
       {kind === "caldav" && (
         <p className="mt-3 text-xs text-muted-foreground">
-          iCloud: use an <strong>app-specific password</strong> (appleid.apple.com → Sign-In & Security).
-          Write-back puts confirmed bookings into the selected collection.
+          iCloud: use an <strong>app-specific password</strong> (appleid.apple.com → Sign-In &
+          Security). Write-back puts confirmed bookings into the selected collection.
         </p>
       )}
     </Card>

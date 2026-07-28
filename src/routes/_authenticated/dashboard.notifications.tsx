@@ -3,7 +3,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { getMyCompany, updateMyCompany, getMyCompanySecrets, updateMyCompanySecrets } from "@/lib/companies.functions";
+import {
+  getMyCompany,
+  updateMyCompany,
+  getMyCompanySecrets,
+  updateMyCompanySecrets,
+} from "@/lib/companies.functions";
 import {
   listMyTemplates,
   listMyNotificationLog,
@@ -40,25 +45,40 @@ function NotificationsPage() {
   const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => getMine() });
   const { data: templates } = useQuery({ queryKey: ["notif-templates"], queryFn: () => listTpl() });
   const { data: log } = useQuery({ queryKey: ["notif-log"], queryFn: () => listLog() });
-  const { data: secrets } = useQuery({ queryKey: ["my-company-secrets"], queryFn: () => getSecretsFn() });
+  const { data: secrets } = useQuery({
+    queryKey: ["my-company-secrets"],
+    queryFn: () => getSecretsFn(),
+  });
 
   const [form, setForm] = useState<any>({});
-  useEffect(() => { if (company) setForm({ ...company, ...(secrets ?? {}) }); }, [company, secrets]);
+  useEffect(() => {
+    if (company) setForm({ ...company, ...(secrets ?? {}) });
+  }, [company, secrets]);
 
   const save = useMutation({
-    mutationFn: async (patch: any) => updateFn({ data: { name: form.name ?? company?.name, ...patch } }),
-    onSuccess: () => { toast.success("Saved"); qc.invalidateQueries({ queryKey: ["my-company"] }); },
+    mutationFn: async (patch: any) =>
+      updateFn({ data: { name: form.name ?? company?.name, ...patch } }),
+    onSuccess: () => {
+      toast.success("Saved");
+      qc.invalidateQueries({ queryKey: ["my-company"] });
+    },
     onError: (e: any) => toast.error(e?.message ?? "Save failed"),
   });
   const saveSecrets = useMutation({
     mutationFn: async (patch: any) => updateSecretsFn({ data: patch }),
-    onSuccess: () => { toast.success("Credentials saved"); qc.invalidateQueries({ queryKey: ["my-company-secrets"] }); },
+    onSuccess: () => {
+      toast.success("Credentials saved");
+      qc.invalidateQueries({ queryKey: ["my-company-secrets"] });
+    },
     onError: (e: any) => toast.error(e?.message ?? "Save failed"),
   });
 
   const saveTpl = useMutation({
     mutationFn: (data: any) => upsertFn({ data }),
-    onSuccess: () => { toast.success("Template saved"); qc.invalidateQueries({ queryKey: ["notif-templates"] }); },
+    onSuccess: () => {
+      toast.success("Template saved");
+      qc.invalidateQueries({ queryKey: ["notif-templates"] });
+    },
     onError: (e: any) => toast.error(e?.message ?? "Failed"),
   });
 
@@ -80,11 +100,17 @@ function NotificationsPage() {
           {(["email", "sms", "whatsapp"] as const).map((ch) => {
             const key = `notify_${ch}_enabled`;
             return (
-              <label key={ch} className="flex items-center justify-between rounded border border-border p-3">
+              <label
+                key={ch}
+                className="flex items-center justify-between rounded border border-border p-3"
+              >
                 <span className="capitalize">{ch}</span>
                 <Switch
                   checked={Boolean(form[key])}
-                  onCheckedChange={(v) => { setForm({ ...form, [key]: v }); save.mutate({ [key]: v }); }}
+                  onCheckedChange={(v) => {
+                    setForm({ ...form, [key]: v });
+                    save.mutate({ [key]: v });
+                  }}
                 />
               </label>
             );
@@ -92,34 +118,89 @@ function NotificationsPage() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="From name" value={form.notify_from_name} onChange={(v) => setForm({ ...form, notify_from_name: v })} />
-          <Field label="From email" value={form.notify_from_email} onChange={(v) => setForm({ ...form, notify_from_email: v })} />
-          <Field label="Resend API key" value={form.resend_api_key} onChange={(v) => setForm({ ...form, resend_api_key: v })} type="password" />
-          <Field label="Twilio Account SID" value={form.twilio_account_sid} onChange={(v) => setForm({ ...form, twilio_account_sid: v })} />
-          <Field label="Twilio Auth Token" value={form.twilio_auth_token} onChange={(v) => setForm({ ...form, twilio_auth_token: v })} type="password" />
-          <Field label="Twilio From Number" value={form.twilio_from_number} onChange={(v) => setForm({ ...form, twilio_from_number: v })} />
-          <Field label="UltraMsg Instance ID" value={form.ultramsg_instance_id} onChange={(v) => setForm({ ...form, ultramsg_instance_id: v })} />
-          <Field label="UltraMsg Token" value={form.ultramsg_token} onChange={(v) => setForm({ ...form, ultramsg_token: v })} type="password" />
+          <Field
+            label="From name"
+            value={form.notify_from_name}
+            onChange={(v) => setForm({ ...form, notify_from_name: v })}
+          />
+          <Field
+            label="From email"
+            value={form.notify_from_email}
+            onChange={(v) => setForm({ ...form, notify_from_email: v })}
+          />
+          <Field
+            label="Resend API key"
+            value={form.resend_api_key}
+            onChange={(v) => setForm({ ...form, resend_api_key: v })}
+            type="password"
+          />
+          <Field
+            label="Twilio Account SID"
+            value={form.twilio_account_sid}
+            onChange={(v) => setForm({ ...form, twilio_account_sid: v })}
+          />
+          <Field
+            label="Twilio Auth Token"
+            value={form.twilio_auth_token}
+            onChange={(v) => setForm({ ...form, twilio_auth_token: v })}
+            type="password"
+          />
+          <Field
+            label="Twilio From Number"
+            value={form.twilio_from_number}
+            onChange={(v) => setForm({ ...form, twilio_from_number: v })}
+          />
+          <Field
+            label="UltraMsg Instance ID"
+            value={form.ultramsg_instance_id}
+            onChange={(v) => setForm({ ...form, ultramsg_instance_id: v })}
+          />
+          <Field
+            label="UltraMsg Token"
+            value={form.ultramsg_token}
+            onChange={(v) => setForm({ ...form, ultramsg_token: v })}
+            type="password"
+          />
           <div>
             <Label>Reminder hours before</Label>
-            <Input type="number" min={1} max={168} value={form.reminder_hours_before ?? 24}
-              onChange={(e) => setForm({ ...form, reminder_hours_before: Number(e.target.value) })} />
+            <Input
+              type="number"
+              min={1}
+              max={168}
+              value={form.reminder_hours_before ?? 24}
+              onChange={(e) => setForm({ ...form, reminder_hours_before: Number(e.target.value) })}
+            />
           </div>
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => save.mutate({
-            notify_from_name: form.notify_from_name, notify_from_email: form.notify_from_email,
-            reminder_hours_before: form.reminder_hours_before,
-          })}>Save channel settings</Button>
-          <Button variant="outline" onClick={() => saveSecrets.mutate({
-            resend_api_key: form.resend_api_key,
-            twilio_account_sid: form.twilio_account_sid, twilio_auth_token: form.twilio_auth_token,
-            twilio_from_number: form.twilio_from_number,
-            ultramsg_instance_id: form.ultramsg_instance_id, ultramsg_token: form.ultramsg_token,
-          })}>Save credentials</Button>
+          <Button
+            onClick={() =>
+              save.mutate({
+                notify_from_name: form.notify_from_name,
+                notify_from_email: form.notify_from_email,
+                reminder_hours_before: form.reminder_hours_before,
+              })
+            }
+          >
+            Save channel settings
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              saveSecrets.mutate({
+                resend_api_key: form.resend_api_key,
+                twilio_account_sid: form.twilio_account_sid,
+                twilio_auth_token: form.twilio_auth_token,
+                twilio_from_number: form.twilio_from_number,
+                ultramsg_instance_id: form.ultramsg_instance_id,
+                ultramsg_token: form.ultramsg_token,
+              })
+            }
+          >
+            Save credentials
+          </Button>
         </div>
       </section>
-
 
       <section className="space-y-6">
         <h2 className="font-display text-xl font-semibold">Templates</h2>
@@ -135,8 +216,13 @@ function NotificationsPage() {
               {CHANNELS.map((ch) => {
                 const cur = t(e.key, ch) ?? { subject: "", body: "", enabled: true };
                 return (
-                  <TemplateEditor key={ch} channel={ch} initial={cur}
-                    onSave={(payload) => saveTpl.mutate({ event_key: e.key, channel: ch, ...payload })}
+                  <TemplateEditor
+                    key={ch}
+                    channel={ch}
+                    initial={cur}
+                    onSave={(payload) =>
+                      saveTpl.mutate({ event_key: e.key, channel: ch, ...payload })
+                    }
                   />
                 );
               })}
@@ -150,20 +236,35 @@ function NotificationsPage() {
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
-              <tr><th className="p-3">When</th><th className="p-3">Event</th><th className="p-3">Channel</th><th className="p-3">Recipient</th><th className="p-3">Status</th></tr>
+              <tr>
+                <th className="p-3">When</th>
+                <th className="p-3">Event</th>
+                <th className="p-3">Channel</th>
+                <th className="p-3">Recipient</th>
+                <th className="p-3">Status</th>
+              </tr>
             </thead>
             <tbody>
               {(log ?? []).map((row: any) => (
                 <tr key={row.id} className="border-t border-border">
-                  <td className="p-3 text-muted-foreground">{new Date(row.created_at).toLocaleString()}</td>
+                  <td className="p-3 text-muted-foreground">
+                    {new Date(row.created_at).toLocaleString()}
+                  </td>
                   <td className="p-3">{row.event_key}</td>
                   <td className="p-3">{row.channel}</td>
                   <td className="p-3">{row.recipient}</td>
-                  <td className="p-3">{row.status}{row.error ? <span className="ml-2 text-destructive">{row.error}</span> : null}</td>
+                  <td className="p-3">
+                    {row.status}
+                    {row.error ? <span className="ml-2 text-destructive">{row.error}</span> : null}
+                  </td>
                 </tr>
               ))}
               {(!log || log.length === 0) && (
-                <tr><td className="p-6 text-center text-muted-foreground" colSpan={5}>No notifications sent yet.</td></tr>
+                <tr>
+                  <td className="p-6 text-center text-muted-foreground" colSpan={5}>
+                    No notifications sent yet.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
@@ -173,7 +274,17 @@ function NotificationsPage() {
   );
 }
 
-function Field({ label, value, onChange, type = "text" }: { label: string; value: any; onChange: (v: string) => void; type?: string }) {
+function Field({
+  label,
+  value,
+  onChange,
+  type = "text",
+}: {
+  label: string;
+  value: any;
+  onChange: (v: string) => void;
+  type?: string;
+}) {
   return (
     <div>
       <Label>{label}</Label>
@@ -182,7 +293,15 @@ function Field({ label, value, onChange, type = "text" }: { label: string; value
   );
 }
 
-function TemplateEditor({ channel, initial, onSave }: { channel: string; initial: any; onSave: (p: { subject?: string | null; body: string; enabled: boolean }) => void }) {
+function TemplateEditor({
+  channel,
+  initial,
+  onSave,
+}: {
+  channel: string;
+  initial: any;
+  onSave: (p: { subject?: string | null; body: string; enabled: boolean }) => void;
+}) {
   const [body, setBody] = useState<string>(initial.body ?? "");
   const [subject, setSubject] = useState<string>(initial.subject ?? "");
   const [enabled, setEnabled] = useState<boolean>(initial.enabled ?? true);
@@ -195,8 +314,19 @@ function TemplateEditor({ channel, initial, onSave }: { channel: string; initial
       {channel === "email" && (
         <Input placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
       )}
-      <Textarea rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message body" />
-      <Button size="sm" variant="outline" onClick={() => onSave({ subject: channel === "email" ? subject : null, body, enabled })}>Save</Button>
+      <Textarea
+        rows={5}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        placeholder="Message body"
+      />
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => onSave({ subject: channel === "email" ? subject : null, body, enabled })}
+      >
+        Save
+      </Button>
     </div>
   );
 }

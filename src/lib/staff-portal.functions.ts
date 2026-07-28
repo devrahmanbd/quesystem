@@ -18,12 +18,14 @@ export const getMyStaffProfile = createServerFn({ method: "GET" })
 export const updateMyStaffProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
-    z.object({
-      display_name: z.string().min(1).max(120),
-      title: z.string().max(120).nullable().optional(),
-      bio: z.string().max(1000).nullable().optional(),
-      avatar_url: z.string().max(500).nullable().optional(),
-    }).parse(data),
+    z
+      .object({
+        display_name: z.string().min(1).max(120),
+        title: z.string().max(120).nullable().optional(),
+        bio: z.string().max(1000).nullable().optional(),
+        avatar_url: z.string().max(500).nullable().optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { data: updated, error } = await context.supabase
@@ -40,7 +42,10 @@ export const listMyAssignedBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data: staff } = await context.supabase
-      .from("staff_members").select("id").eq("user_id", context.userId).maybeSingle();
+      .from("staff_members")
+      .select("id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
     if (!staff) return [];
     const { data, error } = await context.supabase
       .from("bookings")
@@ -55,14 +60,19 @@ export const listMyAssignedBookings = createServerFn({ method: "GET" })
 export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
-    z.object({
-      id: z.string().uuid(),
-      status: z.enum(["pending", "confirmed", "completed", "cancelled", "no_show"]),
-    }).parse(data),
+    z
+      .object({
+        id: z.string().uuid(),
+        status: z.enum(["pending", "confirmed", "completed", "cancelled", "no_show"]),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { data: staff } = await context.supabase
-      .from("staff_members").select("id").eq("user_id", context.userId).maybeSingle();
+      .from("staff_members")
+      .select("id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
     if (!staff) throw new Error("Not linked to any staff profile.");
     const { data: updated, error } = await context.supabase
       .from("bookings")
@@ -80,12 +90,17 @@ export const listMyAvailability = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data: staff } = await context.supabase
-      .from("staff_members").select("id").eq("user_id", context.userId).maybeSingle();
+      .from("staff_members")
+      .select("id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
     if (!staff) return [];
     const { data, error } = await context.supabase
       .from("staff_availability")
-      .select("*").eq("staff_id", staff.id)
-      .order("weekday").order("start_time");
+      .select("*")
+      .eq("staff_id", staff.id)
+      .order("weekday")
+      .order("start_time");
     if (error) throw error;
     return data ?? [];
   });
@@ -102,11 +117,20 @@ export const upsertMyAvailability = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => availInput.parse(data))
   .handler(async ({ data, context }) => {
     const { data: staff } = await context.supabase
-      .from("staff_members").select("id").eq("user_id", context.userId).maybeSingle();
+      .from("staff_members")
+      .select("id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
     if (!staff) throw new Error("Not linked to any staff profile.");
     const row = { ...data, staff_id: staff.id };
     const { data: result, error } = data.id
-      ? await context.supabase.from("staff_availability").update(row).eq("id", data.id).eq("staff_id", staff.id).select().single()
+      ? await context.supabase
+          .from("staff_availability")
+          .update(row)
+          .eq("id", data.id)
+          .eq("staff_id", staff.id)
+          .select()
+          .single()
       : await context.supabase.from("staff_availability").insert(row).select().single();
     if (error) throw error;
     return result;
@@ -117,10 +141,16 @@ export const deleteMyAvailability = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: staff } = await context.supabase
-      .from("staff_members").select("id").eq("user_id", context.userId).maybeSingle();
+      .from("staff_members")
+      .select("id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
     if (!staff) throw new Error("Not linked to any staff profile.");
     const { error } = await context.supabase
-      .from("staff_availability").delete().eq("id", data.id).eq("staff_id", staff.id);
+      .from("staff_availability")
+      .delete()
+      .eq("id", data.id)
+      .eq("staff_id", staff.id);
     if (error) throw error;
     return { ok: true };
   });

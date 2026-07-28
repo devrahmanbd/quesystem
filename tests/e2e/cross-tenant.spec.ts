@@ -64,31 +64,44 @@ test.describe("embed loader", () => {
   test("embedded booker iframe loads and posts a height message", async ({ page, baseURL }) => {
     // Navigate to a real same-origin page first so the iframe's relative src resolves.
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.evaluate((src) => {
-      (window as unknown as { __heights: number[] }).__heights = [];
-      window.addEventListener("message", (e: MessageEvent) => {
-        const d = e.data as { height?: number } | null;
-        if (d && typeof d === "object" && typeof d.height === "number") {
-          (window as unknown as { __heights: number[] }).__heights.push(d.height);
-        }
-      });
-      const f = document.createElement("iframe");
-      f.id = "booker-frame";
-      f.src = src;
-      f.style.cssText = "width:600px;height:400px;border:0";
-      document.body.appendChild(f);
-    }, `${baseURL ?? ""}/u/${TENANTS[0]}/book?embed=1`);
+    await page.evaluate(
+      (src) => {
+        (window as unknown as { __heights: number[] }).__heights = [];
+        window.addEventListener("message", (e: MessageEvent) => {
+          const d = e.data as { height?: number } | null;
+          if (d && typeof d === "object" && typeof d.height === "number") {
+            (window as unknown as { __heights: number[] }).__heights.push(d.height);
+          }
+        });
+        const f = document.createElement("iframe");
+        f.id = "booker-frame";
+        f.src = src;
+        f.style.cssText = "width:600px;height:400px;border:0";
+        document.body.appendChild(f);
+      },
+      `${baseURL ?? ""}/u/${TENANTS[0]}/book?embed=1`,
+    );
 
     const frame = page.frameLocator("#booker-frame");
-    await frame.locator("body").waitFor({ timeout: 20_000 }).catch(() => {});
+    await frame
+      .locator("body")
+      .waitFor({ timeout: 20_000 })
+      .catch(() => {});
     // Wait for at least one postMessage height tick, or fall through after a bounded wait.
-    await page.waitForFunction(
-      () => (window as unknown as { __heights: number[] }).__heights.length > 0,
-      undefined,
-      { timeout: 8_000 },
-    ).catch(() => {});
-    const heights = await page.evaluate(() => (window as unknown as { __heights: number[] }).__heights);
-    const text = await frame.locator("body").innerText().catch(() => "");
+    await page
+      .waitForFunction(
+        () => (window as unknown as { __heights: number[] }).__heights.length > 0,
+        undefined,
+        { timeout: 8_000 },
+      )
+      .catch(() => {});
+    const heights = await page.evaluate(
+      () => (window as unknown as { __heights: number[] }).__heights,
+    );
+    const text = await frame
+      .locator("body")
+      .innerText()
+      .catch(() => "");
     expect(heights.length > 0 || text.trim().length > 0).toBeTruthy();
   });
 });
@@ -98,7 +111,8 @@ test.describe("embed loader", () => {
 // ──────────────────────────────────────────────────────────────────────────
 test.describe("anonymous REST consumer", () => {
   const SUPABASE_URL = "https://nzgmqackjfylqsldfssv.supabase.co";
-  const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56Z21xYWNramZ5bHFzbGRmc3N2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwMjEwOTQsImV4cCI6MjA5NzU5NzA5NH0.TL-HgQ6yqk4vq5xTS2hZvlG5Kc1aL1lnG2FfmldtgKI";
+  const ANON =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56Z21xYWNramZ5bHFzbGRmc3N2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwMjEwOTQsImV4cCI6MjA5NzU5NzA5NH0.TL-HgQ6yqk4vq5xTS2hZvlG5Kc1aL1lnG2FfmldtgKI";
 
   test("companies anon SELECT does not leak owner_id or secrets", async () => {
     const ctx = await pwRequest.newContext();
@@ -164,8 +178,7 @@ test.describe("bot / crawler", () => {
 
   test("googlebot UA does NOT hit /auth on tenant root", async ({ browser }) => {
     const ctx = await browser.newContext({
-      userAgent:
-        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      userAgent: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
     });
     const page = await ctx.newPage();
     const res = await page.goto(`/u/${TENANTS[0]}`, { waitUntil: "domcontentloaded" });

@@ -32,7 +32,12 @@ export async function isCompanyMember(
   if (!rpcError && viaRpc === true) return true;
 
   const [{ data: owned }, { data: member }, { data: superAdmin }] = await Promise.all([
-    supabase.from("companies").select("id").eq("id", companyId).eq("owner_id", userId).maybeSingle(),
+    supabase
+      .from("companies")
+      .select("id")
+      .eq("id", companyId)
+      .eq("owner_id", userId)
+      .maybeSingle(),
     supabase
       .from("company_members")
       .select("user_id")

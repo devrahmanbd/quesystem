@@ -32,7 +32,12 @@ export const Route = createFileRoute("/api/public/marketing/lead")({
       POST: async ({ request }) => {
         try {
           const ip = clientIp(request);
-          const rl = await rateLimit({ bucket: "marketing.lead", key: ip, limit: 10, windowSec: 60 });
+          const rl = await rateLimit({
+            bucket: "marketing.lead",
+            key: ip,
+            limit: 10,
+            windowSec: 60,
+          });
           if (!rl.ok) return tooManyRequests(CORS);
           const data = Body.parse(await request.json());
           const ua = request.headers.get("user-agent") ?? null;

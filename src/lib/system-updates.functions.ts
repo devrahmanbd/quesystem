@@ -213,9 +213,16 @@ export const listGithubReleases = createServerFn({ method: "GET" })
       typeof setting?.value === "string"
         ? setting.value
         : ((setting?.value as { value?: string } | null)?.value ?? "");
-    const repo = repoRaw.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "");
+    const repo = repoRaw
+      .trim()
+      .replace(/^https?:\/\/github\.com\//, "")
+      .replace(/\.git$/, "");
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) {
-      return { repo: "", releases: [] as GithubRelease[], error: "Set 'github_releases_repo' (owner/repo) in platform settings." };
+      return {
+        repo: "",
+        releases: [] as GithubRelease[],
+        error: "Set 'github_releases_repo' (owner/repo) in platform settings.",
+      };
     }
 
     try {
@@ -225,7 +232,9 @@ export const listGithubReleases = createServerFn({ method: "GET" })
       };
       const token = process.env.GITHUB_TOKEN;
       if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=20`, { headers });
+      const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=20`, {
+        headers,
+      });
       if (!res.ok) {
         return { repo, releases: [] as GithubRelease[], error: `GitHub API ${res.status}` };
       }
@@ -286,14 +295,28 @@ export const preflightDeploy = createServerFn({ method: "POST" })
         typeof setting?.value === "string"
           ? setting.value
           : ((setting?.value as { value?: string } | null)?.value ?? "");
-      const repo = repoRaw.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "");
+      const repo = repoRaw
+        .trim()
+        .replace(/^https?:\/\/github\.com\//, "")
+        .replace(/\.git$/, "");
       if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) {
-        checks.push({ key: "release", label: "Release tag exists", ok: false, detail: "github_releases_repo not configured" });
+        checks.push({
+          key: "release",
+          label: "Release tag exists",
+          ok: false,
+          detail: "github_releases_repo not configured",
+        });
       } else {
-        const headers: Record<string, string> = { Accept: "application/vnd.github+json", "User-Agent": "que-admin" };
+        const headers: Record<string, string> = {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "que-admin",
+        };
         const tok = process.env.GITHUB_TOKEN;
         if (tok) headers.Authorization = `Bearer ${tok}`;
-        const res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`, { headers });
+        const res = await fetch(
+          `https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`,
+          { headers },
+        );
         checks.push({
           key: "release",
           label: "Release tag exists",
@@ -302,7 +325,12 @@ export const preflightDeploy = createServerFn({ method: "POST" })
         });
       }
     } catch (e) {
-      checks.push({ key: "release", label: "Release tag exists", ok: false, detail: (e as Error).message });
+      checks.push({
+        key: "release",
+        label: "Release tag exists",
+        ok: false,
+        detail: (e as Error).message,
+      });
     }
 
     // 2. Server connectivity — /healthz reachable
@@ -318,7 +346,12 @@ export const preflightDeploy = createServerFn({ method: "POST" })
           : ((hs?.value as { value?: string } | null)?.value ?? "");
       const url = (raw || process.env.HEALTH_URL || "").trim();
       if (!url) {
-        checks.push({ key: "health", label: "Server connectivity", ok: false, detail: "healthcheck_url not configured" });
+        checks.push({
+          key: "health",
+          label: "Server connectivity",
+          ok: false,
+          detail: "healthcheck_url not configured",
+        });
       } else {
         const t0 = Date.now();
         const res = await fetch(url, { method: "GET" });
@@ -331,7 +364,12 @@ export const preflightDeploy = createServerFn({ method: "POST" })
         });
       }
     } catch (e) {
-      checks.push({ key: "health", label: "Server connectivity", ok: false, detail: (e as Error).message });
+      checks.push({
+        key: "health",
+        label: "Server connectivity",
+        ok: false,
+        detail: (e as Error).message,
+      });
     }
 
     // 3. Recent successful backup (within 24h)
@@ -352,7 +390,12 @@ export const preflightDeploy = createServerFn({ method: "POST" })
           : "no backup recorded",
       });
     } catch (e) {
-      checks.push({ key: "backup", label: "Recent successful backup (<24h)", ok: false, detail: (e as Error).message });
+      checks.push({
+        key: "backup",
+        label: "Recent successful backup (<24h)",
+        ok: false,
+        detail: (e as Error).message,
+      });
     }
 
     // 4. Migrations hook present (pre-deploy script available)
@@ -377,7 +420,12 @@ export const preflightDeploy = createServerFn({ method: "POST" })
         detail: inflight && inflight.length ? "another job is queued/running" : "clear",
       });
     } catch (e) {
-      checks.push({ key: "inflight", label: "No deploy in flight", ok: false, detail: (e as Error).message });
+      checks.push({
+        key: "inflight",
+        label: "No deploy in flight",
+        ok: false,
+        detail: (e as Error).message,
+      });
     }
 
     return { ok: checks.every((c) => c.ok), tag, checks } satisfies PreflightResult;

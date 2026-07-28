@@ -5,14 +5,28 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getMyCompany } from "@/lib/companies.functions";
 import {
-  cancelSchedule, createPage, deletePage, getPageDraft, listMyPages, listVersions,
-  publishPage, revertToVersion, saveDraft, schedulePage, unpublishPage,
+  cancelSchedule,
+  createPage,
+  deletePage,
+  getPageDraft,
+  listMyPages,
+  listVersions,
+  publishPage,
+  revertToVersion,
+  saveDraft,
+  schedulePage,
+  unpublishPage,
 } from "@/lib/pages.functions";
 
 import { deleteMediaAsset, listMedia, registerMediaAsset } from "@/lib/media.functions";
 import {
-  BlockSchema, BlocksSchema, SeoSchema, blockRegistry,
-  type Block, type BlockKind, type Seo,
+  BlockSchema,
+  BlocksSchema,
+  SeoSchema,
+  blockRegistry,
+  type Block,
+  type BlockKind,
+  type Seo,
 } from "@/cms/blocks/registry";
 import { supabase } from "@/integrations/supabase/client";
 import { SeoPanel } from "@/components/seo/SeoPanel";
@@ -65,7 +79,8 @@ function PagesInner({ companyId }: { companyId: string }) {
   const [createErr, setCreateErr] = useState<string | null>(null);
 
   const create = useMutation({
-    mutationFn: (input: { slug: string; title: string }) => createFn({ data: { companyId, ...input } }),
+    mutationFn: (input: { slug: string; title: string }) =>
+      createFn({ data: { companyId, ...input } }),
     onSuccess: (page) => {
       setCreateErr(null);
       qc.invalidateQueries({ queryKey: ["my-pages", companyId] });
@@ -98,23 +113,35 @@ function PagesInner({ companyId }: { companyId: string }) {
                     <span className="font-medium">{p.title}</span>
                     <span className="ml-2 text-xs text-muted-foreground">/{p.slug}</span>
                   </span>
-                  <span className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${p.status === "published" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${p.status === "published" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}
+                  >
                     {p.status}
                   </span>
                 </button>
               </li>
             ))}
-            {list.data?.length === 0 && <p className="text-xs text-muted-foreground">No pages yet.</p>}
+            {list.data?.length === 0 && (
+              <p className="text-xs text-muted-foreground">No pages yet.</p>
+            )}
           </ul>
         </div>
 
         <div className="rounded-lg border border-border bg-card p-4">
           <h3 className="font-display text-lg">New page</h3>
           <div className="mt-3 space-y-2">
-            <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Title"
-              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm" />
-            <input value={newSlug} onChange={(e) => setNewSlug(e.target.value.toLowerCase())} placeholder="slug"
-              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm font-mono" />
+            <input
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Title"
+              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+            />
+            <input
+              value={newSlug}
+              onChange={(e) => setNewSlug(e.target.value.toLowerCase())}
+              placeholder="slug"
+              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm font-mono"
+            />
             <button
               onClick={() => create.mutate({ slug: newSlug, title: newTitle })}
               disabled={create.isPending}
@@ -129,7 +156,12 @@ function PagesInner({ companyId }: { companyId: string }) {
 
       <section>
         {selectedId ? (
-          <PageEditor key={selectedId} pageId={selectedId} companyId={companyId} onDelete={() => del.mutate(selectedId)} />
+          <PageEditor
+            key={selectedId}
+            pageId={selectedId}
+            companyId={companyId}
+            onDelete={() => del.mutate(selectedId)}
+          />
         ) : (
           <div className="rounded-lg border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
             Select a page from the list, or create a new one.
@@ -146,7 +178,15 @@ function PagesInner({ companyId }: { companyId: string }) {
 
 type Tab = "blocks" | "seo" | "media";
 
-function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId: string; onDelete: () => void }) {
+function PageEditor({
+  pageId,
+  companyId,
+  onDelete,
+}: {
+  pageId: string;
+  companyId: string;
+  onDelete: () => void;
+}) {
   const qc = useQueryClient();
   const getDraftFn = useServerFn(getPageDraft);
   const saveDraftFn = useServerFn(saveDraft);
@@ -155,7 +195,10 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
   const scheduleFn = useServerFn(schedulePage);
   const cancelScheduleFn = useServerFn(cancelSchedule);
 
-  const draft = useQuery({ queryKey: ["page-draft", pageId], queryFn: () => getDraftFn({ data: { pageId } }) });
+  const draft = useQuery({
+    queryKey: ["page-draft", pageId],
+    queryFn: () => getDraftFn({ data: { pageId } }),
+  });
 
   const [tab, setTab] = useState<Tab>("blocks");
   const [title, setTitle] = useState("");
@@ -180,16 +223,28 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
     setDirty(false);
   }, [draft.data]);
 
-  const updateBlocks = (next: Block[]) => { setBlocks(next); setDirty(true); };
-  const updateSeo = (next: Seo) => { setSeo(next); setDirty(true); };
-  const updateTitle = (next: string) => { setTitle(next); setDirty(true); };
+  const updateBlocks = (next: Block[]) => {
+    setBlocks(next);
+    setDirty(true);
+  };
+  const updateSeo = (next: Seo) => {
+    setSeo(next);
+    setDirty(true);
+  };
+  const updateTitle = (next: string) => {
+    setTitle(next);
+    setDirty(true);
+  };
 
   const save = useMutation({
     mutationFn: async () => {
       setSaveErr(null);
       const validated = BlocksSchema.safeParse(blocks);
       if (!validated.success) {
-        throw new Error("Invalid blocks: " + validated.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; "));
+        throw new Error(
+          "Invalid blocks: " +
+            validated.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; "),
+        );
       }
       return saveDraftFn({ data: { pageId, blocks: validated.data, seo, title } });
     },
@@ -261,9 +316,14 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <input value={title} onChange={(e) => updateTitle(e.target.value)}
-          className="flex-1 min-w-[14rem] rounded border border-border bg-background px-3 py-2 font-display text-xl" />
-        <span className={`rounded px-2 py-1 text-xs ${status === "published" ? "bg-emerald-100 text-emerald-700" : status === "scheduled" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}>
+        <input
+          value={title}
+          onChange={(e) => updateTitle(e.target.value)}
+          className="flex-1 min-w-[14rem] rounded border border-border bg-background px-3 py-2 font-display text-xl"
+        />
+        <span
+          className={`rounded px-2 py-1 text-xs ${status === "published" ? "bg-emerald-100 text-emerald-700" : status === "scheduled" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}
+        >
           {status === "scheduled" && scheduledFor
             ? `Scheduled · ${new Date(scheduledFor).toLocaleString()}`
             : status[0].toUpperCase() + status.slice(1)}
@@ -273,13 +333,18 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
 
       <div className="flex items-center gap-1 border-b border-border">
         {(["blocks", "seo", "media"] as Tab[]).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`px-3 py-2 text-sm capitalize ${tab === t ? "border-b-2 border-primary font-medium" : "text-muted-foreground hover:text-foreground"}`}>
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`px-3 py-2 text-sm capitalize ${tab === t ? "border-b-2 border-primary font-medium" : "text-muted-foreground hover:text-foreground"}`}
+          >
             {t}
           </button>
         ))}
-        <button onClick={() => setHistoryOpen(true)}
-          className="ml-auto px-3 py-2 text-sm text-muted-foreground hover:text-foreground">
+        <button
+          onClick={() => setHistoryOpen(true)}
+          className="ml-auto px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
+        >
           History
         </button>
       </div>
@@ -293,7 +358,11 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
       )}
       {tab === "seo" && (
         <div className="space-y-6">
-          <SeoEditor seo={seo} onChange={updateSeo} openMediaPicker={(cb) => setPickerOpen(() => cb)} />
+          <SeoEditor
+            seo={seo}
+            onChange={updateSeo}
+            openMediaPicker={(cb) => setPickerOpen(() => cb)}
+          />
           <SeoPanel
             entityType={draft.data.page.slug === "home" ? "tenant_home" : "tenant_page"}
             entityId={pageId}
@@ -305,40 +374,57 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
           />
         </div>
       )}
-      {tab === "media" && (
-        <MediaLibrary companyId={companyId} />
-      )}
+      {tab === "media" && <MediaLibrary companyId={companyId} />}
 
       {saveErr && <p className="text-sm text-destructive">{saveErr}</p>}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <button onClick={() => save.mutate()} disabled={save.isPending || !dirty}
-          className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50">
+        <button
+          onClick={() => save.mutate()}
+          disabled={save.isPending || !dirty}
+          className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+        >
           {save.isPending ? "Saving…" : "Save draft"}
         </button>
-        <button onClick={() => publish.mutate()} disabled={publish.isPending}
-          className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50">
-          {publish.isPending ? "Publishing…" : dirty || status !== "published" ? "Publish now" : "Re-publish"}
+        <button
+          onClick={() => publish.mutate()}
+          disabled={publish.isPending}
+          className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+        >
+          {publish.isPending
+            ? "Publishing…"
+            : dirty || status !== "published"
+              ? "Publish now"
+              : "Re-publish"}
         </button>
-        <button onClick={() => setScheduleOpen(true)}
-          className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent">
+        <button
+          onClick={() => setScheduleOpen(true)}
+          className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
+        >
           Schedule…
         </button>
         {status === "scheduled" && (
-          <button onClick={() => cancelScheduleM.mutate()}
-            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent">
+          <button
+            onClick={() => cancelScheduleM.mutate()}
+            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
+          >
             Cancel schedule
           </button>
         )}
         {status === "published" && (
-          <button onClick={() => unpublish.mutate()}
-            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent">
+          <button
+            onClick={() => unpublish.mutate()}
+            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
+          >
             Unpublish
           </button>
         )}
         <button
-          onClick={() => { if (confirm("Delete this page? This cannot be undone.")) onDelete(); }}
-          className="ml-auto rounded border border-destructive/40 bg-card px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5">
+          onClick={() => {
+            if (confirm("Delete this page? This cannot be undone.")) onDelete();
+          }}
+          className="ml-auto rounded border border-destructive/40 bg-card px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5"
+        >
           Delete
         </button>
       </div>
@@ -347,7 +433,10 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
         <MediaPickerDialog
           companyId={companyId}
           onClose={() => setPickerOpen(null)}
-          onPick={(url) => { pickerOpen(url); setPickerOpen(null); }}
+          onPick={(url) => {
+            pickerOpen(url);
+            setPickerOpen(null);
+          }}
         />
       )}
 
@@ -378,7 +467,15 @@ function PageEditor({ pageId, companyId, onDelete }: { pageId: string; companyId
 // Schedule dialog + History drawer
 // -----------------------------------------------------------------------------
 
-function ScheduleDialog({ busy, onClose, onConfirm }: { busy: boolean; onClose: () => void; onConfirm: (iso: string) => void }) {
+function ScheduleDialog({
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (iso: string) => void;
+}) {
   // Default to 1h from now, rounded to the nearest 15min, formatted for datetime-local.
   const defaultValue = useMemo(() => {
     const d = new Date(Date.now() + 60 * 60_000);
@@ -390,10 +487,18 @@ function ScheduleDialog({ busy, onClose, onConfirm }: { busy: boolean; onClose: 
   const [err, setErr] = useState<string | null>(null);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-lg border border-border bg-background p-6 shadow-xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-lg border border-border bg-background p-6 shadow-xl"
+      >
         <h4 className="font-display text-lg">Schedule publish</h4>
-        <p className="mt-1 text-sm text-muted-foreground">The current draft will publish automatically at this time.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The current draft will publish automatically at this time.
+        </p>
         <label className="mt-4 block text-xs font-medium text-muted-foreground">Publish at</label>
         <input
           type="datetime-local"
@@ -403,13 +508,21 @@ function ScheduleDialog({ busy, onClose, onConfirm }: { busy: boolean; onClose: 
         />
         {err && <p className="mt-2 text-xs text-destructive">{err}</p>}
         <div className="mt-5 flex justify-end gap-2">
-          <button onClick={onClose} className="rounded px-3 py-1.5 text-sm hover:bg-accent">Cancel</button>
+          <button onClick={onClose} className="rounded px-3 py-1.5 text-sm hover:bg-accent">
+            Cancel
+          </button>
           <button
             disabled={busy}
             onClick={() => {
               const d = new Date(value);
-              if (Number.isNaN(d.getTime())) { setErr("Pick a valid date and time"); return; }
-              if (d.getTime() <= Date.now()) { setErr("Time must be in the future"); return; }
+              if (Number.isNaN(d.getTime())) {
+                setErr("Pick a valid date and time");
+                return;
+              }
+              if (d.getTime() <= Date.now()) {
+                setErr("Time must be in the future");
+                return;
+              }
               onConfirm(d.toISOString());
             }}
             className="rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
@@ -422,7 +535,15 @@ function ScheduleDialog({ busy, onClose, onConfirm }: { busy: boolean; onClose: 
   );
 }
 
-function HistoryDrawer({ pageId, onClose, onReverted }: { pageId: string; onClose: () => void; onReverted: () => void }) {
+function HistoryDrawer({
+  pageId,
+  onClose,
+  onReverted,
+}: {
+  pageId: string;
+  onClose: () => void;
+  onReverted: () => void;
+}) {
   const listFn = useServerFn(listVersions);
   const revertFn = useServerFn(revertToVersion);
   const versions = useQuery({
@@ -436,10 +557,15 @@ function HistoryDrawer({ pageId, onClose, onReverted }: { pageId: string; onClos
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-md overflow-auto border-l border-border bg-background p-5 shadow-xl">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="h-full w-full max-w-md overflow-auto border-l border-border bg-background p-5 shadow-xl"
+      >
         <div className="flex items-center justify-between">
           <h4 className="font-display text-lg">Version history</h4>
-          <button onClick={onClose} className="rounded px-2 py-1 text-sm hover:bg-accent">Close</button>
+          <button onClick={onClose} className="rounded px-2 py-1 text-sm hover:bg-accent">
+            Close
+          </button>
         </div>
         {versions.isLoading ? (
           <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
@@ -450,13 +576,21 @@ function HistoryDrawer({ pageId, onClose, onReverted }: { pageId: string; onClos
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-sm font-medium">v{v.version_no}</div>
-                    <div className="text-xs text-muted-foreground">{new Date(v.created_at).toLocaleString()}</div>
-                    {v.note && <div className="mt-1 text-xs italic text-muted-foreground">{v.note}</div>}
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(v.created_at).toLocaleString()}
+                    </div>
+                    {v.note && (
+                      <div className="mt-1 text-xs italic text-muted-foreground">{v.note}</div>
+                    )}
                   </div>
                   <button
                     disabled={revert.isPending}
                     onClick={() => {
-                      if (confirm(`Revert to v${v.version_no}? A new draft version will be created from it.`)) {
+                      if (
+                        confirm(
+                          `Revert to v${v.version_no}? A new draft version will be created from it.`,
+                        )
+                      ) {
                         revert.mutate(v.id);
                       }
                     }}
@@ -467,7 +601,9 @@ function HistoryDrawer({ pageId, onClose, onReverted }: { pageId: string; onClos
                 </div>
               </li>
             ))}
-            {versions.data?.length === 0 && <p className="text-sm text-muted-foreground">No versions yet.</p>}
+            {versions.data?.length === 0 && (
+              <p className="text-sm text-muted-foreground">No versions yet.</p>
+            )}
           </ul>
         )}
       </div>
@@ -475,13 +611,14 @@ function HistoryDrawer({ pageId, onClose, onReverted }: { pageId: string; onClos
   );
 }
 
-
 // -----------------------------------------------------------------------------
 // Blocks editor (cards + per-kind forms)
 // -----------------------------------------------------------------------------
 
 function BlocksEditor({
-  blocks, onChange, openMediaPicker,
+  blocks,
+  onChange,
+  openMediaPicker,
 }: {
   blocks: Block[];
   onChange: (next: Block[]) => void;
@@ -495,7 +632,8 @@ function BlocksEditor({
     onChange(next);
   };
   const remove = (idx: number) => onChange(blocks.filter((_, i) => i !== idx));
-  const updateOne = (idx: number, next: Block) => onChange(blocks.map((b, i) => (i === idx ? next : b)));
+  const updateOne = (idx: number, next: Block) =>
+    onChange(blocks.map((b, i) => (i === idx ? next : b)));
   const add = (kind: BlockKind) => {
     const def = blockRegistry[kind].default as Block["props"];
     const candidate = { id: crypto.randomUUID(), type: kind, props: def } as unknown;
@@ -512,7 +650,8 @@ function BlocksEditor({
         </div>
       )}
       {blocks.map((b, i) => (
-        <BlockCard key={b.id}
+        <BlockCard
+          key={b.id}
           block={b}
           index={i}
           total={blocks.length}
@@ -533,15 +672,23 @@ function AddBlockBar({ onAdd }: { onAdd: (kind: BlockKind) => void }) {
   const kinds = Object.keys(blockRegistry) as BlockKind[];
   return (
     <div className="rounded-lg border border-dashed border-border p-3">
-      <button onClick={() => setOpen((v) => !v)}
-        className="w-full rounded bg-accent/50 px-3 py-2 text-sm font-medium hover:bg-accent">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="w-full rounded bg-accent/50 px-3 py-2 text-sm font-medium hover:bg-accent"
+      >
         + Add block
       </button>
       {open && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {kinds.map((k) => (
-            <button key={k} onClick={() => { onAdd(k); setOpen(false); }}
-              className="rounded border border-border bg-background p-3 text-left text-xs hover:bg-accent">
+            <button
+              key={k}
+              onClick={() => {
+                onAdd(k);
+                setOpen(false);
+              }}
+              className="rounded border border-border bg-background p-3 text-left text-xs hover:bg-accent"
+            >
               <div className="font-medium capitalize">{k}</div>
               <div className="mt-0.5 text-muted-foreground">{blockRegistry[k].description}</div>
             </button>
@@ -553,7 +700,14 @@ function AddBlockBar({ onAdd }: { onAdd: (kind: BlockKind) => void }) {
 }
 
 function BlockCard({
-  block, index, total, onMoveUp, onMoveDown, onRemove, onChange, openMediaPicker,
+  block,
+  index,
+  total,
+  onMoveUp,
+  onMoveDown,
+  onRemove,
+  onChange,
+  openMediaPicker,
 }: {
   block: Block;
   index: number;
@@ -578,14 +732,27 @@ function BlockCard({
     <div className="rounded-lg border border-border bg-card">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div className="flex items-center gap-2">
-          <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider">{block.type}</span>
+          <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider">
+            {block.type}
+          </span>
           <span className="text-xs text-muted-foreground">#{index + 1}</span>
         </div>
         <div className="flex items-center gap-1">
-          <IconBtn label="Move up" onClick={onMoveUp} disabled={index === 0}>↑</IconBtn>
-          <IconBtn label="Move down" onClick={onMoveDown} disabled={index === total - 1}>↓</IconBtn>
-          <IconBtn label={collapsed ? "Expand" : "Collapse"} onClick={() => setCollapsed((v) => !v)}>{collapsed ? "▸" : "▾"}</IconBtn>
-          <IconBtn label="Remove" onClick={onRemove} danger>✕</IconBtn>
+          <IconBtn label="Move up" onClick={onMoveUp} disabled={index === 0}>
+            ↑
+          </IconBtn>
+          <IconBtn label="Move down" onClick={onMoveDown} disabled={index === total - 1}>
+            ↓
+          </IconBtn>
+          <IconBtn
+            label={collapsed ? "Expand" : "Collapse"}
+            onClick={() => setCollapsed((v) => !v)}
+          >
+            {collapsed ? "▸" : "▾"}
+          </IconBtn>
+          <IconBtn label="Remove" onClick={onRemove} danger>
+            ✕
+          </IconBtn>
         </div>
       </div>
       {!collapsed && (
@@ -597,10 +764,27 @@ function BlockCard({
   );
 }
 
-function IconBtn({ children, onClick, disabled, danger, label }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean; label: string }) {
+function IconBtn({
+  children,
+  onClick,
+  disabled,
+  danger,
+  label,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  label: string;
+}) {
   return (
-    <button onClick={onClick} disabled={disabled} aria-label={label} title={label}
-      className={`h-7 w-7 rounded text-xs ${disabled ? "opacity-30" : "hover:bg-accent"} ${danger ? "text-destructive" : ""}`}>
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`h-7 w-7 rounded text-xs ${disabled ? "opacity-30" : "hover:bg-accent"} ${danger ? "text-destructive" : ""}`}
+    >
       {children}
     </button>
   );
@@ -610,45 +794,104 @@ function IconBtn({ children, onClick, disabled, danger, label }: { children: Rea
 // Per-block forms
 // -----------------------------------------------------------------------------
 
-function BlockForm({ block, onChange, openMediaPicker }: { block: Block; onChange: (props: unknown) => void; openMediaPicker: (cb: (url: string) => void) => void }) {
+function BlockForm({
+  block,
+  onChange,
+  openMediaPicker,
+}: {
+  block: Block;
+  onChange: (props: unknown) => void;
+  openMediaPicker: (cb: (url: string) => void) => void;
+}) {
   switch (block.type) {
     case "hero": {
       const p = block.props;
       return (
         <FormGrid>
-          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => onChange({ ...p, eyebrow: v || undefined })} /></Field>
-          <Field label="Title"><Text value={p.title} onChange={(v) => onChange({ ...p, title: v })} /></Field>
-          <Field label="Subtitle" full><TextArea value={p.subtitle ?? ""} onChange={(v) => onChange({ ...p, subtitle: v || undefined })} /></Field>
-          <Field label="CTA label"><Text value={p.ctaLabel ?? ""} onChange={(v) => onChange({ ...p, ctaLabel: v || undefined })} /></Field>
-          <Field label="CTA href"><Text value={p.ctaHref ?? ""} onChange={(v) => onChange({ ...p, ctaHref: v || undefined })} /></Field>
+          <Field label="Eyebrow">
+            <Text
+              value={p.eyebrow ?? ""}
+              onChange={(v) => onChange({ ...p, eyebrow: v || undefined })}
+            />
+          </Field>
+          <Field label="Title">
+            <Text value={p.title} onChange={(v) => onChange({ ...p, title: v })} />
+          </Field>
+          <Field label="Subtitle" full>
+            <TextArea
+              value={p.subtitle ?? ""}
+              onChange={(v) => onChange({ ...p, subtitle: v || undefined })}
+            />
+          </Field>
+          <Field label="CTA label">
+            <Text
+              value={p.ctaLabel ?? ""}
+              onChange={(v) => onChange({ ...p, ctaLabel: v || undefined })}
+            />
+          </Field>
+          <Field label="CTA href">
+            <Text
+              value={p.ctaHref ?? ""}
+              onChange={(v) => onChange({ ...p, ctaHref: v || undefined })}
+            />
+          </Field>
           <Field label="Image" full>
-            <MediaInput value={p.imageUrl ?? ""} onChange={(v) => onChange({ ...p, imageUrl: v || undefined })} openPicker={openMediaPicker} />
+            <MediaInput
+              value={p.imageUrl ?? ""}
+              onChange={(v) => onChange({ ...p, imageUrl: v || undefined })}
+              openPicker={openMediaPicker}
+            />
           </Field>
           <Field label="Align">
-            <Select value={p.align ?? "center"} onChange={(v) => onChange({ ...p, align: v as "center" | "left" })} options={[["center", "Center"], ["left", "Left"]]} />
+            <Select
+              value={p.align ?? "center"}
+              onChange={(v) => onChange({ ...p, align: v as "center" | "left" })}
+              options={[
+                ["center", "Center"],
+                ["left", "Left"],
+              ]}
+            />
           </Field>
         </FormGrid>
       );
     }
     case "richText": {
       const p = block.props;
-      return <Field label="Body (use blank lines for paragraphs)" full><TextArea rows={10} value={p.body} onChange={(v) => onChange({ ...p, body: v })} /></Field>;
+      return (
+        <Field label="Body (use blank lines for paragraphs)" full>
+          <TextArea rows={10} value={p.body} onChange={(v) => onChange({ ...p, body: v })} />
+        </Field>
+      );
     }
     case "featureGrid": {
       const p = block.props;
       const set = (next: Partial<typeof p>) => onChange({ ...p, ...next });
       return (
         <FormGrid>
-          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => set({ eyebrow: v || undefined })} /></Field>
-          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => set({ title: v || undefined })} /></Field>
+          <Field label="Eyebrow">
+            <Text value={p.eyebrow ?? ""} onChange={(v) => set({ eyebrow: v || undefined })} />
+          </Field>
+          <Field label="Title">
+            <Text value={p.title ?? ""} onChange={(v) => set({ title: v || undefined })} />
+          </Field>
           <Field label="Features" full>
-            <RepeatList items={p.features} onChange={(items) => set({ features: items })}
+            <RepeatList
+              items={p.features}
+              onChange={(items) => set({ features: items })}
               empty={{ title: "", description: "" }}
               max={12}
               render={(item, set2) => (
                 <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
-                  <Text value={item.title} onChange={(v) => set2({ ...item, title: v })} placeholder="Title" />
-                  <Text value={item.description} onChange={(v) => set2({ ...item, description: v })} placeholder="Description" />
+                  <Text
+                    value={item.title}
+                    onChange={(v) => set2({ ...item, title: v })}
+                    placeholder="Title"
+                  />
+                  <Text
+                    value={item.description}
+                    onChange={(v) => set2({ ...item, description: v })}
+                    placeholder="Description"
+                  />
                 </div>
               )}
             />
@@ -662,9 +905,27 @@ function BlockForm({ block, onChange, openMediaPicker }: { block: Block; onChang
       const p = block.props;
       return (
         <FormGrid>
-          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => onChange({ ...p, eyebrow: v || undefined })} /></Field>
-          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => onChange({ ...p, title: v || undefined })} /></Field>
-          <p className="col-span-full text-xs text-muted-foreground">Data is pulled from your tenant's {block.type === "servicesList" ? "services" : block.type === "staffList" ? "staff" : "gallery"}.</p>
+          <Field label="Eyebrow">
+            <Text
+              value={p.eyebrow ?? ""}
+              onChange={(v) => onChange({ ...p, eyebrow: v || undefined })}
+            />
+          </Field>
+          <Field label="Title">
+            <Text
+              value={p.title ?? ""}
+              onChange={(v) => onChange({ ...p, title: v || undefined })}
+            />
+          </Field>
+          <p className="col-span-full text-xs text-muted-foreground">
+            Data is pulled from your tenant's{" "}
+            {block.type === "servicesList"
+              ? "services"
+              : block.type === "staffList"
+                ? "staff"
+                : "gallery"}
+            .
+          </p>
         </FormGrid>
       );
     }
@@ -673,17 +934,33 @@ function BlockForm({ block, onChange, openMediaPicker }: { block: Block; onChang
       const set = (next: Partial<typeof p>) => onChange({ ...p, ...next });
       return (
         <FormGrid>
-          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => set({ eyebrow: v || undefined })} /></Field>
-          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => set({ title: v || undefined })} /></Field>
+          <Field label="Eyebrow">
+            <Text value={p.eyebrow ?? ""} onChange={(v) => set({ eyebrow: v || undefined })} />
+          </Field>
+          <Field label="Title">
+            <Text value={p.title ?? ""} onChange={(v) => set({ title: v || undefined })} />
+          </Field>
           <Field label="Items" full>
-            <RepeatList items={p.items} onChange={(items) => set({ items })}
-              empty={{ q: "", a: "" }} max={30}
+            <RepeatList
+              items={p.items}
+              onChange={(items) => set({ items })}
+              empty={{ q: "", a: "" }}
+              max={30}
               render={(item, set2) => (
                 <div className="grid gap-2">
-                  <Text value={item.q} onChange={(v) => set2({ ...item, q: v })} placeholder="Question" />
-                  <TextArea value={item.a} onChange={(v) => set2({ ...item, a: v })} placeholder="Answer" />
+                  <Text
+                    value={item.q}
+                    onChange={(v) => set2({ ...item, q: v })}
+                    placeholder="Question"
+                  />
+                  <TextArea
+                    value={item.a}
+                    onChange={(v) => set2({ ...item, a: v })}
+                    placeholder="Answer"
+                  />
                 </div>
-              )} />
+              )}
+            />
           </Field>
         </FormGrid>
       );
@@ -692,10 +969,21 @@ function BlockForm({ block, onChange, openMediaPicker }: { block: Block; onChang
       const p = block.props;
       return (
         <FormGrid>
-          <Field label="Title" full><Text value={p.title} onChange={(v) => onChange({ ...p, title: v })} /></Field>
-          <Field label="Body" full><TextArea value={p.body ?? ""} onChange={(v) => onChange({ ...p, body: v || undefined })} /></Field>
-          <Field label="CTA label"><Text value={p.ctaLabel} onChange={(v) => onChange({ ...p, ctaLabel: v })} /></Field>
-          <Field label="CTA href"><Text value={p.ctaHref} onChange={(v) => onChange({ ...p, ctaHref: v })} /></Field>
+          <Field label="Title" full>
+            <Text value={p.title} onChange={(v) => onChange({ ...p, title: v })} />
+          </Field>
+          <Field label="Body" full>
+            <TextArea
+              value={p.body ?? ""}
+              onChange={(v) => onChange({ ...p, body: v || undefined })}
+            />
+          </Field>
+          <Field label="CTA label">
+            <Text value={p.ctaLabel} onChange={(v) => onChange({ ...p, ctaLabel: v })} />
+          </Field>
+          <Field label="CTA href">
+            <Text value={p.ctaHref} onChange={(v) => onChange({ ...p, ctaHref: v })} />
+          </Field>
         </FormGrid>
       );
     }
@@ -703,8 +991,18 @@ function BlockForm({ block, onChange, openMediaPicker }: { block: Block; onChang
       const p = block.props;
       return (
         <FormGrid>
-          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => onChange({ ...p, title: v || undefined })} /></Field>
-          <Field label="Body" full><TextArea value={p.body ?? ""} onChange={(v) => onChange({ ...p, body: v || undefined })} /></Field>
+          <Field label="Title">
+            <Text
+              value={p.title ?? ""}
+              onChange={(v) => onChange({ ...p, title: v || undefined })}
+            />
+          </Field>
+          <Field label="Body" full>
+            <TextArea
+              value={p.body ?? ""}
+              onChange={(v) => onChange({ ...p, body: v || undefined })}
+            />
+          </Field>
         </FormGrid>
       );
     }
@@ -713,27 +1011,66 @@ function BlockForm({ block, onChange, openMediaPicker }: { block: Block; onChang
       const set = (next: Partial<typeof p>) => onChange({ ...p, ...next });
       return (
         <FormGrid>
-          <Field label="Eyebrow"><Text value={p.eyebrow ?? ""} onChange={(v) => set({ eyebrow: v || undefined })} /></Field>
-          <Field label="Title"><Text value={p.title ?? ""} onChange={(v) => set({ title: v || undefined })} /></Field>
-          <Field label="Description" full><TextArea value={p.description ?? ""} onChange={(v) => set({ description: v || undefined })} /></Field>
-          <Field label="Submit button label"><Text value={p.submitLabel} onChange={(v) => set({ submitLabel: v })} /></Field>
-          <Field label="Form name (internal)"><Text value={p.formName ?? ""} onChange={(v) => set({ formName: v || undefined })} /></Field>
-          <Field label="Success message" full><TextArea value={p.successMessage} onChange={(v) => set({ successMessage: v })} /></Field>
+          <Field label="Eyebrow">
+            <Text value={p.eyebrow ?? ""} onChange={(v) => set({ eyebrow: v || undefined })} />
+          </Field>
+          <Field label="Title">
+            <Text value={p.title ?? ""} onChange={(v) => set({ title: v || undefined })} />
+          </Field>
+          <Field label="Description" full>
+            <TextArea
+              value={p.description ?? ""}
+              onChange={(v) => set({ description: v || undefined })}
+            />
+          </Field>
+          <Field label="Submit button label">
+            <Text value={p.submitLabel} onChange={(v) => set({ submitLabel: v })} />
+          </Field>
+          <Field label="Form name (internal)">
+            <Text value={p.formName ?? ""} onChange={(v) => set({ formName: v || undefined })} />
+          </Field>
+          <Field label="Success message" full>
+            <TextArea value={p.successMessage} onChange={(v) => set({ successMessage: v })} />
+          </Field>
           <Field label="Fields" full>
-            <RepeatList items={p.fields} onChange={(items) => set({ fields: items })}
-              empty={{ name: "field", label: "Field", type: "text" as const }} max={12}
+            <RepeatList
+              items={p.fields}
+              onChange={(items) => set({ fields: items })}
+              empty={{ name: "field", label: "Field", type: "text" as const }}
+              max={12}
               render={(item, set2) => (
                 <div className="grid gap-2 sm:grid-cols-[1fr_1.5fr_120px_80px]">
-                  <Text value={item.name} onChange={(v) => set2({ ...item, name: v })} placeholder="name (key)" />
-                  <Text value={item.label} onChange={(v) => set2({ ...item, label: v })} placeholder="Label" />
-                  <Select value={item.type} onChange={(v) => set2({ ...item, type: v as typeof item.type })}
-                    options={[["text", "Text"], ["email", "Email"], ["tel", "Phone"], ["textarea", "Textarea"]]} />
+                  <Text
+                    value={item.name}
+                    onChange={(v) => set2({ ...item, name: v })}
+                    placeholder="name (key)"
+                  />
+                  <Text
+                    value={item.label}
+                    onChange={(v) => set2({ ...item, label: v })}
+                    placeholder="Label"
+                  />
+                  <Select
+                    value={item.type}
+                    onChange={(v) => set2({ ...item, type: v as typeof item.type })}
+                    options={[
+                      ["text", "Text"],
+                      ["email", "Email"],
+                      ["tel", "Phone"],
+                      ["textarea", "Textarea"],
+                    ]}
+                  />
                   <label className="flex items-center gap-1 text-xs">
-                    <input type="checkbox" checked={!!item.required} onChange={(e) => set2({ ...item, required: e.target.checked })} />
+                    <input
+                      type="checkbox"
+                      checked={!!item.required}
+                      onChange={(e) => set2({ ...item, required: e.target.checked })}
+                    />
                     Required
                   </label>
                 </div>
-              )} />
+              )}
+            />
           </Field>
         </FormGrid>
       );
@@ -745,8 +1082,18 @@ function BlockForm({ block, onChange, openMediaPicker }: { block: Block; onChang
 // Form primitives
 // -----------------------------------------------------------------------------
 
-function FormGrid({ children }: { children: React.ReactNode }) { return <div className="grid gap-3 sm:grid-cols-2">{children}</div>; }
-function Field({ label, children, full }: { label: string; children: React.ReactNode; full?: boolean }) {
+function FormGrid({ children }: { children: React.ReactNode }) {
+  return <div className="grid gap-3 sm:grid-cols-2">{children}</div>;
+}
+function Field({
+  label,
+  children,
+  full,
+}: {
+  label: string;
+  children: React.ReactNode;
+  full?: boolean;
+}) {
   return (
     <label className={`block ${full ? "sm:col-span-2" : ""}`}>
       <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
@@ -754,28 +1101,92 @@ function Field({ label, children, full }: { label: string; children: React.React
     </label>
   );
 }
-function Text({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-    className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm" />;
-}
-function TextArea({ value, onChange, rows, placeholder }: { value: string; onChange: (v: string) => void; rows?: number; placeholder?: string }) {
-  return <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows ?? 4} placeholder={placeholder}
-    className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm" />;
-}
-function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
+function Text({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm">
-      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+    <input
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+    />
+  );
+}
+function TextArea({
+  value,
+  onChange,
+  rows,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  rows?: number;
+  placeholder?: string;
+}) {
+  return (
+    <textarea
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      rows={rows ?? 4}
+      placeholder={placeholder}
+      className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+    />
+  );
+}
+function Select({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: [string, string][];
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+    >
+      {options.map(([v, l]) => (
+        <option key={v} value={v}>
+          {l}
+        </option>
+      ))}
     </select>
   );
 }
-function MediaInput({ value, onChange, openPicker }: { value: string; onChange: (v: string) => void; openPicker: (cb: (url: string) => void) => void }) {
+function MediaInput({
+  value,
+  onChange,
+  openPicker,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  openPicker: (cb: (url: string) => void) => void;
+}) {
   return (
     <div className="flex gap-2">
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://… or /api/public/m/…"
-        className="flex-1 rounded border border-border bg-background px-2 py-1.5 text-sm" />
-      <button type="button" onClick={() => openPicker(onChange)}
-        className="rounded border border-border bg-card px-3 text-sm hover:bg-accent">Browse</button>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="https://… or /api/public/m/…"
+        className="flex-1 rounded border border-border bg-background px-2 py-1.5 text-sm"
+      />
+      <button
+        type="button"
+        onClick={() => openPicker(onChange)}
+        className="rounded border border-border bg-card px-3 text-sm hover:bg-accent"
+      >
+        Browse
+      </button>
       {value && /\.(jpe?g|png|gif|webp|avif|svg)(\?|$)/i.test(value) && (
         <img src={value} alt="" className="h-10 w-10 rounded border border-border object-cover" />
       )}
@@ -784,7 +1195,11 @@ function MediaInput({ value, onChange, openPicker }: { value: string; onChange: 
 }
 
 function RepeatList<T>({
-  items, onChange, render, empty, max,
+  items,
+  onChange,
+  render,
+  empty,
+  max,
 }: {
   items: T[];
   onChange: (next: T[]) => void;
@@ -794,8 +1209,11 @@ function RepeatList<T>({
 }) {
   const set = (idx: number, next: T) => onChange(items.map((it, i) => (i === idx ? next : it)));
   const move = (idx: number, dir: -1 | 1) => {
-    const j = idx + dir; if (j < 0 || j >= items.length) return;
-    const next = items.slice(); [next[idx], next[j]] = [next[j], next[idx]]; onChange(next);
+    const j = idx + dir;
+    if (j < 0 || j >= items.length) return;
+    const next = items.slice();
+    [next[idx], next[j]] = [next[j], next[idx]];
+    onChange(next);
   };
   return (
     <div className="space-y-2">
@@ -804,16 +1222,34 @@ function RepeatList<T>({
           <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
             <span>#{i + 1}</span>
             <span className="flex gap-1">
-              <IconBtn label="Move up" onClick={() => move(i, -1)} disabled={i === 0}>↑</IconBtn>
-              <IconBtn label="Move down" onClick={() => move(i, 1)} disabled={i === items.length - 1}>↓</IconBtn>
-              <IconBtn label="Remove" onClick={() => onChange(items.filter((_, k) => k !== i))} danger>✕</IconBtn>
+              <IconBtn label="Move up" onClick={() => move(i, -1)} disabled={i === 0}>
+                ↑
+              </IconBtn>
+              <IconBtn
+                label="Move down"
+                onClick={() => move(i, 1)}
+                disabled={i === items.length - 1}
+              >
+                ↓
+              </IconBtn>
+              <IconBtn
+                label="Remove"
+                onClick={() => onChange(items.filter((_, k) => k !== i))}
+                danger
+              >
+                ✕
+              </IconBtn>
             </span>
           </div>
           {render(it, (next) => set(i, next))}
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...items, empty])} disabled={items.length >= max}
-        className="rounded bg-accent/50 px-2 py-1 text-xs hover:bg-accent disabled:opacity-50">
+      <button
+        type="button"
+        onClick={() => onChange([...items, empty])}
+        disabled={items.length >= max}
+        className="rounded bg-accent/50 px-2 py-1 text-xs hover:bg-accent disabled:opacity-50"
+      >
         + Add item
       </button>
     </div>
@@ -824,14 +1260,36 @@ function RepeatList<T>({
 // SEO editor
 // -----------------------------------------------------------------------------
 
-function SeoEditor({ seo, onChange, openMediaPicker }: { seo: Seo; onChange: (next: Seo) => void; openMediaPicker: (cb: (url: string) => void) => void }) {
+function SeoEditor({
+  seo,
+  onChange,
+  openMediaPicker,
+}: {
+  seo: Seo;
+  onChange: (next: Seo) => void;
+  openMediaPicker: (cb: (url: string) => void) => void;
+}) {
   return (
     <div className="rounded-lg border border-border bg-card p-4">
       <FormGrid>
-        <Field label="SEO title" full><Text value={seo.title ?? ""} onChange={(v) => onChange({ ...seo, title: v || undefined })} /></Field>
-        <Field label="SEO description" full><TextArea value={seo.description ?? ""} onChange={(v) => onChange({ ...seo, description: v || undefined })} /></Field>
+        <Field label="SEO title" full>
+          <Text
+            value={seo.title ?? ""}
+            onChange={(v) => onChange({ ...seo, title: v || undefined })}
+          />
+        </Field>
+        <Field label="SEO description" full>
+          <TextArea
+            value={seo.description ?? ""}
+            onChange={(v) => onChange({ ...seo, description: v || undefined })}
+          />
+        </Field>
         <Field label="OG image" full>
-          <MediaInput value={seo.ogImage ?? ""} onChange={(v) => onChange({ ...seo, ogImage: v || undefined })} openPicker={openMediaPicker} />
+          <MediaInput
+            value={seo.ogImage ?? ""}
+            onChange={(v) => onChange({ ...seo, ogImage: v || undefined })}
+            openPicker={openMediaPicker}
+          />
         </Field>
       </FormGrid>
       <p className="mt-3 text-xs text-muted-foreground">
@@ -847,7 +1305,10 @@ function SeoEditor({ seo, onChange, openMediaPicker }: { seo: Seo; onChange: (ne
 
 function useMediaList(companyId: string) {
   const listFn = useServerFn(listMedia);
-  return useQuery({ queryKey: ["media", companyId], queryFn: () => listFn({ data: { companyId } }) });
+  return useQuery({
+    queryKey: ["media", companyId],
+    queryFn: () => listFn({ data: { companyId } }),
+  });
 }
 
 function MediaLibrary({ companyId }: { companyId: string }) {
@@ -861,7 +1322,8 @@ function MediaLibrary({ companyId }: { companyId: string }) {
 
   const upload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    setBusy(true); setErr(null);
+    setBusy(true);
+    setErr(null);
     try {
       for (const file of Array.from(files)) {
         if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name}: max 10MB`);
@@ -878,13 +1340,22 @@ function MediaLibrary({ companyId }: { companyId: string }) {
         if (file.type.startsWith("image/")) {
           try {
             const dim = await readImageDimensions(file);
-            width = dim.width; height = dim.height;
-          } catch { /* ignore */ }
+            width = dim.width;
+            height = dim.height;
+          } catch {
+            /* ignore */
+          }
         }
-        await registerFn({ data: {
-          companyId, storagePath: path, mimeType: file.type || undefined,
-          sizeBytes: file.size, width, height,
-        }});
+        await registerFn({
+          data: {
+            companyId,
+            storagePath: path,
+            mimeType: file.type || undefined,
+            sizeBytes: file.size,
+            width,
+            height,
+          },
+        });
       }
       qc.invalidateQueries({ queryKey: ["media", companyId] });
     } catch (e) {
@@ -903,27 +1374,53 @@ function MediaLibrary({ companyId }: { companyId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-border p-4">
-        <input ref={fileRef} type="file" accept="image/*" multiple onChange={(e) => upload(e.target.files)} className="text-sm" />
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={(e) => upload(e.target.files)}
+          className="text-sm"
+        />
         {busy && <span className="text-xs text-muted-foreground">Uploading…</span>}
         {err && <span className="text-xs text-destructive">{err}</span>}
       </div>
-      {media.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+      {media.isLoading ? (
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : (
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {(media.data ?? []).map((m) => (
             <figure key={m.id} className="overflow-hidden rounded-lg border border-border bg-card">
-              <img src={mediaUrl(m.storage_path)} alt={m.alt ?? ""} loading="lazy" className="h-32 w-full object-cover" />
+              <img
+                src={mediaUrl(m.storage_path)}
+                alt={m.alt ?? ""}
+                loading="lazy"
+                className="h-32 w-full object-cover"
+              />
               <figcaption className="space-y-1 p-2 text-xs">
-                <input readOnly value={mediaUrl(m.storage_path)} onFocus={(e) => e.currentTarget.select()}
-                  className="w-full truncate rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]" />
+                <input
+                  readOnly
+                  value={mediaUrl(m.storage_path)}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="w-full truncate rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]"
+                />
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span>{m.width && m.height ? `${m.width}×${m.height}` : "—"}</span>
-                  <button onClick={() => { if (confirm("Delete this image?")) del.mutate(m.id); }}
-                    className="text-destructive hover:underline">Delete</button>
+                  <button
+                    onClick={() => {
+                      if (confirm("Delete this image?")) del.mutate(m.id);
+                    }}
+                    className="text-destructive hover:underline"
+                  >
+                    Delete
+                  </button>
                 </div>
               </figcaption>
             </figure>
           ))}
-          {media.data?.length === 0 && <p className="col-span-full text-sm text-muted-foreground">No media yet.</p>}
+          {media.data?.length === 0 && (
+            <p className="col-span-full text-sm text-muted-foreground">No media yet.</p>
+          )}
         </div>
       )}
     </div>
@@ -934,31 +1431,63 @@ function readImageDimensions(file: File): Promise<{ width: number; height: numbe
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => { URL.revokeObjectURL(url); resolve({ width: img.naturalWidth, height: img.naturalHeight }); };
-    img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    };
+    img.onerror = (e) => {
+      URL.revokeObjectURL(url);
+      reject(e);
+    };
     img.src = url;
   });
 }
 
-function MediaPickerDialog({ companyId, onPick, onClose }: { companyId: string; onPick: (url: string) => void; onClose: () => void }) {
+function MediaPickerDialog({
+  companyId,
+  onPick,
+  onClose,
+}: {
+  companyId: string;
+  onPick: (url: string) => void;
+  onClose: () => void;
+}) {
   const media = useMediaList(companyId);
   const items = useMemo(() => media.data ?? [], [media.data]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="max-h-[80vh] w-full max-w-3xl overflow-auto rounded-lg border border-border bg-background p-4 shadow-xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[80vh] w-full max-w-3xl overflow-auto rounded-lg border border-border bg-background p-4 shadow-xl"
+      >
         <div className="mb-3 flex items-center justify-between">
           <h4 className="font-display text-lg">Pick an image</h4>
-          <button onClick={onClose} className="rounded px-2 py-1 text-sm hover:bg-accent">Close</button>
+          <button onClick={onClose} className="rounded px-2 py-1 text-sm hover:bg-accent">
+            Close
+          </button>
         </div>
         {items.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">No media yet — upload from the Media tab.</p>
+          <p className="py-12 text-center text-sm text-muted-foreground">
+            No media yet — upload from the Media tab.
+          </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {items.map((m) => (
-              <button key={m.id} type="button" onClick={() => onPick(mediaUrl(m.storage_path))}
-                className="overflow-hidden rounded border border-border hover:ring-2 hover:ring-primary">
-                <img src={mediaUrl(m.storage_path)} alt={m.alt ?? ""} className="h-32 w-full object-cover" />
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onPick(mediaUrl(m.storage_path))}
+                className="overflow-hidden rounded border border-border hover:ring-2 hover:ring-primary"
+              >
+                <img
+                  src={mediaUrl(m.storage_path)}
+                  alt={m.alt ?? ""}
+                  className="h-32 w-full object-cover"
+                />
               </button>
             ))}
           </div>

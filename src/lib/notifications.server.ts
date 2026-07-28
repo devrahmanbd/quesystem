@@ -67,7 +67,13 @@ export async function sendEmailSmtp(opts: {
     secure: cfg.port === 465,
   });
   try {
-    await mailer.send({ from, to: opts.to, subject: opts.subject, html: opts.html, text: opts.text });
+    await mailer.send({
+      from,
+      to: opts.to,
+      subject: opts.subject,
+      html: opts.html,
+      text: opts.text,
+    });
   } finally {
     await mailer.close().catch(() => {});
   }
@@ -89,13 +95,17 @@ export async function sendEmail(opts: {
     return;
   }
   if (opts.apiKey) {
-    await sendEmailResend({ apiKey: opts.apiKey, from: opts.from, to: opts.to, subject: opts.subject, text: opts.text });
+    await sendEmailResend({
+      apiKey: opts.apiKey,
+      from: opts.from,
+      to: opts.to,
+      subject: opts.subject,
+      text: opts.text,
+    });
     return;
   }
   throw new Error("No email transport configured (set SMTP_* or provide Resend apiKey).");
 }
-
-
 
 export async function sendSmsTwilio(opts: {
   sid: string;
@@ -108,7 +118,10 @@ export async function sendSmsTwilio(opts: {
   const params = new URLSearchParams({ From: opts.from, To: opts.to, Body: opts.body });
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${opts.sid}/Messages.json`, {
     method: "POST",
-    headers: { authorization: `Basic ${auth}`, "content-type": "application/x-www-form-urlencoded" },
+    headers: {
+      authorization: `Basic ${auth}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
     body: params.toString(),
   });
   if (!r.ok) throw new Error(`Twilio ${r.status}: ${await r.text()}`);
@@ -135,8 +148,12 @@ export const DEFAULT_TEMPLATES = {
       subject: "Booking confirmed — {{company_name}}",
       body: "Hi {{customer_name}},\n\nYour booking for {{service_name}} with {{staff_name}} is confirmed for {{scheduled_at_local}}.\n\nThanks,\n{{company_name}}",
     },
-    sms: { body: "Hi {{customer_name}}, your {{service_name}} on {{scheduled_at_local}} is confirmed. — {{company_name}}" },
-    whatsapp: { body: "Hi {{customer_name}}, your *{{service_name}}* on {{scheduled_at_local}} is confirmed. — {{company_name}}" },
+    sms: {
+      body: "Hi {{customer_name}}, your {{service_name}} on {{scheduled_at_local}} is confirmed. — {{company_name}}",
+    },
+    whatsapp: {
+      body: "Hi {{customer_name}}, your *{{service_name}}* on {{scheduled_at_local}} is confirmed. — {{company_name}}",
+    },
   },
   booking_reminder: {
     email: {
@@ -151,8 +168,12 @@ export const DEFAULT_TEMPLATES = {
       subject: "Booking cancelled — {{company_name}}",
       body: "Hi {{customer_name}},\n\nYour booking for {{service_name}} on {{scheduled_at_local}} has been cancelled.\n\n— {{company_name}}",
     },
-    sms: { body: "Your {{service_name}} on {{scheduled_at_local}} was cancelled. — {{company_name}}" },
-    whatsapp: { body: "Your *{{service_name}}* on {{scheduled_at_local}} was cancelled. — {{company_name}}" },
+    sms: {
+      body: "Your {{service_name}} on {{scheduled_at_local}} was cancelled. — {{company_name}}",
+    },
+    whatsapp: {
+      body: "Your *{{service_name}}* on {{scheduled_at_local}} was cancelled. — {{company_name}}",
+    },
   },
   staff_notify: {
     email: {
@@ -160,6 +181,8 @@ export const DEFAULT_TEMPLATES = {
       body: "{{customer_name}} booked {{service_name}} with {{staff_name}} on {{scheduled_at_local}}.\nNotes: {{notes}}",
     },
     sms: { body: "New booking: {{customer_name}} — {{service_name}} {{scheduled_at_local}}" },
-    whatsapp: { body: "New booking: {{customer_name}} — *{{service_name}}* {{scheduled_at_local}}" },
+    whatsapp: {
+      body: "New booking: {{customer_name}} — *{{service_name}}* {{scheduled_at_local}}",
+    },
   },
 } as const;

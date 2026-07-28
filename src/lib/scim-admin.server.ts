@@ -43,7 +43,10 @@ async function audit(action: string, targetId: string | null, metadata: Record<s
       target_id: targetId,
       metadata: { source: "scim", ...metadata },
     })
-    .then(() => null, () => null);
+    .then(
+      () => null,
+      () => null,
+    );
 }
 
 export async function listScimAuthUsers(page = 1, perPage = 100) {
@@ -80,7 +83,10 @@ export async function createScimAuthUser(body: any) {
     await supabaseAdmin
       .from("user_roles")
       .insert({ user_id: newUserId, role: role as "owner" | "staff" })
-      .then(() => null, () => null);
+      .then(
+        () => null,
+        () => null,
+      );
   }
 
   const companyId = await getScimCompanyScope();
@@ -89,16 +95,31 @@ export async function createScimAuthUser(body: any) {
   if (companyId) {
     await supabaseAdmin
       .from("company_members")
-      .insert({ company_id: companyId, user_id: newUserId, role: role === "owner" ? "owner" : "staff" })
-      .then(() => null, () => null);
+      .insert({
+        company_id: companyId,
+        user_id: newUserId,
+        role: role === "owner" ? "owner" : "staff",
+      })
+      .then(
+        () => null,
+        () => null,
+      );
   }
   if (customRoleId) {
     await supabaseAdmin
       .from("user_custom_roles")
       .insert({ user_id: newUserId, custom_role_id: customRoleId })
-      .then(() => null, () => null);
+      .then(
+        () => null,
+        () => null,
+      );
   }
-  await audit("scim.user.provisioned", newUserId, { email, role, company_id: companyId, custom_role_id: customRoleId });
+  await audit("scim.user.provisioned", newUserId, {
+    email,
+    role,
+    company_id: companyId,
+    custom_role_id: customRoleId,
+  });
 
   return { data, error: null } as const;
 }
@@ -106,7 +127,10 @@ export async function createScimAuthUser(body: any) {
 export async function setScimAuthUserActive(id: string, active: boolean) {
   const scope = await getScimCompanyScope();
   if (scope && !(await isInScope(id, scope))) {
-    await audit("scim.user.scope_denied", id, { op: active ? "activate" : "deactivate", company_id: scope });
+    await audit("scim.user.scope_denied", id, {
+      op: active ? "activate" : "deactivate",
+      company_id: scope,
+    });
     return { data: null, error: new Error("Out of tenant scope") } as const;
   }
   const res = await supabaseAdmin.auth.admin.updateUserById(id, {
@@ -134,8 +158,23 @@ export async function deleteScimAuthUser(id: string) {
   }
 
   // Revoke tenant-scoped state only.
-  await supabaseAdmin.from("company_members").delete().eq("company_id", scope).eq("user_id", id).then(() => null, () => null);
-  await supabaseAdmin.from("user_custom_roles").delete().eq("user_id", id).then(() => null, () => null);
+  await supabaseAdmin
+    .from("company_members")
+    .delete()
+    .eq("company_id", scope)
+    .eq("user_id", id)
+    .then(
+      () => null,
+      () => null,
+    );
+  await supabaseAdmin
+    .from("user_custom_roles")
+    .delete()
+    .eq("user_id", id)
+    .then(
+      () => null,
+      () => null,
+    );
   await audit("scim.user.deprovisioned", id, { company_id: scope });
 
   // Hard-delete only if the user is no longer attached to any other company.

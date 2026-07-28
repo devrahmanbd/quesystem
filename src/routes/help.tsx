@@ -12,7 +12,10 @@ export const Route = createFileRoute("/help")({
   head: () => ({
     meta: [
       { title: "Account help & recovery — Que" },
-      { name: "description", content: "Open a support ticket: account recovery, billing, technical or other." },
+      {
+        name: "description",
+        content: "Open a support ticket: account recovery, billing, technical or other.",
+      },
     ],
   }),
   component: HelpPage,
@@ -29,19 +32,26 @@ function HelpPage() {
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-  const [category, setCategory] = useState<"account_recovery" | "billing" | "technical" | "other">("account_recovery");
+  const [category, setCategory] = useState<"account_recovery" | "billing" | "technical" | "other">(
+    "account_recovery",
+  );
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const submit_fn = useServerFn(submitSupportTicket);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => { if (data.user?.email) setEmail(data.user.email); });
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user?.email) setEmail(data.user.email);
+    });
   }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const parsed = schema.safeParse({ contact_email: email, subject, message, category });
-    if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message);
+      return;
+    }
     setBusy(true);
     try {
       await submit_fn({ data: parsed.data });
@@ -49,7 +59,9 @@ function HelpPage() {
       toast.success("Ticket submitted. We'll reply by email.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not submit ticket");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -59,20 +71,29 @@ function HelpPage() {
       </Link>
       <h1 className="mt-8 font-display text-3xl">Account help & recovery</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Locked out, can't reset your password, or need admin assistance? Open a ticket and our team will respond by email.
+        Locked out, can't reset your password, or need admin assistance? Open a ticket and our team
+        will respond by email.
       </p>
 
       {sent ? (
         <div className="mt-8 rounded-xl border border-border bg-card p-6">
           <h2 className="font-medium">Ticket received ✓</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Reference will be sent to {email}. Expect a reply within one business day.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Reference will be sent to {email}. Expect a reply within one business day.
+          </p>
         </div>
       ) : (
-        <form onSubmit={submit} className="mt-8 space-y-4 rounded-xl border border-border bg-card p-6">
+        <form
+          onSubmit={submit}
+          className="mt-8 space-y-4 rounded-xl border border-border bg-card p-6"
+        >
           <div>
             <label className="mb-1 block text-xs font-medium">Category</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value as typeof category)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as typeof category)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
               <option value="account_recovery">Account recovery</option>
               <option value="billing">Billing</option>
               <option value="technical">Technical issue</option>
@@ -81,20 +102,40 @@ function HelpPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium">Your email</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium">Subject</label>
-            <input required maxLength={160} value={subject} onChange={(e) => setSubject(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+            <input
+              required
+              maxLength={160}
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium">Describe the issue</label>
-            <textarea required maxLength={4000} rows={6} value={message} onChange={(e) => setMessage(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+            <textarea
+              required
+              maxLength={4000}
+              rows={6}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
           </div>
-          <button type="submit" disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+          >
             {busy ? "Submitting…" : "Submit ticket"}
           </button>
         </form>

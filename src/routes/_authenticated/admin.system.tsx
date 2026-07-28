@@ -197,17 +197,29 @@ function SystemUpdatesPage() {
                 onClick={() => releases.refetch()}
                 disabled={releases.isFetching}
               >
-                <RefreshCw className={`h-3.5 w-3.5 mr-1 ${releases.isFetching ? "animate-spin" : ""}`} />
+                <RefreshCw
+                  className={`h-3.5 w-3.5 mr-1 ${releases.isFetching ? "animate-spin" : ""}`}
+                />
                 Pull releases
               </Button>
             </div>
             <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
               <p className="font-semibold">⚠ Production deploy — preflight</p>
               <ul className="list-disc pl-4 space-y-0.5">
-                <li>A pre-deploy DB snapshot runs automatically (S3 + FTP + OneDrive, SHA-256 verified). Deploy aborts if it fails.</li>
-                <li>The new release is built and health-checked on a side port before traffic moves.</li>
-                <li>On build/migration/health failure, the symlink auto-rolls back within seconds.</li>
-                <li>Type <code className="font-mono">DEPLOY</code> and tick both reminders below to confirm.</li>
+                <li>
+                  A pre-deploy DB snapshot runs automatically (S3 + FTP + OneDrive, SHA-256
+                  verified). Deploy aborts if it fails.
+                </li>
+                <li>
+                  The new release is built and health-checked on a side port before traffic moves.
+                </li>
+                <li>
+                  On build/migration/health failure, the symlink auto-rolls back within seconds.
+                </li>
+                <li>
+                  Type <code className="font-mono">DEPLOY</code> and tick both reminders below to
+                  confirm.
+                </li>
               </ul>
             </div>
           </CardHeader>
@@ -221,7 +233,11 @@ function SystemUpdatesPage() {
                 <select
                   className="w-full h-9 rounded-md border bg-background px-2 text-sm"
                   value={tag}
-                  onChange={(e) => { setTag(e.target.value); setPreflight(null); setAckPreflight(false); }}
+                  onChange={(e) => {
+                    setTag(e.target.value);
+                    setPreflight(null);
+                    setAckPreflight(false);
+                  }}
                 >
                   <option value="">— pick a release —</option>
                   {releases.data.releases.map((r: GithubRelease) => (
@@ -236,7 +252,11 @@ function SystemUpdatesPage() {
                 <Input
                   placeholder="or type tag e.g. v1.2.3"
                   value={tag}
-                  onChange={(e) => { setTag(e.target.value); setPreflight(null); setAckPreflight(false); }}
+                  onChange={(e) => {
+                    setTag(e.target.value);
+                    setPreflight(null);
+                    setAckPreflight(false);
+                  }}
                 />
                 {tag && releases.data?.releases?.find((r) => r.tag === tag) ? (
                   <a
@@ -254,10 +274,7 @@ function SystemUpdatesPage() {
             <div className="rounded-md border bg-muted/40 p-3 space-y-2">
               <p className="text-xs font-semibold">Before you deploy</p>
               <label className="flex items-start gap-2 text-xs">
-                <Checkbox
-                  checked={ackBackup}
-                  onCheckedChange={(v) => setAckBackup(v === true)}
-                />
+                <Checkbox checked={ackBackup} onCheckedChange={(v) => setAckBackup(v === true)} />
                 <span>
                   I've taken (or just triggered) a fresh backup and verified the latest entry below
                   is <strong>success</strong>.

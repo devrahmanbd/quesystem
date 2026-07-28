@@ -22,7 +22,8 @@ export const Route = createFileRoute("/api/public/cron/reminders")({
         const { data: promoted } = await supabaseAdmin.rpc("promote_scheduled_pages");
 
         const { data: companies } = await supabaseAdmin
-          .from("companies").select("id, reminder_hours_before");
+          .from("companies")
+          .select("id, reminder_hours_before");
 
         const results: Array<{ id: string; status: string }> = [];
 
@@ -41,13 +42,22 @@ export const Route = createFileRoute("/api/public/cron/reminders")({
           for (const b of bookings ?? []) {
             const { data: existing } = await supabaseAdmin
               .from("notification_log")
-              .select("id").eq("booking_id", b.id).eq("event_key", "booking_reminder").limit(1).maybeSingle();
+              .select("id")
+              .eq("booking_id", b.id)
+              .eq("event_key", "booking_reminder")
+              .limit(1)
+              .maybeSingle();
             if (existing) continue;
             await dispatchBookingNotification(b.id, "booking_reminder");
             results.push({ id: b.id, status: "dispatched" });
           }
         }
-        return Response.json({ ok: true, count: results.length, promotedPages: promoted ?? 0, results });
+        return Response.json({
+          ok: true,
+          count: results.length,
+          promotedPages: promoted ?? 0,
+          results,
+        });
       },
       GET: async () => Response.json({ ok: true, hint: "POST with Bearer secret to trigger" }),
     },

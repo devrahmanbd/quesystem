@@ -15,12 +15,22 @@ function Profile() {
   const update = useServerFn(updateMyCompany);
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { data: company, isLoading } = useQuery({ queryKey: ["my-company"], queryFn: () => getMine() });
+  const { data: company, isLoading } = useQuery({
+    queryKey: ["my-company"],
+    queryFn: () => getMine(),
+  });
 
   const [form, setForm] = useState({
-    name: "", tagline: "", description: "", accent_color: "#4f46e5",
-    phone: "", email: "", address: "",
-    logo_url: "", hero_image_url: "", is_published: false,
+    name: "",
+    tagline: "",
+    description: "",
+    accent_color: "#4f46e5",
+    phone: "",
+    email: "",
+    address: "",
+    logo_url: "",
+    hero_image_url: "",
+    is_published: false,
   });
 
   useEffect(() => {
@@ -55,7 +65,10 @@ function Profile() {
           is_published: form.is_published,
         },
       }),
-    onSuccess: () => { toast.success("Profile saved"); qc.invalidateQueries({ queryKey: ["my-company"] }); },
+    onSuccess: () => {
+      toast.success("Profile saved");
+      qc.invalidateQueries({ queryKey: ["my-company"] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -63,34 +76,98 @@ function Profile() {
     if (!company) return;
     const ext = file.name.split(".").pop() || "jpg";
     const path = `companies/${company.id}/${field}-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from("media").upload(path, file, { upsert: true, contentType: file.type });
-    if (error) { toast.error(error.message); return; }
+    const { error } = await supabase.storage
+      .from("media")
+      .upload(path, file, { upsert: true, contentType: file.type });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setForm((f) => ({ ...f, [field]: path }));
     toast.success("Uploaded — remember to save");
   }
 
   if (isLoading) return <p className="text-muted-foreground">Loading…</p>;
-  if (!company) { navigate({ to: "/dashboard" }); return null; }
+  if (!company) {
+    navigate({ to: "/dashboard" });
+    return null;
+  }
 
   return (
-    <form className="grid gap-6 lg:grid-cols-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+    <form
+      className="grid gap-6 lg:grid-cols-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
       <div className="lg:col-span-2 space-y-6 rounded-xl border border-border bg-card p-8">
         <h2 className="font-display text-2xl">Business profile</h2>
 
-        <Field label="Business name"><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} /></Field>
-        <Field label="Tagline"><input maxLength={200} value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} className={inputCls} /></Field>
-        <Field label="Description"><textarea rows={4} maxLength={2000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputCls} /></Field>
+        <Field label="Business name">
+          <input
+            required
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
+        <Field label="Tagline">
+          <input
+            maxLength={200}
+            value={form.tagline}
+            onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
+        <Field label="Description">
+          <textarea
+            rows={4}
+            maxLength={2000}
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Phone"><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputCls} /></Field>
-          <Field label="Email"><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputCls} /></Field>
+          <Field label="Phone">
+            <input
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Email">
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
         </div>
-        <Field label="Address"><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className={inputCls} /></Field>
+        <Field label="Address">
+          <input
+            value={form.address}
+            onChange={(e) => setForm({ ...form, address: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
 
         <Field label="Accent color">
           <div className="flex items-center gap-3">
-            <input type="color" value={form.accent_color} onChange={(e) => setForm({ ...form, accent_color: e.target.value })} className="h-10 w-14 cursor-pointer rounded border border-input" />
-            <input value={form.accent_color} onChange={(e) => setForm({ ...form, accent_color: e.target.value })} className={inputCls} />
+            <input
+              type="color"
+              value={form.accent_color}
+              onChange={(e) => setForm({ ...form, accent_color: e.target.value })}
+              className="h-10 w-14 cursor-pointer rounded border border-input"
+            />
+            <input
+              value={form.accent_color}
+              onChange={(e) => setForm({ ...form, accent_color: e.target.value })}
+              className={inputCls}
+            />
           </div>
         </Field>
       </div>
@@ -98,14 +175,27 @@ function Profile() {
       <aside className="space-y-6 rounded-xl border border-border bg-card p-8">
         <h3 className="font-display text-xl">Media</h3>
         <Uploader label="Logo" current={form.logo_url} onPick={(f) => uploadImage("logo_url", f)} />
-        <Uploader label="Hero image" current={form.hero_image_url} onPick={(f) => uploadImage("hero_image_url", f)} />
+        <Uploader
+          label="Hero image"
+          current={form.hero_image_url}
+          onPick={(f) => uploadImage("hero_image_url", f)}
+        />
 
         <div className="flex items-center justify-between rounded-md border border-border p-3">
           <span className="text-sm">Published</span>
-          <input type="checkbox" checked={form.is_published} onChange={(e) => setForm({ ...form, is_published: e.target.checked })} className="h-5 w-5" />
+          <input
+            type="checkbox"
+            checked={form.is_published}
+            onChange={(e) => setForm({ ...form, is_published: e.target.checked })}
+            className="h-5 w-5"
+          />
         </div>
 
-        <button type="submit" disabled={save.isPending} className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50">
+        <button
+          type="submit"
+          disabled={save.isPending}
+          className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+        >
           {save.isPending ? "Saving…" : "Save changes"}
         </button>
       </aside>
@@ -113,16 +203,40 @@ function Profile() {
   );
 }
 
-const inputCls = "mt-1 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none";
+const inputCls =
+  "mt-1 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none";
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (<label className="block"><span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>{children}</label>);
+  return (
+    <label className="block">
+      <span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
 }
-function Uploader({ label, current, onPick }: { label: string; current: string; onPick: (f: File) => void }) {
+function Uploader({
+  label,
+  current,
+  onPick,
+}: {
+  label: string;
+  current: string;
+  onPick: (f: File) => void;
+}) {
   return (
     <div className="rounded-md border border-dashed border-border p-4">
       <p className="text-xs uppercase tracking-widest text-muted-foreground">{label}</p>
-      {current && <p className="mt-1 break-all text-[10px] font-mono text-muted-foreground">{current}</p>}
-      <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); }} className="mt-2 text-xs" />
+      {current && (
+        <p className="mt-1 break-all text-[10px] font-mono text-muted-foreground">{current}</p>
+      )}
+      <input
+        type="file"
+        accept="image/*"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onPick(f);
+        }}
+        className="mt-2 text-xs"
+      />
     </div>
   );
 }

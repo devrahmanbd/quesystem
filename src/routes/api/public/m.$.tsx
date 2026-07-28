@@ -29,7 +29,8 @@ export const Route = createFileRoute("/api/public/m/$")({
           headers: {
             "Content-Type": data.type || "application/octet-stream",
             // 1 day at edge, SWR a week — the path is permanent, so this is safe.
-            "Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800, immutable",
+            "Cache-Control":
+              "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800, immutable",
           },
         });
       },

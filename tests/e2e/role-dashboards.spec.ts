@@ -23,7 +23,10 @@ async function signIn(page: Page, email: string) {
   await page.goto("/auth");
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page
+    .getByRole("button", { name: /^sign in$/i })
+    .first()
+    .click();
   await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 });
 }
 
@@ -70,11 +73,9 @@ test.describe("Role dashboard reachability", () => {
 test.describe("Tenant theming on public surface", () => {
   test(`/u/${TENANT_A.slug} injects BrandStyle and remaps --primary`, async ({ page }) => {
     await page.goto(`/u/${TENANT_A.slug}`, { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(
-      () => (document.body?.innerText?.length ?? 0) > 40,
-      undefined,
-      { timeout: 15_000 },
-    );
+    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
+      timeout: 15_000,
+    });
     // BrandStyle scopes vars to .que-brand and remaps --primary to the
     // tenant accent — verifying the override actually applies.
     const primary = await page.evaluate(() => {
@@ -87,7 +88,9 @@ test.describe("Tenant theming on public surface", () => {
 
   test(`/u/${TENANT_A.slug} loads tenant brand (not static landing)`, async ({ page }) => {
     await page.goto(`/u/${TENANT_A.slug}`, { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, { timeout: 15_000 });
+    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
+      timeout: 15_000,
+    });
     const text = (await page.locator("body").innerText()) ?? "";
     expect(text.toLowerCase()).toContain("acme");
   });
@@ -98,16 +101,22 @@ test.describe("Dashboard navigation per role", () => {
   test("owner sees Services, Bookings, Staff nav", async ({ page }) => {
     await signIn(page, TENANT_A.ownerEmail);
     await page.goto("/dashboard");
-    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, { timeout: 15_000 });
+    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
+      timeout: 15_000,
+    });
     for (const label of ["Services", "Bookings", "Staff"]) {
-      await expect(page.getByRole("link", { name: new RegExp(`^${label}$`, "i") }).first()).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: new RegExp(`^${label}$`, "i") }).first(),
+      ).toBeVisible();
     }
   });
 
   test("super-admin sees admin surfaces", async ({ page }) => {
     await signIn(page, SUPER_EMAIL);
     await page.goto("/admin");
-    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, { timeout: 15_000 });
+    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
+      timeout: 15_000,
+    });
     const text = (await page.locator("body").innerText()) ?? "";
     expect(text.toLowerCase()).toMatch(/admin|plans|permissions|retention/);
   });
@@ -116,7 +125,9 @@ test.describe("Dashboard navigation per role", () => {
     test.skip(!TENANT_A.staffEmail, "no staff seeded");
     await signIn(page, TENANT_A.staffEmail!);
     await page.goto("/dashboard");
-    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, { timeout: 15_000 });
+    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
+      timeout: 15_000,
+    });
     await expect(page.getByRole("link", { name: /^billing$/i })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^payments$/i })).toHaveCount(0);
   });
@@ -125,7 +136,9 @@ test.describe("Dashboard navigation per role", () => {
     test.skip(!TENANT_A.customerEmail, "no customer seeded");
     await signIn(page, TENANT_A.customerEmail!);
     await page.goto("/account/bookings");
-    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, { timeout: 15_000 });
+    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
+      timeout: 15_000,
+    });
     await expect(page.getByRole("link", { name: /^services$/i })).toHaveCount(0);
   });
 });

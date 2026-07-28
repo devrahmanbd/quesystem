@@ -22,12 +22,19 @@ export type CsrfResult = { ok: true } | { ok: false; reason: string };
 
 function hostOf(value: string | null): string | null {
   if (!value) return null;
-  try { return new URL(value).host.toLowerCase(); } catch { return null; }
+  try {
+    return new URL(value).host.toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 function envAllowedHosts(): string[] {
   const raw = process.env.CSRF_ALLOWED_ORIGINS ?? "";
-  return raw.split(",").map((s) => hostOf(s.trim()) ?? s.trim().toLowerCase()).filter(Boolean);
+  return raw
+    .split(",")
+    .map((s) => hostOf(s.trim()) ?? s.trim().toLowerCase())
+    .filter(Boolean);
 }
 
 export function checkOrigin(

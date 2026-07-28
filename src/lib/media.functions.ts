@@ -16,7 +16,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function assertMember(context: any, companyId: string) {
-  const { data: ok, error } = await context.supabase.rpc("is_company_member", { _company: companyId, _user: context.userId });
+  const { data: ok, error } = await context.supabase.rpc("is_company_member", {
+    _company: companyId,
+    _user: context.userId,
+  });
   if (error) throw error;
   if (!ok) throw new Error("Forbidden");
 }
@@ -39,15 +42,17 @@ export const listMedia = createServerFn({ method: "GET" })
 export const registerMediaAsset = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({
-      companyId: z.string().uuid(),
-      storagePath: z.string().min(3).max(500),
-      mimeType: z.string().max(120).optional(),
-      sizeBytes: z.number().int().nonnegative().optional(),
-      width: z.number().int().nonnegative().optional(),
-      height: z.number().int().nonnegative().optional(),
-      alt: z.string().max(200).optional(),
-    }).parse(input),
+    z
+      .object({
+        companyId: z.string().uuid(),
+        storagePath: z.string().min(3).max(500),
+        mimeType: z.string().max(120).optional(),
+        sizeBytes: z.number().int().nonnegative().optional(),
+        width: z.number().int().nonnegative().optional(),
+        height: z.number().int().nonnegative().optional(),
+        alt: z.string().max(200).optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     await assertMember(context, data.companyId);
@@ -88,7 +93,9 @@ export const deleteMediaAsset = createServerFn({ method: "POST" })
 
     // Remove the storage object first so we don't leak bytes if the DB delete succeeds
     // but storage removal later fails. RLS already gates this remove.
-    const { error: sErr } = await context.supabase.storage.from("media").remove([asset.storage_path]);
+    const { error: sErr } = await context.supabase.storage
+      .from("media")
+      .remove([asset.storage_path]);
     if (sErr && !sErr.message.toLowerCase().includes("not found")) throw sErr;
 
     const { error: dErr } = await context.supabase.from("media_assets").delete().eq("id", asset.id);

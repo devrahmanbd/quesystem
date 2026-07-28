@@ -22,8 +22,14 @@ test("owner can sign in and reach dashboard", async ({ browser }) => {
   });
   await page.goto("/auth");
   await page.getByLabel(/email/i).first().fill(CREDS.email);
-  await page.getByLabel(/password/i).first().fill(CREDS.password);
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page
+    .getByLabel(/password/i)
+    .first()
+    .fill(CREDS.password);
+  await page
+    .getByRole("button", { name: /^sign in$/i })
+    .first()
+    .click();
   await page.waitForURL(/\/(dashboard|admin)/, { timeout: 30_000 });
   expect(page.url()).toMatch(/\/(dashboard|admin)/);
   await ctx.close();

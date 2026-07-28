@@ -6,11 +6,9 @@ import { getRequestHost } from "@tanstack/react-start/server";
 import type { Database } from "@/integrations/supabase/types";
 
 function publicClient() {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-  );
+  return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
 }
 
 /** Validate a coupon code against a company. Returns null if invalid. */
@@ -22,7 +20,9 @@ export const validateCoupon = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: c } = await (supabaseAdmin as any)
       .from("coupons")
-      .select("id, code, discount_type, discount_value, max_uses, used_count, expires_at, is_active")
+      .select(
+        "id, code, discount_type, discount_value, max_uses, used_count, expires_at, is_active",
+      )
       .eq("company_id", data.companyId)
       .ilike("code", data.code)
       .eq("is_active", true)
@@ -41,10 +41,12 @@ export const validateCoupon = createServerFn({ method: "POST" })
 /** Create a hosted checkout session for a booking, routed via tenant's payment provider. */
 export const createBookingCheckout = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
-    z.object({
-      bookingId: z.string().uuid(),
-      provider: z.enum(["stripe", "paypal", "twocheckout", "authorizenet"]).optional(),
-    }).parse(data),
+    z
+      .object({
+        bookingId: z.string().uuid(),
+        provider: z.enum(["stripe", "paypal", "twocheckout", "authorizenet"]).optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -52,7 +54,9 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
 
     const { data: booking } = await (supabaseAdmin as any)
       .from("bookings")
-      .select("id, company_id, customer_email, total_cents, deposit_cents, payment_status, scheduled_at")
+      .select(
+        "id, company_id, customer_email, total_cents, deposit_cents, payment_status, scheduled_at",
+      )
       .eq("id", data.bookingId)
       .maybeSingle();
     if (!booking) throw new Error("Booking not found");
@@ -127,16 +131,18 @@ export const listCoupons = createServerFn({ method: "POST" })
 export const upsertCoupon = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
-    z.object({
-      id: z.string().uuid().optional(),
-      companyId: z.string().uuid(),
-      code: z.string().min(1).max(64),
-      discountType: z.enum(["percent", "fixed"]),
-      discountValue: z.number().int().min(1),
-      maxUses: z.number().int().min(1).optional().nullable(),
-      expiresAt: z.string().optional().nullable(),
-      isActive: z.boolean().default(true),
-    }).parse(data),
+    z
+      .object({
+        id: z.string().uuid().optional(),
+        companyId: z.string().uuid(),
+        code: z.string().min(1).max(64),
+        discountType: z.enum(["percent", "fixed"]),
+        discountValue: z.number().int().min(1),
+        maxUses: z.number().int().min(1).optional().nullable(),
+        expiresAt: z.string().optional().nullable(),
+        isActive: z.boolean().default(true),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const payload = {
@@ -149,7 +155,12 @@ export const upsertCoupon = createServerFn({ method: "POST" })
       is_active: data.isActive,
     };
     const q = data.id
-      ? (context.supabase as any).from("coupons").update(payload).eq("id", data.id).select().single()
+      ? (context.supabase as any)
+          .from("coupons")
+          .update(payload)
+          .eq("id", data.id)
+          .select()
+          .single()
       : (context.supabase as any).from("coupons").insert(payload).select().single();
     const { data: row, error } = await q;
     if (error) throw error;

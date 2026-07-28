@@ -14,8 +14,16 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard/meetings")({
   component: MeetingsPage,
-  errorComponent: ({ error }) => <DashboardShell><p className="text-destructive">{error.message}</p></DashboardShell>,
-  notFoundComponent: () => <DashboardShell><p>Not found.</p></DashboardShell>,
+  errorComponent: ({ error }) => (
+    <DashboardShell>
+      <p className="text-destructive">{error.message}</p>
+    </DashboardShell>
+  ),
+  notFoundComponent: () => (
+    <DashboardShell>
+      <p>Not found.</p>
+    </DashboardShell>
+  ),
 });
 
 function MeetingsPage() {
@@ -46,22 +54,33 @@ function MeetingsPage() {
   const createMut = useMutation({
     mutationFn: () => {
       const attendees = form.attendeesText
-        .split(/[\n,]+/).map((s) => s.trim()).filter(Boolean)
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
         .map((email) => ({ email }));
-      return create({ data: {
-        title: form.title,
-        description: form.description || null,
-        scheduledAt: new Date(form.scheduledAt).toISOString(),
-        durationMinutes: Number(form.durationMinutes),
-        provider: form.provider,
-        hostStaffId: form.hostStaffId || null,
-        joinUrl: form.provider === "manual" ? (form.joinUrl || null) : null,
-        attendees,
-      } });
+      return create({
+        data: {
+          title: form.title,
+          description: form.description || null,
+          scheduledAt: new Date(form.scheduledAt).toISOString(),
+          durationMinutes: Number(form.durationMinutes),
+          provider: form.provider,
+          hostStaffId: form.hostStaffId || null,
+          joinUrl: form.provider === "manual" ? form.joinUrl || null : null,
+          attendees,
+        },
+      });
     },
     onSuccess: () => {
       toast.success("Meeting created");
-      setForm({ ...form, title: "", description: "", scheduledAt: "", joinUrl: "", attendeesText: "" });
+      setForm({
+        ...form,
+        title: "",
+        description: "",
+        scheduledAt: "",
+        joinUrl: "",
+        attendeesText: "",
+      });
       qc.invalidateQueries({ queryKey: ["meetings"] });
     },
     onError: (e: any) => toast.error(e.message),
@@ -69,7 +88,10 @@ function MeetingsPage() {
 
   const cancelMut = useMutation({
     mutationFn: (id: string) => cancel({ data: { id } }),
-    onSuccess: () => { toast.success("Cancelled"); qc.invalidateQueries({ queryKey: ["meetings"] }); },
+    onSuccess: () => {
+      toast.success("Cancelled");
+      qc.invalidateQueries({ queryKey: ["meetings"] });
+    },
     onError: (e: any) => toast.error(e.message),
   });
 
@@ -78,23 +100,46 @@ function MeetingsPage() {
       <div className="space-y-10">
         <header>
           <h1 className="font-display text-3xl">Meetings</h1>
-          <p className="text-muted-foreground mt-1">Create ad-hoc meetings with auto-generated Google Meet or Zoom links.</p>
+          <p className="text-muted-foreground mt-1">
+            Create ad-hoc meetings with auto-generated Google Meet or Zoom links.
+          </p>
         </header>
 
         <section className="rounded-lg border border-border bg-card p-6">
           <h2 className="font-display text-xl mb-4">New meeting</h2>
-          <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(); }} className="grid gap-4 md:grid-cols-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              createMut.mutate();
+            }}
+            className="grid gap-4 md:grid-cols-2"
+          >
             <div className="md:col-span-2">
               <Label>Title</Label>
-              <Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+              <Input
+                required
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+              />
             </div>
             <div>
               <Label>Start</Label>
-              <Input type="datetime-local" required value={form.scheduledAt} onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })} />
+              <Input
+                type="datetime-local"
+                required
+                value={form.scheduledAt}
+                onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
+              />
             </div>
             <div>
               <Label>Duration (minutes)</Label>
-              <Input type="number" min={5} max={480} value={form.durationMinutes} onChange={(e) => setForm({ ...form, durationMinutes: Number(e.target.value) })} />
+              <Input
+                type="number"
+                min={5}
+                max={480}
+                value={form.durationMinutes}
+                onChange={(e) => setForm({ ...form, durationMinutes: Number(e.target.value) })}
+              />
             </div>
             <div>
               <Label>Provider</Label>
@@ -109,7 +154,10 @@ function MeetingsPage() {
               </select>
             </div>
             <div>
-              <Label>Host {form.provider === "google_meet" && <span className="text-destructive">*</span>}</Label>
+              <Label>
+                Host{" "}
+                {form.provider === "google_meet" && <span className="text-destructive">*</span>}
+              </Label>
               <select
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 value={form.hostStaffId}
@@ -122,23 +170,40 @@ function MeetingsPage() {
                   </option>
                 ))}
               </select>
-              {form.provider === "google_meet" && form.hostStaffId && !connectedIds.has(form.hostStaffId) && (
-                <p className="text-xs text-destructive mt-1">Host has no Google Calendar connection. Connect from /dashboard/calendar.</p>
-              )}
+              {form.provider === "google_meet" &&
+                form.hostStaffId &&
+                !connectedIds.has(form.hostStaffId) && (
+                  <p className="text-xs text-destructive mt-1">
+                    Host has no Google Calendar connection. Connect from /dashboard/calendar.
+                  </p>
+                )}
             </div>
             {form.provider === "manual" && (
               <div className="md:col-span-2">
                 <Label>Join URL</Label>
-                <Input type="url" placeholder="https://..." value={form.joinUrl} onChange={(e) => setForm({ ...form, joinUrl: e.target.value })} />
+                <Input
+                  type="url"
+                  placeholder="https://..."
+                  value={form.joinUrl}
+                  onChange={(e) => setForm({ ...form, joinUrl: e.target.value })}
+                />
               </div>
             )}
             <div className="md:col-span-2">
               <Label>Attendee emails (comma or newline separated)</Label>
-              <Textarea rows={2} value={form.attendeesText} onChange={(e) => setForm({ ...form, attendeesText: e.target.value })} />
+              <Textarea
+                rows={2}
+                value={form.attendeesText}
+                onChange={(e) => setForm({ ...form, attendeesText: e.target.value })}
+              />
             </div>
             <div className="md:col-span-2">
               <Label>Description / agenda</Label>
-              <Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              <Textarea
+                rows={3}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
             </div>
             <div className="md:col-span-2">
               <Button type="submit" disabled={createMut.isPending}>
@@ -153,25 +218,44 @@ function MeetingsPage() {
           <div className="space-y-3">
             {meetings.length === 0 && <p className="text-muted-foreground">No meetings yet.</p>}
             {meetings.map((m: any) => (
-              <div key={m.id} className="rounded-lg border border-border bg-card p-4 flex items-start justify-between gap-4">
+              <div
+                key={m.id}
+                className="rounded-lg border border-border bg-card p-4 flex items-start justify-between gap-4"
+              >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <h3 className="font-medium truncate">{m.title}</h3>
-                    <span className="text-xs uppercase rounded bg-muted px-2 py-0.5">{m.provider.replace("_", " ")}</span>
-                    {m.status === "cancelled" && <span className="text-xs uppercase rounded bg-destructive/10 text-destructive px-2 py-0.5">cancelled</span>}
+                    <span className="text-xs uppercase rounded bg-muted px-2 py-0.5">
+                      {m.provider.replace("_", " ")}
+                    </span>
+                    {m.status === "cancelled" && (
+                      <span className="text-xs uppercase rounded bg-destructive/10 text-destructive px-2 py-0.5">
+                        cancelled
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {new Date(m.scheduled_at).toLocaleString()} · {m.duration_minutes} min
                     {m.host?.display_name ? ` · ${m.host.display_name}` : ""}
                   </p>
                   {m.join_url && (
-                    <a href={m.join_url} target="_blank" rel="noreferrer" className="text-sm text-primary underline break-all">
+                    <a
+                      href={m.join_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-sm text-primary underline break-all"
+                    >
                       {m.join_url}
                     </a>
                   )}
                 </div>
                 {m.status !== "cancelled" && (
-                  <Button variant="outline" size="sm" onClick={() => cancelMut.mutate(m.id)} disabled={cancelMut.isPending}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => cancelMut.mutate(m.id)}
+                    disabled={cancelMut.isPending}
+                  >
                     Cancel
                   </Button>
                 )}

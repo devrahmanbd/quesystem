@@ -57,9 +57,13 @@ export function CookieConsent() {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
         <p className="text-sm font-semibold text-slate-900">Cookies & your privacy</p>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-          We use essential cookies to run the site, and optional cookies for analytics and marketing. You can change this any time.
-          See our{" "}
-          <Link to="/legal/$slug" params={{ slug: "cookies" }} className="underline underline-offset-2 hover:text-slate-900">
+          We use essential cookies to run the site, and optional cookies for analytics and
+          marketing. You can change this any time. See our{" "}
+          <Link
+            to="/legal/$slug"
+            params={{ slug: "cookies" }}
+            className="underline underline-offset-2 hover:text-slate-900"
+          >
             cookie policy
           </Link>
           .
@@ -125,7 +129,6 @@ export function CookieConsent() {
     </div>
   );
 }
-
 
 export function getConsent(): Consent | null {
   return read();

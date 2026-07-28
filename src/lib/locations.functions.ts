@@ -7,7 +7,10 @@ export const listLocations = createServerFn({ method: "GET" })
   .inputValidator((i: unknown) => z.object({ companyId: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
-      .from("locations").select("*").eq("company_id", data.companyId).order("sort_order");
+      .from("locations")
+      .select("*")
+      .eq("company_id", data.companyId)
+      .order("sort_order");
     if (error) throw new Error(error.message);
     return rows ?? [];
   });
@@ -15,15 +18,17 @@ export const listLocations = createServerFn({ method: "GET" })
 export const upsertLocation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) =>
-    z.object({
-      id: z.string().uuid().optional(),
-      companyId: z.string().uuid(),
-      name: z.string().min(1).max(120),
-      address: z.string().max(500).nullable().optional(),
-      phone: z.string().max(60).nullable().optional(),
-      timezone: z.string().max(80).nullable().optional(),
-      isActive: z.boolean().optional(),
-    }).parse(i),
+    z
+      .object({
+        id: z.string().uuid().optional(),
+        companyId: z.string().uuid(),
+        name: z.string().min(1).max(120),
+        address: z.string().max(500).nullable().optional(),
+        phone: z.string().max(60).nullable().optional(),
+        timezone: z.string().max(80).nullable().optional(),
+        isActive: z.boolean().optional(),
+      })
+      .parse(i),
   )
   .handler(async ({ data, context }) => {
     const { requireCompanyAccess } = await import("./company-access");
@@ -42,7 +47,10 @@ export const upsertLocation = createServerFn({ method: "POST" })
     };
     if (data.id) {
       const { error } = await context.supabase
-        .from("locations").update(row).eq("id", data.id).eq("company_id", data.companyId);
+        .from("locations")
+        .update(row)
+        .eq("id", data.id)
+        .eq("company_id", data.companyId);
       if (error) throw new Error(error.message);
     } else {
       const { error } = await context.supabase.from("locations").insert(row);

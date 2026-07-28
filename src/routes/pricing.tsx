@@ -1,14 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getMarketingConfig, formatPlanPrice, type MarketingPlan } from "@/lib/marketing-config.public.functions";
+import {
+  getMarketingConfig,
+  formatPlanPrice,
+  type MarketingPlan,
+} from "@/lib/marketing-config.public.functions";
 
 export const Route = createFileRoute("/pricing")({
   loader: async () => ({ marketing: await getMarketingConfig() }),
   head: () => ({
     meta: [
       { title: "Pricing — Que" },
-      { name: "description", content: "Honest pricing for people who'd rather be with clients than at a laptop. Start free, upgrade when it pays for itself." },
+      {
+        name: "description",
+        content:
+          "Honest pricing for people who'd rather be with clients than at a laptop. Start free, upgrade when it pays for itself.",
+      },
       { property: "og:title", content: "Pricing — Que" },
-      { property: "og:description", content: "Pays for itself the first week. Try free, no card needed." },
+      {
+        property: "og:description",
+        content: "Pays for itself the first week. Try free, no card needed.",
+      },
       { property: "og:url", content: "/pricing" },
       { property: "og:image", content: "/og-preview.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -27,32 +38,48 @@ function PricingPage() {
   return (
     <main className="mx-auto max-w-6xl px-6 py-24 lg:px-8">
       <header className="mx-auto max-w-2xl text-center">
-        <h1 className="font-display text-5xl font-bold tracking-tight text-ink">A fair price for a calmer week.</h1>
-        <p className="mt-4 text-lg text-ink-muted">One missed appointment usually costs more than a month of Que. Start free, upgrade only when it's already paid for itself.</p>
+        <h1 className="font-display text-5xl font-bold tracking-tight text-ink">
+          A fair price for a calmer week.
+        </h1>
+        <p className="mt-4 text-lg text-ink-muted">
+          One missed appointment usually costs more than a month of Que. Start free, upgrade only
+          when it's already paid for itself.
+        </p>
       </header>
 
       {isEmpty ? (
         <div className="mx-auto mt-16 max-w-xl rounded-2xl border border-hairline bg-surface-1 p-10 text-center">
           <p className="text-ink">Plans are being finalized.</p>
-          <Link to="/contact" className="mt-6 inline-block rounded-lg bg-que-primary px-5 py-2.5 text-sm font-semibold text-white">
+          <Link
+            to="/contact"
+            className="mt-6 inline-block rounded-lg bg-que-primary px-5 py-2.5 text-sm font-semibold text-white"
+          >
             Talk to sales
           </Link>
         </div>
       ) : (
-        <div className={`mt-16 grid gap-6 ${plans.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        <div
+          className={`mt-16 grid gap-6 ${plans.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}
+        >
           {plans.map((p: MarketingPlan) => {
             const price = formatPlanPrice(p);
             return (
               <div
                 key={p.id}
                 className={`rounded-2xl border p-8 ${
-                  p.highlight ? "border-que-primary bg-surface-1 shadow-lg" : "border-hairline bg-surface-1"
+                  p.highlight
+                    ? "border-que-primary bg-surface-1 shadow-lg"
+                    : "border-hairline bg-surface-1"
                 }`}
               >
-                <div className="text-sm font-semibold uppercase tracking-wider text-ink-subtle">{p.name}</div>
+                <div className="text-sm font-semibold uppercase tracking-wider text-ink-subtle">
+                  {p.name}
+                </div>
                 <div className="mt-3 font-display text-4xl font-bold text-ink">
                   {price.display}
-                  {price.per && <span className="text-base font-normal text-ink-muted">{price.per}</span>}
+                  {price.per && (
+                    <span className="text-base font-normal text-ink-muted">{price.per}</span>
+                  )}
                 </div>
                 {p.description && <p className="mt-2 text-sm text-ink-muted">{p.description}</p>}
                 <ul className="mt-6 space-y-2 text-sm text-ink">

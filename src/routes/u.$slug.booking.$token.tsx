@@ -2,12 +2,19 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { getBookingByToken, cancelByToken, rescheduleByToken, getAvailableSlots } from "@/lib/booking.functions";
+import {
+  getBookingByToken,
+  cancelByToken,
+  rescheduleByToken,
+  getAvailableSlots,
+} from "@/lib/booking.functions";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/u/$slug/booking/$token")({
   component: ManageBooking,
-  head: () => ({ meta: [{ title: "Manage your booking" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Manage your booking" }, { name: "robots", content: "noindex" }],
+  }),
 });
 
 function ManageBooking() {
@@ -29,7 +36,8 @@ function ManageBooking() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  if (q.isLoading) return <div className="mx-auto max-w-xl p-12 text-sm text-muted-foreground">Loading…</div>;
+  if (q.isLoading)
+    return <div className="mx-auto max-w-xl p-12 text-sm text-muted-foreground">Loading…</div>;
   if (!b) {
     return (
       <div className="mx-auto max-w-xl p-12">
