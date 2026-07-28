@@ -1845,6 +1845,7 @@ export type Database = {
           channel: string
           company_id: string
           created_at: string
+          enabled: boolean
           event_key: string
           id: string
           is_active: boolean
@@ -1856,6 +1857,7 @@ export type Database = {
           channel: string
           company_id: string
           created_at?: string
+          enabled?: boolean
           event_key: string
           id?: string
           is_active?: boolean
@@ -1867,6 +1869,7 @@ export type Database = {
           channel?: string
           company_id?: string
           created_at?: string
+          enabled?: boolean
           event_key?: string
           id?: string
           is_active?: boolean
@@ -2097,6 +2100,8 @@ export type Database = {
           created_at: string
           id: string
           published_version_id: string | null
+          scheduled_for: string | null
+          scheduled_version_id: string | null
           seo: Json
           slug: string
           status: string
@@ -2108,6 +2113,8 @@ export type Database = {
           created_at?: string
           id?: string
           published_version_id?: string | null
+          scheduled_for?: string | null
+          scheduled_version_id?: string | null
           seo?: Json
           slug: string
           status?: string
@@ -2119,6 +2126,8 @@ export type Database = {
           created_at?: string
           id?: string
           published_version_id?: string | null
+          scheduled_for?: string | null
+          scheduled_version_id?: string | null
           seo?: Json
           slug?: string
           status?: string
@@ -4063,6 +4072,14 @@ export type Database = {
         Args: { _from: string; _service_id: string; _to: string }
         Returns: number
       }
+      get_experiment_metrics: {
+        Args: { _company_id: string; _experiment_key: string }
+        Returns: {
+          conversions: number
+          impressions: number
+          variant: string
+        }[]
+      }
       get_gtm_id: { Args: never; Returns: string }
       get_platform_setting: { Args: { _key: string }; Returns: string }
       has_permission: {
@@ -4081,6 +4098,7 @@ export type Database = {
         Returns: boolean
       }
       mark_abandoned_checkouts: { Args: never; Returns: number }
+      promote_scheduled_pages: { Args: never; Returns: number }
       prune_observability: {
         Args: {
           _analytics_days?: number
