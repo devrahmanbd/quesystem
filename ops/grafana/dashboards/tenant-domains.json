@@ -1,0 +1,18 @@
+{
+  "title": "Tenant Domains",
+  "uid": "que-tenant-domains",
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "panels": [
+    { "type": "piechart", "title": "Domains by status", "gridPos": {"h":8,"w":12,"x":0,"y":0},
+      "targets": [{ "expr": "que_tenant_domains", "legendFormat": "{{status}}" }] },
+    { "type": "timeseries", "title": "Verifying / verified / active", "gridPos": {"h":8,"w":12,"x":12,"y":0},
+      "targets": [{ "expr": "que_tenant_domains", "legendFormat": "{{status}}" }] },
+    { "type": "stat", "title": "Active domains", "gridPos": {"h":4,"w":8,"x":0,"y":8},
+      "targets": [{ "expr": "que_tenant_domains{status=\"active\"}" }] },
+    { "type": "stat", "title": "Failed domains", "gridPos": {"h":4,"w":8,"x":8,"y":8},
+      "targets": [{ "expr": "que_tenant_domains{status=\"failed\"}" }] },
+    { "type": "stat", "title": "Pending domains", "gridPos": {"h":4,"w":8,"x":16,"y":8},
+      "targets": [{ "expr": "que_tenant_domains{status=\"pending\"}" }] }
+  ]
+}

@@ -209,3 +209,83 @@ Fail-loud: any cert mismatch, console SSL warning, or cross-subdomain cookie
 leak fails the suite. Re-run after rotating certs or DNS-01 wildcard issuance.
 
 That's the full self-host path — no app code changes required.
+
+---
+
+## Node dual-target runtime (self-hosted)
+
+The app builds for two targets from the same source:
+
+| Target | Command | Output | Notes |
+| --- | --- | --- | --- |
+| Worker (default) | `bun run build` | Cloudflare/workerd bundle | Lovable hosting |
+| Node | `bun run build:node` | `.output/server/index.mjs` | self-hosted VM/container |
+
+`bun run build:node` sets `NITRO_PRESET=node-server` and `RUNTIME=node`. At
+runtime, `src/lib/runtime.ts` exposes `currentRuntime()` / `isNodeRuntime()`
+for any code that needs to branch. Server code must stay free of Worker-only
+globals and of Node-only native addons so both targets keep working; all
+`process.env` reads happen inside handlers.
+
+Run it:
+
+```bash
+bun install --frozen-lockfile
+bun run build:node
+RUNTIME=node PORT=3000 node .output/server/index.mjs
+```
+
+### systemd unit
+
+```ini
+[Unit]
+Description=QUE app (Node runtime)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/srv/que
+EnvironmentFile=/etc/que/app.env
+Environment=RUNTIME=node
+Environment=PORT=3000
+ExecStart=/usr/bin/node .output/server/index.mjs
+Restart=always
+RestartSec=3
+User=que
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### PM2 alternative
+
+```bash
+pm2 start .output/server/index.mjs --name que -i max --env production
+pm2 save && pm2 startup
+```
+
+Put OpenResty (`ops/edge/`) in front for TLS, the tenant allow-list gate, and
+micro-caching; the Node process itself should only listen on 127.0.0.1.
+
+## Tenant domain operations
+
+- Verifier + ACME retry + drift check run from `/api/public/cron/tenant-domain-verify`
+  (scheduled via `pg_cron` every 10 minutes).
+- Metrics are exported on `/api/public/metrics` (`que_tenant_domains`,
+  `que_tenant_domain_certs`, `que_tls_allowlist_size`, `que_tls_allowlist_drift`,
+  `que_tls_cert_expiring_soon`); alert rules live in `ops/prometheus/alerts.yml`
+  and dashboards in `ops/grafana/dashboards/`.
+- Redis allow-list sync stays a safe no-op until `REDIS_REST_URL`,
+  `REDIS_REST_TOKEN` and `REDIS_REST_FLAVOR` are set.
+- Registrar features are hidden unless `REGISTRAR_PROVIDER=namecheap` plus
+  `NAMECHEAP_API_USER` / `NAMECHEAP_API_KEY` / `NAMECHEAP_CLIENT_IP` are set.
+
+### Drills
+
+- Allow-list drift: delete a hostname from Redis, wait one cron cycle, confirm
+  `que_tls_allowlist_drift` rises and the reconciler restores it.
+- ACME failure: point a verified domain at a bad A record, confirm retries back
+  off and `cert_status` lands on `renew_failed` after 6 attempts.
+- SNI storm: `BASE=https://edge.example.com k6 run tests/load/sni-storm.k6.js`.

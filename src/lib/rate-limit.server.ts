@@ -57,6 +57,24 @@ export async function rateLimit(opts: {
     return { ok: true };
   }
 
+  // Preferred path: Redis token bucket via the cache adapter.
+  try {
+    const { cacheDriver, cacheIncrWindow } = await import("@/lib/adapters/cache");
+    if (cacheDriver() === "redis") {
+      const window = Math.floor(Date.now() / 1000 / opts.windowSec);
+      const hits = await cacheIncrWindow(
+        `rl:${opts.bucket}:${opts.key}:${window}`,
+        opts.windowSec,
+      );
+      if (hits != null) {
+        recordSuccess();
+        return { ok: hits <= opts.limit, remaining: Math.max(0, opts.limit - hits) };
+      }
+    }
+  } catch (e) {
+    console.warn("[rate-limit] redis path failed, falling back", (e as Error).message);
+  }
+
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await (supabaseAdmin as any).rpc("check_rate_limit", {

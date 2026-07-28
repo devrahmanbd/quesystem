@@ -5,10 +5,12 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   addTenantDomain,
+  getTenantDomainQuota,
   listTenantDomains,
   removeTenantDomain,
   requestTenantDomainVerification,
 } from "@/lib/tenant-domains.functions";
+import { buyDomain, registrarStatus, searchDomains } from "@/lib/registrar.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/domains")({
   component: DomainsPage,
@@ -50,6 +52,18 @@ function DomainsPage() {
   const addFn = useServerFn(addTenantDomain);
   const removeFn = useServerFn(removeTenantDomain);
   const verifyFn = useServerFn(requestTenantDomainVerification);
+  const quotaFn = useServerFn(getTenantDomainQuota);
+
+  const quotaQ = useQuery({
+    queryKey: ["tenant-domain-quota", companyId],
+    enabled: !!companyId,
+    queryFn: () => quotaFn({ data: { companyId: companyId! } }),
+  });
+  const quota = quotaQ.data;
+  const atLimit =
+    !!quota &&
+    (!quota.allowed ||
+      (quota.addonPriceCents === 0 && quota.included > 0 && quota.used >= quota.included));
 
   const listQ = useQuery({
     queryKey: ["tenant-domains", companyId],
@@ -57,7 +71,10 @@ function DomainsPage() {
     queryFn: () => listFn({ data: { companyId: companyId! } }),
   });
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["tenant-domains", companyId] });
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["tenant-domains", companyId] });
+    qc.invalidateQueries({ queryKey: ["tenant-domain-quota", companyId] });
+  };
 
   const addM = useMutation({
     mutationFn: () => addFn({ data: { companyId: companyId!, hostname, method } }),
@@ -77,6 +94,22 @@ function DomainsPage() {
 
   const rows = (listQ.data ?? []) as Row[];
 
+  const [search, setSearch] = useState("");
+  const registrarFn = useServerFn(registrarStatus);
+  const searchFn = useServerFn(searchDomains);
+  const buyFn = useServerFn(buyDomain);
+  const registrarQ = useQuery({ queryKey: ["registrar-status"], queryFn: () => registrarFn({}) });
+  const searchM = useMutation({
+    mutationFn: () => searchFn({ data: { query: search.trim() } }),
+  });
+  const buyM = useMutation({
+    mutationFn: (domain: string) => buyFn({ data: { companyId: companyId!, domain, years: 1 } }),
+    onSuccess: () => {
+      searchM.reset();
+      invalidate();
+    },
+  });
+
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <header>
@@ -89,6 +122,24 @@ function DomainsPage() {
 
       <section className="rounded-lg border p-4 space-y-3">
         <h2 className="font-medium">Add domain</h2>
+        {quota && (
+          <p className="text-xs text-muted-foreground">
+            {quota.allowed
+              ? `${quota.used} of ${quota.included} included domain${quota.included === 1 ? "" : "s"} used` +
+                (quota.addonPriceCents > 0
+                  ? ` — extras billed at $${(quota.addonPriceCents / 100).toFixed(2)}/mo`
+                  : "")
+              : "Custom domains are not included in your current plan."}
+            {atLimit && (
+              <>
+                {" "}
+                <a className="underline" href="/pricing">
+                  Upgrade
+                </a>
+              </>
+            )}
+          </p>
+        )}
         <div className="flex gap-2 flex-wrap">
           <input
             className="flex-1 min-w-[220px] rounded border bg-background px-3 py-2 text-sm"
@@ -108,7 +159,7 @@ function DomainsPage() {
           <button
             className="rounded bg-primary text-primary-foreground px-4 py-2 text-sm disabled:opacity-50"
             onClick={() => addM.mutate()}
-            disabled={!companyId || !hostname || addM.isPending}
+            disabled={!companyId || !hostname || addM.isPending || atLimit}
           >
             {addM.isPending ? "Adding…" : "Add"}
           </button>
@@ -117,6 +168,58 @@ function DomainsPage() {
           <p className="text-sm text-destructive">{(addM.error as Error).message}</p>
         ) : null}
       </section>
+
+      {registrarQ.data?.enabled && (
+        <section className="rounded-lg border p-4 space-y-3">
+          <h2 className="font-medium">Buy a domain</h2>
+          <p className="text-xs text-muted-foreground">
+            Purchased through {registrarQ.data.provider}; DNS is pointed at our edge
+            automatically.
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            <input
+              className="flex-1 min-w-[220px] rounded border bg-background px-3 py-2 text-sm"
+              placeholder="yourbrand"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <button
+              className="rounded border px-4 py-2 text-sm disabled:opacity-50"
+              onClick={() => searchM.mutate()}
+              disabled={search.trim().length < 2 || searchM.isPending}
+            >
+              {searchM.isPending ? "Searching…" : "Search"}
+            </button>
+          </div>
+          {(searchM.data ?? []).length > 0 && (
+            <ul className="divide-y rounded border">
+              {(searchM.data ?? []).map((d) => (
+                <li key={d.domain} className="flex items-center justify-between gap-3 p-3 text-sm">
+                  <span className="font-mono">{d.domain}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="text-xs text-muted-foreground">
+                      {d.available ? "Available" : "Taken"}
+                      {d.priceCents != null && ` — $${(d.priceCents / 100).toFixed(2)}/yr`}
+                    </span>
+                    <button
+                      className="rounded bg-primary text-primary-foreground px-3 py-1.5 text-xs disabled:opacity-50"
+                      onClick={() => buyM.mutate(d.domain)}
+                      disabled={!d.available || !companyId || atLimit || buyM.isPending}
+                    >
+                      Buy
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {searchM.error || buyM.error ? (
+            <p className="text-sm text-destructive">
+              {((searchM.error ?? buyM.error) as Error).message}
+            </p>
+          ) : null}
+        </section>
+      )}
 
       <section className="rounded-lg border">
         <table className="w-full text-sm">

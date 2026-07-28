@@ -1,0 +1,115 @@
+// Cache adapter — Redis over HTTP (Webdis / Upstash-style REST) with an
+// in-memory fallback. All env reads happen at call time, never module scope.
+
+type MemEntry = { value: string; expiresAt: number | null };
+const mem = new Map<string, MemEntry>();
+
+function redisConfig() {
+  const url = process.env.REDIS_REST_URL;
+  const token = process.env.REDIS_REST_TOKEN;
+  if (!url || !token) return null;
+  const flavor = (process.env.REDIS_REST_FLAVOR ?? "upstash").toLowerCase();
+  return { url: url.replace(/\/+$/, ""), token, flavor };
+}
+
+/** Execute a raw Redis command. Returns null when Redis is not configured. */
+export async function redisCommand(args: (string | number)[]): Promise<any | null> {
+  const cfg = redisConfig();
+  if (!cfg) return null;
+  try {
+    if (cfg.flavor === "webdis") {
+      const path = args.map((a) => encodeURIComponent(String(a))).join("/");
+      const res = await fetch(`${cfg.url}/${path}`, {
+        headers: { Authorization: `Basic ${btoa(cfg.token)}` },
+      });
+      if (!res.ok) return null;
+      const json: any = await res.json();
+      return json?.[String(args[0]).toUpperCase()] ?? Object.values(json ?? {})[0] ?? null;
+    }
+    const res = await fetch(cfg.url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(args.map(String)),
+    });
+    if (!res.ok) return null;
+    const json: any = await res.json();
+    return json?.result ?? null;
+  } catch (e) {
+    console.warn("[cache] redis command failed", (e as Error).message);
+    return null;
+  }
+}
+
+export function cacheDriver(): "redis" | "memory" {
+  return redisConfig() ? "redis" : "memory";
+}
+
+export async function cacheGet(key: string): Promise<string | null> {
+  if (cacheDriver() === "redis") {
+    const v = await redisCommand(["GET", key]);
+    return v == null ? null : String(v);
+  }
+  const e = mem.get(key);
+  if (!e) return null;
+  if (e.expiresAt && e.expiresAt < Date.now()) {
+    mem.delete(key);
+    return null;
+  }
+  return e.value;
+}
+
+export async function cacheSet(key: string, value: string, ttlSec?: number): Promise<void> {
+  if (cacheDriver() === "redis") {
+    await (ttlSec
+      ? redisCommand(["SET", key, value, "EX", ttlSec])
+      : redisCommand(["SET", key, value]));
+    return;
+  }
+  mem.set(key, { value, expiresAt: ttlSec ? Date.now() + ttlSec * 1000 : null });
+}
+
+export async function cacheDel(key: string): Promise<void> {
+  if (cacheDriver() === "redis") {
+    await redisCommand(["DEL", key]);
+    return;
+  }
+  mem.delete(key);
+}
+
+/**
+ * Fixed-window counter. Returns the hit count within the window, or null when
+ * the backing store is unavailable (caller decides the fail policy).
+ */
+export async function cacheIncrWindow(key: string, windowSec: number): Promise<number | null> {
+  if (cacheDriver() === "redis") {
+    const n = await redisCommand(["INCR", key]);
+    if (n == null) return null;
+    if (Number(n) === 1) await redisCommand(["EXPIRE", key, windowSec]);
+    return Number(n);
+  }
+  const e = mem.get(key);
+  const now = Date.now();
+  if (!e || (e.expiresAt !== null && e.expiresAt < now)) {
+    mem.set(key, { value: "1", expiresAt: now + windowSec * 1000 });
+    return 1;
+  }
+  const next = Number(e.value) + 1;
+  mem.set(key, { value: String(next), expiresAt: e.expiresAt });
+  return next;
+}
+
+export async function setAdd(setKey: string, member: string): Promise<boolean> {
+  const r = await redisCommand(["SADD", setKey, member]);
+  return r != null;
+}
+
+export async function setRemove(setKey: string, member: string): Promise<boolean> {
+  const r = await redisCommand(["SREM", setKey, member]);
+  return r != null;
+}
+
+export async function setMembers(setKey: string): Promise<string[] | null> {
+  const r = await redisCommand(["SMEMBERS", setKey]);
+  if (r == null) return null;
+  return Array.isArray(r) ? r.map(String) : [];
+}
