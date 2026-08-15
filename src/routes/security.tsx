@@ -1,22 +1,14 @@
+import { publicMetaFor } from "@/lib/public-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/security")({
+  // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
-    meta: [
-      { title: "Security — QUE" },
-      {
-        name: "description",
-        content:
-          "How QUE protects your data: encryption, access control, audit logs, backups and responsible disclosure.",
-      },
-      { property: "og:title", content: "Security — QUE" },
-      {
-        property: "og:description",
-        content: "Encryption, access control, audit logs, backups and responsible disclosure.",
-      },
-      { property: "og:url", content: "/security" },
-    ],
-    links: [{ rel: "canonical", href: "/security" }],
+    meta: publicMetaFor("/security", {
+      title: "Security — QUE",
+      description:
+        "How QUE protects your data: encryption, access control, audit logs, backups and responsible disclosure.",
+    }),
   }),
   component: SecurityPage,
 });

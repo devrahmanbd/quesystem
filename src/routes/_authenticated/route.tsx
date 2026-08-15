@@ -2,8 +2,22 @@ import { createFileRoute, Outlet, redirect, useRouterState, Link } from "@tansta
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/use-permissions";
 import { permissionForPath } from "@/lib/route-permissions";
+import { authenticatedRobotsDirectives } from "@/lib/public-seo";
 
 export const Route = createFileRoute("/_authenticated")({
+  // Phase 3.4: one inherited head policy — every authenticated surface
+  // carries `noindex, nofollow, noarchive` on BOTH the robots and the
+  // googlebot meta so workspace content can never be indexed, even if a
+  // new page is mounted outside the permission guard.
+  head: () => {
+    const { robots, googlebot } = authenticatedRobotsDirectives();
+    return {
+      meta: [
+        { name: "robots", content: robots },
+        { name: "googlebot", content: googlebot },
+      ],
+    };
+  },
   ssr: false,
   beforeLoad: async () => {
     const { data, error } = await supabase.auth.getUser();

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { publicMetaFor } from "@/lib/public-meta";
 import {
   getMarketingConfig,
   formatPlanPrice,
@@ -7,25 +8,17 @@ import {
 
 export const Route = createFileRoute("/pricing")({
   loader: async () => ({ marketing: await getMarketingConfig() }),
+  // Phase 3.4: the full governed meta block (title, description, robots,
+  // canonical-derived og:url, OG, Twitter card) comes from the contract
+  // helper; this route owns only its copy.
   head: () => ({
     meta: [
-      { title: "Pricing — Que" },
-      {
-        name: "description",
-        content:
+      ...publicMetaFor("/pricing", {
+        title: "Pricing — QUE",
+        description:
           "Honest pricing for people who'd rather be with clients than at a laptop. Start with QUE and scale when the operation grows.",
-      },
-      { property: "og:title", content: "Pricing — Que" },
-      {
-        property: "og:description",
-        content: "Que pricing — honest, published, and tied to what you actually use.",
-      },
-      { property: "og:url", content: "/pricing" },
-      { property: "og:image", content: "/og-preview.jpg" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "/og-preview.jpg" },
+      }),
     ],
-    links: [{ rel: "canonical", href: "/pricing" }],
   }),
   component: PricingPage,
 });

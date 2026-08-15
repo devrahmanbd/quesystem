@@ -396,16 +396,13 @@
     #2563eb
   );
   -webkit-background-clip: text;
-  background-clip: text;
+    background-clip: text;
   color: transparent;
 }
 
-
-
-/* MingCute icon font — force currentColor so icons inherit text color. */
-[class^="mgc_"], [class*=" mgc_"] {
-  color: inherit !important;
-}
+/* Phase 3.4 — MingCute icon font removed as a dead asset (7.2 MiB, never
+   consumed by any component); its currentColor inheritance rule went
+   with it. */
 
 /* ============================================================
    Documentation prose styling

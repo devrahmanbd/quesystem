@@ -1,18 +1,13 @@
+import { publicMetaFor } from "@/lib/public-meta";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/contact")({
+  // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
-    meta: [
-      { title: "Contact — Que" },
-      {
-        name: "description",
-        content: "Get in touch with the Que team. We reply within one business day.",
-      },
-      { property: "og:title", content: "Contact — Que" },
-      { property: "og:description", content: "Get in touch with the Que team." },
-      { property: "og:url", content: "/contact" },
-    ],
-    links: [{ rel: "canonical", href: "/contact" }],
+    meta: publicMetaFor("/contact", {
+      title: "Contact — QUE",
+      description: "Get in touch with the Que team. We reply within one business day.",
+    }),
   }),
   component: ContactPage,
 });

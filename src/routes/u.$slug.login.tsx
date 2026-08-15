@@ -9,7 +9,7 @@ import { bindCustomerAccount } from "@/lib/customer.functions";
 export const Route = createFileRoute("/u/$slug/login")({
   ssr: false,
   head: ({ params }) => ({
-    meta: [{ title: `Sign in — ${params.slug}` }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [{ title: `Sign in — ${params.slug}` }, { name: "robots", content: "noindex, nofollow, noarchive" }],
   }),
   component: TenantLogin,
 });
