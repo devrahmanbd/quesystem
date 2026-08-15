@@ -45,12 +45,16 @@ export async function rateLimit(opts: {
   key: string;
   limit: number;
   windowSec: number;
+  /** Explicitly opt out only for non-security telemetry that can be dropped. */
+  failureMode?: "open" | "closed";
 }): Promise<RateLimitResult> {
   const sensitive = isSensitive(opts.bucket);
+  const failureMode = opts.failureMode ?? "closed";
 
   if (breakerOpen()) {
-    // Circuit open: don't touch DB. Sensitive buckets fail closed.
-    if (sensitive) {
+    // Circuit open: do not touch unavailable backing stores. Browser writes,
+    // authentication, and payment-adjacent buckets fail closed by default.
+    if (failureMode === "closed" || sensitive) {
       console.warn("[rate-limit] breaker-open fail-closed", opts.bucket);
       return { ok: false };
     }
@@ -86,7 +90,7 @@ export async function rateLimit(opts: {
     if (error) {
       recordFailure();
       console.warn("[rate-limit] rpc error", error.message);
-      return { ok: !sensitive };
+      return { ok: failureMode === "open" && !sensitive };
     }
     recordSuccess();
     return { ok: Boolean(data) };

@@ -1,59 +1,44 @@
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { DashboardShell } from "@/components/dashboard-shell";
-import { usePermissions } from "@/hooks/use-permissions";
-import { permissionForPath } from "@/lib/route-permissions";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { TeamShell } from "@/components/team-shell";
+import { WorkspaceErrorState } from "@/components/workspace-error-state";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
+  pendingComponent: DashboardPending,
+  pendingMs: 180,
+  errorComponent: ({ error, reset }) => <WorkspaceErrorState error={error} reset={reset} />,
+  head: () => ({
+    meta: [
+      { title: "Workspace — Que" },
+      { name: "description", content: "Manage appointments, availability, and customer work in your Que workspace." },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
+      { name: "googlebot", content: "noindex, nofollow, noarchive" },
+    ],
+  }),
 });
 
-const tabs: { to: string; label: string; exact?: boolean }[] = [
-  { to: "/dashboard", label: "Overview", exact: true },
-  { to: "/dashboard/profile", label: "Profile" },
-  { to: "/dashboard/pages", label: "Pages" },
-  { to: "/dashboard/services", label: "Services" },
-  { to: "/dashboard/staff", label: "Staff" },
-  { to: "/dashboard/staff-overrides", label: "Time off" },
-  { to: "/dashboard/gallery", label: "Gallery" },
-  { to: "/dashboard/bookings", label: "Bookings" },
-  { to: "/dashboard/forms", label: "Forms" },
-  { to: "/dashboard/leads", label: "Leads" },
-  { to: "/dashboard/inbox", label: "Inbox" },
-];
-
 function DashboardLayout() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { has, hasAny, isSuperAdmin, loading } = usePermissions();
-
-  const visibleTabs = tabs.filter((t) => {
-    if (isSuperAdmin) return true;
-    const req = permissionForPath(t.to);
-    if (!req) return true; // unguarded (e.g. Overview, Profile)
-    if (loading) return false;
-    return Array.isArray(req) ? hasAny(req) : has(req);
-  });
-
   return (
-    <DashboardShell>
-      <div className="mb-8 flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1">
-        {visibleTabs.map((t) => {
-          const active = t.exact ? pathname === t.to : pathname.startsWith(t.to);
-          return (
-            <Link
-              key={t.to}
-              to={t.to as "/dashboard"}
-              className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent"
-              }`}
-            >
-              {t.label}
-            </Link>
-          );
-        })}
-      </div>
+    <TeamShell>
       <Outlet />
-    </DashboardShell>
+    </TeamShell>
+  );
+}
+
+function DashboardPending() {
+  return (
+    <TeamShell>
+      <section className="grid gap-6" role="status" aria-busy="true" aria-live="polite" aria-label="Loading workspace">
+        <div className="space-y-3">
+          <div className="workspace-skeleton h-4 w-24" />
+          <div className="workspace-skeleton h-9 w-[min(20rem,72vw)]" />
+          <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="workspace-skeleton h-64 lg:col-span-2" />
+          <div className="workspace-skeleton h-64" />
+        </div>
+      </section>
+    </TeamShell>
   );
 }

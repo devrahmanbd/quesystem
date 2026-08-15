@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { checkAuthRateLimit } from "@/lib/auth-protection.functions";
 import { QueLogo } from "@/components/que-logo";
 
@@ -243,21 +242,6 @@ function AuthPage() {
     }
   }
 
-  async function handleGoogle() {
-    setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin + "/dashboard",
-    });
-    if (result.error) {
-      toast.error(result.error.message || "Google sign-in failed");
-      setBusy(false);
-      return;
-    }
-    if (result.redirected) return;
-    const { data } = await supabase.auth.getSession();
-    navigate({ to: data.session ? await destinationFor(data.session.user.id) : "/dashboard" });
-  }
-
   const heading =
     view === "forgot"
       ? "Reset password"
@@ -292,37 +276,6 @@ function AuthPage() {
 
           {view === "main" && (
             <>
-              <button
-                onClick={handleGoogle}
-                disabled={busy}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium shadow-sm hover:bg-accent disabled:opacity-60"
-              >
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M22.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-7.8z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.3 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.8 14.2a6.6 6.6 0 0 1 0-4.2V7.2H2.1a11 11 0 0 0 0 9.6l3.7-2.6z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.1 7.2L5.8 10c.9-2.6 3.3-4.5 6.2-4.5z"
-                  />
-                </svg>
-                Continue with Google
-              </button>
-
-              <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest text-muted-foreground">
-                <span className="h-px flex-1 bg-border" /> or{" "}
-                <span className="h-px flex-1 bg-border" />
-              </div>
-
               {passwordLocked && (
                 <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
                   Password sign-in is temporarily locked after repeated failed attempts. Use the{" "}

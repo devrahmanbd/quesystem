@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 // Daily backup job. Triggered via pg_cron (`apikey` header) or manually from
 // the Super Admin → Backups panel. Exports a snapshot to JSON, fans out to
@@ -50,6 +51,8 @@ export const Route = createFileRoute("/api/public/hooks/backup")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const origin = checkOrigin(request, { allowNoOrigin: true });
+        if (!origin.ok) return forbidden(origin.reason);
         // Dedicated cron secret — never the publishable key (which is in the client bundle).
         const expected = process.env.BACKUP_CRON_SECRET;
         if (!expected) {

@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Plus, Save } from "@/components/icons";
+import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "lucide-react";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
 import { listMyStaff } from "@/lib/staff.functions";
 import { SeoPanel } from "@/components/seo/SeoPanel";
@@ -49,6 +50,22 @@ type Row = {
   booking_questions: BookingQuestion[];
 };
 
+function getServiceValidationErrors(service: Row) {
+  const errors: string[] = [];
+  if (!service.name.trim()) errors.push("Add a service name before saving.");
+  if (!Number.isFinite(service.duration_minutes) || service.duration_minutes < 5 || service.duration_minutes > 480) errors.push("Duration must be between 5 and 480 minutes.");
+  if (!Number.isFinite(service.price_cents) || service.price_cents < 0) errors.push("Price cannot be negative.");
+  if (!Number.isFinite(service.capacity) || service.capacity < 1) errors.push("Capacity must be at least one.");
+  if (service.is_event && (!service.event_start_at || !service.event_end_at)) errors.push("Add a start and end time for an event service.");
+  if (service.is_event && service.event_start_at && service.event_end_at && new Date(service.event_end_at) <= new Date(service.event_start_at)) errors.push("Event end time must be after the start time.");
+  const questionKeys = service.booking_questions.map((question) => question.key.trim()).filter(Boolean);
+  if (service.booking_questions.some((question) => !question.key.trim() || !question.label.trim())) errors.push("Each booking question needs both a key and customer-facing label.");
+  if (new Set(questionKeys).size !== questionKeys.length) errors.push("Booking question keys must be unique.");
+  if (service.booking_questions.some((question) => question.type === "select" && !(question.options ?? []).length)) errors.push("Select booking questions need at least one option.");
+  if (service.booking_questions.some((question) => question.visibleIf?.key && !questionKeys.includes(question.visibleIf.key))) errors.push("Conditional questions must reference an existing question key.");
+  return errors;
+}
+
 const emptyRow: Row = {
   name: "",
   description: "",
@@ -76,66 +93,74 @@ const emptyRow: Row = {
   booking_questions: [],
 };
 
+function ServicesSkeleton() {
+  return <section className="workspace-services-skeleton" aria-busy="true" aria-label="Loading service catalogue"><div className="workspace-skeleton h-8 w-44" /><div className="workspace-skeleton h-11 w-full" /><div className="space-y-3">{[0, 1, 2].map((item) => <div key={item} className="workspace-skeleton h-24" />)}</div></section>;
+}
+
 function Services() {
   const list = useServerFn(listMyServices);
   const upsert = useServerFn(upsertMyService);
   const del = useServerFn(deleteMyService);
   const qc = useQueryClient();
-  const { data: rows = [], isLoading } = useQuery({
+  const { data: rows = [], error, isLoading } = useQuery({
     queryKey: ["my-services"],
     queryFn: () => list(),
+    staleTime: 30_000,
+    retry: 1,
   });
 
   const [draft, setDraft] = useState<Row>(emptyRow);
+  const [isCreating, setIsCreating] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery.trim().toLowerCase());
 
   const save = useMutation({
     mutationFn: (row: Row) => upsert({ data: row }),
-    onSuccess: () => {
-      toast.success("Saved");
-      qc.invalidateQueries({ queryKey: ["my-services"] });
-      setDraft(emptyRow);
+    onSuccess: (_result, row) => {
+      toast.success(row.id ? "Service updated" : "Service created");
+      void qc.invalidateQueries({ queryKey: ["my-services"] });
+      if (!row.id) { setDraft(emptyRow); setIsCreating(false); }
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("We couldn’t save that service. Please try again."),
   });
   const remove = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
     onSuccess: () => {
-      toast.success("Deleted");
-      qc.invalidateQueries({ queryKey: ["my-services"] });
+      toast.success("Service deleted");
+      void qc.invalidateQueries({ queryKey: ["my-services"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("We couldn’t delete that service. Please try again."),
   });
 
-  if (isLoading) return <p className="text-muted-foreground">Loading…</p>;
+  const draftErrors = getServiceValidationErrors(draft);
+  const filteredRows = useMemo(() => (rows as unknown as Row[]).filter((service) => {
+    if (statusFilter === "active" && !service.is_active) return false;
+    if (statusFilter === "inactive" && service.is_active) return false;
+    if (!deferredSearchQuery) return true;
+    return [service.name, service.description].filter(Boolean).join(" ").toLowerCase().includes(deferredSearchQuery);
+  }), [rows, statusFilter, deferredSearchQuery]);
+
+  if (error) throw error;
+  if (isLoading) return <ServicesSkeleton />;
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-border bg-card p-6">
-        <h3 className="font-display text-lg mb-4 flex items-center gap-2">
-          <Plus className="h-4 w-4" /> Add a service
-        </h3>
-        <ServiceForm value={draft} onChange={setDraft} />
-        <button
-          onClick={() => save.mutate(draft)}
-          disabled={save.isPending || !draft.name}
-          className="mt-4 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-        >
-          Add service
-        </button>
-      </div>
+    <div className="workspace-services space-y-6">
+      <header className="workspace-services__header">
+        <div><p className="workspace-eyebrow">Booking catalogue</p><h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">Services <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">{filteredRows.length}</span></h1><p>Control what customers can book and how appointments are scheduled.</p></div>
+        <button type="button" onClick={() => setIsCreating((current) => !current)} aria-expanded={isCreating} className="workspace-button workspace-button--primary"><Plus className="h-4 w-4" aria-hidden="true" /> {isCreating ? "Close editor" : "New service"}</button>
+      </header>
 
-      <div className="space-y-3">
-        {rows.length === 0 && <p className="text-sm text-muted-foreground">No services yet.</p>}
-        {rows.map((r) => (
-          <ServiceRow
-            key={r.id}
-            row={r as unknown as Row}
-            onSave={save.mutate}
-            onDelete={(id) => remove.mutate(id)}
-            saving={save.isPending}
-          />
-        ))}
-      </div>
+      <section className="workspace-service-controls" aria-label="Find services">
+        <label className="workspace-booking-search"><Search size={17} strokeWidth={1.9} aria-hidden="true" /><span className="sr-only">Search services</span><input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search service name or description" />{searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear service search"><X size={16} strokeWidth={2} aria-hidden="true" /></button>}</label>
+        <div className="workspace-filter-chips" role="group" aria-label="Service status filter">{(["all", "active", "inactive"] as const).map((status) => <button key={status} type="button" onClick={() => setStatusFilter(status)} aria-pressed={statusFilter === status} className={`workspace-filter-chip ${statusFilter === status ? "is-active" : ""}`}>{status}</button>)}</div>
+      </section>
+
+      {isCreating && <section className="workspace-service-editor" aria-labelledby="new-service-title"><header><p className="workspace-eyebrow">New service</p><h2 id="new-service-title">Create bookable service</h2><p>Start with the core details. Advanced scheduling settings are available below when needed.</p></header><ServiceForm value={draft} onChange={setDraft} errors={draftErrors} /><div className="workspace-service-editor__actions"><button type="button" onClick={() => save.mutate(draft)} disabled={save.isPending || draftErrors.length > 0} className="workspace-button workspace-button--primary"><Save className="h-4 w-4" aria-hidden="true" /> {save.isPending && !save.variables?.id ? "Creating…" : "Create service"}</button><button type="button" onClick={() => { setDraft(emptyRow); setIsCreating(false); }} className="workspace-button workspace-button--secondary">Cancel</button></div></section>}
+
+      {rows.length === 0 && !isCreating && <section className="workspace-bookings-empty" aria-labelledby="service-empty-title"><Plus className="h-5 w-5" aria-hidden="true" /><div><h2 id="service-empty-title">No services yet</h2><p>Create your first service to make it available on your public booking page.</p></div><button type="button" onClick={() => setIsCreating(true)} className="workspace-button workspace-button--secondary">Create service</button></section>}
+      {rows.length > 0 && filteredRows.length === 0 && <section className="workspace-bookings-empty" aria-labelledby="service-filter-empty-title"><Search className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /><div><h2 id="service-filter-empty-title">No services match these filters</h2><p>Adjust your search or service status filter to continue.</p></div><button type="button" onClick={() => { setSearchQuery(""); setStatusFilter("all"); }} className="workspace-button workspace-button--secondary">Clear filters</button></section>}
+      <div className="workspace-service-catalogue">{filteredRows.map((service) => <ServiceRow key={service.id} row={service} onSave={save.mutate} onDelete={(id) => remove.mutate(id)} saving={save.isPending && save.variables?.id === service.id} deleting={remove.isPending && remove.variables === service.id} />)}</div>
     </div>
   );
 }
@@ -145,68 +170,56 @@ function ServiceRow({
   onSave,
   onDelete,
   saving,
+  deleting,
 }: {
   row: Row;
   onSave: (r: Row) => void;
   onDelete: (id: string) => void;
   saving: boolean;
+  deleting: boolean;
 }) {
   const [v, setV] = useState<Row>(row);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [showSeo, setShowSeo] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const validationErrors = getServiceValidationErrors(v);
+  const editorId = `service-editor-${row.id}`;
+  const price = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(v.price_cents / 100);
+
   return (
-    <div className="rounded-xl border border-border bg-card p-6">
-      <ServiceForm value={v} onChange={setV} />
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          onClick={() => onSave(v)}
-          disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-        >
-          <Save className="h-3.5 w-3.5" /> Save
-        </button>
-        <button
-          onClick={() => {
-            if (confirm("Delete this service?") && v.id) onDelete(v.id);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/10"
-        >
-          <Trash2 className="h-3.5 w-3.5" /> Delete
-        </button>
-        {v.id && (
-          <button
-            onClick={() => setShowSeo((s) => !s)}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-accent"
-          >
-            {showSeo ? "Hide SEO" : "SEO"}
-          </button>
-        )}
-      </div>
-      {showSeo && v.id && (
-        <div className="mt-4">
-          <SeoPanel
-            entityType="service"
-            entityId={v.id}
-            liveTitle={v.name}
-            liveDescription={v.description ?? ""}
-            liveSlug={v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
-            liveContent={v.description ?? ""}
-            defaultSchemaType="Service"
-          />
+    <article className={`workspace-service-card ${isExpanded ? "is-expanded" : ""}`}>
+      <button type="button" onClick={() => setIsExpanded((current) => !current)} aria-expanded={isExpanded} aria-controls={editorId} className="workspace-service-card__summary">
+        <span className={`workspace-service-card__state ${v.is_active ? "is-active" : ""}`} aria-label={v.is_active ? "Active service" : "Inactive service"} />
+        <span className="min-w-0 flex-1 text-left"><strong>{v.name || "Untitled service"}</strong><span>{v.description || "No description added"}</span></span>
+        <span className="workspace-service-card__metric"><small>Duration</small>{v.duration_minutes} min</span>
+        <span className="workspace-service-card__metric"><small>Price</small>{price}</span>
+        <ChevronDown size={18} strokeWidth={1.9} aria-hidden="true" className={`workspace-service-card__chevron ${isExpanded ? "is-open" : ""}`} />
+      </button>
+
+      {isExpanded && <div id={editorId} className="workspace-service-card__editor">
+        <ServiceForm value={v} onChange={setV} errors={validationErrors} />
+        <div className="workspace-service-card__actions">
+          <button type="button" onClick={() => onSave(v)} disabled={saving || validationErrors.length > 0} className="workspace-button workspace-button--primary"><Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Saving…" : "Save changes"}</button>
+          {!isConfirmingDelete ? <button type="button" onClick={() => setIsConfirmingDelete(true)} className="workspace-button workspace-button--danger"><Trash2 className="h-4 w-4" aria-hidden="true" /> Delete</button> : <div className="workspace-service-card__delete-confirm" role="alert"><span>Delete this service permanently?</span><button type="button" onClick={() => v.id && onDelete(v.id)} disabled={deleting} className="workspace-button workspace-button--danger">{deleting ? "Deleting…" : "Delete service"}</button><button type="button" onClick={() => setIsConfirmingDelete(false)} disabled={deleting} className="workspace-button workspace-button--secondary">Cancel</button></div>}
+          {v.id && <button type="button" onClick={() => setShowSeo((current) => !current)} aria-expanded={showSeo} className="workspace-button workspace-button--secondary ml-auto">{showSeo ? "Hide SEO" : "SEO details"}</button>}
         </div>
-      )}
-    </div>
+        {showSeo && v.id && <div className="workspace-service-card__seo"><SeoPanel entityType="service" entityId={v.id} liveTitle={v.name} liveDescription={v.description ?? ""} liveSlug={v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")} liveContent={v.description ?? ""} defaultSchemaType="Service" /></div>}
+      </div>}
+    </article>
   );
 }
 
 const inp =
   "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none";
-function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => void }) {
+function ServiceForm({ value, onChange, errors = [] }: { value: Row; onChange: (r: Row) => void; errors?: string[] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {errors.length > 0 && <div className="service-form-validation sm:col-span-2" role="alert"><strong>Review service settings</strong><ul>{errors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
       <label className="sm:col-span-2">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Name</span>
         <input
           className={inp}
+          aria-invalid={errors.some((error) => error.includes("service name")) || undefined}
           value={value.name}
           onChange={(e) => onChange({ ...value, name: e.target.value })}
         />
@@ -229,6 +242,7 @@ function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => vo
           min={5}
           max={480}
           className={inp}
+          aria-invalid={errors.some((error) => error.includes("Duration")) || undefined}
           value={value.duration_minutes}
           onChange={(e) => onChange({ ...value, duration_minutes: Number(e.target.value) })}
         />
@@ -241,6 +255,7 @@ function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => vo
           type="number"
           min={0}
           className={inp}
+          aria-invalid={errors.some((error) => error.includes("Price")) || undefined}
           value={value.price_cents}
           onChange={(e) => onChange({ ...value, price_cents: Number(e.target.value) })}
         />
@@ -265,6 +280,9 @@ function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => vo
         <span className="text-sm">Active</span>
       </label>
 
+      <details className="service-form-section sm:col-span-2">
+        <summary><span><strong>Advanced scheduling</strong><small>Buffers, capacity, recurrence, group bookings, and events</small></span><ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" /></summary>
+        <div className="service-form-section__body grid gap-4 sm:grid-cols-2">
       <label>
         <span className="text-xs uppercase tracking-widest text-muted-foreground">
           Buffer before (min)
@@ -412,6 +430,8 @@ function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => vo
           </label>
         </>
       )}
+        </div>
+      </details>
 
       <div className="sm:col-span-2 border-t pt-4 mt-2">
         <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
@@ -512,8 +532,10 @@ function ServiceForm({ value, onChange }: { value: Row; onChange: (r: Row) => vo
 
 function TeamSelector({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const fetchStaff = useServerFn(listMyStaff);
-  const q = useQuery({ queryKey: ["staff"], queryFn: () => fetchStaff() });
+  const q = useQuery({ queryKey: ["staff"], queryFn: () => fetchStaff(), staleTime: 60_000, retry: 1 });
   const staff = (q.data ?? []) as Array<{ id: string; display_name: string }>;
+  if (q.isLoading) return <div className="workspace-team-selector__pending" aria-busy="true"><span className="workspace-skeleton h-9 w-full" /><span className="workspace-skeleton h-9 w-full" /></div>;
+  if (q.error) return <div className="workspace-team-selector__error" role="alert"><span>We couldn’t load your team members.</span><button type="button" onClick={() => void q.refetch()} className="workspace-button workspace-button--secondary">Try again</button></div>;
   if (!staff.length)
     return <p className="mt-2 text-xs text-muted-foreground">Add staff first to assign teams.</p>;
   return (
@@ -547,103 +569,35 @@ function QuestionsBuilder({
   value: BookingQuestion[];
   onChange: (q: BookingQuestion[]) => void;
 }) {
-  const add = () =>
-    onChange([
-      ...value,
-      { key: `q${value.length + 1}`, label: "New question", type: "text", required: false },
-    ]);
-  const upd = (i: number, patch: Partial<BookingQuestion>) =>
-    onChange(value.map((q, idx) => (idx === i ? { ...q, ...patch } : q)));
-  const rm = (i: number) => onChange(value.filter((_, idx) => idx !== i));
+  const questionErrors = useMemo(() => {
+    const keys = value.map((question) => question.key.trim()).filter(Boolean);
+    return {
+      duplicates: new Set(keys).size !== keys.length,
+      incomplete: value.some((question) => !question.key.trim() || !question.label.trim()),
+      invalidSelect: value.some((question) => question.type === "select" && !(question.options ?? []).length),
+    };
+  }, [value]);
+  const add = () => {
+    const suffix = value.length + 1;
+    onChange([...value, { key: `question_${suffix}`, label: "New question", type: "text", required: false }]);
+  };
+  const update = (index: number, patch: Partial<BookingQuestion>) => onChange(value.map((question, current) => current === index ? { ...question, ...patch } : question));
+  const remove = (index: number) => onChange(value.filter((_, current) => current !== index));
+  const move = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= value.length) return;
+    const next = [...value];
+    [next[index], next[target]] = [next[target], next[index]];
+    onChange(next);
+  };
+
   return (
-    <div className="space-y-3">
-      {value.map((q, i) => (
-        <div key={i} className="rounded-md border border-border p-3 space-y-2">
-          <div className="grid gap-2 sm:grid-cols-4">
-            <input
-              className={inp}
-              placeholder="key"
-              value={q.key}
-              onChange={(e) => upd(i, { key: e.target.value })}
-            />
-            <input
-              className={inp + " sm:col-span-2"}
-              placeholder="Label shown to booker"
-              value={q.label}
-              onChange={(e) => upd(i, { label: e.target.value })}
-            />
-            <select
-              className={inp}
-              value={q.type}
-              onChange={(e) => upd(i, { type: e.target.value as BookingQuestion["type"] })}
-            >
-              <option value="text">Text</option>
-              <option value="textarea">Textarea</option>
-              <option value="select">Select</option>
-              <option value="checkbox">Checkbox</option>
-              <option value="number">Number</option>
-            </select>
-          </div>
-          {q.type === "select" && (
-            <input
-              className={inp}
-              placeholder="Comma-separated options"
-              value={(q.options ?? []).join(", ")}
-              onChange={(e) =>
-                upd(i, {
-                  options: e.target.value
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                })
-              }
-            />
-          )}
-          <div className="grid gap-2 sm:grid-cols-3 items-center">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={q.required}
-                onChange={(e) => upd(i, { required: e.target.checked })}
-              />{" "}
-              Required
-            </label>
-            <input
-              className={inp}
-              placeholder="Show if key (optional)"
-              value={q.visibleIf?.key ?? ""}
-              onChange={(e) =>
-                upd(i, {
-                  visibleIf: e.target.value
-                    ? { key: e.target.value, equals: q.visibleIf?.equals ?? "" }
-                    : undefined,
-                })
-              }
-            />
-            <input
-              className={inp}
-              placeholder="…equals value"
-              value={q.visibleIf?.equals ?? ""}
-              onChange={(e) =>
-                upd(i, {
-                  visibleIf: q.visibleIf?.key
-                    ? { key: q.visibleIf.key, equals: e.target.value }
-                    : undefined,
-                })
-              }
-            />
-          </div>
-          <button onClick={() => rm(i)} className="text-xs text-destructive hover:underline">
-            Remove question
-          </button>
-        </div>
-      ))}
-      <button
-        onClick={add}
-        className="rounded-md border border-dashed border-border px-3 py-2 text-sm hover:bg-accent"
-      >
-        + Add question
-      </button>
-    </div>
+    <section className="question-builder" aria-labelledby="booking-questions-title">
+      <header className="question-builder__header"><div><p className="workspace-eyebrow">Booking questions</p><h3 id="booking-questions-title">Ask only what you need</h3><p>Questions appear on the public booking form in this order.</p></div><button type="button" onClick={add} className="workspace-button workspace-button--secondary">Add question</button></header>
+      {(questionErrors.duplicates || questionErrors.incomplete || questionErrors.invalidSelect) && <div className="service-form-validation" role="alert"><strong>Review booking questions</strong><ul>{questionErrors.incomplete && <li>Every question needs a unique key and customer-facing label.</li>}{questionErrors.duplicates && <li>Question keys must be unique.</li>}{questionErrors.invalidSelect && <li>Select questions need one or more options.</li>}</ul></div>}
+      {value.length === 0 ? <div className="question-builder__empty"><p>No extra booking questions yet.</p><button type="button" onClick={add} className="workspace-button workspace-button--secondary">Add your first question</button></div> : <ol className="question-builder__list">{value.map((question, index) => {
+        const questionId = `booking-question-${index}`;
+        return <li key={`${question.key}-${index}`} className="question-builder__item"><details open={index === 0} className="question-builder__details"><summary><span className="question-builder__number">{index + 1}</span><span className="min-w-0 flex-1"><strong>{question.label || "Untitled question"}</strong><small>{question.type}{question.required ? " · required" : " · optional"}</small></span><ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" /></summary><div id={questionId} className="question-builder__body"><div className="grid gap-3 sm:grid-cols-4"><label><span>Key</span><input className={inp} aria-invalid={(!question.key.trim() || questionErrors.duplicates) || undefined} value={question.key} onChange={(event) => update(index, { key: event.target.value.replace(/[^a-zA-Z0-9_]/g, "_") })} /></label><label className="sm:col-span-2"><span>Question shown to customers</span><input className={inp} aria-invalid={!question.label.trim() || undefined} value={question.label} onChange={(event) => update(index, { label: event.target.value })} /></label><label><span>Answer type</span><select className={inp} value={question.type} onChange={(event) => update(index, { type: event.target.value as BookingQuestion["type"], options: event.target.value === "select" ? question.options : undefined })}><option value="text">Short text</option><option value="textarea">Long text</option><option value="select">Select list</option><option value="checkbox">Checkbox</option><option value="number">Number</option></select></label></div>{question.type === "select" && <label className="question-builder__field"><span>Options</span><input className={inp} aria-invalid={!(question.options ?? []).length || undefined} placeholder="For example: Red, Blue, Green" value={(question.options ?? []).join(", ")} onChange={(event) => update(index, { options: event.target.value.split(",").map((item) => item.trim()).filter(Boolean) })} /><small>Separate options with commas.</small></label>}<div className="question-builder__advanced"><label><input type="checkbox" checked={question.required} onChange={(event) => update(index, { required: event.target.checked })} /> Required answer</label><details><summary>Show conditionally</summary><div className="grid gap-3 sm:grid-cols-2"><label><span>Show when question key</span><input className={inp} placeholder="question_key" value={question.visibleIf?.key ?? ""} onChange={(event) => update(index, { visibleIf: event.target.value ? { key: event.target.value, equals: question.visibleIf?.equals ?? "" } : undefined })} /></label><label><span>Equals this value</span><input className={inp} placeholder="Value" value={question.visibleIf?.equals ?? ""} onChange={(event) => update(index, { visibleIf: question.visibleIf?.key ? { key: question.visibleIf.key, equals: event.target.value } : undefined })} /></label></div></details></div><div className="question-builder__actions"><button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="workspace-button workspace-button--secondary"><ArrowUp size={15} aria-hidden="true" /> Move up</button><button type="button" onClick={() => move(index, 1)} disabled={index === value.length - 1} className="workspace-button workspace-button--secondary"><ArrowDown size={15} aria-hidden="true" /> Move down</button><button type="button" onClick={() => remove(index)} className="workspace-button workspace-button--danger ml-auto">Remove question</button></div></div></details></li>;
+      })}</ol>}</section>
   );
 }

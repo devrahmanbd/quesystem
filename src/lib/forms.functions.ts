@@ -1,26 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { resolveCallerCompanyId } from "@/lib/company-access";
 
-async function myCompanyId(supabase: any, userId: string): Promise<string> {
-  const { data, error } = await supabase
-    .from("companies")
-    .select("id")
-    .eq("owner_id", userId)
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) {
-    // Fall back to membership
-    const { data: m } = await supabase
-      .from("company_members")
-      .select("company_id")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (!m) throw new Error("No company found for this account.");
-    return m.company_id as string;
-  }
-  return data.id as string;
-}
+const myCompanyId = resolveCallerCompanyId;
 
 export const listSubmissions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

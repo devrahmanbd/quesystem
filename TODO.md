@@ -1,0 +1,362 @@
+# QUE — Product Experience Recovery Plan
+
+**Purpose:** Replace the fragmented dashboard-only work with one integrated plan for a fast, distinctive, trustworthy startup product. This plan covers the **public landing**, canonical brand assets, `/dashboard` subscriber operations, staff and dual-persona behavior, authenticated customer handoff, performance, accessibility, real backend contracts, and authentic visual QA.
+
+> **Product thesis:** QUE is not a traditional booking-business website. It is a high-velocity operating system for service teams whose work happens in time slots, with customers, staff, availability, payments, and follow-up moving at once. The product must make a busy user feel **oriented, capable, and ahead of the day** in a few seconds.
+
+> **Migration test:** A serious operator who could self-host an open-source alternative should see three reasons to move to QUE: **less mental work**, **faster operational action**, and **a more coherent experience without configuration burden**. This is earned through genuine product behavior and performance, not fabricated metrics or marketing urgency.
+
+---
+
+## 0. Starting Point: What Is True Today
+
+The repository already has important functional foundations that must be preserved: separate platform (`/root`), subscriber (`/dashboard`), and customer (`/account`) authority boundaries; owner/staff role-aware dashboard data; authorized server functions; customer-context separation; booking, inbox, services, staff, and availability workspaces; security remediation; self-host deployment work; skeletons, error boundaries, and private authenticated-route metadata.
+
+The current visual system is not coherent. The public landing uses a white/slate, serif-led editorial conversion pattern. The subscriber workspace uses a separate mineral/electric-blue/aqua system. The canonical QUE mark and favicon use a charcoal/white angled-stripe motif with coral signal dots. Marketing currently uses a MingCute **icon font**, while many product routes use Lucide SVG icons directly. These are competing product identities, not a deliberate system.
+
+| Existing strength to preserve | Existing problem to correct |
+|---|---|
+| Role-safe, authorized operational data and mutation paths | Equal-card/KPI layouts make real work feel generic and low-priority. |
+| Three-shell authority isolation | Public landing, global app shell, and subscriber workspace do not share one brand grammar. |
+| Customer and management contexts remain distinct | The switch between contexts is functionally sound but needs a premium, instantly understandable identity model. |
+| Scoped workspace styles, recovery states, mobile navigation, and motion fallbacks | The dashboard is too cautious and visually anonymous for a high-performance startup. |
+| Canonical `public/que-logo.svg` and `public/favicon.svg` | Logos, text wordmarks, favicon, marketing surfaces, and app navigation are not governed by one asset policy. |
+| Security and production self-hosting remediation | Product quality cannot be demonstrated truthfully because a non-production Supabase tenant/user data set is not yet available for authentic visual QA. |
+
+### 0.1 Non-negotiable constraints
+
+| Constraint | Required behavior |
+|---|---|
+| **Authority isolation** | `/root` imports and renders no subscriber workspace components. `/dashboard` does not merge customer records or privileges into management screens. `/account` remains a customer destination. |
+| **Role clarity** | Owner and staff share trusted data primitives but have visibly different task hierarchy. Hiding owner links is not sufficient. |
+| **Backend truth** | No action, metric, status, customer, revenue figure, or screenshot may be represented as live unless it comes from an authorized backend contract. |
+| **Closed-source product** | Product source, server-only configuration, and infrastructure credentials must not be exposed through client bundles, screenshots, demos, or public marketing claims. |
+| **Self-hostable deployment** | Supabase, Redis, Prometheus, Grafana, Sentry, and the OpenResty/TLS edge remain supported as production infrastructure; visual work must not create a managed-cloud-only dependency. |
+| **Accessible performance** | Fast loading, keyboard behavior, touch targets, visible focus, contrast, reduced motion, and non-JavaScript failure paths are product requirements, not a final polish pass. |
+| **No fake product proof** | Do not send a fixture, prior concept, div-based mockup, or generated UI image as if it were the live product. Label fixtures and concepts honestly. |
+
+---
+
+## 1. Product Design Read and Brainstorming Direction
+
+### 1.1 The chosen direction: **Prism Control**
+
+QUE should feel like **velocity with control**. It should be expressive without looking playful in a childish way, and serious without becoming gray, green, or bureaucratic. Its signature is a persistent operational thread called the **Workline**, which answers three questions at a glance:
+
+1. **Now:** What is happening right now?
+2. **Next:** What is the next time-bound commitment?
+3. **At risk:** What requires a human decision before the day slips?
+
+The dashboard is therefore a **decision surface**, not a collection of neutral reporting cards. The public site is a **product proof surface**, not a generic booking SaaS landing page.
+
+### 1.2 Evidence-led use of color and attention
+
+This plan uses visual cognition and color theory responsibly. It does **not** claim that a color magically creates trust, happiness, productivity, or a particular emotion. The operational application is narrower and testable: consistent color coding, clear spatial grouping, typography, and contrast can reduce visual-search effort and help people locate relevant actions.[1][2]
+
+Apple’s material guidance provides a transferable hierarchy principle: use a distinct layer for navigation and controls, preserve content legibility, and use translucent effects sparingly rather than coating every content card in glass.[3] The product will learn from those principles, not imitate Apple’s visual assets. Likewise, it will use the speed and clarity expected of large consumer technology products without copying Facebook, Apple, or any other company’s visual identity.
+
+| Attention principle | QUE decision | Anti-pattern rejected |
+|---|---|---|
+| **Salience is scarce** | Only the current decision, deadline risk, or selected action earns saturated color. | Rainbow dashboards where every card asks for attention. |
+| **Stable color semantics** | A color means the same operational thing on every route. Labels, icons, and text always accompany color. | “Green means everything important” or one-off component colors. |
+| **Spatial grouping reduces re-scanning** | Workline, navigation, action stack, calendar/time rail, and state feedback keep predictable positions. | Route-by-route card mosaics that force users to learn a new visual structure. |
+| **Emotion supports cognition, not manipulation** | Tactile acknowledgement and calm progress feedback follow meaningful action. | Fake urgency, confetti, endless animations, and dopamine bait. |
+| **Speed builds trust** | Fast first paint, immediate input feedback, accurate loading states, and clear degraded states make the product feel responsive. | Decorative 3D/glass effects that delay the actual work. |
+
+### 1.3 Brand emotion map
+
+| Product moment | Intended feeling | Interface expression |
+|---|---|---|
+| Opening `/dashboard` | “I know what matters.” | Workline, one dominant action cluster, quiet secondary information. |
+| Completing a booking action | “That is handled.” | Immediate settled state, brief tactile feedback, updated timeline; no celebration animation. |
+| Seeing an exception | “I know what to fix.” | Coral/amber signal, direct label, affected object, one clear path to resolve it. |
+| Moving between manager and customer context | “I am in the right role.” | Named destination, identity cue, clean transition, no blended authorities. |
+| Visiting the public site | “This will remove friction from my day.” | Product evidence, real workflows, direct copy, and a confident but not aggressive call to action. |
+
+---
+
+## 2. Brand Contract: Fix the Foundation Before More Routes
+
+### 2.1 Lock one visual system
+
+Create a short, versioned **QUE Brand Source of Truth** before a new visual phase begins. It is the binding contract for public product pages and subscriber workspace surfaces. `/root` remains visually separate but uses the canonical asset policy.
+
+| Layer | Decision | Rule |
+|---|---|---|
+| Base | `#07111F` deep mineral ink, `#F7F9FC` quiet working canvas, `#FFFFFF` content panel | Never mix warm editorial paper, generic slate, and workspace mineral neutrals on the same product surface. |
+| Primary action | `#2F6BFF` electric signal blue | Only primary commit, creation, navigation selection, and visible keyboard focus use it. |
+| Brand energy | `#7C4DFF` restrained violet | Aurora halo and selected-state emphasis only; never a second CTA system. |
+| Human attention | `#FF4F78` coral | Matches the canonical logo dots; denotes required human review, follow-up, or attention. |
+| Live state | `#00BFC6` aqua | Sync, available capacity, live Workline signal; never a primary button. |
+| Time risk | `#F5A524` amber | Due soon, scheduling risk, capacity conflict. |
+| Completion | `#16A36A` green | Confirmation and successful completion only. It is not the brand color. |
+| Destructive/failure | `#E5484D` red | Errors, irreversible actions, and failure only. |
+
+- [ ] Replace competing global/editorial/landing/workspace tokens with semantic aliases and a clearly scoped inheritance model.
+- [ ] Make token names describe meaning (`--que-action`, `--que-attention`, `--que-live`) rather than a specific hue.
+- [ ] Audit light, dark, high-contrast, low-transparency, and disabled states before a token is approved.
+- [ ] Use `color-mix` and materials only where browser support and opaque fallbacks have been verified.
+- [ ] Reserve the aurora for shell atmosphere, onboarding moments, and selected high-level focus areas. Do not use gradient texture inside tables, forms, destructive dialogs, or every panel.
+
+### 2.2 Typography and data rhythm
+
+- [ ] Standardize **Sora** for display hierarchy, **Manrope** for all interface reading, and **JetBrains Mono** only for time, IDs, counters, timestamps, currency, and compact status metadata.
+- [ ] Remove unneeded global font families and public Google Fonts stylesheet loading. Self-host approved webfont subsets or use the project’s optimized local font-loading path with `font-display: swap`.
+- [ ] Enable tabular numerals for calendars, time, money, counts, and percentages to prevent perceptual jitter.
+- [ ] Define one scale for page titles, object titles, data labels, supporting copy, and metadata; do not use large editorial serif moments inside operational screens.
+- [ ] Audit all visible copy for direct, action-based language. Users manage bookings, resolve follow-up, and open a calendar; they never “activate a workflow artifact.”
+
+### 2.3 Logo, favicon, and wordmark repair
+
+The canonical sources are `public/que-logo.svg` and `public/favicon.svg`. They contain the angled stripe geometry and coral dots that should anchor the identity.
+
+- [ ] Search all public, root, subscriber, customer, auth, email, metadata, and Open Graph surfaces for hardcoded `QUE`/`Que` text marks, duplicate inline logo paths, old logos, and improvised favicon copies.
+- [ ] Replace product-logo rendering with one reusable `QueLogo` SVG component or canonical asset wrapper; never substitute a text wordmark for the mark unless an approved accessible wordmark asset exists.
+- [ ] Maintain useful alt text and accessible brand labels. A visual logo is not an excuse to omit an accessible name.
+- [ ] Keep the existing dark-mode-aware favicon geometry; verify SVG, 32px PNG, dark PNG, Apple touch icon, manifest references, and Open Graph image all use the approved current brand system.
+- [ ] Ensure the mark has sufficient black/white contrast on rail, header, landing, authentication, and error surfaces. Do not recolor its coral signal dots to follow arbitrary page colors.
+- [ ] Add automated/static checks that flag new hardcoded logo SVG paths or text-only logo replacements outside the approved component.
+
+### 2.4 Replace icon fonts and mixed icon families
+
+The product must not use font glyphs as the visual icon system. Target **Hugeicons React SVG** as the single product icon family, subject to license and package review.
+
+- [ ] Confirm Hugeicons React license, tree-shaking behavior, SSR compatibility, bundle impact, and accessibility approach before installation.
+- [ ] Create one typed icon adapter that exports approved icon names, applies one stroke-width scale (`1.8–2.0`), and defaults decorative icons to `aria-hidden="true"`.
+- [ ] Migrate the MingCute icon-font adapter and direct Lucide imports in a deliberate compatibility pass; do not mix three icon styles during the transition.
+- [ ] Keep text labels for navigation and destructive/high-consequence controls. Tooltips supplement collapsed controls but never replace accessible names.
+- [ ] Visually inspect icons at 16px, 20px, and 24px on light, dark, active, disabled, and status backgrounds.
+
+**Acceptance for Phase 2:** A user sees one QUE identity across the logo, favicon, public header, subscriber shell, typography, action color, and icon language. The result is recognizably a technology product, not a booking template with a new palette.
+
+---
+
+## 3. Public Site Recovery: Product Proof, Not Editorial Booking Copy
+
+### 3.1 Rewrite the public narrative
+
+The current white/slate, oversized Instrument Serif, repeated urgency bands, and unverified precise booking/revenue claims do not communicate a modern startup advantage. Replace this with product-first proof.
+
+- [ ] Establish one public message: **QUE gives time-based teams a fast operating system for bookings, capacity, customers, and follow-up.**
+- [ ] Replace invented or unverified numbers such as booking counts, revenue loss, reviews, setup times, and no-show reduction rates. Publish only sourced metrics approved by the business; otherwise use concrete capability language.
+- [ ] Remove repeated “urgency” sections, generic eyebrow repetition, and duplicate CTA intent. Each page has one primary action label with a stable meaning.
+- [ ] Replace the serif/editorial hero with a product thesis using Sora, concise copy, authentic product evidence, and a single meaningful motion moment.
+- [ ] Keep the hero within the first viewport at desktop and mobile, with the primary action visible without scrolling.
+- [ ] Structure the page around real operator outcomes: **see the day → make the decision → keep customers moving → retain control when self-hosting or scaling**.
+- [ ] Make security, data control, and self-hosting posture specific only where implementation can prove them. Do not overpromise uptime, encryption, backups, migration, or performance.
+
+### 3.2 Replace fake dashboard visuals with real evidence
+
+- [ ] Create a non-production Supabase tenant, owner, staff member, customer context, services, bookings, inbox submissions, availability, and safe test media.
+- [ ] Capture product screenshots from authenticated real routes with representative **but persisted** test records.
+- [ ] Create a screenshot manifest containing route, persona, viewport, source environment, data-seed revision, capture date, and whether the visual is live or fixture.
+- [ ] Use generated imagery only for clearly conceptual editorial texture or illustrative moments. Do not use generated/hand-built “fake product screenshots” as evidence of application capability.
+- [ ] Add an approval step before publishing any customer, business, revenue, or appointment information in marketing imagery.
+
+### 3.3 Landing architecture
+
+| Section | Job | Required evidence |
+|---|---|---|
+| Hero | Explain the operational promise in one scan. | Real product state or authentic authenticated capture. |
+| Workline proof | Show now/next/at-risk operational clarity. | Real non-production tenant data. |
+| Capability story | Explain bookings, capacity, staff, customer follow-up, and context separation. | Actual UI views and confirmed backend capability. |
+| Control and ownership | Address privacy, self-hosting, roles, and portability without fear marketing. | Verified deployment/authorization documentation. |
+| Conversion | Give one clear next action. | Accessible link/form and clear expectation. |
+
+### 3.4 Public performance and SEO
+
+- [ ] Preserve server rendering for public routes; keep authenticated routes private with `noindex, nofollow, noarchive`.
+- [ ] Route-level code-split heavy media, charts, tour layers, and noncritical analytics. Defer analytics until after meaningful content is usable.
+- [ ] Preload only the logo and font resources required for the first viewport; use responsive image sizes, modern formats, fixed aspect ratios, and lazy loading below the fold.
+- [ ] Audit Lighthouse/Web Vitals in a production-style Node build and on a throttled mobile profile. Establish budgets for JavaScript, image weight, LCP, CLS, and interaction responsiveness.
+- [ ] Generate and validate title, description, canonical, Open Graph, favicon, app icon, structured data, sitemap, and robots output from one brand-aware metadata policy.
+
+**Acceptance for Phase 3:** A first-time visitor understands QUE’s real operational advantage, sees honest evidence, encounters one coherent visual system, and can take the next step without a marketing maze.
+
+---
+
+## 4. Subscriber Operating System: Rebuild the Shell Before Individual Pages
+
+### 4.1 Build the Prism Control shell
+
+- [ ] Preserve the dedicated `TeamShell`; never share `RootShell` components, root tokens, or root navigation.
+- [ ] Rebuild the shell around a compact SVG-icon rail that can expand by explicit preference, keyboard focus, or mobile sheet interaction. Do not use hover-only navigation.
+- [ ] Keep the company identity, active role, account/profile control, and contextual live signal in a purposeful header cluster.
+- [ ] Use a material-like rail/top bar only to separate navigation from content. Content regions stay legible mineral panels, not glass containers.
+- [ ] Maintain current role-filtered navigation and `preload="intent"` behavior. Reorder links around daily work: **Today, Calendar, Bookings, Inbox, Meetings**, then business/growth/system groups.
+- [ ] Keep mobile navigation focus-trapped, return focus to the trigger, announce route change, and prevent body scroll without causing layout shift.
+- [ ] Standardize spacing with an explicit desktop grid and mobile collapse behavior; no page may introduce arbitrary width, padding, or shadow values.
+
+### 4.2 Make the Workline the signature
+
+- [ ] Keep a compact Workline directly under the shell header, driven only by authorized real data.
+- [ ] Render exactly **Now**, **Next**, and **At risk**. Omit unknown data rather than inventing a metric or leaving empty decorative chrome.
+- [ ] Use text, time, icon, and color together. Coral = human review; aqua = current/live; amber = time risk; blue = deliberate navigation/action.
+- [ ] Allow a selected Workline item to reveal a compact detail/action panel with an interruptible, keyboard-safe transition.
+- [ ] Refresh on a bounded interval with stale data indicators; never animate full tables or reorder large lists on every refresh.
+- [ ] Instrument performance safely: measure load/refresh latency and failure categories without sending personal booking content.
+
+### 4.3 Dual-persona context without authority confusion
+
+- [ ] Use a named context switcher: **Manage [company]** and **My appointments**. Do not call this generic “Account” or “Switch mode.”
+- [ ] Show the switcher only after the deferred, authorized customer-context check completes.
+- [ ] Preserve isolated query caches, authorization checks, private metadata, and independent shells after switching.
+- [ ] Sign-out remains separate and failure-safe; it is never a hidden option within the persona switcher.
+
+**Acceptance for Phase 4:** At 1440px, 768px, and 375px, the user can answer now/next/at-risk and reach the relevant route with one deliberate action. The shell feels energetic and technical, but no feature competes with the actual work.
+
+---
+
+## 5. Rebuild the Operational Homes Around Decisions, Not Metrics
+
+### 5.1 Owner home: Decision Deck
+
+Replace the equal pulse-card pattern with one owner-specific, source-backed decision composition.
+
+- [ ] Lead with one **Decision Deck** based on the highest real operational priority: bookings awaiting confirmation, capacity conflict, unanswered customer inquiry, payment exception, or a calm/clear state.
+- [ ] Present a chronological run sheet as the main work surface, with time, customer, service, staff, state, and the next safe action.
+- [ ] Place compact, source-backed momentum signals after the decision surface. Do not display revenue, growth, ratings, or performance numbers that do not change today’s decision or lack a verified source.
+- [ ] Use the Workline expansion as an at-a-glance operational context, not a fourth dashboard widget.
+- [ ] Make onboarding, empty, loading, error, and partial-data states as deliberate as the populated state.
+
+### 5.2 Staff home: Flow View
+
+- [ ] Lead with the staff member’s next appointment and its preparation/handoff state.
+- [ ] Show the personal queue, availability status, permitted inbox/bookings work, and one next action in stable priority order.
+- [ ] Remove owner financial, growth, billing, quota, and configuration residue rather than merely disabling it.
+- [ ] Make an unlinked-staff state explain the problem and provide one authorized support/next step.
+
+| Home state | Primary question | First visual surface | Must not show |
+|---|---|---|---|
+| Owner: Decision Deck | “What business decision needs me now?” | Real at-risk/next-work cluster and run sheet. | Customer account context, root controls, invented vanity metrics. |
+| Staff: Flow View | “What do I do next?” | Next appointment and personal queue. | Revenue, billing, owner growth tools, unassigned management burden. |
+
+### 5.3 Interaction contract
+
+| Interaction | Duration | Required behavior |
+|---|---:|---|
+| Press/tap acknowledgement | 80–100ms | Transform/opacity response, never delayed by a network round trip. |
+| Button, filter, and chip selection | 140–160ms | Clear state change with visible focus and semantic color. |
+| Route/panel transition | 180–220ms | Preserve orientation; announce destination for assistive technology. |
+| Queue/status settlement | 240–320ms | Show an object moving to its new state only after mutation success or explicit optimistic policy. |
+| First Workline orientation | 300–420ms, once | Establish hierarchy; remove under reduced motion. |
+
+- [ ] Centralize timing/easing tokens. Use transform and opacity, not continuous `top`, `left`, `width`, `height`, or blur animation.
+- [ ] Do not use animation to conceal authorization, data refresh, destructive actions, or error state changes.
+- [ ] Respect `prefers-reduced-motion`, contrast preferences, and touch environments. No hover effect may be the only state cue.
+
+---
+
+## 6. Execution Routes: Make Daily Work Faster Than Open-Source Alternatives
+
+Each route must answer a real job quickly. The advantage is not more visual decoration; it is fewer scans, fewer clicks, less uncertainty, and faster recovery when something goes wrong.
+
+| Priority | Surface | Required recovery work | Product advantage to prove |
+|---:|---|---|---|
+| P0 | `TeamShell`, Workline, context switcher | Prism Control tokens, canonical assets, SVG icons, navigation hierarchy, mobile sheet, real operational orientation. | The user knows where they are and what matters instantly. |
+| P0 | `/dashboard` owner/staff homes | Decision Deck and Flow View using actual authorized pulse data. | Owner and staff each receive a useful first screen rather than a generic dashboard. |
+| P0 | Bookings and calendar | Chronological handling, day/timeline/list views, stable filters, sticky actions, clear state transitions, conflict/retry states. | Fast time-slot decisions with low search cost. |
+| P0 | Inbox and meetings | Conversation/triage flow, persistent message context, next action, reply state, scheduling handoff, inline failure recovery. | Customer follow-up never becomes a buried form table. |
+| P1 | Services, availability, staff, staff self-service | Progressive disclosure, validated ranges, scheduling questions, role-safe changes, clear availability ownership. | Complex setup remains understandable and reversible. |
+| P1 | Locations, profile, forms, leads, newsletter, integrations, billing | Apply shared primitives and form/setting layout; avoid aurora or decorative motion in dense configuration screens. | Configuration stays calm and fast. |
+| P1 | Customer account handoff | Keep appointments, receipts, reviews, saved details, and booking history distinct from management. | One identity can hold two contexts without privilege confusion. |
+| P2 | Root platform console | Audit separately; preserve no-shared-component isolation from subscriber design system. | Platform safety remains intact. |
+
+### 6.1 Backend and state integrity rules for every visual rebuild
+
+- [ ] Every list, metric, status, filter count, and detail panel has a defined authorized query source and bounded payload.
+- [ ] Every mutation exposes row-level busy state, a safe generic failure message, retry/recovery behavior, cache invalidation, and a clear settled state.
+- [ ] Never make color, animation, or optimistic UI imply a mutation has succeeded before the backend policy allows it.
+- [ ] Use current `requireCompanyAccess` / `resolveCallerCompanyId` patterns consistently; do not duplicate tenant lookup logic in routes.
+- [ ] Keep all existing serialized booking admission, webhook idempotency, CSRF policy, authorization, rate-limit, CI, and operational verification remediation intact.
+- [ ] Preserve private metadata (`noindex, nofollow, noarchive`) and route error boundaries on authenticated routes.
+
+---
+
+## 7. Performance Is a Feature, Not a Cleanup Task
+
+### 7.1 Perceived speed
+
+- [ ] Render the app shell and page structure before optional atmospheric effects, analytics, or noncritical media.
+- [ ] Keep the logo and first-screen type available early; do not block the first task on loading multiple font families or icon fonts.
+- [ ] Code-split heavy route modules, calendar integrations, rich editors, charts, and optional tour/media features.
+- [ ] Use intent preloading only for likely next routes, not a blanket prefetch that consumes mobile bandwidth.
+- [ ] Use query stale times, compact home/workline payloads, cancellation, and deferred search to prevent interface churn.
+- [ ] Reserve image/media dimensions, avoid layout-shifting skeletons, and limit blur/filter surfaces to a few composited layers.
+
+### 7.2 Measured performance gates
+
+- [ ] Test production-style Node and Cloudflare outputs from a clean build, not only a Vite development server.
+- [ ] Establish route-level budgets for first-screen JavaScript, font payload, image payload, LCP, CLS, interaction responsiveness, and error-free hydration.
+- [ ] Test a throttled mobile network/device profile on public landing, `/auth`, `/dashboard`, `/dashboard/bookings`, and `/dashboard/inbox`.
+- [ ] Record key rendering and mutation errors in Sentry with redacted operational context; use Grafana/Prometheus to monitor the deployment rather than inferring health from a screenshot.
+- [ ] Ensure rate-limit, security, and backend failures produce a usable UI state rather than an indefinite skeleton or silently disabled control.
+
+---
+
+## 8. Accessibility and Trust Quality Gates
+
+| Area | Required verification |
+|---|---|
+| Keyboard | Rail, mobile sheet, menu, context switcher, filters, date controls, inbox actions, deletion confirmation, and route recovery work without a pointer. |
+| Focus | Visible focus is never obscured by sticky headers, aurora, material layers, or animated panels. Focus returns to triggers after close/dismiss. |
+| Color | All semantic states have text/icon/shape redundancy and AA contrast in light, dark, selected, disabled, and high-contrast contexts. |
+| Motion | Reduced-motion disables nonessential entrance, hover, aurora, and layout movement while keeping changes understandable. |
+| Forms | Visible labels, inline validation, input help, destructive confirmation, busy states, and specific safe recovery paths. |
+| Screen readers | Route announcements, status changes, live Workline updates, count changes, and error-retry feedback are meaningful and not repetitive. |
+| Data safety | No customer data appears in public screenshots, telemetry, query keys, error messages, analytics, or visual fixtures without explicit non-production controls. |
+
+---
+
+## 9. Authentic QA, Screenshot Policy, and Release Evidence
+
+### 9.1 Non-production visual test environment
+
+- [ ] Create a dedicated non-production Supabase project or clearly isolated tenant with test owner, staff, and customer users.
+- [ ] Seed only synthetic but persisted test data: company, memberships, services, recurring availability, bookings across states, customer submissions, inbox notes, meetings, and realistic edge cases.
+- [ ] Write idempotent seed/reset scripts protected from production execution. Never seed live production records for screenshots.
+- [ ] Add a test account access workflow that does not require sharing personal credentials in chat.
+
+### 9.2 Capture matrix
+
+- [ ] Capture 1440px, 768px, and 375px views for owner Decision Deck, staff Flow View, Workline states, booking timeline, inbox triage, service setup, availability exception, context switcher, loading, empty, error, and reduced-motion states.
+- [ ] Associate every capture with persona, route, viewport, seed revision, capture date, and source environment.
+- [ ] Review screenshots against this TODO before sharing; no old concept, static HTML preview, or generated mock can be called the live dashboard.
+- [ ] Run visual regression checks when possible and preserve redacted release evidence in the operational verification register.
+
+### 9.3 Validation sequence
+
+```text
+TypeScript → unit tests → route/authorization tests → production build → production-style start → visual QA → keyboard QA → reduced-motion/high-contrast QA → performance checks → git diff --check → release evidence
+```
+
+---
+
+## 10. Phased Delivery Plan
+
+| Phase | Outcome | Primary files/surfaces | Exit criteria |
+|---|---|---|---|
+| **R0 — Stabilize and inventory** | Freeze visual sprawl, protect working security/data flows, and inventory hardcoded logo/text/icon/font/claim debt. | `src/styles.css`, `__root.tsx`, public routes, shells, asset inventory, tests. | No visual change breaks types/tests/build; canonical asset and claim inventory exists. |
+| **R1 — Brand contract** | Implement Prism Control tokens, type roles, asset policy, and one SVG icon direction. | Brand source of truth, token layer, `QueLogo`, favicon metadata, icon adapter. | Landing and workspace resolve the same semantic system; no icon font policy remains. |
+| **R2 — Public startup site** | Rebuild landing around real product proof, fast loading, canonical logo, and honest self-host/control positioning. | `src/routes/index.tsx`, public components, metadata, optimized assets. | No fake metrics or fake product previews; mobile/public performance budgets pass. |
+| **R3 — Operating shell** | Rebuild TeamShell and Workline with startup-grade orientation, responsive behavior, and role-safe context switching. | `team-shell.tsx`, `live-workline.tsx`, route announcer, workspace styles. | Now/next/at-risk works with real data on desktop and mobile. |
+| **R4 — Owner and staff homes** | Replace generic KPI grids with Decision Deck and Flow View. | `workspace-operational-home.tsx`, dashboard home query contracts. | Owner/staff each identify the next decision in five seconds using real data. |
+| **R5 — Daily execution routes** | Make bookings, calendar, inbox, meetings, services, staff, and availability consistently fast to scan and act on. | Priority route components and shared primitives. | Every route has one clear primary task, safe errors, busy feedback, and semantic color consistency. |
+| **R6 — Account and platform boundary review** | Preserve customer separation and root isolation while aligning only approved brand primitives. | Customer shell/routes, root audit. | No cross-authority component leak or hybrid privilege presentation. |
+| **R7 — Authentic visual release** | Capture real authenticated screens from a safe non-production environment and complete a quality release gate. | Seed harness, capture manifest, visual QA evidence, verification register. | Screenshots are traceable, truthful, accessible, performant, and release-ready. |
+
+---
+
+## Definition of Done
+
+QUE is ready to present as a modern technology startup when the public site and subscriber workspace behave like one product; the canonical logo, favicon, typography, colors, icons, motion, and copy follow one documented contract; the owner and staff see distinct real priorities; every visible action is connected to an authorized backend behavior; and all screenshots come from a traceable non-production authenticated environment.
+
+The finished experience must be **fast without feeling bare, expressive without being distracting, and playful without taking operational work lightly**. It should make a serious person feel that choosing QUE is easier than operating, configuring, and maintaining an open-source alternative.
+
+## References
+
+[1] [Zhu, T. & Yang, Y. (2023). *Research on mobile learning platform interface design based on college students’ visual attention characteristics*. PLOS ONE.](https://doi.org/10.1371/journal.pone.0283778)
+
+[2] [Zhang, M. et al. (2022). *The effect of color coding and layout coding on users’ visual search on mobile map navigation icons*. Frontiers in Psychology.](https://doi.org/10.3389/fpsyg.2022.1040533)
+
+[3] [Apple. *Human Interface Guidelines: Materials*.](https://developer.apple.com/design/human-interface-guidelines/materials)

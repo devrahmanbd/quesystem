@@ -179,7 +179,7 @@ function StatusPage() {
           {data.calendars.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No calendars connected. Go to{" "}
-              <Link className="underline" to="/dashboard/calendar" search={{}}>
+              <Link className="underline" to="/dashboard/calendar" search={{ connected: undefined }}>
                 Calendar settings
               </Link>
               .

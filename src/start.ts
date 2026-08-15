@@ -29,9 +29,9 @@ function buildCsp(nonce: string): string {
     "object-src 'none'",
     "frame-ancestors 'self'",
     "img-src 'self' data: blob: https:",
-    "font-src 'self' data: https://fonts.gstatic.com",
-    // styles: inline still allowed (Tailwind/CSS-in-JS). Locked-down separately.
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data:",
+    // Inline styles remain for Tailwind/CSS-in-JS; remote stylesheet origins are not permitted.
+    "style-src 'self' 'unsafe-inline'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline'`,
     "connect-src 'self' https: wss:",
     "frame-src 'self' https://www.googletagmanager.com https://js.stripe.com https://hooks.stripe.com https://www.google.com",

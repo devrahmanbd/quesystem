@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
 
@@ -237,14 +236,6 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
 
-    // Plan limit: bookings are a public, unauthenticated write path, so the
-    // monthly quota must be enforced here with a service-role read (the anon
-    // client cannot see `subscriptions`, which would silently skip the check).
-    {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { enforceQuota } = await import("./quota-enforce");
-      await enforceQuota(supabaseAdmin, data.companyId, "bookings_per_month");
-    }
     const { data: svc } = await sb
       .from("services")
       .select(
@@ -444,42 +435,62 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       }
     }
 
-    const baseRow = {
-      company_id: data.companyId,
-      service_id: data.serviceId,
-      staff_id: primaryStaffId,
-      assigned_staff_ids: assignedStaffIds,
-      question_answers: answers,
-      customer_name: data.customerName,
-      customer_email: data.customerEmail ?? null,
-      customer_phone: data.customerPhone ?? null,
-      notes: data.notes ?? null,
-      party_size: partySize,
-      status: "pending" as const,
-      customer_account_id: customerAccountId,
-    };
-
-    const bookingId = randomUUID();
-    const { error } = await sb
-      .from("bookings")
-      .insert({ id: bookingId, ...baseRow, scheduled_at: scheduledAt, recurrence_index: 0 });
-    if (error) throw error;
-    const created = { id: bookingId, scheduled_at: scheduledAt };
+    // The database function is the authoritative admission boundary. It holds
+    // transaction-scoped advisory locks, re-checks quota/availability/capacity,
+    // and inserts the booking in the same transaction.
+    const { data: created, error: admissionError } = await (sb as any).rpc(
+      "create_public_booking_serialized",
+      {
+        _company_id: data.companyId,
+        _service_id: data.serviceId,
+        _staff_id: primaryStaffId,
+        _assigned_staff_ids: assignedStaffIds,
+        _scheduled_at: scheduledAt,
+        _customer_name: data.customerName,
+        _customer_email: data.customerEmail ?? null,
+        _customer_phone: data.customerPhone ?? null,
+        _notes: data.notes ?? null,
+        _party_size: partySize,
+        _question_answers: answers,
+        _customer_account_id: customerAccountId,
+      },
+    );
+    if (admissionError) throw admissionError;
+    if (!created?.id) throw new Error("Booking admission did not return a booking id.");
 
     // Recurring siblings (best-effort; skip failures so the primary booking still confirms).
     const repeatCount = !svc.is_event ? Math.min(52, Math.max(0, data.repeatCount ?? 0)) : 0;
     const repeatInterval = Math.min(180, Math.max(1, data.repeatIntervalDays ?? 7));
     if (created && repeatCount > 0) {
-      const siblings = [];
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       for (let i = 1; i <= repeatCount; i++) {
-        siblings.push({
-          ...baseRow,
-          scheduled_at: new Date(slotStart + i * repeatInterval * 86_400_000).toISOString(),
-          recurrence_parent_id: created.id,
-          recurrence_index: i,
-        });
+        const { data: sibling, error: siblingError } = await (sb as any).rpc(
+          "create_public_booking_serialized",
+          {
+            _company_id: data.companyId,
+            _service_id: data.serviceId,
+            _staff_id: primaryStaffId,
+            _assigned_staff_ids: assignedStaffIds,
+            _scheduled_at: new Date(slotStart + i * repeatInterval * 86_400_000).toISOString(),
+            _customer_name: data.customerName,
+            _customer_email: data.customerEmail ?? null,
+            _customer_phone: data.customerPhone ?? null,
+            _notes: data.notes ?? null,
+            _party_size: partySize,
+            _question_answers: answers,
+            _customer_account_id: customerAccountId,
+          },
+        );
+        // A recurrence must not bypass capacity/quota checks. Preserve the
+        // documented best-effort behavior by skipping only an unavailable
+        // sibling after its own serialized admission has rejected it.
+        if (!siblingError && sibling?.id) {
+          await (supabaseAdmin as any)
+            .from("bookings")
+            .update({ recurrence_parent_id: created.id, recurrence_index: i })
+            .eq("id", sibling.id);
+        }
       }
-      await sb.from("bookings").insert(siblings);
     }
 
     if (created) {

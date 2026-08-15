@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit.server";
+import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 const Body = z.object({
   email: z.string().trim().toLowerCase().email().max(255),
@@ -20,9 +21,9 @@ const Body = z.object({
 });
 
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
+  Vary: "Origin",
 };
 
 export const Route = createFileRoute("/api/public/marketing/lead")({
@@ -30,6 +31,8 @@ export const Route = createFileRoute("/api/public/marketing/lead")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
+        const origin = checkOrigin(request);
+        if (!origin.ok) return forbidden(origin.reason, CORS);
         try {
           const ip = clientIp(request);
           const rl = await rateLimit({

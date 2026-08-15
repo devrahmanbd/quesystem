@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Calendar, Clock, Plus, Save, Trash2, User } from "@/components/icons";
-import { DashboardShell } from "@/components/dashboard-shell";
+import { TeamShell } from "@/components/team-shell";
 import {
   getMyStaffProfile,
   updateMyStaffProfile,
@@ -15,7 +15,10 @@ import {
   deleteMyAvailability,
 } from "@/lib/staff-portal.functions";
 
-export const Route = createFileRoute("/_authenticated/staff")({ component: StaffPage });
+export const Route = createFileRoute("/_authenticated/staff")({
+  component: StaffPage,
+  head: () => ({ meta: [{ title: "Staff workspace | QUE" }, { name: "robots", content: "noindex, nofollow, noarchive" }, { name: "googlebot", content: "noindex, nofollow, noarchive" }] }),
+});
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const STATUSES = ["pending", "confirmed", "completed", "cancelled", "no_show"] as const;
@@ -23,23 +26,20 @@ type Status = (typeof STATUSES)[number];
 
 function StaffPage() {
   const getMe = useServerFn(getMyStaffProfile);
-  const { data: profile, isLoading } = useQuery({
+  const { data: profile, error, isLoading } = useQuery({
     queryKey: ["my-staff-profile"],
     queryFn: () => getMe(),
+    staleTime: 60_000,
+    retry: 1,
   });
 
-  if (isLoading) {
-    return (
-      <DashboardShell>
-        <p className="text-sm text-muted-foreground">Loading…</p>
-      </DashboardShell>
-    );
-  }
+  if (error) throw error;
+  if (isLoading) return <TeamShell><section className="workspace-staff-self-skeleton" aria-busy="true" aria-label="Loading staff workspace"><div className="workspace-skeleton h-9 w-52" /><div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]"><div className="workspace-skeleton h-96" /><div className="workspace-skeleton h-80" /></div></section></TeamShell>;
 
   if (!profile) {
     return (
-      <DashboardShell>
-        <div className="rounded-xl border border-border bg-card p-10 text-center">
+      <TeamShell>
+        <div className="workspace-staff-unlinked">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
             Staff portal
           </p>
@@ -55,13 +55,13 @@ function StaffPage() {
             Go to my dashboard
           </Link>
         </div>
-      </DashboardShell>
+      </TeamShell>
     );
   }
 
   return (
-    <DashboardShell>
-      <div className="mb-8 flex items-end justify-between">
+    <TeamShell>
+      <div className="workspace-staff-self__header">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
             Staff portal
@@ -82,7 +82,7 @@ function StaffPage() {
         )}
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
+      <div className="workspace-staff-self__grid">
         <BookingsPanel />
         <div className="space-y-6">
           <AvailabilityPanel />
@@ -96,7 +96,7 @@ function StaffPage() {
           />
         </div>
       </div>
-    </DashboardShell>
+    </TeamShell>
   );
 }
 
@@ -104,19 +104,28 @@ function BookingsPanel() {
   const list = useServerFn(listMyAssignedBookings);
   const update = useServerFn(updateMyAssignedBookingStatus);
   const qc = useQueryClient();
-  const { data: rows = [] } = useQuery({
+  const { data: rows = [], error, isLoading } = useQuery({
     queryKey: ["my-assigned-bookings"],
     queryFn: () => list(),
+    staleTime: 30_000,
+    retry: 1,
   });
 
   const mut = useMutation({
     mutationFn: (v: { id: string; status: Status }) => update({ data: v }),
     onSuccess: () => {
-      toast.success("Updated");
-      qc.invalidateQueries({ queryKey: ["my-assigned-bookings"] });
+      toast.success("Appointment status updated");
+      void Promise.all([
+        qc.invalidateQueries({ queryKey: ["my-assigned-bookings"] }),
+        qc.invalidateQueries({ queryKey: ["staff-workspace-pulse"] }),
+        qc.invalidateQueries({ queryKey: ["workspace-workline"] }),
+      ]);
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  if (error) throw error;
+  if (isLoading) return <StaffQueueSkeleton />;
 
   const upcoming = rows.filter(
     (r: any) => new Date(r.scheduled_at) >= new Date(Date.now() - 60 * 60 * 1000),
@@ -146,7 +155,7 @@ function BookingsPanel() {
           </h3>
           <ul className="space-y-2">
             {upcoming.map((b: any) => (
-              <BookingRow key={b.id} b={b} onStatus={(s) => mut.mutate({ id: b.id, status: s })} />
+              <BookingRow key={b.id} b={b} isUpdating={mut.isPending && mut.variables?.id === b.id} onStatus={(s) => mut.mutate({ id: b.id, status: s })} />
             ))}
           </ul>
         </>
@@ -159,7 +168,7 @@ function BookingsPanel() {
           </h3>
           <ul className="space-y-2 opacity-80">
             {past.slice(0, 20).map((b: any) => (
-              <BookingRow key={b.id} b={b} onStatus={(s) => mut.mutate({ id: b.id, status: s })} />
+              <BookingRow key={b.id} b={b} isUpdating={mut.isPending && mut.variables?.id === b.id} onStatus={(s) => mut.mutate({ id: b.id, status: s })} />
             ))}
           </ul>
         </>
@@ -168,7 +177,16 @@ function BookingsPanel() {
   );
 }
 
-function BookingRow({ b, onStatus }: { b: any; onStatus: (s: Status) => void }) {
+function StaffQueueSkeleton() {
+  return (
+    <section className="rounded-xl border border-border bg-card p-6" aria-busy="true" aria-label="Loading your assigned appointments">
+      <div className="h-5 w-28 animate-pulse rounded bg-muted" />
+      <div className="mt-5 space-y-3">{[0, 1, 2].map((item) => <div key={item} className="h-20 animate-pulse rounded-lg border border-border bg-background" />)}</div>
+    </section>
+  );
+}
+
+function BookingRow({ b, onStatus, isUpdating }: { b: any; onStatus: (s: Status) => void; isUpdating: boolean }) {
   const when = new Date(b.scheduled_at);
   return (
     <li className="rounded-lg border border-border p-3 text-sm">
@@ -188,7 +206,10 @@ function BookingRow({ b, onStatus }: { b: any; onStatus: (s: Status) => void }) 
         <select
           value={b.status}
           onChange={(e) => onStatus(e.target.value as Status)}
-          className="rounded-md border border-input bg-background px-2 py-1 text-xs"
+          disabled={isUpdating}
+          aria-busy={isUpdating || undefined}
+          aria-label={`Update status for ${b.customer_name || "assigned appointment"}`}
+          className="min-h-9 rounded-md border border-input bg-background px-2 py-1 text-xs disabled:cursor-wait disabled:opacity-60"
         >
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -206,97 +227,29 @@ function AvailabilityPanel() {
   const up = useServerFn(upsertMyAvailability);
   const del = useServerFn(deleteMyAvailability);
   const qc = useQueryClient();
-  const { data: slots = [] } = useQuery({ queryKey: ["my-availability"], queryFn: () => list() });
+  const { data: slots = [], error, isLoading } = useQuery({ queryKey: ["my-availability"], queryFn: () => list(), staleTime: 60_000, retry: 1 });
   const [draft, setDraft] = useState({ weekday: 1, start_time: "09:00", end_time: "17:00" });
+  const [removalTarget, setRemovalTarget] = useState<string | null>(null);
+  const timeError = !draft.start_time || !draft.end_time ? "Add a start and end time." : draft.end_time <= draft.start_time ? "End time must be after start time." : null;
 
   const add = useMutation({
     mutationFn: () => up({ data: draft }),
-    onSuccess: () => {
-      toast.success("Added");
-      qc.invalidateQueries({ queryKey: ["my-availability"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
+    onSuccess: () => { toast.success("Availability added"); void qc.invalidateQueries({ queryKey: ["my-availability"] }); },
+    onError: () => toast.error("We couldn’t save that availability period. Please try again."),
   });
   const remove = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
-    onSuccess: () => {
-      toast.success("Removed");
-      qc.invalidateQueries({ queryKey: ["my-availability"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
+    onSuccess: () => { toast.success("Availability removed"); setRemovalTarget(null); void qc.invalidateQueries({ queryKey: ["my-availability"] }); },
+    onError: () => toast.error("We couldn’t remove that availability period. Please try again."),
   });
 
-  return (
-    <section className="rounded-xl border border-border bg-card p-6">
-      <header className="mb-4 flex items-center gap-2">
-        <Clock className="h-4 w-4 text-signature-coral" />
-        <h2 className="font-display text-lg">Weekly availability</h2>
-      </header>
-
-      <ul className="mb-4 space-y-1.5">
-        {slots.length === 0 && <p className="text-xs text-muted-foreground">No hours set.</p>}
-        {slots.map((s: any) => (
-          <li
-            key={s.id}
-            className="flex items-center justify-between rounded-md border border-border px-3 py-1.5 text-xs"
-          >
-            <span>
-              <span className="font-medium">{WEEKDAYS[s.weekday]}</span> ·{" "}
-              {s.start_time.slice(0, 5)} – {s.end_time.slice(0, 5)}
-            </span>
-            <button
-              onClick={() => remove.mutate(s.id)}
-              className="text-muted-foreground hover:text-destructive"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      <div className="grid grid-cols-[1fr_auto_auto_auto] items-end gap-2">
-        <label className="text-xs">
-          <span className="text-muted-foreground">Day</span>
-          <select
-            value={draft.weekday}
-            onChange={(e) => setDraft({ ...draft, weekday: Number(e.target.value) })}
-            className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5"
-          >
-            {WEEKDAYS.map((d, i) => (
-              <option key={i} value={i}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs">
-          <span className="text-muted-foreground">Start</span>
-          <input
-            type="time"
-            value={draft.start_time}
-            onChange={(e) => setDraft({ ...draft, start_time: e.target.value })}
-            className="mt-1 rounded-md border border-input bg-background px-2 py-1.5"
-          />
-        </label>
-        <label className="text-xs">
-          <span className="text-muted-foreground">End</span>
-          <input
-            type="time"
-            value={draft.end_time}
-            onChange={(e) => setDraft({ ...draft, end_time: e.target.value })}
-            className="mt-1 rounded-md border border-input bg-background px-2 py-1.5"
-          />
-        </label>
-        <button
-          onClick={() => add.mutate()}
-          disabled={add.isPending}
-          className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-        >
-          <Plus className="h-3.5 w-3.5" /> Add
-        </button>
-      </div>
-    </section>
-  );
+  if (error) throw error;
+  return <section className="workspace-staff-self-card" aria-labelledby="staff-availability-title">
+    <header className="workspace-staff-self-card__header"><Clock className="h-4 w-4 text-signature-coral" aria-hidden="true" /><div><h2 id="staff-availability-title">Weekly availability</h2><p>Set the hours customers can request appointments with you.</p></div></header>
+    <div className="workspace-staff-availability__list">{isLoading ? <div className="space-y-2" aria-busy="true"><div className="workspace-skeleton h-10 w-full" /><div className="workspace-skeleton h-10 w-full" /></div> : slots.length === 0 ? <p className="text-xs text-muted-foreground">No weekly hours set yet.</p> : <ul>{slots.map((slot: any) => <li key={slot.id}><span><strong>{WEEKDAYS[slot.weekday]}</strong> · {slot.start_time.slice(0, 5)} – {slot.end_time.slice(0, 5)}</span>{removalTarget !== slot.id ? <button type="button" onClick={() => setRemovalTarget(slot.id)} aria-label={`Remove ${WEEKDAYS[slot.weekday]} availability`} className="workspace-icon-button workspace-icon-button--danger"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></button> : <div className="workspace-service-card__delete-confirm" role="alert"><span>Remove this period?</span><button type="button" onClick={() => remove.mutate(slot.id)} disabled={remove.isPending} className="workspace-button workspace-button--danger">{remove.isPending ? "Removing…" : "Remove"}</button><button type="button" onClick={() => setRemovalTarget(null)} disabled={remove.isPending} className="workspace-button workspace-button--secondary">Cancel</button></div>}</li>)}</ul>}</div>
+    <div className="workspace-staff-availability__form"><label><span>Day</span><select value={draft.weekday} onChange={(event) => setDraft({ ...draft, weekday: Number(event.target.value) })}>{WEEKDAYS.map((day, index) => <option key={index} value={index}>{day}</option>)}</select></label><label><span>Start</span><input type="time" value={draft.start_time} onChange={(event) => setDraft({ ...draft, start_time: event.target.value })} /></label><label><span>End</span><input type="time" value={draft.end_time} onChange={(event) => setDraft({ ...draft, end_time: event.target.value })} /></label><button type="button" onClick={() => add.mutate()} disabled={add.isPending || Boolean(timeError)} className="workspace-button workspace-button--primary"><Plus className="h-3.5 w-3.5" aria-hidden="true" /> {add.isPending ? "Adding…" : "Add period"}</button></div>
+    {timeError && <p className="workspace-staff-availability__error" role="alert">{timeError}</p>}
+  </section>;
 }
 
 function ProfilePanel({
@@ -310,24 +263,27 @@ function ProfilePanel({
   const mut = useMutation({
     mutationFn: () => save({ data: v }),
     onSuccess: () => {
-      toast.success("Saved");
-      qc.invalidateQueries({ queryKey: ["my-staff-profile"] });
+      toast.success("Profile updated");
+      void qc.invalidateQueries({ queryKey: ["my-staff-profile"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("We couldn’t update your profile. Please try again."),
   });
+  const nameError = !v.display_name.trim() ? "Add a display name before saving." : null;
   const inp =
     "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none";
   return (
-    <section className="rounded-xl border border-border bg-card p-6">
-      <header className="mb-4 flex items-center gap-2">
-        <User className="h-4 w-4 text-signature-coral" />
-        <h2 className="font-display text-lg">My profile</h2>
+    <section className="workspace-staff-self-card" aria-labelledby="staff-profile-title">
+      <header className="workspace-staff-self-card__header">
+        <User className="h-4 w-4 text-signature-coral" aria-hidden="true" />
+        <div><h2 id="staff-profile-title">My profile</h2><p>Keep your public booking profile accurate and recognisable.</p></div>
       </header>
-      <div className="space-y-3">
+      <div className="workspace-staff-profile__fields">
+        {nameError && <p className="workspace-staff-availability__error" role="alert">{nameError}</p>}
         <label className="block text-xs">
           <span className="text-muted-foreground">Display name</span>
           <input
             className={inp}
+            aria-invalid={Boolean(nameError) || undefined}
             value={v.display_name}
             onChange={(e) => setV({ ...v, display_name: e.target.value })}
           />
@@ -351,11 +307,12 @@ function ProfilePanel({
         </label>
       </div>
       <button
+        type="button"
         onClick={() => mut.mutate()}
-        disabled={mut.isPending}
-        className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+        disabled={mut.isPending || Boolean(nameError)}
+        className="workspace-button workspace-button--primary mt-4"
       >
-        <Save className="h-3.5 w-3.5" /> Save
+        <Save className="h-3.5 w-3.5" aria-hidden="true" /> {mut.isPending ? "Saving…" : "Save profile"}
       </button>
     </section>
   );

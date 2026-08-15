@@ -1,80 +1,80 @@
-import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { QRCodeSVG } from "qrcode.react";
-import { checkSlugAvailable, createMyCompany, getMyCompany } from "@/lib/companies.functions";
-import { QuotaPanel } from "@/components/quota-panel";
+import { checkSlugAvailable, createMyCompany } from "@/lib/companies.functions";
+import { getOwnerWorkspacePulse, getStaffWorkspacePulse } from "@/lib/workspace-pulse.functions";
+import { useRoles } from "@/hooks/use-roles";
+import {
+  OwnerWorkspaceHome,
+  StaffWorkspaceHome,
+  WorkspaceAccessEmpty,
+} from "@/components/workspace-operational-home";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   component: Dashboard,
+  head: () => ({
+    meta: [
+      { title: "Today — Que Workspace" },
+      { name: "description", content: "View your next appointments and the work that needs attention in Que Workspace." },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
+    ],
+  }),
 });
 
 function Dashboard() {
-  const getMine = useServerFn(getMyCompany);
-  const {
-    data: company,
-    isLoading,
-    refetch,
-  } = useQuery({ queryKey: ["my-company"], queryFn: () => getMine() });
+  const { isOwner, isSuperAdmin, isStaff, loading } = useRoles();
 
-  if (isLoading) return <p className="text-muted-foreground">Loading…</p>;
-  if (!company) return <Onboarding onCreated={() => refetch()} />;
-  return <Overview company={company} />;
+  if (loading) return <DashboardLoading />;
+  if (isOwner || isSuperAdmin) return <OwnerDashboard />;
+  if (isStaff) return <StaffDashboard />;
+  return <WorkspaceAccessEmpty />;
 }
 
-function Overview({
-  company,
-}: {
-  company: { id: string; slug: string; name: string; tagline: string | null };
-}) {
-  const publicPath = `/u/${company.slug}`;
-  const publicUrl =
-    typeof window !== "undefined" ? `${window.location.origin}${publicPath}` : publicPath;
+function OwnerDashboard() {
+  const getPulse = useServerFn(getOwnerWorkspacePulse);
+  const { data: pulse, error, isLoading, refetch } = useQuery({
+    queryKey: ["owner-workspace-pulse"],
+    queryFn: () => getPulse(),
+    staleTime: 30_000,
+    retry: 1,
+  });
+
+  if (isLoading) return <DashboardLoading />;
+  if (error) throw error;
+  if (!pulse) return <Onboarding onCreated={() => void refetch()} />;
+  return <OwnerWorkspaceHome pulse={pulse} />;
+}
+
+function StaffDashboard() {
+  const getPulse = useServerFn(getStaffWorkspacePulse);
+  const { data: pulse, error, isLoading } = useQuery({
+    queryKey: ["staff-workspace-pulse"],
+    queryFn: () => getPulse(),
+    staleTime: 30_000,
+    retry: 1,
+  });
+
+  if (isLoading) return <DashboardLoading />;
+  if (error) throw error;
+  if (!pulse) return <WorkspaceAccessEmpty />;
+  return <StaffWorkspaceHome pulse={pulse} />;
+}
+
+function DashboardLoading() {
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <section className="lg:col-span-2 rounded-xl border border-border bg-card p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
-          Your editorial profile
-        </p>
-        <h1 className="mt-3 font-display text-4xl">{company.name}</h1>
-        {company.tagline && <p className="mt-2 text-muted-foreground">{company.tagline}</p>}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            to="/u/$slug"
-            params={{ slug: company.slug }}
-            className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            View public page
-          </Link>
-          <a
-            href={publicPath}
-            className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium hover:bg-accent"
-          >
-            Copy link
-          </a>
-        </div>
-      </section>
-      <aside className="rounded-xl border border-border bg-card p-8 flex flex-col items-center text-center">
-        <h3 className="font-display text-xl">Business card</h3>
-        <p className="mt-1 text-xs text-muted-foreground">Scan to open your public page</p>
-        <div className="mt-4 rounded-lg bg-white p-3">
-          <QRCodeSVG value={publicUrl} size={160} />
-        </div>
-        <a
-          href={publicUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 text-xs text-signature-coral hover:underline break-all"
-        >
-          {publicUrl}
-        </a>
-      </aside>
-      <div className="lg:col-span-3">
-        <QuotaPanel companyId={company.id} />
+    <section className="workspace-home" aria-busy="true" aria-live="polite" aria-label="Loading your workspace overview">
+      <div className="space-y-3">
+        <div className="workspace-skeleton h-3 w-28" />
+        <div className="workspace-skeleton h-11 w-[min(22rem,80vw)]" />
+        <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
       </div>
-    </div>
+      <div className="workspace-home__grid">
+        <div className="workspace-skeleton min-h-96 rounded-2xl" />
+        <div className="workspace-skeleton min-h-72 rounded-2xl" />
+      </div>
+    </section>
   );
 }
 
@@ -111,8 +111,8 @@ function Onboarding({ onCreated }: { onCreated: () => void }) {
     let cancel = false;
     const t = setTimeout(async () => {
       try {
-        const r = await checkSlug({ data: { slug } });
-        if (!cancel) setAvail(r.available);
+        const result = await checkSlug({ data: { slug } });
+        if (!cancel) setAvail(result.available);
       } catch {
         if (!cancel) setAvail(null);
       }
@@ -131,76 +131,69 @@ function Onboarding({ onCreated }: { onCreated: () => void }) {
       router.invalidate();
       navigate({ to: "/dashboard" });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (error: Error) => toast.error(error.message),
   });
 
   return (
-    <div className="mx-auto max-w-xl rounded-xl border border-border bg-card p-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
-        Welcome to Que
-      </p>
-      <h1 className="mt-3 font-display text-3xl">Claim your profile</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Pick a name and a slug. You can edit everything else later.
-      </p>
+    <div className="mx-auto max-w-xl rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-6 shadow-[var(--ws-shadow-float)] sm:p-8">
+      <p className="workspace-eyebrow">Welcome to Que</p>
+      <h1 className="workspace-display mt-3 text-3xl font-bold text-[var(--ws-ink)]">Claim your profile</h1>
+      <p className="mt-2 text-sm text-[var(--ws-muted)]">Pick a name and a slug. You can edit everything else later.</p>
 
       <form
         className="mt-6 space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
+        onSubmit={(event) => {
+          event.preventDefault();
           mutation.mutate();
         }}
       >
         <div>
-          <label className="text-xs uppercase tracking-widest text-muted-foreground">
-            Business name
-          </label>
+          <label htmlFor="workspace-business-name" className="text-sm font-semibold text-[var(--ws-ink)]">Business name</label>
           <input
+            id="workspace-business-name"
             required
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+            onChange={(event) => setName(event.target.value)}
+            className="mt-1 min-h-11 w-full rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface)] px-3 py-2.5 text-sm text-[var(--ws-ink)] outline-none transition-colors placeholder:text-[var(--ws-muted)] focus:border-[var(--ws-action)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--ws-action)_22%,transparent)]"
           />
         </div>
         <div>
-          <label className="text-xs uppercase tracking-widest text-muted-foreground">
-            Public slug
-          </label>
-          <div className="mt-1 flex items-center rounded-md border border-input bg-background focus-within:border-primary">
-            <span className="px-3 text-sm text-muted-foreground">/u/</span>
+          <label htmlFor="workspace-public-slug" className="text-sm font-semibold text-[var(--ws-ink)]">Public slug</label>
+          <div className="mt-1 flex min-h-11 items-center rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface)] transition-colors focus-within:border-[var(--ws-action)] focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--ws-action)_22%,transparent)]">
+            <span className="px-3 text-sm text-[var(--ws-muted)]">/u/</span>
             <input
+              id="workspace-public-slug"
               required
               value={slug}
-              onChange={(e) => {
+              onChange={(event) => {
                 setTouchedSlug(true);
-                setSlug(slugify(e.target.value));
+                setSlug(slugify(event.target.value));
               }}
               minLength={3}
               maxLength={32}
-              className="w-full bg-transparent px-1 py-2.5 text-sm focus:outline-none"
+              className="w-full bg-transparent px-1 py-2.5 text-sm text-[var(--ws-ink)] outline-none"
             />
           </div>
           {slug.length >= 3 && avail !== null && (
-            <p className={`mt-1 text-xs ${avail ? "text-green-700" : "text-destructive"}`}>
+            <p className={`mt-1 text-xs font-medium ${avail ? "text-[var(--ws-success)]" : "text-[var(--ws-danger)]"}`} aria-live="polite">
               {avail ? "Available" : "Taken — try another"}
             </p>
           )}
         </div>
         <div>
-          <label className="text-xs uppercase tracking-widest text-muted-foreground">
-            Tagline (optional)
-          </label>
+          <label htmlFor="workspace-tagline" className="text-sm font-semibold text-[var(--ws-ink)]">Tagline <span className="font-normal text-[var(--ws-muted)]">(optional)</span></label>
           <input
+            id="workspace-tagline"
             value={tagline}
-            onChange={(e) => setTagline(e.target.value)}
+            onChange={(event) => setTagline(event.target.value)}
             maxLength={200}
-            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+            className="mt-1 min-h-11 w-full rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface)] px-3 py-2.5 text-sm text-[var(--ws-ink)] outline-none transition-colors placeholder:text-[var(--ws-muted)] focus:border-[var(--ws-action)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--ws-action)_22%,transparent)]"
           />
         </div>
         <button
           type="submit"
           disabled={mutation.isPending || avail === false || slug.length < 3}
-          className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          className="workspace-button workspace-button--primary w-full disabled:opacity-50"
         >
           {mutation.isPending ? "Creating…" : "Create profile"}
         </button>

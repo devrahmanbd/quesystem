@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit.server";
+import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 const Body = z.object({
   companyId: z.string().uuid(),
@@ -12,9 +13,9 @@ const Body = z.object({
 });
 
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
+  Vary: "Origin",
 };
 
 export const Route = createFileRoute("/api/public/newsletter/subscribe")({
@@ -22,6 +23,8 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
       POST: async ({ request }) => {
+        const origin = checkOrigin(request);
+        if (!origin.ok) return forbidden(origin.reason, CORS);
         try {
           const rl = await rateLimit({
             bucket: "newsletter.subscribe",

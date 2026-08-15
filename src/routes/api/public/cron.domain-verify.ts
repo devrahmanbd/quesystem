@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { recheckPendingDomainsWithAdmin } from "@/lib/domain.functions";
+import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 /**
  * Cron endpoint — re-checks DNS for every company whose custom domain is
@@ -14,6 +15,8 @@ export const Route = createFileRoute("/api/public/cron/domain-verify")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const origin = checkOrigin(request, { allowNoOrigin: true });
+        if (!origin.ok) return forbidden(origin.reason);
         const expected = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY;
         const got =
           request.headers.get("apikey") ??

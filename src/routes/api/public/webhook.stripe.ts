@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createHash } from "node:crypto";
 import type StripeNS from "stripe";
+import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
@@ -9,6 +11,8 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const origin = checkOrigin(request, { allowNoOrigin: true });
+        if (!origin.ok) return forbidden(origin.reason);
         const { default: Stripe } = await import("stripe");
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -32,6 +36,20 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
           return new Response(`Bad signature: ${err.message}`, { status: 400 });
         }
 
+        const payloadHash = createHash("sha256").update(body).digest("hex");
+        const { data: claimed, error: claimError } = await (supabaseAdmin as any).rpc(
+          "claim_inbound_webhook_event",
+          {
+            _provider: "stripe",
+            _event_id: event.id,
+            _event_type: event.type,
+            _payload_sha256: payloadHash,
+          },
+        );
+        if (claimError) return new Response("Webhook event store unavailable", { status: 503 });
+        if (!claimed) return new Response("ok");
+
+        try {
         if (event.type === "checkout.session.completed") {
           const session = event.data.object as StripeNS.Checkout.Session;
           const bookingId = isUuid(session.metadata?.booking_id)
@@ -44,7 +62,13 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
               .select("id, company_id")
               .eq("id", bookingId)
               .maybeSingle();
-            if (!booking) return new Response("ok");
+            if (!booking) {
+              await (supabaseAdmin as any).rpc("complete_inbound_webhook_event", {
+                _provider: "stripe",
+                _event_id: event.id,
+              });
+              return new Response("ok");
+            }
 
             const companyId = booking.company_id as string | null;
             await (supabaseAdmin as any)
@@ -63,21 +87,28 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
                 ? Math.min(Math.max(Math.round(rawFee), 0), session.amount_total)
                 : 0;
               const net = session.amount_total - fee;
-              await (supabaseAdmin as any).from("wallet_ledger").insert({
-                company_id: companyId,
-                booking_id: bookingId,
-                kind: "earning",
-                amount_cents: session.amount_total,
-                gross_cents: session.amount_total,
-                platform_fee_cents: fee,
-                net_to_tenant_cents: net,
-                provider: ALLOWED_PROVIDERS.has(session.metadata?.provider ?? "")
-                  ? session.metadata!.provider
-                  : "stripe",
-                currency: session.currency || "usd",
-                description: "Booking payment",
-                external_ref: session.id,
-              });
+              const provider = ALLOWED_PROVIDERS.has(session.metadata?.provider ?? "")
+                ? session.metadata!.provider
+                : "stripe";
+              const { error: ledgerError } = await (supabaseAdmin as any)
+                .from("wallet_ledger")
+                .upsert(
+                  {
+                    company_id: companyId,
+                    booking_id: bookingId,
+                    kind: "earning",
+                    amount_cents: session.amount_total,
+                    gross_cents: session.amount_total,
+                    platform_fee_cents: fee,
+                    net_to_tenant_cents: net,
+                    provider,
+                    currency: session.currency || "usd",
+                    description: "Booking payment",
+                    external_ref: session.id,
+                  },
+                  { onConflict: "provider,kind,external_ref", ignoreDuplicates: true },
+                );
+              if (ledgerError) throw ledgerError;
             }
           }
         }
@@ -92,15 +123,22 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
               .eq("stripe_payment_intent", pi)
               .maybeSingle();
             if (b) {
-              await (supabaseAdmin as any).from("wallet_ledger").insert({
-                company_id: b.company_id,
-                booking_id: b.id,
-                kind: "refund",
-                amount_cents: -(charge.amount_refunded ?? 0),
-                currency: charge.currency || "usd",
-                description: "Refund",
-                external_ref: charge.id,
-              });
+              const { error: refundLedgerError } = await (supabaseAdmin as any)
+                .from("wallet_ledger")
+                .upsert(
+                  {
+                    company_id: b.company_id,
+                    booking_id: b.id,
+                    kind: "refund",
+                    amount_cents: -(charge.amount_refunded ?? 0),
+                    provider: "stripe",
+                    currency: charge.currency || "usd",
+                    description: "Refund",
+                    external_ref: charge.id,
+                  },
+                  { onConflict: "provider,kind,external_ref", ignoreDuplicates: true },
+                );
+              if (refundLedgerError) throw refundLedgerError;
               await (supabaseAdmin as any)
                 .from("bookings")
                 .update({ payment_status: "refunded" })
@@ -165,7 +203,19 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
           }
         }
 
+        await (supabaseAdmin as any).rpc("complete_inbound_webhook_event", {
+          _provider: "stripe",
+          _event_id: event.id,
+        });
         return new Response("ok");
+        } catch (error) {
+          await (supabaseAdmin as any).rpc("fail_inbound_webhook_event", {
+            _provider: "stripe",
+            _event_id: event.id,
+            _error: error instanceof Error ? error.message : "webhook processing failed",
+          });
+          return new Response("Webhook processing failed", { status: 500 });
+        }
       },
     },
   },

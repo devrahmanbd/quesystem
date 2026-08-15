@@ -31,6 +31,8 @@ export const ROUTE_PERMISSIONS: { prefix: string; permission: string | string[] 
   { prefix: "/dashboard/wallet", permission: "wallet.view" },
   { prefix: "/dashboard/builder", permission: "builder.manage" },
   { prefix: "/dashboard/integrations", permission: "integrations.manage" },
+  { prefix: "/root", permission: "admin.manage" },
+  // Legacy `/admin` paths retain the same server-side requirement while redirecting to `/root`.
   { prefix: "/admin", permission: "admin.manage" },
 ];
 
