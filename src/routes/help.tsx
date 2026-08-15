@@ -1,3 +1,4 @@
+import { publicMetaFor } from "@/lib/public-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,14 +10,12 @@ import { QueLogo } from "@/components/que-logo";
 
 export const Route = createFileRoute("/help")({
   ssr: false,
+  // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
-    meta: [
-      { title: "Account help & recovery — Que" },
-      {
-        name: "description",
-        content: "Open a support ticket: account recovery, billing, technical or other.",
-      },
-    ],
+    meta: publicMetaFor("/help", {
+      title: "Account help & recovery — QUE",
+      description: "Open a support ticket: account recovery, billing, technical or other.",
+    }),
   }),
   component: HelpPage,
 });

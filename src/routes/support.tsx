@@ -1,22 +1,14 @@
+import { publicMetaFor } from "@/lib/public-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/support")({
+  // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
-    meta: [
-      { title: "Support — QUE" },
-      {
-        name: "description",
-        content:
-          "Get help with QUE: documentation, community, email support and Enterprise success engineering.",
-      },
-      { property: "og:title", content: "Support — QUE" },
-      {
-        property: "og:description",
-        content: "Documentation, community, email and Enterprise success engineering.",
-      },
-      { property: "og:url", content: "/support" },
-    ],
-    links: [{ rel: "canonical", href: "/support" }],
+    meta: publicMetaFor("/support", {
+      title: "Support — QUE",
+      description:
+        "Get help with QUE: documentation, community, email support and Enterprise success engineering.",
+    }),
   }),
   component: SupportPage,
 });

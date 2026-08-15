@@ -1,19 +1,14 @@
+import { publicMetaFor } from "@/lib/public-meta";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/features")({
+  // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
-    meta: [
-      { title: "What Que does for you — Que" },
-      {
-        name: "description",
-        content:
-          "Fewer no-shows. Easier payments. Calmer days. Everything Que quietly does so you don't have to.",
-      },
-      { property: "og:title", content: "What Que does for you — Que" },
-      { property: "og:description", content: "Less juggling, more of the work you love." },
-      { property: "og:url", content: "/features" },
-    ],
-    links: [{ rel: "canonical", href: "/features" }],
+    meta: publicMetaFor("/features", {
+      title: "What Que does for you — QUE",
+      description:
+        "Fewer no-shows. Easier payments. Calmer days. Everything Que quietly does so you don't have to.",
+    }),
   }),
   component: FeaturesPage,
 });

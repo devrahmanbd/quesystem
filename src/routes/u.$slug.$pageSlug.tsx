@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage } from "@/lib/pages.public.functions";
+import { metadataForRoute } from "@/lib/public-seo";
 import { BlockRenderer } from "@/cms/renderer";
 
 type Fetcher = (args: {
@@ -36,16 +37,22 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
     const description = page?.seoDescription ?? company.tagline ?? `${company.name}`;
     const ogImage = page?.seoOgImage ?? seoSettings?.default_og_image ?? company.hero_image_url;
     const url = seoMeta?.canonical ?? `/u/${params.slug}/${params.pageSlug}`;
+    // Phase 3.4: robots directives pass through the public-seo contract
+    // builder so the canonical gate stays in one place.
+    const baseRobots = metadataForRoute(
+      { path: `/u/${params.slug}/${params.pageSlug}`, title, description },
+      "",
+    ).robots;
     const robotsParts: string[] = [];
     if (seoMeta && seoMeta.robots_index === false) robotsParts.push("noindex");
     if (seoMeta && seoMeta.robots_follow === false) robotsParts.push("nofollow");
-    const robots = robotsParts.length ? robotsParts.join(",") : null;
+    const robots = robotsParts.length ? robotsParts.join(",") : baseRobots;
     const schemaLd = seoMeta?.schema_json as Record<string, unknown> | null;
     return {
       meta: [
         { title },
         { name: "description", content: description },
-        ...(robots ? [{ name: "robots" as const, content: robots }] : []),
+        { name: "robots", content: robots },
         { property: "og:title", content: seoMeta?.og_title ?? title },
         { property: "og:description", content: seoMeta?.og_description ?? description },
         { property: "og:url", content: url },

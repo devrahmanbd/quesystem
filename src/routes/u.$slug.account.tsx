@@ -8,7 +8,7 @@ export const Route = createFileRoute("/u/$slug/account")({
   head: ({ params }) => ({
     meta: [
       { title: `My account — ${params.slug}` },
-      { name: "robots", content: "noindex, nofollow" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
   component: CustomerPortal,

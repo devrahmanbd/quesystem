@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/u/$slug/booking/$token")({
   component: ManageBooking,
   head: () => ({
-    meta: [{ title: "Manage your booking" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Manage your booking" }, { name: "robots", content: "noindex, nofollow, noarchive" }],
   }),
 });
 

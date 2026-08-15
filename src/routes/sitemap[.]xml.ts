@@ -3,6 +3,7 @@ import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { platformPages, solutionPages } from "@/lib/marketing-content";
+import { validateSitemap, type SitemapEntry } from "@/lib/public-seo";
 
 function resolveBaseUrl(request: Request): string {
   const envBase = process.env.PUBLIC_SITE_URL ?? process.env.SITE_URL;
@@ -13,20 +14,20 @@ function resolveBaseUrl(request: Request): string {
   return `${proto}://${host}`;
 }
 
-interface SitemapEntry {
-  path: string;
-  changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
-  priority?: string;
-  lastmod?: string;
-}
-
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         const BASE_URL = resolveBaseUrl(request);
-        const entries: SitemapEntry[] = [
+        const staticEntries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
+          { path: "/pricing", changefreq: "weekly", priority: "0.9" },
+          { path: "/features", changefreq: "weekly", priority: "0.9" },
+          { path: "/about", changefreq: "monthly", priority: "0.6" },
+          { path: "/contact", changefreq: "monthly", priority: "0.7" },
+          { path: "/help", changefreq: "monthly", priority: "0.7" },
+          { path: "/support", changefreq: "monthly", priority: "0.7" },
+          { path: "/security", changefreq: "monthly", priority: "0.6" },
           { path: "/blog", changefreq: "weekly", priority: "0.7" },
           { path: "/docs", changefreq: "weekly", priority: "0.7" },
           { path: "/legal/privacy", changefreq: "yearly", priority: "0.3" },
@@ -43,6 +44,20 @@ export const Route = createFileRoute("/sitemap.xml")({
             priority: "0.8",
           })),
         ];
+        // Phase 3.4: the contract enforces that every statically
+        // registered public route appears and no gated path slips in;
+        // violations fail with a classified structured error instead of
+        // shipping a broken sitemap silently.
+        const staticCheck = validateSitemap(staticEntries, BASE_URL);
+        if (!staticCheck.ok) {
+          const report = [
+            ...staticCheck.missing.map((p) => `missing:${p}`),
+            ...staticCheck.gated.map((p) => `gated:${p}`),
+            ...staticCheck.canonicalErrors,
+          ].join("; ");
+          throw new Error(`sitemap-validation-failed: ${report}`);
+        }
+        const entries: SitemapEntry[] = [...staticEntries];
 
         try {
           const sb = createClient<Database>(

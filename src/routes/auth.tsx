@@ -30,7 +30,7 @@ export const Route = createFileRoute("/auth")({
     meta: [
       { title: "Sign in — Que" },
       { name: "description", content: "Sign in or create a Que account." },
-      { name: "robots", content: "noindex, nofollow" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
   component: AuthPage,

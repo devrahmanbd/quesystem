@@ -4,6 +4,7 @@ import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query"
 import { getTenantPage } from "@/lib/pages.public.functions";
 import { listPublicReviews } from "@/lib/reviews.functions";
 import { BlockRenderer } from "@/cms/renderer";
+import { metadataForRoute } from "@/lib/public-seo";
 import { BrandStyle } from "@/components/brand-style";
 
 type Fetcher = (args: {
@@ -46,10 +47,17 @@ export const Route = createFileRoute("/u/$slug/")({
     const absoluteUrl = /^https?:\/\//i.test(path) ? path : `${base}${path}`;
     const ogImage =
       ogImageRaw && !/^https?:\/\//i.test(ogImageRaw) && base ? `${base}${ogImageRaw}` : ogImageRaw;
+    // Phase 3.4: robots directives pass through the public-seo contract
+    // builder so the canonical gate (indexable only for published tenants)
+    // stays in one place.
+    const robots = metadataForRoute(
+      { path: `/u/${params.slug}`, title, description },
+      "",
+    ).robots;
     const robotsParts: string[] = [];
     if (seoMeta && seoMeta.robots_index === false) robotsParts.push("noindex");
     if (seoMeta && seoMeta.robots_follow === false) robotsParts.push("nofollow");
-    const robots = robotsParts.length ? robotsParts.join(",") : null;
+    const tenantRobots = robotsParts.length ? robotsParts.join(",") : robots;
     const ld: Record<string, unknown> = (seoMeta?.schema_json as Record<
       string,
       unknown
@@ -75,7 +83,7 @@ export const Route = createFileRoute("/u/$slug/")({
       meta: [
         { title },
         { name: "description", content: description },
-        ...(robots ? [{ name: "robots" as const, content: robots }] : []),
+        { name: "robots", content: tenantRobots },
         { property: "og:title", content: seoMeta?.og_title ?? title },
         { property: "og:description", content: seoMeta?.og_description ?? description },
         { property: "og:type", content: "website" },

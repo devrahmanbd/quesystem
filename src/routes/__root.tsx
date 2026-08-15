@@ -15,6 +15,15 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { ErrorTracker } from "@/components/error-tracker";
 import { CookieConsent } from "@/components/cookie-consent";
+// Phase 3.4: the root head block is governed by the public-seo contract.
+// Preloads are the closed first-viewport set (logo + first-viewport fonts);
+// structured data is generated from the brand source of truth, never
+// hand-typed JSON.
+import {
+  buildOrganizationJsonLd,
+  computePreloadLinks,
+  resolveCanonicalBase,
+} from "@/lib/public-seo";
 
 function NotFoundComponent() {
   return (
@@ -75,16 +84,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   },
   head: ({ loaderData }) => {
     const gtmId = loaderData?.gtmId;
+    // Canonical base: environment wins (stable production canonicals);
+    // request host is the fallback for preview deployments. If neither
+    // exists we render without a canonical rather than invent a host.
+    let canonicalBase = "";
+    try {
+      canonicalBase = resolveCanonicalBase().url;
+    } catch {
+      canonicalBase = "";
+    }
+    const structuredDataContext = { baseUrl: canonicalBase };
     const scripts: Array<Record<string, unknown>> = [
       {
         type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "Que",
-          description: "Editorial booking platform for modern service businesses.",
-          url: "/",
-        }),
+        children: JSON.stringify(buildOrganizationJsonLd(structuredDataContext)),
       },
     ];
     if (gtmId) {
@@ -133,27 +146,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
         { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
         { rel: "manifest", href: "/site.webmanifest" },
-        {
-          rel: "preload",
-          href: "/fonts/manrope-400.ttf",
-          as: "font",
-          type: "font/ttf",
-          crossOrigin: "anonymous",
-        },
-        {
-          rel: "preload",
-          href: "/fonts/sora-700.ttf",
-          as: "font",
-          type: "font/ttf",
-          crossOrigin: "anonymous",
-        },
-        {
-          rel: "preload",
-          href: "/fonts/jetbrains-mono-500.ttf",
-          as: "font",
-          type: "font/ttf",
-          crossOrigin: "anonymous",
-        },
+        ...(canonicalBase ? [{ rel: "canonical", href: canonicalBase } as const] : []),
+        ...computePreloadLinks(),
       ],
       scripts,
     };
