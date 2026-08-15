@@ -21,10 +21,13 @@ describe("WORKSPACE_QUERY_KEYS", () => {
     // covered so their failures participate in the health state machine.
     expect(WORKSPACE_QUERY_KEYS).toContain("persona-context-check");
     expect(WORKSPACE_QUERY_KEYS).toContain("persona-workline");
+    // Phase 5.1 adds the Decision Deck key — the deck owns its own query,
+    // and its failures must participate in the health state machine.
+    expect(WORKSPACE_QUERY_KEYS).toContain("decision-deck");
     // Nothing else is included: a stray key would invalidate unrelated
     // caches on every manual refresh, which is a performance regression
     // in disguise.
-    expect(WORKSPACE_QUERY_KEYS).toHaveLength(6);
+    expect(WORKSPACE_QUERY_KEYS).toHaveLength(7);
   });
 
   it("exports the keys as a readonly tuple so accidental mutation is a type error", () => {

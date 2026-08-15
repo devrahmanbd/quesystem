@@ -2038,6 +2038,136 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 .workspace-workline__panel-action:hover { background: var(--ws-action-soft); }
 .workspace-workline__panel-action:focus-visible { outline: 3px solid var(--ws-focus); outline-offset: 2px; }
 
+/* Phase 5.1 Decision Deck — one lead decision, then the run sheet. */
+.workspace-deck-root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.workspace-deck__heading {
+  padding: 0.25rem 0;
+}
+.workspace-deck__heading h1 {
+  margin: 0;
+}
+.workspace-deck__workline-context {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.workspace-decision {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.875rem;
+  background: var(--ws-surface);
+  box-shadow: var(--ws-shadow-soft);
+}
+.workspace-decision__icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.625rem;
+  background: var(--ws-surface-muted);
+  color: var(--ws-muted);
+  flex-shrink: 0;
+}
+
+/* Governed palette — decision tones render through the closed tone set only. */
+.workspace-decision.workspace-workline__segment--amber {
+  border-color: var(--ws-warning-soft, var(--ws-border));
+  background: color-mix(in srgb, var(--ws-warning-soft, var(--ws-surface-muted)) 38%, var(--ws-surface));
+}
+.workspace-decision.workspace-workline__segment--amber .workspace-decision__icon { color: var(--ws-warning); }
+.workspace-decision.workspace-workline__segment--coral {
+  border-color: var(--ws-danger-soft, var(--ws-border));
+  background: color-mix(in srgb, var(--ws-danger-soft, var(--ws-surface-muted)) 34%, var(--ws-surface));
+}
+.workspace-decision.workspace-workline__segment--coral .workspace-decision__icon { color: var(--ws-danger); }
+.workspace-decision.workspace-workline__segment--aqua {
+  border-color: var(--ws-live-soft, var(--ws-border));
+  background: color-mix(in srgb, var(--ws-live-soft, var(--ws-surface-muted)) 40%, var(--ws-surface));
+}
+.workspace-decision.workspace-workline__segment--aqua .workspace-decision__icon { color: var(--ws-live); }
+.workspace-decision.workspace-workline__segment--blue {
+  border-color: var(--ws-action-soft, var(--ws-border));
+  background: color-mix(in srgb, var(--ws-action-soft, var(--ws-surface-muted)) 40%, var(--ws-surface));
+}
+.workspace-decision.workspace-workline__segment--blue .workspace-decision__icon { color: var(--ws-action); }
+.workspace-decision--neutral {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border: 1px dashed var(--ws-border);
+  border-radius: 0.875rem;
+  background: var(--ws-surface-muted);
+}
+
+/* Momentum line — compact count signals after the decision surface. */
+.workspace-deck__momentum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4375rem;
+  margin-top: 0.375rem;
+}
+.workspace-momentum-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 999px;
+  padding: 0.1875rem 0.5625rem;
+  background: var(--ws-surface);
+  color: var(--ws-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.workspace-momentum-signal.workspace-workline__segment--blue { color: var(--ws-action-strong); }
+.workspace-momentum-signal.workspace-workline__segment--aqua { color: var(--ws-live); }
+.workspace-momentum-signal.workspace-workline__segment--amber { color: var(--ws-warning); }
+
+/* Run sheet rows — chronological list items, no table, no reordering. */
+.workspace-run-sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5625rem 0;
+}
+.workspace-run-sheet-row__time {
+  width: 3.5rem;
+  flex-shrink: 0;
+  color: var(--ws-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-run-sheet-row__action {
+  flex-shrink: 0;
+  color: var(--ws-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Deck states. */
+.workspace-deck--loading { padding: 1.25rem 0; }
+.workspace-deck--error {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  border: 1px dashed var(--ws-danger-soft, var(--ws-border));
+  border-radius: 0.875rem;
+  background: var(--ws-surface);
+}
+.workspace-deck--error svg { flex-shrink: 0; color: var(--ws-danger); }
+
 /* Phase 4.3 persona switcher — named, deferred, authority-governed. */
 .workspace-persona {
   position: relative;

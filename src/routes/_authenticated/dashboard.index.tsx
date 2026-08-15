@@ -5,12 +5,10 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { checkSlugAvailable, createMyCompany } from "@/lib/companies.functions";
 import { getOwnerWorkspacePulse, getStaffWorkspacePulse } from "@/lib/workspace-pulse.functions";
+
 import { useRoles } from "@/hooks/use-roles";
-import {
-  OwnerWorkspaceHome,
-  StaffWorkspaceHome,
-  WorkspaceAccessEmpty,
-} from "@/components/workspace-operational-home";
+import { StaffWorkspaceHome, WorkspaceAccessEmpty } from "@/components/workspace-operational-home";
+import { DecisionDeck } from "@/components/decision-deck";
 import { useWorkspaceHealth } from "@/components/workspace-health";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
@@ -36,6 +34,13 @@ function Dashboard() {
   return <WorkspaceAccessEmpty />;
 }
 
+/**
+ * Phase 5.1: the owner home leads with the Decision Deck — one lead
+ * decision, a chronological run sheet, and the Workline as context. The
+ * legacy pulse query stays: the deck itself derives its decision from the
+ * deck endpoint, and the pulse remains the source for the company name
+ * displayed in the heading. The two caches are intentionally separate.
+ */
 function OwnerDashboard() {
   const getPulse = useServerFn(getOwnerWorkspacePulse);
   const { observeFailure } = useWorkspaceHealth();
@@ -50,7 +55,6 @@ function OwnerDashboard() {
     staleTime: 30_000,
     retry: 1,
   });
-
   useEffect(() => {
     if (error) observeFailure("getOwnerWorkspacePulse", error);
   }, [error, observeFailure]);
@@ -58,7 +62,7 @@ function OwnerDashboard() {
   if (isLoading) return <DashboardLoading />;
   if (error) throw error;
   if (!pulse) return <Onboarding onCreated={() => void refetch()} />;
-  return <OwnerWorkspaceHome pulse={pulse} />;
+  return <DecisionDeck companyName={pulse.company?.name ?? null} />;
 }
 
 function StaffDashboard() {
