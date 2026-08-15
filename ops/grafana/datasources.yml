@@ -21,8 +21,10 @@ datasources:
   - name: Sentry
     type: sentry
     access: proxy
-    url: https://sentry.io/api/0
+    # Self-hosted only: the URL targets the fleet's own sentry service
+    # (see ops/selfhost/README.md install_sentry), never sentry.io.
+    url: "${SENTRY_BASE_URL:-http://sentry:9000}/api/0"
     jsonData:
-      orgSlug: your-org
+      orgSlug: "${SENTRY_ORG:-que}"
     secureJsonData:
       authToken: ${SENTRY_AUTH_TOKEN}
