@@ -593,14 +593,14 @@ function Hero() {
       <div className="que-public-container que-public-hero__grid">
         <PublicReveal priority className="que-public-hero__copy">
           <p className="que-public-kicker">
-            <span aria-hidden="true" /> THE OPERATIONS LAYER FOR BOOKING-LED TEAMS
+            <span aria-hidden="true" /> THE OPERATING SYSTEM FOR TIME-BASED TEAMS
           </p>
           <h1 id="hero-title">
             Your day moves fast. <em>QUE keeps it legible.</em>
           </h1>
           <p className="que-public-hero__lede">
-            Bookings, availability, customer follow-up, and the next team decision—kept in one
-            deliberate operating flow.
+            An operating system for time-based teams: bookings, capacity, customers, and follow-up
+            in one deliberate flow — so the next decision arrives before the shift starts.
           </p>
           <div className="que-public-hero__actions">
             <Link
@@ -619,7 +619,8 @@ function Hero() {
             </a>
           </div>
           <p className="que-public-hero__note">
-            Start from a real workspace, not a template. Configure the flow your team actually runs.
+            Start from a real workspace, not a template. Configure the booking flow your team
+            actually runs.
           </p>
         </PublicReveal>
         <PublicReveal priority className="que-public-hero__signal">
@@ -894,7 +895,7 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
                 </p>
               </div>
               <Link to="/auth" className="que-public-button que-public-button--secondary">
-                Create an account <ArrowRight aria-hidden="true" />
+                Start with QUE <ArrowRight aria-hidden="true" />
               </Link>
             </div>
           </PublicReveal>
@@ -935,7 +936,7 @@ function PlanCard({ plan }: { plan: MarketingPlan }) {
         }
         className={`que-public-button ${isFeatured ? "" : "que-public-button--secondary"}`}
       >
-        Start with {plan.name} <ArrowRight aria-hidden="true" />
+        Start with QUE <ArrowRight aria-hidden="true" />
       </Link>
     </article>
   );

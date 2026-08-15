@@ -13,12 +13,12 @@ export const Route = createFileRoute("/pricing")({
       {
         name: "description",
         content:
-          "Honest pricing for people who'd rather be with clients than at a laptop. Start free, upgrade when it pays for itself.",
+          "Honest pricing for people who'd rather be with clients than at a laptop. Start with QUE and scale when the operation grows.",
       },
       { property: "og:title", content: "Pricing — Que" },
       {
         property: "og:description",
-        content: "Pays for itself the first week. Try free, no card needed.",
+        content: "Que pricing — honest, published, and tied to what you actually use.",
       },
       { property: "og:url", content: "/pricing" },
       { property: "og:image", content: "/og-preview.jpg" },
@@ -42,8 +42,8 @@ function PricingPage() {
           A fair price for a calmer week.
         </h1>
         <p className="mt-4 text-lg text-ink-muted">
-          One missed appointment usually costs more than a month of Que. Start free, upgrade only
-          when it's already paid for itself.
+          One missed appointment usually costs more than a month of Que. Start with QUE and upgrade
+          when the operation grows past what the free tier covers.
         </p>
       </header>
 
@@ -93,7 +93,7 @@ function PricingPage() {
                     p.highlight ? "bg-que-primary text-white" : "border border-hairline text-ink"
                   }`}
                 >
-                  Get started
+                  {"Start with QUE"}
                 </Link>
               </div>
             );

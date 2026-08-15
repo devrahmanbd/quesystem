@@ -473,7 +473,7 @@ function ShortcodeBlock({
                 key={key}
                 title={t.attrs.title ?? "Ready?"}
                 body={t.attrs.body}
-                ctaLabel={t.attrs.label ?? "Get started"}
+                ctaLabel={t.attrs.label ?? "Start with QUE"}
                 ctaHref={t.attrs.href ?? "#"}
               />
             );

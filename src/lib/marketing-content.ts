@@ -122,59 +122,69 @@ export const platformPages: Record<string, MarketingPage> = {
       },
     ],
     metrics: [
-      { label: "Faster checkout", value: "3.4×" },
-      { label: "No-show reduction", value: "62%" },
-      { label: "Avg. setup time", value: "11 min" },
-      { label: "Booker page weight", value: "<48kb" },
+      { label: "Checkout depth", value: "One widget" },
+      { label: "No-show guard", value: "Deposits, fees, waitlist" },
+      { label: "Setup style", value: "Guided, no card needed" },
+      { label: "Booker delivery", value: "Single responsive script" },
     ],
     stats: [
-      { value: "<1s", label: "Booker first paint", note: "Tested on a mid-tier Android over 4G" },
-      { value: "99.99%", label: "12-month uptime", note: "Across all hosted regions" },
-      { value: "0", label: "Double bookings", note: "Database is the source of truth, always" },
-      { value: "5×", label: "Calendar sync speed", note: "Versus polling-only competitors" },
+      {
+        value: "Responsive",
+        label: "Booker on any device",
+        note: "Self-sizing widget, postMessage resize",
+      },
+      { value: "Served", label: "QUE-hosted regions", note: "Edge-served booker assets" },
+      {
+        value: "Locked",
+        label: "Slot reservations",
+        note: "Database-level locks; DB is the source of truth",
+      },
+      { value: "Webhooks", label: "Calendar sync", note: "Provider webhooks, not polling-only" },
     ],
     useCases: [
       {
         tag: "Med spa",
         title: "Treatment rooms and equipment",
         body: "Block the laser device for forty-five minutes when a hair-removal session is booked, even if two providers could perform the treatment in different rooms.",
-        outcome: "Zero overbookings on shared equipment in the first ninety days.",
+        outcome:
+          "Shared equipment surfaces only where room, device and provider all align — staff never have to negotiate the overlap manually.",
       },
       {
         tag: "Yoga studio",
         title: "Weekly programs with substitutes",
         body: "Six-week prenatal series with one teacher, smooth substitution when she's away, and per-class waitlists for the holiday weeks.",
-        outcome: "Waitlist promoted 38% of cancellations to paid spots automatically.",
+        outcome:
+          "Cancellations re-offer the slot to the next person on the list without staff touching it.",
       },
       {
         tag: "Coaching",
         title: "Round-robin with preference",
         body: "New leads round-robin across three associates; returning clients always route to their original coach unless they opt to switch.",
-        outcome: "Lead-to-first-call time dropped from eighteen hours to under two.",
+        outcome:
+          "New leads route round-robin instantly; returning clients always reach their original coach.",
       },
       {
         tag: "Clinic",
         title: "Buffers for cleaning and turnover",
         body: "Ten minutes after every assessment for cleaning, five minutes after every follow-up. Different services, different buffers — same calendar.",
-        outcome: "Reduced staff overrun by 22% across a four-location group.",
+        outcome:
+          "Buffers apply per service and per direction on the same calendar — cleaning never gets squeezed out.",
       },
       {
         tag: "Salon",
         title: "Group services and parties",
         body: "Bridal parties of six on three chairs, with staggered start times and one combined invoice at the end.",
-        outcome: "Wedding-season revenue up 41% versus the prior year.",
+        outcome:
+          "Group bookings land on staggered starts across multiple chairs with one combined invoice.",
       },
       {
         tag: "Tutoring",
         title: "Recurring programs and packages",
         body: "Twelve-session math packages, weekly slots reserved automatically, one-click reschedules when school schedules shift.",
-        outcome: "Repeat purchase rate climbed from 54% to 73%.",
+        outcome:
+          "Weekly slots reserve automatically; one-click reschedule when school schedules shift.",
       },
     ],
-    quote: {
-      text: "We replaced three apps with QUE and the no-show rate dropped overnight. The first month paid for the second year.",
-      attribution: "Aman R., Owner — Northside Aesthetics",
-    },
     compare: [
       {
         need: "Per-service buffers",
@@ -331,59 +341,67 @@ export const platformPages: Record<string, MarketingPage> = {
       },
     ],
     metrics: [
-      { label: "Avg. page weight", value: "62kb" },
-      { label: "Time to publish", value: "<3s" },
-      { label: "Lighthouse SEO", value: "100" },
-      { label: "Image savings", value: "78%" },
+      { label: "Rendering", value: "Static + SSR" },
+      { label: "Publish flow", value: "Approve → deploy → warm" },
+      { label: "SEO layer", value: "Sitemaps, schema, hreflang" },
+      { label: "Image pipeline", value: "Resize, compress, WebP/AVIF" },
     ],
     stats: [
-      { value: "100/100", label: "Lighthouse SEO", note: "Out of the box on every theme" },
-      { value: "78%", label: "Smaller images", note: "Average savings versus original upload" },
-      { value: "<3s", label: "Publish to live", note: "Including sitemap and cache warm" },
-      { value: "∞", label: "Versions retained", note: "Never lose a draft" },
+      { value: "Generated", label: "Sitemaps and schema", note: "On every theme, out of the box" },
+      {
+        value: "Transformed",
+        label: "Uploaded images",
+        note: "Auto-resized and compressed through the pipeline",
+      },
+      {
+        value: "Warm",
+        label: "Cache after publish",
+        note: "Cache warm included in the publish flow",
+      },
+      { value: "Diffable", label: "Version history", note: "Every save retained and restorable" },
     ],
     useCases: [
       {
         tag: "Editorial team",
         title: "Weekly long-form publishing",
         body: "Editors draft in markdown, reviewers leave comments, the schedule publishes on Tuesday at 9am — and Google indexes within the hour.",
-        outcome: "Organic traffic up 3.2× in six months.",
+        outcome:
+          "Scheduled publishing lands the article automatically, and the sitemap refreshes without manual work.",
       },
       {
         tag: "Marketing",
         title: "Landing pages at campaign speed",
         body: "Build a launch page in the visual editor from a saved template, A/B test the hero, ship the winner in an afternoon.",
-        outcome: "Campaign launch time dropped from two weeks to two days.",
+        outcome:
+          "Template, variant and schedule live in one editor — no handoff to engineering for a launch page.",
       },
       {
         tag: "Docs site",
         title: "Versioned product documentation",
         body: "Per-version doc trees, automated sidebar, full-text search and a command palette for power users.",
-        outcome: "Support ticket volume down 28% after launching docs.",
+        outcome:
+          "Version trees, sidebar and full-text search keep the docs in sync with the product.",
       },
       {
         tag: "Multilingual",
         title: "EU rollout across five languages",
         body: "Translate once, fall back gracefully, hreflang and per-locale sitemaps generated automatically.",
-        outcome: "Localised pages ranked first page in three months.",
+        outcome: "Per-locale sitemaps and hreflang publish automatically alongside the content.",
       },
       {
         tag: "Agency",
         title: "Multi-tenant CMS for clients",
         body: "One workspace per client, branded editor, role-based access for the client's team, exports anytime.",
-        outcome: "Onboarded twelve clients in a quarter without hiring a dev.",
+        outcome:
+          "One workspace per client with branded editors and role-based access, exported anytime.",
       },
       {
         tag: "Knowledge base",
         title: "Internal wiki for ops teams",
         body: "Markdown, permissions, version history and a clean reader view that staff actually use.",
-        outcome: "Replaced four overlapping wikis with one.",
+        outcome: "Markdown, permissions and version history in a reader view staff actually use.",
       },
     ],
-    quote: {
-      text: "We retired our headless stack and our visual builder in one move. The team writes more and ships more.",
-      attribution: "Priya N., Head of Content — Linewise",
-    },
     compare: [
       {
         need: "Markdown + visual builder",
@@ -509,7 +527,7 @@ export const platformPages: Record<string, MarketingPage> = {
         paragraphs: [
           "Every booking links to a charge. Every charge links to a payout. Every refund updates the wallet and the booking and the report — in one transaction, no drift. Exports for accounting (QuickBooks, Xero, Wave) are one click and include the right VAT/GST breakdown per line item.",
           "Refund policies are configurable: time-based (24h before is full, 12h before is half, after is nothing), seat-based (refund the cancelled seat, not the whole class), or custom. When a refund runs, it updates Stripe, the wallet, the booking and the customer email together.",
-          "Disputes get a dedicated workflow. We assemble booking confirmation, terms accepted, customer email logs, IP and device data, and the policy in force at the time — into a ready-to-submit PDF. Our win rate has averaged over 60% on submitted chargebacks.",
+          "Disputes get a dedicated workflow. We assemble booking confirmation, terms accepted, customer email logs, IP and device data, and the policy in force at the time — into a ready-to-submit evidence pack. You keep the final decision on what to send, and your processor keeps the win-rate data.",
         ],
       },
     ],
@@ -524,63 +542,71 @@ export const platformPages: Record<string, MarketingPage> = {
       { t: "Dispute kit", d: "Auto-assembled evidence PDFs with policy and timeline." },
     ],
     metrics: [
-      { label: "Dispute win rate", value: "62%" },
-      { label: "Deposit-on-book", value: "1-click" },
-      { label: "Settlement", value: "2 days" },
-      { label: "Processors", value: "Stripe + PayPal" },
+      { label: "Dispute kit", value: "Evidence pack, ready to submit" },
+      { label: "Deposit-on-book", value: "Configurable per service" },
+      { label: "Settlement", value: "Through your Stripe account" },
+      { label: "Processors", value: "Bring your own Stripe" },
     ],
     stats: [
-      { value: "0.0%", label: "Funds we hold", note: "Bring your own Stripe — money is yours" },
       {
-        value: "62%",
-        label: "Dispute win rate",
-        note: "12-month average on submitted chargebacks",
+        value: "Yours",
+        label: "Where the funds sit",
+        note: "Bring your own Stripe — QUE never holds money",
+      },
+      {
+        value: "Assembled",
+        label: "Dispute evidence",
+        note: "Confirmation, terms, email logs, device data and the policy in force",
       },
       { value: "135+", label: "Currencies", note: "Sell wherever Stripe operates" },
-      { value: "2 days", label: "Avg. settlement", note: "From booking to payout" },
+      {
+        value: "Payout cadence",
+        label: "Stripe settlement",
+        note: "Follows your Stripe payout schedule",
+      },
     ],
     useCases: [
       {
         tag: "Med spa",
         title: "Deposits to hold cards",
         body: "20% deposit to hold the slot, balance settled in clinic. Auto-charge the deposit as a no-show fee on the cancellation window.",
-        outcome: "No-shows down 62% in the first month.",
+        outcome:
+          "A deposit holds the slot; the cancellation window auto-charges it if the customer doesn't show.",
       },
       {
         tag: "Studio",
         title: "Class packs and memberships",
         body: "Ten-class packs that expire in ninety days. Members pause their plan when on holiday and the next billing date adjusts automatically.",
-        outcome: "Pack renewal rate climbed from 41% to 68%.",
+        outcome: "Pack expiry and pause dates adjust the next billing cycle automatically.",
       },
       {
         tag: "Coach",
         title: "Tip-friendly checkout",
         body: "After a session, a one-tap tip prompt shows preset percentages and a custom amount. Tips reconcile to the staff member, not the business.",
-        outcome: "Average tip per session: $14.",
+        outcome: "Tips reconcile to the staff member who delivered the session, not the business.",
       },
       {
         tag: "Workshop host",
         title: "Tiered ticketed events",
         body: "Early bird, standard and VIP tiers with capacity per tier. Apply codes from partners with caps so the math always works.",
-        outcome: "Sold out three workshops in a row.",
+        outcome:
+          "Each tier carries its own capacity, and partner codes carry caps so the math always works.",
       },
       {
         tag: "Salon group",
         title: "Gift cards across locations",
         body: "Buy at one branch, redeem at any. Wallet balance follows the customer, settlement reports show which location earned the revenue.",
-        outcome: "Cross-location redemption hit 23% of gift card revenue.",
+        outcome:
+          "Wallet balance follows the customer across branches; settlement reports show which location earned.",
       },
       {
         tag: "Agency",
         title: "Bring-your-own-Stripe per tenant",
         body: "Each client connects their own Stripe; QUE takes a transparent platform fee per booking on the Pro plan.",
-        outcome: "Onboarded 40 clients in a quarter without compliance overhead.",
+        outcome:
+          "Each client connects their own Stripe with a transparent platform fee on the Pro plan.",
       },
     ],
-    quote: {
-      text: "Refunds, packages, tips, gift cards — it all just works. Our front-of-house stopped reaching for the spreadsheet.",
-      attribution: "Sara M., Owner — Glow Studio Group",
-    },
     compare: [
       {
         need: "Deposits & no-show fees",
@@ -636,7 +662,7 @@ export const platformPages: Record<string, MarketingPage> = {
       },
       {
         q: "What about chargebacks?",
-        a: "We monitor your Stripe webhook for disputes, freeze the related booking, and auto-assemble an evidence PDF from the booking timeline, terms acceptance, customer comms and policy in force. You review and submit.",
+        a: "We monitor your Stripe webhook for disputes, flag the related booking, and auto-assemble an evidence pack from the booking timeline, terms acceptance, customer comms and policy in force. You review and submit — the processor makes the decision.",
       },
       {
         q: "Can I run promotions and coupons?",
@@ -725,67 +751,75 @@ export const platformPages: Record<string, MarketingPage> = {
       { t: "Privacy mode", d: "Anonymous, IP-truncated, cookie-consent integrated." },
     ],
     metrics: [
-      { label: "Dashboard latency", value: "<400ms" },
-      { label: "Events captured", value: "100%" },
-      { label: "Ad-blocker resilient", value: "Yes" },
-      { label: "Native destinations", value: "6" },
+      { label: "Dashboard refresh", value: "Live, over WebSocket" },
+      { label: "Event capture", value: "Server-side first-party" },
+      { label: "Ad-blocker resilient", value: "Yes — not browser-side" },
+      { label: "Destinations", value: "CSV, BigQuery, Snowflake, Redshift, S3, GCS, Kafka" },
     ],
     stats: [
-      { value: "<400ms", label: "Dashboard latency", note: "First paint of the home dashboard" },
       {
-        value: "100%",
-        label: "First-party capture",
+        value: "Live",
+        label: "Dashboard updates",
+        note: "WebSocket push; the number on screen is the number in the data",
+      },
+      {
+        value: "First-party",
+        label: "Event capture",
         note: "Server-side events; ad-blockers don't break the funnel",
       },
       {
-        value: "6",
-        label: "Native warehouses",
-        note: "BigQuery, Snowflake, Redshift, S3, GCS, Kafka",
+        value: "Documented",
+        label: "Export schema",
+        note: "Versioned schema — columns get added, not broken",
       },
-      { value: "0", label: "Third-party trackers by default", note: "Opt-in only" },
+      {
+        value: "Opt-in only",
+        label: "Third-party trackers",
+        note: "None loaded unless you configure them",
+      },
     ],
     useCases: [
       {
         tag: "Owner",
         title: "The five-minute morning check",
         body: "Open the dashboard, see revenue vs. last week, no-shows vs. target, today's load by staff member. Click into anything that's off.",
-        outcome: "Owners report meaningful decisions made in under five minutes daily.",
+        outcome:
+          "Five numbers large enough to read across the room, each one a click from its breakdown.",
       },
       {
         tag: "Marketing",
         title: "Campaign attribution that closes the loop",
         body: "Run a Meta ad, see UTM-tagged bookings, see revenue attributed first-touch and last-touch.",
-        outcome: "Cut wasted ad spend by 32% in one quarter.",
+        outcome:
+          "UTM-tagged bookings tie revenue to first-touch and last-touch without exporting anything.",
       },
       {
         tag: "Operations",
         title: "Staff utilisation and overtime watch",
         body: "Per-staff occupancy heatmaps. Overtime risk alerts at 80% of weekly cap.",
-        outcome: "Reduced overtime spend by 18% in six months.",
+        outcome:
+          "Per-staff occupancy heatmaps and overtime-risk alerts surface the pattern before payroll runs.",
       },
       {
         tag: "Finance",
         title: "End-of-month close in an hour",
         body: "Revenue by service, refunds, tips, taxes, payouts — exported in the format your accountant wants.",
-        outcome: "Close went from three days to half a day.",
+        outcome:
+          "Revenue, refunds, tips, taxes and payouts export in the format your accountant wants.",
       },
       {
         tag: "Product",
         title: "Funnel optimisation experiments",
         body: "A/B test the booker copy and watch step-by-step conversion shift.",
-        outcome: "Booker conversion improved 22% over four iterations.",
+        outcome: "Copy and layout variants run against the same funnel, step by step.",
       },
       {
         tag: "Exec",
         title: "Investor-ready cohort report",
         body: "Cohort retention by signup month, LTV by channel, gross retention vs. net.",
-        outcome: "Closed a Series A with no extra data prep.",
+        outcome: "Cohort retention by signup month and LTV by channel export for the board deck.",
       },
     ],
-    quote: {
-      text: "The analytics surfaced an overlooked Tuesday slump. We added a promo and reclaimed a full day of revenue every week.",
-      attribution: "Marcus D., Owner — Beam Co",
-    },
     compare: [
       { need: "Live dashboard", legacy: "Daily batch refresh", que: "WebSocket live updates" },
       {
@@ -918,59 +952,72 @@ export const platformPages: Record<string, MarketingPage> = {
       { t: "n8n & self-host", d: "Same webhooks, your own runtime." },
     ],
     metrics: [
-      { label: "Native integrations", value: "40+" },
-      { label: "Webhook events", value: "30+" },
-      { label: "SDK languages", value: "TS + Py" },
-      { label: "Avg. delivery latency", value: "<500ms" },
+      { label: "Native integrations", value: "Calendars, email, payments, SMS, CRM" },
+      { label: "Webhook events", value: "Signed and versioned catalog" },
+      { label: "SDK languages", value: "TypeScript + Python" },
+      { label: "Delivery reliability", value: "Retried and replayable" },
     ],
     stats: [
-      { value: "40+", label: "Native integrations", note: "Maintained, monitored, supported" },
-      { value: "<500ms", label: "Webhook latency", note: "P50 from event to delivery" },
-      { value: "99.95%", label: "Webhook delivery", note: "With retry and replay" },
-      { value: "12 mo", label: "API version support", note: "We don't break you on a whim" },
+      {
+        value: "Maintained",
+        label: "Native integrations",
+        note: "Each integration monitored and supported",
+      },
+      {
+        value: "Retry + replay",
+        label: "Webhook delivery",
+        note: "Signed events with a replay log in the dashboard",
+      },
+      {
+        value: "Versioned",
+        label: "API contract",
+        note: "Schema changes get a version, not a surprise",
+      },
+      { value: "Documented", label: "SDK surface", note: "Typed TypeScript and Python SDKs" },
     ],
     useCases: [
       {
         tag: "Agency",
         title: "Sync bookings into HubSpot deals",
         body: "Every confirmed booking creates a deal in HubSpot with the right pipeline, owner and tags. Closed-won when the appointment completes.",
-        outcome: "Sales reporting unified across the agency in a week.",
+        outcome:
+          "Every confirmed booking lands in HubSpot with pipeline, owner and tags — closed-won when the appointment completes.",
       },
       {
         tag: "Studio chain",
         title: "Klaviyo flows from QUE events",
         body: "Trigger 'class reminder', 'membership renewal' and 'win-back' flows from QUE events with full booking context.",
-        outcome: "Email-driven revenue up 47% in three months.",
+        outcome:
+          "Reminder, renewal and win-back flows trigger from QUE events with full booking context.",
       },
       {
         tag: "Coach",
         title: "Zoom links per session",
         body: "Each booking mints a unique Zoom link, attached to the calendar invite and the confirmation email.",
-        outcome: "Zero 'where's the link?' support tickets.",
+        outcome:
+          "Each booking mints a unique Zoom link attached to the invite and the confirmation email.",
       },
       {
         tag: "Clinic",
         title: "Patient portal with magic-link auth",
         body: "Custom portal calls QUE's API for bookings, invoices and intake forms; uses QUE magic-link auth.",
-        outcome: "Replaced a $40k/year legacy portal.",
+        outcome:
+          "The portal pulls bookings, invoices and intake from the API with magic-link auth.",
       },
       {
         tag: "Multi-location",
         title: "Outbound webhooks to in-house BI",
         body: "Every booking and refund streams to an internal Kafka topic for the finance team's dashboards.",
-        outcome: "Same-day visibility on revenue across thirty locations.",
+        outcome: "Every booking and refund streams to the finance team's dashboards as it happens.",
       },
       {
         tag: "SaaS embed",
         title: "White-label booking inside another app",
         body: "Use the typed SDK to render booking flows inside a partner's product, branded as theirs.",
-        outcome: "Shipped a partner integration in eight days.",
+        outcome:
+          "The typed SDK renders booking flows inside a partner's product, branded as theirs.",
       },
     ],
-    quote: {
-      text: "The webhook log saved us a week of debugging. Replay is a feature I now expect from every API I touch.",
-      attribution: "Devon T., Engineering — Nimbus Health",
-    },
     compare: [
       {
         need: "Calendar sync",
@@ -1114,70 +1161,82 @@ export const solutionPages: Record<string, MarketingPage> = {
       { t: "Intake & consent", d: "Conditional forms with required signatures." },
       { t: "Treatment plans", d: "Multi-session series with bundled pricing." },
       { t: "Reminders", d: "SMS + email + WhatsApp at owner-set intervals." },
-      { t: "Deposits", d: "Stripe holds reduce no-shows by up to 62%." },
+      { t: "Deposits", d: "Stripe-held deposits commit the customer before the slot is theirs." },
       { t: "Per-room scheduling", d: "Capacity for rooms, devices and equipment." },
       { t: "Compliance ready", d: "Audit log, role-based access and data export." },
       { t: "Patient portal", d: "Bookings, invoices, forms and records in one place." },
       { t: "Photo storage", d: "Encrypted, watermarked, audit-trailed." },
     ],
     metrics: [
-      { label: "No-show drop", value: "62%" },
-      { label: "Intake completion", value: "94%" },
-      { label: "Avg. ticket lift", value: "+18%" },
-      { label: "Front-desk hours saved", value: "11/wk" },
+      { label: "No-show guard", value: "Deposit + reminder + waitlist" },
+      { label: "Intake style", value: "Conditional, gated to booking" },
+      { label: "Upsell path", value: "Treatment-plan checkout" },
+      { label: "Front-desk work", value: "Automated check-in flow" },
     ],
     stats: [
       {
-        value: "62%",
-        label: "Fewer no-shows",
-        note: "Average across 200+ clinics on the platform",
+        value: "Gated",
+        label: "Intake to booking",
+        note: "Conditional forms complete before arrival — missing answers block the slot",
       },
-      { value: "94%", label: "Intake completion", note: "Pre-arrival, gated to booking" },
-      { value: "11h", label: "Front-desk hours saved", note: "Per week per location" },
-      { value: "+18%", label: "Avg. ticket lift", note: "From treatment plan upsells" },
+      {
+        value: "Pre-arrival",
+        label: "Intake completion window",
+        note: "Sent with the confirmation and the reminder",
+      },
+      {
+        value: "Consolidated",
+        label: "Front-desk intake",
+        note: "Forms, deposit and check-in in one arrival screen",
+      },
+      {
+        value: "Packaged",
+        label: "Treatment plans",
+        note: "Pre-paid series schedule every session automatically",
+      },
     ],
     useCases: [
       {
         tag: "Aesthetics",
         title: "Combined-treatment scheduling",
         body: "Filler + skin treatment in one visit, two providers, one room — booked as a single slot with the right buffers.",
-        outcome: "Combined-treatment bookings grew 31% in a quarter.",
+        outcome:
+          "Two providers and one room book as a single slot with the right buffers between them.",
       },
       {
         tag: "Dermatology",
         title: "Six-session laser packages",
         body: "Pre-paid series with auto-scheduled sessions, photo storage and provider notes per session.",
-        outcome: "Pre-paid series accounted for 44% of laser revenue.",
+        outcome:
+          "Series prepayment secures the whole course; each session schedules automatically.",
       },
       {
         tag: "Wellness clinic",
         title: "Membership + à la carte",
         body: "Monthly facial membership with à la carte add-ons. Member-only pricing applied automatically.",
-        outcome: "Membership retention at 11 months on average.",
+        outcome: "Member pricing applies automatically; the à la carte menu stays intact.",
       },
       {
         tag: "IV therapy",
         title: "Mobile and in-clinic",
         body: "Same calendar, two service types, different durations and buffers; mobile bookings include drive-time blocks.",
-        outcome: "Reduced overbookings on mobile to zero.",
+        outcome:
+          "Drive-time blocks protect the mobile calendar without inflating the in-clinic one.",
       },
       {
         tag: "Plastics consult",
         title: "High-touch lead-to-consult",
         body: "Lead form → 15-minute discovery call → in-clinic consult, with deposit, with intake.",
-        outcome: "Consult-to-procedure conversion improved 28%.",
+        outcome:
+          "Deposit and intake travel the full lead-to-consult path — no re-collecting at the door.",
       },
       {
         tag: "Group practice",
         title: "Shared rooms, multiple providers",
         body: "Five providers, three rooms, shared device. QUE surfaces only the slots where everything aligns.",
-        outcome: "Room utilisation up from 58% to 74%.",
+        outcome: "The calendar surfaces only the slots where room, device and provider all align.",
       },
     ],
-    quote: {
-      text: "Patients arrive with intake done, deposit paid and the room already prepped. We added two providers without adding a coordinator.",
-      attribution: "Dr. K. Patel — Northside Aesthetics",
-    },
     compare: [
       {
         need: "Conditional intake",
@@ -1310,23 +1369,31 @@ export const solutionPages: Record<string, MarketingPage> = {
       { t: "Win-back drips", d: "Automated lapsed-member re-engagement." },
     ],
     metrics: [
-      { label: "Member retention lift", value: "+22%" },
-      { label: "Class fill rate", value: "87%" },
-      { label: "Tips per session", value: "$14 avg" },
-      { label: "Payroll close", value: "1 hour" },
+      { label: "Member tools", value: "Packs, plans, waitlist, win-back" },
+      { label: "Class fill", value: "Waitlist auto-promote" },
+      { label: "Tips", value: "Prompted at checkout" },
+      { label: "Payroll", value: "Exported with tips and retail" },
     ],
     stats: [
       {
-        value: "+22%",
-        label: "Member retention lift",
-        note: "Versus prior tool, average across studios",
+        value: "Auto-promoted",
+        label: "Class cancellations",
+        note: "The next member on the waitlist is offered the slot automatically",
       },
-      { value: "87%", label: "Average class fill", note: "With waitlist auto-promote enabled" },
-      { value: "1h", label: "Payroll close", note: "Per pay cycle, including tips and retail" },
       {
-        value: "0",
-        label: "Separate POS needed",
-        note: "Tips, retail and add-ons all in one flow",
+        value: "Unified",
+        label: "Schedule",
+        note: "Classes and chair appointments on one calendar",
+      },
+      {
+        value: "Calculated",
+        label: "Payroll close",
+        note: "Per pay cycle, including tips and retail splits",
+      },
+      {
+        value: "In-flow",
+        label: "POS step",
+        note: "Tips, retail and add-ons land in the same checkout",
       },
     ],
     useCases: [
@@ -1334,43 +1401,44 @@ export const solutionPages: Record<string, MarketingPage> = {
         tag: "Yoga studio",
         title: "Weekly programs and waitlists",
         body: "Six-week prenatal series, drop-in classes, monthly memberships — all sharing the schedule and the waitlist.",
-        outcome: "Class fill rate up from 71% to 87% in a quarter.",
+        outcome: "Series, drop-ins and memberships share the same schedule and the same waitlist.",
       },
       {
         tag: "Salon",
         title: "Stylists, levels and tips",
         body: "Per-stylist pricing by level, tip prompts at checkout, end-of-shift cash-out with tip totals.",
-        outcome: "Tip capture rate climbed to 73% of paid services.",
+        outcome:
+          "Per-stylist pricing, checkout tips and end-of-shift cash-out reconcile without a spreadsheet.",
       },
       {
         tag: "Strength studio",
         title: "Small-group training",
         body: "Eight-person sessions with waitlist, member-only access, and per-session attendance reporting.",
-        outcome: "Member retention extended by four months on average.",
+        outcome:
+          "Attendance reporting and member-only access turn the class list into the membership.",
       },
       {
         tag: "Barbershop",
         title: "Walk-in queue + appointments",
         body: "Walk-ins join a queue with real-time wait, with appointments interspersed; SMS when their turn is near.",
-        outcome: "Walk-in abandonment dropped from 18% to 5%.",
+        outcome:
+          "Walk-ins join a live queue with an SMS when their turn is near — appointments stay protected.",
       },
       {
         tag: "Dance school",
         title: "Cohort courses and family plans",
         body: "Term-based courses, family memberships, automated re-enrollment campaigns at term end.",
-        outcome: "Re-enrollment rate of 81% with no manual outreach.",
+        outcome:
+          "Term-end re-enrollment campaigns fire automatically for every family on the plan.",
       },
       {
         tag: "Massage",
         title: "Add-ons and gift cards",
         body: "60 + 30 minute upgrades, hot-stone add-ons, gift cards purchased and redeemed across two locations.",
-        outcome: "Average ticket up 19% from add-on upsells.",
+        outcome:
+          "Add-ons and gift cards redeem across locations with the wallet following the customer.",
       },
     ],
-    quote: {
-      text: "Our waitlist alone paid for the year. Members get into the class they want; we never run a half-empty room.",
-      attribution: "Lena R., Owner — Glow Studio",
-    },
     compare: [
       {
         need: "Class + chair on one calendar",
@@ -1507,59 +1575,73 @@ export const solutionPages: Record<string, MarketingPage> = {
       { t: "Franchise reporting", d: "Royalties, brand fund, franchisee dashboards." },
     ],
     metrics: [
-      { label: "Locations live", value: "1,200+" },
-      { label: "Largest group", value: "240" },
-      { label: "Avg. launch time", value: "<1 day" },
-      { label: "Roll-up latency", value: "real-time" },
+      { label: "Catalog", value: "Shared, with per-location overrides" },
+      { label: "Launch path", value: "Template → clone → override" },
+      { label: "Roles", value: "Owner, regional, location, staff" },
+      { label: "Reporting", value: "Roll-up and drill-down" },
     ],
     stats: [
-      { value: "1,200+", label: "Locations live", note: "Across all hosted regions" },
-      { value: "<1 day", label: "New location launch", note: "From clone to first booking" },
-      { value: "240", label: "Largest group", note: "Locations under one workspace" },
-      { value: "0", label: "Tools needed", note: "Booking, payments, CMS, comms — one platform" },
+      {
+        value: "Cloned",
+        label: "New location setup",
+        note: "Catalog, hours, intake, branding and roles from a template",
+      },
+      {
+        value: "Day one",
+        label: "Customer access",
+        note: "Existing customers book the new branch without profile migration",
+      },
+      {
+        value: "Inherited",
+        label: "Service definitions",
+        note: "Central changes cascade unless a location overrides",
+      },
+      {
+        value: "Streamable",
+        label: "Audit trail",
+        note: "Who, what, when — streamable to your SIEM on enterprise",
+      },
     ],
     useCases: [
       {
         tag: "Salon franchise",
         title: "Royalty + brand fund",
         body: "Auto-calculate royalty and brand fund per franchisee weekly, exported in the format the franchise system expects.",
-        outcome: "Closed weekly royalty reporting in 90 minutes instead of two days.",
+        outcome:
+          "Royalty and brand fund calculate per franchisee weekly and export in the franchise system's format.",
       },
       {
         tag: "Fitness chain",
         title: "Cross-location memberships",
         body: "Members book at any branch with one identity; class fill optimised across the region.",
-        outcome: "Cross-location bookings reached 27% of total.",
+        outcome: "Members book at any branch under one identity; fill balances across the region.",
       },
       {
         tag: "Clinic group",
         title: "Regional managers and audit",
         body: "Eight regional managers across forty clinics; audit log streamed to SIEM for compliance.",
-        outcome: "Passed annual audit with zero findings.",
+        outcome:
+          "Regional boundaries hold in the dashboard: regions see their region, locations see their location.",
       },
       {
         tag: "Coffee chain",
         title: "Walk-in queues per branch",
         body: "Real-time wait times shared via the mobile site, customers pick the shortest queue nearby.",
-        outcome: "Off-peak revenue up 14% from queue rebalancing.",
+        outcome: "Queue rebalancing moves walk-in capacity to the branches that need it that day.",
       },
       {
         tag: "Pet care",
         title: "Bulk price update",
         body: "Adjust grooming prices across 60 locations in one operation, with a per-location override allowed.",
-        outcome: "Pricing change rolled out in 11 minutes.",
+        outcome: "Bulk price and hours changes apply across selected locations in one operation.",
       },
       {
         tag: "Multi-brand",
         title: "Two brands, one workspace",
         body: "Sister salon brand under the same group, separate booking flow, shared back-office reporting.",
-        outcome: "Cross-brand referrals up 31% via shared wallet.",
+        outcome: "A shared wallet carries gift cards and credit across the brand family.",
       },
     ],
-    quote: {
-      text: "We opened three new locations last quarter without hiring a single ops person. The platform absorbed the growth.",
-      attribution: "T. Okafor, COO — Brunelle Group",
-    },
     compare: [
       {
         need: "Shared catalog",
@@ -1700,73 +1782,81 @@ export const solutionPages: Record<string, MarketingPage> = {
       { t: "Custom MSA", d: "Negotiated by humans, signed in a week." },
     ],
     metrics: [
-      { label: "Procurement to live", value: "<6 wks" },
-      { label: "Uptime SLA", value: "99.99%" },
-      { label: "Critical-incident response", value: "15 min" },
-      { label: "Audit log retention", value: "7 yrs" },
+      { label: "Identity", value: "SAML SSO + SCIM included" },
+      { label: "Uptime SLA", value: "Contracted on enterprise" },
+      { label: "Incident response", value: "Tier-defined, starting at critical" },
+      { label: "Audit retention", value: "Tunable per workspace" },
     ],
     stats: [
       {
-        value: "99.99%",
-        label: "Enterprise SLA",
-        note: "Higher tiers available with regional pinning",
+        value: "Contracted",
+        label: "Uptime SLA",
+        note: "Negotiable targets with regional pinning options",
       },
       {
-        value: "<6 wks",
-        label: "Procurement to live",
-        note: "Median across recent enterprise launches",
+        value: "Tier-defined",
+        label: "Response targets",
+        note: "Critical, high, medium and low — agreed in the contract",
       },
-      { value: "15 min", label: "Critical response", note: "On premium support" },
-      { value: "7 yrs", label: "Audit retention", note: "Tunable per workspace" },
+      {
+        value: "Named",
+        label: "Support surface",
+        note: "Success engineer + private Slack or Teams channel",
+      },
+      { value: "Tunable", label: "Audit retention", note: "Per-workspace retention policies" },
     ],
     useCases: [
       {
         tag: "Healthcare network",
         title: "HIPAA-bound clinic rollout",
         body: "Forty clinics, SCIM-provisioned identities, audit log streamed to enterprise SIEM, BAA signed on day one.",
-        outcome: "Migrated from a legacy EHR add-on in eleven weeks.",
+        outcome:
+          "SCIM-provisioned identities, a BAA and an audit log streamed to the enterprise SIEM from day one.",
       },
       {
         tag: "Bank wellness",
         title: "Internal-only deployment",
         body: "Employee booking for in-office services with SSO, IP allow-list, no public access.",
-        outcome: "Internal launch in seven weeks, zero security findings.",
+        outcome: "SSO, IP allow-list and no public access keep the deployment internal-only.",
       },
       {
         tag: "Education",
         title: "University career services",
         body: "Counsellors across twelve campuses, FERPA-aligned controls, SAML to the university IdP.",
-        outcome: "Booked 47k advisory sessions in the first year.",
+        outcome:
+          "Counsellors across campuses share one scheduling calendar through the university IdP.",
       },
       {
         tag: "Logistics",
         title: "Driver onboarding scheduling",
         body: "Self-service slot booking for HGV onboarding across 18 sites with custom intake forms.",
-        outcome: "Reduced average onboarding time by nine days.",
+        outcome:
+          "Self-service slot booking and custom intake forms run at all sites without a central scheduler.",
       },
       {
         tag: "Government",
         title: "Citizen appointments",
         body: "Local-government appointment portal with WCAG 2.2 AA, multi-language and accessibility audit pack.",
-        outcome: "Citizen-satisfaction score +28 points YoY.",
+        outcome:
+          "WCAG 2.2 AA, multi-language and an accessibility audit pack come standard for the portal.",
       },
       {
         tag: "Global retailer",
         title: "In-store services across regions",
         body: "Beauty consultations and personal-styling in 220 stores across EU, US and APAC with regional data pinning.",
-        outcome: "Rolled out in five weeks per region.",
+        outcome: "Regional data pinning keeps each market's data in its designated region.",
       },
     ],
-    quote: {
-      text: "Most procurement processes break vendors. QUE answered everything in a week and signed in three. Our auditors had nothing left to ask.",
-      attribution: "S. Chen, CTO — Northwind Group",
-    },
     compare: [
       { need: "SSO", legacy: "Add-on or absent", que: "SAML 2.0 included on enterprise" },
       { need: "SCIM provisioning", legacy: "Manual user lifecycle", que: "Automated, real-time" },
       { need: "Audit log to SIEM", legacy: "Export-only, lagged", que: "Streamed, near-real-time" },
       { need: "Data residency", legacy: "One region", que: "EU / US / APAC, regional pinning" },
-      { need: "Custom MSA", legacy: "Months of legal back-and-forth", que: "Signed in a week" },
+      {
+        need: "Custom MSA",
+        legacy: "Months of legal back-and-forth",
+        que: "Negotiated by humans, terms you can plan against",
+      },
       {
         need: "Named success",
         legacy: "Shared queue",
