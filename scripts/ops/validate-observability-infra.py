@@ -250,12 +250,15 @@ def validate_alertmanager(path: Path) -> dict:
     webhook_found = False
     for r in data.get("receivers") or []:
         for cfg in r.get("webhook_configs") or []:
-            if re.search(r":3000/api/webhooks/alertmanager", str(cfg.get("url", ""))):
+            if re.search(
+                r":3000/api/(?:public/)?webhooks?/alertmanager",
+                str(cfg.get("url", "")),
+            ):
                 webhook_found = True
     if not webhook_found:
         report["issues"].append(
             "alertmanager: no receiver posts to the QUE app webhook sink "
-            "(http://...:3000/api/webhooks/alertmanager)"
+            "(http://...:3000/api/public/webhook/alertmanager)"
         )
     return report
 
