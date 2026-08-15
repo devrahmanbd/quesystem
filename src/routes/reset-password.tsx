@@ -54,7 +54,7 @@ function ResetPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-md">
         <Link to="/" className="flex items-center" aria-label="Que home">
-          <QueLogo className="h-9 w-9 text-foreground" />
+          <QueLogo contextual className="h-9 w-9 text-foreground" />
         </Link>
         <div className="mt-8 rounded-xl border border-border bg-card p-8">
           <h1 className="font-display text-3xl">Set a new password</h1>

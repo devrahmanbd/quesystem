@@ -111,8 +111,10 @@ export function RootShell({ children }: { children: ReactNode }) {
           className="flex items-center gap-3 px-2"
           aria-label="QUE platform control room"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-sky-400 text-slate-950">
-            <QueLogo className="h-5 w-5" />
+          {/* The mark is fixed to its approved coral signal dots; the chip is a
+              neutral brand surface so the geometry keeps black/white contrast. */}
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.08] ring-1 ring-inset ring-white/10">
+            <QueLogo contextual className="h-6 w-6" />
           </span>
           <span>
             <span className="block text-sm font-semibold text-white">QUE Platform</span>

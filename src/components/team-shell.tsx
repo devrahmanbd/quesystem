@@ -301,7 +301,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
                 className="workspace-brand-mark grid h-9 w-9 shrink-0 place-items-center"
                 aria-hidden="true"
               >
-                <QueLogo title="" className="h-6 w-6" />
+                {/* The parent link owns the accessible name. */}
+                <QueLogo contextual className="h-6 w-6" />
               </span>
               <span className="workspace-rail-label min-w-0">
                 <span className="block truncate text-xs font-semibold text-[var(--ws-muted)]">
@@ -492,11 +493,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
             />
             <aside className="workspace-rail relative flex h-full w-[min(18rem,calc(100vw-2.5rem))] flex-col overflow-y-auto p-4 shadow-[var(--ws-shadow-float)]">
               <div className="flex items-center justify-between">
+                {/* This mobile rail head has no container-level name, so the
+                    mark here owns its own accessible name. */}
                 <span
                   className="workspace-brand-mark grid h-9 w-9 place-items-center"
-                  aria-hidden="true"
+                  aria-label="Que workspace"
                 >
-                  <QueLogo title="" className="h-6 w-6" />
+                  <QueLogo contextual className="h-6 w-6" />
                 </span>
                 <button
                   type="button"

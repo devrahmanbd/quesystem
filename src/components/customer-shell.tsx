@@ -32,7 +32,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
       <header className="border-b border-stone-200 bg-stone-50/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2" aria-label="QUE home">
-            <QueLogo className="h-7 w-7 text-slate-950" />
+            <QueLogo contextual className="h-7 w-7 text-slate-950" />
             <span className="text-sm font-semibold tracking-tight">My QUE</span>
           </Link>
           <div className="flex items-center gap-2">

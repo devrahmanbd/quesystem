@@ -1,0 +1,16 @@
+{
+  "name": "QUE",
+  "short_name": "QUE",
+  "description": "The operations layer for booking-led teams.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0A0A0A",
+  "theme_color": "#07111F",
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
+    { "src": "/favicon-32.png", "type": "image/png", "sizes": "32x32", "purpose": "any" },
+    { "src": "/favicon-32-dark.png", "type": "image/png", "sizes": "32x32", "purpose": "any", "media": "(prefers-color-scheme: dark)" },
+    { "src": "/apple-touch-icon.png", "type": "image/png", "sizes": "180x180", "purpose": "any" }
+  ]
+}

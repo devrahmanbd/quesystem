@@ -505,7 +505,7 @@ function PublicNav() {
     <header className="que-public-nav-wrap">
       <nav className="que-public-nav" aria-label="Primary navigation">
         <Link to="/" aria-label="QUE home" className="que-public-brand">
-          <QueLogo title="" className="h-8 w-8" />
+          <QueLogo contextual className="h-8 w-8" />
         </Link>
         <div className="que-public-nav-links" aria-label="Page sections">
           <a href="#product">Product</a>
@@ -551,8 +551,10 @@ function PublicNav() {
             aria-label="Close navigation menu"
           />
           <div ref={menuRef} id="que-public-mobile-menu" className="que-public-mobile-menu">
-            <div className="que-public-mobile-menu__top">
-              <QueLogo title="" className="h-8 w-8" />
+            {/* The mobile menu panel supplies its own accessible name; the
+                mark inside stays hidden from the accessibility tree. */}
+            <div className="que-public-mobile-menu__top" aria-label="QUE navigation">
+              <QueLogo contextual className="h-8 w-8" />
               <button
                 type="button"
                 className="que-public-menu-trigger"
@@ -1138,7 +1140,9 @@ function PublicFooter({ social }: { social: MarketingSocial }) {
       <div className="que-public-container">
         <div className="que-public-footer__top">
           <div>
-            <QueLogo title="" className="h-9 w-9" />
+            {/* The footer heading directly below the mark supplies the
+                accessible name for this brand block. */}
+            <QueLogo contextual className="h-9 w-9" />
             <h2 id="footer-heading">QUE keeps booking-led work moving.</h2>
             <p>Clearer decisions for teams that take time, customers, and trust seriously.</p>
           </div>
