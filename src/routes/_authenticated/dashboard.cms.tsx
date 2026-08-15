@@ -395,7 +395,7 @@ function CmsConsole() {
                   />
                 </label>
                 {form.cover_url && (
-                  <img src={form.cover_url} alt="" className="h-10 w-16 rounded object-cover" />
+                  <img src={form.cover_url} alt="" loading="lazy" className="h-10 w-16 rounded object-cover" />
                 )}
               </div>
             </div>

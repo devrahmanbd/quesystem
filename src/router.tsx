@@ -15,10 +15,20 @@ function getQueryClient(): QueryClient {
 export const getRouter = () => {
   const queryClient = getQueryClient();
 
+  /*
+   * Phase 7.1 intent prefetching: the router loads likely next routes when
+   * the user's pointer hovers or navigates toward them, never on a blanket
+   * burst. `defaultPreload: "intent"` makes every link preflight only on
+   * intent; the allowed-next-route set is governed by
+   * INTENT_PREFETCH_ALLOWED_ROUTES in `src/lib/perceived-speed.ts` and the
+   * static audit fails the build on admin/analytics/integrations paths
+   * entering prefetch hints.
+   */
   const router = createRouter({
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
   });
 
