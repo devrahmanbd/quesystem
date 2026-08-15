@@ -44,6 +44,7 @@ import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
 import { Route as USlugAccountRouteImport } from './routes/u.$slug.account'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
+import { Route as ApiPublicOpsBriefingRouteImport } from './routes/api/public/ops-briefing'
 import { Route as ApiPublicMetricsRouteImport } from './routes/api/public/metrics'
 import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/healthz'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
@@ -282,6 +283,11 @@ const USlugPageSlugRoute = USlugPageSlugRouteImport.update({
 const ApiPublicTrackRoute = ApiPublicTrackRouteImport.update({
   id: '/api/public/track',
   path: '/api/public/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOpsBriefingRoute = ApiPublicOpsBriefingRouteImport.update({
+  id: '/api/public/ops-briefing',
+  path: '/api/public/ops-briefing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMetricsRoute = ApiPublicMetricsRouteImport.update({
@@ -725,6 +731,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
+  '/api/public/ops-briefing': typeof ApiPublicOpsBriefingRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
@@ -822,6 +829,7 @@ export interface FileRoutesByTo {
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
+  '/api/public/ops-briefing': typeof ApiPublicOpsBriefingRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
@@ -924,6 +932,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
+  '/api/public/ops-briefing': typeof ApiPublicOpsBriefingRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
@@ -1026,6 +1035,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet'
     | '/api/public/healthz'
     | '/api/public/metrics'
+    | '/api/public/ops-briefing'
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
@@ -1123,6 +1133,7 @@ export interface FileRouteTypes {
     | '/dashboard/wallet'
     | '/api/public/healthz'
     | '/api/public/metrics'
+    | '/api/public/ops-briefing'
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
@@ -1224,6 +1235,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/wallet'
     | '/api/public/healthz'
     | '/api/public/metrics'
+    | '/api/public/ops-briefing'
     | '/api/public/track'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
@@ -1279,6 +1291,7 @@ export interface RootRouteChildren {
   USlugRoute: typeof USlugRouteWithChildren
   ApiPublicHealthzRoute: typeof ApiPublicHealthzRoute
   ApiPublicMetricsRoute: typeof ApiPublicMetricsRoute
+  ApiPublicOpsBriefingRoute: typeof ApiPublicOpsBriefingRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   ApiPublicCronDomainVerifyRoute: typeof ApiPublicCronDomainVerifyRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
@@ -1545,6 +1558,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/track'
       fullPath: '/api/public/track'
       preLoaderRoute: typeof ApiPublicTrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/ops-briefing': {
+      id: '/api/public/ops-briefing'
+      path: '/api/public/ops-briefing'
+      fullPath: '/api/public/ops-briefing'
+      preLoaderRoute: typeof ApiPublicOpsBriefingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/metrics': {
@@ -2210,6 +2230,7 @@ const rootRouteChildren: RootRouteChildren = {
   USlugRoute: USlugRouteWithChildren,
   ApiPublicHealthzRoute: ApiPublicHealthzRoute,
   ApiPublicMetricsRoute: ApiPublicMetricsRoute,
+  ApiPublicOpsBriefingRoute: ApiPublicOpsBriefingRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
   ApiPublicCronDomainVerifyRoute: ApiPublicCronDomainVerifyRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,

@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
+import {
+  planReminderWaves,
+  dispatchDueReminders,
+} from "@/lib/reminder-orchestration";
 
 /** Cron-triggered reminder dispatcher.
  *  Authentication: Bearer token from NOTIFICATIONS_CRON_SECRET env.
@@ -54,12 +58,37 @@ export const Route = createFileRoute("/api/public/cron/reminders")({
             await dispatchBookingNotification(b.id, "booking_reminder");
             results.push({ id: b.id, status: "dispatched" });
           }
+          // Phase 15 orchestration: plan the explicit wave rows (booking_created
+          // fires at booking time; day_before / two_hours fire at their
+          // offsets) then dispatch whatever is due this minute. Planning is
+          // idempotent — already-planned bookings are untouched.
+          for (const b of bookings ?? []) {
+            try {
+              await planReminderWaves(b.id);
+            } catch (e) {
+              // A single booking must never break the company sweep.
+              results.push({
+                id: b.id,
+                status: `wave_plan_failed: ${e instanceof Error ? e.message : String(e)}`,
+              });
+            }
+          }
+        }
+        let dispatchOutcome = { dispatched: 0, failed: 0, suppressed: 0, rateLimited: 0 };
+        try {
+          dispatchOutcome = await dispatchDueReminders();
+        } catch (e) {
+          results.push({
+            id: "dispatch",
+            status: `failed: ${e instanceof Error ? e.message : String(e)}`,
+          });
         }
         return Response.json({
           ok: true,
           count: results.length,
           promotedPages: promoted ?? 0,
           results,
+          orchestration: dispatchOutcome,
         });
       },
       GET: async () => Response.json({ ok: true, hint: "POST with Bearer secret to trigger" }),

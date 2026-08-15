@@ -38,5 +38,50 @@ export const updateBookingStatus = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw error;
+
+    // Phase 15: status transitions feed the follow-up queue.
+    //   no_show     → noshow_recovery (plus rebook offer if the customer
+    //                 declined earlier)
+    //   completed   → first_visit_welcome when this is the customer's first
+    //                 completed booking (idempotent via the uniq key)
+    // These are fire-and-forget best-effort steps; the dashboard surface
+    // (ops-briefing route) can also trigger the same generation manually.
+    if (data.status === "no_show") {
+      try {
+        const { generateFollowUpsForBooking } = await import("./followup-tasks");
+        await generateFollowUpsForBooking({
+          bookingId: updated.id,
+          events: [{ type: "no_show" }],
+        });
+      } catch {
+        // Non-fatal — the reactToNoShow operator endpoint can be used to
+        // regenerate the recovery task if it failed here.
+      }
+    } else if (data.status === "completed") {
+      try {
+        const { generateFollowUpsForBooking } = await import("./followup-tasks");
+        const { data: companyBookings } = await context.supabase
+          .from("bookings")
+          .select("id, customer_email, customer_name")
+          .eq("company_id", companyId)
+          .eq("status", "completed")
+          .neq("id", updated.id)
+          .order("scheduled_at", { ascending: true });
+        const hasEarlierCompleted = (companyBookings ?? []).some(
+          (b: any) =>
+            b.customer_email &&
+            b.customer_email === (updated as any)?.customer_email &&
+            new Date(b.scheduled_at) < new Date((updated as any)?.scheduled_at),
+        );
+        if (!hasEarlierCompleted) {
+          await generateFollowUpsForBooking({
+            bookingId: updated.id,
+            events: [{ type: "first_completed_visit" }],
+          });
+        }
+      } catch {
+        // Non-fatal — the welcome task can be filed manually later.
+      }
+    }
     return updated;
   });

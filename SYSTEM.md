@@ -1,6 +1,6 @@
 # QUE System Constitution
 
-**Version:** 13.0.0 — self-hosted Node primary deployment path and SSR launch fix (R14)
+**Version:** 14.0.0 — integrated reminder orchestration, productivity layer, and telephony readiness (R15)
 **Product:** QUE — a trust-first, self-hosted booking-led SaaS platform for platform operators, service-business teams, and booking customers.
 **Repository:** [github.com/devrahmanbd/quesystem2](https://github.com/devrahmanbd/quesystem2)
 
@@ -88,7 +88,7 @@ Row-level security governs tenant isolation in Postgres: every query runs under 
 
 ## 7. Delivery Constitution
 
-Development proceeds in phased contracts; each phase emits a versioned module, a test audit added to the default suite, and a TODO.md checklist item with the matching `(R<n> —` attribution. The delivery table in TODO.md §10 records every release from R0 upward, newest first. The full sequence is governed by `RELEASE_SEQUENCE_CONTRACT_VERSION 9.3.0` (eleven stages, halt semantics), assembled into a final seal by `RELEASE_READINESS_CONTRACT_VERSION 10.0.0` (23-entry phase registry, six release doors), with the current infrastructure constitution at `OBSERVABILITY_STACK_CONTRACT_VERSION 11.0.0`.
+Development proceeds in phased contracts; each phase emits a versioned module, a test audit added to the default suite, and a TODO.md checklist item with the matching `(R<n> —` attribution. The delivery table in TODO.md §10 records every release from R0 upward, newest first. The full sequence is governed by `RELEASE_SEQUENCE_CONTRACT_VERSION 9.3.0` (eleven stages, halt semantics), assembled into a final seal by `RELEASE_READINESS_CONTRACT_VERSION 10.0.0` (23-entry phase registry, six release doors), with the current infrastructure constitution at `OBSERVABILITY_STACK_CONTRACT_VERSION 11.0.0`. Each phase's R-item in TODO.md must carry the full delivery evidence once checked off, as the §15 completion text now demonstrates.
 
 | Phase | Contract | Module |
 |---|---|---|
@@ -103,6 +103,33 @@ Development proceeds in phased contracts; each phase emits a versioned module, a
 | §10 Release assembly | `RELEASE_READINESS_CONTRACT_VERSION 10.0.0` | `release-readiness.ts` |
 | §12 Operations runbooks | `ALERTMANAGER_WEBHOOK_CONTRACT_VERSION 12.0.0` | `alertmanager-webhook.ts`, `webhook.alertmanager.ts` |
 | §11 Observability & infra | `OBSERVABILITY_STACK_CONTRACT_VERSION 11.0.0` | `observability-stack.ts`, `observability-report.server.ts` |
+| §14 SSR fix & Node path | `jsxDEV` shim (`react/jsx-dev-runtime` alias), publishable-key runtime contract | `jsx-dev-runtime-shim.ts`, `vite.config.ts` |
+| §15 Reminders, productivity & telephony readiness | `TELEPHONY_PROVIDER_CONTRACT_VERSION 1.0.0`, `SMS_GATEWAY_CONTRACT_VERSION 1.0.0`, `PHONE_REGISTRY_CONTRACT_VERSION 1.0.0`, `REMINDER_ORCHESTRATION_CONTRACT_VERSION 1.0.0`, `NOSHOW_RISK_CONTRACT_VERSION 1.0.0`, `FOLLOWUP_TASKS_CONTRACT_VERSION 1.0.0`, `OPS_BRIEFING_CONTRACT_VERSION 1.0.0` | `telephony-provider.ts`, `sms-gateway.ts`, `phone-registry.ts`, `reminder-orchestration.ts`, `noshow-risk.ts`, `followup-tasks.ts`, `ops-briefing.ts` (contract) + `routes/api/public/ops-briefing.ts` (route) |
+
+## 8. Reminder Orchestration, Productivity, and Telephony Readiness
+
+Phase 15 delivers one integrated reminder and productivity orchestration — not a set of thin senders — with a telephony slot that stays honest about what ships today. **Nothing voice-related runs and nothing is promised today**: the `voice` channel exists as a forward-compatibility seat for the separate future `qbx.qubickle.com` voice project, and internal call/chat/conference is future readiness only. What ships now is real, production-grade product: scheduled multi-role reminders with idempotent dispatch, an automatic follow-up task queue, and a deterministic daily ops briefing.
+
+### 8.1 Six versioned contracts (all `1.0.0`)
+
+| Contract | Module | Job |
+|---|---|---|
+| `TELEPHONY_PROVIDER_CONTRACT_VERSION` | `src/lib/telephony-provider.ts` | E.164 normalization (`normalizeE164` with trunk-zero stripping), closed `CALL_STATUSES`/`CALL_INTENTS`, the `TelephonyProvider` interface with an honest `none` default (never claims capability it lacks) and a registry slot for the future qbx adapter |
+| `SMS_GATEWAY_CONTRACT_VERSION` | `src/lib/sms-gateway.ts` | `selectSmsAdapter` resolves twilio → ultramsg per channel with null meaning "degrade to email/in-app, never error"; `checkSmsConsent` enforces the only compliant answer to A2P 10DLC — company enablement AND per-contact consent |
+| `PHONE_REGISTRY_CONTRACT_VERSION` | `src/lib/phone-registry.ts` | One canonical E.164 number per (company, owner type, owner) with explicit `consent_sms`/`consent_voice` flags; closed `PHONE_OWNER_TYPES` reject misfiled owners loudly |
+| `REMINDER_ORCHESTRATION_CONTRACT_VERSION` | `src/lib/reminder-orchestration.ts` | `planReminderWaves` plans the closed wave set (`booking_created`, `day_before`, `two_hours`) × the closed role set (customer, appointee, employee) × the closed channel set (sms, whatsapp, email, in_app, voice seat) with `idempotency_key` upserts and honest `suppressed` records; `dispatchDueReminders` sends due rows with 3-attempt exponential retry/backoff, a 20/SMS-per-minute burst cap, and per-minute rate limiting; `renderReminderBody` shares the `{{variable}}` grammar with the notification system |
+| `NOSHOW_RISK_CONTRACT_VERSION` | `src/lib/noshow-risk.ts` | Pure deterministic `computeNoShowRisk` — weighted explainable factors (prior no-show rate 0.40, declined confirmation 0.25, short lead time 0.15, and so on), clamped score in [0,1], buckets at 0.35/0.65, zero machine learning; `bucketForScore` and `RISK_BUCKETS` are pinned |
+| `FOLLOWUP_TASKS_CONTRACT_VERSION` | `src/lib/followup-tasks.ts` | Closed six-kind task set with kind-prioritized defaults (`noshow_recovery` urgent → `first_visit_welcome` goodwill-low), `taskUniqKey` enforces exactly one open task per (company, kind, booking); `generateFollowUpsForBooking` generates from events idempotently |
+
+The ops briefing (`OPS_BRIEFING_CONTRACT_VERSION 1.0.0`, `src/lib/ops-briefing.ts` + route `src/routes/api/public/ops-briefing.ts`) answers **Now / Next / At risk** for the operator: today's confirmed and pending schedule, the upcoming 48 hours, at-risk bookings scored through the no-show model, and open follow-up tasks — with `briefingWindow` anchoring to UTC today/tomorrow.
+
+### 8.2 Wiring points
+
+The cron route (`/api/public/cron/reminders`, `NOTIFICATIONS_CRON_SECRET`) now runs the full orchestration: it plans waves for every booking that lacks planned rows and dispatches everything due, preserving the legacy thin dispatch for backward compatibility, and returns the honest outcome counters (`dispatched`, `failed`, `suppressed`, `rateLimited`). Booking creation plans the wave set immediately after confirmation (non-fatal — the cron sweep is the idempotent safety net). Booking status transitions feed the task queue: `no_show` files `noshow_recovery` (and `rebook_declined` when a confirmation was declined); a first `completed` booking files `first_visit_welcome`. All of these degrade gracefully: an orchestration failure never rolls back the booking or the status update.
+
+### 8.3 Data plane and future voice seam
+
+Migration `20260816100000_phase15_reminders_productivity.sql` adds `phone_numbers`, `appointees`, `reminders` (with the `idempotency_key UNIQUE` constraint), `followup_tasks` (with the `followup_task_uniq_key` unique index on (company_id, kind, ref_booking_id)), and `voice_call_schedules` (schema-only, no runtime), plus the `companies` columns `reminder_sms_enabled`, `reminder_employee_enabled`, `reminder_appointee_enabled`, and `telephony_enabled`. When qbx.qubickle.com ships its voice adapter, the integration is a single registry registration against the existing `TelephonyProvider` interface — no QUE rework required.
 
 ## 9. Deployment Runbooks
 
