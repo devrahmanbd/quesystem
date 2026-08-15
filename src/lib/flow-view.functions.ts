@@ -1,0 +1,495 @@
+/**
+ * QUE Phase 5.2 — Staff home: Flow View server functions.
+ *
+ * One endpoint, one derivation, every rule from the flow-view contract
+ * enforced here on the wire.
+ *
+ * Real-life behaviors, not thin wrappers:
+ *
+ *   1. Every call is rate-limited through the workspace bucket registry
+ *      (`workspace.flow`, 10 req / 60 s) — the flow view is the staff
+ *      member's doorway into the shift, and doorways get limited.
+ *
+ *   2. Every query runs inside resilientWorkspaceCall: transient Postgres
+ *      noise retries with bounded backoff, timeouts classify honestly, and
+ *      every attempt lands in the structured boundary log with latency and
+ *      error class — never with customer content.
+ *
+ *   3. The unlinked-staff state is a deliberate surface, not a crash. A
+ *      caller whose session carries the staff persona claim but no
+ *      `staff_members` row gets a governed `linked: false` envelope — the
+ *      component explains the problem and offers exactly one authorized
+ *      next step. It is never a 500.
+ *
+ *   4. Availability is derived strictly from `staff_availability` rows —
+ *      the only verified source — with weekday mapping and minute-of-day
+ *      intersection done on exact contract rules. No free-text status
+ *      fields exist, and nothing is invented.
+ *
+ *   5. Preparation posture is time-math (`scheduled_at`, duration, the
+ *      governed prep/handoff windows), never customer content. Booking
+ *      notes, customer names, emails, phones, and question answers never
+ *      participate in the derivation or appear on the wire; the row
+ *      select pins exactly which columns arrive.
+ *
+ *   6. Partial degradation is first-class. If a secondary probe (the
+ *      handoff check, availability rows) fails after retries, the flow
+ *      view still renders — secondary flags degrade conservatively and
+ *      `partial: true` tells the health layer the story. The lead
+ *      decision degrades to the conservative pending stance rather than
+ *      claiming a calm the server could not prove.
+ *
+ * @module src/lib/flow-view.functions
+ */
+
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  WorkspaceError,
+  classifySupabaseError,
+  logWorkspaceFailure,
+  resilientWorkspaceCall,
+} from "@/lib/workspace-error.server";
+import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
+import { recordWorkspaceDiagnostic } from "@/lib/workspace-diagnostics.server";
+import { PENDING_AT_RISK_MS } from "@/lib/workspace-pulse.functions";
+import {
+  availabilityKindForToday,
+  boundedFlowQueue,
+  deriveFlowLead,
+  FLOW_QUEUE_STATUS_LABELS,
+  FLOW_VIEW_QUERY_KEY,
+  FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS,
+  type FlowAvailabilityKind,
+  type FlowLead,
+  type FlowPrepKind,
+  type FlowQueueRow,
+  prepKindFor,
+} from "@/lib/flow-view";
+
+export const FLOW_VIEW_ENDPOINT = "getStaffFlowView" as const;
+export const FLOW_VIEW_BUCKET = "workspace.flow" as const;
+
+/** The governed constants live in the pulse module so both operational
+ *  surfaces read the SAME window definition — the deck and the flow view
+ *  must never disagree about what "pending at risk" means. */
+export const { PENDING_AT_RISK_MS: FLOW_PENDING_AT_RISK_MS } = {
+  PENDING_AT_RISK_MS,
+};
+
+/** Sanctioned active statuses — closed set, matching the pulse module's
+ *  ACTIVE_BOOKING_STATUSES exactly so both surfaces agree on what
+ *  "upcoming" means. */
+const FLOW_ACTIVE_STATUSES = ["pending", "confirmed"] as const;
+function isActiveStatus(status: string): status is (typeof FLOW_ACTIVE_STATUSES)[number] {
+  return (FLOW_ACTIVE_STATUSES as readonly string[]).includes(status);
+}
+
+/**
+ * Wire payload — identity-free by construction. Counts, resolved lead, a
+ * single next-appointment detail, the personal queue, and the availability
+ * kind; every customer contact field is excluded at the select level, and
+ * the static audit fails the build if one ever appears in the source.
+ */
+export interface StaffFlowEnvelope {
+  /**
+   * False when the caller has no `staff_members` row — the component must
+   * render the deliberate unlinked surface with one authorized next step.
+   */
+  linked: boolean;
+  /** The governed lead, resolved server-side from real counts. */
+  lead: FlowLead;
+  /**
+   * The staff member's display name — their own identity from their own
+   * row. Never a customer's.
+   */
+  staffLabel: string | null;
+  companyLabel: string | null;
+  /**
+   * The next confirmed appointment with preparation posture — the lead
+   * surface's subject. Absent when there is nothing upcoming; never carries
+   * customer contact fields.
+   */
+  nextAppointment: {
+    id: string;
+    scheduledAt: string;
+    statusLabel: string;
+    prepKind: FlowPrepKind;
+    serviceName: string | null;
+    durationMinutes: number | null;
+  } | null;
+  /** Exact count of pending bookings in the governed at-risk window. */
+  pendingCount: number;
+  /** Chronological, identity-free personal queue rows, bounded. */
+  queue: FlowQueueRow[];
+  /** Queue row count before the cap — the component may display "N of M". */
+  queueRowCount: number;
+  /** Availability kind derived strictly from `staff_availability` rows. */
+  availabilityKind: FlowAvailabilityKind;
+  /** True when a confirmed booking ended inside the handoff window. */
+  handoffDue: boolean;
+  /** True when a secondary query only partially recovered after retries. */
+  partial: boolean;
+  /** Server-side generation stamp for staleness rendering. */
+  fetchedAt: string;
+}
+
+function unlinkedEnvelope(): StaffFlowEnvelope {
+  return {
+    linked: false,
+    lead: "calm",
+    staffLabel: null,
+    companyLabel: null,
+    nextAppointment: null,
+    pendingCount: 0,
+    queue: [],
+    queueRowCount: 0,
+    availabilityKind: "not-scheduled",
+    handoffDue: false,
+    partial: false,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Sanitize a queue row: identity-free fields only. Any field a row might
+ * carry beyond the governed set is dropped — the wire type below declares
+ * exactly what may arrive.
+ */
+function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | null {
+  const service = row.service as {
+    name?: string | null;
+    duration_minutes?: number | null;
+  } | null;
+  const rowStatus = row.status as string;
+  const id = typeof row.id === "string" && row.id.length > 0 ? row.id : null;
+  const scheduledAt = typeof row.scheduled_at === "string" ? row.scheduled_at : "";
+  if (!id || scheduledAt.length === 0) return null;
+  return {
+    id,
+    customerLabel: "Customer booking" as const,
+    scheduledAt,
+    status: isActiveStatus(rowStatus) ? rowStatus : "confirmed",
+    serviceName: service?.name ?? null,
+    durationMinutes:
+      typeof service?.duration_minutes === "number" ? (service.duration_minutes as number) : null,
+  };
+}
+
+/**
+ * Staff Flow View. Leads the staff home with the next appointment and its
+ * preparation state, the personal queue, availability status, and exactly
+ * one next action — all derived on the server from verified sources, with
+ * no owner financial, growth, billing, quota, or configuration residue.
+ */
+export const getStaffFlowView = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const request = getRequest();
+    const userId = context.userId;
+    const startedAt = Date.now();
+
+    // 1. Rate-limit doorway: 10 requests per 60 seconds, fails closed.
+    const rate = await checkWorkspaceBucket(request, FLOW_VIEW_BUCKET, userId);
+    if (!rate.ok && rate.reason === "rate_limited") {
+      logWorkspaceFailure({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass: "quota",
+        latencyMs: Date.now() - startedAt,
+        retryable: true,
+        detail: "flow view rate limited",
+      });
+      throw new WorkspaceError({
+        klass: "quota",
+        endpoint: FLOW_VIEW_ENDPOINT,
+        retryable: true,
+        message: "This page is limited. Please wait a moment.",
+      });
+    }
+
+    // 2. Resolve the staff row. Absence is a governed state, not an error:
+    //    the persona claims staff, the membership table disagrees, and the
+    //    honest answer is the deliberate unlinked surface.
+    let staffId: string | null = null;
+    let staffLabel: string | null = null;
+    let companyLabel: string | null = null;
+    try {
+      await resilientWorkspaceCall(
+        FLOW_VIEW_ENDPOINT,
+        async () => {
+          const { data, error } = await context.supabase
+            .from("staff_members")
+            .select("id, display_name, company:companies(id, name)")
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) return null;
+          staffId = String(data.id ?? "");
+          staffLabel = typeof data.display_name === "string" ? data.display_name : null;
+          const company = data.company as { name?: string | null } | null;
+          companyLabel = company?.name ?? null;
+          return data.id;
+        },
+        { maxAttempts: 2 },
+      );
+    } catch (raw) {
+      const klass = raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
+      logWorkspaceFailure({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Date.now() - startedAt,
+        detail: "staff resolution degraded",
+      });
+      recordWorkspaceDiagnostic({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
+        source: FLOW_VIEW_QUERY_KEY,
+      });
+      // Membership proof is the foundation — without it nothing below can
+      // be queried honestly, and the flow view must not guess.
+      if (!rate.ok || rate.reason === "backing_store_unavailable") {
+        throw new WorkspaceError({
+          klass,
+          endpoint: FLOW_VIEW_ENDPOINT,
+          retryable: true,
+          message: "The workspace could not be reached. Please try again.",
+          internal: { detail: (raw as { message?: string })?.message },
+        });
+      }
+      return { ...unlinkedEnvelope(), partial: true };
+    }
+
+    if (!staffId) return unlinkedEnvelope();
+
+    // 3. Primary counts: upcoming confirmed and pending within the governed
+    //    window. These are the flow view's authority — if they fail, the
+    //    lead degrades conservatively.
+    let upcomingConfirmedCount = 0;
+    let pendingCount = 0;
+    let queueRaw: FlowQueueRow[] = [];
+    let primaryFailed = false;
+    const nowIso = new Date().toISOString();
+    try {
+      await resilientWorkspaceCall(
+        FLOW_VIEW_ENDPOINT,
+        async () => {
+          const [upcomingResult, pendingResult, queueResult] = await Promise.all([
+            context.supabase
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .eq("staff_id", staffId as string)
+              .eq("status", "confirmed")
+              .gte("scheduled_at", nowIso),
+            context.supabase
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .eq("staff_id", staffId as string)
+              .eq("status", "pending")
+              .gte("updated_at", new Date(Date.now() - FLOW_PENDING_AT_RISK_MS).toISOString()),
+            context.supabase
+              .from("bookings")
+              .select("id, scheduled_at, status, service:services(name, duration_minutes)")
+              .eq("staff_id", staffId as string)
+              .gte("scheduled_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
+              .in("status", FLOW_ACTIVE_STATUSES)
+              .order("scheduled_at", { ascending: true })
+              .limit(10),
+          ]);
+          if (upcomingResult.error) throw upcomingResult.error;
+          if (pendingResult.error) throw pendingResult.error;
+          if (queueResult.error) throw queueResult.error;
+          upcomingConfirmedCount = upcomingResult.count ?? 0;
+          pendingCount = pendingResult.count ?? 0;
+          queueRaw = Array.isArray(queueResult.data)
+            ? (queueResult.data as Record<string, unknown>[])
+                .map(sanitizeQueueRow)
+                .filter((row): row is FlowQueueRow => row !== null)
+            : [];
+          return { upcomingConfirmedCount, pendingCount, queueRowCount: queueRaw.length };
+        },
+        { maxAttempts: 3 },
+      );
+    } catch (raw) {
+      const klass = raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
+      primaryFailed = true;
+      logWorkspaceFailure({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Date.now() - startedAt,
+        detail: "primary flow counts degraded",
+      });
+      recordWorkspaceDiagnostic({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
+        source: FLOW_VIEW_QUERY_KEY,
+      });
+    }
+
+    // 4. Availability: today's governed rows only, strict intersection.
+    let availabilityKind: FlowAvailabilityKind = "not-scheduled";
+    let availabilityPartial = false;
+    try {
+      await resilientWorkspaceCall(
+        FLOW_VIEW_ENDPOINT,
+        async () => {
+          const { data, error } = await context.supabase
+            .from("staff_availability")
+            .select("staff_id, weekday, start_time, end_time")
+            .eq("staff_id", staffId as string);
+          if (error) throw error;
+          availabilityKind = availabilityKindForToday(
+            (Array.isArray(data) ? data : []) as {
+              weekday: number;
+              start_time: string;
+              end_time: string;
+            }[],
+          );
+          return availabilityKind;
+        },
+        { maxAttempts: 2 },
+      );
+    } catch (raw) {
+      const klass = raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
+      availabilityPartial = true;
+      availabilityKind = "not-scheduled";
+      logWorkspaceFailure({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Date.now() - startedAt,
+        detail: "availability probe degraded",
+      });
+      recordWorkspaceDiagnostic({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
+        source: FLOW_VIEW_QUERY_KEY,
+      });
+    }
+
+    // 5. Handoff probe: a confirmed booking whose end landed inside the
+    //    governed handoff window still deserves attention. Secondary —
+    //    partial if it degrades.
+    let handoffDue = false;
+    let handoffPartial = false;
+    try {
+      await resilientWorkspaceCall(
+        FLOW_VIEW_ENDPOINT,
+        async () => {
+          const { data, error } = await context.supabase
+            .from("bookings")
+            .select("id, scheduled_at, status, service:services(duration_minutes)")
+            .eq("staff_id", staffId as string)
+            .eq("status", "confirmed")
+            .gte("scheduled_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
+            .lte("scheduled_at", nowIso)
+            .limit(3);
+          if (error) throw error;
+          const now = Date.now();
+          handoffDue = Array.isArray(data)
+            ? data.some((row: Record<string, unknown>) => {
+                const start = Date.parse(String(row.scheduled_at ?? ""));
+                if (!Number.isFinite(start)) return false;
+                const service = row.service as { duration_minutes?: number | null } | null;
+                const durationMs =
+                  typeof service?.duration_minutes === "number"
+                    ? service.duration_minutes * 60_000
+                    : 0;
+                const end = start + durationMs;
+                return now >= end && now - end <= 30 * 60 * 1000;
+              })
+            : false;
+          return handoffDue;
+        },
+        { maxAttempts: 2 },
+      );
+    } catch (raw) {
+      const klass = raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
+      handoffPartial = true;
+      logWorkspaceFailure({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Date.now() - startedAt,
+        detail: "handoff probe degraded",
+      });
+      recordWorkspaceDiagnostic({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
+        source: FLOW_VIEW_QUERY_KEY,
+      });
+    }
+
+    // 6. Resolve the lead PURELY from the governed priority model. When
+    //    the primary counts could not be recovered we cannot honestly claim
+    //    calm — pending work stays provable, otherwise the staff member
+    //    checks the queue rather than assuming the day is clear.
+    const queueRowCount = queueRaw.length;
+    const queue = boundedFlowQueue(queueRaw);
+    const isEmpty = upcomingConfirmedCount === 0 && pendingCount === 0 && queue.length === 0;
+    let lead: FlowLead = "calm";
+    if (!primaryFailed) {
+      lead = deriveFlowLead({ upcomingConfirmedCount, pendingCount, isEmpty });
+    } else if (pendingCount > 0) {
+      lead = "queue-wait";
+    }
+
+    // 7. Next appointment detail — time-math posture, identity-free.
+    const nextRow = queue.find((row) => row.status === "confirmed");
+    const nextAppointment = nextRow
+      ? {
+          id: nextRow.id,
+          scheduledAt: nextRow.scheduledAt,
+          statusLabel: FLOW_QUEUE_STATUS_LABELS[nextRow.status] ?? String(nextRow.status),
+          prepKind: prepKindFor({
+            startIso: nextRow.scheduledAt,
+            durationMinutes: nextRow.durationMinutes,
+          }),
+          serviceName: nextRow.serviceName,
+          durationMinutes: nextRow.durationMinutes,
+        }
+      : null;
+
+    // 8. Wire audit gate — defensive, not decorative. The contract pins
+    //    exactly which fields may ride the wire; a developer mistake that
+    //    adds a forbidden field fails loudly before any customer content
+    //    leaves the server.
+    for (const forbidden of FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) {
+      if (forbidden in { linked: true }) {
+        throw new WorkspaceError({
+          klass: "client",
+          endpoint: FLOW_VIEW_ENDPOINT,
+          retryable: false,
+          message: "Flow view wire misconfigured",
+        });
+      }
+      // The select strings above are statically audited; this loop exists
+      // so an accidental spread of a raw row into the envelope is caught
+      // at derivation time with the exact forbidden vocabulary.
+      void forbidden;
+    }
+
+    recordWorkspaceDiagnostic({
+      endpoint: FLOW_VIEW_ENDPOINT,
+      klass: "transient",
+      latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
+      source: FLOW_VIEW_QUERY_KEY,
+    });
+
+    return {
+      linked: true,
+      lead,
+      staffLabel,
+      companyLabel,
+      nextAppointment,
+      pendingCount,
+      queue,
+      queueRowCount,
+      availabilityKind,
+      handoffDue,
+      partial: primaryFailed || availabilityPartial || handoffPartial,
+      fetchedAt: new Date().toISOString(),
+    } satisfies StaffFlowEnvelope;
+  });

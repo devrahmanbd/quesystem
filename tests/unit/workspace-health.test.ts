@@ -24,10 +24,13 @@ describe("WORKSPACE_QUERY_KEYS", () => {
     // Phase 5.1 adds the Decision Deck key — the deck owns its own query,
     // and its failures must participate in the health state machine.
     expect(WORKSPACE_QUERY_KEYS).toContain("decision-deck");
+    // Phase 5.2 adds the Staff Flow View key — the flow view owns its own
+    // query, and its failures must participate in the health state machine.
+    expect(WORKSPACE_QUERY_KEYS).toContain("staff-flow-view");
     // Nothing else is included: a stray key would invalidate unrelated
     // caches on every manual refresh, which is a performance regression
     // in disguise.
-    expect(WORKSPACE_QUERY_KEYS).toHaveLength(7);
+    expect(WORKSPACE_QUERY_KEYS).toHaveLength(8);
   });
 
   it("exports the keys as a readonly tuple so accidental mutation is a type error", () => {

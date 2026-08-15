@@ -1,0 +1,679 @@
+/**
+ * Phase 5.2 static audit — the Staff Flow View contract.
+ *
+ * Mirrors the Phase 4.x/5.1 audit pattern: these tests are **build-failing
+ * regressions**, not behaviour tests. They read the actual source files and
+ * the exported contract, and any drift between the contract, the server
+ * functions, the flow-view component, the stylesheet, and TODO.md §5.2 fails
+ * the build here. Positive and negative probes are both used — every rule
+ * is tested in both directions so a silently relaxed invariant cannot pass.
+ *
+ * The suite intentionally never imports the component tree: React 19 /
+ * TanStack Start components are audited by source text and by the pure
+ * helpers in `src/lib/flow-view.ts`, which stay deterministic.
+ */
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  availabilityKindForToday,
+  boundedFlowQueue,
+  deriveFlowLead,
+  FLOW_AVAILABILITY_KINDS,
+  FLOW_LEADS,
+  FLOW_LEAD_COPY,
+  FLOW_PREP_KINDS,
+  FLOW_QUEUE_MAX_ROWS,
+  FLOW_QUEUE_STATUS_LABELS,
+  FLOW_TONES,
+  FLOW_VIEW_ACTION_PATHS,
+  FLOW_VIEW_CONTRACT_VERSION,
+  FLOW_VIEW_QUERY_KEY,
+  FLOW_VIEW_REFRESH_MAX_INTERVAL_MS,
+  FLOW_VIEW_REFRESH_MIN_INTERVAL_MS,
+  FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS,
+  FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS,
+  FORBIDDEN_STAFF_METRICS,
+  HANDOFF_WINDOW_MS,
+  JS_WEEKDAY_TO_ROW,
+  PREP_WINDOW_MS,
+  isFlowPayloadFieldForbidden,
+  isStaffMetricForbidden,
+  isValidFlowViewActionPath,
+  nextSafeActionFor,
+  prepKindFor,
+  sortFlowQueueChronologically,
+  validateFlowViewRefreshConfig,
+} from "@/lib/flow-view";
+
+const ROOT = resolve(import.meta.dirname, "../..");
+const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
+
+/** Probes only user-visible code lines — comments (JSDoc, //) are stripped. */
+const codeOnly = (source: string): string =>
+  source
+    .split("\n")
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (trimmed === "") return false;
+      if (trimmed.startsWith("* ") || (trimmed.startsWith("*") && !trimmed.startsWith("*/")))
+        return false;
+      if (trimmed.startsWith("/*") || trimmed.startsWith("//")) return false;
+      return true;
+    })
+    .join("\n")
+    .toLowerCase();
+
+/* ---------------------------------------------------------------------------
+ * 1. Contract identity.
+ * --------------------------------------------------------------------------- */
+
+describe("FLOW_VIEW_CONTRACT_VERSION", () => {
+  it("declares the 5.2.0 version", () => {
+    expect(FLOW_VIEW_CONTRACT_VERSION).toBe("5.2.0");
+  });
+
+  it("is pinned inside the contract source header", () => {
+    const source = read("src/lib/flow-view.ts");
+    expect(source).toMatch(/FLOW_VIEW_CONTRACT_VERSION\s*=\s*"5\.2\.0"/);
+  });
+
+  it("TODO.md records the R5.2 delivery row", () => {
+    const todo = read("TODO.md");
+    expect(todo).toContain("R5.2");
+    expect(todo).toContain("FLOW_VIEW_CONTRACT_VERSION 5.2.0");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 2. Flow leads — closed set of three: next appointment, queue, calm.
+ * --------------------------------------------------------------------------- */
+
+describe("flow leads", () => {
+  it("declares exactly the three source-backed leads", () => {
+    expect([...FLOW_LEADS]).toEqual(["next-appointment", "queue-wait", "calm"]);
+  });
+
+  it("deriveFlowLead: an upcoming confirmed appointment always leads", () => {
+    expect(deriveFlowLead({ upcomingConfirmedCount: 1, pendingCount: 3, isEmpty: false })).toBe(
+      "next-appointment",
+    );
+  });
+
+  it("deriveFlowLead: pending work leads when nothing is confirmed", () => {
+    expect(deriveFlowLead({ upcomingConfirmedCount: 0, pendingCount: 2, isEmpty: false })).toBe(
+      "queue-wait",
+    );
+  });
+
+  it("deriveFlowLead: calm is the residual when nothing waits", () => {
+    expect(deriveFlowLead({ upcomingConfirmedCount: 0, pendingCount: 0, isEmpty: false })).toBe(
+      "calm",
+    );
+  });
+
+  it("deriveFlowLead: an empty schedule cannot wait", () => {
+    expect(deriveFlowLead({ upcomingConfirmedCount: 0, pendingCount: 4, isEmpty: true })).toBe(
+      "calm",
+    );
+  });
+
+  it("deriveFlowLead: non-finite counts degrade to calm rather than asserting", () => {
+    // Both signals non-finite: the honest read is calm — a degraded read
+    // must never claim confirmed work the server could not prove.
+    expect(deriveFlowLead({ upcomingConfirmedCount: NaN, pendingCount: NaN, isEmpty: false })).toBe(
+      "calm",
+    );
+    expect(deriveFlowLead(null as unknown as never)).toBe("calm");
+  });
+
+  it("deriveFlowLead: only a degenerate signal degrades — a real pending count still waits", () => {
+    // The upcoming read failed (NaN) but the pending count is real and
+    // verifiable: pretending the day is calm would hide provable work.
+    expect(deriveFlowLead({ upcomingConfirmedCount: NaN, pendingCount: 2, isEmpty: false })).toBe(
+      "queue-wait",
+    );
+  });
+
+  it("negative probe: the audit must not pass with a fourth invented lead", () => {
+    expect(() => {
+      expect([...FLOW_LEADS]).toContain("shift-earnings");
+    }).toThrow();
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 3. Preparation posture — time-math against the governed windows.
+ * --------------------------------------------------------------------------- */
+
+describe("preparation posture", () => {
+  it("declares the governed window constants", () => {
+    expect(PREP_WINDOW_MS).toBe(30 * 60 * 1000);
+    expect(HANDOFF_WINDOW_MS).toBe(30 * 60 * 1000);
+  });
+
+  it("prepKindFor: inside the appointment is in-progress", () => {
+    expect(
+      prepKindFor({
+        startIso: "2026-08-15T09:00:00Z",
+        durationMinutes: 60,
+        nowMs: Date.parse("2026-08-15T09:15:00Z"),
+      }),
+    ).toBe("in-progress");
+  });
+
+  it("prepKindFor: just finished is handoff-due, then ahead", () => {
+    expect(
+      prepKindFor({
+        startIso: "2026-08-15T09:00:00Z",
+        durationMinutes: 60,
+        nowMs: Date.parse("2026-08-15T10:15:00Z"),
+      }),
+    ).toBe("handoff-due");
+    expect(
+      prepKindFor({
+        startIso: "2026-08-15T09:00:00Z",
+        durationMinutes: 60,
+        nowMs: Date.parse("2026-08-15T11:00:00Z"),
+      }),
+    ).toBe("ahead");
+  });
+
+  it("prepKindFor: inside the preparation band is preparing, then ahead", () => {
+    expect(
+      prepKindFor({
+        startIso: "2026-08-15T10:00:00Z",
+        durationMinutes: 30,
+        nowMs: Date.parse("2026-08-15T09:45:00Z"),
+      }),
+    ).toBe("preparing");
+    expect(
+      prepKindFor({
+        startIso: "2026-08-16T10:00:00Z",
+        durationMinutes: 30,
+        nowMs: Date.parse("2026-08-15T09:00:00Z"),
+      }),
+    ).toBe("ahead");
+  });
+
+  it("prepKindFor: invalid timestamps degrade to the conservative ahead posture", () => {
+    expect(prepKindFor({ startIso: "not-a-timestamp", durationMinutes: 60 })).toBe("ahead");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 4. Availability — closed kinds, strict weekday mapping.
+ * --------------------------------------------------------------------------- */
+
+describe("availability", () => {
+  it("declares exactly the three governed availability kinds", () => {
+    expect([...FLOW_AVAILABILITY_KINDS]).toEqual(["on-duty", "off-duty", "not-scheduled"]);
+  });
+
+  it("maps the JavaScript weekday index to the row weekday one-to-one", () => {
+    for (let day = 0; day <= 6; day += 1) {
+      expect(JS_WEEKDAY_TO_ROW[day]).toBe(day);
+    }
+    expect(Object.keys(JS_WEEKDAY_TO_ROW).length).toBe(7);
+  });
+
+  it("availabilityKindForToday: a row covering now is on-duty", () => {
+    const rows = [{ weekday: new Date().getDay(), start_time: "00:00", end_time: "23:59" }];
+    expect(availabilityKindForToday(rows)).toBe("on-duty");
+  });
+
+  it("availabilityKindForToday: empty rows or only future rows is not-scheduled", () => {
+    expect(availabilityKindForToday([])).toBe("not-scheduled");
+    expect(
+      availabilityKindForToday([
+        { weekday: (new Date().getDay() + 1) % 7, start_time: "09:00", end_time: "17:00" },
+      ]),
+    ).toBe("not-scheduled");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 5. Lead kinds + copy — closed set with pinned next actions and tones.
+ * --------------------------------------------------------------------------- */
+
+describe("flow lead copy", () => {
+  it("declares the four prep kinds (postures of one next appointment)", () => {
+    expect([...FLOW_PREP_KINDS]).toEqual(["ahead", "preparing", "in-progress", "handoff-due"]);
+  });
+
+  it("every lead carries exactly one sanctioned next action", () => {
+    for (const lead of FLOW_LEADS) {
+      const entry = FLOW_LEAD_COPY[lead];
+      expect(entry.title.trim().length).toBeGreaterThan(0);
+      expect(entry.why.trim().length).toBeGreaterThan(0);
+      expect(entry.nextActionLabel.trim().length).toBeGreaterThan(0);
+      expect(isValidFlowViewActionPath(entry.nextActionPath)).toBe(true);
+    }
+  });
+
+  it("tones are the closed Workline palette minus coral — faults keep coral", () => {
+    expect([...FLOW_TONES]).toEqual(["aqua", "amber", "blue"]);
+    expect(FLOW_TONES).not.toContain("coral");
+  });
+
+  it("every rendered lead path resolves to a route file", () => {
+    const routeFor = (path: string): string =>
+      path === "/dashboard/calendar"
+        ? "src/routes/_authenticated/dashboard.calendar.tsx"
+        : path === "/dashboard/bookings"
+          ? "src/routes/_authenticated/dashboard.bookings.tsx"
+          : path === "/dashboard/services"
+            ? "src/routes/_authenticated/dashboard.services.tsx"
+            : "src/routes/_authenticated/dashboard.inbox.tsx";
+    for (const lead of FLOW_LEADS) {
+      expect(() => read(routeFor(FLOW_LEAD_COPY[lead].nextActionPath))).not.toThrow();
+    }
+  });
+
+  it("negative probe: the calm tone must never render as the queue tone", () => {
+    expect(FLOW_LEAD_COPY["calm"].tone).not.toBe(FLOW_LEAD_COPY["queue-wait"].tone);
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 6. Vanity-metric exclusion — the flow view is staff work, never finance.
+ * --------------------------------------------------------------------------- */
+
+describe("owner-residue and vanity-metric exclusion", () => {
+  it("pins the forbidden metric classes", () => {
+    expect(FORBIDDEN_STAFF_METRICS).toContain("revenue");
+    expect(FORBIDDEN_STAFF_METRICS).toContain("financial");
+    expect(FORBIDDEN_STAFF_METRICS).toContain("earnings");
+    expect(FORBIDDEN_STAFF_METRICS).toContain("income");
+    expect(FORBIDDEN_STAFF_METRICS).toContain("profit");
+    expect(FORBIDDEN_STAFF_METRICS).toContain("rating");
+    expect(FORBIDDEN_STAFF_METRICS).toContain("performance");
+  });
+
+  it("every forbidden token trips the guard", () => {
+    for (const metric of FORBIDDEN_STAFF_METRICS) {
+      expect(isStaffMetricForbidden(metric)).toBe(true);
+      expect(isStaffMetricForbidden(metric.toUpperCase())).toBe(true);
+    }
+    expect(isStaffMetricForbidden("Queue")).toBe(false);
+    expect(isStaffMetricForbidden("Appointments")).toBe(false);
+  });
+
+  it("the flow-view component source contains no forbidden metric on code lines", () => {
+    const component = codeOnly(read("src/components/staff-flow-view.tsx"));
+    for (const metric of FORBIDDEN_STAFF_METRICS) {
+      expect(component).not.toContain(metric);
+    }
+  });
+
+  it("the server source contains no forbidden metric on code lines", () => {
+    const server = codeOnly(read("src/lib/flow-view.functions.ts"));
+    for (const metric of FORBIDDEN_STAFF_METRICS) {
+      expect(server).not.toContain(metric);
+    }
+  });
+
+  it("negative probe: an earnings surface must fail the guard", () => {
+    expect(() => {
+      expect(isStaffMetricForbidden("shift earnings")).toBe(false);
+    }).toThrow();
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 7. Personal queue — chronological, identity-free, bounded.
+ * --------------------------------------------------------------------------- */
+
+describe("personal queue", () => {
+  it("caps the queue at the governed maximum", () => {
+    expect(FLOW_QUEUE_MAX_ROWS).toBe(10);
+  });
+
+  it("boundedFlowQueue sorts chronologically and caps", () => {
+    const earlier = {
+      id: "a",
+      customerLabel: "Customer booking",
+      scheduledAt: "2026-08-15T09:00:00Z",
+      status: "pending",
+      serviceName: null,
+      durationMinutes: null,
+    } as const;
+    const later = {
+      id: "b",
+      customerLabel: "Customer booking",
+      scheduledAt: "2026-08-16T12:00:00Z",
+      status: "confirmed",
+      serviceName: null,
+      durationMinutes: null,
+    } as const;
+    // Sort check: earlier timestamp first, tie-broken by id.
+    const sorted = sortFlowQueueChronologically([later, earlier]);
+    expect(sorted.length).toBe(2);
+    expect(sorted[0].id).toBe("a");
+    expect(sorted[1].id).toBe("b");
+    // Cap check: with more than ten rows the result is exactly ten.
+    const overflow = Array.from({ length: 14 }, (_, i) => ({
+      id: `r${String(i).padStart(2, "0")}`,
+      customerLabel: "Customer booking",
+      scheduledAt: `2026-08-1${i % 9}T09:00:00Z`,
+      status: "confirmed",
+      serviceName: null,
+      durationMinutes: null,
+    }));
+    expect(boundedFlowQueue(overflow).length).toBe(FLOW_QUEUE_MAX_ROWS);
+  });
+
+  it("every status has a pinned, judgment-free label", () => {
+    expect(FLOW_QUEUE_STATUS_LABELS.pending).toBe("Pending");
+    expect(FLOW_QUEUE_STATUS_LABELS.confirmed).toBe("Confirmed");
+  });
+
+  it("nextSafeActionFor routes pending to bookings and confirmed to the calendar", () => {
+    expect(
+      nextSafeActionFor({
+        id: "x",
+        customerLabel: "Customer booking",
+        scheduledAt: "2026-08-15T09:00:00Z",
+        status: "pending",
+        serviceName: null,
+        durationMinutes: null,
+      }),
+    ).toBe("/dashboard/bookings");
+    expect(
+      nextSafeActionFor({
+        id: "x",
+        customerLabel: "Customer booking",
+        scheduledAt: "2026-08-15T09:00:00Z",
+        status: "confirmed",
+        serviceName: null,
+        durationMinutes: null,
+      }),
+    ).toBe("/dashboard/calendar");
+  });
+
+  it("negative probe: the server queue query must select no customer contact field", () => {
+    const server = read("src/lib/flow-view.functions.ts");
+    expect(() => {
+      expect(server).toContain("customer_name");
+    }).toThrow();
+    expect(server).not.toContain("customer_email");
+    expect(server).not.toContain("customer_phone");
+    expect(server).not.toContain("question_answers");
+  });
+
+  it("the contract pins the identity-free customer label", () => {
+    const contract = codeOnly(read("src/lib/flow-view.ts"));
+    // codeOnly lowercases the source, so the probe runs in lowercase too.
+    expect(contract).toContain('customerlabel: "customer booking"');
+    // The contract legitimately declares the forbidden vocabulary list once
+    // (FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) — the audit target is the
+    // wire shape itself: nothing before that declaration may name a
+    // forbidden field.
+    const forbiddenDeclaration = contract.indexOf(
+      "const flow_view_wire_payload_forbidden_fields =",
+    );
+    const wireShape = contract.slice(0, forbiddenDeclaration);
+    expect(wireShape).not.toContain("customer_name");
+    expect(wireShape).not.toContain("customer_email");
+    expect(wireShape).not.toContain("customer_phone");
+  });
+
+  it("the flow-view component never renders a forbidden field on code lines", () => {
+    const component = codeOnly(read("src/components/staff-flow-view.tsx"));
+    for (const field of FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) {
+      expect(component).not.toContain(field);
+    }
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 8. Sanctioned routes — closed set, no invented destinations.
+ * --------------------------------------------------------------------------- */
+
+describe("sanctioned routes", () => {
+  it("declares exactly the four governed destinations", () => {
+    expect([...FLOW_VIEW_ACTION_PATHS]).toEqual([
+      "/dashboard/calendar",
+      "/dashboard/bookings",
+      "/dashboard/services",
+      "/dashboard/inbox",
+    ]);
+  });
+
+  it("rejects anything outside the closed set", () => {
+    expect(isValidFlowViewActionPath("/dashboard/calendar")).toBe(true);
+    expect(isValidFlowViewActionPath("/admin/ledger")).toBe(false);
+    expect(isValidFlowViewActionPath("https://phishing.example")).toBe(false);
+  });
+
+  it("the flow-view component renders its actions through the contract map", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("FLOW_LEAD_COPY");
+    expect(component).toContain("nextActionPath");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 9. Refresh policy — bounded band, validated at module load.
+ * --------------------------------------------------------------------------- */
+
+describe("refresh policy", () => {
+  it("pins the 30/90-second band", () => {
+    expect(FLOW_VIEW_REFRESH_MIN_INTERVAL_MS).toBe(30_000);
+    expect(FLOW_VIEW_REFRESH_MAX_INTERVAL_MS).toBe(90_000);
+  });
+
+  it("validateFlowViewRefreshConfig: the flow view's runtime config is inside the band", () => {
+    const config = { staleTimeMs: 30_000, refetchIntervalMs: 60_000 };
+    expect(validateFlowViewRefreshConfig(config)).toBe(true);
+    // The default-empty config (what the component guards with) is valid.
+    expect(validateFlowViewRefreshConfig({})).toBe(true);
+  });
+
+  it("validateFlowViewRefreshConfig rejects configs under the floor or over the ceiling", () => {
+    expect(validateFlowViewRefreshConfig({ refetchIntervalMs: 20_000 })).toBe(false);
+    expect(validateFlowViewRefreshConfig({ refetchIntervalMs: 120_000 })).toBe(false);
+    expect(validateFlowViewRefreshConfig({ staleTimeMs: 15_000 })).toBe(false);
+    expect(validateFlowViewRefreshConfig({ refetchIntervalMs: Infinity })).toBe(false);
+    expect(validateFlowViewRefreshConfig(null as never)).toBe(false);
+  });
+
+  it("the component pins the refresh band through the contract constants", () => {
+    const source = read("src/components/staff-flow-view.tsx");
+    expect(source).toContain("FLOW_VIEW_REFRESH_MIN_INTERVAL_MS");
+    expect(source).toContain("validateFlowViewRefreshConfig");
+  });
+
+  it("the module-load guard refuses to run under a violated policy", () => {
+    // The module imports its validator at load time; a guard expression in
+    // the contract module's own source guards the runtime configuration.
+    const contract = read("src/lib/flow-view.ts");
+    expect(contract).toContain("validateFlowViewRefreshConfig");
+  });
+
+  it("negative probe: a 20-second refetch must fail the validator", () => {
+    expect(() => {
+      expect(validateFlowViewRefreshConfig({ refetchIntervalMs: 20_000 })).toBe(true);
+    }).toThrow();
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 10. Content-free wire — counts, labels, stamps. Never customer content.
+ * --------------------------------------------------------------------------- */
+
+describe("content-free wire", () => {
+  it("pins the allowed and forbidden wire payload fields", () => {
+    expect(FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("lead");
+    expect(FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("queue");
+    expect(FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("availabilityKind");
+    expect(FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("handoffDue");
+    expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_name");
+    expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_email");
+    expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_phone");
+    expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("notes");
+    expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("question_answers");
+  });
+
+  it("the server source never mentions a forbidden field outside comments", () => {
+    const server = codeOnly(read("src/lib/flow-view.functions.ts"));
+    for (const field of FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) {
+      expect(server).not.toContain(field);
+    }
+  });
+
+  it("the flow-view component never mentions a forbidden field on code lines", () => {
+    const component = codeOnly(read("src/components/staff-flow-view.tsx"));
+    for (const field of FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) {
+      expect(component).not.toContain(field);
+    }
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 11. Server functions — rate limiting, resilience, logs.
+ * --------------------------------------------------------------------------- */
+
+describe("server functions", () => {
+  const serverSource = () => read("src/lib/flow-view.functions.ts");
+
+  it("declares the governed endpoint", () => {
+    const source = serverSource();
+    expect(source).toContain("getStaffFlowView");
+  });
+
+  it("rate-limits the flow view through the flow bucket", () => {
+    const source = serverSource();
+    expect(source).toContain("workspace.flow");
+    expect(source).toContain("checkWorkspaceBucket");
+  });
+
+  it("wraps the proof queries in the resilience layer", () => {
+    const source = serverSource();
+    const occurrences = (source.match(/resilientWorkspaceCall\(/g) ?? []).length;
+    expect(occurrences).toBeGreaterThanOrEqual(3);
+    expect(source).toContain("logWorkspaceFailure");
+    expect(source).toContain("recordWorkspaceDiagnostic");
+  });
+
+  it("classifies failures instead of swallowing them", () => {
+    const source = serverSource();
+    expect(source).toContain("classifySupabaseError");
+    expect(source).toContain("maxAttempts");
+  });
+
+  it("the flow view shares the pending-at-risk window with the decision deck", () => {
+    const source = serverSource();
+    expect(source).toContain("PENDING_AT_RISK_MS");
+  });
+
+  it("the upcoming proof joins against confirmed bookings only", () => {
+    const source = serverSource();
+    expect(source).toContain(`eq("status", "confirmed")`);
+  });
+
+  it("the unlinked staff surface is a governed state, not an error", () => {
+    const source = serverSource();
+    expect(source).toContain("unlinkedEnvelope");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 12. Registry wiring — bucket, diagnostics, telemetry.
+ * --------------------------------------------------------------------------- */
+
+describe("registry wiring", () => {
+  it("registers the flow bucket", () => {
+    const buckets = read("src/lib/workspace-buckets.server.ts");
+    expect(buckets).toContain("workspace.flow");
+    const match = buckets.match(/"workspace\.flow"[^}]*?limit:\s*(\d+)[\s\S]*?windowSec:\s*(\d+)/);
+    expect(match).not.toBeNull();
+    expect(Number(match![1])).toBeGreaterThan(0);
+    expect(Number.isFinite(Number(match![2]))).toBe(true);
+  });
+
+  it("exposes the flow view to the diagnostic window", () => {
+    const diagnostics = read("src/lib/workspace-diagnostics.server.ts");
+    expect(diagnostics).toContain("staff-flow-view");
+    expect(diagnostics).toContain("getStaffFlowView");
+  });
+
+  it("exposes the flow view to the bounded health telemetry", () => {
+    const health = read("src/lib/workspace-health.functions.ts");
+    expect(health).toContain("getStaffFlowView");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 13. Cross-file wiring — dashboard, component, CSS, TODO.
+ * --------------------------------------------------------------------------- */
+
+describe("cross-file wiring", () => {
+  it("the dashboard leads with the Flow View for staff", () => {
+    const route = read("src/routes/_authenticated/dashboard.index.tsx");
+    expect(route).toContain("StaffFlowView");
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("FLOW_VIEW_QUERY_KEY");
+    // The flow view owns one query, registered under the governed key.
+    expect(component).toContain("queryKey: [FLOW_VIEW_QUERY_KEY]");
+  });
+
+  it("the flow view component observes its own failures through the health contract", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("observeFailure");
+    expect(component).toContain("getStaffFlowView");
+  });
+
+  it("the flow view renders the Workline as operational context, not a fourth widget", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("LiveWorkline");
+    // The flow view never demotes itself into the legacy pulse-card grid.
+    expect(component).not.toContain("StaffWorkspaceHome");
+    expect(component).not.toContain("PulseMetric");
+  });
+
+  it("the stylesheet carries the flow-view surface classes", () => {
+    const css = read("src/styles.css");
+    expect(css).toContain(".flow-view-root {");
+    expect(css).toContain(".workspace-flow-appointment {");
+    expect(css).toContain(".workspace-flow-queue {");
+    expect(css).toContain(".workspace-flow-availability {");
+    expect(css).toContain(".workspace-flow-unlinked {");
+  });
+
+  it("the flow-view CSS block contains no hex literals", () => {
+    const css = read("src/styles.css");
+    // Scope the probe to the Phase 5.2 block — from the flow-view-root rule
+    // to the Phase 4.3 persona switcher that follows it.
+    const cssSnippet = css.slice(
+      css.indexOf(".flow-view-root {"),
+      css.indexOf("/* Phase 4.3 persona switcher"),
+    );
+    expect(cssSnippet).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(cssSnippet).toMatch(/var\(--ws-/);
+  });
+
+  it("the dashboard no longer carries a staff pulse query for the staff home", () => {
+    const route = read("src/routes/_authenticated/dashboard.index.tsx");
+    expect(route).not.toContain("getStaffWorkspacePulse");
+    expect(route).not.toContain("StaffWorkspaceHome");
+  });
+
+  it("TODO.md §5.2 checklist rows are all marked done", () => {
+    const todo = read("TODO.md");
+    const sectionStart = todo.indexOf("### 5.2 Staff home: Flow View");
+    expect(sectionStart).toBeGreaterThan(-1);
+    // The slice ends at the next section heading of any number, so a later
+    // phase's open checklist can never leak into this phase's probe.
+    const rest = todo.slice(sectionStart + 1);
+    const nextHeading = rest.match(/^### \d/m);
+    const sectionEnd = nextHeading ? sectionStart + 1 + nextHeading.index! : todo.length;
+    const section = todo.slice(sectionStart, sectionEnd);
+    const items = section.split("\n").filter((line) => line.trim().startsWith("- ["));
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.trim()).toMatch(/^- \[x\]/);
+    }
+  });
+});

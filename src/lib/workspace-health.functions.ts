@@ -57,6 +57,7 @@ const ObservationSchema = z.object({
     "getPersonaContextCheck",
     "getPersonaWorkline",
     "getOwnerDecisionDeck",
+    "getStaffFlowView",
   ]),
   klass: z.enum(HEALTH_CLASSES as [DiagnosticClass, ...DiagnosticClass[]]),
   latencyMs: z.number().int().min(0).max(30_000).optional(),

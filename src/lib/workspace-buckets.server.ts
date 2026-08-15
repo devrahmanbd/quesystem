@@ -113,6 +113,22 @@ export const WORKSPACE_BUCKETS: Record<string, WorkspaceBucket> = {
     windowSec: 60,
     sensitive: false,
   },
+  /**
+   * Phase 5.2 Flow View doorway: the staff-home flow composition. A
+   * composite read that fans out into six checks (staff resolution,
+   * upcoming count, pending count, personal queue, availability rows,
+   * handoff probe) — the staff-side twin of the decision bucket. It gets
+   * its own allowance rather than borrowing the owner's, because the two
+   * doorways serve different doors and must never share a fate: an owner
+   * dashboard refresh must not eat the staff member's flow allowance.
+   * Not sensitive — the payload carries no contact data.
+   */
+  "workspace.flow": {
+    bucket: "workspace.flow",
+    limit: 10,
+    windowSec: 60,
+    sensitive: false,
+  },
 } as const;
 
 /**
