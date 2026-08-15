@@ -50,13 +50,17 @@ export function WorkspaceErrorState({
     <div className="que-workspace workspace-shell">
       <main className="workspace-recovery" aria-labelledby="workspace-error-title">
         <section className="workspace-recovery__panel" role="alert">
-        <span className="workspace-recovery__icon" aria-hidden="true">
-          <AlertTriangle size={22} strokeWidth={1.8} />
-        </span>
-        <p className="workspace-eyebrow">Workspace unavailable</p>
-        <h1 id="workspace-error-title">{title}</h1>
-        <p>{description}</p>
-          {retryFailed && <p className="mt-4 text-sm text-[var(--ws-danger)]" role="status">We still can’t reach the workspace. Please try again shortly.</p>}
+          <span className="workspace-recovery__icon" aria-hidden="true">
+            <AlertTriangle size={22} strokeWidth={1.8} />
+          </span>
+          <p className="workspace-eyebrow">Workspace unavailable</p>
+          <h1 id="workspace-error-title">{title}</h1>
+          <p>{description}</p>
+          {retryFailed && (
+            <p className="mt-4 text-sm text-[var(--ws-danger)]" role="status">
+              We still can’t reach the workspace. Please try again shortly.
+            </p>
+          )}
           <div className="workspace-recovery__actions">
             <button
               type="button"
@@ -64,7 +68,12 @@ export function WorkspaceErrorState({
               className="workspace-button workspace-button--primary"
               disabled={isRetrying}
             >
-              <RefreshCw size={16} strokeWidth={2} aria-hidden="true" className={isRetrying ? "workspace-spin" : undefined} />
+              <RefreshCw
+                size={16}
+                strokeWidth={2}
+                aria-hidden="true"
+                className={isRetrying ? "workspace-spin" : undefined}
+              />
               {isRetrying ? "Retrying…" : "Try again"}
             </button>
             <Link to="/dashboard" className="workspace-button workspace-button--secondary">

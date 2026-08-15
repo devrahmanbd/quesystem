@@ -67,12 +67,9 @@ export async function presignUrl(
     "host",
     "UNSIGNED-PAYLOAD",
   ].join("\n");
-  const stringToSign = [
-    "AWS4-HMAC-SHA256",
-    amzDate,
-    scope,
-    await sha256Hex(canonicalRequest),
-  ].join("\n");
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, await sha256Hex(canonicalRequest)].join(
+    "\n",
+  );
   let signing: ArrayBuffer | Uint8Array = new TextEncoder().encode(`AWS4${cfg.secret}`);
   for (const part of [dateStamp, cfg.region, "s3", "aws4_request"]) {
     signing = await hmac(signing, part);

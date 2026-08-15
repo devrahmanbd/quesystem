@@ -66,10 +66,7 @@ export async function rateLimit(opts: {
     const { cacheDriver, cacheIncrWindow } = await import("@/lib/adapters/cache");
     if (cacheDriver() === "redis") {
       const window = Math.floor(Date.now() / 1000 / opts.windowSec);
-      const hits = await cacheIncrWindow(
-        `rl:${opts.bucket}:${opts.key}:${window}`,
-        opts.windowSec,
-      );
+      const hits = await cacheIncrWindow(`rl:${opts.bucket}:${opts.key}:${window}`, opts.windowSec);
       if (hits != null) {
         recordSuccess();
         return { ok: hits <= opts.limit, remaining: Math.max(0, opts.limit - hits) };

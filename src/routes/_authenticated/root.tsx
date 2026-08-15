@@ -102,7 +102,9 @@ type TabId = (typeof TABS)[number]["id"];
 
 function AdminConsole() {
   const navigate = useNavigate();
-  const requestedTab = useRouterState({ select: (state) => (state.location.search as { tab?: TabId }).tab });
+  const requestedTab = useRouterState({
+    select: (state) => (state.location.search as { tab?: TabId }).tab,
+  });
   const tab = TABS.some((item) => item.id === requestedTab) ? (requestedTab as TabId) : "tenants";
   const setTab = (next: TabId) => navigate({ to: "/root", search: { tab: next } as never });
   const active = TABS.find((t) => t.id === tab)!;

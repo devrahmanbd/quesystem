@@ -132,7 +132,9 @@ export const hasMyCustomerAppointmentContext = createServerFn({ method: "GET" })
     const accountIds = (accounts ?? []).map((account) => account.id);
     let query = context.supabase.from("bookings").select("id").limit(1);
     if (accountIds.length && email && claims?.email_verified) {
-      query = query.or(`customer_account_id.in.(${accountIds.join(",")}),customer_email.eq.${email}`);
+      query = query.or(
+        `customer_account_id.in.(${accountIds.join(",")}),customer_email.eq.${email}`,
+      );
     } else if (accountIds.length) {
       query = query.in("customer_account_id", accountIds);
     } else if (email && claims?.email_verified) {

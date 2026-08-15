@@ -66,7 +66,9 @@ export function CustomerShell({ children }: { children: ReactNode }) {
                   to={link.to as "/account/bookings"}
                   aria-current={active ? "page" : undefined}
                   className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                    active ? "border-slate-950 text-slate-950" : "border-transparent text-slate-500 hover:border-stone-300 hover:text-slate-800"
+                    active
+                      ? "border-slate-950 text-slate-950"
+                      : "border-transparent text-slate-500 hover:border-stone-300 hover:text-slate-800"
                   }`}
                 >
                   <Icon className="h-4 w-4" aria-hidden />

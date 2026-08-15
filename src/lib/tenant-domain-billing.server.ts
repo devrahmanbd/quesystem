@@ -42,7 +42,9 @@ export async function getDomainQuota(supabase: any, companyId: string): Promise<
 export async function assertCanAddDomain(supabase: any, companyId: string): Promise<DomainQuota> {
   const q = await getDomainQuota(supabase, companyId);
   if (!q.allowed) {
-    const err: any = new Error("Your plan does not include custom domains. Upgrade to connect one.");
+    const err: any = new Error(
+      "Your plan does not include custom domains. Upgrade to connect one.",
+    );
     err.status = 402;
     err.code = "feature_locked";
     throw err;

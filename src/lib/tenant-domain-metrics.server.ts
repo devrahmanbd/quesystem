@@ -35,7 +35,9 @@ export async function collectDomainMetrics(): Promise<DomainMetrics> {
   }
 
   const wanted = new Set(
-    rows.filter((r) => r.status === "verified" || r.status === "active").map((r) => r.hostname.toLowerCase()),
+    rows
+      .filter((r) => r.status === "verified" || r.status === "active")
+      .map((r) => r.hostname.toLowerCase()),
   );
   const verifiedCount = wanted.size;
   const key = process.env.EDGE_ALLOWED_DOMAINS_KEY ?? "tls:allowed_domains";

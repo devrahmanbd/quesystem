@@ -53,16 +53,44 @@ type Row = {
 function getServiceValidationErrors(service: Row) {
   const errors: string[] = [];
   if (!service.name.trim()) errors.push("Add a service name before saving.");
-  if (!Number.isFinite(service.duration_minutes) || service.duration_minutes < 5 || service.duration_minutes > 480) errors.push("Duration must be between 5 and 480 minutes.");
-  if (!Number.isFinite(service.price_cents) || service.price_cents < 0) errors.push("Price cannot be negative.");
-  if (!Number.isFinite(service.capacity) || service.capacity < 1) errors.push("Capacity must be at least one.");
-  if (service.is_event && (!service.event_start_at || !service.event_end_at)) errors.push("Add a start and end time for an event service.");
-  if (service.is_event && service.event_start_at && service.event_end_at && new Date(service.event_end_at) <= new Date(service.event_start_at)) errors.push("Event end time must be after the start time.");
-  const questionKeys = service.booking_questions.map((question) => question.key.trim()).filter(Boolean);
-  if (service.booking_questions.some((question) => !question.key.trim() || !question.label.trim())) errors.push("Each booking question needs both a key and customer-facing label.");
-  if (new Set(questionKeys).size !== questionKeys.length) errors.push("Booking question keys must be unique.");
-  if (service.booking_questions.some((question) => question.type === "select" && !(question.options ?? []).length)) errors.push("Select booking questions need at least one option.");
-  if (service.booking_questions.some((question) => question.visibleIf?.key && !questionKeys.includes(question.visibleIf.key))) errors.push("Conditional questions must reference an existing question key.");
+  if (
+    !Number.isFinite(service.duration_minutes) ||
+    service.duration_minutes < 5 ||
+    service.duration_minutes > 480
+  )
+    errors.push("Duration must be between 5 and 480 minutes.");
+  if (!Number.isFinite(service.price_cents) || service.price_cents < 0)
+    errors.push("Price cannot be negative.");
+  if (!Number.isFinite(service.capacity) || service.capacity < 1)
+    errors.push("Capacity must be at least one.");
+  if (service.is_event && (!service.event_start_at || !service.event_end_at))
+    errors.push("Add a start and end time for an event service.");
+  if (
+    service.is_event &&
+    service.event_start_at &&
+    service.event_end_at &&
+    new Date(service.event_end_at) <= new Date(service.event_start_at)
+  )
+    errors.push("Event end time must be after the start time.");
+  const questionKeys = service.booking_questions
+    .map((question) => question.key.trim())
+    .filter(Boolean);
+  if (service.booking_questions.some((question) => !question.key.trim() || !question.label.trim()))
+    errors.push("Each booking question needs both a key and customer-facing label.");
+  if (new Set(questionKeys).size !== questionKeys.length)
+    errors.push("Booking question keys must be unique.");
+  if (
+    service.booking_questions.some(
+      (question) => question.type === "select" && !(question.options ?? []).length,
+    )
+  )
+    errors.push("Select booking questions need at least one option.");
+  if (
+    service.booking_questions.some(
+      (question) => question.visibleIf?.key && !questionKeys.includes(question.visibleIf.key),
+    )
+  )
+    errors.push("Conditional questions must reference an existing question key.");
   return errors;
 }
 
@@ -94,7 +122,21 @@ const emptyRow: Row = {
 };
 
 function ServicesSkeleton() {
-  return <section className="workspace-services-skeleton" aria-busy="true" aria-label="Loading service catalogue"><div className="workspace-skeleton h-8 w-44" /><div className="workspace-skeleton h-11 w-full" /><div className="space-y-3">{[0, 1, 2].map((item) => <div key={item} className="workspace-skeleton h-24" />)}</div></section>;
+  return (
+    <section
+      className="workspace-services-skeleton"
+      aria-busy="true"
+      aria-label="Loading service catalogue"
+    >
+      <div className="workspace-skeleton h-8 w-44" />
+      <div className="workspace-skeleton h-11 w-full" />
+      <div className="space-y-3">
+        {[0, 1, 2].map((item) => (
+          <div key={item} className="workspace-skeleton h-24" />
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function Services() {
@@ -102,7 +144,11 @@ function Services() {
   const upsert = useServerFn(upsertMyService);
   const del = useServerFn(deleteMyService);
   const qc = useQueryClient();
-  const { data: rows = [], error, isLoading } = useQuery({
+  const {
+    data: rows = [],
+    error,
+    isLoading,
+  } = useQuery({
     queryKey: ["my-services"],
     queryFn: () => list(),
     staleTime: 30_000,
@@ -120,7 +166,10 @@ function Services() {
     onSuccess: (_result, row) => {
       toast.success(row.id ? "Service updated" : "Service created");
       void qc.invalidateQueries({ queryKey: ["my-services"] });
-      if (!row.id) { setDraft(emptyRow); setIsCreating(false); }
+      if (!row.id) {
+        setDraft(emptyRow);
+        setIsCreating(false);
+      }
     },
     onError: () => toast.error("We couldn’t save that service. Please try again."),
   });
@@ -134,12 +183,20 @@ function Services() {
   });
 
   const draftErrors = getServiceValidationErrors(draft);
-  const filteredRows = useMemo(() => (rows as unknown as Row[]).filter((service) => {
-    if (statusFilter === "active" && !service.is_active) return false;
-    if (statusFilter === "inactive" && service.is_active) return false;
-    if (!deferredSearchQuery) return true;
-    return [service.name, service.description].filter(Boolean).join(" ").toLowerCase().includes(deferredSearchQuery);
-  }), [rows, statusFilter, deferredSearchQuery]);
+  const filteredRows = useMemo(
+    () =>
+      (rows as unknown as Row[]).filter((service) => {
+        if (statusFilter === "active" && !service.is_active) return false;
+        if (statusFilter === "inactive" && service.is_active) return false;
+        if (!deferredSearchQuery) return true;
+        return [service.name, service.description]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(deferredSearchQuery);
+      }),
+    [rows, statusFilter, deferredSearchQuery],
+  );
 
   if (error) throw error;
   if (isLoading) return <ServicesSkeleton />;
@@ -147,20 +204,144 @@ function Services() {
   return (
     <div className="workspace-services space-y-6">
       <header className="workspace-services__header">
-        <div><p className="workspace-eyebrow">Booking catalogue</p><h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">Services <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">{filteredRows.length}</span></h1><p>Control what customers can book and how appointments are scheduled.</p></div>
-        <button type="button" onClick={() => setIsCreating((current) => !current)} aria-expanded={isCreating} className="workspace-button workspace-button--primary"><Plus className="h-4 w-4" aria-hidden="true" /> {isCreating ? "Close editor" : "New service"}</button>
+        <div>
+          <p className="workspace-eyebrow">Booking catalogue</p>
+          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">
+            Services{" "}
+            <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">
+              {filteredRows.length}
+            </span>
+          </h1>
+          <p>Control what customers can book and how appointments are scheduled.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsCreating((current) => !current)}
+          aria-expanded={isCreating}
+          className="workspace-button workspace-button--primary"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />{" "}
+          {isCreating ? "Close editor" : "New service"}
+        </button>
       </header>
 
       <section className="workspace-service-controls" aria-label="Find services">
-        <label className="workspace-booking-search"><Search size={17} strokeWidth={1.9} aria-hidden="true" /><span className="sr-only">Search services</span><input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search service name or description" />{searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear service search"><X size={16} strokeWidth={2} aria-hidden="true" /></button>}</label>
-        <div className="workspace-filter-chips" role="group" aria-label="Service status filter">{(["all", "active", "inactive"] as const).map((status) => <button key={status} type="button" onClick={() => setStatusFilter(status)} aria-pressed={statusFilter === status} className={`workspace-filter-chip ${statusFilter === status ? "is-active" : ""}`}>{status}</button>)}</div>
+        <label className="workspace-booking-search">
+          <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+          <span className="sr-only">Search services</span>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search service name or description"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear service search"
+            >
+              <X size={16} strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
+        </label>
+        <div className="workspace-filter-chips" role="group" aria-label="Service status filter">
+          {(["all", "active", "inactive"] as const).map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              aria-pressed={statusFilter === status}
+              className={`workspace-filter-chip ${statusFilter === status ? "is-active" : ""}`}
+            >
+              {status}
+            </button>
+          ))}
+        </div>
       </section>
 
-      {isCreating && <section className="workspace-service-editor" aria-labelledby="new-service-title"><header><p className="workspace-eyebrow">New service</p><h2 id="new-service-title">Create bookable service</h2><p>Start with the core details. Advanced scheduling settings are available below when needed.</p></header><ServiceForm value={draft} onChange={setDraft} errors={draftErrors} /><div className="workspace-service-editor__actions"><button type="button" onClick={() => save.mutate(draft)} disabled={save.isPending || draftErrors.length > 0} className="workspace-button workspace-button--primary"><Save className="h-4 w-4" aria-hidden="true" /> {save.isPending && !save.variables?.id ? "Creating…" : "Create service"}</button><button type="button" onClick={() => { setDraft(emptyRow); setIsCreating(false); }} className="workspace-button workspace-button--secondary">Cancel</button></div></section>}
+      {isCreating && (
+        <section className="workspace-service-editor" aria-labelledby="new-service-title">
+          <header>
+            <p className="workspace-eyebrow">New service</p>
+            <h2 id="new-service-title">Create bookable service</h2>
+            <p>
+              Start with the core details. Advanced scheduling settings are available below when
+              needed.
+            </p>
+          </header>
+          <ServiceForm value={draft} onChange={setDraft} errors={draftErrors} />
+          <div className="workspace-service-editor__actions">
+            <button
+              type="button"
+              onClick={() => save.mutate(draft)}
+              disabled={save.isPending || draftErrors.length > 0}
+              className="workspace-button workspace-button--primary"
+            >
+              <Save className="h-4 w-4" aria-hidden="true" />{" "}
+              {save.isPending && !save.variables?.id ? "Creating…" : "Create service"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(emptyRow);
+                setIsCreating(false);
+              }}
+              className="workspace-button workspace-button--secondary"
+            >
+              Cancel
+            </button>
+          </div>
+        </section>
+      )}
 
-      {rows.length === 0 && !isCreating && <section className="workspace-bookings-empty" aria-labelledby="service-empty-title"><Plus className="h-5 w-5" aria-hidden="true" /><div><h2 id="service-empty-title">No services yet</h2><p>Create your first service to make it available on your public booking page.</p></div><button type="button" onClick={() => setIsCreating(true)} className="workspace-button workspace-button--secondary">Create service</button></section>}
-      {rows.length > 0 && filteredRows.length === 0 && <section className="workspace-bookings-empty" aria-labelledby="service-filter-empty-title"><Search className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /><div><h2 id="service-filter-empty-title">No services match these filters</h2><p>Adjust your search or service status filter to continue.</p></div><button type="button" onClick={() => { setSearchQuery(""); setStatusFilter("all"); }} className="workspace-button workspace-button--secondary">Clear filters</button></section>}
-      <div className="workspace-service-catalogue">{filteredRows.map((service) => <ServiceRow key={service.id} row={service} onSave={save.mutate} onDelete={(id) => remove.mutate(id)} saving={save.isPending && save.variables?.id === service.id} deleting={remove.isPending && remove.variables === service.id} />)}</div>
+      {rows.length === 0 && !isCreating && (
+        <section className="workspace-bookings-empty" aria-labelledby="service-empty-title">
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          <div>
+            <h2 id="service-empty-title">No services yet</h2>
+            <p>Create your first service to make it available on your public booking page.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsCreating(true)}
+            className="workspace-button workspace-button--secondary"
+          >
+            Create service
+          </button>
+        </section>
+      )}
+      {rows.length > 0 && filteredRows.length === 0 && (
+        <section className="workspace-bookings-empty" aria-labelledby="service-filter-empty-title">
+          <Search className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          <div>
+            <h2 id="service-filter-empty-title">No services match these filters</h2>
+            <p>Adjust your search or service status filter to continue.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery("");
+              setStatusFilter("all");
+            }}
+            className="workspace-button workspace-button--secondary"
+          >
+            Clear filters
+          </button>
+        </section>
+      )}
+      <div className="workspace-service-catalogue">
+        {filteredRows.map((service) => (
+          <ServiceRow
+            key={service.id}
+            row={service}
+            onSave={save.mutate}
+            onDelete={(id) => remove.mutate(id)}
+            saving={save.isPending && save.variables?.id === service.id}
+            deleting={remove.isPending && remove.variables === service.id}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -184,37 +365,137 @@ function ServiceRow({
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const validationErrors = getServiceValidationErrors(v);
   const editorId = `service-editor-${row.id}`;
-  const price = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(v.price_cents / 100);
+  const price = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
+    v.price_cents / 100,
+  );
 
   return (
     <article className={`workspace-service-card ${isExpanded ? "is-expanded" : ""}`}>
-      <button type="button" onClick={() => setIsExpanded((current) => !current)} aria-expanded={isExpanded} aria-controls={editorId} className="workspace-service-card__summary">
-        <span className={`workspace-service-card__state ${v.is_active ? "is-active" : ""}`} aria-label={v.is_active ? "Active service" : "Inactive service"} />
-        <span className="min-w-0 flex-1 text-left"><strong>{v.name || "Untitled service"}</strong><span>{v.description || "No description added"}</span></span>
-        <span className="workspace-service-card__metric"><small>Duration</small>{v.duration_minutes} min</span>
-        <span className="workspace-service-card__metric"><small>Price</small>{price}</span>
-        <ChevronDown size={18} strokeWidth={1.9} aria-hidden="true" className={`workspace-service-card__chevron ${isExpanded ? "is-open" : ""}`} />
+      <button
+        type="button"
+        onClick={() => setIsExpanded((current) => !current)}
+        aria-expanded={isExpanded}
+        aria-controls={editorId}
+        className="workspace-service-card__summary"
+      >
+        <span
+          className={`workspace-service-card__state ${v.is_active ? "is-active" : ""}`}
+          aria-label={v.is_active ? "Active service" : "Inactive service"}
+        />
+        <span className="min-w-0 flex-1 text-left">
+          <strong>{v.name || "Untitled service"}</strong>
+          <span>{v.description || "No description added"}</span>
+        </span>
+        <span className="workspace-service-card__metric">
+          <small>Duration</small>
+          {v.duration_minutes} min
+        </span>
+        <span className="workspace-service-card__metric">
+          <small>Price</small>
+          {price}
+        </span>
+        <ChevronDown
+          size={18}
+          strokeWidth={1.9}
+          aria-hidden="true"
+          className={`workspace-service-card__chevron ${isExpanded ? "is-open" : ""}`}
+        />
       </button>
 
-      {isExpanded && <div id={editorId} className="workspace-service-card__editor">
-        <ServiceForm value={v} onChange={setV} errors={validationErrors} />
-        <div className="workspace-service-card__actions">
-          <button type="button" onClick={() => onSave(v)} disabled={saving || validationErrors.length > 0} className="workspace-button workspace-button--primary"><Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Saving…" : "Save changes"}</button>
-          {!isConfirmingDelete ? <button type="button" onClick={() => setIsConfirmingDelete(true)} className="workspace-button workspace-button--danger"><Trash2 className="h-4 w-4" aria-hidden="true" /> Delete</button> : <div className="workspace-service-card__delete-confirm" role="alert"><span>Delete this service permanently?</span><button type="button" onClick={() => v.id && onDelete(v.id)} disabled={deleting} className="workspace-button workspace-button--danger">{deleting ? "Deleting…" : "Delete service"}</button><button type="button" onClick={() => setIsConfirmingDelete(false)} disabled={deleting} className="workspace-button workspace-button--secondary">Cancel</button></div>}
-          {v.id && <button type="button" onClick={() => setShowSeo((current) => !current)} aria-expanded={showSeo} className="workspace-button workspace-button--secondary ml-auto">{showSeo ? "Hide SEO" : "SEO details"}</button>}
+      {isExpanded && (
+        <div id={editorId} className="workspace-service-card__editor">
+          <ServiceForm value={v} onChange={setV} errors={validationErrors} />
+          <div className="workspace-service-card__actions">
+            <button
+              type="button"
+              onClick={() => onSave(v)}
+              disabled={saving || validationErrors.length > 0}
+              className="workspace-button workspace-button--primary"
+            >
+              <Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Saving…" : "Save changes"}
+            </button>
+            {!isConfirmingDelete ? (
+              <button
+                type="button"
+                onClick={() => setIsConfirmingDelete(true)}
+                className="workspace-button workspace-button--danger"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete
+              </button>
+            ) : (
+              <div className="workspace-service-card__delete-confirm" role="alert">
+                <span>Delete this service permanently?</span>
+                <button
+                  type="button"
+                  onClick={() => v.id && onDelete(v.id)}
+                  disabled={deleting}
+                  className="workspace-button workspace-button--danger"
+                >
+                  {deleting ? "Deleting…" : "Delete service"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmingDelete(false)}
+                  disabled={deleting}
+                  className="workspace-button workspace-button--secondary"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+            {v.id && (
+              <button
+                type="button"
+                onClick={() => setShowSeo((current) => !current)}
+                aria-expanded={showSeo}
+                className="workspace-button workspace-button--secondary ml-auto"
+              >
+                {showSeo ? "Hide SEO" : "SEO details"}
+              </button>
+            )}
+          </div>
+          {showSeo && v.id && (
+            <div className="workspace-service-card__seo">
+              <SeoPanel
+                entityType="service"
+                entityId={v.id}
+                liveTitle={v.name}
+                liveDescription={v.description ?? ""}
+                liveSlug={v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+                liveContent={v.description ?? ""}
+                defaultSchemaType="Service"
+              />
+            </div>
+          )}
         </div>
-        {showSeo && v.id && <div className="workspace-service-card__seo"><SeoPanel entityType="service" entityId={v.id} liveTitle={v.name} liveDescription={v.description ?? ""} liveSlug={v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")} liveContent={v.description ?? ""} defaultSchemaType="Service" /></div>}
-      </div>}
+      )}
     </article>
   );
 }
 
 const inp =
   "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none";
-function ServiceForm({ value, onChange, errors = [] }: { value: Row; onChange: (r: Row) => void; errors?: string[] }) {
+function ServiceForm({
+  value,
+  onChange,
+  errors = [],
+}: {
+  value: Row;
+  onChange: (r: Row) => void;
+  errors?: string[];
+}) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {errors.length > 0 && <div className="service-form-validation sm:col-span-2" role="alert"><strong>Review service settings</strong><ul>{errors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
+      {errors.length > 0 && (
+        <div className="service-form-validation sm:col-span-2" role="alert">
+          <strong>Review service settings</strong>
+          <ul>
+            {errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <label className="sm:col-span-2">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Name</span>
         <input
@@ -281,155 +562,163 @@ function ServiceForm({ value, onChange, errors = [] }: { value: Row; onChange: (
       </label>
 
       <details className="service-form-section sm:col-span-2">
-        <summary><span><strong>Advanced scheduling</strong><small>Buffers, capacity, recurrence, group bookings, and events</small></span><ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" /></summary>
+        <summary>
+          <span>
+            <strong>Advanced scheduling</strong>
+            <small>Buffers, capacity, recurrence, group bookings, and events</small>
+          </span>
+          <ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" />
+        </summary>
         <div className="service-form-section__body grid gap-4 sm:grid-cols-2">
-      <label>
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">
-          Buffer before (min)
-        </span>
-        <input
-          type="number"
-          min={0}
-          max={240}
-          className={inp}
-          value={value.buffer_before_min}
-          onChange={(e) => onChange({ ...value, buffer_before_min: Number(e.target.value) })}
-        />
-      </label>
-      <label>
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">
-          Buffer after (min)
-        </span>
-        <input
-          type="number"
-          min={0}
-          max={240}
-          className={inp}
-          value={value.buffer_after_min}
-          onChange={(e) => onChange({ ...value, buffer_after_min: Number(e.target.value) })}
-        />
-      </label>
-      <label>
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">
-          Capacity (group size)
-        </span>
-        <input
-          type="number"
-          min={1}
-          max={500}
-          className={inp}
-          value={value.capacity}
-          onChange={(e) => onChange({ ...value, capacity: Number(e.target.value) })}
-        />
-      </label>
-      <label>
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">
-          Cancellation window (hours)
-        </span>
-        <input
-          type="number"
-          min={0}
-          max={720}
-          className={inp}
-          value={value.cancellation_window_hours}
-          onChange={(e) =>
-            onChange({ ...value, cancellation_window_hours: Number(e.target.value) })
-          }
-        />
-      </label>
-      <label className="sm:col-span-2 flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={value.is_recurring}
-          onChange={(e) => onChange({ ...value, is_recurring: e.target.checked })}
-          className="h-4 w-4"
-        />
-        <span className="text-sm">Recurring service</span>
-      </label>
-      {value.is_recurring && (
-        <label className="sm:col-span-2">
-          <span className="text-xs uppercase tracking-widest text-muted-foreground">
-            Recurrence rule (RRULE / human)
-          </span>
-          <input
-            className={inp}
-            placeholder="e.g. FREQ=WEEKLY;BYDAY=MO,WE,FR"
-            value={value.recurrence_rule ?? ""}
-            onChange={(e) => onChange({ ...value, recurrence_rule: e.target.value || null })}
-          />
-        </label>
-      )}
-
-      <label className="sm:col-span-2 flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={value.allow_group}
-          onChange={(e) => onChange({ ...value, allow_group: e.target.checked })}
-          className="h-4 w-4"
-        />
-        <span className="text-sm">Allow group bookings (party size &gt; 1)</span>
-      </label>
-      {value.allow_group && (
-        <label>
-          <span className="text-xs uppercase tracking-widest text-muted-foreground">
-            Max party size
-          </span>
-          <input
-            type="number"
-            min={1}
-            max={500}
-            className={inp}
-            value={value.max_party_size}
-            onChange={(e) => onChange({ ...value, max_party_size: Number(e.target.value) })}
-          />
-        </label>
-      )}
-
-      <label className="sm:col-span-2 flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={value.is_event}
-          onChange={(e) => onChange({ ...value, is_event: e.target.checked })}
-          className="h-4 w-4"
-        />
-        <span className="text-sm">Event (fixed date/time, ticketed capacity)</span>
-      </label>
-      {value.is_event && (
-        <>
           <label>
             <span className="text-xs uppercase tracking-widest text-muted-foreground">
-              Event starts
+              Buffer before (min)
             </span>
             <input
-              type="datetime-local"
+              type="number"
+              min={0}
+              max={240}
               className={inp}
-              value={value.event_start_at?.slice(0, 16) ?? ""}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  event_start_at: e.target.value ? new Date(e.target.value).toISOString() : null,
-                })
-              }
+              value={value.buffer_before_min}
+              onChange={(e) => onChange({ ...value, buffer_before_min: Number(e.target.value) })}
             />
           </label>
           <label>
             <span className="text-xs uppercase tracking-widest text-muted-foreground">
-              Event ends
+              Buffer after (min)
             </span>
             <input
-              type="datetime-local"
+              type="number"
+              min={0}
+              max={240}
               className={inp}
-              value={value.event_end_at?.slice(0, 16) ?? ""}
+              value={value.buffer_after_min}
+              onChange={(e) => onChange({ ...value, buffer_after_min: Number(e.target.value) })}
+            />
+          </label>
+          <label>
+            <span className="text-xs uppercase tracking-widest text-muted-foreground">
+              Capacity (group size)
+            </span>
+            <input
+              type="number"
+              min={1}
+              max={500}
+              className={inp}
+              value={value.capacity}
+              onChange={(e) => onChange({ ...value, capacity: Number(e.target.value) })}
+            />
+          </label>
+          <label>
+            <span className="text-xs uppercase tracking-widest text-muted-foreground">
+              Cancellation window (hours)
+            </span>
+            <input
+              type="number"
+              min={0}
+              max={720}
+              className={inp}
+              value={value.cancellation_window_hours}
               onChange={(e) =>
-                onChange({
-                  ...value,
-                  event_end_at: e.target.value ? new Date(e.target.value).toISOString() : null,
-                })
+                onChange({ ...value, cancellation_window_hours: Number(e.target.value) })
               }
             />
           </label>
-        </>
-      )}
+          <label className="sm:col-span-2 flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={value.is_recurring}
+              onChange={(e) => onChange({ ...value, is_recurring: e.target.checked })}
+              className="h-4 w-4"
+            />
+            <span className="text-sm">Recurring service</span>
+          </label>
+          {value.is_recurring && (
+            <label className="sm:col-span-2">
+              <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                Recurrence rule (RRULE / human)
+              </span>
+              <input
+                className={inp}
+                placeholder="e.g. FREQ=WEEKLY;BYDAY=MO,WE,FR"
+                value={value.recurrence_rule ?? ""}
+                onChange={(e) => onChange({ ...value, recurrence_rule: e.target.value || null })}
+              />
+            </label>
+          )}
+
+          <label className="sm:col-span-2 flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={value.allow_group}
+              onChange={(e) => onChange({ ...value, allow_group: e.target.checked })}
+              className="h-4 w-4"
+            />
+            <span className="text-sm">Allow group bookings (party size &gt; 1)</span>
+          </label>
+          {value.allow_group && (
+            <label>
+              <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                Max party size
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={500}
+                className={inp}
+                value={value.max_party_size}
+                onChange={(e) => onChange({ ...value, max_party_size: Number(e.target.value) })}
+              />
+            </label>
+          )}
+
+          <label className="sm:col-span-2 flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={value.is_event}
+              onChange={(e) => onChange({ ...value, is_event: e.target.checked })}
+              className="h-4 w-4"
+            />
+            <span className="text-sm">Event (fixed date/time, ticketed capacity)</span>
+          </label>
+          {value.is_event && (
+            <>
+              <label>
+                <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                  Event starts
+                </span>
+                <input
+                  type="datetime-local"
+                  className={inp}
+                  value={value.event_start_at?.slice(0, 16) ?? ""}
+                  onChange={(e) =>
+                    onChange({
+                      ...value,
+                      event_start_at: e.target.value
+                        ? new Date(e.target.value).toISOString()
+                        : null,
+                    })
+                  }
+                />
+              </label>
+              <label>
+                <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                  Event ends
+                </span>
+                <input
+                  type="datetime-local"
+                  className={inp}
+                  value={value.event_end_at?.slice(0, 16) ?? ""}
+                  onChange={(e) =>
+                    onChange({
+                      ...value,
+                      event_end_at: e.target.value ? new Date(e.target.value).toISOString() : null,
+                    })
+                  }
+                />
+              </label>
+            </>
+          )}
         </div>
       </details>
 
@@ -532,10 +821,33 @@ function ServiceForm({ value, onChange, errors = [] }: { value: Row; onChange: (
 
 function TeamSelector({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const fetchStaff = useServerFn(listMyStaff);
-  const q = useQuery({ queryKey: ["staff"], queryFn: () => fetchStaff(), staleTime: 60_000, retry: 1 });
+  const q = useQuery({
+    queryKey: ["staff"],
+    queryFn: () => fetchStaff(),
+    staleTime: 60_000,
+    retry: 1,
+  });
   const staff = (q.data ?? []) as Array<{ id: string; display_name: string }>;
-  if (q.isLoading) return <div className="workspace-team-selector__pending" aria-busy="true"><span className="workspace-skeleton h-9 w-full" /><span className="workspace-skeleton h-9 w-full" /></div>;
-  if (q.error) return <div className="workspace-team-selector__error" role="alert"><span>We couldn’t load your team members.</span><button type="button" onClick={() => void q.refetch()} className="workspace-button workspace-button--secondary">Try again</button></div>;
+  if (q.isLoading)
+    return (
+      <div className="workspace-team-selector__pending" aria-busy="true">
+        <span className="workspace-skeleton h-9 w-full" />
+        <span className="workspace-skeleton h-9 w-full" />
+      </div>
+    );
+  if (q.error)
+    return (
+      <div className="workspace-team-selector__error" role="alert">
+        <span>We couldn’t load your team members.</span>
+        <button
+          type="button"
+          onClick={() => void q.refetch()}
+          className="workspace-button workspace-button--secondary"
+        >
+          Try again
+        </button>
+      </div>
+    );
   if (!staff.length)
     return <p className="mt-2 text-xs text-muted-foreground">Add staff first to assign teams.</p>;
   return (
@@ -574,14 +886,22 @@ function QuestionsBuilder({
     return {
       duplicates: new Set(keys).size !== keys.length,
       incomplete: value.some((question) => !question.key.trim() || !question.label.trim()),
-      invalidSelect: value.some((question) => question.type === "select" && !(question.options ?? []).length),
+      invalidSelect: value.some(
+        (question) => question.type === "select" && !(question.options ?? []).length,
+      ),
     };
   }, [value]);
   const add = () => {
     const suffix = value.length + 1;
-    onChange([...value, { key: `question_${suffix}`, label: "New question", type: "text", required: false }]);
+    onChange([
+      ...value,
+      { key: `question_${suffix}`, label: "New question", type: "text", required: false },
+    ]);
   };
-  const update = (index: number, patch: Partial<BookingQuestion>) => onChange(value.map((question, current) => current === index ? { ...question, ...patch } : question));
+  const update = (index: number, patch: Partial<BookingQuestion>) =>
+    onChange(
+      value.map((question, current) => (current === index ? { ...question, ...patch } : question)),
+    );
   const remove = (index: number) => onChange(value.filter((_, current) => current !== index));
   const move = (index: number, direction: -1 | 1) => {
     const target = index + direction;
@@ -593,11 +913,208 @@ function QuestionsBuilder({
 
   return (
     <section className="question-builder" aria-labelledby="booking-questions-title">
-      <header className="question-builder__header"><div><p className="workspace-eyebrow">Booking questions</p><h3 id="booking-questions-title">Ask only what you need</h3><p>Questions appear on the public booking form in this order.</p></div><button type="button" onClick={add} className="workspace-button workspace-button--secondary">Add question</button></header>
-      {(questionErrors.duplicates || questionErrors.incomplete || questionErrors.invalidSelect) && <div className="service-form-validation" role="alert"><strong>Review booking questions</strong><ul>{questionErrors.incomplete && <li>Every question needs a unique key and customer-facing label.</li>}{questionErrors.duplicates && <li>Question keys must be unique.</li>}{questionErrors.invalidSelect && <li>Select questions need one or more options.</li>}</ul></div>}
-      {value.length === 0 ? <div className="question-builder__empty"><p>No extra booking questions yet.</p><button type="button" onClick={add} className="workspace-button workspace-button--secondary">Add your first question</button></div> : <ol className="question-builder__list">{value.map((question, index) => {
-        const questionId = `booking-question-${index}`;
-        return <li key={`${question.key}-${index}`} className="question-builder__item"><details open={index === 0} className="question-builder__details"><summary><span className="question-builder__number">{index + 1}</span><span className="min-w-0 flex-1"><strong>{question.label || "Untitled question"}</strong><small>{question.type}{question.required ? " · required" : " · optional"}</small></span><ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" /></summary><div id={questionId} className="question-builder__body"><div className="grid gap-3 sm:grid-cols-4"><label><span>Key</span><input className={inp} aria-invalid={(!question.key.trim() || questionErrors.duplicates) || undefined} value={question.key} onChange={(event) => update(index, { key: event.target.value.replace(/[^a-zA-Z0-9_]/g, "_") })} /></label><label className="sm:col-span-2"><span>Question shown to customers</span><input className={inp} aria-invalid={!question.label.trim() || undefined} value={question.label} onChange={(event) => update(index, { label: event.target.value })} /></label><label><span>Answer type</span><select className={inp} value={question.type} onChange={(event) => update(index, { type: event.target.value as BookingQuestion["type"], options: event.target.value === "select" ? question.options : undefined })}><option value="text">Short text</option><option value="textarea">Long text</option><option value="select">Select list</option><option value="checkbox">Checkbox</option><option value="number">Number</option></select></label></div>{question.type === "select" && <label className="question-builder__field"><span>Options</span><input className={inp} aria-invalid={!(question.options ?? []).length || undefined} placeholder="For example: Red, Blue, Green" value={(question.options ?? []).join(", ")} onChange={(event) => update(index, { options: event.target.value.split(",").map((item) => item.trim()).filter(Boolean) })} /><small>Separate options with commas.</small></label>}<div className="question-builder__advanced"><label><input type="checkbox" checked={question.required} onChange={(event) => update(index, { required: event.target.checked })} /> Required answer</label><details><summary>Show conditionally</summary><div className="grid gap-3 sm:grid-cols-2"><label><span>Show when question key</span><input className={inp} placeholder="question_key" value={question.visibleIf?.key ?? ""} onChange={(event) => update(index, { visibleIf: event.target.value ? { key: event.target.value, equals: question.visibleIf?.equals ?? "" } : undefined })} /></label><label><span>Equals this value</span><input className={inp} placeholder="Value" value={question.visibleIf?.equals ?? ""} onChange={(event) => update(index, { visibleIf: question.visibleIf?.key ? { key: question.visibleIf.key, equals: event.target.value } : undefined })} /></label></div></details></div><div className="question-builder__actions"><button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="workspace-button workspace-button--secondary"><ArrowUp size={15} aria-hidden="true" /> Move up</button><button type="button" onClick={() => move(index, 1)} disabled={index === value.length - 1} className="workspace-button workspace-button--secondary"><ArrowDown size={15} aria-hidden="true" /> Move down</button><button type="button" onClick={() => remove(index)} className="workspace-button workspace-button--danger ml-auto">Remove question</button></div></div></details></li>;
-      })}</ol>}</section>
+      <header className="question-builder__header">
+        <div>
+          <p className="workspace-eyebrow">Booking questions</p>
+          <h3 id="booking-questions-title">Ask only what you need</h3>
+          <p>Questions appear on the public booking form in this order.</p>
+        </div>
+        <button
+          type="button"
+          onClick={add}
+          className="workspace-button workspace-button--secondary"
+        >
+          Add question
+        </button>
+      </header>
+      {(questionErrors.duplicates || questionErrors.incomplete || questionErrors.invalidSelect) && (
+        <div className="service-form-validation" role="alert">
+          <strong>Review booking questions</strong>
+          <ul>
+            {questionErrors.incomplete && (
+              <li>Every question needs a unique key and customer-facing label.</li>
+            )}
+            {questionErrors.duplicates && <li>Question keys must be unique.</li>}
+            {questionErrors.invalidSelect && <li>Select questions need one or more options.</li>}
+          </ul>
+        </div>
+      )}
+      {value.length === 0 ? (
+        <div className="question-builder__empty">
+          <p>No extra booking questions yet.</p>
+          <button
+            type="button"
+            onClick={add}
+            className="workspace-button workspace-button--secondary"
+          >
+            Add your first question
+          </button>
+        </div>
+      ) : (
+        <ol className="question-builder__list">
+          {value.map((question, index) => {
+            const questionId = `booking-question-${index}`;
+            return (
+              <li key={`${question.key}-${index}`} className="question-builder__item">
+                <details open={index === 0} className="question-builder__details">
+                  <summary>
+                    <span className="question-builder__number">{index + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <strong>{question.label || "Untitled question"}</strong>
+                      <small>
+                        {question.type}
+                        {question.required ? " · required" : " · optional"}
+                      </small>
+                    </span>
+                    <ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" />
+                  </summary>
+                  <div id={questionId} className="question-builder__body">
+                    <div className="grid gap-3 sm:grid-cols-4">
+                      <label>
+                        <span>Key</span>
+                        <input
+                          className={inp}
+                          aria-invalid={
+                            !question.key.trim() || questionErrors.duplicates || undefined
+                          }
+                          value={question.key}
+                          onChange={(event) =>
+                            update(index, {
+                              key: event.target.value.replace(/[^a-zA-Z0-9_]/g, "_"),
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="sm:col-span-2">
+                        <span>Question shown to customers</span>
+                        <input
+                          className={inp}
+                          aria-invalid={!question.label.trim() || undefined}
+                          value={question.label}
+                          onChange={(event) => update(index, { label: event.target.value })}
+                        />
+                      </label>
+                      <label>
+                        <span>Answer type</span>
+                        <select
+                          className={inp}
+                          value={question.type}
+                          onChange={(event) =>
+                            update(index, {
+                              type: event.target.value as BookingQuestion["type"],
+                              options:
+                                event.target.value === "select" ? question.options : undefined,
+                            })
+                          }
+                        >
+                          <option value="text">Short text</option>
+                          <option value="textarea">Long text</option>
+                          <option value="select">Select list</option>
+                          <option value="checkbox">Checkbox</option>
+                          <option value="number">Number</option>
+                        </select>
+                      </label>
+                    </div>
+                    {question.type === "select" && (
+                      <label className="question-builder__field">
+                        <span>Options</span>
+                        <input
+                          className={inp}
+                          aria-invalid={!(question.options ?? []).length || undefined}
+                          placeholder="For example: Red, Blue, Green"
+                          value={(question.options ?? []).join(", ")}
+                          onChange={(event) =>
+                            update(index, {
+                              options: event.target.value
+                                .split(",")
+                                .map((item) => item.trim())
+                                .filter(Boolean),
+                            })
+                          }
+                        />
+                        <small>Separate options with commas.</small>
+                      </label>
+                    )}
+                    <div className="question-builder__advanced">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={question.required}
+                          onChange={(event) => update(index, { required: event.target.checked })}
+                        />{" "}
+                        Required answer
+                      </label>
+                      <details>
+                        <summary>Show conditionally</summary>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <label>
+                            <span>Show when question key</span>
+                            <input
+                              className={inp}
+                              placeholder="question_key"
+                              value={question.visibleIf?.key ?? ""}
+                              onChange={(event) =>
+                                update(index, {
+                                  visibleIf: event.target.value
+                                    ? {
+                                        key: event.target.value,
+                                        equals: question.visibleIf?.equals ?? "",
+                                      }
+                                    : undefined,
+                                })
+                              }
+                            />
+                          </label>
+                          <label>
+                            <span>Equals this value</span>
+                            <input
+                              className={inp}
+                              placeholder="Value"
+                              value={question.visibleIf?.equals ?? ""}
+                              onChange={(event) =>
+                                update(index, {
+                                  visibleIf: question.visibleIf?.key
+                                    ? { key: question.visibleIf.key, equals: event.target.value }
+                                    : undefined,
+                                })
+                              }
+                            />
+                          </label>
+                        </div>
+                      </details>
+                    </div>
+                    <div className="question-builder__actions">
+                      <button
+                        type="button"
+                        onClick={() => move(index, -1)}
+                        disabled={index === 0}
+                        className="workspace-button workspace-button--secondary"
+                      >
+                        <ArrowUp size={15} aria-hidden="true" /> Move up
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(index, 1)}
+                        disabled={index === value.length - 1}
+                        className="workspace-button workspace-button--secondary"
+                      >
+                        <ArrowDown size={15} aria-hidden="true" /> Move down
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => remove(index)}
+                        className="workspace-button workspace-button--danger ml-auto"
+                      >
+                        Remove question
+                      </button>
+                    </div>
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }

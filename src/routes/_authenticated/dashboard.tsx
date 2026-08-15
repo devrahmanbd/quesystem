@@ -10,7 +10,10 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: "Workspace — Que" },
-      { name: "description", content: "Manage appointments, availability, and customer work in your Que workspace." },
+      {
+        name: "description",
+        content: "Manage appointments, availability, and customer work in your Que workspace.",
+      },
       { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "googlebot", content: "noindex, nofollow, noarchive" },
     ],
@@ -28,7 +31,13 @@ function DashboardLayout() {
 function DashboardPending() {
   return (
     <TeamShell>
-      <section className="grid gap-6" role="status" aria-busy="true" aria-live="polite" aria-label="Loading workspace">
+      <section
+        className="grid gap-6"
+        role="status"
+        aria-busy="true"
+        aria-live="polite"
+        aria-label="Loading workspace"
+      >
         <div className="space-y-3">
           <div className="workspace-skeleton h-4 w-24" />
           <div className="workspace-skeleton h-9 w-[min(20rem,72vw)]" />
