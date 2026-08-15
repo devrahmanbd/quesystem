@@ -94,7 +94,7 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     build: () => ({
       sections: [
         ...hero(
-          "Unlock your next level",
+          "Get clearer on your next 90 days",
           "1:1 coaching for founders, leaders, and ambitious creators. Clarity in 90 days or your money back.",
           "Book a discovery call",
         ),
