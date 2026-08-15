@@ -1,3 +1,4 @@
+// SSR jsxDEV export repaired at build time via the `react/jsx-dev-runtime` alias
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
