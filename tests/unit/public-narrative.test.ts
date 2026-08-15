@@ -280,8 +280,15 @@ describe("primary action label discipline", () => {
 describe("forbidden marketing patterns", () => {
   const allProductFiles = collectFiles(ROOT, [".ts", ".tsx"]);
   // Exclude the audit itself and the files that define/explain the audit.
+  // §3.1 audit-exemption philosophy: files that DEFINE the forbidden
+  // patterns and quote them in their own doc comments must not fail the
+  // sweep they govern. §3.3 extends that to the landing-architecture
+  // contract (its doc comments and pattern definitions likewise cite the
+  // forbidden examples as documentation, never as marketing copy).
   const auditExempt = (f: string): boolean =>
-    f.includes("public-narrative") || f.includes("tests/unit/public-narrative.test.ts");
+    f.includes("public-narrative") ||
+    f.includes("tests/unit/public-narrative.test.ts") ||
+    f.includes("landing-architecture");
 
   it("carries no forbidden patterns in product sources", () => {
     const findings: string[] = [];
