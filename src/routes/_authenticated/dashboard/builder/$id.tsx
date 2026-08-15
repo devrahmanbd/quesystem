@@ -446,7 +446,7 @@ function WidgetButton({
       className={`w-full text-left rounded border border-border bg-card px-3 py-2 text-sm flex items-center justify-between gap-2 ${
         locked ? "opacity-60 hover:bg-amber-50" : "hover:bg-muted"
       }`}
-      title={locked ? "Pro widget — upgrade to unlock" : undefined}
+      title={locked ? "Pro widget — upgrade your plan to use it" : undefined}
     >
       <span>+ {label}</span>
       {tier === "pro" && (
@@ -468,11 +468,14 @@ function BlockEditor({
   onChange,
 }: {
   block: Block;
-  forms: any[];
+  forms: NonNullable<Awaited<ReturnType<typeof listForms>>>["forms"];
   onChange: (p: Partial<Block>) => void;
 }) {
   const input = "w-full rounded border border-border bg-background px-3 py-2 text-sm";
-  const set = (p: any) => onChange(p as any);
+  // Patch setter: the narrowing happens at the call sites (heading-level and
+  // per-select `as` casts) so callers stay inside the `Block` union instead of
+  // escaping to `any`.
+  const set = (patch: Partial<Block>) => onChange(patch);
 
   switch (block.type) {
     case "heading":
@@ -486,7 +489,7 @@ function BlockEditor({
           <select
             className={input}
             value={block.level ?? 2}
-            onChange={(e) => set({ level: Number(e.target.value) })}
+            onChange={(e) => set({ level: Number(e.currentTarget.value) as 1 | 2 | 3 })}
           >
             <option value={1}>H1</option>
             <option value={2}>H2</option>
@@ -547,7 +550,7 @@ function BlockEditor({
           <select
             className={input}
             value={block.variant ?? "primary"}
-            onChange={(e) => set({ variant: e.target.value })}
+            onChange={(e) => set({ variant: e.target.value as "primary" | "outline" })}
           >
             <option value="primary">Primary</option>
             <option value="outline">Outline</option>
@@ -727,7 +730,7 @@ function BlockEditor({
           <select
             className={input}
             value={block.provider}
-            onChange={(e) => set({ provider: e.target.value })}
+            onChange={(e) => set({ provider: e.target.value as "google" | "trustpilot" | "yelp" })}
           >
             <option value="google">Google</option>
             <option value="trustpilot">Trustpilot</option>
@@ -777,7 +780,7 @@ function BlockEditor({
             <select
               className={input}
               value={block.source}
-              onChange={(e) => set({ source: e.target.value })}
+              onChange={(e) => set({ source: e.target.value as "blog" | "services" | "events" })}
             >
               <option value="blog">Blog posts</option>
               <option value="services">Services</option>

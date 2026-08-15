@@ -54,7 +54,7 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
       );
       if (!themesPremium) {
         const err: any = new Error(
-          `"${theme.name}" is a premium theme. Upgrade your plan to unlock it.`,
+          `"${theme.name}" is a premium theme. Upgrade your plan to use it.`,
         );
         err.status = 402;
         err.code = "feature_locked";

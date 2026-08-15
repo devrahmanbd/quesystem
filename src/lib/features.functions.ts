@@ -111,7 +111,7 @@ export async function requireFeature(supabase: any, companyId: string, key: Feat
   const ok = await hasFeatureFor(supabase, companyId, key);
   if (!ok) {
     const err: any = new Error(
-      `This feature (${key}) is not included in your plan. Upgrade to unlock it.`,
+      `This feature (${key}) is not included in your plan. Upgrade your plan to use it.`,
     );
     err.status = 402;
     err.code = "feature_locked";
