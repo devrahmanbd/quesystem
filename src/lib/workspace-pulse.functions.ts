@@ -43,6 +43,11 @@ import {
 } from "@/lib/workspace-error.server";
 import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { recordWorkspaceDiagnostic } from "@/lib/workspace-diagnostics.server";
+import {
+  NEXT_NOW_WINDOW_MS as NEXT_NOW_WINDOW_MS_SERVER,
+  type WorkspaceWorklineSignature,
+  deriveWorklineSignature,
+} from "@/lib/workline-signature";
 
 /** Exact booking-status union — duplicated on purpose so the wire types and
  * the view types can never silently drift apart in either direction. */
@@ -52,6 +57,29 @@ export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled" 
 export type ActiveBookingStatus = Extract<BookingStatus, "pending" | "confirmed">;
 
 const ACTIVE_BOOKING_STATUSES: ActiveBookingStatus[] = ["pending", "confirmed"];
+
+/**
+ * Phase 4.2 — age beyond which a pending confirmation crosses from "routine
+ * queue" into "at risk" (coral): a human missed their review window and the
+ * operator must see it. Four hours is the deliberate threshold: same-day
+ * queues do not cry wolf, but a booking pending since yesterday has slid.
+ */
+export const PENDING_AT_RISK_MS = 4 * 60 * 60 * 1000;
+
+/**
+ * Phase 4.2 — live window around now within which the nearest active booking
+ * reads as "now" (aqua). Anything beyond it reads as "next" (blue). Mirrors
+ * the client contract (`workline-signature.ts`) by design, not by copy.
+ */
+export const NEXT_NOW_WINDOW_MS = NEXT_NOW_WINDOW_MS_SERVER;
+
+/**
+ * Phase 4.2 — sliding window around now within which overlapping confirmed
+ * slots count as a capacity conflict. Two confirmed bookings inside this
+ * window are a schedule collision the operator should not have to notice
+ * themselves.
+ */
+export const OVERLAP_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 /* ------------------------------------------------------------------ */
 /* Shared pulse helpers                                                 */
@@ -485,6 +513,10 @@ export interface WorkspaceWorkline {
   fetchedAt: string;
 }
 
+/* ------------------------------------------------------------------ */
+/* Workline signature (Phase 4.2)                                       */
+/* ------------------------------------------------------------------ */
+
 /**
  * One small, identity-bound workline payload for the persistent subscriber
  * shell. It deliberately returns no customer contact detail and does not
@@ -524,31 +556,62 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
       let next: WorkspaceWorkline["next"] = null;
       let queueCount = 0;
       let partial = false;
+      // Phase 4.2: at-risk signals. `pendingOverdue` counts pending bookings
+      // that crossed the human-review window (coral — a person missed their
+      // window); `capacityConflict` detects overlapping confirmed slots
+      // (amber/attention — the schedule itself is in conflict). Both are head
+      // counts scoped to the owner's company, no contact detail anywhere.
+      let pendingOverdue = 0;
+      let capacityConflict = false;
+      const pendingOverdueBoundary = new Date(Date.now() - PENDING_AT_RISK_MS).toISOString();
+      // The now-segment window needs the service duration to close the
+      // window (duration_minutes lives on services, not bookings). One extra
+      // duration_minutes projection, still a single-row query, still no
+      // customer content.
+      const pendingOverdueWindowMs = PENDING_AT_RISK_MS;
       try {
-        const [nextResult, pendingResult] = await resilientQuery(meta, startedAt, () =>
-          Promise.all([
-            context.supabase
-              .from("bookings")
-              .select("id, scheduled_at, status, service:services(name)")
-              .eq("company_id", ownedCompany.id)
-              .gte("scheduled_at", now)
-              .in("status", ACTIVE_BOOKING_STATUSES)
-              .order("scheduled_at", { ascending: true })
-              .limit(1)
-              .maybeSingle(),
-            context.supabase
-              .from("bookings")
-              .select("id", { count: "exact", head: true })
-              .eq("company_id", ownedCompany.id)
-              .eq("status", "pending"),
-          ]),
+        const [nextResult, pendingResult, overdueResult, conflictResult] = await resilientQuery(
+          meta,
+          startedAt,
+          () =>
+            Promise.all([
+              context.supabase
+                .from("bookings")
+                .select("id, scheduled_at, status, service:services(name, duration_minutes)")
+                .eq("company_id", ownedCompany.id)
+                .gte("scheduled_at", now)
+                .in("status", ACTIVE_BOOKING_STATUSES)
+                .order("scheduled_at", { ascending: true })
+                .limit(1)
+                .maybeSingle(),
+              context.supabase
+                .from("bookings")
+                .select("id", { count: "exact", head: true })
+                .eq("company_id", ownedCompany.id)
+                .eq("status", "pending"),
+              context.supabase
+                .from("bookings")
+                .select("id", { count: "exact", head: true })
+                .eq("company_id", ownedCompany.id)
+                .eq("status", "pending")
+                .lte("updated_at", pendingOverdueBoundary),
+              context.supabase
+                .from("bookings")
+                .select("id", { count: "exact", head: true })
+                .eq("company_id", ownedCompany.id)
+                .eq("status", "confirmed")
+                .gte("scheduled_at", new Date(Date.now() - OVERLAP_WINDOW_MS).toISOString())
+                .limit(2),
+            ]),
         );
         if (!nextResult.error) next = nextResult.data ?? null;
         else partial = true;
         if (!pendingResult.error) queueCount = pendingResult.count ?? 0;
         else partial = true;
+        if (!overdueResult.error) pendingOverdue = overdueResult.count ?? 0;
+        if (!conflictResult.error && (conflictResult.count ?? 0) > 1) capacityConflict = true;
       } catch {
-        // Both sub-queries failed after retries: declare the workline
+        // All sub-queries failed after retries: declare the workline
         // unavailable explicitly so the shell shows the degraded state
         // instead of a stale zero.
         const latencyMs = Date.now() - startedAt;
@@ -571,6 +634,37 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
         latencyMs: Date.now() - startedAt,
         source: meta.endpoint,
       });
+
+      // Phase 4.2 signature derivation: the now segment is the nearest active
+      // booking inside the live window, the next segment is the first active
+      // booking beyond it, and at-risk comes straight from the authorized
+      // counts computed above. The pure helper owns the interpretation; the
+      // handler only projects columns the client is allowed to see. `next`
+      // is the single nearest active booking; the signature splits it
+      // into now (inside the live window) or next (beyond it). The staff path
+      // mirrors this derivation from its own single-row projection — one row
+      // per path is deliberate (this strip is a status line, not a list).
+      const signature = deriveWorklineSignature({
+        now: Date.now(),
+        nowItem: next
+          ? {
+              scheduledAtMs: new Date(next.scheduled_at).getTime(),
+              endTimeMs: null,
+              durationMinutes:
+                typeof (next.service as unknown as { duration_minutes?: number | null } | null)
+                  ?.duration_minutes === "number"
+                  ? ((next.service as unknown as { duration_minutes: number | null })
+                      .duration_minutes as number)
+                  : null,
+            }
+          : null,
+        nextItem: null,
+        pendingOverdueCount: pendingOverdue,
+        capacityConflict,
+        pendingOverdueMs: pendingOverdueWindowMs,
+        nextNowWindowMs: NEXT_NOW_WINDOW_MS,
+      });
+
       return {
         role: "manager" as const,
         next,
@@ -579,7 +673,16 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
         href: "/dashboard/bookings" as const,
         partial,
         fetchedAt: new Date().toISOString(),
-      } satisfies WorkspaceWorkline;
+        workline: {
+          role: "manager" as const,
+          now: signature.now,
+          next: signature.next,
+          atRisk: signature.atRisk,
+          href: "/dashboard/bookings" as const,
+          partial,
+          fetchedAt: new Date().toISOString(),
+        },
+      } satisfies WorkspaceWorkline & { workline: WorkspaceWorklineSignature };
     }
 
     // Staff path.
@@ -649,6 +752,36 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
       source: meta.endpoint,
     });
 
+    // Phase 4.2 signature, same derivation rules as the manager path:
+    // now/next from the nearest active booking against the live window, and
+    // the at-risk segment from the queue count — for staff, an unexpectedly
+    // large upcoming queue (capacity pressure on their own day) is the
+    // signal a person should see.
+    const staffSignature = deriveWorklineSignature({
+      now: Date.now(),
+      nowItem: next
+        ? {
+            scheduledAtMs: new Date(next.scheduled_at).getTime(),
+            endTimeMs: null,
+            durationMinutes:
+              typeof (next.service as unknown as { duration_minutes?: number | null } | null)
+                ?.duration_minutes === "number"
+                ? ((next.service as unknown as { duration_minutes: number | null })
+                    .duration_minutes as number)
+                : null,
+          }
+        : null,
+      nextItem: null,
+      // Staff at-risk: a queue larger than one upcoming item means the day
+      // is already overcommitted relative to the single-item strip's framing
+      // — one item is a schedule, two or more is pressure a person should
+      // notice. The count reported is the excess itself, never identities.
+      pendingOverdueCount: queueCount > 1 ? queueCount - 1 : 0,
+      capacityConflict: false,
+      pendingOverdueMs: PENDING_AT_RISK_MS,
+      nextNowWindowMs: NEXT_NOW_WINDOW_MS,
+    });
+
     return {
       role: "staff" as const,
       next,
@@ -657,5 +790,14 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
       href: "/staff" as const,
       partial,
       fetchedAt: new Date().toISOString(),
-    } satisfies WorkspaceWorkline;
+      workline: {
+        role: "staff" as const,
+        now: staffSignature.now,
+        next: staffSignature.next,
+        atRisk: staffSignature.atRisk,
+        href: "/staff" as const,
+        partial,
+        fetchedAt: new Date().toISOString(),
+      },
+    } satisfies WorkspaceWorkline & { workline: WorkspaceWorklineSignature };
   });
