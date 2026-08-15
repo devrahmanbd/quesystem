@@ -1,0 +1,62 @@
+# QUE self-hosted Alertmanager configuration (R11).
+# Routes and inhibition rules must mirror the closed ALERTMANAGER_RULES set
+# in src/lib/observability-stack.ts — the provisioning audit cross-checks
+# these files. Receivers stay configurable per deployment; the default is a
+# local-only webhook sink so nothing phone-homes.
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: "${SMTP_HOST:-127.0.0.1:25}"
+  smtp_from: "${SMTP_FROM:-alertmanager@${APP_DOMAIN:-que.local}}"
+
+templates:
+  - /etc/alertmanager/templates/*.tmpl
+
+receivers:
+  - name: "null"
+  - name: webhook-local
+    webhook_configs:
+      - url: "http://127.0.0.1:3000/api/webhooks/alertmanager"
+        send_resolved: true
+        max_alerts: 200
+        # The QUE app rejects any webhook that does not carry an alertmanager
+        # signature header matching ALERTMANAGER_WEBHOOK_SECRET; see
+        # src/routes/webhooks.alertmanager.ts when enabled.
+  - name: email-local
+    email_configs:
+      - to: "${ALERT_EMAIL:-}"
+        send_resolved: true
+
+inhibit_rules:
+  # QueAppDown makes every downstream QUE alert redundant until the app is
+  # reachable again.
+  - source_matchers:
+      - alertname = QueAppDown
+    target_matchers:
+      - environment =~ ".*"
+      - alertname =~ "Que(HealthzFailing|HighErrorRate5xx|HighBookingFailureRate|RedisUnreachable|PrometheusTargetDown)"
+
+route:
+  receiver: "null"
+  group_by:
+    - alertname
+    - environment
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # Critical production alerts page immediately and keep firing until
+    # resolved.
+    - matchers:
+        - severity = critical
+      receiver: webhook-local
+      repeat_interval: 15m
+    - matchers:
+        - severity = warning
+      receiver: webhook-local
+      group_wait: 5m
+      repeat_interval: 12h
+    # Email-only copy for anything that survives 30 minutes unresolved.
+    - matchers:
+        - email_notify = "true"
+      receiver: email-local
+      group_wait: 30m
