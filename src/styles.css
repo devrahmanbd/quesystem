@@ -130,6 +130,66 @@
   --que-primary: #4f46e5;
   --que-primary-hover: #4338ca;
 
+  /* ============================================================
+     Phase 2.1 — QUE Brand Source of Truth (version 2.1.0).
+
+     These global semantic ALIASES are the single binding contract for
+     color meaning across every product surface: marketing landing,
+     subscriber workspace, authentication, and metadata. Names describe
+     operational meaning (--que-action, --que-attention), never a hue.
+
+     The authoritative color table lives in `src/lib/brand.ts`
+     (SEMANTIC_COLORS + SOFT_COLORS). Every value below is the opaque
+     hex fallback — no `color-mix` lives in this block, so every engine
+     renders an exact contract color. Shared components read these
+     names; scopes (`.que-landing`, `.que-workspace`) may override
+     them when a surface needs a deliberate different meaning.
+
+     Governing rules (TODO.md §2.1):
+       action      — commit, creation, nav selection, visible keyboard focus
+       energy      — aurora halo and selected-state emphasis ONLY
+       attention   — required human review / follow-up (coral)
+       live        — sync, capacity, live Workline — NEVER a button
+       risk        — due soon, scheduling risk, capacity conflict (amber)
+       completion  — confirmation / successful completion — NOT a brand color
+       failure     — errors, irreversible actions, destructive state (red)
+     ============================================================ */
+  --que-action: #2f6bff;
+  --que-action-hover: #1e53e5;
+  --que-action-pressed: #1646c8;
+  --que-action-disabled: rgba(47, 107, 255, 0.4);
+  --que-action-soft: #eaf0ff;
+  --que-energy: #7c4dff;
+  --que-energy-hover: #6b3de8;
+  --que-energy-pressed: #5b2fd4;
+  --que-energy-disabled: rgba(124, 77, 255, 0.4);
+  --que-energy-soft: #f0ebff;
+  --que-attention: #ff4f78;
+  --que-attention-hover: #e84168;
+  --que-attention-pressed: #d43a5e;
+  --que-attention-disabled: rgba(255, 79, 120, 0.4);
+  --que-attention-soft: #fff0f4;
+  --que-live: #00bfc6;
+  --que-live-hover: #00a9b0;
+  --que-live-pressed: #00949a;
+  --que-live-disabled: rgba(0, 191, 198, 0.4);
+  --que-live-soft: #e8fbfb;
+  --que-risk: #f5a524;
+  --que-risk-hover: #dd941b;
+  --que-risk-pressed: #c78415;
+  --que-risk-disabled: rgba(245, 165, 36, 0.4);
+  --que-risk-soft: #fff7e5;
+  --que-completion: #16a36a;
+  --que-completion-hover: #139060;
+  --que-completion-pressed: #0f7c52;
+  --que-completion-disabled: rgba(22, 163, 106, 0.4);
+  --que-completion-soft: #ebfaf2;
+  --que-failure: #e5484d;
+  --que-failure-hover: #cf3d42;
+  --que-failure-pressed: #b8343a;
+  --que-failure-disabled: rgba(229, 72, 77, 0.4);
+  --que-failure-soft: #fff0f0;
+
   --background: #f9f9f9;
   --foreground: #1a1c1c;
   --card: #ffffff;
