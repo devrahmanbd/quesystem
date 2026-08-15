@@ -2754,3 +2754,36 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 /* Refused — no record, rejected, or withdrawn. May not publish. */
 .que-evidence-badge--danger { border-color: var(--ws-danger); color: var(--ws-danger); }
 .que-evidence-badge--danger .que-evidence-badge__dot { background: var(--ws-danger); }
+
+/* ==========================================================================
+   Phase 3.3 — Control and ownership.
+   The section that answers privacy, self-hosting, roles, and portability
+   with verified posture only. Mineral panel language (§4.1): ink panel,
+   hairline-ruled items, mono verification tags. No glass, no gradients.
+   ========================================================================== */
+.que-public-control { border-top: 1px solid var(--qp-border); background: var(--qp-ink); color: #fff; }
+.que-public-control .que-public-section-heading h2 { color: #fff; }
+.que-public-control .que-public-section-heading > p:last-child { color: rgba(255, 255, 255, 0.65); }
+.que-public-control__list { display: grid; gap: 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.que-public-control__item { display: grid; grid-template-columns: auto 1fr; gap: 1.25rem 1.5rem; align-items: start; border-bottom: 1px solid rgba(255, 255, 255, 0.12); padding: 1.5rem 0; }
+.que-public-control__tag { font-family: var(--ws-font-mono); font-size: 0.625rem; font-weight: 700; letter-spacing: 0.1em; color: var(--qp-aqua); text-transform: uppercase; white-space: nowrap; padding-top: 0.15rem; }
+.que-public-control__item h3 { color: #fff; font-family: var(--que-font-display); font-size: 1.0625rem; letter-spacing: -0.025em; line-height: 1.3; }
+.que-public-control__item p { margin-top: 0.5rem; max-width: 44ch; color: rgba(255, 255, 255, 0.62); font-size: 0.875rem; line-height: 1.65; }
+.que-public-control__note { margin-top: 2.5rem; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: var(--qp-radius-md); padding: 1.25rem 1.5rem; background: rgba(255, 255, 255, 0.03); }
+.que-public-control__note > p { color: rgba(255, 255, 255, 0.55); font-size: 0.8125rem; line-height: 1.6; }
+.que-public-control__note strong { color: rgba(255, 255, 255, 0.85); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .que-public-control__item { transition: none; }
+}
+
+/* Phase 3.3 — hero evidence declaration. The badge floats under the
+   illustrative operating-pattern visual so the hero never presents an
+   unlabeled visual as product footage. */
+.que-public-hero__evidence { margin-top: 1rem; }
+.que-public-hero__evidence .que-evidence-badge { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.18); color: rgba(235, 243, 255, 0.8); }
+.que-public-hero__evidence .que-evidence-badge__dot { background: var(--qp-aqua); }
+.que-public-hero__evidence .que-evidence-badge__detail { border-top-color: rgba(255, 255, 255, 0.14); color: rgba(235, 243, 255, 0.65); }
+
+/* Phase 3.3 — workline-proof anchor inside the proof grid. */
+.que-public-proof__signal { grid-column: 1 / -1; }
+.que-public-proof__signal .que-public-signal { margin-bottom: 2rem; }

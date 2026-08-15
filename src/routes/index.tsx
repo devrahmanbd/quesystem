@@ -15,6 +15,9 @@ import {
   type MarketingSocial,
 } from "@/lib/marketing-config.public.functions";
 import { track } from "@/lib/analytics";
+import { CANONICAL_LANDING_SECTION_META } from "@/lib/landing-architecture";
+import { EvidenceBadge } from "@/components/evidence-badge";
+import { findEvidenceEntry } from "@/lib/evidence-badge.helpers";
 import {
   activePublicLeadAttempts,
   canSubmitPublicLead,
@@ -386,7 +389,7 @@ function PublicReveal({
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [priority]);
 
   return (
     <div
@@ -433,12 +436,16 @@ function Landing() {
       </a>
       <PublicNav />
       <main id="main">
+        {/* Section render order is governed by `CANONICAL_LANDING_ORDER`
+            (src/lib/landing-architecture.ts). Adding, removing, or reordering
+            a section without updating the registry fails the static audit. */}
         <Hero />
         <OperationalProof />
         <CapabilityGrid trustLogos={config.trustLogos} />
         <RoleModel />
         <Pricing plans={config.plans} />
         <Faq />
+        <ControlAndOwnership />
         <ConversionBand />
       </main>
       <PublicFooter social={config.social} />
@@ -625,6 +632,16 @@ function Hero() {
         </PublicReveal>
         <PublicReveal priority className="que-public-hero__signal">
           <OperationalSignal />
+          {/* §3.3 hero evidence rule: the hero's product visual declares what
+              it is — today an illustrative composition (illustrative signal
+              fed from the seeded non-production tenant shape), never fake
+              product footage. The evidence manifest entry gates it. */}
+          <div className="que-public-hero__evidence">
+            <EvidenceBadge
+              entry={findEvidenceEntry("/", "visitor", "desktop-1440")}
+              caption="Illustrative — operating pattern"
+            />
+          </div>
         </PublicReveal>
       </div>
     </section>
@@ -633,10 +650,15 @@ function Hero() {
 
 function OperationalSignal() {
   return (
-    <div className="que-public-signal" aria-label="Illustrative QUE operating pattern">
+    <div
+      className="que-public-signal"
+      aria-label="Illustrative QUE operating pattern — seeded non-production tenant shape"
+    >
       <div className="que-public-signal__glow" aria-hidden="true" />
       <div className="que-public-signal__top">
-        <span className="que-public-signal__label">WORKLINE / ILLUSTRATIVE</span>
+        <span className="que-public-signal__label">
+          WORKLINE / ILLUSTRATIVE — SEEDED NON-PRODUCTION TENANT DATA
+        </span>
         <span className="que-public-signal__live">
           <i aria-hidden="true" /> Live orientation
         </span>
@@ -677,7 +699,7 @@ function OperationalProof() {
     {
       icon: Calendar,
       title: "Time stays visible",
-      text: "Bookings, availability, and the day’s next commitment have a shared operational rhythm.",
+      text: "Bookings, availability, and the day’s next commitment have a shared operational rhythm — bookings and services live in the same workspace the day is drawn from.",
     },
     {
       icon: MessageSquare,
@@ -707,6 +729,11 @@ function OperationalProof() {
           </p>
         </PublicReveal>
         <div className="que-public-proof-grid">
+          <div id="workline-proof" className="que-public-proof__signal" aria-label="Workline proof">
+            <PublicReveal>
+              <OperationalSignal />
+            </PublicReveal>
+          </div>
           {pillars.map(({ icon: Icon, title, text }, index) => (
             <PublicReveal key={title} delay={index * 80}>
               <article className="que-public-proof-card">
@@ -985,6 +1012,92 @@ function Faq() {
             );
           })}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Control and ownership — Phase 3.3.
+ *
+ * §3.3 evidence rule: every claim in this section must be satisfiable by the
+ * implementation's verified deployment/authorization documentation
+ * (`PROVEN_CLAIMS` in the narrative contract) and survive the static fear-
+ * marketing scan in the landing-architecture contract (`scanLandingSource`
+ * / `FORBIDDEN_LANDING_PATTERNS`). Roles, data boundaries, and the Node
+ * self-host preset are provable posture; fear-marketing language and
+ * invented deployment promises fail the build.
+ *
+ * The section renders verified posture only: what the product actually does
+ * with roles, boundaries, and deployment — and a plainly-acknowledged limit
+ * (the audit refuses to pretend otherwise).
+ */
+const CONTROL_ITEMS = [
+  {
+    tag: "ROLES",
+    title: "Roles are enforced, not decorated.",
+    text: "Owner, staff, and customer contexts are bounded by authorization checks in the workspace data layer. A staff member cannot reach owner surfaces, and customer appointment data never merges into the management workspace.",
+  },
+  {
+    tag: "BOUNDARIES",
+    title: "Your customer data stays in your workspace.",
+    text: "Bookings, customers, and service records live in your tenant's own Postgres workspace. The public storefront renders the published subset you choose — not your operational records.",
+  },
+  {
+    tag: "SELF-HOSTING",
+    title: "You can run QUE on your own infrastructure.",
+    text: "The Node.js build preset deploys the platform onto infrastructure you control when configured. Funds move through your own Stripe account; QUE never touches the money.",
+  },
+  {
+    tag: "PORTABILITY",
+    title: "You can take the data with you.",
+    text: "Exportable booking, customer, and service data is a first-class workspace capability. Adoption should not become a lock-in contract.",
+  },
+] as const;
+
+function ControlAndOwnership() {
+  return (
+    <section
+      id="control"
+      className="que-public-section que-public-control"
+      aria-labelledby="control-heading"
+    >
+      <div className="que-public-container">
+        <PublicReveal className="que-public-section-heading">
+          <p className="que-public-kicker">CONTROL IS A WORKSPACE PROPERTY</p>
+          <h2 id="control-heading">You keep the keys to your business.</h2>
+          <p>
+            Privacy, hosting, and portability are answered with the platform's actual authorization
+            and deployment design — not with security theatre. Every sentence below describes
+            behavior the implementation verifies.
+          </p>
+        </PublicReveal>
+        <PublicReveal delay={80}>
+          <div className="que-public-control__list">
+            {CONTROL_ITEMS.map((item, index) => (
+              <article key={item.tag} className="que-public-control__item">
+                <span className="que-public-control__tag">{item.tag}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
+                <span aria-hidden="true" className="que-public-control__index">
+                  0{index + 1}
+                </span>
+              </article>
+            ))}
+          </div>
+        </PublicReveal>
+        <PublicReveal delay={140}>
+          <div className="que-public-control__note" role="note">
+            <p>
+              <strong>Stated plainly:</strong> QUE does not promise to be unhackable or anonymous.
+              What it guarantees is verifiable — role-bounded authorization, tenant-owned data,
+              exportable records, and a self-hosting path. If you need those four in writing, the
+              deployment documentation and authorization checks are public in the repository.
+            </p>
+          </div>
+        </PublicReveal>
       </div>
     </section>
   );
