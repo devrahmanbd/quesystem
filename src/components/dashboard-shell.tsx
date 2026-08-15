@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { Menu } from "lucide-react";
+import { Menu } from "./icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles, type AppRole } from "@/hooks/use-roles";
 import { TrialBanner } from "@/components/trial-banner";

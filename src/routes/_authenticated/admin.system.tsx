@@ -27,7 +27,7 @@ import {
 } from "@/lib/system-updates.functions";
 import { DeployProgressPanel } from "@/components/deploy-progress-panel";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { ExternalLink, RefreshCw } from "../../components/icons";
 
 export const Route = createFileRoute("/_authenticated/admin/system")({
   component: SystemUpdatesPage,

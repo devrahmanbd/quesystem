@@ -13,7 +13,7 @@ import {
   ScrollText,
   Activity,
   DatabaseBackup,
-} from "lucide-react";
+} from "../../components/icons";
 import { usePagination } from "@/hooks/use-pagination";
 import { TablePager } from "@/components/admin/table-pager";
 import { RootShell } from "@/components/root-shell";

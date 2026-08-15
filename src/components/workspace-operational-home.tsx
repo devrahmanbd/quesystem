@@ -10,7 +10,7 @@ import {
   ExternalLink,
   ListChecks,
   UsersRound,
-} from "lucide-react";
+} from "./icons";
 import { ExceptionBlock } from "@/components/workspace-exception";
 type Booking = {
   id: string;

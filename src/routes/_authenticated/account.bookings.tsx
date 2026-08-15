@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { CustomerShell } from "@/components/customer-shell";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, RefreshCw } from "../../components/icons";
 
 export const Route = createFileRoute("/_authenticated/account/bookings")({
   component: AccountBookings,

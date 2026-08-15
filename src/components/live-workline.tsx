@@ -9,7 +9,7 @@ import {
   ChevronRight,
   ListTodo,
   RefreshCw,
-} from "lucide-react";
+} from "./icons";
 import { getWorkspaceWorkline } from "@/lib/workspace-pulse.functions";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { useWorkspaceHealth } from "@/components/workspace-health";

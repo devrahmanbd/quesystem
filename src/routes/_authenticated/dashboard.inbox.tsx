@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Archive, CheckCircle2, Mail, Search, Trash2, X } from "lucide-react";
+import { Archive, CheckCircle2, Mail, Search, Trash2, X } from "../../components/icons";
 import { deleteSubmission, listSubmissions, updateSubmission } from "@/lib/forms.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/inbox")({
