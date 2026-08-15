@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 /**
  * Cron: verify pending tenant_domains + reconcile the Redis edge allow-list.
@@ -8,6 +9,8 @@ export const Route = createFileRoute("/api/public/cron/tenant-domain-verify")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const origin = checkOrigin(request, { allowNoOrigin: true });
+        if (!origin.ok) return forbidden(origin.reason);
         // Must be a dedicated secret: the publishable/anon key ships in the
         // client bundle, so it is NOT an authentication factor for cron.
         const expected = process.env.CRON_SECRET;

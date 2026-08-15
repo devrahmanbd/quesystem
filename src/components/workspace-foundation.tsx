@@ -1,0 +1,158 @@
+import { useEffect } from "react";
+import { track } from "@/lib/analytics";
+
+const RAIL_PREFERENCE_KEY = "que-workspace-rail";
+const DIAGNOSTIC_WINDOW_MS = 60_000;
+const MAX_DIAGNOSTICS_PER_WINDOW = 6;
+
+type DiagnosticValue = string | number | boolean | null | undefined;
+type WorkspaceDiagnosticName =
+  | "foundation_ready"
+  | "preference_read_failed"
+  | "preference_write_failed"
+  | "invalid_preference"
+  | "capability_fallback"
+  | "preference_changed";
+
+type WorkspaceDiagnosticProps = Record<string, DiagnosticValue>;
+type MediaQueryListener = (event: MediaQueryListEvent) => void;
+
+let diagnosticTimestamps: number[] = [];
+
+function sanitizeDiagnosticProps(props: WorkspaceDiagnosticProps): Record<string, string | number | boolean> {
+  return Object.fromEntries(
+    Object.entries(props)
+      .filter(([, value]) => value !== undefined && value !== null)
+      .slice(0, 8)
+      .map(([key, value]) => [key.slice(0, 48), typeof value === "string" ? value.slice(0, 96) : value]),
+  ) as Record<string, string | number | boolean>;
+}
+
+/**
+ * Sends only consent-gated, non-identifying UX diagnostics through the existing
+ * analytics pipeline. A local sliding window prevents client-side state changes,
+ * broken storage, or media-query flapping from creating an event flood.
+ */
+export function trackWorkspaceDiagnostic(name: WorkspaceDiagnosticName, props: WorkspaceDiagnosticProps = {}) {
+  if (typeof window === "undefined") return false;
+
+  const now = Date.now();
+  diagnosticTimestamps = diagnosticTimestamps.filter((timestamp) => now - timestamp < DIAGNOSTIC_WINDOW_MS);
+  if (diagnosticTimestamps.length >= MAX_DIAGNOSTICS_PER_WINDOW) return false;
+
+  diagnosticTimestamps.push(now);
+  try {
+    track(`workspace_${name}`, sanitizeDiagnosticProps(props));
+    return true;
+  } catch {
+    // Analytics must never break navigation, interaction, or preference persistence.
+    return false;
+  }
+}
+
+export function readWorkspaceRailPreference(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const value = window.localStorage.getItem(RAIL_PREFERENCE_KEY);
+    if (value === null || value === "compact") return false;
+    if (value === "expanded") return true;
+    trackWorkspaceDiagnostic("invalid_preference", { preference: value });
+    return false;
+  } catch {
+    trackWorkspaceDiagnostic("preference_read_failed");
+    return false;
+  }
+}
+
+export function persistWorkspaceRailPreference(expanded: boolean) {
+  if (typeof window === "undefined") return false;
+  try {
+    window.localStorage.setItem(RAIL_PREFERENCE_KEY, expanded ? "expanded" : "compact");
+    trackWorkspaceDiagnostic("preference_changed", { expanded });
+    return true;
+  } catch {
+    trackWorkspaceDiagnostic("preference_write_failed", { expanded });
+    return false;
+  }
+}
+
+function listenToMediaQuery(query: MediaQueryList, listener: MediaQueryListener) {
+  if (typeof query.addEventListener === "function") {
+    query.addEventListener("change", listener);
+    return () => query.removeEventListener("change", listener);
+  }
+
+  // Legacy Safari fallback. The branch is deliberately isolated so modern browsers
+  // retain native `change` listeners without weakening their type guarantees.
+  const legacyQuery = query as MediaQueryList & {
+    addListener?: (callback: MediaQueryListener) => void;
+    removeListener?: (callback: MediaQueryListener) => void;
+  };
+  legacyQuery.addListener?.(listener);
+  return () => legacyQuery.removeListener?.(listener);
+}
+
+/**
+ * Adds capability state to the workspace root. CSS remains the primary rendering
+ * mechanism; these attributes provide deterministic fallbacks when users change
+ * motion or contrast preferences while the shell is open.
+ */
+export function WorkspaceFoundation() {
+  useEffect(() => {
+    const workspace = document.querySelector<HTMLElement>(".que-workspace");
+    if (!workspace) {
+      trackWorkspaceDiagnostic("capability_fallback", { capability: "workspace_root_missing" });
+      return;
+    }
+
+    workspace.dataset.foundation = "ready";
+
+    try {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const increasedContrast = window.matchMedia("(prefers-contrast: more)");
+      const reducedTransparency = window.matchMedia("(prefers-reduced-transparency: reduce)");
+
+      const syncCapabilities = () => {
+        workspace.dataset.motion = reducedMotion.matches ? "reduced" : "standard";
+        workspace.dataset.contrast = increasedContrast.matches ? "more" : "standard";
+        workspace.dataset.transparency = reducedTransparency.matches ? "reduced" : "standard";
+      };
+
+      syncCapabilities();
+      trackWorkspaceDiagnostic("foundation_ready", {
+        motion: reducedMotion.matches ? "reduced" : "standard",
+        contrast: increasedContrast.matches ? "more" : "standard",
+        transparency: reducedTransparency.matches ? "reduced" : "standard",
+      });
+
+      const onPreferenceChange = () => syncCapabilities();
+      const cleanups = [
+        listenToMediaQuery(reducedMotion, onPreferenceChange),
+        listenToMediaQuery(increasedContrast, onPreferenceChange),
+        listenToMediaQuery(reducedTransparency, onPreferenceChange),
+      ];
+
+      return () => {
+        cleanups.forEach((cleanup) => cleanup());
+        delete workspace.dataset.foundation;
+        delete workspace.dataset.motion;
+        delete workspace.dataset.contrast;
+        delete workspace.dataset.transparency;
+      };
+    } catch {
+      workspace.dataset.motion = "reduced";
+      workspace.dataset.contrast = "standard";
+      workspace.dataset.transparency = "reduced";
+      trackWorkspaceDiagnostic("capability_fallback", { capability: "media_query" });
+
+      return () => {
+        delete workspace.dataset.foundation;
+        delete workspace.dataset.motion;
+        delete workspace.dataset.contrast;
+        delete workspace.dataset.transparency;
+      };
+    }
+  }, []);
+
+  return null;
+}

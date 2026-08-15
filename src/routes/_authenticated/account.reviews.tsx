@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { listMyReviewableBookings, createReview } from "@/lib/reviews.functions";
 import { toast } from "sonner";
+import { CustomerShell } from "@/components/customer-shell";
 
 export const Route = createFileRoute("/_authenticated/account/reviews")({
   component: AccountReviewsPage,
@@ -32,23 +33,29 @@ function AccountReviewsPage() {
   });
 
   return (
-    <div className="container-editorial py-12 space-y-8">
-      <header>
-        <h1 className="font-display text-3xl">Leave a review</h1>
-      </header>
-      {bookings.length === 0 && (
-        <p className="text-sm text-muted-foreground">No bookings awaiting a review.</p>
-      )}
-      <ul className="space-y-4">
-        {bookings.map((b: any) => (
-          <ReviewForm
-            key={b.id}
-            booking={b}
-            onSubmit={(v) => mut.mutate({ bookingId: b.id, companyId: b.company_id, ...v })}
-          />
-        ))}
-      </ul>
-    </div>
+    <CustomerShell>
+      <section className="max-w-3xl space-y-8">
+        <header>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Share your experience</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Leave a review</h1>
+          <p className="mt-3 text-sm text-slate-600">Reviews are available after completed appointments.</p>
+        </header>
+        {bookings.length === 0 && (
+          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-sm text-slate-600">
+            No appointments are awaiting a review.
+          </div>
+        )}
+        <ul className="space-y-4">
+          {bookings.map((b: any) => (
+            <ReviewForm
+              key={b.id}
+              booking={b}
+              onSubmit={(v) => mut.mutate({ bookingId: b.id, companyId: b.company_id, ...v })}
+            />
+          ))}
+        </ul>
+      </section>
+    </CustomerShell>
   );
 }
 

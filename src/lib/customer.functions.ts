@@ -112,3 +112,36 @@ export const bindCustomerAccount = createServerFn({ method: "POST" })
 
     return { bound: true as const, accountId: acct.id };
   });
+
+/**
+ * Returns whether the authenticated identity has at least one personal booking.
+ * It is intentionally a tiny existence query for the workspace context switcher,
+ * not a replacement for the account page's complete booking query.
+ */
+export const hasMyCustomerAppointmentContext = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const claims = context.claims as { email?: string; email_verified?: boolean } | null;
+    const email = claims?.email;
+    const { data: accounts, error: accountsError } = await context.supabase
+      .from("customer_accounts")
+      .select("id")
+      .eq("user_id", context.userId);
+    if (accountsError) throw accountsError;
+
+    const accountIds = (accounts ?? []).map((account) => account.id);
+    let query = context.supabase.from("bookings").select("id").limit(1);
+    if (accountIds.length && email && claims?.email_verified) {
+      query = query.or(`customer_account_id.in.(${accountIds.join(",")}),customer_email.eq.${email}`);
+    } else if (accountIds.length) {
+      query = query.in("customer_account_id", accountIds);
+    } else if (email && claims?.email_verified) {
+      query = query.eq("customer_email", email);
+    } else {
+      return false;
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data?.length ?? 0) > 0;
+  });

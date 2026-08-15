@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 /** Cron-triggered reminder dispatcher.
  *  Authentication: Bearer token from NOTIFICATIONS_CRON_SECRET env.
@@ -8,6 +9,8 @@ export const Route = createFileRoute("/api/public/cron/reminders")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const origin = checkOrigin(request, { allowNoOrigin: true });
+        if (!origin.ok) return forbidden(origin.reason);
         const secret = process.env.NOTIFICATIONS_CRON_SECRET;
         if (secret) {
           const auth = request.headers.get("authorization") ?? "";

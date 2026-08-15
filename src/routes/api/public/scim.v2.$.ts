@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 // Minimal SCIM 2.0 Users endpoint. IdPs (Okta, Azure AD, OneLogin) call:
 //   GET    /api/public/scim/v2/Users?filter=userName eq "x@y.com"
@@ -145,10 +146,22 @@ export const Route = createFileRoute("/api/public/scim/v2/$")({
   server: {
     handlers: {
       GET: async ({ request, params }) => handle(request, params._splat ?? ""),
-      POST: async ({ request, params }) => handle(request, params._splat ?? ""),
-      PATCH: async ({ request, params }) => handle(request, params._splat ?? ""),
-      PUT: async ({ request, params }) => handle(request, params._splat ?? ""),
-      DELETE: async ({ request, params }) => handle(request, params._splat ?? ""),
+      POST: async ({ request, params }) => {
+        const origin = checkOrigin(request, { allowNoOrigin: true });
+        return origin.ok ? handle(request, params._splat ?? "") : forbidden(origin.reason);
+      },
+      PATCH: async ({ request, params }) => {
+        const origin = checkOrigin(request, { allowNoOrigin: true });
+        return origin.ok ? handle(request, params._splat ?? "") : forbidden(origin.reason);
+      },
+      PUT: async ({ request, params }) => {
+        const origin = checkOrigin(request, { allowNoOrigin: true });
+        return origin.ok ? handle(request, params._splat ?? "") : forbidden(origin.reason);
+      },
+      DELETE: async ({ request, params }) => {
+        const origin = checkOrigin(request, { allowNoOrigin: true });
+        return origin.ok ? handle(request, params._splat ?? "") : forbidden(origin.reason);
+      },
     },
   },
 });

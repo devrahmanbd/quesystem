@@ -1,187 +1,107 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { CalendarClock, Clock3, Plus, Trash2 } from "lucide-react";
 import { listMyStaff } from "@/lib/staff.functions";
 import {
   listStaffOverrides,
   upsertStaffOverride,
   deleteStaffOverride,
 } from "@/lib/staff-overrides.functions";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/dashboard/staff-overrides")({
   component: Page,
 });
 
+type Staff = { id: string; display_name: string; title?: string | null };
+type Override = {
+  id: string;
+  override_date: string;
+  is_closed: boolean;
+  start_time: string | null;
+  end_time: string | null;
+  note: string | null;
+};
+type OverrideDraft = {
+  override_date: string;
+  is_closed: boolean;
+  start_time: string;
+  end_time: string;
+  note: string;
+};
+
+const initialDraft: OverrideDraft = {
+  override_date: "",
+  is_closed: true,
+  start_time: "",
+  end_time: "",
+  note: "",
+};
+
+function getOverrideErrors(draft: OverrideDraft) {
+  const errors: string[] = [];
+  if (!draft.override_date) errors.push("Choose the date this override applies to.");
+  if (!draft.is_closed && (!draft.start_time || !draft.end_time)) errors.push("Add both start and end times for a partial-day override.");
+  if (!draft.is_closed && draft.start_time && draft.end_time && draft.end_time <= draft.start_time) errors.push("End time must be after start time.");
+  return errors;
+}
+
+function PageSkeleton() {
+  return <section className="workspace-overrides-skeleton" aria-busy="true" aria-label="Loading staff availability"><div className="workspace-skeleton h-8 w-56" /><div className="workspace-skeleton h-11 w-full" /><div className="workspace-skeleton h-64" /></section>;
+}
+
 function Page() {
   const fetchStaff = useServerFn(listMyStaff);
-  const staffQ = useQuery({ queryKey: ["staff"], queryFn: () => fetchStaff() });
-  const [staffId, setStaffId] = useState<string>("");
+  const staffQ = useQuery({ queryKey: ["staff"], queryFn: () => fetchStaff(), staleTime: 60_000, retry: 1 });
+  const [staffId, setStaffId] = useState("");
+  const staff = (staffQ.data ?? []) as Staff[];
+  const selected = staff.find((member) => member.id === staffId);
 
-  const selected = (staffQ.data ?? []).find((s: any) => s.id === staffId);
+  if (staffQ.error) throw staffQ.error;
+  if (staffQ.isLoading) return <PageSkeleton />;
 
-  return (
-    <div className="space-y-8">
-      <header>
-        <h1 className="font-display text-3xl font-bold">Working-hour overrides</h1>
-        <p className="text-sm text-muted-foreground">
-          One-off date exceptions: holidays, partial days, time off per staff member.
-        </p>
-      </header>
-
-      <div className="max-w-sm">
-        <Label>Staff member</Label>
-        <Select value={staffId} onValueChange={setStaffId}>
-          <SelectTrigger>
-            <SelectValue placeholder="Pick a staff member" />
-          </SelectTrigger>
-          <SelectContent>
-            {(staffQ.data ?? []).map((s: any) => (
-              <SelectItem key={s.id} value={s.id}>
-                {s.display_name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {selected && <OverridesEditor staffId={selected.id} staffName={selected.display_name} />}
-    </div>
-  );
+  return <div className="workspace-overrides space-y-6">
+    <header className="workspace-overrides__header"><div><p className="workspace-eyebrow">Team availability</p><h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">Working-hour overrides</h1><p>Set one-off closures, partial days, training, and holiday exceptions without changing the regular schedule.</p></div></header>
+    {staff.length === 0 ? <section className="workspace-bookings-empty" aria-labelledby="availability-no-staff-title"><CalendarClock className="h-5 w-5" aria-hidden="true" /><div><h2 id="availability-no-staff-title">Add staff before setting availability</h2><p>Availability overrides belong to a specific staff profile.</p></div></section> : <>
+      <section className="workspace-override-picker" aria-label="Choose a staff member"><label htmlFor="override-staff"><span>Staff member</span><select id="override-staff" value={staffId} onChange={(event) => setStaffId(event.target.value)}><option value="">Choose staff member</option>{staff.map((member) => <option key={member.id} value={member.id}>{member.display_name}{member.title ? ` · ${member.title}` : ""}</option>)}</select></label><p>Select a team member to review and change their one-off availability.</p></section>
+      {selected ? <OverridesEditor staffId={selected.id} staffName={selected.display_name} /> : <section className="workspace-override-placeholder" aria-labelledby="availability-select-title"><Clock3 className="h-5 w-5" aria-hidden="true" /><div><h2 id="availability-select-title">Choose a staff member</h2><p>Their upcoming closures and partial-day availability will appear here.</p></div></section>}
+    </>}
+  </div>;
 }
 
 function OverridesEditor({ staffId, staffName }: { staffId: string; staffName: string }) {
   const qc = useQueryClient();
   const list = useServerFn(listStaffOverrides);
   const upsert = useServerFn(upsertStaffOverride);
-  const del = useServerFn(deleteStaffOverride);
-
-  const q = useQuery({
-    queryKey: ["staff-overrides", staffId],
-    queryFn: () => list({ data: { staffId } }),
-  });
-
-  const [d, setD] = useState({
-    override_date: "",
-    is_closed: true,
-    start_time: "",
-    end_time: "",
-    note: "",
-  });
-
+  const remove = useServerFn(deleteStaffOverride);
+  const [draft, setDraft] = useState<OverrideDraft>(initialDraft);
+  const [removalTarget, setRemovalTarget] = useState<string | null>(null);
+  const q = useQuery({ queryKey: ["staff-overrides", staffId], queryFn: () => list({ data: { staffId } }), staleTime: 30_000, retry: 1 });
   const save = useMutation({
-    mutationFn: () =>
-      upsert({
-        data: {
-          staffId,
-          ...d,
-          start_time: d.start_time || null,
-          end_time: d.end_time || null,
-          note: d.note || null,
-        },
-      }),
-    onSuccess: () => {
-      toast.success("Saved");
-      setD({ override_date: "", is_closed: true, start_time: "", end_time: "", note: "" });
-      qc.invalidateQueries({ queryKey: ["staff-overrides", staffId] });
-    },
-    onError: (e: any) => toast.error(e.message ?? "Failed"),
+    mutationFn: () => upsert({ data: { staffId, ...draft, start_time: draft.is_closed ? null : draft.start_time || null, end_time: draft.is_closed ? null : draft.end_time || null, note: draft.note.trim() || null } }),
+    onSuccess: () => { toast.success("Availability override saved"); setDraft(initialDraft); void qc.invalidateQueries({ queryKey: ["staff-overrides", staffId] }); },
+    onError: () => toast.error("We couldn’t save that availability override. Please try again."),
   });
-
-  const remove = useMutation({
-    mutationFn: (id: string) => del({ data: { id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["staff-overrides", staffId] }),
+  const deletion = useMutation({
+    mutationFn: (id: string) => remove({ data: { id } }),
+    onSuccess: () => { toast.success("Availability override removed"); setRemovalTarget(null); void qc.invalidateQueries({ queryKey: ["staff-overrides", staffId] }); },
+    onError: () => toast.error("We couldn’t remove that availability override. Please try again."),
   });
+  const errors = getOverrideErrors(draft);
+  const overrides = useMemo(() => [...((q.data ?? []) as Override[])].sort((a, b) => a.override_date.localeCompare(b.override_date)), [q.data]);
 
-  return (
-    <Card className="space-y-6 p-6">
-      <h2 className="font-display text-lg">{staffName}</h2>
+  if (q.error) throw q.error;
 
-      <div className="grid gap-3 md:grid-cols-6 items-end">
-        <div className="md:col-span-2">
-          <Label>Date</Label>
-          <Input
-            type="date"
-            value={d.override_date}
-            onChange={(e) => setD({ ...d, override_date: e.target.value })}
-          />
-        </div>
-        <div className="flex items-center gap-2 pb-2">
-          <input
-            type="checkbox"
-            id="closed"
-            checked={d.is_closed}
-            onChange={(e) => setD({ ...d, is_closed: e.target.checked })}
-          />
-          <Label htmlFor="closed">Closed all day</Label>
-        </div>
-        <div>
-          <Label>Start</Label>
-          <Input
-            type="time"
-            disabled={d.is_closed}
-            value={d.start_time}
-            onChange={(e) => setD({ ...d, start_time: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label>End</Label>
-          <Input
-            type="time"
-            disabled={d.is_closed}
-            value={d.end_time}
-            onChange={(e) => setD({ ...d, end_time: e.target.value })}
-          />
-        </div>
-        <div className="md:col-span-6">
-          <Label>Note</Label>
-          <Input
-            value={d.note}
-            onChange={(e) => setD({ ...d, note: e.target.value })}
-            placeholder="Holiday, training, etc."
-          />
-        </div>
-        <div className="md:col-span-6">
-          <Button disabled={!d.override_date || save.isPending} onClick={() => save.mutate()}>
-            Add override
-          </Button>
-        </div>
-      </div>
-
-      <div className="border-t pt-4">
-        {q.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {(q.data ?? []).length === 0 && (
-          <p className="text-sm text-muted-foreground">No overrides yet.</p>
-        )}
-        <ul className="divide-y">
-          {(q.data ?? []).map((o: any) => (
-            <li key={o.id} className="flex items-center justify-between py-3 text-sm">
-              <div>
-                <span className="font-medium">{o.override_date}</span>{" "}
-                <span className="text-muted-foreground">
-                  {o.is_closed ? "Closed" : `${o.start_time ?? "—"}–${o.end_time ?? "—"}`}
-                  {o.note ? ` · ${o.note}` : ""}
-                </span>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => remove.mutate(o.id)}>
-                Remove
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Card>
-  );
+  return <section className="workspace-override-editor" aria-labelledby="availability-editor-title">
+    <header><div><p className="workspace-eyebrow">Selected staff</p><h2 id="availability-editor-title">{staffName}</h2><p>One-off changes only. Regular availability remains unchanged.</p></div><span className="workspace-counter" aria-label={`${overrides.length} saved overrides`}>{overrides.length}</span></header>
+    <div className="workspace-override-form">
+      <div className="workspace-override-form__intro"><Plus size={17} strokeWidth={1.9} aria-hidden="true" /><div><h3>Add availability override</h3><p>Use a closure for a full day off, or choose a partial-day time window.</p></div></div>
+      {errors.length > 0 && <div className="service-form-validation" role="alert"><strong>Review availability settings</strong><ul>{errors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
+      <div className="grid gap-4 md:grid-cols-6"><label className="md:col-span-2"><span>Date</span><input type="date" value={draft.override_date} aria-invalid={errors.some((error) => error.includes("date")) || undefined} onChange={(event) => setDraft((current) => ({ ...current, override_date: event.target.value }))} /></label><label className="workspace-override-closed"><input type="checkbox" checked={draft.is_closed} onChange={(event) => setDraft((current) => ({ ...current, is_closed: event.target.checked }))} /><span><strong>Closed all day</strong><small>No bookings can be made.</small></span></label><label><span>Start time</span><input type="time" disabled={draft.is_closed} value={draft.start_time} onChange={(event) => setDraft((current) => ({ ...current, start_time: event.target.value }))} /></label><label><span>End time</span><input type="time" disabled={draft.is_closed} value={draft.end_time} onChange={(event) => setDraft((current) => ({ ...current, end_time: event.target.value }))} /></label><label className="md:col-span-6"><span>Internal note <em>optional</em></span><input value={draft.note} maxLength={240} onChange={(event) => setDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Holiday, training, appointment, or other reason" /></label></div>
+      <div className="workspace-override-form__actions"><button type="button" onClick={() => save.mutate()} disabled={save.isPending || errors.length > 0} className="workspace-button workspace-button--primary"><CalendarClock size={16} aria-hidden="true" /> {save.isPending ? "Saving…" : "Save override"}</button><button type="button" onClick={() => setDraft(initialDraft)} disabled={save.isPending} className="workspace-button workspace-button--secondary">Clear</button></div>
+    </div>
+    <section className="workspace-override-list" aria-labelledby="saved-overrides-title"><header><div><p className="workspace-eyebrow">Saved availability</p><h3 id="saved-overrides-title">Upcoming and past overrides</h3></div></header>{q.isLoading ? <div className="workspace-override-list__pending" aria-busy="true"><span className="workspace-skeleton h-14 w-full" /><span className="workspace-skeleton h-14 w-full" /></div> : overrides.length === 0 ? <div className="workspace-override-list__empty"><CalendarClock size={19} aria-hidden="true" /><p>No overrides saved for this staff member.</p></div> : <ul>{overrides.map((override) => <li key={override.id}><time dateTime={override.override_date}><strong>{new Date(`${override.override_date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</strong><span>{override.is_closed ? "Closed all day" : `${override.start_time ?? "—"} – ${override.end_time ?? "—"}`}</span></time><div className="min-w-0 flex-1"><p>{override.is_closed ? "Unavailable" : "Partial availability"}</p>{override.note && <span>{override.note}</span>}</div>{removalTarget !== override.id ? <button type="button" onClick={() => setRemovalTarget(override.id)} className="workspace-button workspace-button--secondary">Remove</button> : <div className="workspace-service-card__delete-confirm" role="alert"><span>Remove this override?</span><button type="button" onClick={() => deletion.mutate(override.id)} disabled={deletion.isPending} className="workspace-button workspace-button--danger">{deletion.isPending ? "Removing…" : "Remove"}</button><button type="button" onClick={() => setRemovalTarget(null)} disabled={deletion.isPending} className="workspace-button workspace-button--secondary">Cancel</button></div>}</li>)}</ul>}</section>
+  </section>;
 }

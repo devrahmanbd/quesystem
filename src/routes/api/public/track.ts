@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { rateLimit, clientIp } from "@/lib/rate-limit.server";
+import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 const EventSchema = z.object({
   session_id: z.string().min(8).max(64),
@@ -29,12 +30,18 @@ export const Route = createFileRoute("/api/public/track")({
           },
         }),
       POST: async ({ request }) => {
+        // Deliberate exception: tenant pages may embed telemetry cross-origin.
+        // This endpoint records bounded anonymous events only; it cannot mutate
+        // account, booking, payment, or subscriber state.
+        const origin = checkOrigin(request, { allowAny: true });
+        if (!origin.ok) return forbidden(origin.reason, { "Access-Control-Allow-Origin": "*" });
         try {
           const rl = await rateLimit({
             bucket: "track",
             key: clientIp(request),
             limit: 120,
             windowSec: 60,
+            failureMode: "open",
           });
           if (!rl.ok) {
             return new Response(null, {

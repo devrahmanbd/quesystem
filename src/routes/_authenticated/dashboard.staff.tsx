@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Save, Trash2 } from "@/components/icons";
+import { ChevronDown, Search, X } from "lucide-react";
 import { listMyStaff, upsertMyStaff, deleteMyStaff, linkStaffByEmail } from "@/lib/staff.functions";
 import { getMyCompany } from "@/lib/companies.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +12,9 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/dashboard/staff")({
   component: Staff,
 });
+
+const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
+const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 type Row = {
   id?: string;
@@ -21,93 +25,84 @@ type Row = {
   sort_order: number;
 };
 
+function StaffSkeleton() {
+  return <section className="workspace-staff-skeleton" aria-busy="true" aria-label="Loading staff directory"><div className="workspace-skeleton h-8 w-40" /><div className="workspace-skeleton h-11 w-full" /><div className="space-y-3">{[0, 1, 2].map((item) => <div key={item} className="workspace-skeleton h-24" />)}</div></section>;
+}
+
 function Staff() {
   const list = useServerFn(listMyStaff);
   const upsert = useServerFn(upsertMyStaff);
   const del = useServerFn(deleteMyStaff);
   const getMine = useServerFn(getMyCompany);
   const qc = useQueryClient();
-  const { data: rows = [], isLoading } = useQuery({
+  const { data: rows = [], error, isLoading } = useQuery({
     queryKey: ["my-staff"],
     queryFn: () => list(),
+    staleTime: 30_000,
+    retry: 1,
   });
-  const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => getMine() });
+  const { data: company, error: companyError } = useQuery({ queryKey: ["my-company"], queryFn: () => getMine(), staleTime: 60_000, retry: 1 });
 
-  const [draft, setDraft] = useState<Row>({
-    display_name: "",
-    title: "",
-    bio: "",
-    avatar_url: "",
-    sort_order: 0,
-  });
+  const [draft, setDraft] = useState<Row>({ display_name: "", title: "", bio: "", avatar_url: "", sort_order: 0 });
+  const [isCreating, setIsCreating] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [accessFilter, setAccessFilter] = useState<"all" | "linked" | "unlinked">("all");
+  const [isUploading, setIsUploading] = useState(false);
+  const deferredSearchQuery = useDeferredValue(searchQuery.trim().toLowerCase());
 
   const save = useMutation({
     mutationFn: (row: Row) => upsert({ data: row }),
-    onSuccess: () => {
-      toast.success("Saved");
-      qc.invalidateQueries({ queryKey: ["my-staff"] });
-      setDraft({ display_name: "", title: "", bio: "", avatar_url: "", sort_order: 0 });
+    onSuccess: (_result, row) => {
+      toast.success(row.id ? "Staff profile updated" : "Staff profile created");
+      void qc.invalidateQueries({ queryKey: ["my-staff"] });
+      if (!row.id) { setDraft({ display_name: "", title: "", bio: "", avatar_url: "", sort_order: 0 }); setIsCreating(false); }
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("We couldn’t save that staff profile. Please try again."),
   });
   const remove = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
     onSuccess: () => {
-      toast.success("Deleted");
-      qc.invalidateQueries({ queryKey: ["my-staff"] });
+      toast.success("Staff profile removed");
+      void qc.invalidateQueries({ queryKey: ["my-staff"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("We couldn’t remove that staff profile. Please try again."),
   });
 
   async function upload(file: File, onPath: (p: string) => void) {
-    if (!company) return;
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = `companies/${company.id}/staff-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage
-      .from("media")
-      .upload(path, file, { upsert: true, contentType: file.type });
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    onPath(path);
+    if (!company) { toast.error("Your business context is unavailable. Please refresh and try again."); return; }
+    if (!ALLOWED_AVATAR_TYPES.has(file.type)) { toast.error("Choose a JPG, PNG, or WebP image."); return; }
+    if (file.size > MAX_AVATAR_BYTES) { toast.error("Avatar images must be 4 MB or smaller."); return; }
+    setIsUploading(true);
+    try {
+      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const path = `companies/${company.id}/staff-${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from("media").upload(path, file, { upsert: false, contentType: file.type });
+      if (uploadError) throw uploadError;
+      onPath(path);
+      toast.success("Avatar uploaded");
+    } catch {
+      toast.error("We couldn’t upload that avatar. Please try again.");
+    } finally { setIsUploading(false); }
   }
 
-  if (isLoading) return <p className="text-muted-foreground">Loading…</p>;
+  const filteredRows = useMemo(() => (rows as Array<Row & { user_id?: string | null }>).filter((staff) => {
+    if (accessFilter === "linked" && !staff.user_id) return false;
+    if (accessFilter === "unlinked" && staff.user_id) return false;
+    if (!deferredSearchQuery) return true;
+    return [staff.display_name, staff.title, staff.bio].filter(Boolean).join(" ").toLowerCase().includes(deferredSearchQuery);
+  }), [rows, accessFilter, deferredSearchQuery]);
+
+  if (error || companyError) throw error || companyError;
+  if (isLoading) return <StaffSkeleton />;
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-border bg-card p-6">
-        <h3 className="font-display text-lg mb-4 flex items-center gap-2">
-          <Plus className="h-4 w-4" /> Add a staff member
-        </h3>
-        <StaffForm
-          value={draft}
-          onChange={setDraft}
-          onUpload={(f) => upload(f, (p) => setDraft((d) => ({ ...d, avatar_url: p })))}
-        />
-        <button
-          onClick={() => save.mutate(draft)}
-          disabled={save.isPending || !draft.display_name}
-          className="mt-4 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-        >
-          Add staff
-        </button>
-      </div>
-
-      <div className="space-y-3">
-        {rows.length === 0 && <p className="text-sm text-muted-foreground">No staff yet.</p>}
-        {rows.map((r) => (
-          <EditableRow
-            key={r.id}
-            row={r as Row}
-            onSave={save.mutate}
-            onDelete={(id) => remove.mutate(id)}
-            saving={save.isPending}
-            onUpload={(f, cb) => upload(f, cb)}
-          />
-        ))}
-      </div>
+    <div className="workspace-staff space-y-6">
+      <header className="workspace-staff__header"><div><p className="workspace-eyebrow">Team directory</p><h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">Staff <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">{filteredRows.length}</span></h1><p>Manage the people customers can book with and their workspace access.</p></div><button type="button" onClick={() => setIsCreating((current) => !current)} aria-expanded={isCreating} className="workspace-button workspace-button--primary"><Plus className="h-4 w-4" aria-hidden="true" /> {isCreating ? "Close editor" : "Add staff"}</button></header>
+      <section className="workspace-staff-controls" aria-label="Find staff"><label className="workspace-booking-search"><Search size={17} strokeWidth={1.9} aria-hidden="true" /><span className="sr-only">Search staff</span><input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search name, title, or bio" />{searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear staff search"><X size={16} strokeWidth={2} aria-hidden="true" /></button>}</label><div className="workspace-filter-chips" role="group" aria-label="Staff access filter">{(["all", "linked", "unlinked"] as const).map((filter) => <button key={filter} type="button" onClick={() => setAccessFilter(filter)} aria-pressed={accessFilter === filter} className={`workspace-filter-chip ${accessFilter === filter ? "is-active" : ""}`}>{filter === "all" ? "All access" : filter === "linked" ? "Portal linked" : "Not linked"}</button>)}</div></section>
+      {isCreating && <section className="workspace-staff-editor" aria-labelledby="new-staff-title"><header><p className="workspace-eyebrow">New staff profile</p><h2 id="new-staff-title">Add a bookable team member</h2><p>Set a public profile first, then optionally link their existing QUE account.</p></header><StaffForm value={draft} onChange={setDraft} isUploading={isUploading} onUpload={(file) => upload(file, (path) => setDraft((current) => ({ ...current, avatar_url: path })))} /><div className="workspace-staff-editor__actions"><button type="button" onClick={() => save.mutate(draft)} disabled={save.isPending || isUploading || !draft.display_name.trim()} className="workspace-button workspace-button--primary"><Save className="h-4 w-4" aria-hidden="true" /> {save.isPending && !save.variables?.id ? "Creating…" : "Create profile"}</button><button type="button" onClick={() => { setDraft({ display_name: "", title: "", bio: "", avatar_url: "", sort_order: 0 }); setIsCreating(false); }} className="workspace-button workspace-button--secondary">Cancel</button></div></section>}
+      {rows.length === 0 && !isCreating && <section className="workspace-bookings-empty" aria-labelledby="staff-empty-title"><Plus className="h-5 w-5" aria-hidden="true" /><div><h2 id="staff-empty-title">No staff profiles yet</h2><p>Add your first team member to assign services and publish their booking profile.</p></div><button type="button" onClick={() => setIsCreating(true)} className="workspace-button workspace-button--secondary">Add staff</button></section>}
+      {rows.length > 0 && filteredRows.length === 0 && <section className="workspace-bookings-empty" aria-labelledby="staff-filter-empty-title"><Search className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /><div><h2 id="staff-filter-empty-title">No staff match these filters</h2><p>Adjust the search or access filter to continue.</p></div><button type="button" onClick={() => { setSearchQuery(""); setAccessFilter("all"); }} className="workspace-button workspace-button--secondary">Clear filters</button></section>}
+      <div className="workspace-staff-directory">{filteredRows.map((staff) => <EditableRow key={staff.id} row={staff} onSave={save.mutate} onDelete={(id) => remove.mutate(id)} saving={save.isPending && save.variables?.id === staff.id} deleting={remove.isPending && remove.variables === staff.id} isUploading={isUploading} onUpload={(file, setPath) => upload(file, setPath)} />)}</div>
     </div>
   );
 }
@@ -117,94 +112,50 @@ function EditableRow({
   onSave,
   onDelete,
   saving,
+  deleting,
+  isUploading,
   onUpload,
 }: {
-  row: Row;
+  row: Row & { user_id?: string | null };
   onSave: (r: Row) => void;
   onDelete: (id: string) => void;
   saving: boolean;
-  onUpload: (f: File, cb: (p: string) => void) => void;
+  deleting: boolean;
+  isUploading: boolean;
+  onUpload: (file: File, setPath: (path: string) => void) => void;
 }) {
   const [v, setV] = useState<Row>(row);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const link = useServerFn(linkStaffByEmail);
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
-  const linked = (row as any).user_id as string | null | undefined;
+  const linked = Boolean(row.user_id);
+  const editorId = `staff-editor-${row.id}`;
+  const initials = v.display_name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
   const linkMut = useMutation({
-    mutationFn: (e: string | null) => link({ data: { id: row.id!, email: e } }),
-    onSuccess: () => {
-      toast.success(email ? "Linked" : "Unlinked");
-      qc.invalidateQueries({ queryKey: ["my-staff"] });
+    mutationFn: (nextEmail: string | null) => link({ data: { id: row.id!, email: nextEmail } }),
+    onSuccess: (_result, nextEmail) => {
+      toast.success(nextEmail ? "Portal access linked" : "Portal access unlinked");
+      void qc.invalidateQueries({ queryKey: ["my-staff"] });
       setEmail("");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("We couldn’t update portal access. Please try again."),
   });
-  return (
-    <div className="rounded-xl border border-border bg-card p-6">
-      <StaffForm
-        value={v}
-        onChange={setV}
-        onUpload={(f) => onUpload(f, (p) => setV((d) => ({ ...d, avatar_url: p })))}
-      />
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => onSave(v)}
-          disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-        >
-          <Save className="h-3.5 w-3.5" /> Save
-        </button>
-        <button
-          onClick={() => {
-            if (confirm("Remove this staff member?") && v.id) onDelete(v.id);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/10"
-        >
-          <Trash2 className="h-3.5 w-3.5" /> Remove
-        </button>
-      </div>
-      <div className="mt-4 rounded-md border border-dashed border-border p-3">
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          Staff portal access
-        </p>
-        {linked ? (
-          <div className="mt-2 flex items-center gap-2 text-xs">
-            <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-emerald-600">
-              Linked to user
-            </span>
-            <button
-              onClick={() => linkMut.mutate(null)}
-              disabled={linkMut.isPending}
-              className="text-muted-foreground hover:text-destructive"
-            >
-              Unlink
-            </button>
-          </div>
-        ) : (
-          <div className="mt-2 flex flex-wrap gap-2">
-            <input
-              type="email"
-              placeholder="staff@email.com"
-              className="flex-1 min-w-[200px] rounded-md border border-input bg-background px-3 py-1.5 text-xs"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <button
-              onClick={() => email && linkMut.mutate(email)}
-              disabled={!email || linkMut.isPending}
-              className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-50"
-            >
-              Link user
-            </button>
-          </div>
-        )}
-        <p className="mt-2 text-[10px] text-muted-foreground">
-          The user must already have a QUE account. After linking, they'll see this profile in their
-          staff portal at /staff.
-        </p>
-      </div>
-    </div>
-  );
+
+  return <article className={`workspace-staff-card ${isExpanded ? "is-expanded" : ""}`}>
+    <button type="button" onClick={() => setIsExpanded((current) => !current)} aria-expanded={isExpanded} aria-controls={editorId} className="workspace-staff-card__summary">
+      <span className="workspace-staff-card__avatar" aria-hidden="true">{initials}</span>
+      <span className="min-w-0 flex-1 text-left"><strong>{v.display_name || "Unnamed staff member"}</strong><span>{v.title || "No role title added"}</span></span>
+      <span className={`workspace-staff-card__access ${linked ? "is-linked" : ""}`}>{linked ? "Portal linked" : "Not linked"}</span>
+      <ChevronDown size={18} strokeWidth={1.9} aria-hidden="true" className={`workspace-staff-card__chevron ${isExpanded ? "is-open" : ""}`} />
+    </button>
+    {isExpanded && <div id={editorId} className="workspace-staff-card__editor">
+      <StaffForm value={v} onChange={setV} isUploading={isUploading} onUpload={(file) => onUpload(file, (path) => setV((current) => ({ ...current, avatar_url: path })))} />
+      <div className="workspace-staff-card__actions"><button type="button" onClick={() => onSave(v)} disabled={saving || isUploading || !v.display_name.trim()} className="workspace-button workspace-button--primary"><Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Saving…" : "Save changes"}</button>{!isConfirmingDelete ? <button type="button" onClick={() => setIsConfirmingDelete(true)} className="workspace-button workspace-button--danger"><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove</button> : <div className="workspace-service-card__delete-confirm" role="alert"><span>Remove this staff profile permanently?</span><button type="button" onClick={() => v.id && onDelete(v.id)} disabled={deleting} className="workspace-button workspace-button--danger">{deleting ? "Removing…" : "Remove profile"}</button><button type="button" onClick={() => setIsConfirmingDelete(false)} disabled={deleting} className="workspace-button workspace-button--secondary">Cancel</button></div>}</div>
+      <section className="workspace-staff-access" aria-labelledby={`staff-access-${row.id}`}><header><p className="workspace-eyebrow">Staff portal</p><h3 id={`staff-access-${row.id}`}>Workspace access</h3></header>{linked ? <div className="workspace-staff-access__linked"><span>Linked to an existing QUE user</span><button type="button" onClick={() => linkMut.mutate(null)} disabled={linkMut.isPending} className="workspace-button workspace-button--secondary">{linkMut.isPending ? "Unlinking…" : "Unlink user"}</button></div> : <div className="workspace-staff-access__form"><label><span className="sr-only">Existing QUE account email</span><input type="email" autoComplete="email" placeholder="staff@example.com" value={email} onChange={(event) => setEmail(event.target.value)} /></label><button type="button" onClick={() => email && linkMut.mutate(email)} disabled={!email || linkMut.isPending} className="workspace-button workspace-button--secondary">{linkMut.isPending ? "Linking…" : "Link user"}</button></div>}<p>Link an existing QUE user only when this staff member should access the staff workspace.</p></section>
+    </div>}
+  </article>;
 }
 
 const inp =
@@ -213,10 +164,12 @@ function StaffForm({
   value,
   onChange,
   onUpload,
+  isUploading,
 }: {
   value: Row;
   onChange: (r: Row) => void;
   onUpload: (f: File) => void;
+  isUploading: boolean;
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -266,13 +219,16 @@ function StaffForm({
         )}
         <input
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={isUploading}
+          aria-busy={isUploading || undefined}
           className="mt-2 text-xs"
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) onUpload(f);
           }}
         />
+        <p className="mt-1 text-[10px] text-muted-foreground">{isUploading ? "Uploading avatar…" : "JPG, PNG, or WebP · 4 MB maximum"}</p>
       </div>
     </div>
   );

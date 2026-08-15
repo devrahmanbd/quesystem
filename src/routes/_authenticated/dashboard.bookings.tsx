@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Calendar, List } from "@/components/icons";
+import { CalendarClock, Search, X } from "lucide-react";
 import { listMyBookings, updateBookingStatus } from "@/lib/bookings.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/bookings")({
@@ -21,70 +22,134 @@ const statusStyle: Record<Status, string> = {
   no_show: "bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-200",
 };
 
+function BookingsSkeleton() {
+  return (
+    <section className="space-y-6" aria-busy="true" aria-label="Loading bookings">
+      <div className="flex items-center justify-between"><div className="h-8 w-36 animate-pulse rounded bg-muted" /><div className="h-9 w-32 animate-pulse rounded bg-muted" /></div>
+      <div className="overflow-hidden rounded-xl border border-border bg-card p-4"><div className="space-y-3">{[0, 1, 2, 3].map((item) => <div key={item} className="h-14 animate-pulse rounded bg-muted" />)}</div></div>
+    </section>
+  );
+}
+
 function Bookings() {
   const list = useServerFn(listMyBookings);
   const update = useServerFn(updateBookingStatus);
   const qc = useQueryClient();
-  const { data: rows = [], isLoading } = useQuery({
+  const { data: rows = [], error, isLoading } = useQuery({
     queryKey: ["my-bookings"],
     queryFn: () => list(),
+    staleTime: 30_000,
+    retry: 1,
   });
-  const [view, setView] = useState<"list" | "calendar">("list");
+  const [view, setView] = useState<"list" | "calendar">(() => {
+    if (typeof window === "undefined") return "list";
+    return window.sessionStorage.getItem("que.booking-view") === "calendar" ? "calendar" : "list";
+  });
+  const [lastUpdate, setLastUpdate] = useState<{ id: string; status: Status } | null>(null);
+  const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showPastDays, setShowPastDays] = useState(false);
+  const deferredSearchQuery = useDeferredValue(searchQuery.trim().toLowerCase());
+
+  useEffect(() => {
+    window.sessionStorage.setItem("que.booking-view", view);
+  }, [view]);
 
   const change = useMutation({
     mutationFn: ({ id, status }: { id: string; status: Status }) =>
       update({ data: { id, status } }),
-    onSuccess: () => {
-      toast.success("Updated");
-      qc.invalidateQueries({ queryKey: ["my-bookings"] });
+    onSuccess: (_result, variables) => {
+      setLastUpdate(variables);
+      toast.success(`Appointment marked ${variables.status.replace("_", " ")}`);
+      void Promise.all([
+        qc.invalidateQueries({ queryKey: ["my-bookings"] }),
+        qc.invalidateQueries({ queryKey: ["owner-workspace-pulse"] }),
+        qc.invalidateQueries({ queryKey: ["workspace-workline"] }),
+      ]);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: () => toast.error("We couldn’t update that appointment. Please try again."),
   });
+
+  const filteredRows = useMemo(() => {
+    return (rows as any[]).filter((booking) => {
+      if (statusFilter !== "all" && booking.status !== statusFilter) return false;
+      if (!deferredSearchQuery) return true;
+      const searchable = [booking.customer_name, booking.customer_email, booking.customer_phone, booking.service?.name, booking.staff?.display_name]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return searchable.includes(deferredSearchQuery);
+    });
+  }, [rows, statusFilter, deferredSearchQuery]);
 
   const byDay = useMemo(() => {
     const m = new Map<string, any[]>();
-    for (const r of rows as any[]) {
+    for (const r of filteredRows) {
       const k = new Date(r.scheduled_at).toISOString().slice(0, 10);
       if (!m.has(k)) m.set(k, []);
       m.get(k)!.push(r);
     }
-    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-  }, [rows]);
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [filteredRows]);
 
-  if (isLoading) return <p className="text-muted-foreground">Loading…</p>;
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const visibleDayGroups = showPastDays ? byDay : byDay.filter(([day]) => day >= todayKey);
+
+  if (error) throw error;
+  if (isLoading) return <BookingsSkeleton />;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-2xl">
-          Bookings{" "}
-          <span className="text-sm font-normal text-muted-foreground">({rows.length})</span>
-        </h2>
-        <div className="inline-flex rounded-md border border-border bg-card p-1">
-          <button
-            onClick={() => setView("list")}
-            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs ${view === "list" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-          >
-            <List className="h-3.5 w-3.5" /> List
+      <header className="workspace-bookings-header">
+        <div>
+          <p className="workspace-eyebrow">Operations</p>
+          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">Bookings <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">{filteredRows.length}</span></h1>
+          <p className="mt-2 text-sm text-[var(--ws-muted)]">Search, review, and update your upcoming booking workload.</p>
+        </div>
+        <div className="workspace-view-switcher" role="group" aria-label="Booking view">
+          <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} className={`workspace-view-switcher__button ${view === "list" ? "is-active" : ""}`}>
+            <List className="h-4 w-4" aria-hidden="true" /> List
           </button>
-          <button
-            onClick={() => setView("calendar")}
-            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs ${view === "calendar" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-          >
-            <Calendar className="h-3.5 w-3.5" /> By day
+          <button type="button" onClick={() => setView("calendar")} aria-pressed={view === "calendar"} className={`workspace-view-switcher__button ${view === "calendar" ? "is-active" : ""}`}>
+            <Calendar className="h-4 w-4" aria-hidden="true" /> By day
           </button>
         </div>
-      </div>
+      </header>
+
+      <p className="sr-only" role="status" aria-live="polite">{lastUpdate ? `Appointment status saved as ${lastUpdate.status.replace("_", " ")}` : ""}</p>
+
+      <section className="workspace-booking-controls" aria-label="Filter bookings">
+        <label className="workspace-booking-search">
+          <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+          <span className="sr-only">Search bookings</span>
+          <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search customer, service, or staff" />
+          {searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear booking search"><X size={16} strokeWidth={2} aria-hidden="true" /></button>}
+        </label>
+        <div className="workspace-filter-chips" role="group" aria-label="Booking status filter">
+          {(["all", "pending", "confirmed", "completed", "cancelled"] as const).map((status) => (
+            <button key={status} type="button" onClick={() => setStatusFilter(status)} aria-pressed={statusFilter === status} className={`workspace-filter-chip ${statusFilter === status ? "is-active" : ""}`}>{status === "all" ? "All" : status.replace("_", " ")}</button>
+          ))}
+        </div>
+      </section>
 
       {rows.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No bookings yet — the public booking flow lands in Phase 4.
-        </p>
+        <section className="workspace-bookings-empty" aria-labelledby="booking-empty-title">
+          <Calendar className="h-5 w-5" aria-hidden="true" />
+          <div><h2 id="booking-empty-title">No bookings yet</h2><p>Your bookings will appear here as customers schedule with your business.</p></div>
+        </section>
       )}
 
-      {view === "list" && rows.length > 0 && (
+      {rows.length > 0 && filteredRows.length === 0 && (
+        <section className="workspace-bookings-empty" aria-labelledby="booking-filter-empty-title">
+          <Search className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          <div><h2 id="booking-filter-empty-title">No bookings match these filters</h2><p>Adjust the search or status filter to see other appointments.</p></div>
+          <button type="button" onClick={() => { setSearchQuery(""); setStatusFilter("all"); }} className="workspace-button workspace-button--secondary">Clear filters</button>
+        </section>
+      )}
+
+      {view === "list" && filteredRows.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <table className="w-full text-sm">
+          <table className="min-w-[48rem] w-full text-sm">
             <thead className="bg-muted text-xs uppercase tracking-widest text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 text-left">When</th>
@@ -95,7 +160,7 @@ function Bookings() {
               </tr>
             </thead>
             <tbody>
-              {(rows as any[]).map((r) => (
+              {filteredRows.map((r) => (
                 <tr key={r.id} className="border-t border-border">
                   <td className="px-4 py-3 whitespace-nowrap">
                     {new Date(r.scheduled_at).toLocaleString()}
@@ -114,7 +179,10 @@ function Bookings() {
                       onChange={(e) =>
                         change.mutate({ id: r.id, status: e.target.value as Status })
                       }
-                      className={`rounded-md border-0 px-2 py-1 text-xs font-medium ${statusStyle[r.status as Status]}`}
+                      disabled={change.isPending && change.variables?.id === r.id}
+                      aria-busy={(change.isPending && change.variables?.id === r.id) || undefined}
+                      aria-label={`Update status for ${r.customer_name || "booking"}`}
+                      className={`min-h-9 rounded-md border-0 px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60 ${statusStyle[r.status as Status]}`}
                     >
                       {STATUSES.map((s) => (
                         <option key={s} value={s}>
@@ -130,45 +198,44 @@ function Bookings() {
         </div>
       )}
 
-      {view === "calendar" && (
-        <div className="space-y-6">
-          {byDay.map(([day, items]) => (
-            <div key={day} className="rounded-xl border border-border bg-card p-5">
-              <h3 className="font-display text-lg mb-3">
-                {new Date(day).toLocaleDateString(undefined, {
-                  weekday: "long",
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </h3>
-              <ul className="divide-y divide-border">
-                {items.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between py-2">
-                    <div>
-                      <div className="text-sm font-medium">
-                        {new Date(r.scheduled_at).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}{" "}
-                        — {r.customer_name}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {r.service?.name ?? ""}
-                        {r.staff ? ` · ${r.staff.display_name}` : ""}
-                      </div>
-                    </div>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusStyle[r.status as Status]}`}
-                    >
-                      {r.status}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+      {view === "calendar" && filteredRows.length > 0 && (
+        <section className="workspace-day-schedule" aria-labelledby="day-schedule-title">
+          <header className="workspace-day-schedule__header">
+            <div>
+              <p className="workspace-eyebrow">Schedule timeline</p>
+              <h2 id="day-schedule-title">By day</h2>
+              <p>{visibleDayGroups.reduce((count, [, items]) => count + items.length, 0)} appointments across {visibleDayGroups.length} {visibleDayGroups.length === 1 ? "day" : "days"}.</p>
             </div>
-          ))}
-        </div>
+            <button type="button" onClick={() => setShowPastDays((current) => !current)} aria-pressed={showPastDays} className="workspace-button workspace-button--secondary">
+              <CalendarClock size={16} strokeWidth={1.9} aria-hidden="true" /> {showPastDays ? "Hide past days" : "Show past days"}
+            </button>
+          </header>
+
+          {visibleDayGroups.length ? <div className="workspace-day-schedule__groups">
+            {visibleDayGroups.map(([day, items]) => {
+              const isToday = day === todayKey;
+              return (
+                <section key={day} className="workspace-day-group" aria-labelledby={`booking-day-${day}`}>
+                  <header className="workspace-day-group__header">
+                    <div><p className="workspace-eyebrow">{isToday ? "Today" : "Schedule"}</p><h3 id={`booking-day-${day}`}>{new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</h3></div>
+                    <span className="workspace-counter" aria-label={`${items.length} appointments`}>{items.length}</span>
+                  </header>
+                  <ul className="workspace-day-group__list">
+                    {items.map((r) => (
+                      <li key={r.id} className="workspace-day-booking">
+                        <time dateTime={r.scheduled_at} className="workspace-day-booking__time">{new Date(r.scheduled_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                        <div className="min-w-0 flex-1"><p>{r.customer_name || "Customer booking"}</p><span>{r.service?.name || "Booking"}{r.staff ? ` · ${r.staff.display_name}` : ""}</span></div>
+                        <select value={r.status} onChange={(event) => change.mutate({ id: r.id, status: event.target.value as Status })} disabled={change.isPending && change.variables?.id === r.id} aria-busy={(change.isPending && change.variables?.id === r.id) || undefined} aria-label={`Update status for ${r.customer_name || "booking"}`} className={`workspace-day-booking__status ${statusStyle[r.status as Status]}`}>
+                          {STATUSES.map((status) => <option key={status} value={status}>{status.replace("_", " ")}</option>)}
+                        </select>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div> : <div className="workspace-bookings-empty"><CalendarClock size={20} strokeWidth={1.8} aria-hidden="true" /><div><h3>No upcoming appointments</h3><p>Show past days to review earlier booking activity.</p></div><button type="button" onClick={() => setShowPastDays(true)} className="workspace-button workspace-button--secondary">Show past days</button></div>}
+        </section>
       )}
     </div>
   );

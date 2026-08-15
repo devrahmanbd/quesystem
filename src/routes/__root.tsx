@@ -132,13 +132,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           media: "(prefers-color-scheme: dark)",
         },
         { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
-        { rel: "preconnect", href: "https://fonts.googleapis.com" },
-        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-        {
-          rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap",
-        },
-        { rel: "stylesheet", href: "/mingcute/MingCute.css" },
+        { rel: "preload", href: "/fonts/manrope-400.ttf", as: "font", type: "font/ttf", crossOrigin: "anonymous" },
+        { rel: "preload", href: "/fonts/sora-700.ttf", as: "font", type: "font/ttf", crossOrigin: "anonymous" },
+        { rel: "preload", href: "/fonts/jetbrains-mono-500.ttf", as: "font", type: "font/ttf", crossOrigin: "anonymous" },
       ],
       scripts,
     };
