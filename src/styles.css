@@ -2702,3 +2702,55 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   .que-public-proof-card:hover,
   .que-public-role-card:hover { transform: none; }
 }
+
+/* ==========================================================================
+   Phase 3.2 — Evidence badge.
+   Every product visual on a marketing surface declares what it is
+   (Authentic product capture / under review / Illustrative / no record).
+   Signal language follows the workspace semantic palette (§2.1 / §2.4).
+   ========================================================================== */
+.que-evidence-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.3125rem 0.75rem 0.3125rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.25rem;
+  border: 1px solid var(--ws-border);
+  background: var(--background);
+  color: var(--ws-muted);
+}
+.que-evidence-badge__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.que-evidence-badge__label { white-space: nowrap; }
+.que-evidence-badge__detail {
+  width: 100%;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.25rem;
+  color: var(--ws-muted);
+  border-top: 1px solid var(--ws-border);
+  padding-top: 0.25rem;
+  margin-top: 0.125rem;
+}
+/* Authentic — seeded non-production footage, human-approved. */
+.que-evidence-badge--success { border-color: var(--ws-success); color: var(--ws-success); }
+.que-evidence-badge--success .que-evidence-badge__dot { background: var(--ws-success); }
+/* Illustrative / neutral texture — never presented as product data. */
+.que-evidence-badge--neutral { border-color: var(--ws-border-strong); color: var(--ws-muted); }
+.que-evidence-badge--neutral .que-evidence-badge__dot { background: var(--ws-muted); }
+/* Under review — captured from real product, awaiting approval. */
+.que-evidence-badge--warning { border-color: var(--ws-warning); color: var(--ws-warning); }
+.que-evidence-badge--warning .que-evidence-badge__dot { background: var(--ws-warning); }
+/* Refused — no record, rejected, or withdrawn. May not publish. */
+.que-evidence-badge--danger { border-color: var(--ws-danger); color: var(--ws-danger); }
+.que-evidence-badge--danger .que-evidence-badge__dot { background: var(--ws-danger); }
