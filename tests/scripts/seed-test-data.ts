@@ -1,5 +1,16 @@
 /**
- * Multi-tenant test data seeder — Phase 3.2 extended.
+ * Multi-tenant test data seeder — Phase 3.2 extended, Phase 9.1 hardened.
+ *
+ * Phase 9.1 additions:
+ *   - A production guard (`isSeedingAllowed()` from the Phase 9.1 contract)
+ *     classifies the configured SUPABASE_URL before any write: production-
+ *     like hosts (.supabase.co) and slugs outside the reserved
+ *     que-test-* / que-demo / que-staging prefixes refuse with a classified
+ *     reason and a non-zero exit. Never seed live production records for
+ *     screenshots.
+ *   - Per-tenant slug filtering (`isSeededTenantSlug()`) as defence in depth:
+ *     a tenant whose slug is not a seeded prefix is skipped, never written,
+ *     even inside a non-production project.
  *
  * Spins up N companies, each with an owner, a staff member, a customer,
  * services, bookings, inbox submissions, availability, and safe test media.
@@ -179,6 +190,27 @@ const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) {
   console.warn("[seed] missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY — skipping");
   process.exit(0);
+}
+/* ---------------------------------------------------------------------------
+ * Phase 9.1 production guard. Section 9.1 requires the seed to be protected
+ * from production execution: anything classified as production-like by the
+ * Phase 9.1 contract (supabase.co hosts, or slugs outside the reserved
+ * que-test-* / que-demo / que-staging prefixes) is refused with a classified
+ * reason, and the script exits non-zero. The tenant allowlist below also
+ * rejects any tenant whose slug does not belong to a seeded prefix.
+ * --------------------------------------------------------------------------- */
+import { isSeedingAllowed } from "../../src/lib/test-environment";
+const guard = isSeedingAllowed(url);
+if (!guard.allowed) {
+  log({
+    level: "error",
+    phase: "production-guard",
+    message: "PRODUCTION_REFUSED",
+    meta: { reason: guard.reason, message: guard.message },
+  });
+  console.error(`[seed] PRODUCTION_REFUSED: ${guard.message}`);
+  console.error("[seed] Refusal reason: " + String(guard.reason));
+  process.exit(1);
 }
 const admin = createClient(url, key, { auth: { persistSession: false } });
 
@@ -740,6 +772,19 @@ async function seed() {
   const out: TenantRecord[] = [];
 
   for (const t of TENANTS) {
+    // Phase 9.1 defence in depth: even inside a non-production project, a
+    // tenant whose slug is not one of the reserved seeded prefixes is never
+    // seeded. The URL guard above classifies the project; this filter
+    // classifies each tenant.
+    if (!isSeededTenantSlug(t.slug)) {
+      log({
+        level: "warn",
+        phase: "production-guard",
+        tenant: t.slug,
+        message: "tenant slug is not a seeded prefix — skipped, never written",
+      });
+      continue;
+    }
     const ownerEmail = `${t.slug}-owner@test.local`;
     const staffEmail = `${t.slug}-staff@test.local`;
     const customerEmail = `${t.slug}-customer@test.local`;
