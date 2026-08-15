@@ -15,12 +15,18 @@ receivers:
   - name: "null"
   - name: webhook-local
     webhook_configs:
-      - url: "http://127.0.0.1:3000/api/webhooks/alertmanager"
+      - url: "http://127.0.0.1:3000/api/public/webhook/alertmanager"
         send_resolved: true
         max_alerts: 200
         # The QUE app rejects any webhook that does not carry an alertmanager
-        # signature header matching ALERTMANAGER_WEBHOOK_SECRET; see
-        # src/routes/webhooks.alertmanager.ts when enabled.
+        # signature header matching ALERTMANAGER_WEBHOOK_SECRET (fail-closed;
+        # constant-time compare, 200-alert cap — see the Phase 12 webhook sink).
+        # Alertmanager (up to 0.28) cannot attach arbitrary headers to webhook
+        # POSTs, so production deployments MUST place a header-injecting relay
+        # (or an nginx `proxy_set_header X-Alertmanager-Secret` block) between
+        # Alertmanager and the app. A reference relay ships at
+        # fleet/bin/am-webhook-relay.mjs for self-hosted operators. A direct
+        # AM → app POST without the header is intentionally answered 403.
   - name: email-local
     email_configs:
       - to: "${ALERT_EMAIL:-}"

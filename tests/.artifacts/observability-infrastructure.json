@@ -1,0 +1,172 @@
+{
+  "contract": "OBSERVABILITY_INFRA_CONTRACT_VERSION 11.0.0",
+  "verdict": "sealed",
+  "composed_files": [
+    "ops/selfhost/docker-compose.observability.yml",
+    "ops/selfhost/docker-compose.production.yml",
+    "docker-compose.dev.yml"
+  ],
+  "compose_reports": [
+    {
+      "file": "ops/selfhost/docker-compose.observability.yml",
+      "services": {
+        "alertmanager": {
+          "image": "prom/alertmanager:v0.27.0",
+          "exposure": "loopback"
+        },
+        "grafana": {
+          "image": "grafana/grafana-oss:11.3.0",
+          "exposure": "loopback"
+        },
+        "loki": {
+          "image": "grafana/loki:3.2.0",
+          "exposure": "loopback"
+        },
+        "prometheus": {
+          "image": "prom/prometheus:v2.55.1",
+          "exposure": "loopback"
+        },
+        "promtail": {
+          "image": "grafana/promtail:3.2.0",
+          "exposure": "daemon"
+        },
+        "redis": {
+          "image": "redis:7.2.7-alpine",
+          "exposure": "loopback"
+        }
+      },
+      "missing_expected_services": [
+        "app",
+        "edge",
+        "supabase"
+      ],
+      "extra_services": [],
+      "issues": []
+    },
+    {
+      "file": "ops/selfhost/docker-compose.production.yml",
+      "services": {
+        "app": {
+          "image": "que-app:local",
+          "exposure": "private"
+        },
+        "edge": {
+          "image": "que-edge:local",
+          "exposure": "public"
+        },
+        "redis": {
+          "image": "redis:7.4-alpine",
+          "exposure": "loopback"
+        }
+      },
+      "missing_expected_services": [
+        "alertmanager",
+        "grafana",
+        "loki",
+        "prometheus",
+        "promtail",
+        "supabase"
+      ],
+      "extra_services": [],
+      "issues": []
+    },
+    {
+      "file": "docker-compose.dev.yml",
+      "services": {
+        "edge": {
+          "image": null,
+          "exposure": "public"
+        },
+        "glitchtip": {
+          "image": "glitchtip/glitchtip:4.2.5",
+          "exposure": "dev_only"
+        },
+        "glitchtip-pg": {
+          "image": "postgres:15.8",
+          "exposure": "dev_only"
+        },
+        "grafana": {
+          "image": "grafana/grafana-oss:11.3.0",
+          "exposure": "loopback"
+        },
+        "loki": {
+          "image": "grafana/loki:2.9.0",
+          "exposure": "loopback"
+        },
+        "minio": {
+          "image": "minio/minio:RELEASE.2024-09-13T20-26-02Z",
+          "exposure": "dev_only"
+        },
+        "postgres": {
+          "image": "postgres:16",
+          "exposure": "dev_only"
+        },
+        "prometheus": {
+          "image": "prom/prometheus:v2.55.1",
+          "exposure": "loopback"
+        },
+        "rabbitmq": {
+          "image": "rabbitmq:3-management-alpine",
+          "exposure": "dev_only"
+        },
+        "redis": {
+          "image": "redis:7-alpine",
+          "exposure": "loopback"
+        },
+        "tempo": {
+          "image": "grafana/tempo:2.5.0",
+          "exposure": "dev_only"
+        },
+        "varnish": {
+          "image": "varnish:7.6",
+          "exposure": "dev_only"
+        }
+      },
+      "missing_expected_services": [
+        "alertmanager",
+        "app",
+        "promtail",
+        "supabase"
+      ],
+      "extra_services": [
+        "glitchtip",
+        "glitchtip-pg",
+        "minio",
+        "postgres",
+        "rabbitmq",
+        "tempo",
+        "varnish"
+      ],
+      "issues": []
+    }
+  ],
+  "provisioning": {
+    "artifacts": {
+      "ops/prometheus/prometheus.yml": {
+        "status": "audited",
+        "file": "ops/prometheus/prometheus.yml",
+        "issues": []
+      },
+      "ops/prometheus/alerts.yml": {
+        "status": "present"
+      },
+      "ops/selfhost/alertmanager.yml": {
+        "status": "audited",
+        "file": "ops/selfhost/alertmanager.yml",
+        "issues": []
+      },
+      "ops/grafana/datasources.yml": {
+        "status": "audited",
+        "file": "ops/grafana/datasources.yml",
+        "issues": []
+      },
+      "ops/loki/loki-config.yml": {
+        "status": "present"
+      },
+      "ops/loki/promtail-config.yml": {
+        "status": "present"
+      }
+    }
+  },
+  "issues": []
+}

@@ -1,0 +1,107 @@
+{
+  "contract": "OBSERVABILITY_STACK_CONTRACT_VERSION 11.0.0 / ALERTMANAGER_WEBHOOK_CONTRACT_VERSION 12.0.0",
+  "executedAt": "2026-08-15T20:04:42.736Z",
+  "verdict": "sealed",
+  "sealHash": "que-obs-1f6d85a59e02796b",
+  "probes": [
+    {
+      "label": "redis",
+      "ok": true,
+      "detail": "+PONG"
+    },
+    {
+      "label": "loki",
+      "ok": true,
+      "detail": "ready=200 push=204"
+    },
+    {
+      "label": "alertmanager",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "label": "prometheus",
+      "ok": true,
+      "detail": "que-app up lastScrape=4.44s"
+    },
+    {
+      "label": "grafana",
+      "ok": true,
+      "detail": "datasources OK, dashboards provisioned"
+    },
+    {
+      "label": "app-healthz",
+      "ok": true,
+      "detail": "status=200 body={\"status\":\"ok\",\"db\":\"ok\",\"db_ms\":481,\"uptime_ms\":482,\"ts\":\"2026-08-15T20:03:38.656Z\"}"
+    },
+    {
+      "label": "metrics-bearer-gate",
+      "ok": true,
+      "detail": "bearer gate fail-closed + sanctioned names exposed"
+    }
+  ],
+  "webhookE2E": {
+    "sink": "POST /api/public/webhook/alertmanager",
+    "secretHeader": "X-Alertmanager-Secret",
+    "tests": [
+      {
+        "id": "WH-01",
+        "name": "Fail-closed: no signature header",
+        "expected": 403,
+        "actual": 403,
+        "body": "Forbidden — bad alertmanager signature",
+        "pass": true
+      },
+      {
+        "id": "WH-02",
+        "name": "Fail-closed: wrong signature",
+        "expected": 403,
+        "actual": 403,
+        "body": "Forbidden — bad alertmanager signature",
+        "pass": true
+      },
+      {
+        "id": "WH-03",
+        "name": "Valid signature + valid firing payload",
+        "expected": 200,
+        "actual": 200,
+        "body": "{\"accepted\":true,\"receivedAt\":\"2026-08-15T20:03:42.708Z\",\"firing\":1,\"resolved\":0,\"unknown\":0}",
+        "pass": true
+      },
+      {
+        "id": "WH-04",
+        "name": "Valid signature + malformed JSON",
+        "expected": 403,
+        "actual": 403,
+        "body": "Forbidden — malformed JSON",
+        "pass": true
+      },
+      {
+        "id": "WH-05",
+        "name": "Alertmanager API → sink (firing) via header-injecting relay on :3003",
+        "expected": 200,
+        "actual": 200,
+        "body": "{\"amFireStatus\":200,\"appLogMatch\":\"[alertmanager-webhook] firing=1 resolved=0 unknown=0 alerts=[\\\"QueRunnerTest\\\"]\"}",
+        "pass": true
+      },
+      {
+        "id": "WH-06",
+        "name": "Alertmanager API → sink (resolved) — alert allowed to expire",
+        "expected": 200,
+        "actual": 200,
+        "body": "{\"amResolveStatus\":200,\"appLogMatch\":\"[alertmanager-webhook] firing=0 resolved=1 unknown=0 alerts=[]\"}",
+        "pass": true
+      }
+    ],
+    "allPassed": true
+  },
+  "honestFindings": [
+    "que_alertmanager_webhooks_total / que_alertmanager_webhook_rejections_total are reserved names in the sanctioned metric set (Phase 11 contract) but the live /api/public/metrics endpoint is DB-backed and does not yet emit them; the webhook route classifies and logs without persisting a counter row. Emission requires a webhook_events table or in-memory counter wired into the metrics endpoint.",
+    "Sentry self-hosted is not runnable in this environment (requires Docker + ~10GB). The Grafana Sentry datasource probes the live Sentry API correctly and reports ERROR only because no instance is reachable — provisioned as designed.",
+    "Alertmanager (0.28) cannot attach custom headers to webhook POSTs; the fail-closed X-Alertmanager-Secret gate requires a header-injecting relay (or equivalent nginx config) between Alertmanager and the app. Direct AM → app without the header correctly returns 403.",
+    "The metrics endpoint takes ~2.8s (live DB queries); scrape_timeout is raised to 10s as an interim workaround. Production recommendation: cache the exposition or materialize a dedicated metrics table.",
+    "Root-route SSR 500 is the pre-existing jsxDEV transform defect (KNOWN_UPSTREAM_DEFECTS); API routes are unaffected.",
+    "Grafana Loki datasource health initially failed (400 no org id) until X-Scope-OrgID header forwarding was added to the datasource provisioning — the fix is committed with this phase."
+  ],
+  "note": "Runs against a live fleet on 127.0.0.1. Exit code 0 only when every probe passes; 'partial' verdicts are written honestly, never masked as 'sealed'."
+}
