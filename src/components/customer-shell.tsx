@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode } from "react";
-import { CalendarDays, MessageSquareHeart } from "lucide-react";
+import { CalendarDays, MessageSquareHeart } from "./icons";
 import { supabase } from "@/integrations/supabase/client";
 import { QueLogo } from "@/components/que-logo";
 import { useRoles } from "@/hooks/use-roles";

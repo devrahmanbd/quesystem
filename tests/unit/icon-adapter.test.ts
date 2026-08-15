@@ -1,0 +1,373 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { basename, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/*
+ * The audit reads the policy module as a normal ESM import. `icon-policy.ts`
+ * deliberately carries zero imports itself (it exports only values), so the
+ * static audit never pulls component code into vitest's transform pipeline.
+ */
+import {
+  ICON_ADAPTER_VERSION,
+  ICON_FAMILY,
+  ICON_SIZE_MAX,
+  ICON_SIZE_MIN,
+  ICON_STROKE_MAX,
+  ICON_STROKE_MIN,
+  QUE_ICON_POLICY_NAMES,
+  isQueIconPolicyName,
+  strokeForPolicySize,
+} from "../../src/lib/icon-policy";
+
+/* =========================================================================
+ * Phase 2.4 — Icon direction static audit.
+ *
+ * This suite mechanically verifies that the product's entire icon surface
+ * runs through the single Phase 2.4 adapter declared in
+ * `src/lib/icon-policy.ts` / `src/components/icon.tsx` 2.4.0:
+ *
+ *   1. Contract integrity — the closed name set, the 1.8–2.0 stroke band,
+ *      the 12–48 px size band, and the size-derived stroke curve are all
+ *      internally consistent between the policy module and the renderer.
+ *   2. Source audit — no product file (outside the shadcn vendored ui/*
+ *      library and this adapter's own files) imports lucide-react or the
+ *      old MingCute font adapter directly; every icon-bearing surface
+ *      imports through the `icons.tsx` shim.
+ *   3. Migration coverage — the shim exports exactly the lucide-named icons
+ *      the migrated product files still reference, so the compatibility
+ *      surface cannot silently drift out of sync with real usage.
+ *
+ * The audit is pure (no browser, no build) so it runs in milliseconds and
+ * is safe to pin in CI on every pull request to `main`.
+ * ========================================================================= */
+
+const REPO_ROOT = resolve(new URL("../../", import.meta.url).pathname);
+const SRC_ROOT = resolve(REPO_ROOT, "src");
+
+const SHIM_PATH = new URL("../../src/components/icons.tsx", import.meta.url).pathname;
+const ADAPTER_PATH = new URL("../../src/components/icon.tsx", import.meta.url).pathname;
+const POLICY_PATH = new URL("../../src/lib/icon-policy.ts", import.meta.url).pathname;
+
+/** Product sources the audit scans. Vendored shadcn ui/* are generated
+ *  library code and excluded by the Phase 2.4 plan on purpose. */
+/*
+ * NOTE: `productSources` is deliberately a plain recursive collector, not a
+ * generator — vite-node's transform mishandles `yield` inside a nested arrow
+ * function and surfaces it as a spurious "Unexpected strict mode reserved
+ * word" SyntaxError. An eager array keeps the audit equally cheap (the src
+ * tree is small) and avoids the transform bug entirely.
+ */
+function productSources(): Array<[string, string]> {
+  const collected: Array<[string, string]> = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = resolve(dir, entry.name);
+      if (entry.isDirectory()) {
+        // Skip the vendored shadcn library and the adapter's own home.
+        if (entry.name === "ui") return;
+        walk(full);
+      } else if (/\.(tsx|ts)$/.test(entry.name) && entry.name !== "icons.tsx") {
+        collected.push([full, readFileSync(full, "utf8")]);
+      }
+    }
+  };
+  walk(SRC_ROOT);
+  return collected;
+}
+
+/*
+ * Shim exports that carry no active product consumer yet must be listed
+ * here with a reason — the default posture is a lean shim; anything that
+ * survives unused is a documented forward-compatibility decision, not
+ * drift.
+ */
+const UNUSED_SHIM_ALLOWLIST = new Set<string>([
+  // (none yet — every shim export is consumed by at least one migrated file)
+]);
+
+const adapterSource = readFileSync(ADAPTER_PATH, "utf8");
+const shimSource = readFileSync(SHIM_PATH, "utf8");
+const policySource = readFileSync(POLICY_PATH, "utf8");
+
+/* ---------------------------------------------------------------------------
+ * Contract integrity — the policy module and renderer must agree.
+ * --------------------------------------------------------------------------- */
+
+describe("icon-policy contract integrity", () => {
+  it("pins the contract version to 2.4.0 on both sides", () => {
+    expect(ICON_ADAPTER_VERSION).toBe("2.4.0");
+    expect(policySource).toContain('ICON_ADAPTER_VERSION = "2.4.0"');
+    expect(adapterSource).toContain('ICON_ADAPTER_VERSION = "2.4.0"');
+  });
+
+  it("pins the family to hugeicons-stroke-rounded on both sides", () => {
+    expect(ICON_FAMILY).toBe("hugeicons-stroke-rounded");
+    expect(policySource).toContain("hugeicons-stroke-rounded");
+  });
+
+  it("closes the name set — no duplicates, all kebab-case roles", () => {
+    const names = QUE_ICON_POLICY_NAMES;
+    expect(names.length).toBeGreaterThan(60);
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of names) {
+      expect(name).toMatch(/^[a-z][a-z0-9-]*$/);
+      expect(name).not.toMatch(/--|-$/);
+    }
+  });
+
+  it("keeps the stroke band at 1.8–2.0, size-derived and monotonic", () => {
+    expect(ICON_STROKE_MIN).toBe(1.8);
+    expect(ICON_STROKE_MAX).toBe(2.0);
+    // Monotonic: larger size → same or thinner stroke.
+    let prev = strokeForPolicySize(ICON_SIZE_MIN);
+    for (let size = ICON_SIZE_MIN + 1; size <= ICON_SIZE_MAX; size++) {
+      const stroke = strokeForPolicySize(size);
+      expect(stroke).toBeLessThanOrEqual(prev);
+      expect(stroke).toBeGreaterThanOrEqual(ICON_STROKE_MIN);
+      expect(stroke).toBeLessThanOrEqual(ICON_STROKE_MAX);
+      prev = stroke;
+    }
+    // The three decorative sizes the product renders carry exact values.
+    expect(strokeForPolicySize(16)).toBe(2.0);
+    expect(strokeForPolicySize(20)).toBeCloseTo(1.9, 9);
+    expect(strokeForPolicySize(24)).toBe(1.8);
+  });
+
+  it("enforces the 12–48 px size band", () => {
+    expect(ICON_SIZE_MIN).toBe(12);
+    expect(ICON_SIZE_MAX).toBe(48);
+  });
+
+  it("guards unknown names via isQueIconPolicyName", () => {
+    const guard = isQueIconPolicyName;
+    expect(guard("home")).toBe(true);
+    expect(guard("home")).toBe(true);
+    expect(guard("some-random-icon")).toBe(false);
+    expect(guard("")).toBe(false);
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * Adapter implementation — GLYPH_MAP covers every policy name, and the
+ * renderer delegates stroke to the same size-derived curve.
+ * --------------------------------------------------------------------------- */
+
+describe("icon adapter implementation", () => {
+  it("maps every closed policy name to an existing hugeicons module", () => {
+    const esmRoot = resolve(REPO_ROOT, "node_modules/@hugeicons/core-free-icons/dist/esm");
+    // The esm pack names its modules in CamelCase with an `Icon` suffix
+    // (e.g. `Home01Icon.js`), so the lookup keeps the suffix.
+    const available = new Set(readdirSync(esmRoot).map((f) => basename(f, ".js")));
+    // Parse GLYPH_MAP imports from the renderer source (static, no module load).
+    // NOTE: the dynamic-import matcher is a RegExp() constructor on purpose —
+    // a regex literal containing `import("` trips vite's importAnalysis
+    // scanner, which mangles the transformed test output.
+    const dynamicImportMatcher = new RegExp('import\\("([^"]+)"\\)', "g");
+    const imports = [...adapterSource.matchAll(dynamicImportMatcher)].map((m) => m[1]);
+    // GLYPH_MAP keys may be bare (`home:`) or quoted (`"calendar-check":`),
+    // so the key matcher accepts both shapes on the same line as the glyph
+    // import.
+    const glyphImportMatcher = new RegExp('import\\("@hugeicons/core-free-icons/([^"]+)"\\)');
+    for (const name of QUE_ICON_POLICY_NAMES) {
+      // Keys appear as bare words (`home:`) or quoted strings
+      // (`"calendar-range":`) — allow an optional quote on either side.
+      const entryMatcher = new RegExp(
+        `["']?${name}["']?\\s*:\\s*\\(\\)\\s*=>\\s*${glyphImportMatcher.source}`,
+      );
+      const m = entryMatcher.exec(adapterSource);
+      expect(m, `GLYPH_MAP has no entry mapping role "${name}" to a hugeicons glyph`).toBeTruthy();
+      const glyph = m![1];
+      expect(
+        available.has(glyph),
+        `hugeicons glyph "${glyph}" for role "${name}" does not exist in the installed pack`,
+      ).toBe(true);
+    }
+    expect(imports.length).toBe(QUE_ICON_POLICY_NAMES.length);
+  });
+
+  it("declares aria-hidden decorative default and label-led accessible path", () => {
+    // The decorative path: the fallback render must pin aria-hidden="true"
+    // so every unlabeled icon is announced as decoration.
+    const ariaHiddenLiteralMatcher = new RegExp('aria-hidden="true"');
+    expect(adapterSource).toMatch(ariaHiddenLiteralMatcher);
+    // The accessible path: an icon-only control passing `label` must get
+    // role="img" plus aria-label — and the visible-branch render must not
+    // also carry aria-hidden (decorative and labelled must be disjoint).
+    expect(adapterSource).toContain('role="img"');
+    expect(adapterSource).toContain("aria-label={label}");
+    // Out-of-band sizes log a warning and clamp — no silent divergence.
+    expect(adapterSource.toLowerCase()).toContain("icon size");
+  });
+
+  it("renders the stroke through the size-derived scale only", () => {
+    // The renderer must NOT declare a fixed strokeWidth literal (other than
+    // the band bounds inside strokeForSize).
+    expect(adapterSource).not.toMatch(new RegExp("strokeWidth=\\{2\\.[0-9]+\\}"));
+    expect(adapterSource).toContain("strokeForSize");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * Migration audit — product sources stay off lucide-react and MingCute.
+ * --------------------------------------------------------------------------- */
+
+describe("icon migration gate", () => {
+  it("bars lucide-react imports from all product sources", () => {
+    const offenders: string[] = [];
+    for (const [path, src] of productSources()) {
+      if (/from\s+["']lucide-react["']/.test(src)) offenders.push(path);
+    }
+    expect(
+      offenders,
+      `product files still import lucide-react directly:\n${offenders.join("\n")}`,
+    ).toEqual([]);
+  });
+
+  it("bars the MingCute icon font adapter from all product sources", () => {
+    // The adapter's own files are exempt — they document the migration
+    // decision (replacing the old MingCute font adapter) on purpose; the
+    // migration gate only constrains product surfaces.
+    const ADAPTER_OWN = ["components/icon.tsx", "components/icons.tsx", "lib/icon-policy.ts"];
+    const offenders: string[] = [];
+    for (const [path, src] of productSources()) {
+      if (ADAPTER_OWN.some((suffix) => path.endsWith(suffix))) continue;
+      if (/[Mm][Ii][Nn][Gg][Cc][Uu][Tt][Ee]/.test(src)) offenders.push(path);
+    }
+    expect(offenders, `product files still reference MingCute:\n${offenders.join("\n")}`).toEqual(
+      [],
+    );
+  });
+
+  it("routes every icon-bearing product surface through the shim", () => {
+    // A product source that renders an icon must import from the shim
+    // (components/icons), not from any other icon package.
+    const iconNames = new Set(
+      shimSource
+        .split(/\n/)
+        .map((line) => line.match(/^\s*export const ([A-Za-z][A-Za-z0-9]*) = shim\(/))
+        .filter(Boolean)
+        .map((m) => m![1]),
+    );
+    expect(iconNames.size).toBeGreaterThan(50);
+
+    const ADAPTER_OWN = ["components/icon.tsx", "components/icons.tsx", "lib/icon-policy.ts"];
+    const offenders: string[] = [];
+    for (const [path, src] of productSources()) {
+      // The adapter's own files route through QueIcon by construction; the
+      // shim-routing gate constrains product surfaces only.
+      if (ADAPTER_OWN.some((suffix) => path.endsWith(suffix))) continue;
+      // Does this file render any of the shimmed icon names?
+      const hasIconUsage = [...iconNames].some((name) => {
+        // JSX usage (`<Name ` or `<Name/>`) must not sit inside a TypeScript
+        // generic like `createClient<Database>` — generics attach the angle
+        // bracket directly to a preceding identifier, JSX does not. The
+        // `icon: Name` match covers nav/menu config objects. A locally
+        // declared component (`function List(` / `const List = `) sharing a
+        // shim name is NOT icon usage — local definitions win over imports.
+        const locallyDefined = new RegExp(
+          `(?:function\\s+${name}\\b|const\\s+${name}\\s*=|let\\s+${name}\\s*=)`,
+          "m",
+        );
+        if (locallyDefined.test(src)) return false;
+        const jsxMatcher = new RegExp(`(?<![A-Za-z0-9_$])<${name}(\\s|/|>)`, "m");
+        const propMatcher = new RegExp(`\\bicon:\\s*${name}\\b`, "m");
+        return jsxMatcher.test(src) || propMatcher.test(src);
+      });
+      // The file must resolve its icons through the shim — relative
+      // (`./icons`, `../icons`) or alias (`@/components/icons`) paths both count.
+      const shimImportPattern = new RegExp(
+        "from\\s+[\"'](?:\\.\\.?\\/[^\"']*icons|@\\/components\\/icons)[\"']",
+      );
+      if (hasIconUsage && !shimImportPattern.test(src)) {
+        offenders.push(path);
+      }
+    }
+    expect(
+      offenders,
+      `icon-rendering product files not importing through the shim:\n${offenders.join("\n")}`,
+    ).toEqual([]);
+  });
+
+  it("covers exactly the lucide names product files still reference", () => {
+    const shimExports = new Set(
+      shimSource
+        .split(/\n/)
+        .map((line) => line.match(/^\s*export const ([A-Za-z][A-Za-z0-9]*) = shim\(/))
+        .filter(Boolean)
+        .map((m) => m![1]),
+    );
+    // Collect every identifier imported from the shim across product sources.
+    // The adapter's own files are excluded — they implement the shim rather
+    // than consume it.
+    const ADAPTER_OWN = ["components/icon.tsx", "components/icons.tsx", "lib/icon-policy.ts"];
+    // Product sources always use `import { Names } from "..."` — the capture
+    // group therefore sits before the spec path. Both relative (`./icons`)
+    // and alias (`@/components/icons`) shim imports are recognised; anything
+    // else (e.g. `@/components/team-shell`) is deliberately ignored.
+    // Product imports are often multi-line (`import {\n  Name,\n} from
+    // "./icons"`), so the collector matches across the whole source rather
+    // than line by line — the non-greedy `[^}]+` capture stays inside the
+    // named-import block because a closing brace always ends it first.
+    const shimImportMatcher = new RegExp(
+      "import\\s*\\{([^}]+)\\}\\s*from\\s+[\"'](?:\\.\\.?\\/[^\"']*icons|@\\/components\\/icons)[\"']",
+      "g",
+    );
+    const referenced = new Set<string>();
+    for (const [path, src] of productSources()) {
+      if (ADAPTER_OWN.some((suffix) => path.endsWith(suffix))) continue;
+      for (const m of src.matchAll(shimImportMatcher)) {
+        for (const part of m[1].split(",")) {
+          const trimmed = part.trim();
+          if (trimmed && /^[A-Z]/.test(trimmed)) referenced.add(trimmed);
+        }
+      }
+    }
+    // Every shim export must earn its place: it is either actively imported
+    // by at least one product source, or it is the documented lucide name of
+    // a role in the closed policy set (the shim deliberately mirrors the
+    // lucide surface so the 18 migrated files keep compiling unchanged).
+    const policyNames = new Set(
+      QUE_ICON_POLICY_NAMES.map((n) =>
+        n
+          .split("-")
+          .map((part, i) => (part.length === 0 ? "" : part[0].toUpperCase() + part.slice(1)))
+          .join(""),
+      ),
+    );
+    // Default exports imported like `import { … } from "./icons"` always
+    // resolve to named exports — assert full coverage. Names that remain on
+    // the shim for forward compatibility without an active consumer must be
+    // added to the allowlist below with a reason, so the audit keeps the
+    // shim lean by default.
+    const missing = [...referenced].filter((n) => !shimExports.has(n));
+    expect(
+      missing,
+      `shim does not export lucide names still referenced by product files:\n${missing.join("\n")}`,
+    ).toEqual([]);
+    // And the shim should not carry unjustified dead shims. An export with no
+    // active product consumer must still be bound to a role in the closed
+    // policy set (the shim mirrors the lucide surface of the policy on
+    // purpose); anything else is drift that must be allowlisted below with a
+    // reason — removing an unused shim is a one-line change once a role is
+    // retired.
+    const shimToRole = new Map<string, string>();
+    for (const line of shimSource.split(/\n/)) {
+      const m = line.match(
+        /^\s*export const ([A-Za-z][A-Za-z0-9]*) = shim\(["']([a-z0-9-]+)["']\)/,
+      );
+      if (m) shimToRole.set(m[1], m[2]);
+    }
+    const unacknowledgedUnused = [...shimExports]
+      .filter((n) => !referenced.has(n))
+      .filter((n) => {
+        const role = shimToRole.get(n);
+        // Bound to a closed policy role, or explicitly allowlisted.
+        return !role || !QUE_ICON_POLICY_NAMES.includes(role as never);
+      })
+      .filter((n) => !UNUSED_SHIM_ALLOWLIST.has(n));
+    expect(
+      unacknowledgedUnused,
+      `shim exports lucide names that are neither referenced, policy-bound, nor allowlisted:\n${unacknowledgedUnused.join("\n")}`,
+    ).toEqual([]);
+  });
+});

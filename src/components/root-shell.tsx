@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   UsersRound,
   X,
-} from "lucide-react";
+} from "./icons";
 import { supabase } from "@/integrations/supabase/client";
 import { QueLogo } from "@/components/que-logo";
 

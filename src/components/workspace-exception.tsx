@@ -36,7 +36,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, CircleDot, Clock3, CornerDownRight } from "lucide-react";
+import { AlertTriangle, CircleDot, Clock3, CornerDownRight } from "./icons";
 import type { WorkspaceErrorClass } from "@/lib/workspace-error.server";
 import type { SignalClass } from "@/lib/workspace-signals.server";
 

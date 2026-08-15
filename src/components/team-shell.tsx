@@ -21,7 +21,7 @@ import {
   Settings2,
   UsersRound,
   X,
-} from "lucide-react";
+} from "./icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/hooks/use-roles";
 import { hasMyCustomerAppointmentContext } from "@/lib/customer.functions";

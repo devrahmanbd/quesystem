@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CalendarClock, Clock3, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, Clock3, Plus, Trash2 } from "../../components/icons";
 import { listMyStaff } from "@/lib/staff.functions";
 import {
   listStaffOverrides,

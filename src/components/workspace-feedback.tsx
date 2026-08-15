@@ -32,7 +32,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "./icons";
 import { reportSignal } from "@/lib/workspace-feedback.functions";
 import type { SignalShape } from "@/lib/workspace-signals.server";
 

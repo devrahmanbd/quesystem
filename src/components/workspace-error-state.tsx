@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { AlertTriangle, LayoutDashboard, RefreshCw } from "lucide-react";
+import { AlertTriangle, LayoutDashboard, RefreshCw } from "./icons";
 import { useEffect, useState } from "react";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 

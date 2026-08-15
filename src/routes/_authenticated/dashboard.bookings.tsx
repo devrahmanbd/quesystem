@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Calendar, List } from "@/components/icons";
-import { CalendarClock, Search, X } from "lucide-react";
+import { CalendarClock, Search, X } from "../../components/icons";
 import { listMyBookings, updateBookingStatus } from "@/lib/bookings.functions";
 import { ActionAck, useTactileFeedback } from "@/components/workspace-feedback";
 
