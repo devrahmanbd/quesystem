@@ -5,6 +5,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Archive, CheckCircle2, Mail, Search, Trash2, X } from "../../components/icons";
 import { deleteSubmission, listSubmissions, updateSubmission } from "@/lib/forms.functions";
+import { captureClientError } from "@/lib/sentry-init";
 
 export const Route = createFileRoute("/_authenticated/dashboard/inbox")({
   component: Inbox,
@@ -119,7 +120,20 @@ function Inbox() {
       );
       void qc.invalidateQueries({ queryKey: ["form-submissions"] });
     },
-    onError: () => toast.error("We couldn’t update this submission. Please try again."),
+    onError: (err) => {
+      // Non-idempotent reply/status writes must be observed, never swallowed.
+      // Operational context is redacted: no submission content or caller data
+      // leaves the client — only the failure classification is reported.
+      try {
+        captureClientError(err ?? new Error("inbox update failed"), {
+          boundary: "inbox_change_mutation",
+          redacted: true,
+        });
+      } catch {
+        /* reporting must never break the recovery toast below */
+      }
+      toast.error("We couldn’t update this submission. Please try again.");
+    },
   });
   const remove = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
