@@ -48,6 +48,10 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    mem_limit: 512m
+    mem_reservation: 128m
+    cpus: "1.0"
+    pids_limit: 1024
 
   app:
     build:
@@ -81,6 +85,10 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:uid=1000,gid=1000,mode=0755
+      - /var/lib/nginx/tmp:uid=1000,gid=1000,mode=0755
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/public/healthz"]
       interval: 30s
