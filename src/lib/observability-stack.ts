@@ -153,6 +153,8 @@ export const OBSERVABILITY_METRIC_NAMES: ReadonlyArray<string> = Object.freeze([
   "que_rate_limit_hits_total",
   "que_cache_operations_total",
   "que_supabase_rpc_duration_seconds",
+  "que_alertmanager_webhooks_total",
+  "que_alertmanager_webhook_rejections_total",
   // §9.1 legacy family (pinned for continuity)
   "app_errors_total",
   "app_bookings_total",

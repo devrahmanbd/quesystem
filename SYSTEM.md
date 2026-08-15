@@ -1,6 +1,6 @@
 # QUE System Constitution
 
-**Version:** 11.0.0 — self-hosted observability and infrastructure constitution (R11)
+**Version:** 12.0.0 — operations runbooks and secret rotation constitution (R12)
 **Product:** QUE — a trust-first, self-hosted booking-led SaaS platform for platform operators, service-business teams, and booking customers.
 **Repository:** [github.com/devrahmanbd/quesystem2](https://github.com/devrahmanbd/quesystem2)
 
@@ -46,7 +46,7 @@ QUE is self-hosted-first. Every dependency runs on the operator's machine; no ma
 | edge (OpenResty + lua-resty-acme) | **The single public ingress** (80/443): TLS, rate limiting, micro-cache | `public` | Locally built from `ops/edge` |
 | app (TanStack Start) | QUE application, server + client shells | `private_services` | Locally built, `que-*` namespace |
 | supabase (Postgres, kong, auth, storage, realtime, supavisor) | App data plane | `loopback` | Pinned via installer + override locking kong to 127.0.0.1 |
-| redis | Rate-limit buckets, edge TLS cert state, cache | `loopback` | Fixed tag (`redis:7-alpine`) |
+| redis | Rate-limit buckets, edge TLS cert state, cache | `loopback` | Fixed tag per profile (`redis:7.4-alpine` production, `redis:7.2.7-alpine` observability) |
 | prometheus | Metric collection — scrapes `/api/public/metrics` with bearer auth | `loopback` | Official pinned tag |
 | alertmanager | Alert routing, grouping, inhibition, notification | `loopback` | Official pinned tag |
 | loki | Log aggregation | `loopback` | Official pinned tag |
@@ -66,11 +66,13 @@ Secrets live in `ops/selfhost/.env.selfhost` (ownership root, chmod 0600), never
 
 Observability is instrumented from within the application and collected entirely inside the fleet. The governing module is `src/lib/observability-stack.ts` (`OBSERVABILITY_STACK_CONTRACT_VERSION 11.0.0`).
 
-**Metrics.** `/api/public/metrics` emits the closed sanctioned name set in `OBSERVABILITY_METRIC_NAMES`: canonical `que_errors_total`, `que_bookings_total`, `que_companies_total`, `que_analytics_events_total`, `que_observability_prune_last_run_timestamp_seconds`, `que_rate_limit_hits_total`, `que_cache_operations_total`, `que_supabase_rpc_duration_seconds`, plus the pinned §9.1 legacy `app_*` family. The namespace rule `que_` is the canonical prefix; every exposition line is auditable per-line by `sanitizeMetricLine`. Prometheus scrapes over bearer auth with the token stored server-side (`METRICS_TOKEN`), never shipped to clients.
+**Metrics.** `/api/public/metrics` emits the closed sanctioned name set in `OBSERVABILITY_METRIC_NAMES`: canonical `que_errors_total`, `que_bookings_total`, `que_companies_total`, `que_analytics_events_total`, `que_observability_prune_last_run_timestamp_seconds`, `que_rate_limit_hits_total`, `que_cache_operations_total`, `que_supabase_rpc_duration_seconds`, plus the pinned §9.1 legacy `app_*` family. The namespace rule `que_` is the canonical prefix; every exposition line is auditable per-line by `sanitizeMetricLine`. Prometheus scrapes over bearer auth with the token stored server-side and persisted in `platform_observability.prometheus_scrape_token`; the endpoint is fail-closed — with no token configured it refuses every request with 401. The scrape token is never shipped to clients.
 
 **Alerts.** The closed alert set `ALERTMANAGER_RULES` has eleven members (`QueAppDown`, `QueHealthzFailing`, `QueHighErrorRate5xx`, `QueHighBookingFailureRate`, `QueRedisUnreachable`, `QueSupabaseDown`, `QuePrometheusTargetDown`, `QueLokiUnhealthy`, `QueDiskLow`, `QueContainerRestartLoop`, `QueHostMemoryPressure`), each typed critical or warning with a `for` duration. Alertmanager groups warning routes in five minutes, dispatches critical immediately, and carries an inhibition rule anchored on `QueAppDown` so a dead edge cannot page redundantly. Alert delivery sinks are null, a local webhook into the app, and email; no third-party notifier is configured by default.
 
-**Errors.** Client errors report through `src/lib/sentry-init.ts` to the configured `SENTRY_DSN`. Server errors report through `src/lib/observability-report.server.ts`, which speaks the Sentry envelope protocol directly (never importing @sentry/node): `reportServerError` builds a three-part envelope (`que-server@11.0.0`, platform `javascript`), retries with linear backoff and an eight-second timeout, coalesces identical in-flight payloads, and is **fail-open for availability but fail-closed for correctness** — an unset DSN logs to console and never throws, while a malformed DSN or a malformed release identifier (`SENTRY_RELEASE_RE`) drops the event with a stated reason.
+**Errors.** Client errors report through `src/lib/sentry-init.ts` to the configured `VITE_SENTRY_DSN` — the `VITE_` prefix means the client DSN is build-time public configuration by deliberate design, while the server keeps its own private `SENTRY_DSN`. Server errors report through `src/lib/observability-report.server.ts`, which speaks the Sentry envelope protocol directly (never importing @sentry/node): `reportServerError` builds a three-part envelope (`que-server@11.0.0`, platform `javascript`), retries with linear backoff and an eight-second timeout, coalesces identical in-flight payloads, and is **fail-open for availability but fail-closed for correctness** — an unset DSN logs to console and never throws, while a malformed DSN or a malformed release identifier (`SENTRY_RELEASE_RE`) drops the event with a stated reason. Grafana's Sentry datasource points at the fleet's own self-hosted Sentry (`http://sentry:9000/api/0`, org `que` by default) — never at sentry.io.
+
+**Alert sink.** Alertmanager's `webhook-local` receiver posts to `/api/public/webhook/alertmanager` (`ALERTMANAGER_WEBHOOK_CONTRACT_VERSION 12.0.0` in `src/lib/alertmanager-webhook.ts`, implemented in `src/routes/api/public/webhook.alertmanager.ts`). The receiver is fail-closed: with no `ALERTMANAGER_WEBHOOK_SECRET` set, every POST is refused with 401. A configured secret gates acceptance through a constant-time comparison of the `X-Alertmanager-Secret` header; wrong, missing, or malformed payloads are refused with 403 and counted in `que_alertmanager_webhook_rejections_total`, while accepted payloads are classified (`firing`/`resolved`/`unknown`), redacted of forbidden customer-data shapes through `redactCustomerValue`, and counted in `que_alertmanager_webhooks_total`. Payloads cap at 200 alerts, matching alertmanager.yml's `max_alerts`. The receiver is a sink: it never dispatches or forwards anything — Alertmanager remains the only notifier in the fleet.
 
 **Context redaction.** Both server reporting and artifact scanning refuse the same closed forbidden-key set: `authToken`, `accessToken`, `serviceRoleKey`, `password`, `secret`, `apiKey`, `supabaseKey`, `email`, `phone`. The redactor walks objects recursively under an eight-level budget and replaces values with `[REDACTED]` — it never throws on pathological payloads.
 
@@ -99,9 +101,90 @@ Development proceeds in phased contracts; each phase emits a versioned module, a
 | §8 Accessibility | `ACCESSIBILITY_TRUST_CONTRACT_VERSION 8.0.0` | `accessibility-trust.ts` |
 | §9 QA & release | `TEST_ENVIRONMENT_CONTRACT_VERSION 9.1.0`, capture matrix 9.2.0, release sequence 9.3.0 | `test-environment.ts`, `capture-matrix.ts`, `release-sequence.ts` |
 | §10 Release assembly | `RELEASE_READINESS_CONTRACT_VERSION 10.0.0` | `release-readiness.ts` |
+| §12 Operations runbooks | `ALERTMANAGER_WEBHOOK_CONTRACT_VERSION 12.0.0` | `alertmanager-webhook.ts`, `webhook.alertmanager.ts` |
 | §11 Observability & infra | `OBSERVABILITY_STACK_CONTRACT_VERSION 11.0.0` | `observability-stack.ts`, `observability-report.server.ts` |
 
-## 8. Definition of Done
+## 9. Deployment Runbooks
+
+QUE runs self-hosted on the operator's machine. The populated environment lives at `/opt/que/.env.selfhost` with ownership `root:root` and mode `0600`, assembled from the template `ops/selfhost/.env.selfhost.example`; the populated file is never committed and never placed in any `VITE_` variable. Every command below assumes that file has been sourced by the installer or is passed through docker `--env-file`.
+
+### 9.1 Fresh fleet bring-up
+
+The idempotent installer (`scripts/ops/install-ops-stack.sh`) sequences the platform: base dependencies, the app build, the production compose profile (`ops/selfhost/docker-compose.production.yml` — app, edge, redis, the self-hosted Supabase stack), then the observability profile (`ops/selfhost/docker-compose.observability.yml` — prometheus, alertmanager, loki, promtail, grafana, and the Sentry self-hosted stack via its own installer). The full stack boots with:
+
+```bash
+./scripts/ops/install-ops-stack.sh          # idempotent, wants-based
+sudo docker compose -f ops/selfhost/docker-compose.production.yml --profile production up -d
+sudo docker compose -f ops/selfhost/docker-compose.observability.yml --profile observability up -d
+```
+
+Bring-up order matters because of hard dependencies: Redis before the edge (ACME cert state), the app before Prometheus (its scrape target), and the observability profile before Alertmanager's egress sinks. The singular ingress rule guarantees the edge is the only public surface at every step.
+
+### 9.2 Health verification
+
+After bring-up, verify each tier in dependency order. The table gives the real loopback port for each verification target.
+
+| Tier | Probe | Expectation |
+|---|---|---|
+| Redis | `redis-cli -a $REDIS_PASSWORD ping` | `PONG` |
+| Supabase (kong) | `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health` | `200` |
+| App | `curl -s http://127.0.0.1:3000/api/healthz` | healthy body |
+| Metrics | `curl -s -H "Authorization: Bearer $METRICS_TOKEN" http://127.0.0.1:3000/api/public/metrics` | exposition lines, every name sanctioned |
+| Alert webhook | `curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:3000/api/public/webhook/alertmanager` | `401` (fail-closed until secret set) |
+| Prometheus | `curl -s http://127.0.0.1:9090/api/v1/targets` | all targets `"health": "up"` |
+| Alertmanager | `curl -s http://127.0.0.1:9093/api/v2/status` | `200` |
+| Loki | `curl -s http://127.0.0.1:3100/ready` | `ready` |
+| Grafana | `curl -s -u admin:$GRAFANA_ADMIN_PASSWORD http://127.0.0.1:3001/api/health` | `{"database":"ok"}` |
+| Sentry | `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:9000/_health/` | `200` |
+
+The fleet-wide machine audit (`scripts/ops/validate-observability-infra.py`) and the runtime composition probe (`tests/scripts/validate-observability-stack.ts`) are the automated equivalents and must both report a sealed verdict; their artifacts land in `tests/.artifacts/`.
+
+### 9.3 TLS and domain onboarding
+
+The edge obtains certificates on demand via lua-resty-acme against the Let's Encrypt directory (`ACME_DIRECTORY_URL`; `ACME_STAGING=1` for non-production). Allowed domains are gated by the Redis-backed allow list at `EDGE_ALLOWED_DOMAINS_KEY` — a domain not present in that set is refused before any ACME call, so the fleet cannot be coerced into requesting certificates for attacker-chosen hostnames. To onboard a tenant domain: add the hostname to the allow-list value in Redis (`redis-cli -a $REDIS_PASSWORD set tls:allowed_domains …`), confirm the tenant's public route responds, then watch `/var/log/edge` for the ACME issuance line.
+
+### 9.4 Recovery playbooks
+
+**App down (QueAppDown firing).** Confirm with `curl http://127.0.0.1:3000/api/healthz`. If the healthz probe fails, cycle the container (`docker compose -f ops/selfhost/docker-compose.production.yml --profile production restart app`); if it succeeds while the edge returns 502, the edge-to-app upstream is broken — check `APP_UPSTREAM` in the edge env and the `que-private-services` network membership. Restart loops trigger `QueContainerRestartLoop`; investigate logs via Grafana's Loki datasource (`{container="app"}`) before forcing anything.
+
+**Redis unreachable (QueRedisUnreachable).** Rate limiting fails closed, so bookings slow down but are never unprotected. Restore with the same compose restart, then re-run the fleet health table. The edge's ACME cert cache survives a Redis gap only for its in-memory window — a prolonged Redis outage forces ACME re-validation, which is why Redis order is first in bring-up.
+
+**Supabase down (QueSupabaseDown).** Booking reads fail closed with typed errors, never stale data. Restart the Supabase stack in the production profile; verify kong's health endpoint before considering the recovery done, because RLS-dependent queries only work when the whole stack (kong, auth, storage, realtime, supavisor, Postgres) is up.
+
+**Alertmanager unreachable (QuePrometheusTargetDown).** No alerts dispatch until restored, but Loki still collects logs and Grafana dashboards still read them — loss of alerting never means loss of record. Restore the alertmanager container and re-verify `/api/v2/status`.
+
+**Disk low (QueDiskLow).** Loki retention and the three named volumes (`prom-data`, `alertmanager-data`, `loki-data`, plus `grafana-data`, `redis-data`) are the growth surfaces. Prune Loki via its retention config before deleting anything by hand; the `observability_prune_log` table records the last automated prune, visible in the metrics endpoint.
+
+**Sentry not ingesting.** Verify the self-hosted stack's health endpoint, then confirm `SENTRY_DSN` resolves against `http://sentry:9000` (server) and `VITE_SENTRY_DSN` against the public hostname (client). The server envelope reporter logs every drop with a stated reason — a silent ingestion gap is always findable in the app logs.
+
+## 10. Secret Rotation Procedures
+
+Secrets rotate on a fixed cadence — every credential below has a maximum age of ninety days, with rotation treated as a normal deploy rather than an incident. The ordering rules exist because several secrets are read by more than one service; rotating out of order is the most common self-hosted outage, so each procedure states exactly what must be updated and in which order.
+
+| Secret | Location | Max age | Rotation scope |
+|---|---|---|---|
+| `REDIS_PASSWORD` | `/opt/que/.env.selfhost` + app/edge env | 90 days | env file, app, edge, Supabase stack, then containers restart in that order |
+| `METRICS_TOKEN` | env file + `platform_observability.prometheus_scrape_token` (app DB) | 90 days | DB row first, then Prometheus `scrape_configs` bearer_token, then restart prometheus |
+| `GRAFANA_ADMIN_PASSWORD` | env file + Grafana DB | 90 days | rotate via Grafana UI or admin API after updating the env file |
+| `ALERTMANAGER_WEBHOOK_SECRET` | env file + (if egress moves) alertmanager.yml | 90 days | receiver reads it live from env; one container restart |
+| `SENTRY_AUTH_TOKEN` | env file (Grafana provisioning) | 90 days | Grafana provisioning hot-reloads on datasource restart |
+| `SUPABASE_SERVICE_ROLE_KEY` | env file (server-only) | 30 days | env file + app restart; the publishable key rotates separately with no app restart |
+| `ACME_ACCOUNT_EMAIL` / ACME state | env file + Redis | yearly | re-issuance is automatic; only the account email changes rarely |
+| Stripe keys | env file | per Stripe policy | webhook secret must be re-registered in the Stripe dashboard |
+
+**Redis password rotation.** Regenerate with `openssl rand -base64 48`, write it to the env file, run `docker compose --profile production up -d` so the app, edge, and Supabase stack pick up the new credential, then verify each tier with `redis-cli -a $REDIS_PASSWORD ping` before cleaning the old value out of any shell history. Redis retains no data encrypted under the old password, so no data migration is required — only the connection credentials.
+
+**Metrics token rotation.** Write a new token to `platform_observability.prometheus_scrape_token` via the admin console, update `METRICS_TOKEN` in the env file, update the bearer token in `ops/prometheus/prometheus.yml`, and reload Prometheus (`curl -X POST http://127.0.0.1:9090/-/reload`). The scrape never falls silent mid-rotation because Prometheus keeps the old bearer token until the reload completes.
+
+**Grafana admin rotation.** Set the new password through the Grafana admin API (`/api/admin/users/1/password`) while logged in; the provisioned `GF_SECURITY_ADMIN_PASSWORD` applies only on first boot, which is why the API path is the canonical procedure. Alertmanager's email receiver inherits SMTP credentials from the same env file and rotates with it.
+
+**Supabase service role rotation.** Generate a new JWT secret in the Supabase stack, which re-issues the service role key; update `SUPABASE_SERVICE_ROLE_KEY` in the env file and restart the app. Row-level security is unaffected — RLS rules live in Postgres policies, not in the service role. The publishable (anon) key rotates without any server restart because clients refetch it at build time.
+
+**Alertmanager webhook secret rotation.** Set the new value in the env file and restart the app container; the receiver is fail-closed during the restart window, which is the safe posture — a brief alert-sink gap is preferable to an open webhook. If alertmanager ever gains an egress path outside the fleet, the same value must be copied into its receiver config atomically with the app-side change.
+
+Every rotation is recorded in the release evidence trail: the runner re-seals with a new commit, and `tests/.artifacts/release-readiness.json` carries the post-rotation state. A fleet that cannot rotate a credential without downtime has a design defect — all nine scopes above are hot-rotatable within a single container restart or none at all.
+
+## 11. Definition of Done
 
 A phase is done when, and only when, all of the following hold: zero TypeScript errors in strict mode; the phase's audit tests pass in the default suite and nothing regresses; both production builds (Cloudflare and Node) are green; ESLint is clean on changed files; TODO.md carries the phase's checklist item with attribution and a delivery-table row in §10; the phase's contract module is versioned, frozen, and rejects invented tokens by positive probe; and the runner artifact lands in `tests/.artifacts/` with an honest verdict — a verdict is never upgraded from `partial` to `sealed` to make a report look better.
 
