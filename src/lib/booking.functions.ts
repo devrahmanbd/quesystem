@@ -499,6 +499,17 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       await dispatchBookingNotification(created.id, "staff_notify");
       const { pushBookingToCalendar } = await import("./calendar.functions");
       await pushBookingToCalendar(created.id);
+      // Phase 15: plan the explicit reminder wave rows (booking_created fires
+      // at booking time; day_before / two_hours fire at their offsets).
+      // Idempotent — already-planned bookings are untouched — and a reminder
+      // failure must never roll back the booking itself.
+      try {
+        const { planReminderWaves } = await import("./reminder-orchestration");
+        await planReminderWaves(created.id);
+      } catch {
+        // Non-fatal: the cron route will pick up un-planned bookings on its
+        // next sweep through the same idempotent planner.
+      }
     }
     return created;
   });
