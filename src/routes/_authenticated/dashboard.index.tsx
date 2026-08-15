@@ -4,11 +4,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { checkSlugAvailable, createMyCompany } from "@/lib/companies.functions";
-import { getOwnerWorkspacePulse, getStaffWorkspacePulse } from "@/lib/workspace-pulse.functions";
+import { getOwnerWorkspacePulse } from "@/lib/workspace-pulse.functions";
 
 import { useRoles } from "@/hooks/use-roles";
-import { StaffWorkspaceHome, WorkspaceAccessEmpty } from "@/components/workspace-operational-home";
+import { WorkspaceAccessEmpty } from "@/components/workspace-operational-home";
 import { DecisionDeck } from "@/components/decision-deck";
+import { StaffFlowView } from "@/components/staff-flow-view";
 import { useWorkspaceHealth } from "@/components/workspace-health";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
@@ -65,28 +66,16 @@ function OwnerDashboard() {
   return <DecisionDeck companyName={pulse.company?.name ?? null} />;
 }
 
+/**
+ * Phase 5.2: the staff home leads with the Flow View — one lead (the next
+ * appointment and its preparation state), a personal chronological queue,
+ * availability status, and the Workline as operational context. The flow
+ * view owns its own query; the route does not carry a staff pulse query
+ * anymore, because the deck's twin lives entirely in the component and
+ * observes its own failures through the shared health contract.
+ */
 function StaffDashboard() {
-  const getPulse = useServerFn(getStaffWorkspacePulse);
-  const { observeFailure } = useWorkspaceHealth();
-  const {
-    data: pulse,
-    error,
-    isLoading,
-  } = useQuery({
-    queryKey: ["staff-workspace-pulse"],
-    queryFn: () => getPulse(),
-    staleTime: 30_000,
-    retry: 1,
-  });
-
-  useEffect(() => {
-    if (error) observeFailure("getStaffWorkspacePulse", error);
-  }, [error, observeFailure]);
-
-  if (isLoading) return <DashboardLoading />;
-  if (error) throw error;
-  if (!pulse) return <WorkspaceAccessEmpty />;
-  return <StaffWorkspaceHome pulse={pulse} />;
+  return <StaffFlowView />;
 }
 
 function DashboardLoading() {

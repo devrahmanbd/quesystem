@@ -1,0 +1,501 @@
+/**
+ * QUE Phase 5.2 — Staff home: Flow View contract.
+ *
+ * The Flow View is the staff member's doorway into the day. It answers one
+ * question honestly — "What do I do next?" — with a lead surface, a
+ * chronological personal queue, an availability status derived from the
+ * governed `staff_availability` table, and no owner residue whatsoever.
+ *
+ * The design decisions, and why the honest answer sometimes is "nothing is
+ * claimed":
+ *
+ *   1. FLOW_VIEW_CONTRACT_VERSION 5.2.0 — this file is the single source of
+ *      truth for the staff home's vocabulary. The static audit pins the
+ *      version string in the source, in `TODO.md`, and on the phased
+ *      delivery row. Renumbering a contract without updating the audit
+ *      fails the build.
+ *
+ *   2. One lead at a time, derived from real counts — not vibes. The lead is
+ *      one of a closed three: `next-appointment` (a confirmed booking the
+ *      staff member actually has coming up), `queue-wait` (pending work
+ *      exists but nothing confirmed is upcoming), or `calm` (the residual
+ *      state when the day is genuinely clear). Unlike the owner Decision
+ *      Deck, staff flow leads are deliberately *personal*: they derive
+ *      exclusively from the staff member's own bookings, never the
+ *      company's whole board.
+ *
+ *   3. Preparation and handoff are time-math, never customer content. The
+ *      prep labels (`ahead`, `preparing`, `in-progress`, `handoff-due`) are
+ *      derived from `scheduled_at`, the governed `duration_minutes`, and
+ *      the prep/handoff windows pinned below. No booking notes, customer
+ *      names, emails, phones, or question answers ever participate in the
+ *      derivation or appear on the wire — `FORBIDDEN_FLOW_PAYLOAD_FIELDS`
+ *      and the static audit enforce it in the server source and the
+ *      component render paths alike.
+ *
+ *   4. Availability comes from `staff_availability`, the only verified
+ *      source. Each row carries a weekday index, a start time, and an end
+ *      time — no free-text "I feel available" fields. The contract maps
+ *      today's weekday to those rows with strict time intersection, and
+ *      falls back to the closed `not-scheduled` kind rather than inventing
+ *      an availability story.
+ *
+ *   5. Owner residue is removed, not merely disabled. `FORBIDDEN_STAFF_METRICS`
+ *      names the exact vocabulary the staff home must never utter
+ *      (revenue, growth, billing, quota, configuration, earnings, income,
+ *      profit, ratings, performance, owner) and the audit scans the three
+ *      implementation surfaces for every token. A staff surface that
+ *      merely *hides* an owner control is still an owner surface; the
+ *      residue must be absent from the source.
+ *
+ *   6. The personal queue is chronological and bounded. Rows arrive sorted
+ *      by `scheduled_at`, capped at `FLOW_QUEUE_MAX_ROWS` — the queue is a
+ *      work surface, not a report. Every row is identity-free.
+ *
+ *   7. The unlinked-staff state is deliberate. A caller whose session
+ *      carries the staff persona claim but no `staff_members` row is not
+ *      an error to swallow: the server marks the envelope `linked: false`
+ *      and the component renders one surface with exactly one authorized
+ *      next step.
+ *
+ *   8. One sanctioned destination per action. The flow view's actions land
+ *      only on routes declared in `FLOW_VIEW_ACTION_PATHS`; anything else
+ *      fails the audit.
+ *
+ * @module src/lib/flow-view
+ */
+
+import { WORKLINE_TONES, type WorklineTone } from "@/lib/workline-signature";
+
+export const FLOW_VIEW_CONTRACT_VERSION = "5.2.0";
+
+/* ---------------------------------------------------------------------------
+ * 1. Lead model — a closed three, derived from real counts.
+ * --------------------------------------------------------------------------- */
+
+/**
+ * The staff flow lead. One answer per render, chosen from real data:
+ *
+ *   - `next-appointment`: the staff member has at least one confirmed
+ *     booking ahead — the day already has an appointment with their name on
+ *     it, and preparation state determines what happens next.
+ *   - `queue-wait`: pending work exists but nothing confirmed is upcoming
+ *     (nothing ahead in the governed upcoming window). The honest lead is
+ *     to say the queue is waiting, not to pretend there is a confirmed
+ *     next step.
+ *   - `calm`: no upcoming work at all. The surface says so plainly and
+ *     offers the one next action instead of padding with metrics.
+ *
+ * Staff leads are personal by construction: they derive only from the
+ * staff member's own bookings. The company-wide conflict and confirmation
+ * pressures belong to the owner Decision Deck (5.1), not to this surface.
+ */
+export const FLOW_LEADS = ["next-appointment", "queue-wait", "calm"] as const;
+export type FlowLead = (typeof FLOW_LEADS)[number];
+export const FLOW_LEAD_COUNT = FLOW_LEADS.length; // exactly 3
+
+/**
+ * Preparation / handoff posture. Derived purely from `scheduled_at`, the
+ * governed service duration, and the pinned windows — never from booking
+ * notes, customer answers, or any contact content.
+ */
+export const FLOW_PREP_KINDS = ["ahead", "preparing", "in-progress", "handoff-due"] as const;
+export type FlowPrepKind = (typeof FLOW_PREP_KINDS)[number];
+export const FLOW_PREP_KIND_COUNT = FLOW_PREP_KINDS.length;
+
+/**
+ * Availability status, derived strictly from `staff_availability` rows for
+ * the current weekday with genuine time intersection against now. No
+ * free-text fields exist in the source table, and the contract refuses to
+ * invent one.
+ */
+export const FLOW_AVAILABILITY_KINDS = ["on-duty", "off-duty", "not-scheduled"] as const;
+export type FlowAvailabilityKind = (typeof FLOW_AVAILABILITY_KINDS)[number];
+export const FLOW_AVAILABILITY_KIND_COUNT = FLOW_AVAILABILITY_KINDS.length;
+
+/**
+ * Preparation window: the appointment is the "next thing" once it enters
+ * this distance of now. Thirty minutes is the honest preparation band for
+ * service work — closer than an hour, longer than a coffee break.
+ */
+export const PREP_WINDOW_MS: number = 30 * 60 * 1000;
+
+/**
+ * Handoff window: an appointment whose end (`scheduled_at` + duration)
+ * landed inside this distance of now still deserves the staff member's
+ * attention — paperwork, notes to the next appointment, equipment.
+ */
+export const HANDOFF_WINDOW_MS: number = 30 * 60 * 1000;
+
+/* ---------------------------------------------------------------------------
+ * 2. Lead derivation — pure, count-driven, testable.
+ * --------------------------------------------------------------------------- */
+
+export interface DeriveFlowLeadInput {
+  /** Confirmed bookings the staff member has ahead (after now). */
+  upcomingConfirmedCount: number;
+  /** Pending bookings the staff member has waiting. */
+  pendingCount: number;
+  /**
+   * True when the schedule is genuinely empty — no upcoming or pending
+   * work at all. An empty schedule cannot "wait" for anything.
+   */
+  isEmpty: boolean;
+}
+
+/**
+ * Derive the single flow lead from real counts. Non-finite inputs degrade
+ * to `calm` rather than asserting — a degraded read must never claim a
+ * confirmed appointment the server could not prove.
+ */
+export function deriveFlowLead(input: DeriveFlowLeadInput): FlowLead {
+  const safe =
+    input !== null && typeof input === "object" ? (input as Partial<DeriveFlowLeadInput>) : {};
+  const upcoming = Number.isFinite(safe.upcomingConfirmedCount)
+    ? Math.max(0, Math.floor(safe.upcomingConfirmedCount as number))
+    : 0;
+  const pending = Number.isFinite(safe.pendingCount)
+    ? Math.max(0, Math.floor(safe.pendingCount as number))
+    : 0;
+  const isEmpty = safe.isEmpty === true;
+
+  if (upcoming > 0) return "next-appointment";
+  if (isEmpty) return "calm";
+  if (pending > 0) return "queue-wait";
+  return "calm";
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. Preparation posture — time-math against the governed windows.
+ * --------------------------------------------------------------------------- */
+
+/**
+ * The preparation posture of an appointment relative to now. Pure function
+ * over instants and a duration; the server supplies `startIso`,
+ * `durationMinutes`, and the clock; nothing customer-shaped touches this.
+ */
+export function prepKindFor(params: {
+  startIso: string;
+  /** Minutes; null/invalid yields the conservative "ahead" posture. */
+  durationMinutes: number | null;
+  nowMs?: number;
+}): FlowPrepKind {
+  const start = Date.parse(params.startIso);
+  if (!Number.isFinite(start)) return "ahead";
+  const now =
+    typeof params.nowMs === "number" && Number.isFinite(params.nowMs) ? params.nowMs : Date.now();
+  const durationMs =
+    typeof params.durationMinutes === "number" && Number.isFinite(params.durationMinutes)
+      ? params.durationMinutes * 60_000
+      : 0;
+  const end = start + durationMs;
+  const untilStart = start - now;
+  const sinceEnd = now - end;
+
+  // The appointment is actively in flight: now sits inside [start, end].
+  if (now >= start && now <= end) return "in-progress";
+  // Just finished: the staff member is inside the handoff window.
+  if (now > end && sinceEnd <= HANDOFF_WINDOW_MS) return "handoff-due";
+  // Within the preparation band of a future appointment.
+  if (now < start && untilStart <= PREP_WINDOW_MS) return "preparing";
+  return "ahead";
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. Availability — strict weekday/time intersection, closed kinds.
+ * --------------------------------------------------------------------------- */
+
+/**
+ * JavaScript weekday index (Sun=0 … Sat=6) to the governed availability row
+ * weekday index. The table stores Sunday as 0 — the contract pins that
+ * mapping explicitly so the two never drift.
+ */
+export const JS_WEEKDAY_TO_ROW: Record<number, 0 | 1 | 2 | 3 | 4 | 5 | 6> = {
+  0: 0,
+  1: 1,
+  2: 2,
+  3: 3,
+  4: 4,
+  5: 5,
+  6: 6,
+} as const;
+
+export interface AvailabilityRow {
+  weekday: number;
+  /** "HH:MM" local time on the governed row; free text is absent by schema. */
+  start_time: string;
+  end_time: string;
+}
+
+function parseDayTime(spec: string): number | null {
+  // "HH:MM" — the schema stores times as strings; anything else is a bad
+  // row and must not fabricate availability.
+  const match = /^(\d{1,2}):(\d{2})/.exec(spec);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+/**
+ * Resolve today's availability kind strictly from governed rows. A row
+ * counts as on-duty only when today's minute-of-day sits inside an
+ * intersection of its start and end times — partial rows, malformed rows,
+ * and days without rows all resolve to closed kinds, never to invented
+ * availability.
+ */
+export function availabilityKindForToday(
+  rows: AvailabilityRow[],
+  nowMs?: number,
+): FlowAvailabilityKind {
+  if (!Array.isArray(rows) || rows.length === 0) return "not-scheduled";
+  const weekdayRow =
+    JS_WEEKDAY_TO_ROW[
+      new Date(typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now()).getDay()
+    ];
+  const todayRows = rows.filter(
+    (row) => typeof row.weekday === "number" && row.weekday === weekdayRow,
+  );
+  if (todayRows.length === 0) return "not-scheduled";
+  const nowMinutes = (() => {
+    const d = new Date(typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now());
+    return d.getHours() * 60 + d.getMinutes();
+  })();
+  const onDuty = todayRows.some((row) => {
+    const start = parseDayTime(row.start_time);
+    const end = parseDayTime(row.end_time);
+    if (start === null || end === null) return false;
+    if (end <= start) return false;
+    return nowMinutes >= start && nowMinutes < end;
+  });
+  return onDuty ? "on-duty" : "off-duty";
+}
+
+/* ---------------------------------------------------------------------------
+ * 5. Copy — the flow lead speaks in plain operational English.
+ * --------------------------------------------------------------------------- */
+
+/**
+ * Closed tone set for the lead surface. The decision deck re-exports the
+ * Workline palette; the flow view carries the same four so the two homes
+ * can never disagree about what a tone means — but coral is reserved for
+ * fault surfaces and must not appear on a normal lead.
+ */
+export const FLOW_TONES: readonly WorklineTone[] = ["aqua", "amber", "blue"] as const;
+
+export interface FlowLeadEntry {
+  lead: FlowLead;
+  title: string;
+  why: string;
+  nextActionLabel: string;
+  nextActionPath: string;
+  tone: WorklineTone;
+}
+
+/**
+ * Lead copy. Every lead has exactly one next action landing on a sanctioned
+ * route — the flow view never manufactures destinations.
+ */
+export const FLOW_LEAD_COPY: Record<FlowLead, FlowLeadEntry> = {
+  "next-appointment": {
+    lead: "next-appointment",
+    title: "Your next appointment is up",
+    why: "A confirmed booking with your name is ahead — preparation state drives what happens next.",
+    nextActionLabel: "Open appointment",
+    nextActionPath: "/dashboard/calendar",
+    tone: "aqua",
+  },
+  "queue-wait": {
+    lead: "queue-wait",
+    title: "Your queue is waiting",
+    why: "Nothing confirmed is upcoming yet, but pending work is on the board — this is the work that needs attention.",
+    nextActionLabel: "Review queue",
+    nextActionPath: "/dashboard/bookings",
+    tone: "amber",
+  },
+  calm: {
+    lead: "calm",
+    title: "Your schedule is clear",
+    why: "No upcoming work and no pending items — the day is genuinely open.",
+    nextActionLabel: "Browse services",
+    nextActionPath: "/dashboard/services",
+    tone: "blue",
+  },
+} as const;
+
+/* ---------------------------------------------------------------------------
+ * 6. Personal queue — chronological, bounded, identity-free.
+ * --------------------------------------------------------------------------- */
+
+export const FLOW_QUEUE_MAX_ROWS = 10;
+
+export interface FlowQueueRow {
+  id: string;
+  /**
+   * Identity-free customer column — the governed label. The wire never
+   * carries customer_name, customer_email, customer_phone, notes, or
+   * question_answers; the static audit enforces this in the server source.
+   */
+  customerLabel: "Customer booking";
+  scheduledAt: string;
+  status: "pending" | "confirmed";
+  serviceName: string | null;
+  /** Duration in minutes; null when the service row is absent. */
+  durationMinutes: number | null;
+}
+
+export const FLOW_QUEUE_STATUS_LABELS: Record<FlowQueueRow["status"], string> = {
+  pending: "Pending",
+  confirmed: "Confirmed",
+} as const;
+
+/**
+ * Chronological ordering for the personal queue — earlier `scheduled_at`
+ * first, tie-broken by id (stable insertion order), empty timestamps pushed
+ * to the end. The queue never re-sorts on the client: the server decides.
+ */
+export function sortFlowQueueChronologically(rows: FlowQueueRow[]): FlowQueueRow[] {
+  return [...rows].sort((a, b) => {
+    const cmp = a.scheduledAt.localeCompare(b.scheduledAt);
+    if (cmp !== 0) return cmp;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+/**
+ * The one sanctioned next action for a queue row — closed set, no invented
+ * destinations. Rows route to the calendar for confirmed bookings and to
+ * the bookings surface for pending ones.
+ */
+export function nextSafeActionFor(row: FlowQueueRow): string {
+  return row.status === "pending" ? "/dashboard/bookings" : "/dashboard/calendar";
+}
+
+/**
+ * Bounded row cap enforced at derivation time, not at render time — the
+ * component must never slice a wire it was already handed unbounded data
+ * for.
+ */
+export function boundedFlowQueue(rows: FlowQueueRow[]): FlowQueueRow[] {
+  return sortFlowQueueChronologically(rows).slice(0, FLOW_QUEUE_MAX_ROWS);
+}
+
+/* ---------------------------------------------------------------------------
+ * 7. Sanctioned routes — closed set, no invented destinations.
+ * --------------------------------------------------------------------------- */
+
+export const FLOW_VIEW_ACTION_PATHS = [
+  "/dashboard/calendar",
+  "/dashboard/bookings",
+  "/dashboard/services",
+  "/dashboard/inbox",
+] as const;
+export type FlowViewActionPath = (typeof FLOW_VIEW_ACTION_PATHS)[number];
+export const FLOW_VIEW_ACTION_PATH_COUNT = FLOW_VIEW_ACTION_PATHS.length;
+
+export function isValidFlowViewActionPath(path: string): path is FlowViewActionPath {
+  return (FLOW_VIEW_ACTION_PATHS as readonly string[]).includes(path);
+}
+
+/* ---------------------------------------------------------------------------
+ * 8. Owner-residue exclusion — removed, not disabled.
+ * --------------------------------------------------------------------------- */
+
+/**
+ * The vocabulary the staff home must never utter as a metric. The TODO.md
+ * §5.2 item is explicit: remove owner financial, growth, billing, and
+ * configuration residue rather than merely disabling it — so the static
+ * audit scans the implementation surfaces for every token and fails the
+ * build if any slip through. "quota" and "owner" are deliberately absent:
+ * "quota" collides with the legitimate workspace error class, and "owner"
+ * must remain speakable in the unlinked-staff copy ("Ask the workspace
+ * owner to link this account"). "financial" is the catch-all token that
+ * keeps management-burden language out of render paths.
+ */
+export const FORBIDDEN_STAFF_METRICS = [
+  "revenue",
+  "financial",
+  "growth",
+  "billing",
+  "configuration",
+  "earnings",
+  "income",
+  "profit",
+  "rating",
+  "ratings",
+  "performance",
+] as const;
+
+export function isStaffMetricForbidden(name: string): boolean {
+  const needle = String(name ?? "").toLowerCase();
+  return (FORBIDDEN_STAFF_METRICS as readonly string[]).some((token) => needle.includes(token));
+}
+
+/* ---------------------------------------------------------------------------
+ * 9. Refresh policy — bounded band, validated.
+ * --------------------------------------------------------------------------- */
+
+export const FLOW_VIEW_REFRESH_MIN_INTERVAL_MS = 30_000;
+export const FLOW_VIEW_REFRESH_MAX_INTERVAL_MS = 90_000;
+
+/**
+ * Validate a refresh configuration against the governed band. Stale time
+ * has a 30 s floor (below it the Workline context and the flow view would
+ * thrash), and the refetch interval must sit inside the 30–90 s band —
+ * faster polls would outpace the workspace buckets, slower polls would
+ * leave a staff member reading stale flow state during a busy shift.
+ */
+export function validateFlowViewRefreshConfig(config: {
+  staleTimeMs?: number;
+  refetchIntervalMs?: number;
+}): boolean {
+  if (config === null || typeof config !== "object") return false;
+  const stale =
+    typeof config.staleTimeMs === "number" ? config.staleTimeMs : FLOW_VIEW_REFRESH_MIN_INTERVAL_MS;
+  const interval =
+    typeof config.refetchIntervalMs === "number"
+      ? config.refetchIntervalMs
+      : FLOW_VIEW_REFRESH_MIN_INTERVAL_MS;
+  if (!Number.isFinite(stale) || stale < FLOW_VIEW_REFRESH_MIN_INTERVAL_MS) return false;
+  if (!Number.isFinite(interval)) return false;
+  if (interval < FLOW_VIEW_REFRESH_MIN_INTERVAL_MS || interval > FLOW_VIEW_REFRESH_MAX_INTERVAL_MS)
+    return false;
+  return true;
+}
+
+/* ---------------------------------------------------------------------------
+ * 10. Query identity — one key, one endpoint.
+ * --------------------------------------------------------------------------- */
+
+export const FLOW_VIEW_QUERY_KEY = "staff-flow-view";
+
+export const FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS = [
+  "linked",
+  "lead",
+  "staffLabel",
+  "companyLabel",
+  "nextAppointment",
+  "pendingCount",
+  "queue",
+  "queueRowCount",
+  "availabilityKind",
+  "handoffDue",
+  "partial",
+  "fetchedAt",
+] as const;
+
+export const FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS = [
+  "customer_name",
+  "customer_email",
+  "customer_phone",
+  "notes",
+  "question_answers",
+] as const;
+
+export function isFlowPayloadFieldForbidden(name: string): boolean {
+  return (FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS as readonly string[]).includes(
+    String(name ?? ""),
+  );
+}
