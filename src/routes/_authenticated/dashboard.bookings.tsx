@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Calendar, List } from "@/components/icons";
 import { CalendarClock, Search, X } from "lucide-react";
 import { listMyBookings, updateBookingStatus } from "@/lib/bookings.functions";
+import { ActionAck, useTactileFeedback } from "@/components/workspace-feedback";
 
 export const Route = createFileRoute("/_authenticated/dashboard/bookings")({
   component: Bookings,
@@ -59,6 +60,7 @@ function Bookings() {
     return window.sessionStorage.getItem("que.booking-view") === "calendar" ? "calendar" : "list";
   });
   const [lastUpdate, setLastUpdate] = useState<{ id: string; status: Status } | null>(null);
+  const feedback = useTactileFeedback();
   const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showPastDays, setShowPastDays] = useState(false);
@@ -73,6 +75,23 @@ function Bookings() {
       update({ data: { id, status } }),
     onSuccess: (_result, variables) => {
       setLastUpdate(variables);
+      // Phase 1.3: every commit action must answer "that is handled" — one
+      // tactile acknowledgement per commit, reported to the signal window
+      // fire-and-forget. Settled states (completed / cancelled / no_show)
+      // render handled; confirmed moves the booking forward and stays a
+      // live-state signal instead.
+      feedback.acknowledge(
+        {
+          id: `booking-commit:${variables.id}:${variables.status}`,
+          shape: {
+            klass: variables.status === "confirmed" ? "live" : "handled",
+            kind: "booking",
+            objectId: variables.id,
+            label: variables.status === "confirmed" ? "booking.confirmed" : "booking.completed",
+          },
+        },
+        `Appointment marked ${variables.status.replace("_", " ")}.`,
+      );
       toast.success(`Appointment marked ${variables.status.replace("_", " ")}`);
       void Promise.all([
         qc.invalidateQueries({ queryKey: ["my-bookings"] }),
@@ -83,8 +102,11 @@ function Bookings() {
     onError: () => toast.error("We couldn’t update that appointment. Please try again."),
   });
 
+  type BookingRow =
+    Awaited<ReturnType<typeof listMyBookings>> extends ReadonlyArray<infer R> ? R : never;
+
   const filteredRows = useMemo(() => {
-    return (rows as any[]).filter((booking) => {
+    return (rows as BookingRow[]).filter((booking) => {
       if (statusFilter !== "all" && booking.status !== statusFilter) return false;
       if (!deferredSearchQuery) return true;
       const searchable = [
@@ -102,7 +124,7 @@ function Bookings() {
   }, [rows, statusFilter, deferredSearchQuery]);
 
   const byDay = useMemo(() => {
-    const m = new Map<string, any[]>();
+    const m = new Map<string, BookingRow[]>();
     for (const r of filteredRows) {
       const k = new Date(r.scheduled_at).toISOString().slice(0, 10);
       if (!m.has(k)) m.set(k, []);
@@ -155,6 +177,14 @@ function Bookings() {
       <p className="sr-only" role="status" aria-live="polite">
         {lastUpdate ? `Appointment status saved as ${lastUpdate.status.replace("_", " ")}` : ""}
       </p>
+      <div className="pointer-events-none fixed right-4 bottom-4 z-50" aria-hidden="true">
+        <ActionAck
+          activeId={feedback.activeId}
+          announced={feedback.announced}
+          forActionId={feedback.activeId ?? ""}
+          label="Handled"
+        />
+      </div>
 
       <section className="workspace-booking-controls" aria-label="Filter bookings">
         <label className="workspace-booking-search">

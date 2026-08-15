@@ -74,6 +74,18 @@ export const WORKSPACE_BUCKETS: Record<string, WorkspaceBucket> = {
     windowSec: 60,
     sensitive: true,
   },
+  /**
+   * Phase 1.3 feedback intake: acknowledgement reports and signal reads.
+   * Tighter than reads because feedback is write-shaped (a client could
+   * hammer it inside an animation loop); generous enough that an operator
+   * tapping acknowledgements never trips it.
+   */
+  "workspace.feedback": {
+    bucket: "workspace.feedback",
+    limit: 40,
+    windowSec: 60,
+    sensitive: false,
+  },
 } as const;
 
 /**

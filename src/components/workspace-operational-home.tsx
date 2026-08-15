@@ -11,7 +11,7 @@ import {
   ListChecks,
   UsersRound,
 } from "lucide-react";
-
+import { ExceptionBlock } from "@/components/workspace-exception";
 type Booking = {
   id: string;
   customer_name: string | null;
@@ -67,6 +67,22 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "long",
   day: "numeric",
 });
+
+/**
+ * Phase 1.3: overdue detection for the attention panel. A pending booking
+ * whose scheduled window has passed is no longer just "needs confirmation" —
+ * it is an amber risk that tightens with every passing minute. This is the
+ * one place where the home surface escalates from a neutral list row to a
+ * signal block, and the escalation stays conservative (overdue only) so the
+ * panel never becomes an alarm feed.
+ */
+function isOverdue(scheduledAt: string): boolean {
+  const scheduled = Date.parse(scheduledAt);
+  if (Number.isNaN(scheduled)) return false;
+  // A 30-minute grace period avoids flickering a risk banner the moment a
+  // booking's window closes during a normal refresh cycle.
+  return scheduled + 30 * 60_000 < Date.now();
+}
 const timeFormatter = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
 function formatWhen(value: string) {
@@ -273,9 +289,30 @@ export function OwnerWorkspaceHome({ pulse }: { pulse: OwnerPulse }) {
                   pending bookings.
                 </p>
               )}
+              {/*
+               * Phase 1.3: overdue pending bookings render as explicit risk
+               * exceptions instead of neutral rows. Each overdue booking
+               * names the affected object, carries one resolve path, and
+               * the amber axis signals a tightening window — never an alarm.
+               */}
+              {pulse.pendingBookings
+                .filter((booking) => isOverdue(booking.scheduled_at))
+                .map((booking) => (
+                  <ExceptionBlock
+                    key={`exception-${booking.id}`}
+                    kind="risk"
+                    title="Pending booking is overdue"
+                    affected={`Booking for ${booking.customer_name || "customer"} passed its scheduled window.`}
+                    resolveLabel="Review booking"
+                    resolveHref="/dashboard/bookings"
+                  />
+                ))}
               <ul className="mt-2 space-y-2">
                 {pulse.pendingBookings.map((booking) => (
-                  <li key={booking.id} className="workspace-attention-row">
+                  <li
+                    key={booking.id}
+                    className={`workspace-attention-row${isOverdue(booking.scheduled_at) ? " workspace-attention-row--overdue" : ""}`}
+                  >
                     <CircleAlert size={17} strokeWidth={1.9} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-[var(--ws-ink)]">
@@ -284,6 +321,7 @@ export function OwnerWorkspaceHome({ pulse }: { pulse: OwnerPulse }) {
                       <p>
                         {formatWhen(booking.scheduled_at).day} ·{" "}
                         {formatWhen(booking.scheduled_at).time}
+                        {isOverdue(booking.scheduled_at) ? " · overdue" : ""}
                       </p>
                     </div>
                     <Link
