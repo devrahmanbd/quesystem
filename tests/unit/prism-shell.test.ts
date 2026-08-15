@@ -245,9 +245,19 @@ describe("navigation order", () => {
   });
 
   it('retains preload="intent" on team navigation links', () => {
+    // Phase 4.1 pinned the policy on the rail nav links and the context
+    // menu's customer entry. Phase 4.3 consolidated the two 4.1 menu entries
+    // into one governed persona-authority customer link, so this probe now
+    // pins the two sanctioned sources: the nav map and the customer menu
+    // entry — each must still carry the intent preload policy.
     const matches = teamShell.match(/preload="intent"/g);
     expect(matches).not.toBeNull();
-    expect(matches!.length).toBeGreaterThanOrEqual(3);
+    expect(matches!.length).toBeGreaterThanOrEqual(2);
+    // Both sanctioned anchors keep the policy — the nav map covers the daily
+    // set, and the customer menu entry covers the only customer surface the
+    // workspace exposes.
+    expect(teamShell).toMatch(/to="\/account\/bookings"[\s\S]{0,120}?preload="intent"/);
+    expect(teamShell).toMatch(/preload="intent"[\s\S]{0,120}?workspace-nav-link/);
   });
 
   it("negative probe: moving Inbox before Calendar must fail validateNavOrder", () => {

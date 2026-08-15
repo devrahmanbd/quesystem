@@ -40,6 +40,8 @@ export const WORKSPACE_QUERY_KEYS = [
   "staff-workspace-pulse",
   "workspace-workline",
   "workspace-health",
+  "persona-context-check",
+  "persona-workline",
 ] as const;
 
 export type DiagnosticClass =
@@ -78,6 +80,8 @@ const VALID_ENDPOINTS = new Set([
   "getStaffWorkspacePulse",
   "getWorkspaceWorkline",
   "getWorkspaceHealth",
+  "getPersonaContextCheck",
+  "getPersonaWorkline",
 ]);
 
 interface SanitizedEntry {

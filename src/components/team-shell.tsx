@@ -4,11 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BadgeDollarSign,
-  Building2,
   CalendarDays,
-  CalendarHeart,
   CalendarRange,
-  Check,
   ChevronDown,
   ClipboardList,
   FileText,
@@ -25,6 +22,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/hooks/use-roles";
 import { hasMyCustomerAppointmentContext } from "@/lib/customer.functions";
+import { usePersonaScope } from "@/hooks/use-persona";
+import { PersonaSwitcher } from "@/components/persona-switcher";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { LiveWorkline } from "@/components/live-workline";
@@ -118,12 +117,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const [railExpanded, setRailExpanded] = useState(false);
   const [railPreferenceReady, setRailPreferenceReady] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
-  const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileDialogRef = useRef<HTMLDivElement>(null);
-  const contextTriggerRef = useRef<HTMLButtonElement>(null);
-  const contextMenuRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
   const { data: hasCustomerContext = false } = useQuery({
@@ -134,6 +130,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
     retry: 0,
   });
   const modeLabel = isManager ? "Manage workspace" : isStaff ? "My operations" : "Workspace";
+  // Phase 4.3: the persona scope comes from the deferred authority check
+  // owned by `usePersonaScope`. The old `hasCustomerContext` read is kept as
+  // a legacy guard for the account menu link until the persona envelope is
+  // the sole source of authority (Phase 4.3 deprecation).
+  const { persona, envelope } = usePersonaScope();
   const visibleLinks = teamLinksOrdered.filter((link) => !link.ownerOnly || isManager);
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
@@ -184,7 +185,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setMobileNavigationOpen(false);
-    setContextMenuOpen(false);
     setAccountMenuOpen(false);
   }, [pathname]);
 
@@ -226,12 +226,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (
-        contextMenuOpen &&
-        !contextMenuRef.current?.contains(target) &&
-        !contextTriggerRef.current?.contains(target)
-      )
-        setContextMenuOpen(false);
-      if (
         accountMenuOpen &&
         !accountMenuRef.current?.contains(target) &&
         !accountTriggerRef.current?.contains(target)
@@ -240,10 +234,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (contextMenuOpen) contextTriggerRef.current?.focus();
       if (accountMenuOpen) accountTriggerRef.current?.focus();
       setMobileNavigationOpen(false);
-      setContextMenuOpen(false);
       setAccountMenuOpen(false);
     };
     window.addEventListener("pointerdown", onPointerDown);
@@ -252,7 +244,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [accountMenuOpen, contextMenuOpen]);
+  }, [accountMenuOpen]);
 
   async function signOut() {
     setAccountMenuOpen(false);
@@ -377,81 +369,15 @@ export function TeamShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
             <WorkspaceStatusChip />
-            {hasCustomerContext && (
-              <div className="relative hidden sm:block">
-                <button
-                  ref={contextTriggerRef}
-                  type="button"
-                  onClick={() => {
-                    setContextMenuOpen((open) => !open);
-                    setAccountMenuOpen(false);
-                  }}
-                  className="workspace-context-trigger"
-                  aria-expanded={contextMenuOpen}
-                  aria-controls="workspace-context-menu"
-                >
-                  <Building2 className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-                  <span className="max-w-36 truncate">{modeLabel}</span>
-                  <ChevronDown
-                    className={`h-4 w-4 transition-transform ${contextMenuOpen ? "rotate-180" : ""}`}
-                    strokeWidth={1.9}
-                    aria-hidden="true"
-                  />
-                </button>
-                {contextMenuOpen && (
-                  <nav
-                    id="workspace-context-menu"
-                    ref={contextMenuRef}
-                    aria-label="Switch workspace context"
-                    className="workspace-context-menu"
-                  >
-                    <p className="workspace-context-menu__label">Choose your context</p>
-                    <Link
-                      to="/dashboard"
-                      className="workspace-context-menu__item is-current"
-                      aria-current="page"
-                    >
-                      <span className="workspace-context-menu__icon">
-                        <Building2 size={16} strokeWidth={1.9} aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">Manage workspace</span>
-                        <span className="block truncate text-xs">Business operations</span>
-                      </span>
-                      <Check size={16} strokeWidth={2} aria-hidden="true" />
-                    </Link>
-                    <Link
-                      to="/account/bookings"
-                      preload="intent"
-                      className="workspace-context-menu__item"
-                    >
-                      <span className="workspace-context-menu__icon">
-                        <CalendarHeart size={16} strokeWidth={1.9} aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">My appointments</span>
-                        <span className="block truncate text-xs">Personal bookings</span>
-                      </span>
-                      <ChevronDown
-                        className="h-4 w-4 -rotate-90"
-                        strokeWidth={1.9}
-                        aria-hidden="true"
-                      />
-                    </Link>
-                    <p className="workspace-context-menu__hint">
-                      Changing context opens a separate, protected workspace.
-                    </p>
-                  </nav>
-                )}
-              </div>
-            )}
+            {/* Phase 4.3 named persona switcher — invisible until the deferred,
+                authorized customer-context envelope resolves. */}
+            <PersonaSwitcher envelope={envelope} activePersona={persona} />
             <div className="relative">
               <button
                 ref={accountTriggerRef}
                 type="button"
                 onClick={() => {
                   setAccountMenuOpen((open) => !open);
-                  setContextMenuOpen(false);
                 }}
                 className="workspace-menu-button inline-flex items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none"
                 aria-expanded={accountMenuOpen}
@@ -472,7 +398,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   aria-label="Account actions"
                   className="absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
                 >
-                  {hasCustomerContext && (
+                  {/* Phase 4.3: the account menu's customer entry is now
+                      governed by the persona authority envelope — the legacy
+                      `hasCustomerContext` read degrades to the same answer. */}
+                  {(envelope?.authorized ?? hasCustomerContext) && (
                     <Link
                       to="/account/bookings"
                       preload="intent"

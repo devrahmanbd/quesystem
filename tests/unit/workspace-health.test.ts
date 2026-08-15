@@ -16,10 +16,15 @@ describe("WORKSPACE_QUERY_KEYS", () => {
     expect(WORKSPACE_QUERY_KEYS).toContain("staff-workspace-pulse");
     expect(WORKSPACE_QUERY_KEYS).toContain("workspace-workline");
     expect(WORKSPACE_QUERY_KEYS).toContain("workspace-health");
+    // Phase 4.3 adds the two persona keys — the persona check and the
+    // per-persona workline are first-class shell queries and must be
+    // covered so their failures participate in the health state machine.
+    expect(WORKSPACE_QUERY_KEYS).toContain("persona-context-check");
+    expect(WORKSPACE_QUERY_KEYS).toContain("persona-workline");
     // Nothing else is included: a stray key would invalidate unrelated
     // caches on every manual refresh, which is a performance regression
     // in disguise.
-    expect(WORKSPACE_QUERY_KEYS).toHaveLength(4);
+    expect(WORKSPACE_QUERY_KEYS).toHaveLength(6);
   });
 
   it("exports the keys as a readonly tuple so accidental mutation is a type error", () => {
