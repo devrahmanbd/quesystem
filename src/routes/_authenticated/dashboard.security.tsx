@@ -107,6 +107,7 @@ function SecurityPage() {
             <img
               src={enrolling.qr}
               alt="MFA QR"
+              loading="lazy"
               className="h-44 w-44 rounded-md border border-border bg-white p-2"
             />
             <p className="text-xs text-muted-foreground">

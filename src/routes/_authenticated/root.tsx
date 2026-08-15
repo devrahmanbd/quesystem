@@ -36,8 +36,24 @@ import {
   upsertPlan,
   deletePlan,
 } from "@/lib/admin.functions";
-import { ObservabilityPanel } from "@/components/admin/observability-panel";
-import { BackupsPanel } from "@/components/admin/backups-panel";
+
+/*
+ * Phase 7.1 code-splitting: the platform console's observability and backups
+ * panels are the heaviest modules in the admin experience (error metrics,
+ * error lists, backup-health and restore history). They are only rendered
+ * when the operator explicitly opens those tabs, so they resolve through
+ * `lazyRouteComponent` and never block the console's shell.
+ */
+import { lazyRouteComponent } from "@tanstack/react-router";
+const ObservabilityPanel = lazyRouteComponent(
+  () => import("@/components/admin/observability-panel"),
+  "ObservabilityPanel",
+);
+const BackupsPanel = lazyRouteComponent(
+  () => import("@/components/admin/backups-panel"),
+  "BackupsPanel",
+);
+
 import { PlanMatrixPanel } from "@/components/admin/plan-matrix";
 import {
   listAllTestimonials,

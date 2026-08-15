@@ -1188,7 +1188,7 @@ function MediaInput({
         Browse
       </button>
       {value && /\.(jpe?g|png|gif|webp|avif|svg)(\?|$)/i.test(value) && (
-        <img src={value} alt="" className="h-10 w-10 rounded border border-border object-cover" />
+        <img src={value} alt="" loading="lazy" className="h-10 w-10 rounded border border-border object-cover" />
       )}
     </div>
   );
@@ -1486,6 +1486,7 @@ function MediaPickerDialog({
                 <img
                   src={mediaUrl(m.storage_path)}
                   alt={m.alt ?? ""}
+                  loading="lazy"
                   className="h-32 w-full object-cover"
                 />
               </button>

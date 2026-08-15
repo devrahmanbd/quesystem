@@ -261,6 +261,7 @@ export const EXECUTION_PROOF_ARTIFACTS: readonly ExecutionProofArtifact[] = [
     files: [
       "src/routes/_authenticated/dashboard.bookings.tsx",
       "src/routes/_authenticated/dashboard.calendar.tsx",
+      "src/routes/_authenticated/dashboard.calendar-integrations.tsx",
     ],
     mustContain: [
       "filteredRows",

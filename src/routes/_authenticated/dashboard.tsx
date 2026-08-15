@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { TeamShell } from "@/components/team-shell";
 import { WorkspaceErrorState } from "@/components/workspace-error-state";
+import { IntentPrefetcher } from "@/components/intent-prefetcher";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
@@ -24,6 +25,13 @@ function DashboardLayout() {
   return (
     <TeamShell>
       <Outlet />
+      {/*
+       * Phase 7.1: the intent prefetcher renders the closed set of
+       * likely-next-route anchors so the router's `defaultPreload: "intent"`
+       * can warm their chunks on hover/focus. It mounts after the outlet so
+       * it never delays first paint or shifts layout (sr-only).
+       */}
+      <IntentPrefetcher />
     </TeamShell>
   );
 }

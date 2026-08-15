@@ -305,10 +305,14 @@ describe("P0 bookings evidence", () => {
   });
 
   it("carries the staff-aware calendar data access", () => {
-    const source = codeOnly(read(artifact.files[1]));
-    expect(source).toContain("listmystaff");
-    expect(source).toContain("liststaffcalendarconnections");
-    expect(source).toContain("listexternalfeeds");
+    // The calendar artifact spans the calendar route shell and the
+    // lazy-loaded integrations module; every token must be carried by at
+    // least one artifact file so no single file carries the proof alone by
+    // accident while the union is honest.
+    const union = artifact.files.map((file) => codeOnly(read(file))).join(" ");
+    expect(union).toContain("listmystaff");
+    expect(union).toContain("liststaffcalendarconnections");
+    expect(union).toContain("listexternalfeeds");
   });
 
   it("supports the list/calendar view switcher", () => {
