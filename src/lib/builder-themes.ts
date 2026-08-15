@@ -8,7 +8,7 @@ const uid = () => `b_${Date.now().toString(36)}_${(_i++).toString(36)}`;
 type Block = any;
 type Tree = { sections: Block[] };
 
-function hero(title: string, sub: string, cta = "Get started") {
+function hero(title: string, sub: string, cta: string = "Start with QUE") {
   return [
     { id: uid(), type: "heading", text: title, level: 1 },
     { id: uid(), type: "text", text: sub },

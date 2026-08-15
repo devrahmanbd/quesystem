@@ -133,7 +133,7 @@ export const blockRegistry = {
   cta: {
     schema: CTAProps,
     description: "Call-to-action panel with a button.",
-    default: { title: "Ready?", ctaLabel: "Get started", ctaHref: "#" } satisfies z.infer<
+    default: { title: "Ready?", ctaLabel: "Start with QUE", ctaHref: "#" } satisfies z.infer<
       typeof CTAProps
     >,
   },

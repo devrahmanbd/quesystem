@@ -35,13 +35,13 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   search={{ mode: "signup" }}
                   className="rounded-full bg-ink px-7 py-3.5 text-sm font-medium text-background transition hover:opacity-90"
                 >
-                  Start free
+                  {"Start with QUE"}
                 </Link>
                 <Link
                   to="/contact"
                   className="rounded-full border border-hairline-strong px-7 py-3.5 text-sm font-medium text-ink transition hover:bg-surface-1"
                 >
-                  Talk to sales →
+                  Talk to sales
                 </Link>
               </div>
             </div>
@@ -236,7 +236,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 to="/pricing"
                 className="text-sm font-medium text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-ink"
               >
-                Compare plans →
+                Compare plans
               </Link>
             </div>
             <div className="mt-12 grid auto-rows-[minmax(180px,auto)] grid-cols-1 gap-4 md:grid-cols-6">
@@ -337,14 +337,14 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
           <div className="grid gap-10 rounded-3xl border border-ink bg-background p-10 md:grid-cols-[1.4fr_1fr] md:p-16">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
-                Get started
+                {"Start with QUE"}
               </p>
               <h2 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-tight text-ink md:text-5xl">
-                {page.cta?.title ?? "Try it on your own calendar"}
+                {page.cta?.title ?? "Put the next decision where your team can see it"}
               </h2>
               <p className="mt-5 max-w-lg text-ink-muted">
                 {page.cta?.body ??
-                  "Free to start. No credit card. Set up in under fifteen minutes."}
+                  "Configuration that adapts to the booking flow your team already runs."}
               </p>
             </div>
             <div className="flex flex-col justify-end gap-3">
@@ -353,7 +353,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 search={page.cta?.href ? undefined : { mode: "signup" }}
                 className="rounded-full bg-ink px-7 py-4 text-center text-sm font-medium text-background transition hover:opacity-90"
               >
-                {page.cta?.label ?? "Start free"}
+                {page.cta?.label ?? "Start with QUE"}
               </Link>
               <Link
                 to="/pricing"
@@ -365,7 +365,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 to="/contact"
                 className="rounded-full px-7 py-3 text-center text-sm font-medium text-ink-muted hover:text-ink"
               >
-                Talk to a human →
+                Talk to sales
               </Link>
             </div>
           </div>
