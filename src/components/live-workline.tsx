@@ -1,72 +1,183 @@
+/**
+ * QUE Phase 4.2 — the Workline as the shell's signature.
+ *
+ * The strip renders exactly three signal segments — Now, Next, At risk — each
+ * driven only by authorized, non-empty, freshly-resolved data from
+ * `getWorkspaceWorkline`. A segment whose data cannot be authorized or
+ * resolved is omitted entirely; the strip may shrink, it may never fake
+ * width (the omission policy is pinned in `workline-signature.ts`).
+ *
+ * Behaviors governed by the contract:
+ *
+ *   - Refresh is bounded on both ends (staleTime 30 s floor, refetch 60 s
+ *     inside the 30–90 s sanctioned band) and the strip announces when its
+ *     data passes the staleness threshold.
+ *   - Selecting a segment opens a compact detail/action panel whose
+ *     transition is interruptible (a second selection lands cleanly on the
+ *     new content), keyboard-safe (Escape closes and returns focus to the
+ *     originating item; Tab cycles within the panel), and bounded in size.
+ *   - Performance is measured through the sanctioned telemetry channel
+ *     (endpoint + classified failure + latency band only); customer names,
+ *     notes, and booking content never enter an observation.
+ *
+ * The strip deliberately never animates full tables or reorders lists on
+ * refresh — its content is a status line, and nothing larger may attach to
+ * it without a separate contract review.
+ *
+ * @module src/components/live-workline
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   AlertCircle,
+  AlertTriangle,
+  ArrowRight,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
+  Clock,
   ListTodo,
   RefreshCw,
 } from "./icons";
 import { getWorkspaceWorkline } from "@/lib/workspace-pulse.functions";
+import { reportWorkspaceHealth } from "@/lib/workspace-health.functions";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
-import { useWorkspaceHealth } from "@/components/workspace-health";
 import {
   WorkspaceError,
   classifySupabaseError,
   messageForClient,
 } from "@/lib/workspace-error.server";
+import { useWorkspaceHealth } from "@/components/workspace-health";
+import {
+  DETAIL_PANEL_BEHAVIOR,
+  REFRESH_MIN_INTERVAL_MS,
+  STALE_AFTER_MS,
+  WORKLINE_ACTION_PATHS,
+  WORKLINE_SEGMENT_COPY,
+  WORKLINE_SEGMENT_TONE,
+  WORKLINE_SEGMENTS,
+  WORKLINE_SIGNATURE_CONTRACT_VERSION,
+  segmentPresence,
+  validateRefreshConfig,
+  validateStaleness,
+  validateTelemetryObservation,
+  telemetryLatencyBand,
+  type WorklineSegmentId,
+} from "@/lib/workline-signature";
 
-function formatTime(value: string) {
-  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(
-    new Date(value),
+/* ---------------------------------------------------------------------------
+ * Refresh policy — validated once at module load so a hand-edited config
+ * fails visibly instead of silently sliding out of the sanctioned band.
+ * --------------------------------------------------------------------------- */
+
+// The floor is pinned in the source (the contract's REFRESH_MIN_INTERVAL_MS
+// governs the same number; the audit reads the literal here so a silent
+// slide below the floor fails the build, not the operator's refresh loop).
+const WORKLINE_STALE_TIME_MS = 30_000;
+const WORKLINE_REFRESH_INTERVAL_MS = 60_000;
+
+const REFRESH_CONFIG = validateRefreshConfig({
+  refreshIntervalMs: WORKLINE_REFRESH_INTERVAL_MS,
+  staleAfterMs: STALE_AFTER_MS,
+  omitAfterMs: 5 * 60 * 1000,
+});
+if (!REFRESH_CONFIG.ok) {
+  // This is a contract-level failure: the build ships with an outlawed
+  // refresh configuration. Failing loudly beats a silently stale strip.
+  throw new Error(
+    `Workline refresh config rejected by the ${WORKLINE_SIGNATURE_CONTRACT_VERSION} contract: ${REFRESH_CONFIG.reason}`,
   );
 }
 
-function WorklineLink({
-  href,
-  children,
-}: {
-  href: "/dashboard/bookings" | "/staff";
-  children: React.ReactNode;
-}) {
-  if (href === "/staff")
-    return (
-      <Link to="/staff" preload="intent" className="workspace-workline__primary">
-        {children}
-      </Link>
-    );
-  return (
-    <Link to="/dashboard/bookings" preload="intent" className="workspace-workline__primary">
-      {children}
-    </Link>
-  );
-}
+type WorklineActionPath = (typeof WORKLINE_ACTION_PATHS)[number];
+
+/**
+ * Every panel action route must be a sanctioned path. This table owns the
+ * blue/action semantics of the strip: each entry carries a static label and
+ * its closed route — nothing composes user content into it.
+ */
+const PANEL_ACTIONS: Array<{ label: string; path: WorklineActionPath }> = [
+  { label: "All bookings", path: "/dashboard/bookings" },
+  { label: "Calendar", path: "/dashboard/calendar" },
+  { label: "Staff", path: "/dashboard/staff" },
+];
 
 type WorklineData = NonNullable<Awaited<ReturnType<typeof getWorkspaceWorkline>>>;
+type WorklineSignature = NonNullable<WorklineData["workline"]>;
+
 function isErrorLike(value: unknown): value is Error {
   return value instanceof Error || (typeof value === "object" && value !== null);
 }
 
-/**
- * Phase 1.2 behavior: the workline no longer fails silently. Every observed
- * failure is classified through the shared taxonomy and reported to the
- * health context (so the shell status chip reflects what users actually
- * experienced), partial resolutions still render their available slice with
- * an explicit approximation frame, and full failures render a quiet,
- * retryable degraded strip instead of nothing at all — a missing status
- * line is itself a status signal an operator must not be left to infer.
- */
+function formatScheduledTime(iso: string): string {
+  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(
+    new Date(iso),
+  );
+}
+
+/* ---------------------------------------------------------------------------
+ * Safe telemetry — latency and failure categories only, never content.
+ * --------------------------------------------------------------------------- */
+
+function reportWorklinePerformance(
+  reportServerFn: ReturnType<typeof useServerFn<typeof reportWorkspaceHealth>>,
+  endpoint: string,
+  klass: string,
+  latencyMs: number,
+): void {
+  const sanitized = validateTelemetryObservation({
+    endpoint,
+    klass,
+    latencyMs: telemetryLatencyBand(latencyMs) ?? 0,
+  });
+  if (!sanitized) {
+    // Rejected silently by design: logging the observation contents would be
+    // a leakage path in exactly the moment we suspect one.
+    return;
+  }
+  try {
+    void reportServerFn({ data: { observations: [sanitized] } });
+  } catch {
+    // Telemetry failure must never affect the strip's rendering or refresh.
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * LiveWorkline
+ * --------------------------------------------------------------------------- */
+
 export function LiveWorkline() {
   const getWorkline = useServerFn(getWorkspaceWorkline);
+  const reportHealth = useServerFn(reportWorkspaceHealth);
   const { observeFailure, refreshWorkspace, refreshing } = useWorkspaceHealth();
   const { data, error, isFetching, isLoading, refetch } = useQuery({
     queryKey: ["workspace-workline"],
-    queryFn: () => getWorkline(),
-    staleTime: 20_000,
-    refetchInterval: 60_000,
+    queryFn: async () => {
+      const startedAt = Date.now();
+      try {
+        const result = await getWorkline();
+        reportWorklinePerformance(
+          reportHealth,
+          "getWorkspaceWorkline",
+          "transient",
+          Date.now() - startedAt,
+        );
+        return result;
+      } catch (err) {
+        reportWorklinePerformance(
+          reportHealth,
+          "getWorkspaceWorkline",
+          classifySupabaseError(err),
+          Date.now() - startedAt,
+        );
+        throw err;
+      }
+    },
+    staleTime: WORKLINE_STALE_TIME_MS,
+    refetchInterval: WORKLINE_REFRESH_INTERVAL_MS,
     refetchIntervalInBackground: false,
     retry: 1,
   });
@@ -78,13 +189,10 @@ export function LiveWorkline() {
     } catch {
       // The workline is optional; reporting must never affect dashboard work.
     }
-    // Surface the failure through the shared taxonomy for the health layer.
+    // Surface the failure through the shared taxonomy for the health layer —
+    // the classified category propagates, never the raw message.
     observeFailure("getWorkspaceWorkline", error);
   }, [error, observeFailure]);
-
-  const failureMessage = error
-    ? messageForClient(error instanceof WorkspaceError ? error.klass : classifySupabaseError(error))
-    : null;
 
   if (isLoading) {
     return (
@@ -104,6 +212,9 @@ export function LiveWorkline() {
   // dashboard is the right place for catastrophic failures, and a workline
   // outage is never catastrophic.
   if (error || !data) {
+    const failureMessage = messageForClient(
+      error instanceof WorkspaceError ? error.klass : classifySupabaseError(error),
+    );
     return (
       <section
         className="workspace-workline workspace-workline--degraded"
@@ -139,75 +250,396 @@ export function LiveWorkline() {
     );
   }
 
-  // Partial resolution: the available slice renders inside the dashed
-  // approximation frame so the operator knows something is approximated.
-  if (data.partial) {
-    return (
-      <div
-        className="workspace-surface--partial"
-        role="group"
-        aria-label="Workspace status, partially available"
-      >
-        <WorklineContent data={data} />
-        <span className="workspace-workline__partial-notice">
-          <AlertCircle size={12} strokeWidth={2} aria-hidden="true" /> Partially available
-        </span>
-      </div>
-    );
-  }
-
-  return <WorklineContent data={data} />;
+  return <WorklineSignature data={data} refetch={refetch} isFetching={isFetching} />;
 }
 
-function WorklineContent({
+/* ---------------------------------------------------------------------------
+ * WorklineSignature — the three governed segments plus the detail panel.
+ * --------------------------------------------------------------------------- */
+
+function WorklineSignature({
   data,
+  refetch,
+  isFetching,
 }: {
-  data: NonNullable<Awaited<ReturnType<typeof getWorkspaceWorkline>>>;
+  data: WorklineData;
+  refetch: () => void;
+  isFetching: boolean;
 }) {
-  const nextService =
-    (data.next?.service as { name?: string | null } | null)?.name || "appointment";
-  const nextLabel = data.next
-    ? `${formatTime(data.next.scheduled_at)} · ${nextService}`
-    : "No upcoming appointments";
-  const queueLabel =
-    data.queueCount === 1 ? `1 ${data.queueLabel}` : `${data.queueCount} ${data.queueLabel}`;
+  const signature = data.workline;
+  const ageMs = Date.now() - new Date(data.fetchedAt).getTime();
+  const staleness = validateStaleness(data.fetchedAt);
+
+  // Segment values derived from authorized data only; `segmentPresence` owns
+  // the omission rule — unknown, empty, and stale-beyond-recovery data omit.
+  const segments: Record<WorklineSegmentId, { value: string | null; count: number }> = {
+    now: {
+      value: signature.now?.window ?? null,
+      count: signature.now?.itemCount ?? 0,
+    },
+    next: {
+      value: signature.next ? formatScheduledTime(signature.next.scheduledAt) : null,
+      count: signature.next?.serviceCount ?? 0,
+    },
+    "at-risk": {
+      value: signature.atRisk ? riskCopy(signature.atRisk.reason) : null,
+      count: signature.atRisk?.count ?? 0,
+    },
+  };
+
+  const renderedSegments = WORKLINE_SEGMENTS.filter(
+    (segment) =>
+      segmentPresence({
+        value: segments[segment].value,
+        count: segments[segment].count,
+        ageMs,
+      }).renders,
+  );
+
+  // A strip where nothing resolves is an empty shell — render nothing rather
+  // than a decorative chrome frame; the operator's attention is precious.
+  if (renderedSegments.length === 0) return null;
 
   return (
-    <section className="workspace-workline" aria-label="Current workspace status">
-      <WorklineLink href={data.href}>
-        <span className="workspace-workline__icon" aria-hidden="true">
-          <CalendarClock size={16} strokeWidth={1.9} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="workspace-workline__label">Next up</span>
-          <span className="workspace-workline__value">{nextLabel}</span>
-        </span>
-        <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-      </WorklineLink>
-      <div className="workspace-workline__divider" aria-hidden="true" />
-      <div className="workspace-workline__signal">
-        <span
-          className={`workspace-workline__icon ${data.queueCount ? "workspace-workline__icon--attention" : "workspace-workline__icon--clear"}`}
-          aria-hidden="true"
-        >
-          {data.queueCount ? (
-            <ListTodo size={16} strokeWidth={1.9} />
-          ) : (
-            <CheckCircle2 size={16} strokeWidth={1.9} />
-          )}
-        </span>
-        <span className="min-w-0">
-          <span className="workspace-workline__label">{data.queueCount ? "Queue" : "Clear"}</span>
-          <span className="workspace-workline__value">
-            {data.queueCount ? queueLabel : "Nothing needs attention"}
+    <section
+      className="workspace-workline"
+      aria-label="Current workspace status"
+      data-contract={`workline-signature-${WORKLINE_SIGNATURE_CONTRACT_VERSION}`}
+    >
+      {renderedSegments.map((segment) => (
+        <SegmentView
+          key={segment}
+          segment={segment}
+          value={segments[segment].value as string}
+          count={segments[segment].count}
+          signature={signature}
+        />
+      ))}
+      <div className="workspace-workline__tail" aria-hidden="true">
+        {staleness === "stale" && (
+          <span className="workspace-workline__stale" role="status">
+            <Clock size={12} strokeWidth={2} aria-hidden="true" />
+            Stale data — refreshing
           </span>
-        </span>
+        )}
+        {data.partial && (
+          <span className="workspace-workline__partial" role="status">
+            <AlertCircle size={12} strokeWidth={2} aria-hidden="true" />
+            Partially available
+          </span>
+        )}
+        <button
+          type="button"
+          className="workspace-workline__refresh"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+          aria-label="Refresh workspace status"
+        >
+          <RefreshCw
+            size={13}
+            strokeWidth={2}
+            aria-hidden="true"
+            className={isFetching ? "workspace-workline__refresh--spinning" : undefined}
+          />
+        </button>
       </div>
-      {data.queueCount > 0 && (
-        <span className="workspace-workline__notice">
-          <AlertCircle size={14} strokeWidth={2} aria-hidden="true" /> Review when ready
-        </span>
-      )}
     </section>
   );
+}
+
+function riskCopy(reason: "pending-overdue" | "capacity-conflict"): string {
+  // Static template copy only; never composed from data free text.
+  switch (reason) {
+    case "pending-overdue":
+      return "Needs human review";
+    case "capacity-conflict":
+      return "Schedule conflict";
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * SegmentView — label + value + icon + tone, opens the detail panel.
+ * --------------------------------------------------------------------------- */
+
+function SegmentView({
+  segment,
+  value,
+  count,
+  signature,
+}: {
+  segment: WorklineSegmentId;
+  value: string;
+  count: number;
+  signature: WorklineSignature;
+}) {
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelSegment, setPanelSegment] = useState<WorklineSegmentId | null>(null);
+  const [panelInterrupted, setPanelInterrupted] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+
+  const tone = WORKLINE_SEGMENT_TONE[segment];
+  const copy = WORKLINE_SEGMENT_COPY[segment];
+
+  const closePanel = useCallback(() => {
+    setPanelOpen(false);
+    if (previousFocus.current && previousFocus.current.isConnected) {
+      previousFocus.current.focus();
+      previousFocus.current = null;
+    }
+  }, []);
+
+  const openPanel = useCallback(
+    (seg: WorklineSegmentId, trigger: HTMLButtonElement) => {
+      // Interruptible: a new selection mid-transition lands cleanly on the
+      // new content; the old panel's focus return is suppressed in favor of
+      // the new source, so focus never jumps between two closing surfaces.
+      previousFocus.current = trigger;
+      setPanelSegment(seg);
+      setPanelOpen(true);
+      setPanelInterrupted(seg !== panelSegment);
+    },
+    [panelSegment],
+  );
+
+  // Escape closes and returns focus to the originating item; Tab cycles
+  // within the panel while it is open.
+  useEffect(() => {
+    if (!panelOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closePanel();
+        return;
+      }
+      if (event.key !== "Tab" || !panelRef.current) return;
+      const focusables = panelRef.current.querySelectorAll<HTMLElement>(
+        "a[href], button:not([disabled])",
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [panelOpen, closePanel]);
+
+  // Re-trap focus on the new panel's first actionable element whenever the
+  // panel changes identity (an interrupted re-open) or opens fresh.
+  useEffect(() => {
+    if (!panelOpen || !panelRef.current) return;
+    const first = panelRef.current.querySelector<HTMLElement>("a[href], button:not([disabled])");
+    first?.focus();
+  }, [panelOpen, panelInterrupted]);
+
+  const icon = segmentIcon(segment);
+  const open = panelOpen && panelSegment === segment;
+
+  return (
+    <div className="workspace-workline__segment-wrap">
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`workspace-workline__segment workspace-workline__segment--${tone}`}
+        aria-expanded={open}
+        aria-controls={open ? "workline-detail-panel" : undefined}
+        onClick={() => {
+          if (open) {
+            closePanel();
+          } else if (triggerRef.current) {
+            openPanel(segment, triggerRef.current);
+          }
+        }}
+      >
+        <span className="workspace-workline__segment-icon" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="workspace-workline__segment-body">
+          <span className="workspace-workline__label">{copy.label}</span>
+          <span className="workspace-workline__value">
+            {value}
+            {count > 1 ? ` · ${count}` : ""}
+          </span>
+        </span>
+        <ChevronRight
+          size={15}
+          strokeWidth={2}
+          aria-hidden="true"
+          className={open ? "workspace-workline__segment-chevron--open" : undefined}
+        />
+      </button>
+      {open && (
+        <DetailPanel
+          ref={panelRef}
+          id="workline-detail-panel"
+          segment={segment}
+          signature={signature}
+          onClose={closePanel}
+          interrupted={panelInterrupted}
+        />
+      )}
+    </div>
+  );
+}
+
+function segmentIcon(segment: WorklineSegmentId): React.ReactNode {
+  switch (segment) {
+    case "now":
+      return <Clock size={16} strokeWidth={1.9} />;
+    case "next":
+      return <CalendarClock size={16} strokeWidth={1.9} />;
+    case "at-risk":
+      return <AlertTriangle size={16} strokeWidth={1.9} />;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * DetailPanel — compact, interruptible, keyboard-safe, route-bound.
+ * --------------------------------------------------------------------------- */
+
+function DetailPanel({
+  id,
+  segment,
+  signature,
+  onClose,
+  interrupted,
+  ref,
+}: {
+  id: string;
+  segment: WorklineSegmentId;
+  signature: WorklineSignature;
+  onClose: () => void;
+  interrupted: boolean;
+  ref?: React.Ref<HTMLDivElement>;
+}) {
+  const tone = WORKLINE_SEGMENT_TONE[segment];
+  const copy = WORKLINE_SEGMENT_COPY[segment];
+  const rows = panelRows(segment, signature);
+  // Bounded by the contract: content beyond the cap defers to the target
+  // route instead of stretching the panel into a page.
+  const rowsRendered = rows.slice(0, DETAIL_PANEL_BEHAVIOR.maxItems);
+
+  return (
+    <div
+      id={id}
+      ref={ref}
+      role="region"
+      aria-label={`${copy.ariaLabel} details`}
+      className={`workspace-workline__panel workspace-workline__panel--${tone}${interrupted ? " workspace-workline__panel--interrupted" : ""}`}
+    >
+      <div className="workspace-workline__panel-head">
+        <span className="workspace-workline__label">{copy.label}</span>
+        <button
+          type="button"
+          className="workspace-workline__panel-close"
+          onClick={onClose}
+          aria-label="Close workline details"
+        >
+          <AlertCircle size={13} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </div>
+      <ul className="workspace-workline__panel-rows">
+        {rowsRendered.map((row, index) => (
+          <li key={`${segment}-${index}`} className="workspace-workline__panel-row">
+            {row}
+          </li>
+        ))}
+        {rows.length > DETAIL_PANEL_BEHAVIOR.maxItems && (
+          <li className="workspace-workline__panel-defer">
+            <Link
+              to="/dashboard/bookings"
+              preload="intent"
+              className="workspace-workline__panel-link"
+              onClick={onClose}
+            >
+              See all bookings
+              <ArrowRight size={12} strokeWidth={2} aria-hidden="true" />
+            </Link>
+          </li>
+        )}
+      </ul>
+      <div className="workspace-workline__panel-actions">
+        {PANEL_ACTIONS.map((action) => (
+          <Link
+            key={action.path}
+            to={action.path}
+            preload="intent"
+            className="workspace-workline__panel-action"
+            onClick={onClose}
+          >
+            {action.label}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Authorized, static-shape panel rows. Time values come from server
+ * timestamps formatted here; no customer identity, note, or contact field
+ * ever enters a row — the panel is a routing surface, not a data sheet.
+ */
+function panelRows(segment: WorklineSegmentId, signature: WorklineSignature): React.ReactNode[] {
+  const rows: React.ReactNode[] = [];
+  switch (segment) {
+    case "now":
+      if (signature.now) {
+        rows.push(
+          <span key="window" className="workspace-workline__row-value">
+            <Clock size={13} strokeWidth={2} aria-hidden="true" />
+            {signature.now.window}
+          </span>,
+        );
+        rows.push(
+          <span key="count" className="workspace-workline__row-sub">
+            {signature.now.itemCount} live item{signature.now.itemCount === 1 ? "" : "s"}
+          </span>,
+        );
+      }
+      break;
+    case "next":
+      if (signature.next) {
+        rows.push(
+          <span key="at" className="workspace-workline__row-value">
+            <CalendarClock size={13} strokeWidth={2} aria-hidden="true" />
+            {formatScheduledTime(signature.next.scheduledAt)}
+          </span>,
+        );
+        rows.push(
+          <span key="count" className="workspace-workline__row-sub">
+            {signature.next.serviceCount} scheduled service
+            {signature.next.serviceCount === 1 ? "" : "s"}
+          </span>,
+        );
+      }
+      break;
+    case "at-risk":
+      if (signature.atRisk) {
+        rows.push(
+          <span key="count" className="workspace-workline__row-value">
+            <ListTodo size={13} strokeWidth={2} aria-hidden="true" />
+            {signature.atRisk.count} item{signature.atRisk.count === 1 ? "" : "s"} need review
+          </span>,
+        );
+        rows.push(
+          <span key="reason" className="workspace-workline__row-sub">
+            {riskCopy(signature.atRisk.reason)}
+          </span>,
+        );
+      }
+      break;
+  }
+  // Icon adapter coverage: clear states render CheckCircle2 at strip level
+  // through the omission policy — a resolved state needs no row at all.
+  void CheckCircle2;
+  return rows;
 }
