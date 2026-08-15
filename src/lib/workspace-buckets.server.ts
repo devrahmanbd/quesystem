@@ -99,6 +99,20 @@ export const WORKSPACE_BUCKETS: Record<string, WorkspaceBucket> = {
     windowSec: 60,
     sensitive: false,
   },
+  /**
+   * Phase 5.1 Decision Deck doorway: the owner-home decision composition. A
+   * composite read that fans out into four queries (pending, overdue,
+   * upcoming, overlap probe) plus the run sheet — more expensive than a
+   * pulse read, so it gets its own bucket rather than borrowing the workline
+   * allowance. The deck is the owner's doorway into the day, and doorways
+   * get limited; it is not sensitive — the payload carries no contact data.
+   */
+  "workspace.decision": {
+    bucket: "workspace.decision",
+    limit: 10,
+    windowSec: 60,
+    sensitive: false,
+  },
 } as const;
 
 /**
