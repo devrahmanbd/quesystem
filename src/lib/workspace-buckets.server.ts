@@ -75,6 +75,19 @@ export const WORKSPACE_BUCKETS: Record<string, WorkspaceBucket> = {
     sensitive: true,
   },
   /**
+   * Phase 4.3 persona doorway: the deferred customer-context check that
+   * decides whether a second persona surface may exist at all. Tighter than
+   * generic reads (one cheap existence check per shell mount) and
+   * auth-adjacent — it touches company membership and identity proof, so it
+   * fails closed when the backing store is unavailable.
+   */
+  "workspace.persona": {
+    bucket: "workspace.persona",
+    limit: 8,
+    windowSec: 60,
+    sensitive: true,
+  },
+  /**
    * Phase 1.3 feedback intake: acknowledgement reports and signal reads.
    * Tighter than reads because feedback is write-shaped (a client could
    * hammer it inside an animation loop); generous enough that an operator

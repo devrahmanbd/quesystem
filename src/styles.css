@@ -2038,6 +2038,63 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 .workspace-workline__panel-action:hover { background: var(--ws-action-soft); }
 .workspace-workline__panel-action:focus-visible { outline: 3px solid var(--ws-focus); outline-offset: 2px; }
 
+/* Phase 4.3 persona switcher — named, deferred, authority-governed. */
+.workspace-persona {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.workspace-persona__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  border: 1px solid color-mix(in srgb, var(--ws-border) 84%, transparent);
+  border-radius: 0.625rem;
+  padding: 0.375rem 0.5625rem;
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms var(--ws-ease-out), border-color 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out);
+}
+
+.workspace-persona__trigger:hover { background: var(--ws-surface-muted); }
+.workspace-persona__trigger:active { transform: scale(0.985); }
+.workspace-persona__trigger:focus-visible {
+  outline: 3px solid var(--ws-focus);
+  outline-offset: 2px;
+}
+
+.workspace-persona__active {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--ws-action);
+}
+
+/* Honest partial signal: the authority check degraded, never decorative. */
+.workspace-persona__partial {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--ws-warning) 40%, var(--ws-border));
+  border-radius: 999px;
+  animation: workspace-stale-pulse 2.6s var(--ws-ease-in-out) infinite;
+}
+
+.workspace-persona__partial::after {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--ws-warning);
+}
+
 @media (max-width: 639px) {
   .workspace-workline-wrap { padding-inline: 0.75rem; }
   .workspace-workline { gap: 0.5rem; }
