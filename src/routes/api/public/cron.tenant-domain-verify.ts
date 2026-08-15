@@ -22,16 +22,16 @@ export const Route = createFileRoute("/api/public/cron/tenant-domain-verify")({
           !!expected &&
           got.length === expected.length &&
           // constant-time-ish compare
-          got.split("").reduce((acc, c, i) => acc | (c.charCodeAt(0) ^ expected.charCodeAt(i)), 0) === 0;
+          got
+            .split("")
+            .reduce((acc, c, i) => acc | (c.charCodeAt(0) ^ expected.charCodeAt(i)), 0) === 0;
         if (!ok) return new Response("unauthorized", { status: 401 });
         try {
-          const { verifyPendingTenantDomains } = await import(
-            "@/lib/tenant-domain-verifier.server"
-          );
+          const { verifyPendingTenantDomains } =
+            await import("@/lib/tenant-domain-verifier.server");
           const results = await verifyPendingTenantDomains();
-          const { scheduleMissingCertRetries, drainAcmeRetryQueue } = await import(
-            "@/lib/acme-retry.server"
-          );
+          const { scheduleMissingCertRetries, drainAcmeRetryQueue } =
+            await import("@/lib/acme-retry.server");
           const queued = await scheduleMissingCertRetries();
           const acme = await drainAcmeRetryQueue();
           const { collectDomainMetrics } = await import("@/lib/tenant-domain-metrics.server");
@@ -45,12 +45,16 @@ export const Route = createFileRoute("/api/public/cron/tenant-domain-verify")({
               context: { verified: metrics.verifiedCount, allowList: metrics.allowListSize },
             });
           }
-          return Response.json({ ok: true, checked: results.length, results, queued, acme, metrics });
+          return Response.json({
+            ok: true,
+            checked: results.length,
+            results,
+            queued,
+            acme,
+            metrics,
+          });
         } catch (err) {
-          return Response.json(
-            { ok: false, error: (err as Error).message },
-            { status: 500 },
-          );
+          return Response.json({ ok: false, error: (err as Error).message }, { status: 500 });
         }
       },
     },

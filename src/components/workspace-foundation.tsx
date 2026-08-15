@@ -19,12 +19,17 @@ type MediaQueryListener = (event: MediaQueryListEvent) => void;
 
 let diagnosticTimestamps: number[] = [];
 
-function sanitizeDiagnosticProps(props: WorkspaceDiagnosticProps): Record<string, string | number | boolean> {
+function sanitizeDiagnosticProps(
+  props: WorkspaceDiagnosticProps,
+): Record<string, string | number | boolean> {
   return Object.fromEntries(
     Object.entries(props)
       .filter(([, value]) => value !== undefined && value !== null)
       .slice(0, 8)
-      .map(([key, value]) => [key.slice(0, 48), typeof value === "string" ? value.slice(0, 96) : value]),
+      .map(([key, value]) => [
+        key.slice(0, 48),
+        typeof value === "string" ? value.slice(0, 96) : value,
+      ]),
   ) as Record<string, string | number | boolean>;
 }
 
@@ -33,11 +38,16 @@ function sanitizeDiagnosticProps(props: WorkspaceDiagnosticProps): Record<string
  * analytics pipeline. A local sliding window prevents client-side state changes,
  * broken storage, or media-query flapping from creating an event flood.
  */
-export function trackWorkspaceDiagnostic(name: WorkspaceDiagnosticName, props: WorkspaceDiagnosticProps = {}) {
+export function trackWorkspaceDiagnostic(
+  name: WorkspaceDiagnosticName,
+  props: WorkspaceDiagnosticProps = {},
+) {
   if (typeof window === "undefined") return false;
 
   const now = Date.now();
-  diagnosticTimestamps = diagnosticTimestamps.filter((timestamp) => now - timestamp < DIAGNOSTIC_WINDOW_MS);
+  diagnosticTimestamps = diagnosticTimestamps.filter(
+    (timestamp) => now - timestamp < DIAGNOSTIC_WINDOW_MS,
+  );
   if (diagnosticTimestamps.length >= MAX_DIAGNOSTICS_PER_WINDOW) return false;
 
   diagnosticTimestamps.push(now);

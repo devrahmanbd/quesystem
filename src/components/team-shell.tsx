@@ -29,6 +29,7 @@ import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { LiveWorkline } from "@/components/live-workline";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
+import { WorkspaceHealthProvider, WorkspaceStatusChip } from "@/components/workspace-health";
 import {
   persistWorkspaceRailPreference,
   readWorkspaceRailPreference,
@@ -49,15 +50,51 @@ const teamLinks: TeamLink[] = [
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
   { to: "/dashboard/meetings", label: "Meetings", icon: CalendarRange, group: "Work" },
   { to: "/dashboard/inbox", label: "Inbox", icon: MessageSquareText, group: "Work" },
-  { to: "/dashboard/services", label: "Services", icon: FileText, group: "Business", ownerOnly: true },
+  {
+    to: "/dashboard/services",
+    label: "Services",
+    icon: FileText,
+    group: "Business",
+    ownerOnly: true,
+  },
   { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business", ownerOnly: true },
-  { to: "/dashboard/locations", label: "Locations", icon: LayoutPanelTop, group: "Business", ownerOnly: true },
-  { to: "/dashboard/profile", label: "Workspace profile", icon: Settings2, group: "Business", ownerOnly: true },
+  {
+    to: "/dashboard/locations",
+    label: "Locations",
+    icon: LayoutPanelTop,
+    group: "Business",
+    ownerOnly: true,
+  },
+  {
+    to: "/dashboard/profile",
+    label: "Workspace profile",
+    icon: Settings2,
+    group: "Business",
+    ownerOnly: true,
+  },
   { to: "/dashboard/leads", label: "Leads", icon: UsersRound, group: "Growth", ownerOnly: true },
   { to: "/dashboard/forms", label: "Forms", icon: FileText, group: "Growth", ownerOnly: true },
-  { to: "/dashboard/newsletter", label: "Newsletter", icon: Megaphone, group: "Growth", ownerOnly: true },
-  { to: "/dashboard/billing", label: "Billing", icon: BadgeDollarSign, group: "System", ownerOnly: true },
-  { to: "/dashboard/integrations", label: "Integrations", icon: Settings2, group: "System", ownerOnly: true },
+  {
+    to: "/dashboard/newsletter",
+    label: "Newsletter",
+    icon: Megaphone,
+    group: "Growth",
+    ownerOnly: true,
+  },
+  {
+    to: "/dashboard/billing",
+    label: "Billing",
+    icon: BadgeDollarSign,
+    group: "System",
+    ownerOnly: true,
+  },
+  {
+    to: "/dashboard/integrations",
+    label: "Integrations",
+    icon: Settings2,
+    group: "System",
+    ownerOnly: true,
+  },
 ];
 
 const groups = ["Work", "Business", "Growth", "System"] as const;
@@ -112,8 +149,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
       requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
-    const idleId = browserWindow.requestIdleCallback?.(() => setContextCheckEnabled(true), { timeout: 1_200 });
-    const timeoutId = idleId === undefined ? window.setTimeout(() => setContextCheckEnabled(true), 300) : undefined;
+    const idleId = browserWindow.requestIdleCallback?.(() => setContextCheckEnabled(true), {
+      timeout: 1_200,
+    });
+    const timeoutId =
+      idleId === undefined ? window.setTimeout(() => setContextCheckEnabled(true), 300) : undefined;
     return () => {
       if (idleId !== undefined) browserWindow.cancelIdleCallback?.(idleId);
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
@@ -128,11 +168,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!mobileNavigationOpen) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const dialog = mobileDialogRef.current;
-    const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const selector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>(selector) ?? []);
     const first = focusable()[0];
     requestAnimationFrame(() => first?.focus());
@@ -161,8 +203,18 @@ export function TeamShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (contextMenuOpen && !contextMenuRef.current?.contains(target) && !contextTriggerRef.current?.contains(target)) setContextMenuOpen(false);
-      if (accountMenuOpen && !accountMenuRef.current?.contains(target) && !accountTriggerRef.current?.contains(target)) setAccountMenuOpen(false);
+      if (
+        contextMenuOpen &&
+        !contextMenuRef.current?.contains(target) &&
+        !contextTriggerRef.current?.contains(target)
+      )
+        setContextMenuOpen(false);
+      if (
+        accountMenuOpen &&
+        !accountMenuRef.current?.contains(target) &&
+        !accountTriggerRef.current?.contains(target)
+      )
+        setAccountMenuOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -200,13 +252,18 @@ export function TeamShell({ children }: { children: ReactNode }) {
         if (!links.length) return null;
         return (
           <section key={group} aria-labelledby={`workspace-navigation-${group.toLowerCase()}`}>
-            <p id={`workspace-navigation-${group.toLowerCase()}`} className="workspace-nav-group-label workspace-rail-label px-3">
+            <p
+              id={`workspace-navigation-${group.toLowerCase()}`}
+              className="workspace-nav-group-label workspace-rail-label px-3"
+            >
               {group}
             </p>
             <div className="mt-2 space-y-1">
               {links.map((link) => {
                 const Icon = link.icon;
-                const active = pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+                const active =
+                  pathname === link.to ||
+                  (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
                 return (
                   <Link
                     key={link.to}
@@ -231,130 +288,240 @@ export function TeamShell({ children }: { children: ReactNode }) {
   return (
     <div className="que-workspace workspace-shell" data-rail-expanded={railExpanded}>
       <WorkspaceFoundation />
-      <div className="workspace-aurora" aria-hidden="true" />
-      <aside className="workspace-rail fixed inset-y-0 left-0 z-30 hidden overflow-x-hidden p-3 lg:block">
-        <div className="flex items-center justify-between gap-2">
-          <Link to="/dashboard" className="flex min-w-0 items-center gap-3 rounded-xl px-1 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]" aria-label="Que workspace home">
-            <span className="workspace-brand-mark grid h-9 w-9 shrink-0 place-items-center" aria-hidden="true"><QueLogo title="" className="h-6 w-6" /></span>
-            <span className="workspace-rail-label min-w-0">
-              <span className="block truncate text-xs font-semibold text-[var(--ws-muted)]">{loading ? "Loading workspace" : modeLabel}</span>
-            </span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => setRailExpanded((expanded) => !expanded)}
-            className="workspace-rail-toggle"
-            aria-label={railExpanded ? "Collapse workspace navigation" : "Expand workspace navigation"}
-            aria-pressed={railExpanded}
-          >
-            {railExpanded ? <PanelLeftClose size={16} strokeWidth={1.9} aria-hidden="true" /> : <PanelLeftOpen size={16} strokeWidth={1.9} aria-hidden="true" />}
-          </button>
-        </div>
-        <div className="mt-8">{navigation}</div>
-      </aside>
-
-      <header className="workspace-topbar workspace-shell-offset sticky top-0 z-20 flex h-16 items-center justify-between px-4 backdrop-blur-xl lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            ref={mobileTriggerRef}
-            onClick={() => setMobileNavigationOpen(true)}
-            className="workspace-icon-button grid place-items-center lg:hidden focus-visible:outline-none"
-            aria-label="Open workspace navigation"
-            aria-controls="workspace-mobile-navigation"
-            aria-expanded={mobileNavigationOpen}
-          >
-            <Menu className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-          </button>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-[var(--ws-ink)]">{modeLabel}</p>
-            <p className="hidden truncate text-xs text-[var(--ws-muted)] sm:block">Keep today’s appointments moving.</p>
+      <WorkspaceHealthProvider>
+        <div className="workspace-aurora" aria-hidden="true" />
+        <aside className="workspace-rail fixed inset-y-0 left-0 z-30 hidden overflow-x-hidden p-3 lg:block">
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              to="/dashboard"
+              className="flex min-w-0 items-center gap-3 rounded-xl px-1 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+              aria-label="Que workspace home"
+            >
+              <span
+                className="workspace-brand-mark grid h-9 w-9 shrink-0 place-items-center"
+                aria-hidden="true"
+              >
+                <QueLogo title="" className="h-6 w-6" />
+              </span>
+              <span className="workspace-rail-label min-w-0">
+                <span className="block truncate text-xs font-semibold text-[var(--ws-muted)]">
+                  {loading ? "Loading workspace" : modeLabel}
+                </span>
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setRailExpanded((expanded) => !expanded)}
+              className="workspace-rail-toggle"
+              aria-label={
+                railExpanded ? "Collapse workspace navigation" : "Expand workspace navigation"
+              }
+              aria-pressed={railExpanded}
+            >
+              {railExpanded ? (
+                <PanelLeftClose size={16} strokeWidth={1.9} aria-hidden="true" />
+              ) : (
+                <PanelLeftOpen size={16} strokeWidth={1.9} aria-hidden="true" />
+              )}
+            </button>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {hasCustomerContext && <div className="relative hidden sm:block">
+          <div className="mt-8">{navigation}</div>
+        </aside>
+
+        <header className="workspace-topbar workspace-shell-offset sticky top-0 z-20 flex h-16 items-center justify-between px-4 backdrop-blur-xl lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <button
-              ref={contextTriggerRef}
               type="button"
-              onClick={() => {
-                setContextMenuOpen((open) => !open);
-                setAccountMenuOpen(false);
-              }}
-              className="workspace-context-trigger"
-              aria-expanded={contextMenuOpen}
-              aria-controls="workspace-context-menu"
+              ref={mobileTriggerRef}
+              onClick={() => setMobileNavigationOpen(true)}
+              className="workspace-icon-button grid place-items-center lg:hidden focus-visible:outline-none"
+              aria-label="Open workspace navigation"
+              aria-controls="workspace-mobile-navigation"
+              aria-expanded={mobileNavigationOpen}
             >
-              <Building2 className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-              <span className="max-w-36 truncate">{modeLabel}</span>
-              <ChevronDown className={`h-4 w-4 transition-transform ${contextMenuOpen ? "rotate-180" : ""}`} strokeWidth={1.9} aria-hidden="true" />
+              <Menu className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
             </button>
-            {contextMenuOpen && (
-              <nav id="workspace-context-menu" ref={contextMenuRef} aria-label="Switch workspace context" className="workspace-context-menu">
-                <p className="workspace-context-menu__label">Choose your context</p>
-                <Link to="/dashboard" className="workspace-context-menu__item is-current" aria-current="page">
-                  <span className="workspace-context-menu__icon"><Building2 size={16} strokeWidth={1.9} aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">Manage workspace</span><span className="block truncate text-xs">Business operations</span></span>
-                  <Check size={16} strokeWidth={2} aria-hidden="true" />
-                </Link>
-                <Link to="/account/bookings" preload="intent" className="workspace-context-menu__item">
-                  <span className="workspace-context-menu__icon"><CalendarHeart size={16} strokeWidth={1.9} aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">My appointments</span><span className="block truncate text-xs">Personal bookings</span></span>
-                  <ChevronDown className="h-4 w-4 -rotate-90" strokeWidth={1.9} aria-hidden="true" />
-                </Link>
-                <p className="workspace-context-menu__hint">Changing context opens a separate, protected workspace.</p>
-              </nav>
-            )}
-          </div>}
-          <div className="relative">
-            <button
-              ref={accountTriggerRef}
-              type="button"
-              onClick={() => {
-                setAccountMenuOpen((open) => !open);
-                setContextMenuOpen(false);
-              }}
-              className="workspace-menu-button inline-flex items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none"
-              aria-expanded={accountMenuOpen}
-              aria-controls="workspace-account-menu"
-            >
-              Account <ChevronDown className={`h-4 w-4 transition-transform ${accountMenuOpen ? "rotate-180" : ""}`} strokeWidth={1.9} aria-hidden="true" />
-            </button>
-            {accountMenuOpen && (
-              <div id="workspace-account-menu" ref={accountMenuRef} role="group" aria-label="Account actions" className="absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]">
-                {hasCustomerContext && <Link to="/account/bookings" preload="intent" className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]">
-                  <CalendarDays className="h-4 w-4 text-[var(--ws-action)]" strokeWidth={1.9} aria-hidden="true" />
-                  My appointments
-                </Link>}
-                <button type="button" onClick={() => void signOut()} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--ws-muted)] hover:bg-[var(--ws-surface-muted)] hover:text-[var(--ws-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]">
-                  Sign out
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-[var(--ws-ink)]">{modeLabel}</p>
+              <p className="hidden truncate text-xs text-[var(--ws-muted)] sm:block">
+                Keep today’s appointments moving.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <WorkspaceStatusChip />
+            {hasCustomerContext && (
+              <div className="relative hidden sm:block">
+                <button
+                  ref={contextTriggerRef}
+                  type="button"
+                  onClick={() => {
+                    setContextMenuOpen((open) => !open);
+                    setAccountMenuOpen(false);
+                  }}
+                  className="workspace-context-trigger"
+                  aria-expanded={contextMenuOpen}
+                  aria-controls="workspace-context-menu"
+                >
+                  <Building2 className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                  <span className="max-w-36 truncate">{modeLabel}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${contextMenuOpen ? "rotate-180" : ""}`}
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                  />
                 </button>
+                {contextMenuOpen && (
+                  <nav
+                    id="workspace-context-menu"
+                    ref={contextMenuRef}
+                    aria-label="Switch workspace context"
+                    className="workspace-context-menu"
+                  >
+                    <p className="workspace-context-menu__label">Choose your context</p>
+                    <Link
+                      to="/dashboard"
+                      className="workspace-context-menu__item is-current"
+                      aria-current="page"
+                    >
+                      <span className="workspace-context-menu__icon">
+                        <Building2 size={16} strokeWidth={1.9} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">Manage workspace</span>
+                        <span className="block truncate text-xs">Business operations</span>
+                      </span>
+                      <Check size={16} strokeWidth={2} aria-hidden="true" />
+                    </Link>
+                    <Link
+                      to="/account/bookings"
+                      preload="intent"
+                      className="workspace-context-menu__item"
+                    >
+                      <span className="workspace-context-menu__icon">
+                        <CalendarHeart size={16} strokeWidth={1.9} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">My appointments</span>
+                        <span className="block truncate text-xs">Personal bookings</span>
+                      </span>
+                      <ChevronDown
+                        className="h-4 w-4 -rotate-90"
+                        strokeWidth={1.9}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                    <p className="workspace-context-menu__hint">
+                      Changing context opens a separate, protected workspace.
+                    </p>
+                  </nav>
+                )}
               </div>
             )}
-          </div>
-        </div>
-      </header>
-
-      <div className="workspace-shell-offset workspace-workline-wrap"><LiveWorkline /></div>
-
-      {mobileNavigationOpen && (
-        <div id="workspace-mobile-navigation" ref={mobileDialogRef} className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Workspace navigation">
-          <button className="absolute inset-0 bg-[#0b1220]/35 backdrop-blur-[2px]" onClick={() => setMobileNavigationOpen(false)} aria-label="Close workspace navigation" />
-          <aside className="workspace-rail relative flex h-full w-[min(18rem,calc(100vw-2.5rem))] flex-col overflow-y-auto p-4 shadow-[var(--ws-shadow-float)]">
-            <div className="flex items-center justify-between">
-              <span className="workspace-brand-mark grid h-9 w-9 place-items-center" aria-hidden="true"><QueLogo title="" className="h-6 w-6" /></span>
-              <button type="button" onClick={() => setMobileNavigationOpen(false)} className="workspace-icon-button grid place-items-center focus-visible:outline-none" aria-label="Close workspace navigation">
-                <X className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+            <div className="relative">
+              <button
+                ref={accountTriggerRef}
+                type="button"
+                onClick={() => {
+                  setAccountMenuOpen((open) => !open);
+                  setContextMenuOpen(false);
+                }}
+                className="workspace-menu-button inline-flex items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none"
+                aria-expanded={accountMenuOpen}
+                aria-controls="workspace-account-menu"
+              >
+                Account{" "}
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform ${accountMenuOpen ? "rotate-180" : ""}`}
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
               </button>
+              {accountMenuOpen && (
+                <div
+                  id="workspace-account-menu"
+                  ref={accountMenuRef}
+                  role="group"
+                  aria-label="Account actions"
+                  className="absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
+                >
+                  {hasCustomerContext && (
+                    <Link
+                      to="/account/bookings"
+                      preload="intent"
+                      className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                    >
+                      <CalendarDays
+                        className="h-4 w-4 text-[var(--ws-action)]"
+                        strokeWidth={1.9}
+                        aria-hidden="true"
+                      />
+                      My appointments
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--ws-muted)] hover:bg-[var(--ws-surface-muted)] hover:text-[var(--ws-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
             </div>
-            <div className="mt-8">{navigation}</div>
-          </aside>
-        </div>
-      )}
+          </div>
+        </header>
 
-      <main id="workspace-main" className="workspace-shell-offset relative min-h-[calc(100dvh-4rem)] p-4 lg:p-8">
-        <WorkspaceRouteAnnouncer pathname={pathname} />
-        <div key={pathname} className="workspace-route-content">{children}</div>
-      </main>
+        <div className="workspace-shell-offset workspace-workline-wrap">
+          <LiveWorkline />
+        </div>
+
+        {mobileNavigationOpen && (
+          <div
+            id="workspace-mobile-navigation"
+            ref={mobileDialogRef}
+            className="fixed inset-0 z-50 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace navigation"
+          >
+            <button
+              className="absolute inset-0 bg-[#0b1220]/35 backdrop-blur-[2px]"
+              onClick={() => setMobileNavigationOpen(false)}
+              aria-label="Close workspace navigation"
+            />
+            <aside className="workspace-rail relative flex h-full w-[min(18rem,calc(100vw-2.5rem))] flex-col overflow-y-auto p-4 shadow-[var(--ws-shadow-float)]">
+              <div className="flex items-center justify-between">
+                <span
+                  className="workspace-brand-mark grid h-9 w-9 place-items-center"
+                  aria-hidden="true"
+                >
+                  <QueLogo title="" className="h-6 w-6" />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavigationOpen(false)}
+                  className="workspace-icon-button grid place-items-center focus-visible:outline-none"
+                  aria-label="Close workspace navigation"
+                >
+                  <X className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="mt-8">{navigation}</div>
+            </aside>
+          </div>
+        )}
+
+        <main
+          id="workspace-main"
+          className="workspace-shell-offset relative min-h-[calc(100dvh-4rem)] p-4 lg:p-8"
+        >
+          <WorkspaceRouteAnnouncer pathname={pathname} />
+          <div key={pathname} className="workspace-route-content">
+            {children}
+          </div>
+        </main>
+      </WorkspaceHealthProvider>
     </div>
   );
 }

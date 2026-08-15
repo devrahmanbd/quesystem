@@ -115,8 +115,8 @@ function DomainsPage() {
       <header>
         <h1 className="text-2xl font-semibold">Custom Domains</h1>
         <p className="text-sm text-muted-foreground">
-          Connect one or more hostnames to your tenant. Traffic will be served with
-          on-demand TLS once DNS is verified.
+          Connect one or more hostnames to your tenant. Traffic will be served with on-demand TLS
+          once DNS is verified.
         </p>
       </header>
 
@@ -173,8 +173,7 @@ function DomainsPage() {
         <section className="rounded-lg border p-4 space-y-3">
           <h2 className="font-medium">Buy a domain</h2>
           <p className="text-xs text-muted-foreground">
-            Purchased through {registrarQ.data.provider}; DNS is pointed at our edge
-            automatically.
+            Purchased through {registrarQ.data.provider}; DNS is pointed at our edge automatically.
           </p>
           <div className="flex gap-2 flex-wrap">
             <input

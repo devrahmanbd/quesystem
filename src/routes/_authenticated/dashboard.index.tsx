@@ -11,13 +11,17 @@ import {
   StaffWorkspaceHome,
   WorkspaceAccessEmpty,
 } from "@/components/workspace-operational-home";
+import { useWorkspaceHealth } from "@/components/workspace-health";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   component: Dashboard,
   head: () => ({
     meta: [
       { title: "Today — Que Workspace" },
-      { name: "description", content: "View your next appointments and the work that needs attention in Que Workspace." },
+      {
+        name: "description",
+        content: "View your next appointments and the work that needs attention in Que Workspace.",
+      },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
@@ -34,12 +38,22 @@ function Dashboard() {
 
 function OwnerDashboard() {
   const getPulse = useServerFn(getOwnerWorkspacePulse);
-  const { data: pulse, error, isLoading, refetch } = useQuery({
+  const { observeFailure } = useWorkspaceHealth();
+  const {
+    data: pulse,
+    error,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ["owner-workspace-pulse"],
     queryFn: () => getPulse(),
     staleTime: 30_000,
     retry: 1,
   });
+
+  useEffect(() => {
+    if (error) observeFailure("getOwnerWorkspacePulse", error);
+  }, [error, observeFailure]);
 
   if (isLoading) return <DashboardLoading />;
   if (error) throw error;
@@ -49,12 +63,21 @@ function OwnerDashboard() {
 
 function StaffDashboard() {
   const getPulse = useServerFn(getStaffWorkspacePulse);
-  const { data: pulse, error, isLoading } = useQuery({
+  const { observeFailure } = useWorkspaceHealth();
+  const {
+    data: pulse,
+    error,
+    isLoading,
+  } = useQuery({
     queryKey: ["staff-workspace-pulse"],
     queryFn: () => getPulse(),
     staleTime: 30_000,
     retry: 1,
   });
+
+  useEffect(() => {
+    if (error) observeFailure("getStaffWorkspacePulse", error);
+  }, [error, observeFailure]);
 
   if (isLoading) return <DashboardLoading />;
   if (error) throw error;
@@ -64,7 +87,12 @@ function StaffDashboard() {
 
 function DashboardLoading() {
   return (
-    <section className="workspace-home" aria-busy="true" aria-live="polite" aria-label="Loading your workspace overview">
+    <section
+      className="workspace-home"
+      aria-busy="true"
+      aria-live="polite"
+      aria-label="Loading your workspace overview"
+    >
       <div className="space-y-3">
         <div className="workspace-skeleton h-3 w-28" />
         <div className="workspace-skeleton h-11 w-[min(22rem,80vw)]" />
@@ -137,8 +165,12 @@ function Onboarding({ onCreated }: { onCreated: () => void }) {
   return (
     <div className="mx-auto max-w-xl rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-6 shadow-[var(--ws-shadow-float)] sm:p-8">
       <p className="workspace-eyebrow">Welcome to Que</p>
-      <h1 className="workspace-display mt-3 text-3xl font-bold text-[var(--ws-ink)]">Claim your profile</h1>
-      <p className="mt-2 text-sm text-[var(--ws-muted)]">Pick a name and a slug. You can edit everything else later.</p>
+      <h1 className="workspace-display mt-3 text-3xl font-bold text-[var(--ws-ink)]">
+        Claim your profile
+      </h1>
+      <p className="mt-2 text-sm text-[var(--ws-muted)]">
+        Pick a name and a slug. You can edit everything else later.
+      </p>
 
       <form
         className="mt-6 space-y-4"
@@ -148,7 +180,12 @@ function Onboarding({ onCreated }: { onCreated: () => void }) {
         }}
       >
         <div>
-          <label htmlFor="workspace-business-name" className="text-sm font-semibold text-[var(--ws-ink)]">Business name</label>
+          <label
+            htmlFor="workspace-business-name"
+            className="text-sm font-semibold text-[var(--ws-ink)]"
+          >
+            Business name
+          </label>
           <input
             id="workspace-business-name"
             required
@@ -158,7 +195,12 @@ function Onboarding({ onCreated }: { onCreated: () => void }) {
           />
         </div>
         <div>
-          <label htmlFor="workspace-public-slug" className="text-sm font-semibold text-[var(--ws-ink)]">Public slug</label>
+          <label
+            htmlFor="workspace-public-slug"
+            className="text-sm font-semibold text-[var(--ws-ink)]"
+          >
+            Public slug
+          </label>
           <div className="mt-1 flex min-h-11 items-center rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface)] transition-colors focus-within:border-[var(--ws-action)] focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--ws-action)_22%,transparent)]">
             <span className="px-3 text-sm text-[var(--ws-muted)]">/u/</span>
             <input
@@ -175,13 +217,18 @@ function Onboarding({ onCreated }: { onCreated: () => void }) {
             />
           </div>
           {slug.length >= 3 && avail !== null && (
-            <p className={`mt-1 text-xs font-medium ${avail ? "text-[var(--ws-success)]" : "text-[var(--ws-danger)]"}`} aria-live="polite">
+            <p
+              className={`mt-1 text-xs font-medium ${avail ? "text-[var(--ws-success)]" : "text-[var(--ws-danger)]"}`}
+              aria-live="polite"
+            >
               {avail ? "Available" : "Taken — try another"}
             </p>
           )}
         </div>
         <div>
-          <label htmlFor="workspace-tagline" className="text-sm font-semibold text-[var(--ws-ink)]">Tagline <span className="font-normal text-[var(--ws-muted)]">(optional)</span></label>
+          <label htmlFor="workspace-tagline" className="text-sm font-semibold text-[var(--ws-ink)]">
+            Tagline <span className="font-normal text-[var(--ws-muted)]">(optional)</span>
+          </label>
           <input
             id="workspace-tagline"
             value={tagline}

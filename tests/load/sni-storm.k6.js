@@ -42,6 +42,7 @@ export default function () {
 
   check(res, {
     "edge answered without 5xx": (r) => r.status > 0 && r.status < 500,
-    "unknown host refused": (r) => useKnown || r.status === 404 || r.status === 421 || r.status === 403,
+    "unknown host refused": (r) =>
+      useKnown || r.status === 404 || r.status === 421 || r.status === 403,
   });
 }

@@ -7,7 +7,10 @@ const MAX_REPORTS_PER_WINDOW = 6;
 function redactText(value: string) {
   return value
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
-    .replace(/\b(?:bearer\s+)?(?:eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9._-]+|[a-zA-Z0-9_-]{32,})\b/gi, "[secret]");
+    .replace(
+      /\b(?:bearer\s+)?(?:eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9._-]+|[a-zA-Z0-9_-]{32,})\b/gi,
+      "[secret]",
+    );
 }
 
 function safePathname() {
@@ -46,7 +49,8 @@ export function ErrorTracker() {
       });
     };
 
-    const onError = (event: ErrorEvent) => send("error", event.message || "Unknown error", event.error?.stack);
+    const onError = (event: ErrorEvent) =>
+      send("error", event.message || "Unknown error", event.error?.stack);
     const onRejection = (event: PromiseRejectionEvent) => {
       const reason: unknown = event.reason;
       if (typeof reason === "string") {
@@ -56,7 +60,9 @@ export function ErrorTracker() {
       const structuredReason = reason as { message?: unknown; stack?: unknown } | null;
       send(
         "error",
-        typeof structuredReason?.message === "string" ? structuredReason.message : "Unhandled rejection",
+        typeof structuredReason?.message === "string"
+          ? structuredReason.message
+          : "Unhandled rejection",
         typeof structuredReason?.stack === "string" ? structuredReason.stack : undefined,
       );
     };

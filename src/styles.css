@@ -501,6 +501,24 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   --ws-duration-press: 100ms;
   --ws-duration-control: 160ms;
   --ws-duration-route: 220ms;
+
+  /* Phase 1.2: workspace data-health tokens.
+   *
+   * Data health is a SEPARATE semantic axis from human attention. A slow
+   * database is not an irreversible action, so the failing state must never
+   * reuse the destructive red token — reusing it trains operators to
+   * mistrust every coral signal, which is exactly the signal fatigue the
+   * Prism Control palette exists to prevent.
+   *
+   *   --ws-status-healthy  → aqua:   data arriving normally
+   *   --ws-status-degraded → amber:  slow or partially available data
+   *   --ws-status-failing  → coral:  data not loading (attention, not error)
+   *   --ws-status-unknown  → neutral: no evidence yet
+   */
+  --ws-status-healthy: var(--ws-live);
+  --ws-status-degraded: var(--ws-warning);
+  --ws-status-failing: var(--ws-coral);
+  --ws-status-unknown: #c2d0e2;
   min-height: 100dvh;
   isolation: isolate;
   background: var(--ws-canvas);
@@ -519,6 +537,116 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   position: relative;
   min-height: 100dvh;
   background: var(--ws-canvas);
+}
+
+/*
+ * Phase 1.2: workspace status chip.
+ *
+ * A deliberately quiet header element that answers one question: "is my
+ * workspace data arriving normally?" No badge growth, no flashing, no
+ * motion beyond the reduced-motion-safe soft pulse on the dot. The chip is
+ * findable when an operator wonders whether the page is working; it never
+ * announces itself. Every state change is announced through the chip's
+ * polite aria-live paragraph rather than the route announcer, because a
+ * data-health change is a status change, not navigation.
+ */
+.workspace-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3125rem 0.625rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--ws-surface) 92%, var(--ws-ink) 8%);
+  border: 1px solid var(--ws-border);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--ws-muted);
+  transition: opacity var(--ws-duration-control) var(--ws-ease-out);
+}
+
+.workspace-status-chip__dot {
+  position: relative;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: var(--ws-status-unknown);
+}
+
+.workspace-status-chip__dot.is-healthy { background: var(--ws-status-healthy); }
+.workspace-status-chip__dot.is-degraded { background: var(--ws-status-degraded); }
+.workspace-status-chip__dot.is-failing { background: var(--ws-status-failing); }
+.workspace-status-chip__dot.is-unknown { background: var(--ws-status-unknown); }
+
+/* Soft presence pulse for healthy/degraded dots only; failing stays steady
+ * so it reads as a condition, not an animation. Under reduced motion or
+ * reduced transparency, all dots render as static fills. */
+@keyframes ws-status-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.que-workspace:not([data-motion="reduced"]):not([data-transparency="reduced"]) .workspace-status-chip__dot.is-healthy,
+.que-workspace:not([data-motion="reduced"]):not([data-transparency="reduced"]) .workspace-status-chip__dot.is-degraded {
+  animation: ws-status-pulse 2.4s ease-in-out infinite;
+}
+
+.workspace-status-chip__label {
+  white-space: nowrap;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspace-status-chip__retry {
+  border: none;
+  background: none;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  color: var(--ws-action);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--ws-duration-control) var(--ws-ease-out);
+}
+
+.workspace-status-chip__retry:hover {
+  background: var(--ws-action-soft);
+}
+
+.workspace-status-chip__retry:focus-visible {
+  outline: 2px solid var(--ws-action);
+  outline-offset: 2px;
+}
+
+.workspace-status-chip__retry:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* High-contrast environments get hard edges and fully opaque fills so the
+ * chip survives contrast audits without relying on color difference alone. */
+.que-workspace[data-contrast="more"] .workspace-status-chip {
+  border-width: 2px;
+  background: var(--ws-surface);
+}
+
+.que-workspace[data-contrast="more"] .workspace-status-chip__label {
+  max-width: none;
+}
+
+/*
+ * Phase 1.2: degraded surface treatment.
+ *
+ * Surfaces resolved with `partial: true` render inside this subtle dashed
+ * frame rather than a hard border: the content stays fully usable, and the
+ * hairline signals that something on the surface is approximated.
+ */
+.workspace-surface--partial {
+  border: 1px dashed var(--ws-status-degraded);
+  border-radius: var(--ws-radius-panel);
+  padding: 0.5rem;
 }
 
 .workspace-aurora {

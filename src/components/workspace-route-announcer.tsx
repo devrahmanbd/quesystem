@@ -31,12 +31,17 @@ export function WorkspaceRouteAnnouncer({ pathname }: { pathname: string }) {
         const addedTabIndex = !target.hasAttribute("tabindex");
         if (addedTabIndex) target.setAttribute("tabindex", "-1");
         target.focus({ preventScroll: true });
-        if (addedTabIndex) target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
+        if (addedTabIndex)
+          target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
       }
       setAnnouncement(`${label} loaded`);
     });
     return () => cancelAnimationFrame(frame);
   }, [label]);
 
-  return <p className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</p>;
+  return (
+    <p className="sr-only" aria-live="polite" aria-atomic="true">
+      {announcement}
+    </p>
+  );
 }

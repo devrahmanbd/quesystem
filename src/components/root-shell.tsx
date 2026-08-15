@@ -18,7 +18,17 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { QueLogo } from "@/components/que-logo";
 
-type RootTab = "tenants" | "plans" | "matrix" | "commission" | "payouts" | "testimonials" | "settings" | "audit" | "observability" | "backups";
+type RootTab =
+  | "tenants"
+  | "plans"
+  | "matrix"
+  | "commission"
+  | "payouts"
+  | "testimonials"
+  | "settings"
+  | "audit"
+  | "observability"
+  | "backups";
 type RootLink = {
   tab: RootTab;
   label: string;
@@ -42,7 +52,9 @@ const groups = ["Control", "Commercial", "Governance", "Operations"] as const;
 
 export function RootShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const activeTab = useRouterState({ select: (state) => (state.location.search as { tab?: RootTab }).tab ?? "tenants" });
+  const activeTab = useRouterState({
+    select: (state) => (state.location.search as { tab?: RootTab }).tab ?? "tenants",
+  });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -94,7 +106,11 @@ export function RootShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-950">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 border-r border-white/10 bg-slate-950 p-5 lg:block">
-        <Link to="/root" className="flex items-center gap-3 px-2" aria-label="QUE platform control room">
+        <Link
+          to="/root"
+          className="flex items-center gap-3 px-2"
+          aria-label="QUE platform control room"
+        >
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-sky-400 text-slate-950">
             <QueLogo className="h-5 w-5" />
           </span>
@@ -130,7 +146,9 @@ export function RootShell({ children }: { children: ReactNode }) {
             <Menu className="h-5 w-5" aria-hidden />
           </button>
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">Platform operations</p>
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">
+              Platform operations
+            </p>
             <p className="text-sm font-semibold text-slate-950">Production control plane</p>
           </div>
         </div>
@@ -141,8 +159,17 @@ export function RootShell({ children }: { children: ReactNode }) {
       </header>
 
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Platform navigation">
-          <button className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} aria-label="Close navigation" />
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Platform navigation"
+        >
+          <button
+            className="absolute inset-0 bg-slate-950/50"
+            onClick={() => setOpen(false)}
+            aria-label="Close navigation"
+          />
           <aside className="relative h-full w-[18rem] overflow-y-auto bg-slate-950 p-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold text-white">QUE Platform</span>

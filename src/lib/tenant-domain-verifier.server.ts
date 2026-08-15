@@ -153,9 +153,12 @@ async function checkRow(row: Row): Promise<VerifyResult> {
         reason: "hostname does not resolve to a public address",
       };
     }
-    const res = await fetch(`http://${host}/.well-known/que-verify/${encodeURIComponent(row.verification_token)}`, {
-      redirect: "manual",
-    }).catch(() => null);
+    const res = await fetch(
+      `http://${host}/.well-known/que-verify/${encodeURIComponent(row.verification_token)}`,
+      {
+        redirect: "manual",
+      },
+    ).catch(() => null);
     const body = res ? (await res.text().catch(() => "")).slice(0, 512) : "";
     return body.trim() === row.verification_token
       ? { id: row.id, hostname: host, status: "verified" }
