@@ -1258,6 +1258,13 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   --ws-focus: #003bbd;
 }
 
+/* Phase 8 — OS-level reduced-transparency kills the aurora even before the
+ * shell's data attribute settles (workspace-foundation mirrors the preference
+ * at runtime, but CSS must close the window during the first paint). */
+@media (prefers-reduced-transparency: reduce) {
+  .workspace-aurora { display: none; }
+}
+
 @media (prefers-contrast: more), (forced-colors: active) {
   .workspace-aurora { display: none; }
   .workspace-rail,

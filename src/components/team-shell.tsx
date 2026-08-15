@@ -29,6 +29,9 @@ import { toast } from "sonner";
 import { LiveWorkline } from "@/components/live-workline";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
 import { WorkspaceHealthProvider, WorkspaceStatusChip } from "@/components/workspace-health";
+// Phase 8 — the shell hosts the coalesced live region and mirrors OS motion
+// preferences onto the workspace root's data attributes.
+import { LiveAnnouncer, useWorkspaceMotion } from "@/components/accessibility-layer";
 import {
   persistWorkspaceRailPreference,
   readWorkspaceRailPreference,
@@ -118,6 +121,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const [railPreferenceReady, setRailPreferenceReady] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  // Phase 8 — Accessibility and trust quality gates: the workspace root
+  // mirrors the OS-level reduced-motion and reduced-transparency preferences
+  // onto its data attributes (consumed by the §8 CSS blocks), and the shell
+  // hosts the single coalesced aria-live region every status update routes
+  // through. Both live for the entire authenticated session.
+  const workspaceRootRef = useRef<HTMLDivElement>(null);
+  const { motion } = useWorkspaceMotion(workspaceRootRef);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileDialogRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
@@ -300,9 +310,15 @@ export function TeamShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="que-workspace workspace-shell" data-rail-expanded={railExpanded}>
+    <div
+      ref={workspaceRootRef}
+      className="que-workspace workspace-shell"
+      data-rail-expanded={railExpanded}
+      data-motion={motion}
+    >
       <WorkspaceFoundation />
       <WorkspaceHealthProvider>
+        <LiveAnnouncer />
         <div className="workspace-aurora" aria-hidden="true" />
         <aside
           ref={railRef}
