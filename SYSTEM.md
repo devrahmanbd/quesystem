@@ -1,6 +1,6 @@
 # QUE System Constitution
 
-**Version:** 12.0.0 — operations runbooks and secret rotation constitution (R12)
+**Version:** 13.0.0 — self-hosted Node primary deployment path and SSR launch fix (R14)
 **Product:** QUE — a trust-first, self-hosted booking-led SaaS platform for platform operators, service-business teams, and booking customers.
 **Repository:** [github.com/devrahmanbd/quesystem2](https://github.com/devrahmanbd/quesystem2)
 
@@ -80,7 +80,7 @@ Observability is instrumented from within the application and collected entirely
 
 ## 5. Failure Model
 
-QUE fails closed at the boundaries that protect customers and fails open at the boundaries that protect availability. Redis failure makes rate limiting deny rather than allow; an unreachable Supabase makes booking reads return typed errors rather than stale data; a missing alertmanager receiver degrades to the webhook sink rather than silence. The Node SSR jsxDEV transform defect — a 500 at runtime under `NODE_ENV=production` with the dev jsxDEV transform — is recorded explicitly in `KNOWN_UPSTREAM_DEFECTS` rather than papered over; it is a pre-existing upstream defect, not a product decision. The release pipeline classifies every failure into a closed three-mode set (`halt`/`warn`/`skip`), with five halt stages (`typecheck`, `unitTests`, `productionBuild`, `diffCheck`, `releaseEvidence`) that cannot be skipped; warn-stage failures never fail a release, and halt-stage failures always do.
+QUE fails closed at the boundaries that protect customers and fails open at the boundaries that protect availability. Redis failure makes rate limiting deny rather than allow; an unreachable Supabase makes booking reads return typed errors rather than stale data; a missing alertmanager receiver degrades to the webhook sink rather than silence. The Node SSR jsxDEV transform defect — a 500 at runtime under `NODE_ENV=production` with the dev jsxDEV transform — was a pre-existing upstream defect, not a product decision; it is recorded in `KNOWN_UPSTREAM_DEFECTS` and **closed at Phase 14** by aliasing `react/jsx-dev-runtime` to `src/lib/jsx-dev-runtime-shim.ts` (zero `jsxDEV` references remain in the production SSR bundle). A companion runtime-env defect was closed in the same phase: inlined SSR serverFn loaders read `process.env.SUPABASE_PUBLISHABLE_KEY` with no `VITE_` fallback, so the runtime env must export the non-VITE publishable key alongside the build-time one. The release pipeline classifies every failure into a closed three-mode set (`halt`/`warn`/`skip`), with five halt stages (`typecheck`, `unitTests`, `productionBuild`, `diffCheck`, `releaseEvidence`) that cannot be skipped; warn-stage failures never fail a release, and halt-stage failures always do.
 
 ## 6. Data and Privacy
 
@@ -106,7 +106,7 @@ Development proceeds in phased contracts; each phase emits a versioned module, a
 
 ## 9. Deployment Runbooks
 
-QUE runs self-hosted on the operator's machine. The populated environment lives at `/opt/que/.env.selfhost` with ownership `root:root` and mode `0600`, assembled from the template `ops/selfhost/.env.selfhost.example`; the populated file is never committed and never placed in any `VITE_` variable. Every command below assumes that file has been sourced by the installer or is passed through docker `--env-file`.
+QUE runs self-hosted on the operator's machine. **The primary production build is `npm run build:node`, which emits a self-hosted Node server under `.output/server/`; the release runs as `node .output/server/index.mjs` with the full fleet environment sourced.** The Cloudflare preset build (`npm run build`) remains available but serves only as a static CSR bundle — it is not the production path for this deployment. The populated environment lives at `/opt/que/.env.selfhost` with ownership `root:root` and mode `0600`, assembled from the template `ops/selfhost/.env.selfhost.example`; the populated file is never committed and never placed in any `VITE_` variable. Every command below assumes that file has been sourced by the installer or is passed through docker `--env-file`.
 
 ### 9.1 Fresh fleet bring-up
 
@@ -169,6 +169,7 @@ Secrets rotate on a fixed cadence — every credential below has a maximum age o
 | `ALERTMANAGER_WEBHOOK_SECRET` | env file + (if egress moves) alertmanager.yml | 90 days | receiver reads it live from env; one container restart |
 | `SENTRY_AUTH_TOKEN` | env file (Grafana provisioning) | 90 days | Grafana provisioning hot-reloads on datasource restart |
 | `SUPABASE_SERVICE_ROLE_KEY` | env file (server-only) | 30 days | env file + app restart; the publishable key rotates separately with no app restart |
+| `SUPABASE_PUBLISHABLE_KEY` | env file (runtime — SSR loaders read the non-VITE name directly) | with the anon key | must be exported at runtime alongside `VITE_SUPABASE_PUBLISHABLE_KEY`; the SSR bundle's inlined serverFn loaders call `process.env.SUPABASE_PUBLISHABLE_KEY` with no `VITE_` fallback, so omitting it renders every root-matched route as 500 |
 | `ACME_ACCOUNT_EMAIL` / ACME state | env file + Redis | yearly | re-issuance is automatic; only the account email changes rarely |
 | Stripe keys | env file | per Stripe policy | webhook secret must be re-registered in the Stripe dashboard |
 
