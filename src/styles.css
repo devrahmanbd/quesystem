@@ -1338,6 +1338,41 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   padding: clamp(1rem, 2.5vw, 1.5rem);
 }
 
+/* ==========================================================================
+   Phase 4.1 — Prism Control shell surfaces.
+
+   Material rail/top bar, mineral content. The rail and top bar are lightly
+   tinted paper — a material surface that separates navigation from content;
+   every content region is a mineral panel: opaque stone, hairline rules,
+   inset light. No glass containers, no backdrop-blur chrome in content.
+
+   Spacing is explicit: content regions use `workspace-panel` padding or the
+   main-region grid (`p-4` mobile / `lg:p-8` desktop). The static audit
+   (`tests/unit/prism-shell.test.ts`) fails the build on arbitrary bracket
+   values inside the authenticated workspace.
+   ========================================================================== */
+.workspace-rail--material {
+  /* Opaque enough that rail labels never read through translucency drift. */
+  background: color-mix(in srgb, var(--ws-surface) 96%, var(--ws-ink) 4%);
+}
+.workspace-mineral-panel {
+  border: 1px solid var(--ws-border);
+  border-radius: var(--ws-radius-panel);
+  background: var(--ws-surface-raised);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+.workspace-mineral-panel__rule {
+  border-top: 1px solid var(--ws-border);
+}
+/* The explicit content-region grid — the only padding steps pages may use
+ * for the main region (see the PRISM_SHELL spacing grid). */
+.workspace-main-grid {
+  padding: 1rem;
+}
+@media (min-width: 1024px) {
+  .workspace-main-grid { padding: 2rem; }
+}
+
 .workspace-panel__header {
   display: flex;
   align-items: start;

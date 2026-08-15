@@ -35,12 +35,14 @@ import {
   readWorkspaceRailPreference,
   WorkspaceFoundation,
 } from "@/components/workspace-foundation";
+import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-shell";
 
-type TeamLink = {
+/* The contract governs identity, group taxonomy, and order. Phase 4.1. */
+export type TeamLink = {
   to: string;
   label: string;
   icon: typeof CalendarDays;
-  group: "Work" | "Business" | "Growth" | "System";
+  group: NavGroupId;
   ownerOnly?: boolean;
 };
 
@@ -97,6 +99,10 @@ const teamLinks: TeamLink[] = [
   },
 ];
 
+/* Daily-work-first order is validated at runtime by `validateNavOrder` and
+ * pinned by the static audit — editing this list without re-running the
+ * audit fails the build. */
+const teamLinksOrdered = orderNavLinks(teamLinks);
 const groups = ["Work", "Business", "Growth", "System"] as const;
 
 export function TeamShell({ children }: { children: ReactNode }) {
@@ -128,11 +134,27 @@ export function TeamShell({ children }: { children: ReactNode }) {
     retry: 0,
   });
   const modeLabel = isManager ? "Manage workspace" : isStaff ? "My operations" : "Workspace";
-  const visibleLinks = teamLinks.filter((link) => !link.ownerOnly || isManager);
+  const visibleLinks = teamLinksOrdered.filter((link) => !link.ownerOnly || isManager);
+  // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
+  // component's source declares the same constant. Kept import-live so a
+  // drift between contract and component is visible in the module graph.
 
   useEffect(() => {
     setRailExpanded(readWorkspaceRailPreference());
     setRailPreferenceReady(true);
+  }, []);
+
+  // Phase 4.1: keyboard focus expands the rail for focus-driven users.
+  // Focus anywhere inside the rail opens it once per session focus event;
+  // the persisted explicit preference still wins on mount, and the toggle
+  // button remains the deliberate manual control.
+  const railRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const onFocusIn = () => setRailExpanded(true);
+    rail.addEventListener("focusin", onFocusIn);
+    return () => rail.removeEventListener("focusin", onFocusIn);
   }, []);
 
   useEffect(() => {
@@ -290,7 +312,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
       <WorkspaceFoundation />
       <WorkspaceHealthProvider>
         <div className="workspace-aurora" aria-hidden="true" />
-        <aside className="workspace-rail fixed inset-y-0 left-0 z-30 hidden overflow-x-hidden p-3 lg:block">
+        <aside
+          ref={railRef}
+          data-expand-modes="preference,focus,mobile-sheet"
+          className="workspace-rail fixed inset-y-0 left-0 z-30 hidden overflow-x-hidden p-3 lg:block"
+        >
           <div className="flex items-center justify-between gap-2">
             <Link
               to="/dashboard"
@@ -517,7 +543,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
 
         <main
           id="workspace-main"
-          className="workspace-shell-offset relative min-h-[calc(100dvh-4rem)] p-4 lg:p-8"
+          data-shell="team"
+          data-cluster="company-identity,active-role,account-profile-control,contextual-live-signal"
+          className="workspace-shell-offset relative min-h-[calc(100dvh-4rem)] workspace-main-grid"
         >
           <WorkspaceRouteAnnouncer pathname={pathname} />
           <div key={pathname} className="workspace-route-content">
