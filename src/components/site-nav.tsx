@@ -17,7 +17,7 @@ export function SiteNav() {
     <header className="border-b border-border bg-background">
       <nav className="container-editorial flex h-20 items-center justify-between">
         <Link to="/" aria-label="Que home" className="inline-flex items-center">
-          <QueLogo className="h-9 w-9 text-foreground" />
+          <QueLogo contextual className="h-9 w-9 text-foreground" />
         </Link>
         <div className="hidden items-center gap-8 md:flex">
           <Link

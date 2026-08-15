@@ -84,7 +84,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <header className="border-b border-border bg-card">
         <div className="container-editorial flex h-16 items-center justify-between gap-3">
           <Link to="/" className="flex items-center" aria-label="Que home">
-            <QueLogo className="h-8 w-8 text-foreground" />
+            <QueLogo contextual className="h-8 w-8 text-foreground" />
           </Link>
           <nav className="hidden gap-6 md:flex" aria-label="Primary">
             {visibleLinks.map((l) => (
@@ -118,7 +118,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <SheetContent side="right" className="w-72 overflow-y-auto">
                 <SheetHeader>
                   <SheetTitle className="flex items-center gap-2">
-                    <QueLogo className="h-8 w-8 text-foreground" />
+                    <QueLogo contextual className="h-8 w-8 text-foreground" />
                     Navigation
                   </SheetTitle>
                 </SheetHeader>

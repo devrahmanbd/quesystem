@@ -30,8 +30,16 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
 
         const name = company?.name ?? "Que";
         const tagline = (company?.tagline ?? "Bookings, content, and growth.").slice(0, 110);
+        // Tenant themes may pick their own background gradients, but the
+        // QUE identity mark is fixed to its approved hues — the coral
+        // signal dots never follow an arbitrary tenant palette.
         const primary = company?.accent_color ?? "#0ea5e9";
         const secondary = company?.secondary_color ?? "#0f172a";
+        const mark = {
+          stripes: "#ffffff",
+          coral: "#F43F5E",
+          coralLight: "#FB7185",
+        };
 
         const esc = (s: string) =>
           s
@@ -50,6 +58,20 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
   </defs>
   <rect width="1200" height="630" fill="url(#g)"/>
   <rect x="48" y="48" width="1104" height="534" rx="32" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.18)"/>
+  <!-- Canonical QUE identity mark — geometry frozen by public/que-logo.svg
+       (Phase 2.3 asset policy; coral dots fixed, never tenant-tinted). -->
+  <g transform="translate(96, 408) scale(1.15)">
+    <g transform="rotate(45 100 100)">
+      <rect fill="${mark.stripes}" x="58" y="59" width="84" height="14" rx="7"/>
+      <rect fill="${mark.stripes}" x="58" y="127" width="84" height="14" rx="7"/>
+      <rect fill="${mark.stripes}" x="36" y="93" width="128" height="14" rx="7"/>
+      <circle cx="157" cy="66" r="14" fill="${mark.coral}" opacity="0.16"/>
+      <circle cx="157" cy="66" r="7.5" fill="${mark.coral}"/>
+      <circle cx="43" cy="134" r="14" fill="${mark.coral}" opacity="0.16"/>
+      <circle cx="43" cy="134" r="7.5" fill="${mark.coral}"/>
+    </g>
+    <text x="215" y="115" font-family="Sora, Manrope, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#ffffff">QUE</text>
+  </g>
   <text x="96" y="220" font-family="Sora, Manrope, system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" fill="#ffffff">${esc(name)}</text>
   <text x="96" y="300" font-family="Sora, Manrope, system-ui, -apple-system, sans-serif" font-size="34" font-weight="400" fill="rgba(255,255,255,0.85)">${esc(tagline)}</text>
   <text x="96" y="540" font-family="Sora, Manrope, system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="rgba(255,255,255,0.75)">Powered by Que</text>
