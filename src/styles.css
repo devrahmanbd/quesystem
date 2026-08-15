@@ -643,9 +643,13 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   --ws-shadow-active: 0 14px 30px -20px rgba(47, 107, 255, 0.58);
   --ws-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ws-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ws-duration-press: 100ms;
-  --ws-duration-control: 160ms;
-  --ws-duration-route: 220ms;
+  --ws-duration-press: 90ms;
+  --ws-duration-control: 150ms;
+  --ws-duration-route: 200ms;
+  /* Phase 5.3 additions to the same timing family (settlement 280ms and
+     orientation 360ms sit in the 5.3 :root block further down the file). */
+  --ws-duration-settlement: 280ms;
+  --ws-duration-orientation: 360ms;
 
   /* Phase 2.2: scoped type tokens — point at the global semantic aliases
    * (--que-font-* in `src/lib/typography.ts`) so the workspace and the
@@ -1138,6 +1142,12 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 
 .workspace-button--secondary:hover {
   background: var(--ws-surface-muted);
+}
+/* Phase 5.3 hover parity — the keyboard path must carry the same cue. */
+.workspace-button--secondary:focus-visible {
+  background: var(--ws-surface-muted);
+  outline: 3px solid var(--ws-focus);
+  outline-offset: 2px;
 }
 
 .workspace-button:disabled {
@@ -2266,6 +2276,12 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 .workspace-flow-appointment__action:hover {
   background: color-mix(in srgb, var(--ws-action-soft) 82%, var(--ws-action-strong));
 }
+/* Phase 5.3 hover parity — the keyboard path must carry the same cue. */
+.workspace-flow-appointment__action:focus-visible {
+  background: color-mix(in srgb, var(--ws-action-soft) 82%, var(--ws-action-strong));
+  outline: 3px solid var(--ws-focus);
+  outline-offset: 2px;
+}
 
 .workspace-flow-queue {
   display: flex;
@@ -2335,6 +2351,80 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   border-radius: 0.625rem;
   background: var(--ws-warning-soft, var(--ws-surface));
   border: 1px solid var(--ws-warning);
+}
+
+/* Phase 5.3 Interaction contract — centralized timing/easing tokens and the
+ * settlement/announcement surfaces. Transform and opacity only; geometry,
+ * blur, and text animation are forbidden except the audited rail layout
+ * exceptions. Motion never conceals authorization, refresh, destructive,
+ * or error state changes. Palette strictly from design tokens — no hex.
+ * Duration tokens are declared once in the Phase 5.1 timing family at the
+ * top of the file (`--ws-duration-*`); the surfaces below consume them. */
+
+/* Settlement paint: surfaces wait for mutation success plus the governed
+ * settlement band before showing the new state. The class is applied by
+ * the component layer only inside the window, so the animation here is a
+ * short opacity confirmation, never a concealing slide. */
+.workspace-settle {
+  animation: workspace-settle-fade var(--ws-duration-settlement) var(--ws-ease-out) both;
+}
+@keyframes workspace-settle-fade {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-settle { animation: none; }
+}
+
+/* Orientation surface: the first Workline orientation establishes
+ * hierarchy once, then never re-runs. Removed entirely under reduced
+ * motion. */
+.workspace-orient {
+  animation: workspace-orient-in var(--ws-duration-orientation) var(--ws-ease-out) both;
+}
+@keyframes workspace-orient-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-orient { animation: none; }
+}
+
+/* Press acknowledgement: transform + opacity only, under 100ms. */
+.workspace-press {
+  transition: transform var(--ws-duration-press) var(--ws-ease-out), opacity var(--ws-duration-press) var(--ws-ease-out);
+}
+.workspace-press:active { transform: scale(0.97); opacity: 0.85; }
+
+/* Consolidated reduced-motion guard for every remaining workspace entrance
+ * and pulse animation. Each individual surface above is required to carry
+ * its own guard where it is defined; this block is the safety net that
+ * keeps classes added in later phases motion-free under reduced motion.
+ * The static audit enforces per-class coverage explicitly. */
+@media (prefers-reduced-motion: reduce) {
+  .workspace-route-enter,
+  .workspace-context-enter,
+  .workspace-panel-enter,
+  .workspace-shimmer,
+  .ws-exception-entrance,
+  .ws-status-pulse,
+  .workspace-stale-pulse,
+  .workspace-aurora-drift {
+    animation: none;
+  }
+  .workspace-workline-spin { transform: none; }
+}
+
+/* Focus parity: every governed hover cue pairs with a focus-visible cue,
+ * because hover must never be the only state cue. The static audit fails
+ * the build when a workspace hover rule lacks its focus-visible sibling. */
+.workspace-hover-paired:hover {
+  background: var(--ws-surface-muted);
+}
+.workspace-hover-paired:focus-visible {
+  background: var(--ws-surface-muted);
+  outline: 3px solid var(--ws-focus);
+  outline-offset: 2px;
 }
 
 /* Phase 4.3 persona switcher — named, deferred, authority-governed. */
@@ -2633,6 +2723,8 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 }
 .workspace-day-booking:last-child { border-bottom: 0; }
 .workspace-day-booking:hover { background: var(--ws-surface-muted); }
+/* Phase 5.3 hover parity — the keyboard path must carry the same cue. */
+.workspace-day-booking:focus-visible { background: var(--ws-surface-muted); }
 .workspace-day-booking__time { width: 4rem; flex: 0 0 auto; color: var(--ws-action-strong); font-family: var(--ws-font-mono); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .workspace-day-booking p { overflow: hidden; color: var(--ws-ink); font-size: 0.875rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-day-booking span { display: block; overflow: hidden; margin-top: 0.1875rem; color: var(--ws-muted); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -2679,6 +2771,12 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 .workspace-service-card__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.25rem; }
 .workspace-button--danger { border: 1px solid color-mix(in srgb, var(--ws-danger) 38%, var(--ws-border)); background: #fff5f5; color: var(--ws-danger); }
 .workspace-button--danger:hover { background: #ffe4e4; }
+/* Phase 5.3 hover parity — the keyboard path must carry the same cue. */
+.workspace-button--danger:focus-visible {
+  background: #ffe4e4;
+  outline: 3px solid var(--ws-focus);
+  outline-offset: 2px;
+}
 .workspace-service-card__delete-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem; border: 1px solid color-mix(in srgb, var(--ws-danger) 34%, var(--ws-border)); border-radius: 0.625rem; background: #fff5f5; color: var(--ws-danger); font-size: 0.75rem; font-weight: 700; }
 .workspace-service-card__seo { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--ws-border); }
 @media (max-width: 639px) {

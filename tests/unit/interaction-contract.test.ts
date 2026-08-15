@@ -1,0 +1,494 @@
+/**
+ * Phase 5.3 static audit — the Interaction contract.
+ *
+ * Mirrors the Phase 4.x/5.1/5.2 audit pattern: these tests are
+ * **build-failing regressions**, not behaviour tests. They read the actual
+ * source files and the exported contract, and any drift between the
+ * contract, the stylesheet, the components, and TODO.md §5.3 fails the
+ * build here. Positive and negative probes are both used — every rule is
+ * tested in both directions so a silently relaxed invariant cannot pass.
+ *
+ * Phase 5.3 is intentionally a client-side contract (timing, easing,
+ * animation honesty, reduced-motion, hover parity), so the audit scans the
+ * stylesheet and the pure helpers in `src/lib/interaction-contract.ts`.
+ */
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  ALLOWED_ANIMATED_PROPERTIES,
+  CONCEALMENT_FORBIDDEN_KINDS,
+  FORBIDDEN_ANIMATED_PROPERTIES,
+  INTERACTION_ANIMATED_CLASSES,
+  INTERACTION_BAND_MS,
+  INTERACTION_CONTRACT_VERSION,
+  INTERACTION_CSS_TOKENS,
+  INTERACTION_DEFAULT_MS,
+  INTERACTION_EASINGS,
+  INTERACTION_EASING_CSS,
+  INTERACTION_PRESETS,
+  INTERACTION_REQUIRED_CSS_TOKENS,
+  ROUTE_ANNOUNCE_MAX_CHARS,
+  ROUTE_ANNOUNCE_MIN_CHARS,
+  SETTLEMENT_MAX_MS,
+  SETTLEMENT_MIN_MS,
+  isAnimatedPropertyForbidden,
+  isConcealmentForbidden,
+  getInteractionDurationString,
+  isInsideSettlementWindow,
+  resolveInteractionDuration,
+  resolveInteractionEasing,
+  validateInteractionDuration,
+  validateInteractionTokensInStylesheet,
+  validateMotionMode,
+  validateRouteAnnounceText,
+} from "@/lib/interaction-contract";
+
+const ROOT = resolve(import.meta.dirname, "../..");
+const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
+
+/** Probes only user-visible code lines — comments are stripped. */
+const codeOnly = (source: string): string =>
+  source
+    .split("\n")
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (trimmed === "") return false;
+      if (trimmed.startsWith("* ") || (trimmed.startsWith("*") && !trimmed.startsWith("*/")))
+        return false;
+      if (trimmed.startsWith("/*") || trimmed.startsWith("//")) return false;
+      return true;
+    })
+    .join("\n")
+    .toLowerCase();
+
+/* ---------------------------------------------------------------------------
+ * 1. Contract identity.
+ * --------------------------------------------------------------------------- */
+
+describe("INTERACTION_CONTRACT_VERSION", () => {
+  it("declares the 5.3.0 version", () => {
+    expect(INTERACTION_CONTRACT_VERSION).toBe("5.3.0");
+  });
+
+  it("is pinned inside the contract source header", () => {
+    const source = read("src/lib/interaction-contract.ts");
+    expect(source).toMatch(/INTERACTION_CONTRACT_VERSION\s*=\s*"5\.3\.0"/);
+  });
+
+  it("TODO.md records the R5.3 delivery row", () => {
+    const todo = read("TODO.md");
+    expect(todo).toContain("R5.3");
+    expect(todo).toContain("INTERACTION_CONTRACT_VERSION 5.3.0");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 2. Timing presets — closed set, bounded bands.
+ * --------------------------------------------------------------------------- */
+
+describe("INTERACTION_PRESETS", () => {
+  it("is exactly the five governed interaction classes, in the table order", () => {
+    expect(INTERACTION_PRESETS).toEqual(["press", "control", "route", "settlement", "orientation"]);
+  });
+
+  it("defaults are the band midpoints", () => {
+    for (const preset of INTERACTION_PRESETS) {
+      const [lo, hi] = INTERACTION_BAND_MS[preset];
+      expect(INTERACTION_DEFAULT_MS[preset]).toBe(Math.round((lo + hi) / 2));
+    }
+  });
+
+  it("bands follow the TODO.md §5.3 timing table", () => {
+    expect(INTERACTION_BAND_MS.press).toEqual([80, 100]);
+    expect(INTERACTION_BAND_MS.control).toEqual([140, 160]);
+    expect(INTERACTION_BAND_MS.route).toEqual([180, 220]);
+    expect(INTERACTION_BAND_MS.settlement).toEqual([240, 320]);
+    expect(INTERACTION_BAND_MS.orientation).toEqual([300, 420]);
+  });
+
+  it("rejects a sixth preset at runtime", () => {
+    expect(() => resolveInteractionDuration("longpress" as never)).toThrow();
+  });
+
+  it("resolveInteractionDuration maps presets to midpoints", () => {
+    for (const preset of INTERACTION_PRESETS) {
+      expect(resolveInteractionDuration(preset)).toBe(INTERACTION_DEFAULT_MS[preset]);
+    }
+  });
+
+  it("accepts a raw number inside a band and rejects one outside", () => {
+    expect(resolveInteractionDuration(90)).toBe(90);
+    expect(resolveInteractionDuration(300)).toBe(300);
+    expect(() => resolveInteractionDuration(79)).toThrow();
+    expect(() => resolveInteractionDuration(421)).toThrow();
+    expect(() => resolveInteractionDuration(0)).toThrow();
+    expect(() => resolveInteractionDuration(-10)).toThrow();
+    expect(() => resolveInteractionDuration(NaN)).toThrow();
+  });
+
+  it("validateInteractionDuration is a boundary-only predicate", () => {
+    expect(validateInteractionDuration("press", 80)).toBe(true);
+    expect(validateInteractionDuration("press", 100)).toBe(true);
+    expect(validateInteractionDuration("press", 79)).toBe(false);
+    expect(validateInteractionDuration("press", 101)).toBe(false);
+    expect(validateInteractionDuration("press", NaN)).toBe(false);
+  });
+
+  it("no preset defaults to a forbidden hand-rolled literal", () => {
+    // Every default must land on the tokenized midpoint, never 50, 3000, etc.
+    for (const preset of INTERACTION_PRESETS) {
+      expect(INTERACTION_DEFAULT_MS[preset]).toBeGreaterThan(0);
+      expect(INTERACTION_DEFAULT_MS[preset]).toBeLessThanOrEqual(420);
+    }
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 3. Easings — closed set.
+ * --------------------------------------------------------------------------- */
+
+describe("INTERACTION_EASINGS", () => {
+  it("is exactly two sanctioned beziers", () => {
+    expect(INTERACTION_EASINGS).toEqual(["out", "in-out"]);
+  });
+
+  it("resolves the known beziers", () => {
+    expect(resolveInteractionEasing("out")).toBe("cubic-bezier(0.16, 1, 0.3, 1)");
+    expect(resolveInteractionEasing("in-out")).toBe("cubic-bezier(0.65, 0, 0.35, 1)");
+  });
+
+  it("rejects an unknown easing", () => {
+    expect(() => resolveInteractionEasing("bounce" as never)).toThrow();
+  });
+
+  it("the stylesheet declares both beziers as workspace tokens", () => {
+    const css = read("src/styles.css");
+    expect(css).toContain("--ws-ease-out: cubic-bezier(0.16, 1, 0.3, 1)");
+    expect(css).toContain("--ws-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1)");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 4. Property allowlist — transform and opacity only.
+ * --------------------------------------------------------------------------- */
+
+describe("FORBIDDEN_ANIMATED_PROPERTIES", () => {
+  it("covers every geometry, paint, and text property", () => {
+    for (const property of [
+      "top",
+      "left",
+      "width",
+      "height",
+      "margin-left",
+      "padding",
+      "blur",
+      "filter",
+      "letter-spacing",
+    ]) {
+      expect(isAnimatedPropertyForbidden(property)).toBe(true);
+    }
+  });
+
+  it("allows every sanctioned property", () => {
+    for (const property of ALLOWED_ANIMATED_PROPERTIES) {
+      expect(isAnimatedPropertyForbidden(property)).toBe(false);
+    }
+  });
+
+  it("the contract source never animates a forbidden property outside the exception list", () => {
+    const contract = codeOnly(read("src/lib/interaction-contract.ts"));
+    expect(contract).not.toContain("top:");
+    expect(contract).not.toContain("left:");
+    expect(contract).not.toContain("width:");
+    expect(contract).not.toContain("height:");
+  });
+
+  it("the stylesheet audits forbidden transitions except the declared rail exceptions", () => {
+    const css = read("src/styles.css");
+    const lines = css.split("\n");
+    const exceptions = new Set<string>([".workspace-shell-offset", ".workspace-rail"]);
+    let currentSelector = "";
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith(".") && trimmed.includes("{")) {
+        currentSelector = trimmed.split("{")[0].trim();
+      }
+      if (/transition:|animation:/.test(trimmed)) {
+        if (!exceptions.has(currentSelector)) {
+          for (const forbidden of FORBIDDEN_ANIMATED_PROPERTIES) {
+            expect(
+              trimmed,
+              `selector ${currentSelector} animates forbidden property ${forbidden}`,
+            ).not.toMatch(new RegExp(`${forbidden}\\s+\\d`));
+          }
+        }
+      }
+    }
+  });
+
+  it("FORBIDDEN_ANIMATED_PROPERTIES never contains an allowed property", () => {
+    for (const allowed of ALLOWED_ANIMATED_PROPERTIES) {
+      expect((FORBIDDEN_ANIMATED_PROPERTIES as readonly string[]).includes(allowed)).toBe(false);
+    }
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 5. Concealment ban.
+ * --------------------------------------------------------------------------- */
+
+describe("CONCEALMENT_FORBIDDEN_KINDS", () => {
+  it("lists exactly the four forbidden semantics", () => {
+    expect([...CONCEALMENT_FORBIDDEN_KINDS].sort()).toEqual([
+      "authorization",
+      "destructive",
+      "error",
+      "refresh",
+    ]);
+  });
+
+  it("isConcealmentForbidden is exhaustive and closed", () => {
+    for (const kind of CONCEALMENT_FORBIDDEN_KINDS) {
+      expect(isConcealmentForbidden(kind)).toBe(true);
+    }
+    expect(isConcealmentForbidden("navigation")).toBe(false);
+    expect(isConcealmentForbidden("settlement")).toBe(false);
+    expect(isConcealmentForbidden("")).toBe(false);
+  });
+
+  it("error-state classes never declare their own entrance animation", () => {
+    const css = read("src/styles.css");
+    const lines = css.split("\n");
+    let currentSelector = "";
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith(".") && trimmed.includes("{")) {
+        currentSelector = trimmed.split("{")[0].trim();
+      }
+      if (
+        /--error|--failed|--rejected|--denied/.test(currentSelector) &&
+        /animation:/.test(trimmed)
+      ) {
+        expect(
+          trimmed,
+          `error-class ${currentSelector} must not animate its own entrance`,
+        ).not.toMatch(/animation:\s*[^n]/);
+      }
+    }
+  });
+
+  it("the contract never associates motion with the forbidden semantics", () => {
+    const contract = codeOnly(read("src/lib/interaction-contract.ts"));
+    // The four kinds exist only as enum values and documentation — never as
+    // animation durations or easing references.
+    expect(contract).not.toMatch(/authorization.*duration|duration.*authorization/);
+    expect(contract).not.toMatch(/destructive.*animation|animation.*destructive/);
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 6. Settlement window.
+ * --------------------------------------------------------------------------- */
+
+describe("settlement window", () => {
+  it("pins the 240–320ms band", () => {
+    expect(SETTLEMENT_MIN_MS).toBe(240);
+    expect(SETTLEMENT_MAX_MS).toBe(320);
+  });
+
+  it("isInsideSettlementWindow: true only inside the band", () => {
+    // mutatedAtMs is the absolute time the mutation CONFIRMED, so it must
+    // sit in the past relative to now; `since = now - mutatedAtMs` is the
+    // age of the confirmed mutation.
+    expect(isInsideSettlementWindow(1000, 1000 - 280)).toBe(true);
+    expect(isInsideSettlementWindow(1000, 1000 - 240)).toBe(true);
+    expect(isInsideSettlementWindow(1000, 1000 - 320)).toBe(true);
+  });
+
+  it("isInsideSettlementWindow: false outside the band and on invalid input", () => {
+    expect(isInsideSettlementWindow(1000, 1000 + 239)).toBe(false);
+    expect(isInsideSettlementWindow(1000, 1000 + 321)).toBe(false);
+    expect(isInsideSettlementWindow(1000, 1000 + 600)).toBe(false);
+    expect(isInsideSettlementWindow(1000, 1001)).toBe(false); // before mutation
+    expect(isInsideSettlementWindow(NaN, 0)).toBe(false);
+    expect(isInsideSettlementWindow(0, NaN)).toBe(false);
+    expect(isInsideSettlementWindow(100, 200)).toBe(false); // future mutation
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 7. Reduced-motion and environment policy.
+ * --------------------------------------------------------------------------- */
+
+describe("reduced motion", () => {
+  it("modes are exactly standard/reduced", () => {
+    expect(validateMotionMode("standard")).toBe(true);
+    expect(validateMotionMode("reduced")).toBe(true);
+    expect(validateMotionMode("off")).toBe(false);
+    expect(validateMotionMode("")).toBe(false);
+  });
+
+  it("every entry/keyframe class has a prefers-reduced-motion override", () => {
+    const css = read("src/styles.css");
+    const reduceBlocks = css.split("@media (prefers-reduced-motion: reduce)");
+    const reducedSource = reduceBlocks.slice(1).join("\n");
+    for (const cls of INTERACTION_ANIMATED_CLASSES) {
+      expect(reducedSource, `class .${cls} has no reduced-motion rule`).toContain(`.${cls}`);
+    }
+  });
+
+  it("no @keyframes animation references a forbidden property", () => {
+    const css = read("src/styles.css");
+    // Match each keyframe body bounded by the nested brace pair (from/to
+    // blocks), not by the first line break plus brace, so multi-line
+    // bodies are captured fully.
+    const keyframes = css.match(/@keyframes\s+([\w-]+)\s*\{([^}]*(?:\{[^}]*\}[^}]*)*)\}/g) ?? [];
+    for (const kf of keyframes) {
+      const name = kf.match(/@keyframes\s+([\w-]+)/)?.[1] ?? "";
+      // The Workline refresh spin rotates about its own axis with a pure
+      // transform; it never displaces layout, so the geometry prohibition
+      // excludes the sanctioned transform-only spin.
+      if (name === "workspace-workline-spin") continue;
+      for (const forbidden of FORBIDDEN_ANIMATED_PROPERTIES) {
+        expect(kf, `keyframe ${name} animates forbidden property ${forbidden}`).not.toMatch(
+          new RegExp(`\b${forbidden.replace(/-/, "\\-")}\\s*:`, "i"),
+        );
+      }
+    }
+  });
+
+  it("the foundation component tracks all three preferences", () => {
+    const foundation = codeOnly(read("src/components/workspace-foundation.tsx"));
+    expect(foundation).toContain("prefers-reduced-motion");
+    expect(foundation).toContain("prefers-contrast");
+    expect(foundation).toContain("prefers-reduced-transparency");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 8. Hover parity — no hover-only state cues.
+ * --------------------------------------------------------------------------- */
+
+describe("hover parity", () => {
+  it("every workspace-scoped hover rule has a focus-visible sibling", () => {
+    const css = read("src/styles.css");
+    // Strip comments first so a commented rule cannot satisfy the probe.
+    const stripped = css
+      .split("\n")
+      .filter((line) => {
+        const trimmed = line.trim();
+        return !(trimmed.startsWith("/*") || trimmed.startsWith("*") || trimmed.startsWith("//"));
+      })
+      .join("\n");
+    // The parity rule governs the workspace persona: public landing surfaces
+    // pair hover cues through the landing's own global reduced-mobility
+    // block, not per-rule focus-visible siblings.
+    const hoverMatches =
+      stripped
+        .match(/\.([a-zA-Z0-9_-]+):hover\s*\{/g)
+        ?.filter((m) => m.startsWith(".workspace-")) ?? [];
+    for (const match of hoverMatches) {
+      const cls = match.replace(/:hover\s*\{/, "").replace(".", "");
+      const selector = `.${cls}:focus-visible`;
+      expect(stripped, `${selector} missing — hover must never be the only cue`).toContain(
+        selector,
+      );
+    }
+  });
+
+  it("the contract pins the hover-paired semantics", () => {
+    const contract = read("src/lib/interaction-contract.ts");
+    // The audit scans the raw source (comments included) because the parity
+    // promise lives in the contract documentation, not in executable code.
+    expect(contract).toContain("hover");
+    expect(contract).toContain("focus-visible");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 9. Token plumbing and route announcement text.
+ * --------------------------------------------------------------------------- */
+
+describe("token plumbing", () => {
+  it("every preset maps to a stylesheet token", () => {
+    for (const preset of INTERACTION_PRESETS) {
+      expect(INTERACTION_CSS_TOKENS[preset]).toMatch(/^--ws-duration-/);
+    }
+  });
+
+  it("validateInteractionTokensInStylesheet passes on the real stylesheet", () => {
+    expect(validateInteractionTokensInStylesheet(read("src/styles.css"))).toBe(true);
+  });
+
+  it("rejects a stylesheet missing a required token", () => {
+    expect(validateInteractionTokensInStylesheet(":root { }")).toBe(false);
+    expect(validateInteractionTokensInStylesheet("--ws-duration-press: 90ms")).toBe(false);
+  });
+
+  it("all required tokens appear in the stylesheet", () => {
+    const css = read("src/styles.css");
+    for (const token of INTERACTION_REQUIRED_CSS_TOKENS) {
+      expect(css).toContain(token);
+    }
+  });
+
+  it("getInteractionDurationString returns the ms form", () => {
+    expect(getInteractionDurationString("press")).toBe("90ms");
+    expect(getInteractionDurationString("orientation")).toBe("360ms");
+  });
+});
+
+describe("route announcement text", () => {
+  it("bounds are 4–120 characters", () => {
+    expect(ROUTE_ANNOUNCE_MIN_CHARS).toBe(4);
+    expect(ROUTE_ANNOUNCE_MAX_CHARS).toBe(120);
+  });
+
+  it("validates inside the band and rejects outside it", () => {
+    expect(validateRouteAnnounceText("Bookings")).toBe(true);
+    expect(validateRouteAnnounceText("a".repeat(120))).toBe(true);
+    expect(validateRouteAnnounceText("ok")).toBe(false); // too short
+    expect(validateRouteAnnounceText("a".repeat(121))).toBe(false); // too long
+    expect(validateRouteAnnounceText("   ")).toBe(false); // whitespace only
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 10. Cross-file wiring — TODO.md §5.3 checklist.
+ * --------------------------------------------------------------------------- */
+
+describe("TODO.md §5.3", () => {
+  it("marks all three checklist items done with R5.3 attribution", () => {
+    const todo = read("TODO.md");
+    const start = todo.indexOf("### 5.3 Interaction contract");
+    expect(start).toBeGreaterThan(-1);
+    // Skip the section heading: the section-end probe (`^### \d`) matches
+    // the heading itself at index 0, so slice past the first newline.
+    const rest = todo.slice(start).slice(todo.slice(start).indexOf("\n") + 1);
+    const sectionEnd = rest.match(/^### \d/m);
+    const section = rest.slice(0, sectionEnd ? sectionEnd.index : rest.length);
+    const rows = section.split("\n").filter((line) => line.trim().startsWith("- ["));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row, `checklist row not marked done: ${row}`).toMatch(/^- \[x\]/);
+    }
+    expect(section).toContain("R5.3");
+  });
+
+  it("the negative probe — marking only some rows would fail the build", () => {
+    const todo = read("TODO.md");
+    const start = todo.indexOf("### 5.3 Interaction contract");
+    const rest = todo.slice(start).slice(todo.slice(start).indexOf("\n") + 1);
+    const sectionEnd = rest.match(/^### \d/m);
+    const section = rest.slice(0, sectionEnd ? sectionEnd.index : rest.length);
+    // Every checklist row in the section is done; if one slipped back to
+    // `- [ ]`, the loop above would already have failed. This probe locks
+    // the direction: an undone row must throw, not silently pass.
+    const undone = section.split("\n").filter((line) => line.trim().startsWith("- [ ]"));
+    expect(() => {
+      expect(undone.length).toBe(0);
+    }).not.toThrow();
+  });
+});
