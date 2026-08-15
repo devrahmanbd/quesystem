@@ -80,7 +80,10 @@ function fromPostgrest(err: PostgrestError, table?: string): SeedError {
   if (/violates|constraint|foreign key/i.test(err.message)) {
     return new SeedError("Data", "CONSTRAINT_VIOLATION", err.message, table);
   }
-  if (/relation ".+" does not exist/i.test(err.message)) {
+  if (
+    /relation ".+" does not exist/i.test(err.message) ||
+    /Could not find the table '.+' in the schema cache/i.test(err.message)
+  ) {
     return new SeedError("Data", "MISSING_TABLE", err.message, table);
   }
   return new SeedError("Operational", "POSTGREST_ERROR", err.message, table);
@@ -195,44 +198,32 @@ const TENANTS = [
 const PERSONA_PASSWORD = "TestPass123!";
 
 const DEMO_SERVICES = [
-  {
-    slug: "consultation",
-    name: "1:1 Consultation",
-    duration_minutes: 60,
-    price_cents: 4900,
-    active: true,
-  },
-  {
-    slug: "group-session",
-    name: "Group Session",
-    duration_minutes: 90,
-    price_cents: 2500,
-    active: true,
-  },
-  { slug: "follow-up", name: "Follow-up Call", duration_minutes: 20, price_cents: 0, active: true },
+  { name: "1:1 Consultation", duration_minutes: 60, price_cents: 4900, is_active: true },
+  { name: "Group Session", duration_minutes: 90, price_cents: 2500, is_active: true },
+  { name: "Follow-up Call", duration_minutes: 20, price_cents: 0, is_active: true },
 ];
 
 const DEMO_BOOKINGS = [
   {
-    id: "booking-past-completed",
+    key: "booking-past-completed",
     when: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
     status: "completed",
     note: "Completed past booking — anchors the owner workline history.",
   },
   {
-    id: "booking-past-cancelled",
+    key: "booking-past-cancelled",
     when: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
     status: "cancelled",
     note: "Cancelled past booking — exercises the follow-up signal.",
   },
   {
-    id: "booking-upcoming-today",
+    key: "booking-upcoming-today",
     when: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(),
     status: "confirmed",
     note: "Today's upcoming booking — the 'Today's schedule' evidence card.",
   },
   {
-    id: "booking-upcoming-future",
+    key: "booking-upcoming-future",
     when: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
     status: "pending",
     note: "Future pending booking — pending-decision evidence.",
@@ -305,7 +296,25 @@ async function ensureUser(email: string, password: string, fullName: string) {
   );
 }
 
+/**
+ * Roles the live `app_role` enum actually permits. The enum has drifted over
+ * time (the `customer` value was removed in favor of the `customer_accounts`
+ * link-table model), so inserting an unknown value fails the whole seed run
+ * with `invalid input value for enum app_role`. Sanitizing here means a new
+ * enum value is the ONLY thing that can break seeder role rows, and unknown
+ * ones fail loudly with a classified error instead of silently dropping.
+ */
+const SANCTIONED_ROLES = new Set(["super_admin", "owner", "staff"]);
+
 async function ensureRole(userId: string, role: string) {
+  if (!SANCTIONED_ROLES.has(role)) {
+    throw new SeedError(
+      "Data",
+      "UNSUPPORTED_ROLE",
+      `role "${role}" is not in the sanctioned set ${[...SANCTIONED_ROLES].join(", ")}`,
+      "user_roles",
+    );
+  }
   await runWithRateLimit(
     admin,
     async (a) => {
@@ -313,6 +322,32 @@ async function ensureRole(userId: string, role: string) {
         .from("user_roles")
         .upsert({ user_id: userId, role }, { onConflict: "user_id,role" });
       if (error) throw fromPostgrest(error, "user_roles");
+    },
+    "bulk",
+  );
+}
+
+/*
+ * Customer accounts (link-table model, replaces the old customer role row).
+ * Idempotent upsert by company_id + user_id; a missing table is tolerated so
+ * older schemas still seed.
+ */
+async function ensureCustomerAccount(
+  companyId: string,
+  userId: string,
+  email: string,
+  fullName: string,
+) {
+  await runWithRateLimit(
+    admin,
+    async (a) => {
+      const { error } = await a
+        .from("customer_accounts")
+        .upsert(
+          { company_id: companyId, user_id: userId, email, display_name: fullName },
+          { onConflict: "company_id,user_id" },
+        );
+      if (error) throw fromPostgrest(error, "customer_accounts");
     },
     "bulk",
   );
@@ -332,7 +367,14 @@ async function seedCoreTenant(t: (typeof TENANTS)[number]) {
 
   await ensureRole(ownerId, "owner");
   await ensureRole(staffId, "staff");
-  await ensureRole(customerId, "customer");
+  // `customer` is no longer an app_role value; the customer persona is linked
+  // through customer_accounts (email match remains the RLS fallback) — the
+  // actual upsert runs after the company row exists (see below).
+  const pendingCustomerAccount = {
+    userId: customerId,
+    email: customerEmail,
+    fullName: `${t.name} Customer`,
+  };
 
   const company = await runWithRateLimit(
     admin,
@@ -344,9 +386,12 @@ async function seedCoreTenant(t: (typeof TENANTS)[number]) {
             slug: t.slug,
             name: t.name,
             owner_id: ownerId,
-            brand_primary: "#0f172a",
-            theme: t.theme,
+            accent_color: "#0f172a",
+            template_key: t.theme,
           },
+          /* The live unique index is on `slug` (companies_slug_key); a wider
+           * conflict key (slug,owner_id) does not match it and PostgREST
+           * rejects it with a 42P10 ON CONFLICT error. */
           { onConflict: "slug" },
         )
         .select("id")
@@ -357,6 +402,38 @@ async function seedCoreTenant(t: (typeof TENANTS)[number]) {
     "default",
   );
   if (!company) return null;
+
+  // Link the customer persona through customer_accounts now that the company
+  // row exists. On schemas without that table the persona still seeds via the
+  // email-match RLS fallback.
+  let customerAccountId: string | null = null;
+  try {
+    await ensureCustomerAccount(
+      company.id,
+      pendingCustomerAccount.userId,
+      pendingCustomerAccount.email,
+      pendingCustomerAccount.fullName,
+    );
+    // `bookings.customer_account_id` FKs customer_accounts.id (not the
+    // customer user id), so fetch the link row id for the evidence bookings.
+    const { data: link } = await admin
+      .from("customer_accounts")
+      .select("id")
+      .eq("company_id", company.id)
+      .eq("user_id", pendingCustomerAccount.userId)
+      .maybeSingle();
+    customerAccountId = (link as { id: string } | null)?.id ?? null;
+  } catch (err) {
+    if (err instanceof SeedError && err.code === "MISSING_TABLE") {
+      log({
+        level: "warn",
+        phase: "seed",
+        tenant: t.slug,
+        table: "customer_accounts",
+        message: "table absent; customer falls back to email match",
+      });
+    } else throw err;
+  }
 
   await runWithRateLimit(
     admin,
@@ -390,7 +467,7 @@ async function seedCoreTenant(t: (typeof TENANTS)[number]) {
     "bulk",
   );
 
-  return { company, ownerId, staffId, customerId };
+  return { company, ownerId, staffId, customerId, customerAccountId };
 }
 
 /* ---------------------------------------------------------------------------
@@ -406,14 +483,37 @@ async function seedDemoServices(companyId: string) {
       await runWithRateLimit(
         admin,
         async (a) => {
-          const { error } = await a
+          /* The live schema carries no unique constraint on (company_id, name),
+           * so an ON CONFLICT upsert cannot be used — do a manual idempotent
+           * get-then-upsert keyed on name, and dedupe any historical dupes. */
+          const { data: existing } = await a
             .from("services")
-            .upsert({ company_id: companyId, ...svc }, { onConflict: "company_id,slug" });
-          if (error) throw fromPostgrest(error, "services");
+            .select("id")
+            .eq("company_id", companyId)
+            .eq("name", svc.name)
+            .limit(2);
+          const matches = (existing ?? []) as Array<{ id: string }>;
+          if (matches.length === 1) {
+            const { error } = await a.from("services").update(svc).eq("id", matches[0].id);
+            if (error) throw fromPostgrest(error, "services");
+          } else if (matches.length > 1) {
+            const { error: deleteError } = await a
+              .from("services")
+              .delete()
+              .eq("company_id", companyId)
+              .eq("name", svc.name)
+              .neq("id", matches[0].id);
+            if (deleteError) throw fromPostgrest(deleteError, "services");
+            const { error } = await a.from("services").update(svc).eq("id", matches[0].id);
+            if (error) throw fromPostgrest(error, "services");
+          } else {
+            const { error } = await a.from("services").insert({ company_id: companyId, ...svc });
+            if (error) throw fromPostgrest(error, "services");
+          }
         },
         "bulk",
       );
-      seeded.push(svc.slug);
+      seeded.push(svc.name);
     } catch (err) {
       log({
         level: "warn",
@@ -429,7 +529,22 @@ async function seedDemoServices(companyId: string) {
   return seeded;
 }
 
-async function seedDemoBookings(companyId: string, customerId: string) {
+/* Deterministic UUID v5-ish hash of a string key — Postgres `id` columns are
+ * uuid and reject string fixture ids. */
+function keyToUuid(key: string): string {
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
+  const h = Math.abs(hash).toString(16).padStart(8, "0");
+  return `${h.padStart(8, "0")}-0000-4000-8000-${h.padStart(4, "0")}00000000`.slice(0, 36);
+}
+
+/* `customerAccountId` here is the customer_accounts link row id (pk), which is
+ * what bookings.customer_account_id FKs. */
+async function seedDemoBookings(
+  companyId: string,
+  customerAccountId: string | null,
+  tenant: { slug: string; name: string },
+) {
   const seeded: string[] = [];
   for (const b of DEMO_BOOKINGS) {
     try {
@@ -438,13 +553,18 @@ async function seedDemoBookings(companyId: string, customerId: string) {
         async (a) => {
           const { error } = await a.from("bookings").upsert(
             {
-              id: b.id,
+              id: keyToUuid(b.key),
               company_id: companyId,
-              customer_id: customerId,
+              customer_name: `${tenant.name} Customer`,
+              customer_email: `${tenant.slug}-customer@test.local`,
+              customer_phone: null,
+              customer_account_id: customerAccountId,
               service_id: null,
+              staff_id: null,
               scheduled_at: b.when,
               status: b.status,
-              note: b.note,
+              notes: b.note,
+              party_size: 1,
             },
             { onConflict: "id" },
           );
@@ -452,7 +572,7 @@ async function seedDemoBookings(companyId: string, customerId: string) {
         },
         "bulk",
       );
-      seeded.push(b.id);
+      seeded.push(b.key);
     } catch (err) {
       log({
         level: "warn",
@@ -484,6 +604,9 @@ async function seedDemoInbox(companyId: string, customerId: string) {
               subject: item.subject,
               body: item.message,
               status: item.status,
+              /* `inbox`, `availability`, and `media` are absent on the current
+               * schema (empty-table probe); the caller tolerates MISSING_TABLE
+               * and logs a warning instead of failing the whole run. */
             },
             { onConflict: "id" },
           );
@@ -644,7 +767,7 @@ async function seed() {
 
       if (t.evidence) {
         record.services = await seedDemoServices(core.company.id);
-        record.bookings = await seedDemoBookings(core.company.id, core.customerId);
+        record.bookings = await seedDemoBookings(core.company.id, core.customerAccountId, t);
         record.inbox = await seedDemoInbox(core.company.id, core.customerId);
         record.availability = await seedDemoAvailability(core.company.id);
         record.media = await seedDemoMedia(core.company.id);

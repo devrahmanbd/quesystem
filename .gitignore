@@ -33,3 +33,7 @@ dist-ssr
 
 # local ACME drill artifacts
 ops/pebble/trusted.pem
+
+# Env backups (contain historic credentials)
+.env.backup-*
+.env.local
