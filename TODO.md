@@ -843,7 +843,10 @@ The finished experience must be **fast without feeling bare, expressive without 
   - **Completed:** `docs/marketing-content/home.md`, `src/lib/home-content-contract.ts`, `tests/unit/home-content-contract.test.ts`, and `docs/content/phase-4-qa.md`.
   - **Gate:** Home content contains 4,889 words, follows the Phase 1 page brief and Phase 2 messaging/CTA contracts, includes the Phase 3 evidence boundary, required internal links, FAQ, accessibility/motion notes, and no unsupported product claims.
   - **Visual handoff:** Approved seeded-demo captures remain required before any product screenshot is presented as live proof; conceptual visuals must remain labeled.
-- [ ] Phase 5 — Features and Why QUE pages, each 4,000+ meaningful words with evidence
+- [x] Phase 5 — Features and Why QUE pages, each 4,000+ meaningful words with evidence
+  - **Completed:** `docs/marketing-content/features.md`, `docs/marketing-content/why-que.md`, `src/lib/phase-5-content-contract.ts`, `tests/unit/phase-5-content-contract.test.ts`, and `docs/content/phase-5-qa.md`.
+  - **Gate:** Features is 4,279 words and Why QUE is 4,288 words. Both follow the approved messaging, evidence, SEO, internal-link, CTA, accessibility, and visual-production contracts and reject unsupported outcome claims.
+  - **Visual handoff:** Product screenshots remain review-required until seeded-demo capture, redaction, accessibility, product, and security review are complete.
 - [ ] Phase 6 — Solutions page, 4,000+ meaningful words, supported use cases, diagrams, proof
 - [ ] Phase 7 — Pricing page, 4,000+ meaningful words, commercial clarity, lead-generation paths
 - [ ] Phase 8 — Documentation and Resources pages, each 4,000+ meaningful words and maintainable taxonomy
@@ -883,7 +886,8 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [x] Phase 2 kickoff recorded — messaging, conversion, consent, lifecycle, and QA contracts created
 - [x] Phase 3 kickoff recorded — evidence library, visual production, registry, tests, and QA record created
 - [x] Phase 4 kickoff recorded — Home content, validator, focused tests, and QA record created
-- [ ] Phase 5 kickoff recorded after Home visual integration and evidence capture assignments are confirmed
+- [x] Phase 5 kickoff recorded — Features and Why QUE content, shared validator, focused tests, and QA record created
+- [ ] Phase 6 kickoff recorded after approved visual evidence and Solutions-page content assignments are confirmed
 
 ---
 
