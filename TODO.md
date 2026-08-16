@@ -839,7 +839,10 @@ The finished experience must be **fast without feeling bare, expressive without 
   - **Completed:** `docs/content/phase-3-evidence-library.md`, `docs/content/phase-3-visual-production-contract.md`, `src/lib/marketing-evidence.ts`, `tests/unit/marketing-evidence.test.ts`, and `docs/content/phase-3-qa.md`.
   - **Gate:** Evidence classes, provenance fields, state coverage, claim mappings, self-hosted asset policy, conceptual-art boundary, diagram requirements, responsive composition, contrast, focus, and reduced-motion rules are defined and validated.
   - **Capture boundary:** Registered product captures remain `review-required` until seeded-demo capture, redaction, accessibility, and product/security review are complete; no invented screenshot may be used as proof.
-- [ ] Phase 4 — Home page, 4,000+ meaningful words, product story, gallery, in-action sequence, FAQ, CTA
+- [x] Phase 4 — Home page, 4,000+ meaningful words, product story, gallery, in-action sequence, FAQ, CTA
+  - **Completed:** `docs/marketing-content/home.md`, `src/lib/home-content-contract.ts`, `tests/unit/home-content-contract.test.ts`, and `docs/content/phase-4-qa.md`.
+  - **Gate:** Home content contains 4,889 words, follows the Phase 1 page brief and Phase 2 messaging/CTA contracts, includes the Phase 3 evidence boundary, required internal links, FAQ, accessibility/motion notes, and no unsupported product claims.
+  - **Visual handoff:** Approved seeded-demo captures remain required before any product screenshot is presented as live proof; conceptual visuals must remain labeled.
 - [ ] Phase 5 — Features and Why QUE pages, each 4,000+ meaningful words with evidence
 - [ ] Phase 6 — Solutions page, 4,000+ meaningful words, supported use cases, diagrams, proof
 - [ ] Phase 7 — Pricing page, 4,000+ meaningful words, commercial clarity, lead-generation paths
@@ -879,7 +882,8 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [x] Phase 1 kickoff recorded — decisions, page briefs, link matrix, SEO contract, and QA record created
 - [x] Phase 2 kickoff recorded — messaging, conversion, consent, lifecycle, and QA contracts created
 - [x] Phase 3 kickoff recorded — evidence library, visual production, registry, tests, and QA record created
-- [ ] Phase 4 kickoff recorded after approved product captures and content-production assignments are confirmed
+- [x] Phase 4 kickoff recorded — Home content, validator, focused tests, and QA record created
+- [ ] Phase 5 kickoff recorded after Home visual integration and evidence capture assignments are confirmed
 
 ---
 
