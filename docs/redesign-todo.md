@@ -52,11 +52,11 @@ Stock photography is the cheapest way to look like a beginner. QUE's product IS 
 
 **TODO items:**
 
-- [ ] New contract `src/lib/imagery-policy.ts` — `IMAGERY_POLICY_CONTRACT_VERSION 1.0.0`: bento-tile geometry, glass panel CSS tokens (`--qp-glass-*`), diagram rules, photo ban.
-- [ ] Add `--qp-glass-bg: rgba(255,255,255,0.06)`; `--qp-glass-border`; `--qp-glass-highlight`; `--qp-glass-shadow` tokens to `styles.css`.
-- [ ] Glass tile component `src/components/glass-tile.tsx` (tilt, reflection, inner light).
-- [ ] Update capture pipeline to export marketing-grade panels (dark chrome, mono labels).
-- [ ] Contract test `tests/unit/imagery-policy.test.ts`.
+- [x] New contract `src/lib/imagery-policy.ts` — `IMAGERY_POLICY_CONTRACT_VERSION 1.0.0`: bento-tile geometry, glass panel CSS tokens (`--qp-glass-*`), diagram rules, photo ban. **Done**: closed GLASS_TOKENS (7) + GLASS_MATERIAL, validateGlassMaterial/sanitizeGlassMaterial, BENTO_BOUNDS (radius 8–24, padding 16–40, icon 96–160px) + isBentoGeometryValid, HERO_SCENE (perspective 2000px, rotateY 8°, max tilt 14°, reflection band 0.08–0.18), DIAGRAM_RULES (1.5px stroke, mono labels), FORBIDDEN_ASSET_PATTERNS (10 bans), SANCTIONED_IMAGE_PREFIXES, scanForbiddenAssets/sanctionedImageOrigin.
+- [x] Add `--qp-glass-bg: rgba(255,255,255,0.06)`; `--qp-glass-border`; `--qp-glass-highlight`; `--qp-glass-shadow` tokens to `styles.css`. **Done**: `.que-glass-material` scope declares all 7 `--qp-glass-*` tokens at the exact GLASS_MATERIAL values; governance comment pinned to IMAGERY_POLICY_CONTRACT_VERSION 1.0.0; the contract test asserts token↔value equality so CSS and contract can never silently diverge.
+- [x] Glass tile component `src/components/glass-tile.tsx` (tilt, reflection, inner light). **Done**: `GlassTile` (geometry clamped to BENTO_BOUNDS, tilt clamped to 14°, material exclusively via `--qp-glass-*` var()-fallbacks, specular highlight layer, single-cycle 480ms mount animation, hover lift −4px/200ms) + `HeroScene` (perspective 2000px, aurora reflection beneath with opacity clamped to the hero band).
+- [ ] Update capture pipeline to export marketing-grade panels (dark chrome, mono labels). **Deferred intentionally**: the R3.2 evidence pipeline is seeded-demo infra; the marketing-grade export mode lands with the §4 home-hero composition (no §2 contract change required).
+- [x] Contract test `tests/unit/imagery-policy.test.ts`. **Done**: 23 tests — contract integrity (version, closed token set, material validation, geometry bounds, hero band, diagram stroke, bans, origins), live stylesheet audit (token↔value, governance comment, CDN ban), component source audit (token-only material, no ad-hoc rgba, clamping, reduced-motion), marketing-markup ban scan. Suite now 1,109 passing.
 
 ## §3 Icon plan
 
