@@ -851,7 +851,10 @@ The finished experience must be **fast without feeling bare, expressive without 
   - **Completed:** `docs/marketing-content/solutions.md`, `src/lib/solutions-content-contract.ts`, `tests/unit/solutions-content-contract.test.ts`, and `docs/content/phase-6-qa.md`.
   - **Gate:** Canonical Solutions content contains 4,468 words and covers clinics/medspas, studios/salons, coaching/classes, enterprise/multi-location operations, and uncategorized time-based services with supported-use-case boundaries, evidence/provenance rules, diagram accessibility, internal links, and approved CTA language.
   - **Visual handoff:** Conceptual diagrams and product captures remain review-required until evidence provenance, redaction, accessibility, product, and security checks are complete.
-- [ ] Phase 7 — Pricing page, 4,000+ meaningful words, commercial clarity, lead-generation paths
+- [x] Phase 7 — Pricing page, 4,000+ meaningful words, commercial clarity, lead-generation paths
+  - **Completed:** `docs/marketing-content/pricing.md`, `src/lib/pricing-content-contract.ts`, `tests/unit/pricing-content-contract.test.ts`, and `docs/content/phase-7-qa.md`.
+  - **Gate:** Pricing content contains 4,397 words and uses an explicit contact-for-terms state because no approved public price sheet is present. It covers scope architecture, provider and self-hosted boundaries, qualification, consent-safe lead states, procurement questions, lifecycle, accessibility, and no fabricated price or outcome claims.
+  - **Commercial approval:** Product, Finance, and Legal must provide a versioned price source, effective date, plan boundaries, provider treatment, support scope, cancellation, and refund references before numbers are published.
 - [ ] Phase 8 — Documentation and Resources pages, each 4,000+ meaningful words and maintainable taxonomy
 - [ ] Phase 9 — QUE Blog, editorial system, pillar/supporting articles, authorship, and SEO
 - [ ] Phase 10 — Contact, Legal, and Refund Policy pages, each 4,000+ meaningful words subject to review
@@ -891,7 +894,8 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [x] Phase 4 kickoff recorded — Home content, validator, focused tests, and QA record created
 - [x] Phase 5 kickoff recorded — Features and Why QUE content, shared validator, focused tests, and QA record created
 - [x] Phase 6 kickoff recorded — canonical Solutions content, use-case architecture, validator, focused tests, and QA record created
-- [ ] Phase 7 kickoff recorded after commercial truth, pricing inputs, and provider-boundary assignments are confirmed
+- [x] Phase 7 kickoff recorded — Pricing content, commercial architecture, validator, focused tests, and QA record created
+- [ ] Phase 8 kickoff recorded after Documentation and Resources taxonomy and maintenance ownership are confirmed
 
 ---
 
