@@ -859,7 +859,10 @@ The finished experience must be **fast without feeling bare, expressive without 
   - **Completed:** `docs/marketing-content/documentation.md`, `docs/marketing-content/resources.md`, `src/lib/phase-8-content-contract.ts`, `tests/unit/phase-8-content-contract.test.ts`, and `docs/content/phase-8-qa.md`.
   - **Gate:** Documentation contains 4,222 normalized words and Resources contains 4,209 normalized words. Both have distinct search intent, task/resource taxonomy, learning paths, ownership, versioning/maintenance guidance, evidence boundaries, accessibility requirements, canonical links, and sanctioned CTA language.
   - **Maintenance boundary:** Downloads, screenshots, provider claims, customer stories, templates, and security assertions remain review-required and must carry provenance, owner, version, review date, and accessibility status before publication.
-- [ ] Phase 9 — QUE Blog, editorial system, pillar/supporting articles, authorship, and SEO
+- [x] Phase 9 — QUE Blog, editorial system, pillar/supporting articles, authorship, and SEO
+  - **Completed:** `docs/marketing-content/blog.md`, `docs/content/phase-9-editorial-system.md`, `src/lib/blog-content-contract.ts`, `tests/unit/blog-content-contract.test.ts`, and `docs/content/phase-9-qa.md`.
+  - **Gate:** Blog contains 4,114 words and defines six editorial pillars, supporting-article architecture, authorship, review states, provenance, update/withdrawal lifecycle, accessibility, reduced-motion equivalence, privacy-safe measurement, internal learning paths, and unsupported-claim rejection.
+  - **Editorial boundary:** Customer stories, screenshots, security assertions, provider claims, and product behavior remain review-required and must carry source, owner, reviewer, date, and accessibility status before publication.
 - [ ] Phase 10 — Contact, Legal, and Refund Policy pages, each 4,000+ meaningful words subject to review
 - [ ] Phase 11 — Technical SEO, structured data, content operations, analytics, performance, and lead infrastructure
 - [ ] Phase 12 — Integrated content, visual, accessibility, performance, security, legal, and launch QA
@@ -899,7 +902,8 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [x] Phase 6 kickoff recorded — canonical Solutions content, use-case architecture, validator, focused tests, and QA record created
 - [x] Phase 7 kickoff recorded — Pricing content, commercial architecture, validator, focused tests, and QA record created
 - [x] Phase 8 kickoff recorded — Documentation and Resources pages, shared validator, focused tests, and QA record created
-- [ ] Phase 9 kickoff recorded after Blog, editorial governance, and publishing workflow ownership are confirmed
+- [x] Phase 9 kickoff recorded — Blog page, editorial system, validator, focused tests, and QA record created
+- [ ] Phase 10 kickoff recorded after Contact, Legal, Refund Policy, monitored form, and legal-review ownership are confirmed
 
 ---
 
