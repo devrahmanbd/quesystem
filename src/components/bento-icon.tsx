@@ -24,6 +24,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { QueIcon, type QueIconName } from "./icon";
 import {
   BENTO_COMPOSITION,
   ICON_MICRO_ANIMATION,
@@ -34,12 +35,10 @@ import {
 } from "../lib/icon-policy.v2";
 
 export interface BentoLayer {
-  /** HugeIcons line glyph (svg path or component); the family is single-sourced. */
-  glyph: "glyph" | "svg" | "path";
+  /** Closed QUE icon role; raw SVG paths and arbitrary glyphs are not accepted. */
+  name: QueIconName;
   /** Layer rank: 0 is the base (largest), higher ranks scale down. */
   rank: number;
-  /** Path data when glyph === "path". */
-  path?: string;
   /** Horizontal offset from slot center in px (depth cue). */
   offsetX?: number;
   /** Vertical offset from slot center in px (depth cue). */
@@ -116,6 +115,7 @@ export function BentoIcon({
       data-choreo={dataChoreo}
       data-contract={`icon-policy.v2:${ICON_POLICY_CONTRACT_VERSION}`}
       data-layers={safeLayers.length}
+      data-stroke={safeStroke}
     >
       {safeLayers.map((layer, i) => {
         const scale = Math.pow(BENTO_COMPOSITION.layerScaleFactor, layer.rank);
@@ -133,20 +133,12 @@ export function BentoIcon({
               zIndex: layer.rank + 1,
             }}
           >
-            {layer.glyph === "path" && layer.path ? (
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={safeStroke}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={{ width: glyphSize, height: glyphSize, color: "var(--que-ink, #0f172a)" }}
-                aria-hidden="true"
-              >
-                <path d={layer.path} />
-              </svg>
-            ) : null}
+            <QueIcon
+              name={layer.name}
+              size={Math.max(12, Math.round(glyphSize))}
+              className="que-bento-icon__glyph"
+              color="var(--que-ink, #0f172a)"
+            />
           </div>
         );
       })}
