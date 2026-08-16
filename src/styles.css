@@ -2862,7 +2862,7 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 .workspace-staff-card:hover, .workspace-staff-card.is-expanded { border-color: color-mix(in srgb, var(--ws-action) 30%, var(--ws-border)); box-shadow: 0 10px 24px -24px color-mix(in srgb, var(--ws-ink) 50%, transparent); }
 .workspace-staff-card__summary { display: flex; width: 100%; min-width: 0; align-items: center; gap: 0.875rem; padding: 1rem 1.125rem; color: var(--ws-ink); text-align: left; }
 .workspace-staff-card__summary:focus-visible { outline: 3px solid color-mix(in srgb, var(--ws-action) 32%, transparent); outline-offset: -3px; }
-.workspace-staff-card__avatar { display: grid; width: 2.375rem; height: 2.375rem; flex: 0 0 auto; place-items: center; border-radius: 0.75rem; background: linear-gradient(145deg, color-mix(in srgb, var(--ws-action) 18%, var(--ws-surface)), color-mix(in srgb, var(--ws-aura-aqua) 15%, var(--ws-surface))); color: var(--ws-action-strong); font-family: var(--ws-font-display); font-size: 0.75rem; font-weight: 800; }
+.workspace-staff-card__avatar { display: grid; width: 2.375rem; height: 2.375rem; flex: 0 0 auto; place-items: center; border-radius: 0.75rem; background: color-mix(in srgb, var(--ws-action) 12%, var(--ws-surface)); color: var(--ws-action-strong); font-family: var(--ws-font-display); font-size: 0.75rem; font-weight: 800; }
 .workspace-staff-card__summary strong, .workspace-staff-card__summary > span:nth-child(2) > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-staff-card__summary strong { font-size: 0.9375rem; font-weight: 800; }
 .workspace-staff-card__summary > span:nth-child(2) > span { margin-top: 0.25rem; color: var(--ws-muted); font-size: 0.75rem; }
