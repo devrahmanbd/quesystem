@@ -4066,3 +4066,165 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   .que-workspace [data-prism-signal], .que-workspace [data-prism-degraded] { forced-color-adjust: auto; border-color: CanvasText; }
   .que-workspace [data-prism-signal]::before { background: CanvasText; }
 }
+
+
+/* QUE §1.3 Product emotion map — expression hooks only; semantics live in product-emotion.ts. */
+.que-workspace .que-product-moment {
+  position: relative;
+  min-width: 0;
+}
+
+.que-workspace .que-product-moment[data-emotion-valid="false"] {
+  outline: 2px dashed var(--ws-attention, var(--prism-attention, currentColor));
+  outline-offset: 3px;
+}
+
+.que-workspace .que-product-moment--dashboard-open,
+.que-workspace .que-product-moment--public-visit {
+  --que-moment-primary-action-count: 1;
+}
+
+.que-workspace .que-calm-completion,
+.que-workspace .que-exception-resolution,
+.que-workspace .que-role-identity-cue {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.que-workspace .que-calm-completion {
+  gap: 0.5rem;
+  color: var(--ws-text, var(--prism-text, currentColor));
+}
+
+.que-workspace .que-calm-completion__marker {
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--ws-completion, var(--prism-completion, currentColor));
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ws-completion, currentColor) 20%, transparent);
+}
+
+.que-workspace .que-exception-resolution {
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--ws-attention, currentColor) 40%, transparent);
+  border-inline-start: 0.25rem solid var(--ws-attention, var(--prism-attention, currentColor));
+  border-radius: 0.75rem;
+  background: var(--ws-surface-raised, var(--prism-surface-raised, transparent));
+}
+
+.que-workspace .que-exception-resolution__marker {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--ws-attention, var(--prism-attention, currentColor));
+  font-weight: 700;
+}
+
+.que-workspace .que-exception-resolution__copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.125rem;
+  flex: 1 1 auto;
+}
+
+.que-workspace .que-exception-resolution__copy strong,
+.que-workspace .que-exception-resolution__copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.que-workspace .que-exception-resolution__copy span {
+  color: var(--ws-text-muted, var(--prism-text-muted, currentColor));
+  font-size: 0.875rem;
+}
+
+.que-workspace .que-exception-resolution__action {
+  flex: 0 0 auto;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  color: var(--ws-text, var(--prism-text, currentColor));
+  background: transparent;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.que-workspace .que-role-identity-cue {
+  gap: 0.5rem;
+  max-width: 100%;
+  color: var(--ws-text, var(--prism-text, currentColor));
+}
+
+.que-workspace .que-role-identity-cue__role {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.que-workspace .que-role-identity-cue__identity {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ws-text-muted, var(--prism-text-muted, currentColor));
+}
+
+.que-workspace .que-exception-resolution__action:focus-visible,
+.que-workspace .que-product-moment:focus-visible {
+  outline: 3px solid var(--ws-focus, var(--prism-action, currentColor));
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .que-workspace .que-exception-resolution {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .que-workspace .que-exception-resolution__action {
+    width: 100%;
+    margin-inline-start: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .que-workspace .que-calm-completion__marker {
+    animation: que-calm-settle 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
+@keyframes que-calm-settle {
+  from { transform: scale(0.86); opacity: 0.65; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
+  .que-workspace .que-calm-completion__marker {
+    animation: none;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .que-workspace .que-exception-resolution {
+    border-color: CanvasText;
+    border-inline-start-color: Mark;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .que-workspace .que-exception-resolution__marker {
+    color: Mark;
+  }
+}
