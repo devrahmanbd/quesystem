@@ -916,6 +916,33 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   --ws-font-body: var(--que-font-body);
   --ws-font-mono: var(--que-font-mono);
 
+  /* ============================================================
+     QUE Prism Control foundation 1.1.0 — §1.1.
+     This is the workspace's semantic bridge: mineral surfaces, operational
+     signal aliases, and a 4px data rhythm. It inherits the existing workspace
+     contract and does not create a second palette. Every signal still obeys
+     brand.ts; these --prism-* names make the product language explicit at the
+     component boundary and keep route-specific CSS from reaching into raw hue.
+     ============================================================ */
+  --prism-canvas: var(--ws-canvas, #f7f9fc);
+  --prism-surface: var(--ws-surface, #ffffff);
+  --prism-surface-muted: var(--ws-surface-muted, #eef3f9);
+  --prism-surface-raised: var(--ws-surface-raised, #ffffff);
+  --prism-navigation: var(--ws-surface, #ffffff);
+  --prism-divider: var(--ws-border, #dce5f1);
+  --prism-space-unit: 4px;
+  --prism-gutter-mobile: 16px;
+  --prism-gutter-desktop: 32px;
+  --prism-column-gap: 24px;
+  --prism-panel-padding: 24px;
+  --prism-section-gap: 48px;
+  --prism-action: var(--que-action);
+  --prism-live: var(--que-live);
+  --prism-attention: var(--que-attention);
+  --prism-risk: var(--que-risk);
+  --prism-completion: var(--que-completion);
+  --prism-failure: var(--que-failure);
+
   /* Phase 1.2: workspace data-health tokens.
    *
    * Data health is a SEPARATE semantic axis from human attention. A slow
@@ -969,6 +996,92 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 .que-workspace :is(h1, h2, h3, h4, .workspace-display) {
   font-family: var(--ws-font-display);
   letter-spacing: -0.032em;
+}
+
+/* Prism Control §1.1 type rhythm. Data is never allowed to inherit a
+ * proportional numeral face: changing a count must not change column width. */
+.que-workspace .prism-type-display {
+  font-family: var(--ws-font-display);
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 600;
+  letter-spacing: clamp(-0.04em, -0.03em, -0.02em);
+  line-height: 1.05;
+}
+
+.que-workspace .prism-type-heading {
+  font-family: var(--ws-font-display);
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: clamp(-0.032em, -0.026em, -0.02em);
+  line-height: 1.15;
+}
+
+.que-workspace .prism-type-body {
+  font-family: var(--ws-font-body);
+  font-size: clamp(0.875rem, 1vw, 1.125rem);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.55;
+}
+
+.que-workspace .prism-type-label {
+  font-family: var(--ws-font-mono);
+  font-size: clamp(0.625rem, 0.7vw, 0.75rem);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.que-workspace .prism-type-data {
+  font-family: var(--ws-font-mono);
+  font-size: clamp(0.8125rem, 0.9vw, 1rem);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+.que-workspace [data-prism-signal] {
+  position: relative;
+}
+
+.que-workspace [data-prism-signal]::before {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: 0 0 auto;
+  border-radius: 9999px;
+  content: "";
+}
+
+.que-workspace [data-prism-signal="action"]::before { background: var(--prism-action); }
+.que-workspace [data-prism-signal="live"]::before { background: var(--prism-live); }
+.que-workspace [data-prism-signal="attention"]::before { background: var(--prism-attention); }
+.que-workspace [data-prism-signal="risk"]::before { background: var(--prism-risk); }
+.que-workspace [data-prism-signal="completion"]::before { background: var(--prism-completion); }
+.que-workspace [data-prism-signal="failure"]::before { background: var(--prism-failure); }
+
+.que-workspace[data-contrast="more"] [data-prism-signal]::before {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.que-workspace[data-transparency="reduced"] {
+  --prism-navigation: var(--prism-surface);
+}
+
+.que-workspace[data-transparency="reduced"] .workspace-panel,
+.que-workspace[data-transparency="reduced"] .workspace-status-chip {
+  background: var(--prism-surface);
+  backdrop-filter: none;
+}
+
+@media (max-width: 767px) {
+  .que-workspace {
+    --prism-panel-padding: 16px;
+    --prism-column-gap: 16px;
+  }
 }
 
 .workspace-shell {
