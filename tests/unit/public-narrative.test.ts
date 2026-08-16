@@ -37,7 +37,9 @@ import {
   SECONDARY_NAV_ACTIONS,
   classifyCtaLabels,
   heroCarriesPublicMessage,
+  heroCarriesLossAnchor,
   scanForbiddenMarketingClaims,
+  HERO_LOSS_ANCHORS,
 } from "../../src/lib/public-narrative";
 
 const ROOT = join(process.cwd(), "src");
@@ -98,7 +100,7 @@ const marketingContent = readFileSync(join(ROOT, "lib", "marketing-content.ts"),
 
 describe("public-narrative contract integrity", () => {
   it("declares a versioned contract", () => {
-    expect(PUBLIC_NARRATIVE_CONTRACT_VERSION).toBe("3.1.0");
+    expect(PUBLIC_NARRATIVE_CONTRACT_VERSION).toBe("3.2.0");
   });
 
   it("defines a non-empty mandatory message vocabulary", () => {
@@ -146,6 +148,11 @@ describe("public-narrative contract integrity", () => {
     }
     const names = FORBIDDEN_MARKETING_PATTERNS.map((r) => r.name);
     expect(new Set(names).size).toBe(names.length);
+    // v3.2.0 §7 register: the three new copy-register classes must be
+    // present alongside the R3.1 unverifiable-claim classes.
+    expect(names).toContain("banned-superlative");
+    expect(names).toContain("adverb-without-number");
+    expect(names).toContain("institutional-first-person");
   });
 
   it("proves a set of implementable claims", () => {
@@ -154,6 +161,15 @@ describe("public-narrative contract integrity", () => {
       expect(() => claim.pattern.test("")).not.toThrow();
       expect(claim.evidence.length).toBeGreaterThan(20);
     }
+  });
+  it("exposes the R16 §7 loss-anchor vocabulary and scanner", () => {
+    expect(HERO_LOSS_ANCHORS.length).toBeGreaterThan(8);
+    for (const anchor of HERO_LOSS_ANCHORS) {
+      expect(anchor.length).toBeGreaterThan(2);
+    }
+    const heroWithCost = "Your calendar is full but your spreadsheet keeps lying — no-shows keep costing the week.";
+    expect(heroCarriesLossAnchor(heroWithCost).found.length).toBeGreaterThan(0);
+    expect(heroCarriesLossAnchor("The fastest platform for modern teams.").found.length).toBe(0);
   });
 });
 
@@ -288,7 +304,11 @@ describe("forbidden marketing patterns", () => {
   const auditExempt = (f: string): boolean =>
     f.includes("public-narrative") ||
     f.includes("tests/unit/public-narrative.test.ts") ||
-    f.includes("landing-architecture");
+    f.includes("landing-architecture") ||
+    // Operational copy-audit contracts document banned superlative phrases
+    // as examples of what they forbid; citing the artifact is not drifting.
+    f.includes("typography.ts") ||
+    f.includes("typography.v2.ts");
 
   it("carries no forbidden patterns in product sources", () => {
     const findings: string[] = [];
@@ -326,6 +346,8 @@ describe("forbidden marketing patterns", () => {
       { input: "3.4× faster checkout", names: ["unverified-multiplier"] },
       { input: "Loads in <400ms", names: ["unverified-latency-claim"] },
       { input: "62% dispute win rate", names: ["win-rate-claim"] },
+      // Sanctioned collocations must NOT trip the §7 adverb rule.
+      { input: "The super admin marks the invoice paid", names: [] },
       {
         input: "we replaced three apps with QUE and the no-show rate dropped overnight",
         names: ["fabricated-testimonial"],
@@ -333,6 +355,11 @@ describe("forbidden marketing patterns", () => {
       { input: "Only 3 spots left — act now!", names: ["urgency-band"] },
       { input: "Try free", names: ["duplicate-cta-intent"] },
       { input: "Get started", names: ["duplicate-cta-intent"] },
+      { input: "The best-in-class platform for time-based teams", names: ["banned-superlative"] },
+      { input: "A revolutionary way to run your schedule", names: ["banned-superlative"] },
+      { input: "Your calendar, incredibly powerful and always smooth", names: ["adverb-without-number"] },
+      { input: "A really better experience than spreadsheets", names: ["adverb-without-number"] },
+      { input: "We empower you to build something great", names: ["institutional-first-person"] },
     ];
     for (const { input, names } of cases) {
       const violations = scanForbiddenMarketingClaims(input);

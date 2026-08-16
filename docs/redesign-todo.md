@@ -164,8 +164,10 @@ Copy principles baked into `public-narrative.ts` v2 and enforced by the content 
 
 **TODO items:**
 
-- [ ] `src/lib/public-narrative.ts` → v3.2.0: add the eight rules as enforceable patterns where possible (banned vague superlatives, mandatory specificity heuristics).
-- [ ] Extend `tests/unit/public-narrative.test.ts` with the new banned-pattern classes.
+- [x] `src/lib/public-narrative.ts` → v3.2.0: add the eight rules as enforceable patterns where possible (banned vague superlatives, mandatory specificity heuristics). **Done**: `PUBLIC_NARRATIVE_CONTRACT_VERSION 3.2.0` — eight-rule register documented in the module docblock; `BANNED_SUPERLATIVES` (20 phrases) → new `banned-superlative` pattern (dynamic regex, hyphenated/split variants); `SPECIFICITY_FORBIDDEN` (4 intensifier patterns) + adverb-intensifier rules → new `adverb-without-number` pattern with technical-collocation exclusions (`super admin` etc.); `INSTITUTIONAL_FIRST_PERSON` (2 voice patterns) → new `institutional-first-person` pattern; `HERO_LOSS_ANCHORS` (11 sanctioned cost vocabulary items) + `heroCarriesLossAnchor()`.
+- [x] Extend `tests/unit/public-narrative.test.ts` with the new banned-pattern classes. **Done**: version expectation updated to 3.2.0; uniqueness assertion now also demands the three new rule classes; new test asserts `HERO_LOSS_ANCHORS` (length, positivity/negativity of the scanner); seven new case inputs in the invented-claim matrix (banned-superlative ×2, adverb-without-number ×2, institutional-first-person ×1, plus a `super admin` negative case); `typography.ts`/`typography.v2.ts` exempted from the product sweep (operational copy-audit contracts that cite banned phrases as documentation).
+
+**§8 declarations (completing the remaining TODO):** every content file already declares H1/H2 copy, meta description, 5+ FAQ items, bento contents, comparison rows, and motion cues per section (verified by grep across all 11 files); `wc -w` gate confirmed ≥ 3,000 words per file (3,012–3,363; 34,706 total).
 
 ## §8 The 11-page content system
 
