@@ -25,9 +25,12 @@
  * Usage:
  *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... bun run tests/scripts/reset-test-environment.ts
  *
- * The script then delegates to `seed-test-data.ts` for the re-seed.
+ * The script invokes `seed-test-data.ts` after clearing so reset is one atomic operator workflow.
  */
 
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
 import { createClient, type PostgrestError } from "@supabase/supabase-js";
 import {
   isSeedingAllowed,
@@ -75,6 +78,35 @@ async function clearTable(
   console.log(`[reset] cleared ${table} (${ms}ms)`);
 }
 
+async function reseedAfterClear(): Promise<void> {
+  const seedScript = resolve(dirname(fileURLToPath(import.meta.url)), "seed-test-data.ts");
+  log({ event: "reseed_started", script: "seed-test-data.ts" });
+
+  await new Promise<void>((resolvePromise, rejectPromise) => {
+    const child = spawn(process.execPath, ["--experimental-strip-types", seedScript], {
+      env: process.env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stderr = "";
+    child.stdout.on("data", (chunk: Buffer) => {
+      process.stdout.write(chunk);
+    });
+    child.stderr.on("data", (chunk: Buffer) => {
+      stderr = `${stderr}${chunk.toString()}`.slice(-2_000);
+      process.stderr.write(chunk);
+    });
+    child.on("error", (error) => rejectPromise(error));
+    child.on("close", (code) => {
+      if (code === 0) {
+        log({ event: "reseed_complete", script: "seed-test-data.ts" });
+        resolvePromise();
+        return;
+      }
+      rejectPromise(new Error(`seed-test-data.ts exited with code ${code ?? "unknown"}: ${stderr.trim()}`));
+    });
+  });
+}
+
 async function main(): Promise<void> {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -116,8 +148,9 @@ async function main(): Promise<void> {
     await clearTable(client, table, [slug]);
   }
 
-  log({ event: "reset_complete", slug, tableCount: SEED_UPSERT_TABLES.length });
-  console.log(`[reset] environment cleared for slug "${slug}" — re-seed with seed-test-data.ts`);
+  await reseedAfterClear();
+  log({ event: "reset_complete", slug, tableCount: SEED_UPSERT_TABLES.length, reseeded: true });
+  console.log(`[reset] environment cleared and re-seeded for slug "${slug}"`);
 }
 
 main().catch((err) => {

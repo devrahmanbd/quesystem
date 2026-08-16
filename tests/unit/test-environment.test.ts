@@ -589,3 +589,33 @@ describe("Phase 9.1 — seed/reset script wiring", () => {
     expect(script).toContain("isSeedingAllowed");
   });
 });
+
+
+describe("Phase 9.1 — source-of-truth release evidence", () => {
+  it("keeps the non-production environment artifact synchronized with the contract", () => {
+    const document = readScript("../docs/phase-9-1-test-environment-source-of-truth.md");
+    expect(document).toContain("Phase 9.1 — Non-production Visual Test Environment");
+    expect(document).toContain("TEST_ENVIRONMENT_CONTRACT_VERSION = 9.1.0");
+    expect(document).toContain("production guard");
+    expect(document).toContain("Synthetic persisted fixtures");
+    expect(document).toContain("Reset and reseed lifecycle");
+  });
+
+  it("documents the reset script's automatic reseed guarantee", () => {
+    const document = readScript("../docs/phase-9-1-test-environment-source-of-truth.md");
+    const reset = readScript("scripts/reset-test-environment.ts");
+    expect(document).toContain("invokes `seed-test-data.ts` automatically");
+    expect(reset).toContain("reseedAfterClear");
+    expect(reset).toContain("--experimental-strip-types");
+    expect(reset).toContain('reseeded: true');
+  });
+
+  it("documents the closed access-code security policy", () => {
+    const document = readScript("../docs/phase-9-1-test-environment-source-of-truth.md");
+    expect(document).toContain("HMAC-SHA256");
+    expect(document).toContain("single-use");
+    expect(document).toContain("10-per-minute refill rate");
+    expect(document).toContain("RateLimited");
+    expect(document).toContain("credentials");
+  });
+});
