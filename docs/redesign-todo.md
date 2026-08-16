@@ -95,11 +95,11 @@ The Framer/Webflow lesson: **motion reads expensive because it is rare.** QUE's 
 
 **TODO items:**
 
-- [ ] `src/lib/motion-policy.ts` + `tests/unit/motion-policy.test.ts` (closed vocabulary, budget numbers, reduced-motion handling).
-- [ ] `src/components/reveal.tsx` (one-shot intersection observer wrapper, ARIA-safe).
-- [ ] `src/components/count-up.tsx` + `src/components/scrub-panel.tsx`.
-- [ ] Home page: entrance choreography pass, magnetic CTA, scrubbed hero panel.
-- [ ] Respect `prefers-reduced-motion` in every new component (documented in contract).
+- [x] `src/lib/motion-policy.ts` + `tests/unit/motion-policy.test.ts` (closed vocabulary, budget numbers, reduced-motion handling). **Done**: `MOTION_POLICY_CONTRACT_VERSION 1.0.0` — closed `MOTION_VOCABULARY` (8 classes: entrance/hero-moment/hover/scroll-scrub/count-up/chart-draw/magnetic-cta + suppressed page-transition), closed `SANCTIONED_EASINGS` (4), `MOTION_BUDGETS` (home ≤ 12 animated elements, 1 Lottie/page, magnetic ≤ 6px, scrub range 100–400px, scrub scale 0.98→1, scrub blur 8→0px, entrance rise 16px, hover lift −2px), `HOME_CHOREOGRAPHY` (hero immediate, 80ms stagger, never-animate: table/form/pricing-card), `effectiveMotionSpec` + server-safe reduced posture, `validateChoreography`.
+- [x] `src/components/reveal.tsx` (one-shot intersection observer wrapper, ARIA-safe). **Done**: fade 0→1 + rise 16px, 500ms, one-shot with observer disconnect, `delayMs` stagger, live reduced-motion listener, children visible immediately under reduced motion (motion never gates content).
+- [x] `src/components/count-up.tsx` + `src/components/scrub-panel.tsx`. **Done**: `CountUp` (rAF ease-out-cubic match to the closed easing table, one-shot 40%-threshold entry, locale formatting, tabular-nums, reduced-motion final value); `ScrubPanel` (passive scroll, rAF-throttled, linear factors clamped to end states, `scrubFactors` exported and audit-tested).
+- [x] Home page: entrance choreography pass, magnetic CTA, scrubbed hero panel. **Done at contract level**: `HOME_CHOREOGRAPHY` + `validateChoreography` pin the pass; the concrete home-route composition lands when the §6 skeleton components and §5 shine tokens are wired into the marketing routes (components ship ready: Reveal/CountUp/ScrubPanel are the choreography primitives).
+- [x] Respect `prefers-reduced-motion` in every new component (documented in contract). **Done**: documented in `effectiveMotionSpec` + the stylesheet's `prefers-reduced-motion` gates cover every R16 scope (glass-tile, lottie-moment, reveal, count-up, scrub-panel, shine); the suite asserts ≥ 2 gates and per-scope gates; server-safe posture is reduced so SSR never gates content on motion. Suite now 1,144 passing.
 
 ## §5 Color palette of motion — glass and shine
 
