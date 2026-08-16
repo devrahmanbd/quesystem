@@ -1,221 +1,295 @@
-# pricing.md
->
-> **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → pricing → faq-final-cta
->
-# QUE Pricing Page — Full Content System
+# QUE Pricing — Commercial clarity before commercial commitment
 
-> **SEO meta**
-> - **Title tag:** `QUE Pricing — Self-hosted booking platform, no per-seat tolls` (57 chars)
-> - **Meta description:** `Transparent QUE pricing: a free self-hosted platform, a managed team tier, and an enterprise tier with your own infrastructure. No per-seat charges. No exit fees. See every tier side by side.`
-> - **Primary keywords:** booking software pricing, self-hosted SaaS pricing, appointment software cost, que pricing
-> - **Secondary keywords:** enterprise booking platform, multi-location booking pricing, payments platform pricing
+> **Commercial status:** The current repository does not contain an approved public price sheet, plan matrix, effective date, refund policy, or support schedule. This page therefore uses a transparent contact-for-terms model. It does not invent prices, discounts, savings, billing commitments, tax treatment, provider fees, or customer-specific outcomes.
 
-**Design intent.** Pricing pages are where trust is proven or broken. The cognitive job here is *certainty*: the reader must leave knowing exactly what they pay, what they get, and — most importantly — what happens if they leave. QUE's answer to "what if we leave?" is the single strongest pricing asset any SaaS can offer: nothing, because the data was never ours. JetBrains Mono prices everywhere; the featured tier carries a glow border, not a badge that screams.
+## SEO and page contract
 
----
+| Field             | Approved value                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Canonical         | `/pricing`                                                                                                            |
+| Intent            | Understand what determines QUE scope and how a responsible commercial evaluation works.                               |
+| Audience          | Owners, operators, technical evaluators, procurement, and implementation partners.                                    |
+| Primary CTA       | `Start with QUE`                                                                                                      |
+| Secondary actions | `Review refund eligibility` · `Read Documentation` · `Contact QUE`                                                    |
+| Required proof    | Versioned pricing source, plan matrix, effective date, legal review, provider boundaries, and consent-safe lead flow. |
 
-## Hero section
+## Hero — a useful price needs a truthful scope
 
-**Eyebrow:** `PRICING`
+**Eyebrow:** `PRICING · COMMERCIAL CLARITY`
 
-**H1:** `Pay for what the platform does. Never for how many people sit at it.`
+# Start with the work. Confirm the number with the scope.
 
-**Lede:** Most booking software charges per seat, which punishes you for hiring. QUE charges for the platform, not the headcount. Your receptionist, your new hire, your part-time staff — all of them see the same console at no extra cost. Pick the deployment that fits your operation; change it later without re-entering a single booking.
+A pricing page should reduce uncertainty, not hide it behind a colorful card. For a booking-led platform, the commercial answer depends on the operating model: what is being booked, which people and resources shape availability, how many locations or teams are involved, which providers exchange data, who owns infrastructure, what support is required, and which policies govern money and communication.
 
-**Dual CTA:** `Start free` · `Talk to us about enterprise`
+QUE will not publish a number that has no accountable source. The current product record does not provide an approved public price sheet, so this page does not fabricate plan names, “starting at” amounts, discounts, savings, tax language, cancellation promises, or refund terms. Instead, it explains what is known, what must be confirmed, and how a buyer can reach a decision without being pressured into a commercial commitment.
 
----
+If a versioned price sheet is approved later, it should replace the contact-for-terms state only after Product, Legal, Finance, and the responsible implementation owner agree on the plan matrix, effective date, provider exclusions, support boundaries, and publication rules. Until then, transparency is the product behavior.
 
-## Section 1b — The question behind the question
+**Primary CTA:** `Start with QUE`
 
-**H2:** `What a pricing page is really asking you to trust`
-
-**Body:** Reading a pricing table is never really about the numbers on it. Every buyer silently runs the same four tests, and every vendor knows the answers they would rather not write down. *Will this price surprise me in year two?* — most SaaS pricing does, through feature gates and per-unit creep that the table never models. *Will adding people surprise me?* — per-seat models make every hire an invoice line. *Will leaving surprise me?* — the tools that own your customer records price the exit implicitly, because pain is a retention feature. *Will scope creep surprise me?* — the capabilities you discover you need after month six become line items on a renewal you did not plan for.
-
-QUE's table passes each test structurally rather than rhetorically. The feature set is the same across tiers, so a feature gate cannot migrate revenue between columns. Seats are free because the architecture makes them free, not because a retention team decided to subsidize them this quarter. Exports are native on infrastructure you hold, so the exit was priced at zero before you arrived. And scope creep has no mechanism: when you need a capability the platform already has, it is already on the table — the table simply cannot acquire new rows.
-
-**H2:** `The honest trade: what you give up for each tier`
-
-**Body:** A trustworthy pricing page also tells you what each tier does not do. The free Platform tier is complete in features and incomplete in operation: you gain control and accept responsibility — updates, backups and infrastructure are your department, exactly as they would be for software you bought and installed. The Managed tier trades that responsibility for a settings panel: no servers, no migrations, no 3am queue failures to debug — and the trade is honest, because "we operate the platform" is a service with a price, not a feature with a mystery. The Enterprise tier trades flexibility for perimeter: dedicated deployment, SSO contracts, SLAs in writing, and onboarding that loads your operation rather than asking you to load it. No tier hides its trade. The table's quiet virtue is that it is readable by someone who has been burned before — because the fine print answers the question the headline avoided.
+**Secondary actions:** `Review refund eligibility` · `Read Documentation` · `Contact QUE`
 
 ---
 
-## Section 2 — The framing table (toggle: Monthly / Annual / Self-hosted)
+## The commercial truth table
 
-Three cards, mono prices, featured middle card 4% taller:
+| Question                        | Current public state                                | Required source before publication                                       |
+| ------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------ |
+| Plan names and prices           | Not approved                                        | Versioned commercial matrix and effective date.                          |
+| Billing frequency               | Not published                                       | Approved monthly, annual, usage, or negotiated terms.                    |
+| Location, team, or tenant scope | Configuration-dependent                             | Role, resource, tenant, and deployment definition.                       |
+| Payment processing              | Provider-dependent                                  | Provider fees, settlement, disputes, refunds, and tax responsibilities.  |
+| Messaging delivery              | Provider- and deployment-dependent                  | Consent, channel, rate limits, delivery states, and carrier costs.       |
+| Self-hosted operation           | Architecture direction with operator responsibility | Hosting, backup, secret, observability, maintenance, and recovery scope. |
+| Support                         | Requires named commitment                           | Channels, hours, response expectations, escalation, and exclusions.      |
+| Cancellation and refunds        | Requires legal approval                             | Effective policy, eligibility, timing, and monitored route.              |
 
-**Tier 1 — Platform (Free / self-hosted)**
-`$0 — forever`
-The full platform compiled for your own infrastructure. Booking engine, reminder waves, deposits, content pipeline, the five-number analytics, every employee seat.
-- Every booking and scheduling feature
-- All five reminder waves per booking
-- Deposits, packs and memberships
-- The Morning Board and follow-up tasks
-- Your data on your own Supabase instance
-**Fine print:** You operate the deployment. Documentation and the six reference-business seeds are included.
-
-**Tier 2 — Managed (Team)**
-`from $49 / month per location`
-We run the infrastructure so your team never touches a server. Same feature set, managed Supabase, managed queue workers, managed cron for reminder waves.
-- Everything in Platform
-- Managed hosting and backups
-- Calendar sync support included
-- Email support, business-hours response
-- White-label domain on your subdomain
-**Fine print:** Price scales by location count, not staff count. Annual billing saves two months.
-
-**Tier 3 — Enterprise**
-`Let's talk`
-Your infrastructure, your compliance perimeter, our engineers. Dedicated deployment, SSO, audit-locked SLAs, voice-channel integration support.
-- Everything in Managed
-- Deployment inside your VPC
-- SSO and role-based access contracts
-- SLA with uptime and support response terms
-- Onboarding with your services and staff loaded
-**Fine print:** Contracts are plain-language and include a documented exit procedure — because your data never needs to be "exported."
+The table is intentionally direct. A buyer can see the boundary between product capability and commercial commitment. A product team can see the inputs it must supply before a promise becomes publishable. A legal reviewer can see where a sentence requires an approved policy rather than optimistic copy.
 
 ---
 
-## Section 3 — The honesty block (loss-aversion inversion)
+## What the evaluation includes
 
-**H2:** `The real cost question is not what you pay. It is what leaving costs.`
+QUE is a booking-led operating system for time-based work. The evaluation should examine the relationship between service, availability, customer, staff ownership, resource constraints, configured follow-up, and the records needed to understand change or failure. The exact feature set remains subject to the verified product evidence and deployment configuration.
 
-**Body:** The booking tools most businesses run on have a business model you only discover in year three: your calendar history, your customer list and your revenue data become the thing you cannot afford to lose. Raise the price and you pay it. Reduce the support and you pay it. Lock a feature behind a higher tier and you pay that too.
+Start with one real service or program. Define its duration, working windows, required resources, customer journey, change rules, and operator ownership. Test four states: a normal booking, a changed booking, an unavailable state, and a failed or permission-limited state. Inspect the public surface, staff workspace, operator view, and integration boundary. A pricing conversation that cannot describe these states will usually produce surprise later.
 
-QUE's model is different in a way you can verify from the architecture. The platform deploys to infrastructure you control; on the free tier it deploys to infrastructure you *already* control. There is no data hostage because there is no third vault. The exit procedure is a paragraph in the contract, not a negotiation.
+| Evaluation area | Question to answer                                               | Commercial relevance                                     |
+| --------------- | ---------------------------------------------------------------- | -------------------------------------------------------- |
+| Booking engine  | Can the service promise be represented with real constraints?    | Configuration and implementation scope.                  |
+| Public booking  | Can customers understand availability and change rules?          | Brand, accessibility, and content scope.                 |
+| Staff workspace | Can staff see owned work and next actions?                       | Role design, training, and rollout scope.                |
+| Payments        | Which provider and policy govern money?                          | Fees, settlement, disputes, refunds, and taxes.          |
+| Notifications   | Which channel, consent state, and provider response are visible? | Message cost, delivery responsibility, and legal review. |
+| Integrations    | Which systems exchange data and how do they fail?                | Engineering, rate limits, monitoring, and support.       |
+| Security        | How are roles, tenants, secrets, and outbound URLs governed?     | Technical review and deployment responsibility.          |
+| Observability   | Can an operator investigate an event?                            | Infrastructure and incident-response scope.              |
 
-**Three verification rows (mono):**
-`Deployment target: your infrastructure → verifiable` · `Customer records: yours, always → verifiable` · `Contract exit clause: one paragraph → verifiable`
-
----
-
-## Section 4 — Feature delta table
-
-**H2:** `Every column. No asterisks.`
-
-| Capability | Platform (self-hosted) | Managed | Enterprise |
-|---|---|---|---|
-| Booking engine + waves | Included | Included | Included |
-| Deposits / packs / memberships | Included | Included | Included |
-| Content pipeline + SEO | Included | Included | Included |
-| Analytics (five numbers) | Included | Included | Included |
-| Employee seats | Unlimited | Unlimited | Unlimited |
-| Hosting & ops | You | Us | Us, in your perimeter |
-| Calendar sync | Included | Included + support | Included + support |
-| SSO | Via your stack | — | Included |
-| Voice channel integration | Slot ready | Slot ready | Included, supported |
-| SLA | Community | Business-hours email | Contracted |
-| Onboarding | Reference seeds | Self-serve + docs | Guided, your data loaded |
+The purpose is not to turn every buyer into an engineer. It is to ensure that the commercial conversation names the work that the buyer will otherwise discover after signing.
 
 ---
 
-## Section 5 — The "what a location actually is" section
+## Plan architecture — structure without invented numbers
 
-**H2:** `One location, every role it needs`
+Until an approved commercial source exists, the following architecture is a qualification framework, not a published menu. It organizes scope without presenting unapproved prices or guarantees.
 
-**Body:** A location in QUE is a complete business unit: its own services, staff, rooms, working windows, reminders and analytics. A single-chair studio is one location. A clinic with three practitioners is one location. A cleaning company that serves three districts from one office is one location. You are billed for the unit of operation that matters, not for the humans who serve it. This is the difference between a tool that grows with you and a tool that taxes your growth.
+### Foundation scope
 
----
+Foundation scope establishes fit. It covers the first service or program, the public booking journey, the role map, environment assumptions, customer-data boundaries, and the evidence required to approve the workflow. It does not promise a free trial, fixed implementation time, or a universal bundle.
 
-## Section 6 — Annual vs monthly, honestly
+### Operations scope
 
-**H2:** `Annual saves two months. That is the whole story.`
+Operations scope addresses the live day: resource constraints, staff views, change and cancellation states, customer follow-up, configured notifications, and operational review. Each item requires a capability record and a responsibility boundary. If a provider or policy determines the outcome, that dependency must be visible.
 
-**Body:** Some companies bury annual pricing inside a maze of add-ons. There is no maze here: annual billing for Managed equals ten months paid for twelve, applied at checkout, cancelable at the end of the term. If your volume makes the self-hosted route obvious, the Platform tier is free and stays free — there is no "enterprise-only discount" theatre.
+### Expansion scope
 
----
+Expansion scope applies when the team introduces locations, roles, service categories, integrations, or additional environments. Expansion should be staged. The team should verify isolation, permissions, data freshness, observability, recovery, and ownership before treating a second location as a simple copy of the first.
 
-## Section 7 — Comparison vs the alternatives
+### Technical responsibility scope
 
-**H2:** `Why the per-seat model exists (and why it is bad for you)`
+A self-hosted deployment changes responsibility; it does not erase it. The commercial discussion must identify who owns deployment, databases, Redis or cache services, backups, secrets, monitoring, alerts, patching, incident response, and provider credentials. “Self-hosted” cannot honestly mean “no operating cost.”
 
-**Body:** Per-seat pricing exists because it grows the vendor's revenue every time *you* succeed — every new hire becomes a line item. For a reception-heavy business that is the worst possible alignment: the tools you depend on most get charged hardest. QUE prices against the unit of value the platform creates — the location, the operation — so hiring your third receptionist changes nothing on your invoice.
+### Support scope
 
-| Vendor model | What happens when you hire | What happens when you leave |
-|---|---|---|
-| Per-seat booking tools | Invoice grows | Data export fee, calendar loss |
-| Per-location tools | Invoice stable | Migration project |
-| QUE Managed | Invoice stable | Cancel at term end |
-| QUE Platform | No invoice | You keep running |
+Support must be defined through an approved service statement. The statement should name channels, hours, response expectations, escalation, implementation guidance, exclusions, and ownership. QUE must not imply a 24-hour response, white-glove program, or guaranteed success without a reviewed source.
 
 ---
 
-## Section 7b — Reading the table the way procurement should
+## What changes scope
 
-**H2:** `The three questions your CFO will ask, answered before the meeting`
+The first variable is operating shape. One provider and one service is not the same implementation as many providers, rooms, devices, locations, or approval paths. More users may change permissions and training, while more locations may change tenant boundaries, data ownership, and rollout controls.
 
-**Body:** Price pages are read twice — once by the operator who feels the pain, and once by the person who signs. The CFO's questions are never about features; they are about predictability, control and downside. **What is the five-year cost?** Model it yourself: Platform is zero license plus your infrastructure, which you already run; Managed is the per-location rate, seats excluded from the math by construction; Enterprise is scoped in writing before signature, with the scope clause in the proposal. No hidden column can appear in year three, because the feature set cannot change between tiers — that is a property of the product, not a promise from sales. **What happens if we underutilize?** The location rate prices the operational unit, which persists regardless of slow weeks; the mitigation is structural, not discounted — a quiet clinic pays for presence, the way rent works, and the analytics page tells you, every morning, whether the presence is earning. **What is the switching cost if this does not work?** Exports are native, the deployment is yours to hold, and the exit clause is a paragraph. The switching cost is the honest cost of moving any scheduling record — which is to say, low by design, because we would rather keep you by being worth it.
+The second variable is integration depth. A standalone booking surface differs from a workflow connected to calendars, payments, messaging, identity, analytics, or external records. Every connection introduces credentials, provider terms, rate limits, failure modes, monitoring, and recovery questions.
 
-**H2:** `The anchor we refuse to use`
+The third variable is deployment responsibility. A self-hosted environment may require internal ownership for hosting, backups, secret rotation, dashboards, alert routing, patching, and recovery drills. The buyer should receive that responsibility in writing rather than finding it hidden in the word “enterprise.”
 
-**Body:** Most pricing pages open with a discount, a strikethrough, a countdown or a "normally $X, today $Y" — anchoring theatre that tells the reader, more honestly than the vendor intends, that the real number is negotiable and the urgency is fake. This page has no anchor, because the table cannot be embarrassed into a lower number: features do not gate between columns, seats do not multiply, and the self-hosted tier is free in perpetuity, which means there is no premium to discount. The psychological property the page keeps instead is *floor security*: the reader can stop wondering whether the displayed price is the honest one. Wondering costs attention; confidence about the number itself is a conversion asset most pricing pages destroy for the sake of a short-term lift. We chose the reader's trust over the theatre, and the table is the receipt.
+The fourth variable is migration. Moving from spreadsheets, a legacy booking tool, or several disconnected systems includes data mapping, permissions, reconciliation, training, acceptance tests, and a rollback plan. The source of truth must be agreed before records move.
 
----
-
-## Section 7c — The page's integrity rules, published
-
-**H2:** `What this page promises not to do`
-
-**Body:** Every pricing page performs a set of tricks the reader has learned to flinch at, and most vendors count on the flinch being worth more than the trust. This page publishes its refusals so the reader can hold it to them. **No anchor pricing:** no strikethrough, no "normally $X," no urgency countdown — the table is the price, and it cannot be embarrassed into moving. **No feature-gated tiers:** the capability set is identical across the three columns; tier differences are operational scope (who runs the infrastructure) and perimeter (where it runs), never feature subtraction — a property you can verify against the feature table above. **No per-seat charges, ever:** seats are free on every tier, and this refusal is architectural, so it cannot be quietly reintroduced on a renewal. **No exit friction monetization:** exports are native and the exit clause is a paragraph; the relationship continues because of service quality, not because leaving is expensive. **No carrier-dependence as lock-in:** messaging costs flow to gateways you choose, so the platform's reminder value does not depend on our vendor relationships. Each refusal corresponds to something the reader has been burned by before; publishing them converts flinches into verifications.
-
-**H2:** `How to negotiate with this page (you cannot — and here is why)`
-
-**Body:** Experienced buyers ask for the discount anyway, because discount culture is deep. The honest answer is structural, not rhetorical: there is nothing to discount. The Managed rate prices operational scope; discounting it means underpricing the infrastructure the deployment actually runs on, which either degrades the service or shifts the cost to other tenants — both outcomes a buyer should not want to trigger. The Enterprise scope is priced by proposal because scope genuinely varies, and the proposal is written before signature precisely so the price conversation happens once, honestly, with the scope visible on both sides. What buyers *can* negotiate is scope itself: which services run where, what onboarding includes, what the SLA covers. That conversation is real, it happens in every Enterprise deal, and it is the conversation that should be having, because negotiating scope improves the deployment while negotiating price only redistributes who pays for it.
+The fifth variable is commercial policy. Payments, refunds, taxes, cancellation, and messaging can be governed by different providers and legal documents. QUE can explain the application boundary; it cannot invent a provider’s fee schedule or a buyer’s legal obligation.
 
 ---
 
-## Section 8 — FAQ (seed)
+## Qualification path — a calm first conversation
 
-1. **Can I start self-hosted and move to Managed later?** Yes, and the reverse also holds. Bookings, customers, services and content move with the deployment because they were always yours.
-2. **What counts as a location?** The operational unit: its services, staff, rooms and calendar. Multi-practitioner single sites count as one.
-3. **Is the free tier limited in features?** No. It is the full platform. The difference is who operates the infrastructure.
-4. **Do you charge for reminder volume?** No. Waves are scheduled and rate-limited inside the platform; carrier costs (SMS/WhatsApp) are paid by you directly to your chosen gateway, which is also your protection against vendor lock-in on messaging.
-5. **What does enterprise onboarding include?** Our engineers load your services, staff, rooms, prices and historical bookings into a deployment inside your perimeter.
-6. **Can I use my own Stripe?** Always, on every tier. Per-tenant Stripe is a first-class feature.
-7. **Is there a setup fee?** Managed: no. Enterprise: scoped in the proposal, stated in writing before signature.
+Bring one real service or program, one recent exception, one example of customer change, and one question current software cannot answer. The first conversation establishes fit: what is being booked, what limits availability, who owns the workflow, which locations or tenants exist, what is public, and what must remain self-hosted.
 
----
+The second conversation establishes proof. Walk through a seeded or sanitized example. Test normal, changed, unavailable, failed, and permission-limited states. Record what the customer sees, what staff sees, what is queued, what is suppressed, and what requires manual recovery. A polished visual is not a substitute for this test.
 
-## Section 9a — The economics of the model, from the vendor's side
+The third conversation establishes scope. Record required capabilities, integrations, deployment responsibilities, support expectations, acceptance criteria, assumptions, exclusions, and open questions. Nothing becomes a public price claim until the source is versioned and reviewed.
 
-**H2:** `Why we can price this way (the model explained honestly)`
-
-**Body:** Every buyer eventually wonders the same thing: if the platform is this complete and the price is this low, where does the money come from? The honest answer is structural. Traditional per-seat vendors bill against your headcount because their marginal cost of serving you is nearly zero and their growth model is your growth — every new hire is revenue. The platform tier of QUE is different in kind: the self-hosted platform is the product's core, distributed as compiled software; the marginal cost of an additional employee seat is nothing, so charging for it would be monetizing a property the architecture already has.
-
-The Managed tier is where operations revenue lives — infrastructure, queue workers, backup discipline and support, priced per location because the location is the unit of operational scope: its services, staff, rooms, calendar and reminder load. Enterprise revenue comes from guided onboarding and sustained managed deployment inside customer perimeters. None of these three streams requires your headcount to grow the invoice, which is the alignment the pricing table expresses and this section explains.
-
-**H2:** `The total-cost lens most buyers skip`
-
-**Body:** Pricing pages are read as price-per-month, and the reading is incomplete. The actual cost of a booking platform over three years has five components: the subscription, the add-on stack (the reminder app, the payment link, the reporting tool that the platform did not include), the migration labor when the tool proves inadequate, the operational labor of reconciling what the tools disagree about, and the exit cost when you leave. A vendor can make the first number look small by inflating the other four.
-
-QUE's honest structure: the subscription is stated, the add-on stack is empty (the capabilities ship included), migration labor is bounded because the reference seeds carry most of the setup, reconciliation labor is structurally zero (one record, many views), and the exit cost is a paragraph in the contract. When you compare platforms, compare all five columns. Most of the industry is priced to lose that comparison.
+The fourth conversation establishes the decision. The buyer should receive a written summary that separates included scope, optional scope, provider costs, implementation responsibility, assumptions, exclusions, effective date, and next action. It should be understandable without a sales call.
 
 ---
 
-## Section 9b — Migration and commitment, honestly
+## Lead-generation states — helpful, not coercive
 
-**H2:** `Switching from your current tool, without the usual hostage negotiation`
+When pricing is not published, the contact-for-terms path must still behave like a product. Ask only for information needed to route the request: name, approved contact route, organization context, operating shape, approximate team or location scope when relevant, and the question the buyer wants answered.
 
-**Body:** The highest-friction moment in buying booking software is not the price — it is the migration. Your current tool holds your customer records, your booking history and your calendar relationships, and most vendors have designed the exit to be painful enough to prevent it. QUE approaches migration as a data-portability property of the architecture rather than a service you purchase.
+Submitting a pricing question must not create an account, start a contract, or silently subscribe the person to unrelated communications. Consent for a response is separate from optional marketing consent. The privacy notice should explain collection, purpose, retention, access, and monitored ownership. If the route is not monitored, the page must not present it as available.
 
-The migration path has three stages. **Export:** your current tool's data — customers, services, historical bookings where available — exports to the structured format QUE's import pipeline accepts; the format is documented publicly, so the export step is verifiable before you commit. **Seed:** the reference-business seeds carry the operational scaffolding — services structures, staff patterns, reminder policies — so your team imports into a system that already behaves like a running business, not an empty database. **Parallel run:** for the first two weeks, QUE runs alongside your current tool; the Morning Board proves itself against reality before the old tool retires. Nobody asks you to leap on faith, because the platform's evidence is live, not staged.
+| State            | Required behavior                                                        |
+| ---------------- | ------------------------------------------------------------------------ |
+| Idle             | Explain the information needed and the next step.                        |
+| Editing          | Validate clearly and avoid sensitive data in URLs or analytics.          |
+| Submitting       | Prevent duplicate submission and show truthful progress.                 |
+| Success          | Confirm receipt without an unapproved response-time promise.             |
+| Validation error | Name the field and recovery action.                                      |
+| Rate limited     | Explain that the request was not sent and offer an approved alternative. |
+| Provider failure | Explain the failure and offer a monitored fallback.                      |
+| Consent missing  | Do not send optional communications.                                     |
 
-**H2:** `The commitment question, answered directly`
-
-**Body:** Self-hosted Platform tier: no commitment, no term, no minimum. Managed tier: monthly or annual; annual saves two months and cancels at term end — the cancellation is a settings action, not a ticket, not a retention call. Enterprise: scoped contract with the exit procedure in writing. Across all three, the property that matters most is the one pricing tables never show: your data was never in our vault, so no commitment is ever enforced by hostage.
-
----
-
-## Section 10 — Final CTA
-
-**H2:** `The invoice that never punishes growth`
-
-**Body:** Start with the free self-hosted platform today, or let us run it for you at Managed pricing. Either way, your data is yours before you pay us anything — and after.
-
-**CTA:** `Start free — no credit card` · Secondary: `Get enterprise pricing`
+The primary CTA `Start with QUE` means begin an evaluation. It does not promise a price, an account, or an implementation slot. The destination must make that meaning explicit.
 
 ---
 
-## Motion cues
+## What this page will not publish
 
-Card entrance: fade+rise staggered 80ms; featured tier glow pulses once on load then stops. Toggle: 180ms width animation. Delta table: row hover only. Final CTA: aurora wash, magnetic primary. Prices animate count-up once on entry.
+QUE will not publish a fake discount, a countdown, a fabricated savings estimate, an unapproved “free forever” claim, a made-up “unlimited” limit, or an invented plan comparison. It will not say that self-hosting is free, provider fees disappear, reminders guarantee attendance, or a plan guarantees revenue. It will not claim “all integrations” when provider support and rate limits differ. It will not say “cancel anytime” until the effective policy is approved.
+
+This restraint is not anti-conversion. It removes the ambiguity that causes procurement delays, implementation disputes, and buyer regret. Clear boundaries make the next conversation more specific and make a later commercial page easier to trust.
+
+## Read the commercial model through the operating unit
+
+A buyer should not begin by asking how many employees can log in. Begin with the unit of work that creates the customer promise. Is the unit a location, a program, a room, a practitioner schedule, a mobile team, or a tenant with independent policies? The answer affects the configuration and the review, but it should never be obscured by a seat count that looks simple and is operationally irrelevant.
+
+A location can contain several roles. A front desk operator may create or move a booking. A practitioner may need a focused view of assigned work. An owner may need a wider view of capacity and exceptions. An implementation lead may need to inspect configuration and logs. Those are different responsibilities, not necessarily different commercial seats. The product and the commercial source must state where role limits exist rather than letting a pricing card imply a universal answer.
+
+Resources matter as much as people. A treatment room, chair, device, vehicle, or shared space can limit availability even when staff are free. A program can have seats, sessions, waitlists, and recurring capacity. A multi-location operator may need independent hours, services, and permissions. The evaluation should model these constraints before the buyer chooses a plan. Otherwise, the first plan comparison is built on an incomplete representation of the work.
+
+This is why the current page describes commercial architecture instead of publishing a number. The number is downstream of the operating model. It should be generated from a reviewed source that names the unit, the included behavior, the boundary, and the effective date. A price without those fields creates a false sense of precision.
+
+## Provider costs and application responsibility
+
+Payment processing is an important example of a boundary that deserves plain language. The application can expose payment workflow states, connect to an approved provider, record the result that the provider returns, and make reconciliation visible to the operator. The provider may control fees, settlement timing, disputes, refunds, tax documents, account review, and service availability. Those costs and responsibilities cannot be merged into a QUE license sentence unless a commercial and legal source explicitly says so.
+
+Messaging works the same way. A reminder or follow-up workflow may be configured inside the platform, but delivery can depend on a selected email, SMS, or other provider. Consent, suppression, rate limits, carrier filtering, delivery responses, retries, and provider billing all matter. The page must not imply that a configured message guarantees receipt or that carrier costs are absorbed without an approved source.
+
+Calendar connectivity also needs a boundary. A supported connection may still depend on account permissions, provider availability, synchronization rules, time zones, conflict handling, and recovery behavior. The buyer should know whether the commercial scope includes configuration help, monitoring, support, or only documented integration behavior. “Supported” is not the same as “every provider state is operated by QUE.”
+
+Self-hosting adds a different type of cost. The buyer may already have infrastructure, but someone still owns patching, backups, secret rotation, alert response, database health, cache behavior, capacity, and disaster recovery. A managed offer, if approved, may move some responsibilities to QUE, but the exact boundary must be written. The word managed cannot stand in for a service-level definition.
+
+## Procurement questions to answer before approval
+
+Procurement teams need a durable record, not a persuasive page. The following questions should be answered in the commercial source or explicitly marked as pending.
+
+| Procurement question          | Required answer shape                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| Who is the contracting party? | Legal entity, jurisdiction, and approved contract route.                      |
+| What is being purchased?      | Product, implementation, hosting, support, and optional services separated.   |
+| How is scope measured?        | Location, tenant, resource, usage, deployment, or negotiated scope.           |
+| What is included?             | Capability list with version and exclusions.                                  |
+| What is external?             | Provider fees, infrastructure, taxes, migration, and buyer-owned operations.  |
+| When does a term begin?       | Effective date, activation condition, and renewal treatment.                  |
+| What happens on failure?      | Support route, incident boundary, recovery ownership, and communication path. |
+| What happens on exit?         | Data access, export format, retention, deletion, and contract timing.         |
+| What is the policy source?    | Pricing, privacy, legal, refund, and support documents with reviewers.        |
+
+A buyer should be able to save the answers and compare them with another vendor without needing to remember a conversation. That is one reason a transparent contact-for-terms page is preferable to a detailed but unsupported price table.
+
+## The evaluation worksheet
+
+A short worksheet makes the next conversation faster and improves the quality of any eventual quote. It should contain the service or program name, duration, working windows, resource limits, staff roles, customer-facing change rules, locations, providers, current data source, and the most important failure state. It should also identify the person who can approve product behavior and the person who can approve commercial terms.
+
+The worksheet should distinguish requirements from preferences. “Customers must not book a room twice” is a requirement. “The calendar should feel familiar” is a preference. “Messages must be suppressed after an opt-out” may be a legal or policy requirement. “We would like a dashboard with a blue accent” is a design preference. This distinction prevents a discovery call from turning every wish into an implied commitment.
+
+It should record acceptance conditions. For example, the team may need to prove that a customer can book an available service, that a staff member can see the assigned work, that a conflict is rejected or surfaced, that a cancellation follows the approved policy, and that an administrator can investigate the event. These are more useful than an unqualified claim that a plan includes “advanced scheduling.”
+
+The final worksheet field should be uncertainty. What is not known? Which provider account is missing? Which policy is awaiting approval? Which location has different hours? Which migration record is incomplete? A commercial source that records uncertainty is safer than one that converts uncertainty into an attractive adjective.
+
+## Lifecycle and change management
+
+Pricing is not only a purchase event. It is a lifecycle. A team evaluates, configures, launches, operates, expands, pauses, changes provider, and eventually exits or renews. The page should help the reader understand each transition without promising a process that has not been staffed.
+
+During evaluation, the useful output is a decision record and a proof path. During implementation, the useful output is a configuration baseline, ownership map, seeded test data, acceptance criteria, and rollback plan. During launch, the useful output is an observed operating window, support route, and known limitation list. During operation, the useful output is an audit trail, visible failures, and a way to review capacity and follow-up. During expansion, the useful output is a repeatable isolation and migration checklist.
+
+A change in provider is not automatically a change in platform scope. It may still require credentials, mapping, testing, consent review, and a period where both systems are compared. A change in location may require different operating hours, resources, taxes, policies, and staff. A change in a public service may affect existing bookings. The commercial record should say which changes are included, which are optional, and which require a new review.
+
+Exit is also part of the lifecycle. The buyer should know where records live, how access is maintained, how exports are produced, what retention applies, and when deletion occurs. QUE’s product-truth ledger treats data ownership and export behavior as evidence requirements. The pricing page should not use “easy exit” as a slogan unless those procedures are documented and tested.
+
+## Fair comparison without competitor theater
+
+A responsible comparison does not name competitors or invent their pricing. It compares commercial models by questions that a buyer can verify: What is the operating unit? Are role and staff counts treated separately? Which provider fees are external? Who owns infrastructure? What happens when a resource is unavailable? Can the team inspect normal and failure states? How are records and permissions handled on exit?
+
+| Comparison dimension | Questions for any platform                                           |
+| -------------------- | -------------------------------------------------------------------- |
+| Unit of value        | Does pricing reflect the location, team, tenant, usage, or seat?     |
+| Scope clarity        | Can included and excluded capabilities be read without a sales call? |
+| Provider boundary    | Are payment, messaging, calendar, and identity costs visible?        |
+| Deployment           | Who runs hosting, backups, secrets, monitoring, and recovery?        |
+| Change path          | What happens when a service, provider, location, or policy changes?  |
+| Exit                 | How are data access, export, retention, and deletion handled?        |
+| Evidence             | Can the buyer see approved current states rather than only a mockup? |
+
+This structure helps the reader compare QUE fairly without asking QUE to make unverified claims about another vendor. It also makes the page resilient: if another platform changes a plan name, the questions remain useful.
+
+## FAQ — commercial questions deserve exact answers
+
+### Why does the page not show a number?
+
+Because the current approved product source does not contain a public price sheet or effective plan matrix. Publishing a number would create a commercial commitment without an accountable source. The contact-for-terms state is temporary only in the sense that an approved source may replace it; it is not permission to invent a placeholder.
+
+### Can I request a written scope?
+
+Yes, through the approved contact route. The useful output should separate product capability, configuration, implementation, infrastructure, provider costs, support, exclusions, assumptions, effective date, and next action.
+
+### Does self-hosted mean there are no costs?
+
+No. It means the operating responsibility is placed with the organization that runs the infrastructure. Hosting, backups, monitoring, patching, secrets, recovery, and provider accounts still require people, systems, and policy.
+
+### Are payment and messaging fees included?
+
+They are provider-dependent and must be confirmed in the approved commercial source. The page does not claim that external fees are absorbed or that delivery is guaranteed.
+
+### Can several roles use the workspace?
+
+Role-aware workspaces are part of the product discussion, but commercial limits and support scope must come from the approved plan matrix. The page does not promise unlimited seats or a specific role count.
+
+### What if we have several locations?
+
+The team should define each location’s services, staff, resources, hours, permissions, data boundaries, and rollout sequence. Expansion scope should be written rather than assumed.
+
+### Does the page promise a refund?
+
+No. Refund eligibility, cancellation timing, and retention are governed by the approved Refund Policy and legal review. Use `Review refund eligibility` to inspect the current policy rather than relying on a marketing sentence.
+
+### Is there a guaranteed response time?
+
+Not unless the support source states one. The page intentionally avoids implying a service level that has not been approved.
+
+### Can the platform support future phone or conference features?
+
+Future phone, internal chat, and conference functionality are not presented as current product capabilities. Any future integration belongs to a separately reviewed roadmap and commercial decision.
+
+### What should I bring to a qualification call?
+
+Bring one real service, one recent exception, your operating roles, resource constraints, locations, provider dependencies, current data source, deployment preference, and the question you most need the platform to answer.
+
+## Motion, accessibility, and commercial trust
+
+Pricing interaction must never depend on motion, hover, color, or a hidden toggle. If a comparison table uses a visual emphasis state, the same distinction must appear in text and remain available in the static DOM. Keyboard users must reach every link, row, FAQ control, and form field. Tables must preserve headers on small screens through a readable responsive treatment.
+
+Animations should support orientation, not manufacture urgency. No countdown, pulsing price, flashing discount, or moving scarcity signal is allowed. Reduced-motion users receive the same commercial sequence and information through a reduced-motion equivalent. Focus indicators must remain visible against the mineral-night surface and electric-signal accents. Error messages must identify the recovery action.
+
+The page should use high-salience contrast for truth boundaries: current, pending, external, and review-required states should not be communicated by color alone. Captions should state when a visual is conceptual. A pricing decision is a high-consequence interaction; the design should lower cognitive load through hierarchy, spacing, progressive disclosure, and explicit labels rather than using pressure.
+
+## Internal links and final CTA
+
+The page should connect readers to `/features` for capability detail, `/solutions` for operating patterns, `/docs` for implementation responsibility, `/security` for technical controls, `/resources` for evaluation material, `/blog` for editorial context, `/contact` for monitored qualification, and `/refund-policy` or the approved refund route for policy review. These links are not decorative. Each resolves a different uncertainty.
+
+**Final CTA:** `Start with QUE`
+
+Start with one real service, one difficult exception, and one written question. QUE’s next commercial step should make the work more legible, not make the decision more urgent. When the commercial source is approved, this page can show the number with the same discipline: version, scope, responsibility, policy, and evidence in view.
+
+## Editorial references
+
+This page is governed by the Phase 0 product-truth ledger and evidence policy, the Phase 1 pricing brief and SEO matrix, the Phase 2 messaging and conversion contracts, the Phase 3 visual-production contract, and the prior Home, Features, Why QUE, and Solutions content contracts. Any future price, plan, discount, refund term, support promise, provider cost, customer result, certification, or outcome claim requires an approved evidence record before publication.
+
+## The approval record behind a public price
+
+A publishable price needs more than a number. It needs an owner, a version, an effective date, a scope definition, a currency rule, a billing rule, a provider boundary, a tax treatment, a support description, and a policy route. It should identify whether the amount applies to a location, tenant, deployment, usage band, or negotiated package. It should say what happens when the scope changes and who can approve an exception.
+
+The record should be tested against the page before release. A reviewer should compare every visible card, table row, FAQ answer, form message, structured-data field, and metadata description with the source. A stale footer can create the same confusion as a stale price card. If the source is withdrawn, the page should fall back to contact-for-terms rather than leave a number that appears current.
+
+This approval process also protects the sales team. A buyer should not hear one number from a landing page, another from an email, and a third from a proposal because the content system had no version boundary. The page, proposal, and contract should use the same vocabulary for included scope, optional work, external fees, support, renewal, and exit. When there is an exception, it should be written as an exception rather than quietly changing the definition of a plan.
+
+The result is a pricing surface that can become more specific without becoming less trustworthy. When Product and Legal approve the source, the page can add numbers. Until then, it gives the buyer a usable route to a real answer and gives the organization a checklist for making that answer safe to publish.
