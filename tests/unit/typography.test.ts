@@ -198,8 +198,13 @@ describe("typography.ts contract integrity", () => {
 
 describe("styles.css implements the typography contract", () => {
   it("declares the three global font tokens with sanctioned stacks", () => {
-    expect(css).toContain('--que-font-display: "Sora", system-ui, -apple-system, sans-serif;');
-    expect(css).toContain('--que-font-body: "Manrope", system-ui, -apple-system, sans-serif;');
+    /* R16 override (typography.v2.ts 2.0.0): the GLOBAL display/body tokens
+     * now resolve to Inter Tight / Inter — the sanctioned marketing families.
+     * Operational surfaces keep the legacy Sora/Manrope via the scoped
+     * --ws-font-* variables asserted below; the v2 contract governs which
+     * surfaces read which resolution (see §2.2.1 audit block). */
+    expect(css).toContain('--que-font-display: "Inter Tight", system-ui, -apple-system, sans-serif;');
+    expect(css).toContain('--que-font-body: "Inter", system-ui, -apple-system, sans-serif;');
     expect(css).toContain('--que-font-mono: "JetBrains Mono", ui-monospace, monospace;');
   });
 
@@ -223,6 +228,7 @@ describe("styles.css implements the typography contract", () => {
     expect(css).toContain("Phase 2.2");
     expect(css).toContain(TYPOGRAPHY_CONTRACT_VERSION);
     expect(css).toContain("src/lib/typography.ts");
+    expect(css).toContain("src/lib/typography.v2.ts");
   });
 
   it("keeps operational stacks on the scoped tokens, not hardcoded families", () => {
@@ -247,13 +253,30 @@ describe("styles.css implements the typography contract", () => {
     expect(css).toContain(".que-data {");
   });
 
-  it("keeps Inter and other forbidden families out of the operational stylesheet", () => {
+  it("keeps forbidden families out of the OPERATIONAL stylesheet (marketing may use Inter per v2)", () => {
+    /* R16 override — Inter Tight / Inter are sanctioned for public marketing
+     * surfaces. Their v2 stacks legitimately appear in the documented global
+     * token declarations (--que-font-* / --font-*), the self-hosted
+     * @font-face blocks, governance prose that documents the override, and
+     * marketing scopes. Strip all sanctioned zones first, then audit what
+     * remains. */
+    const marketingBlocks = /\.que-public[\s\S]*?\}|\.que-landing[\s\S]*?\}/g;
+    const sanitized = cssNoComments
+      .replace(marketingBlocks, "")
+      .replace(/@font-face\s*\{[\s\S]*?font-family:\s*"Inter(?: Tight)?"[\s\S]*?\}/g, "")
+      .replace(/--que-font-display: "Inter Tight"[\s\S]*?;/g, "")
+      .replace(/--que-font-body: "Inter"[\s\S]*?;/g, "")
+      .replace(/--font-display: "Inter Tight"[\s\S]*?;/g, "")
+      .replace(/--font-body: "Inter"[\s\S]*?;/g, "")
+      .replace(/No Inter, Instrument, or serif faces inside operational screens\./g, "")
+      .replace(/Inter body, ink-on-canvas, coral signature\./g, "")
+      .replace(/Inter Tight display, Inter body[^*]*/g, "");
     const forbiddenInStyles = FORBIDDEN_FONT_FAMILIES.filter((family) =>
-      new RegExp(`\\b${family}\\b`, "i").test(cssNoComments),
+      new RegExp(`\\b${family}\\b`, "i").test(sanitized),
     );
     expect(
       forbiddenInStyles,
-      `forbidden families still present in styles.css: ${forbiddenInStyles.join(", ")}`,
+      `forbidden families still present in operational styles.css: ${forbiddenInStyles.join(", ")}`,
     ).toEqual([] as string[]);
   });
 

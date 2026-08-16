@@ -5,6 +5,8 @@
    families for the Prism Control foundation; public and workspace routes can
    use them without a runtime request to a third-party font CDN. */
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-400.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inter Tight"; src: url("/fonts/inter-tight-latin.woff2") format("woff2"), url("/fonts/inter-tight-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter-latin.woff2") format("woff2"), url("/fonts/inter-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-500.ttf") format("truetype"); font-style: normal; font-weight: 500; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-600.ttf") format("truetype"); font-style: normal; font-weight: 600; font-display: swap; }
 @font-face { font-family: "Manrope"; src: url("/fonts/manrope-400.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
@@ -73,8 +75,8 @@
   --color-que-primary-hover: var(--que-primary-hover);
 
   /* Typography */
-  --font-display: "Sora", system-ui, sans-serif;
-  --font-body: "Manrope", system-ui, sans-serif;
+  --font-display: "Inter Tight", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --text-display-lg: 72px;
@@ -191,13 +193,13 @@
   --que-failure-soft: #fff0f0;
 
   /* ============================================================
-     Phase 2.2 — QUE Typography Source of Truth (version 2.2.0).
+     Phase 2.2 + R16 — QUE Typography Source of Truth (TYPOGRAPHY_CONTRACT_VERSION 2.2.0, operational; marketing v2.0.0 via Inter Tight / Inter; workspace unchanged).
 
-     One closed system: Sora for display hierarchy, Manrope for every
-     interface reading moment, JetBrains Mono ONLY for time, IDs, counters,
+     Marketing surfaces: Inter Tight for display hierarchy, Inter for every
+     interface reading moment (workspace keeps Sora/Manrope legacy), JetBrains Mono ONLY for time, IDs, counters,
      timestamps, currency, percentages, and compact status metadata.
 
-     The authoritative role/scale table lives in `src/lib/typography.ts`.
+     The authoritative role/scale table lives in `src/lib/typography.ts`; the marketing contract (Inter Tight/Inter) lives in `src/lib/typography.v2.ts` (MARKETING_FONT_CONTRACT_VERSION 2.0.0).
      Surfaces reference these global aliases (`--que-font-*`,
      `--que-scale-*`, `--que-tabular-*`); scoped tokens (`--ws-font-*` in
      `.que-workspace`) point here so the landing and the workspace can never
@@ -209,8 +211,8 @@
        * No Inter, Instrument, or serif faces inside operational screens.
        * Only self-hosted weights: 400/500/600/700 (800 for display only).
      ============================================================ */
-  --que-font-display: "Sora", system-ui, -apple-system, sans-serif;
-  --que-font-body: "Manrope", system-ui, -apple-system, sans-serif;
+  --que-font-display: "Inter Tight", system-ui, -apple-system, sans-serif;
+  --que-font-body: "Inter", system-ui, -apple-system, sans-serif;
   --que-font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Type scale — sizes in rem so they honor the user's base preference.
@@ -372,9 +374,9 @@
   background-color: var(--que-canvas);
   color: var(--que-ink);
 
-  /* Typography — Sora display, Manrope body */
-  --font-display: "Sora", system-ui, sans-serif;
-  --font-body: "Manrope", system-ui, sans-serif;
+  /* Typography — Inter Tight display, Inter body (R16 v2.0.0) */
+  --font-display: "Inter Tight", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
   font-family: var(--font-body);
 }
 
@@ -3167,13 +3169,13 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 .que-public-hero__aurora { position: absolute; z-index: -1; inset: -18rem -12rem auto; height: 48rem; background: radial-gradient(42rem 28rem at 20% 48%, rgba(47, 107, 255, 0.43), transparent 68%), radial-gradient(36rem 28rem at 70% 22%, rgba(124, 77, 255, 0.38), transparent 66%), radial-gradient(28rem 22rem at 86% 72%, rgba(0, 191, 198, 0.21), transparent 68%); filter: blur(30px); opacity: 0.98; will-change: transform; }
 .que-public-hero__grid { display: grid; min-height: min(48rem, calc(100dvh - 4.75rem)); align-items: center; gap: clamp(3rem, 8vw, 8rem); padding-top: clamp(5rem, 12vh, 9rem); padding-bottom: clamp(5rem, 12vh, 9rem); }
 .que-public-hero__copy { max-width: 43rem; }
-.que-public-kicker { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--qp-muted-2); font-family: var(--ws-font-mono); font-size: 0.625rem; font-weight: 700; letter-spacing: 0.14em; line-height: 1.3; }
+.que-public-kicker { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--qp-muted-2); font-family: var(--que-font-display); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; line-height: 1.3; text-transform: uppercase; }
 .que-public-kicker > span { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--qp-aqua); box-shadow: 0 0 0 0.25rem rgba(0, 191, 198, 0.13); }
 .que-public-hero .que-public-kicker { color: rgba(235, 243, 255, 0.7); }
-.que-public-hero h1 { max-width: 13ch; margin-top: 1.25rem; font-family: var(--que-font-display); font-size: clamp(2.65rem, 6vw, 5.85rem); font-weight: 700; letter-spacing: -0.065em; line-height: 0.99; text-wrap: balance; }
+.que-public-hero h1 { max-width: 13ch; margin-top: 1.25rem; font-family: var(--que-font-display); font-size: clamp(2.65rem, 6vw, 5.85rem); font-weight: 600; letter-spacing: -0.025em; line-height: 1.02; text-wrap: balance; }
 .que-public-hero h1 em { position: relative; color: #bcd0ff; font-style: normal; }
 .que-public-hero h1 em::after { position: absolute; right: 2%; bottom: -0.1em; left: 1%; height: 0.1em; background: linear-gradient(90deg, var(--qp-aqua), var(--qp-violet)); content: ""; opacity: 0.78; transform: rotate(-1.5deg); }
-.que-public-hero__lede { max-width: 39rem; margin-top: 1.75rem; color: rgba(235, 243, 255, 0.78); font-size: clamp(1rem, 1.8vw, 1.1875rem); line-height: 1.7; }
+.que-public-hero__lede { max-width: 39rem; margin-top: 1.75rem; color: rgba(235, 243, 255, 0.78); font-family: var(--que-font-body); font-size: clamp(1rem, 1.8vw, 1.1875rem); line-height: 1.625; letter-spacing: -0.011em; }
 .que-public-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 2rem; }
 .que-public-hero .que-public-button { background: #fff; box-shadow: 0 16px 32px -18px rgba(0, 0, 0, 0.5); color: var(--qp-ink); }
 .que-public-hero .que-public-button:hover:not(:disabled) { background: #eaf0ff; color: var(--qp-action-strong); }

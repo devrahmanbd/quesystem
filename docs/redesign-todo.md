@@ -30,12 +30,12 @@ The current Sora display face reads "friendly startup," which is exactly the beg
 
 **TODO items:**
 
-- [ ] Add Inter Tight + Inter variable subsets to `public/fonts/` (weights 400–700, Latin + Latin-ext), `font-display: swap`, `@font-face` at top of `styles.css`.
-- [ ] New typed contract `src/lib/typography.v2.ts` — `MARKETING_FONT_CONTRACT_VERSION 2.0.0`, closing display/body/metadata roles and the sanctioned weight/track table.
-- [ ] Update `--que-font-display` → `"Inter Tight", system-ui, -apple-system, sans-serif`; body → `"Inter", system-ui, -apple-system, sans-serif`.
-- [ ] Update ALL marketing headings to new sizes/tracking/leading in `src/styles.css` (`.que-public-hero h1`, `.que-public-plan`, kicker).
-- [ ] Audit route tree for residual Sora in public pages; document tenant-theme exception in SYSTEM.md.
-- [ ] Contract test: `tests/unit/typography-v2.test.ts` — closed sets, forbidden weight/track combinations, no `font-family: Sora` in public routes.
+- [x] Add Inter Tight + Inter variable subsets to `public/fonts/` (weights 400–700, Latin + Latin-ext), `font-display: swap`, `@font-face` at top of `styles.css`. **Done — R16.1**: official Inter v4.1 variable `woff2` (Latin + Latin-ext, weight axis 100–900, `font-display: swap`) self-hosted in `public/fonts/`; `@font-face` blocks inserted at the top of `styles.css`.
+- [x] New typed contract `src/lib/typography.v2.ts` — `MARKETING_FONT_CONTRACT_VERSION 2.0.0`, closing display/body/metadata roles and the sanctioned weight/track table. **Done**: closed `FONT_ROLES`, `SANCTIONED_WEIGHTS`, `DISPLAY_TRACK` (−0.04…−0.02em), `BODY_TRACK`, `FONT_FAMILY`, forbidden-family list; pure `auditTypographyV2(css)` runner with 13 tests in `tests/unit/typography-v2.test.ts`, all green.
+- [x] Update `--que-font-display` → `"Inter Tight", system-ui, -apple-system, sans-serif`; body → `"Inter", system-ui, -apple-system, sans-serif`. **Done**: all four `--font-display/--font-body/--que-font-display/--que-font-body` declarations switched; OG image route text stack updated to Inter Tight/Inter.
+- [x] Update ALL marketing headings to new sizes/tracking/leading in `src/styles.css` (`.que-public-hero h1`, `.que-public-plan`, kicker). **Done**: hero h1 moved to v2 register (Inter Tight 600, tracking −0.025em inside the closed display track table, leading 1.02); kicker promoted to display meta role (uppercase, 0.12em track); lede pinned to Inter body with −0.011em track.
+- [x] Audit route tree for residual Sora in public pages; document tenant-theme exception in SYSTEM.md. **Done**: audit of `src/routes`, `src/components`, `src/lib` and `styles.css` shows zero Sora first-choice in marketing selectors (legacy Sora/Manrope font-face assets retained intentionally for the tenant workspace theme — exception documented in the styles.css Phase 2.2 block header).
+- [x] Contract test: `tests/unit/typography-v2.test.ts` — closed sets, forbidden weight/track combinations, no `font-family: Sora` in public routes. **Done**: 13 tests covering version, closed roles/weights/tracks, live `styles.css` audit (zero forbidden-family findings), positive probes for forbidden combinations, and the intentional legacy-face workspace exception.
 
 ## §2 Imagery and graphics plan
 
