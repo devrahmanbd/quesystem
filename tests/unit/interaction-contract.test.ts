@@ -542,3 +542,31 @@ describe("Phase 3.3 responsive shell hardening", () => {
 });
 
 /* EOF */
+
+
+describe("Phase 5.3 source-of-truth release evidence", () => {
+  it("ships a source-of-truth document aligned with the interaction contract", () => {
+    const document = read("docs/interaction-contract-source-of-truth.md");
+    expect(document).toContain("Recovery Plan Phase 5.3");
+    expect(document).toContain(`INTERACTION_CONTRACT_VERSION = \"${INTERACTION_CONTRACT_VERSION}\"`);
+    expect(document).toContain("Motion Must Not Conceal Truth");
+    expect(document).toContain("reduced motion, increased contrast, reduced transparency");
+  });
+
+  it("documents every governed timing preset, stylesheet token, and forbidden state kind", () => {
+    const document = read("docs/interaction-contract-source-of-truth.md");
+    for (const preset of INTERACTION_PRESETS) expect(document).toContain(preset);
+    for (const token of INTERACTION_REQUIRED_CSS_TOKENS) expect(document).toContain(`\`${token}\``);
+    for (const kind of CONCEALMENT_FORBIDDEN_KINDS) expect(document).toContain(`\`${kind}\``);
+    expect(document).toContain(".workspace-shell-offset");
+    expect(document).toContain(".workspace-rail");
+  });
+
+  it("documents the negative guarantees that make motion trustworthy", () => {
+    const document = read("docs/interaction-contract-source-of-truth.md");
+    expect(document).toContain("Continuous animation of position, size, margins, padding, blur");
+    expect(document).toContain("after the mutation promise has proven success");
+    expect(document).toContain("No workspace-scoped hover rule may be the only state cue");
+    expect(document).toContain("route announcement");
+  });
+});
