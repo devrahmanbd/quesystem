@@ -25,9 +25,28 @@
  *   5. The public page is structured around four real operator outcomes:
  *      see the day → make the decision → keep customers moving → retain
  *      control. `OUTCOME_SECTIONS` defines the canonical order and meaning.
+ *
+ * R16 §7 extension (v3.2.0) — the neuroscience copy register:
+ *
+ *   6. Banned vague superlatives. "best-in-class", "revolutionary", "game-
+ *      changing" persuade nobody and smell like drift. `NEURO_COPY_RULES`.
+ *   7. Mandatory specificity: sections must earn numbers, not adverbs.
+ *      `SPECIFICITY_FORBIDDEN` blocks adverb-stuffed claims that refuse
+ *      a quantity; concrete verbs beat intensifiers.
+ *   8. Second-person law for public (non-admin) narrative: `you`, `your`,
+ *      `your team` carry the self-reference effect; first-person
+ *      institutional voice ("we help", "we empower") is banned in marketing
+ *      copy.
+ *   9. Loss aversion first: every hero must name a felt cost (no-shows,
+ *      double-bookings, spreadsheet chaos) before the product appears —
+ *      `HERO_LOSS_ANCHORS` defines the sanctioned cost vocabulary; a hero
+ *      that opens with capability and never with cost fails.
+ *  10. Peak-end honesty: the final CTA must not invent urgency (already
+ *      covered by the urgency-band rule) and must carry exactly one
+ *      primary action (already the primary CTA law).
  */
 
-export const PUBLIC_NARRATIVE_CONTRACT_VERSION = "3.1.0" as const;
+export const PUBLIC_NARRATIVE_CONTRACT_VERSION = "3.2.0" as const;
 
 /**
  * The single public message. Hero copy must express this promise; capability
@@ -120,11 +139,108 @@ export const OUTCOME_SECTION_ORDER = [
  * file matching any of these (outside comments that explicitly document the
  * audit) fails the build. Each pattern carries the class of claim it blocks.
  */
+/* =========================================================================
+ * R16 §7 — Neuroscience copy register (v3.2.0).
+ *
+ * These patterns extend FORBIDDEN_MARKETING_PATTERNS below with the copy
+ * register the redesign enforces across all 11 marketing pages: no vague
+ * superlatives, adverb-intensified claims must earn a number, institutional
+ * first-person voice is banned, and heroes must open with a felt cost.
+ * ========================================================================= */
+
+/**
+ * Sanctioned cost vocabulary for the loss-aversion first rule. A hero
+ * section that names one of these (or a close variant) satisfies the cost
+ * anchor; the audit (`heroCarriesLossAnchor`) checks their presence.
+ */
+export const HERO_LOSS_ANCHORS = [
+  "no-show",
+  "double-book",
+  "spreadsheet",
+  "double booking",
+  "missed appointment",
+  "empty chair",
+  "calendar chaos",
+  "chasing",
+  "leak",
+  "revenue leak",
+  "last-minute cancel",
+] as const;
+
+/**
+ * Vague superlatives the copy register bans. Every one of these words
+ * sells a feeling the product never earns; replace with a concrete claim
+ * the implementation can demonstrate.
+ */
+export const BANNED_SUPERLATIVES = [
+  "best-in-class",
+  "best in class",
+  "revolutionary",
+  "game-changing",
+  "game changing",
+  "unprecedented",
+  "unparalleled",
+  "industry-leading",
+  "world-class",
+  "world class",
+  "cutting-edge solution",
+  "next-generation",
+  "next generation",
+  "ultimate",
+  "perfect platform",
+  "the future of bookings",
+  "simply the best",
+  "amazing",
+  "incredible",
+  "insane",
+] as const;
+
+/**
+ * Adverb-intensifier patterns that refuse a number. A claim may be strong
+ * or it may be quantified — never both dressed up without evidence.
+ */
+export const SPECIFICITY_FORBIDDEN = [
+  /\bextremely\s+(?:fast|reliable|easy|simple|powerful|smooth|scalable)\b/i,
+  /\b(?:very|really|super|incredibly|hugely|massively|superbly)\s+(?:better|faster|easier|more reliable|more powerful)\b/i,
+  /\b(?:very|really|super|incredibly|hugely)\s+(?:good|great|big|huge|small|fast|slow)\b/i,
+  /\bbest-of-breed\b|\btop-notch\b|\bfirst-class(?!\s+(?:citizen|mail))\b/i,
+] as const;
+
+/**
+ * Institutional first-person voice banned in public narrative. "We help",
+ * "we empower", "we enable" describe the vendor, not the reader; the
+ * self-reference effect demands the reader stays the subject.
+ */
+export const INSTITUTIONAL_FIRST_PERSON = [
+  /\bwe help you\b|\bwe empower\b|\bwe enable you\b|\bwe believe in you\b|\bwe make you\b/i,
+  /\bour platform will (?:transform|revolutionize|change) your\b/i,
+] as const;
+
 export const FORBIDDEN_MARKETING_PATTERNS: {
   name: string;
   class: string;
   pattern: RegExp;
 }[] = [
+  {
+    name: "banned-superlative",
+    class: "Replace the superlative with a concrete, demonstrable claim.",
+    pattern: new RegExp(`\\b(?:${BANNED_SUPERLATIVES.join("|").replace(/[- ]/g, "[- ]?")})\\b`, "i"),
+  },
+  {
+    name: "adverb-without-number",
+    class: "A claim may be quantified or concrete; an intensifier alone is drift.",
+    // An intensifier directly modifying a marketing-quality adjective
+    // (better/faster/reliable/...). Technical collocations like `super
+    // admin` must not trip this — the second alternation explicitly
+    // excludes the sanctioned admin/user/cluster/node tokens.
+    pattern:
+      /\b(?:extremely|incredibly|hugely|massively|superbly)\s+(?:fast|reliable|easy|simple|powerful|smooth|scalable|better|faster|easier|great|good|big|small)\b|\b(?:very|really|super)\s+(?:better|faster|easier|great|good|big|huge|small|fast)(?!\s+(?:admin|user|cluster|node))\b/i,
+  },
+  {
+    name: "institutional-first-person",
+    class: "The reader is the subject: use second person, not vendor voice.",
+    pattern: new RegExp(`(${INSTITUTIONAL_FIRST_PERSON.map((r) => r.source).join(")|(")})`, "i"),
+  },
   {
     name: "unverified-uptime",
     class: "Uptime cannot be promised; publish the deployment model instead.",
@@ -287,6 +403,19 @@ export function heroCarriesPublicMessage(heroText: string): { missing: string[];
   const lower = heroText.toLowerCase();
   const missing = PUBLIC_MESSAGE_TERMS.filter((term) => !lower.includes(term));
   return { missing, present: PUBLIC_MESSAGE_TERMS.length - missing.length };
+}
+
+/**
+ * Whether the hero names a concrete cost the reader already feels (loss
+ * aversion first). The hero must carry at least one sanctioned loss anchor
+ * so the page opens on pain the operator recognizes, not on capability
+ * language the vendor is proud of.
+ */
+export function heroCarriesLossAnchor(heroText: string): { found: string[] } {
+  const lower = heroText.toLowerCase();
+  return {
+    found: HERO_LOSS_ANCHORS.filter((anchor) => lower.includes(anchor)),
+  };
 }
 
 /** The CTA labels found on a page, split into primary and secondary buckets. */
