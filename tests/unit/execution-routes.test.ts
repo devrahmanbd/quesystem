@@ -598,3 +598,35 @@ describe("TODO.md §6.2", () => {
     expect(todo).toContain("EXECUTION_ROUTES_CONTRACT_VERSION 6.2.0");
   });
 });
+
+
+describe("Complete Phase 6 source-of-truth release evidence", () => {
+  it("documents the complete TODO.md §6 release rather than only one subsection", () => {
+    const document = read("docs/phase-6-execution-routes-source-of-truth.md");
+    expect(document).toContain("Complete Phase 6 release");
+    expect(document).toContain("§6.1 backend/state integrity");
+    expect(document).toContain("§6.2 execution-route evidence");
+    expect(document).toContain(`STATE_INTEGRITY_CONTRACT_VERSION = \"6.1.0\"`);
+    expect(document).toContain(`EXECUTION_ROUTES_CONTRACT_VERSION = \"${EXECUTION_ROUTES_CONTRACT_VERSION}\"`);
+  });
+
+  it("documents every pinned execution surface and its product advantage", () => {
+    const document = read("docs/phase-6-execution-routes-source-of-truth.md");
+    for (const row of EXECUTION_ROUTES) {
+      expect(document).toContain(row.surface);
+      expect(document).toContain(row.advantage);
+      for (const token of row.requiredWork) expect(document).toContain(`\`${token}\``);
+    }
+  });
+
+  it("documents integrity boundaries, forbidden coupling, and recovery behavior", () => {
+    const document = read("docs/phase-6-execution-routes-source-of-truth.md");
+    expect(document).toContain("Lists are capped at 100 rows");
+    expect(document).toContain("Only `success-settled` counts as success");
+    expect(document).toContain("requireCompanyAccess");
+    expect(document).toContain("noindex");
+    expect(document).toContain("workspace-aurora");
+    expect(document).toContain("platform console");
+    expect(document).toContain("indefinite skeleton");
+  });
+});
