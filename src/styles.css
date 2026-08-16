@@ -468,6 +468,37 @@
 }
 
 /* ============================================================
+   R16 §3 — Icon policy v2 (ICON_POLICY_CONTRACT_VERSION 2.0.0).
+
+   Bento icon: 2–3 layered HugeIcons line glyphs (1.5–2.0 stroke) in a
+   gradient-lit slot — never a single flat icon at 96–160px. Lottie
+   moments: three sanctioned locations only (hero / sticky-nav-logo /
+   pricing-hover), closed registry in src/lib/icon-policy.v2.ts, one-shot
+   playback, static frame under prefers-reduced-motion.
+   ============================================================ */
+.que-bento-icon__layer {
+  will-change: transform;
+}
+.que-lottie-moment {
+  pointer-events: none;
+}
+.que-lottie-moment__static {
+  /* Reduced-motion still frame — always present, animated layer optional. */
+  animation: none;
+}
+@keyframes que-lottie-play {
+  0% { transform: scale(0.96); }
+  30% { transform: scale(1.04); }
+  60% { transform: scale(0.99); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .que-lottie-moment {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
    Documentation prose styling
    ============================================================ */
 .doc-prose {

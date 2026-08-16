@@ -69,10 +69,10 @@ Current system is HugeIcons-only via policy (`icon-policy.ts`, R2.x migration). 
 
 **TODO items:**
 
-- [ ] Extend `icon-policy.ts` → `ICON_POLICY_CONTRACT_VERSION 2.0.0`: marketing tier, bento composition rules, Lottie audit list.
-- [ ] Component `src/components/bento-icon.tsx`.
-- [ ] Lottie loader with `loading="lazy"` and reduced-motion fallback.
-- [ ] Tests: closed Lottie list, bento geometry contract.
+- [x] Extend `icon-policy.ts` → `ICON_POLICY_CONTRACT_VERSION 2.0.0`: marketing tier, bento composition rules, Lottie audit list. **Done**: `src/lib/icon-policy.v2.ts` extends (never replaces) the 2.4.0 operational policy — one marketing family (HugeIcons line, stroke 1.5–2.0), bento composition rules (2–3 layers, base layer 0.72 fraction, 0.78 scale factor, energy→action backlight), closed `LOTTIE_REGISTRY` (3 pinned slots: hero / sticky-nav-logo / pricing-hover, self-hosted `/icons/` JSON, max 1 Lottie per page), closed fallback micro-animation (scale 1.05, translateY −2px, 200ms), 5-pattern icon-CDN ban, self-host gate.
+- [x] Component `src/components/bento-icon.tsx`. **Done**: `BentoIcon` (2–3 layered glyphs, dev-mode warning + clamp on drift layer counts, sanctioned slot 96–160px, stroke clamped to the marketing band) and `LottieMoment` (throws on unregistered slot/file, idle-priority lazy JSON load, static fallback frame).
+- [x] Lottie loader with `loading="lazy"` and reduced-motion fallback. **Done**: fetch with `priority: "low"` + requestIdleCallback scheduling, IntersectionObserver one-shot playback (never replays on scroll-back), live `prefers-reduced-motion` listener falling back to the static frame.
+- [x] Tests: closed Lottie list, bento geometry contract. **Done**: `tests/unit/icon-policy-v2.test.ts` — 17 tests (version, stroke band, layer-count ban, registry pinning, sanction gates, slot uniqueness, micro-animation constants, CDN bans, origin gate, live stylesheet audit for scopes/keyframe/reduced-motion, component source audit). Suite now 1,126 passing.
 
 ## §4 Motion and animation plan
 
