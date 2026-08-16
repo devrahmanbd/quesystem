@@ -754,3 +754,13 @@ describe("Phase 3.4 server wiring", () => {
     expect(source).toContain("else if (conflictResult.error) partial = true;");
   });
 });
+
+describe("Phase 4.2 release evidence", () => {
+  it("keeps the Workline source-of-truth document aligned with the 4.2 contract", () => {
+    const document = read("docs/workline-source-of-truth.md");
+    expect(document).toContain("**Recovery Plan:** Phase 4.2");
+    expect(document).toContain("WORKLINE_SIGNATURE_CONTRACT_VERSION = 4.2.0");
+    expect(document).toContain("Unknown data is omitted");
+    expect(document).toContain("Customer names, email addresses, phone numbers");
+  });
+});

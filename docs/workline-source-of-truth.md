@@ -1,6 +1,6 @@
 # QUE Workline Source of Truth
 
-**Recovery Plan:** Phase 3.4  
+**Recovery Plan:** Phase 4.2
 **Contract:** `WORKLINE_SIGNATURE_CONTRACT_VERSION = 4.2.0`  
 **Implementation:** `src/lib/workline-signature.ts`, `src/components/live-workline.tsx`, and `src/lib/workspace-pulse.functions.ts`
 
@@ -40,6 +40,6 @@ Workline telemetry is restricted to endpoint, classified failure category, and r
 
 ## Acceptance evidence
 
-The Phase 3.4 contract suite verifies segment ordering, semantic tones, omission rules, stale/fresh classification, refresh floors and ceilings, panel focus behavior, sanctioned routes, telemetry blocklists, pure Now/Next/risk derivation, server wiring, and partial-state propagation. Focused verification passed **118 tests** across Workline, workspace health, and interaction contracts.
+The Phase 4.2 contract suite verifies segment ordering, semantic tones, omission rules, stale/fresh classification, refresh floors and ceilings, panel focus behavior, sanctioned routes, telemetry blocklists, pure Now/Next/risk derivation, server wiring, and partial-state propagation. Focused verification passed **118 tests** across Workline, workspace health, and interaction contracts. The earlier Phase 3.4 shell integration is retained as the responsive consumer boundary; this document is the Phase 4.2 signature release artifact.
 
 Full repository verification remains the release gate: the complete unit suite, strict TypeScript compilation, production build, and `git diff --check` must all pass before the phase commit is created.
