@@ -455,3 +455,457 @@ The finished experience must be **fast without feeling bare, expressive without 
 [2] [Zhang, M. et al. (2022). *The effect of color coding and layout coding on users’ visual search on mobile map navigation icons*. Frontiers in Psychology.](https://doi.org/10.3389/fpsyg.2022.1040533)
 
 [3] [Apple. *Human Interface Guidelines: Materials*.](https://developer.apple.com/design/human-interface-guidelines/materials)
+
+
+---
+
+# QUE Content, SEO, Conversion, and Visual Evidence Expansion — 12-Phase Program
+
+**Program purpose:** Extend the completed Product Experience Recovery Plan into a credible, product-led marketing and knowledge system. This program creates eleven substantive public pages, a durable SEO/content engine, QUE’s own blog and resource library, ethical neuroscience-informed sales copy, lead-generation paths, product evidence, visual diagrams, legal trust surfaces, and measurable release gates.
+
+**Binding source:** `/home/ubuntu/upload/pasted_content_2.txt` — **QUE Content + Imagery + Contrast Upgrade**. Every phase below converts that instruction into implementation work. The existing completed phases remain authoritative for product truth, authority boundaries, self-hosting, security, accessibility, and release readiness; this program must not weaken them.
+
+## Program-wide non-negotiables
+
+1. **Eleven public pages, each with 4,000+ meaningful words before final editing.** The 4,000-word minimum is a content budget, not filler. Every page must teach the reader something useful about bookings, operational coordination, implementation, or decision-making. Repetition, keyword stuffing, generic motivational copy, empty adjectives, and AI-generated padding do not count.
+2. **Truth before persuasion.** Only describe capabilities that exist, are documented as planned, or are explicitly labeled as a concept. Never invent customers, logos, testimonials, metrics, integrations, security certifications, pricing promises, market share, or performance outcomes. Demo data must be labeled as illustrative.
+3. **Progressive product comprehension.** The narrative must answer, in order: what QUE is, who uses it, what operational problem exists, how the fragmented workflow changes, what the product looks like, how the workflow behaves, why QUE is different, why the visitor should trust it, and what the next action is.
+4. **Evidence-led visual design.** Product UI, workflow diagrams, annotated screenshots, realistic demo data, interface closeups, and clearly labeled concepts take priority over stock photography or abstract decoration. Generated imagery may support the brand story but must never masquerade as product proof.
+5. **Ethical neuroscience-informed copy.** Use cognitive-load reduction, progressive disclosure, information scent, clear choice architecture, concrete loss framing, contrast, reciprocity through useful resources, and context-appropriate social proof. Do not use fake urgency, dark patterns, manipulative scarcity, fear amplification, or unsupported claims about how color changes behavior.
+6. **Contrast is a hard requirement.** All semantic tokens must map to tested readable states: `text-primary`, `text-secondary`, `text-muted`, `text-inverse`, `surface-primary`, `surface-secondary`, `surface-elevated`, `border-subtle`, `border-strong`, `accent-primary`, and `accent-hover`. Test light, dark, hover, focus, disabled, active, image, gradient, and mobile states against WCAG expectations.
+7. **Meaningful motion only.** Use GSAP or the project motion system for causality: product crossfades, workflow progression, change propagation, before/after consolidation, section reveals, and navigational continuity. Every animation requires a reduced-motion path, keyboard-safe behavior, bounded timing, and a reason tied to comprehension.
+8. **Mobile is a re-composition, not a shrunken desktop.** Product imagery must crop intelligently, preserve readable labels, stack supporting context, and use tabs, accordions, scrollers, or progressive disclosure where necessary without deleting essential product meaning.
+9. **Self-hosted and privacy-safe.** Forms, analytics, assets, and content delivery must remain compatible with the existing self-hosted Supabase, Redis, Prometheus, Grafana, Sentry, Loki, Promtail, Alertmanager, OpenResty, and TLS architecture. No cloud-only marketing dependency may be introduced without an explicit architecture decision.
+10. **Every page is a release artifact.** Each page requires source-of-truth copy, content schema, SEO metadata, structured data, internal-link map, image/diagram manifest, accessibility notes, responsive rules, analytics events, and a QA record.
+
+## 12-phase delivery sequence
+
+### Phase 1 — Product truth, audience, information architecture, and SEO foundation
+
+**Objective:** Establish the facts, audience model, information scent, URL architecture, taxonomy, and conversion hierarchy before writing copy or drawing more screens.
+
+**Required work:**
+
+- Create a capability ledger dividing every claim into **live**, **verified planned**, **concept only**, and **not supported**.
+- Document the actual booking lifecycle, available staff/team/resource behavior, customer flow, notifications, forms, analytics, payments, integrations, domains, branding, CMS, and operational history based on code and authorized backend contracts.
+- Define primary audiences from the actual product: owners/managers, operations teams, staff, customer-facing teams, customers, implementation evaluators, and technical/self-hosting evaluators where supported.
+- Define the eleven-page URL tree and navigation hierarchy: `/`, `/features`, `/why-que`, `/solutions`, `/pricing`, `/documentation`, `/resources`, `/blog`, `/contact`, `/legal`, and `/refund-policy`.
+- Define canonical URLs, indexability, noindex rules, breadcrumbs, internal-link hubs, XML sitemap inclusion, robots policy, Open Graph/Twitter metadata, language strategy, and future pagination rules.
+- Create a query map separating educational intent, commercial investigation, transactional intent, support intent, and brand intent. Do not chase keywords that the product cannot answer honestly.
+- Create a content evidence register linking every planned claim to a route, contract, screenshot, source document, customer-provided proof, or explicit “illustrative demo” label.
+- Establish content ownership, review cadence, change history, legal review, and deprecation rules.
+
+**Acceptance gates:** No page brief proceeds until its claims have an evidence status, its canonical URL is approved, its audience and next action are defined, and its internal links have a destination.
+
+### Phase 2 — Messaging, ethical neuroscience copy system, and conversion architecture
+
+**Objective:** Build the reusable copy and persuasion system that makes every page clearer and more commercially useful without inventing emotional or scientific certainty.
+
+**Required work:**
+
+- Write a one-sentence product definition: what QUE is, who uses it, and which operational problem it solves.
+- Define message hierarchy: category, problem, mechanism, proof, differentiation, implementation, trust, and CTA.
+- Create a voice guide: direct, operational, specific, calm, evidence-led, technically credible, and never inflated.
+- Create a banned-language list covering vague AI language, unsupported speed claims, fabricated certainty, dark-pattern urgency, jargon, and empty “powerful/easy/transform” copy.
+- Define copy patterns for **What it does / Why it matters / How it works / What the user sees / Result** for every major feature.
+- Apply ethical cognitive principles: one dominant action per section, clear labels, progressive disclosure, concrete examples, explanatory microcopy around screenshots, and choice reduction where it improves comprehension.
+- Define lead-generation paths: product tour, request a walkthrough, implementation conversation, documentation visit, resource download, contact inquiry, and newsletter only where the value exchange is explicit.
+- Define lead form fields, validation, consent, PII minimization, rate limiting, honeypot or equivalent bot control, redaction, confirmation states, failure recovery, and self-hosted storage/notification contracts.
+- Define event taxonomy for view, product-tour step, screenshot hotspot, FAQ expansion, CTA intent, form start, form success, form failure, documentation search, and resource download.
+
+**Acceptance gates:** Every conversion path has a truthful promise, a clear privacy explanation, a success/failure state, a non-JavaScript fallback where appropriate, and a measurable but privacy-safe event contract.
+
+### Phase 3 — Product evidence library, imagery system, diagrams, and contrast upgrade
+
+**Objective:** Replace thin decoration with a coherent library of authentic product evidence and reusable visual primitives.
+
+**Required work:**
+
+- Build real or explicitly labeled demo screens for the central dashboard, booking management, calendar, availability, team coordination, customer booking view, resources, notifications, activity/history, settings, integrations, and analytics only where supported.
+- Create an interactive product gallery with Operations, Booking, Scheduling, Coordination, Visibility, and Automation chapters. Each chapter needs a large product view, concise explanation, hotspots or labels, and a transition that communicates causality.
+- Create bespoke diagrams for booking lifecycle, operational system relationships, change propagation, before/after consolidation, implementation sequence, and self-hosted architecture where appropriate.
+- Define a single image treatment: aspect-ratio families, framing, radius, depth, captions, loading strategy, alt-text pattern, dark/light handling, and mobile crops.
+- Generate custom campaign/brand imagery only for operational flow, scheduling, coordination, connected systems, or real-world booking contexts. Reject generic people-at-laptop, server-room, glowing-brain, purple-blob, and stock-photo substitutes.
+- Define a large hero product composition with actual UI, secondary context panel, clear CTA, subtle motion, and immediate product recognition.
+- Create micro-content labels around every major screenshot: availability, ownership, synchronization, next action, state change, and evidence status.
+- Audit the semantic contrast tokens in light, dark, high-contrast, low-transparency, disabled, hover, focus, image, gradient, and mobile states. Add scrims or solid readability layers wherever imagery or gradients compete with text.
+- Perform the grayscale hierarchy test and gradient-removal test. Fix hierarchy before adding more color or motion.
+
+**Acceptance gates:** No visual ships without a source, evidence label, alt text, mobile behavior, contrast result, and clear explanation of what the visitor should learn from it.
+
+### Phase 4 — Page 1: Home / QUE operating system
+
+**URL:** `/`
+
+**Primary job:** Make a first-time visitor understand QUE within seconds, then earn deeper exploration through product proof and one clear next action.
+
+**Minimum 4,000-word content architecture:**
+
+1. Definition of QUE and the operational audience.
+2. The fragmented booking problem shown as a visual chain.
+3. The QUE approach: fragmented workflow into one operational layer.
+4. Hero product composition with actual or labeled demo UI.
+5. In-action walkthrough from booking request to completion.
+6. Product gallery with at least six meaningful contexts.
+7. Booking lifecycle and change-propagation diagrams.
+8. Role-based benefits for owners/managers, operations teams, staff, customer-facing teams, and customers where supported.
+9. Feature depth using What/Why/How/Seen/Result.
+10. Implementation and onboarding explanation.
+11. Security, self-hosting, accessibility, and data-responsibility overview with links to authoritative pages.
+12. Evidence-safe comparison against fragmented manual workflows and configuration-heavy alternatives.
+13. Useful FAQ with accurate answers.
+14. Strong product-specific final CTA.
+
+**SEO and conversion:** Define one primary category intent, supporting educational intents, Organization/Product/WebSite/Breadcrumb/FAQ schema where valid, canonical metadata, internal links to Features, Solutions, Pricing, Documentation, Resources, and Contact, and distinct CTA copy for product exploration versus conversation.
+
+**Visual and motion gates:** Before/after fragmentation consolidation, sticky in-action product sequence, product crossfades, diagram causality, responsive dashboard crop, keyboard and reduced-motion paths, and no repeated headline/card pattern.
+
+### Phase 5 — Pages 2 and 3: Features and Why QUE
+
+#### Page 2 — Features (`/features`)
+
+**Primary job:** Help evaluators understand the product surface in operational depth, not through a list of adjectives.
+
+**Minimum 4,000-word content architecture:**
+
+- Feature overview organized by outcomes and workflow stages.
+- Unified bookings, availability, calendar, staff/team coordination, customer handoff, forms, pages/CMS, domains/branding, notifications, inbox/follow-up, reviews, analytics, payments, integrations, and security only where verified.
+- For every priority feature: What it does, why it matters, how it works, what the user sees, failure states, permissions, and result.
+- Product tour with Dashboard, Bookings, Schedule, Customers, Resources, Automation, and Analytics stops where supported.
+- Feature comparison matrix based on real scope, not competitor disparagement.
+- Implementation notes and role-specific paths.
+- Feature FAQ, glossary, and related Documentation/Resources links.
+
+**SEO:** Feature-cluster architecture, SoftwareApplication/Product/FAQ/Breadcrumb schema only when factual, individual anchor sections, concise metadata, and intent-specific internal links.
+
+#### Page 3 — Why QUE (`/why-que`)
+
+**Primary job:** Explain the product philosophy and differentiation in terms an operator can test: less mental work, faster operational action, and coherent ownership.
+
+**Minimum 4,000-word content architecture:**
+
+- The cost of fragmented operational context.
+- Why another dashboard is not the answer.
+- QUE’s operating-layer model.
+- Before/after workflow comparison.
+- Product evidence for Workline, ownership, state propagation, role separation, and customer handoff.
+- Honest comparison against spreadsheets, messaging chains, generic calendars, and open-source alternatives where evidence exists.
+- Tradeoffs and who QUE is not for.
+- Self-hosting and control principles.
+- Case-study-ready structure without fabricated customer claims.
+- FAQ and decision checklist.
+
+**Neuroscience/copy gate:** Use recognition, progressive disclosure, contrast, concrete loss of context, and choice clarity; never use fear, fake scarcity, or unsupported behavioral science claims.
+
+### Phase 6 — Page 4: Solutions and use-case narratives
+
+**URL:** `/solutions`
+
+**Primary job:** Let an actual operational context recognize its own problem and see a credible QUE workflow without inventing industries.
+
+**Minimum 4,000-word content architecture:**
+
+- Define the supported operational contexts from product evidence before naming solution segments.
+- For each actual use case: Problem, current workflow, QUE workflow, product evidence, changed state, result, implementation notes, and limitations.
+- Use role-based sections for owners/managers, operations teams, staff, customer-facing teams, and customers where supported.
+- Include booking lifecycle, resource coordination, schedule change, follow-up ownership, and customer communication scenarios.
+- Add solution selector, interactive diagrams, annotated product screenshots, implementation checklist, FAQ, and CTA to Product Tour/Contact.
+- Clearly label illustrative demo scenarios and avoid pretending they are customer case studies.
+
+**SEO:** Build use-case clusters only from supported workflows; create FAQ and breadcrumb schema when eligible; establish links from Features, Resources, Blog, Documentation, and Pricing.
+
+### Phase 7 — Pages 5 and lead generation: Pricing and commercial qualification
+
+#### Page 5 — Pricing (`/pricing`)
+
+**Primary job:** Make commercial evaluation clear, honest, and low-friction without invented packages or hidden conditions.
+
+**Minimum 4,000-word content architecture:**
+
+- Pricing philosophy and what determines fit.
+- Actual plans, limits, billing terms, implementation assumptions, support boundaries, and self-hosting implications when known.
+- Feature-by-plan matrix tied to verified capabilities.
+- Cost-of-fragmentation explanation using a calculator only if every input and output is transparent.
+- Procurement, security, data handling, cancellation, refunds, and implementation FAQs.
+- Comparison between self-serve, guided implementation, and contact-led evaluation only where supported.
+- Lead paths: start, request walkthrough, ask a pricing question, and documentation route.
+
+**Lead-generation requirements:** Forms must minimize PII, state what happens next, validate server-side, rate-limit abuse, preserve failure recovery, record consent, and avoid sending secrets or sensitive booking data to analytics.
+
+**SEO:** Product/Offer schema only from real pricing data, canonical metadata, `noindex` for experimental price variants, and strong links to Refund Policy, Contact, Documentation, and Features.
+
+### Phase 8 — Pages 6 and 7: Documentation and Resources
+
+#### Page 6 — Documentation (`/documentation`)
+
+**Primary job:** Give technical and operational evaluators a credible path from first question to implementation confidence.
+
+**Minimum 4,000-word content architecture:**
+
+- Documentation landing page with task-oriented information architecture.
+- Getting started, concepts, booking lifecycle, roles and permissions, workspace setup, staff, customers, resources, availability, calendar, integrations, notifications, analytics, domains/branding, security, self-hosting, backups, recovery, and troubleshooting only where documented.
+- Clear distinction between conceptual guides, procedures, API/integration reference, and operational runbooks.
+- Versioning, last-reviewed dates, code/sample provenance, prerequisites, failure states, and support escalation.
+- Search, filters, breadcrumbs, related articles, copy-link controls, and accessible code blocks.
+- Documentation CTA to start, contact, or request clarification.
+
+**SEO:** Index only canonical useful docs; use TechArticle/HowTo/Breadcrumb schema only when criteria are met; avoid thin duplicate pages and generated doorway content.
+
+#### Page 7 — Resources (`/resources`)
+
+**Primary job:** Offer useful, downloadable or readable material that helps an operator improve booking operations even before purchase.
+
+**Minimum 4,000-word content architecture:**
+
+- Resource hub with guides, checklists, templates, implementation planning, workflow maps, security/self-hosting notes, glossary, and product tour entry points.
+- Each resource needs audience, problem, expected takeaway, estimated reading time, update date, evidence/source list, and next action.
+- Lead magnets must provide real value before requesting contact details; include a no-form alternative where appropriate.
+- Resource taxonomy and related-content graph.
+- FAQ on formats, privacy, updates, and unsubscribing.
+
+**SEO:** Resource schema where valid, canonical downloadable assets, accessible PDFs/Markdown where used, descriptive filenames, and noindex for duplicate gated/ungated variants.
+
+### Phase 9 — Page 8: QUE Blog and editorial system
+
+**URL:** `/blog`
+
+**Primary job:** Build QUE’s own durable editorial channel for operational education, product learning, release transparency, and search discovery.
+
+**Minimum 4,000-word page-level content architecture:**
+
+- Blog landing page with editorial promise, categories, featured article, latest articles, search/filter, author/updated metadata, and newsletter consent.
+- Launch at least three deeply useful pillar articles and six supporting articles before declaring the blog complete. Each article must be meaningful, source-aware, and linked into the product pages.
+- Editorial pillars: booking operations, team/resource coordination, customer handoff, implementation and change management, security/self-hosting, product updates, and operational measurement where actual data exists.
+- Define article template: title, standfirst, author, reviewed date, reading time, table of contents, diagrams/screenshots, examples, caveats, source links, FAQ, related content, and CTA.
+- Avoid keyword stuffing, AI slop, unverified trend claims, fake customer stories, and generic listicles.
+- Define editorial governance: brief, research, technical review, product truth review, legal review when needed, accessibility review, update cadence, corrections, canonical migration, and retirement.
+- Add Article/BlogPosting/Person/Breadcrumb schema only when valid and ensure author identity is real and reviewable.
+
+**Design:** Reading-first typography, strong contrast, inline product evidence, sticky but non-obstructive table of contents, diagrams that explain rather than decorate, mobile-safe media, and share/print behavior without third-party lock-in.
+
+### Phase 10 — Pages 9, 10, and 11: Contact, Legal, and Refund Policy
+
+#### Page 9 — Contact (`/contact`)
+
+**Primary job:** Convert a serious question into a trustworthy next step with minimum friction and clear expectations.
+
+**Minimum 4,000-word content architecture:**
+
+- Contact options by intent: product walkthrough, implementation, support, security, partnership, media, billing, and feedback where actually supported.
+- Explain response expectations only when operationally true.
+- Form field rationale, privacy notice, consent, spam handling, rate limits, failure recovery, duplicate submission behavior, and confirmation path.
+- Self-hosted support/contact architecture and escalation ownership.
+- FAQ, documentation shortcuts, status/degraded-state note, and alternative non-form paths.
+- No invented office addresses, phone numbers, response-time guarantees, or support tiers.
+
+#### Page 10 — Legal (`/legal`)
+
+**Primary job:** Make legal and trust information findable, readable, current, and consistent with actual operation.
+
+**Minimum 4,000-word content architecture, subject to qualified legal review:**
+
+- Terms of service, acceptable use, privacy overview, cookie/analytics explanation, data processing responsibilities, intellectual property, user content, service availability, changes, termination, dispute/contact details, and jurisdiction placeholders only where approved.
+- Link to detailed policies where separate documents are required.
+- Explain data collection and retention in plain language without overriding formal policy text.
+- Version history, effective date, last reviewed date, language/locale behavior, and print/download support.
+- Never represent legal drafts as final legal advice; route final text through qualified counsel.
+
+#### Page 11 — Refund Policy (`/refund-policy`)
+
+**Primary job:** Explain eligibility, process, timing, exceptions, self-serve versus contact-led handling, and escalation without ambiguity.
+
+**Minimum 4,000-word content architecture, subject to qualified legal and finance review:**
+
+- Plain-language summary and formal policy.
+- Eligibility by product/plan/payment state only when known.
+- Cancellation, renewal, prorating, trials, implementation fees, taxes, failed payments, chargebacks, duplicate payments, refunds to original method, timing, evidence required, and appeal path.
+- Link to Pricing, Contact, Legal, and support documentation.
+- No promises that contradict payment-provider, jurisdictional, or signed-contract requirements.
+
+**Accessibility and trust gates for all three pages:** keyboard-first forms, visible focus, error summaries, no color-only status, privacy-safe logs, correct heading hierarchy, high-contrast text, print/readability mode, and no dark-pattern consent.
+
+### Phase 11 — Technical SEO, content operations, analytics, and lead-quality infrastructure
+
+**Objective:** Turn the eleven pages into a maintainable, measurable, self-hosted content system.
+
+**Required work:**
+
+- Implement typed page metadata, canonical URLs, Open Graph images, Twitter cards, robots directives, sitemap generation, breadcrumbs, structured data validation, and 404/redirect governance.
+- Build content schemas for pages, articles, resources, FAQs, authors, diagrams, product screenshots, evidence labels, and update history.
+- Add internal-link checks, orphan-page detection, duplicate-title detection, missing-description checks, broken-image checks, heading hierarchy checks, unsupported-claim linting, and stale-content reports.
+- Add privacy-safe lead and content analytics with explicit event contracts, PII redaction, retention limits, consent behavior, and Sentry/Grafana/Prometheus observability where applicable.
+- Define search-console/webmaster verification as deployment operations without committing credentials.
+- Define performance budgets: image dimensions, modern formats, lazy loading, critical hero policy, font loading, JavaScript route chunks, and animation cost.
+- Add content preview/staging workflow so unreviewed copy never appears on production routes.
+- Define redirects and canonical migration strategy for future page changes.
+
+**Acceptance gates:** Every indexed URL has one canonical, one clear query intent, one primary CTA, no orphan status, valid metadata, an evidence-backed content owner, and an automated lint result.
+
+### Phase 12 — Integrated QA, launch, and continuous improvement
+
+**Objective:** Prove that the content system is informative, visual, credible, readable, high-contrast, product-led, responsive, and maintainable before launch.
+
+**Required test matrix:**
+
+- **Content truth:** every claim maps to live capability, verified plan, concept label, or source.
+- **Word-count quality:** each eleven-page document has 4,000+ meaningful words; no filler, duplication, or keyword stuffing.
+- **SEO:** title, description, canonical, robots, sitemap, headings, structured data, internal links, Open Graph, and noindex behavior.
+- **Visual:** product screenshots, diagrams, campaign imagery, detail imagery, image captions, alt text, aspect ratios, loading states, mobile crops, and evidence labels.
+- **Contrast:** light, dark, high-contrast, low-transparency, hover, focus, disabled, active, image, gradient, grayscale, gradient-removal, and mobile tests.
+- **Interaction:** product gallery hotspots, tour state, crossfade/clip/slide transitions, sticky in-action sequence, accordions, tabs, forms, error recovery, keyboard paths, touch targets, skip navigation, and deep links.
+- **Motion:** GSAP timelines, scroll reveal, workflow causality, before/after consolidation, reduced motion, tab visibility, cancellation, bounded duration, and no content hidden when animation is disabled.
+- **Responsive:** desktop, laptop, tablet, mobile, narrow mobile, landscape mobile, zoom, text enlargement, and long-content behavior.
+- **Accessibility:** semantic landmarks, headings, labels, form errors, focus order, focus visibility, screen-reader names, no color-only meaning, reduced motion, and non-JavaScript fallback.
+- **Performance:** production build, SSR, route HTTP status, Core Web Vitals budgets, bundle budgets, image budgets, font loading, and no hydration warnings.
+- **Security:** XSS sanitization, CSRF/origin checks, rate limits, PII redaction, form abuse, tenant boundaries, safe redirects, dependency scans, secret scans, and no directory exposure.
+- **Legal/trust:** policy dates, consent language, refund path, contact ownership, security claims, and release approval.
+
+**Release artifacts:**
+
+- eleven page source-of-truth content files, each 4,000+ words;
+- page-by-page SEO and internal-link matrix;
+- product screenshot and diagram manifest;
+- design tokens and contrast report;
+- animation interaction contract;
+- content claim/evidence ledger;
+- lead-form and analytics contract;
+- accessibility report;
+- performance report;
+- visual QA screenshot matrix;
+- editorial and legal review log;
+- launch decision record;
+- rollback and content-correction runbook.
+
+**Definition of Done:** The website is not complete because it has more pages or more motion. It is complete only when a prospective customer can understand what QUE does, who it serves, what problem exists, how the workflow changes, what the product looks like, why it is credible, what implementation involves, and what to do next—while every claim, visual, interaction, and policy remains truthful, readable, accessible, measurable, and maintainable.
+
+## Eleven-page content production matrix
+
+| # | Page | URL | Primary search/conversion intent | Minimum content proof | Primary CTA |
+|---:|---|---|---|---|---|
+| 1 | Home / QUE operating system | `/` | Understand category and begin evaluation | Product story, before/after, in-action workflow, gallery, FAQ | Explore QUE / Request walkthrough |
+| 2 | Features | `/features` | Investigate capability depth | Feature demonstrations, product tour, workflow states, limits | Explore features / Start |
+| 3 | Why QUE | `/why-que` | Compare operating models | Differentiation, tradeoffs, evidence-led comparison | See the operating model |
+| 4 | Solutions | `/solutions` | Match a supported operational context | Problem/workflow/QUE/result use cases | Find your workflow |
+| 5 | Pricing | `/pricing` | Evaluate commercial fit | Transparent plans, terms, implementation, FAQ | View fit / Ask pricing |
+| 6 | Documentation | `/documentation` | Validate implementation and operation | Task-oriented docs, concepts, runbooks, troubleshooting | Start with documentation |
+| 7 | Resources | `/resources` | Learn and exchange value | Guides, checklists, templates, product education | Get the resource |
+| 8 | Blog | `/blog` | Discover operational knowledge and product updates | Pillars, articles, sources, authors, related product evidence | Read the next guide |
+| 9 | Contact | `/contact` | Start a qualified conversation | Intent routing, privacy-safe form, expectations, alternatives | Contact QUE |
+| 10 | Legal | `/legal` | Assess formal trust and obligations | Plain-language overview plus reviewed policy links | Review policies |
+| 11 | Refund Policy | `/refund-policy` | Resolve payment and cancellation uncertainty | Eligibility, process, timing, exceptions, escalation | Ask a billing question |
+
+## Required implementation file structure
+
+- `docs/content/00-content-truth-ledger.md`
+- `docs/content/01-home.md`
+- `docs/content/02-features.md`
+- `docs/content/03-why-que.md`
+- `docs/content/04-solutions.md`
+- `docs/content/05-pricing.md`
+- `docs/content/06-documentation.md`
+- `docs/content/07-resources.md`
+- `docs/content/08-blog.md`
+- `docs/content/09-contact.md`
+- `docs/content/10-legal.md`
+- `docs/content/11-refund-policy.md`
+- `docs/content/seo-internal-link-matrix.md`
+- `docs/content/evidence-and-claim-ledger.md`
+- `docs/content/editorial-review-log.md`
+- `public/marketing/product/`
+- `public/marketing/diagrams/`
+- `src/lib/marketing-content.ts`
+- `src/lib/marketing-seo.ts`
+- `src/lib/marketing-schema.ts`
+- `src/lib/lead-generation.ts`
+- `src/components/marketing/product-gallery.tsx`
+- `src/components/marketing/product-tour.tsx`
+- `src/components/marketing/workflow-diagram.tsx`
+- `src/components/marketing/content-break.tsx`
+- `src/components/marketing/lead-form.tsx`
+
+## Program tracking checklist
+- [x] Phase 0 — Product truth ledger, audience baseline, evidence policy, SEO/IA baseline, and editorial governance
+  - **Completed:** `docs/content/00-content-truth-ledger.md`, `docs/content/evidence-and-claim-ledger.md`, `docs/content/seo-ia-baseline.md`, and `docs/content/editorial-review-log.md`.
+  - **Gate:** Current capability claims, future-only calling/chat/conference scope, deployment-dependent integrations, visual evidence manifest requirements, audience map, canonical page inventory, indexability baseline, ownership model, and unresolved Phase 1 decisions are recorded.
+- [ ] Phase 1 — Product truth, audience, information architecture, and SEO foundation
+- [ ] Phase 2 — Messaging, ethical neuroscience copy system, and conversion architecture
+- [ ] Phase 3 — Product evidence library, imagery system, diagrams, and contrast upgrade
+- [ ] Phase 4 — Home page, 4,000+ meaningful words, product story, gallery, in-action sequence, FAQ, CTA
+- [ ] Phase 5 — Features and Why QUE pages, each 4,000+ meaningful words with evidence
+- [ ] Phase 6 — Solutions page, 4,000+ meaningful words, supported use cases, diagrams, proof
+- [ ] Phase 7 — Pricing page, 4,000+ meaningful words, commercial clarity, lead-generation paths
+- [ ] Phase 8 — Documentation and Resources pages, each 4,000+ meaningful words and maintainable taxonomy
+- [ ] Phase 9 — QUE Blog, editorial system, pillar/supporting articles, authorship, and SEO
+- [ ] Phase 10 — Contact, Legal, and Refund Policy pages, each 4,000+ meaningful words subject to review
+- [ ] Phase 11 — Technical SEO, structured data, content operations, analytics, performance, and lead infrastructure
+- [ ] Phase 12 — Integrated content, visual, accessibility, performance, security, legal, and launch QA
+
+**Status:** Roadmap created. No page is considered complete until its 4,000+ word source document, evidence ledger, SEO metadata, visual manifest, accessible implementation, QA record, and stakeholder review are complete.
+
+## References
+
+- Attached design instruction: `/home/ubuntu/upload/pasted_content_2.txt`
+- Existing product recovery plan and technical contracts: earlier sections of this `TODO.md`
+- OWASP Top 10 and Web Security Testing Guide: https://owasp.org/www-project-web-security-testing-guide/
+- WCAG contrast and accessibility requirements: https://www.w3.org/TR/WCAG22/
+- Google Search technical documentation: https://developers.google.com/search/docs
+- Playwright testing documentation: https://playwright.dev/docs/test-intro
+
+## Change control
+
+This expansion roadmap does not authorize inventing product capabilities, customer proof, pricing, legal terms, or metrics. Any material product change must update the capability ledger, source-of-truth documentation, test contracts, and release evidence before appearing in public copy.
+
+---
+
+# 12-Phase Program Closeout
+
+The eleven pages and the content system are a product trust surface. Phase 0 establishes the evidence and information-architecture gate; the next implementation session should begin with stakeholder approval and Phase 1 evidence collection, not with page styling or bulk copy generation.
+- [ ] Owner approval of this roadmap
+- [x] Product truth ledger created — Phase 0 artifacts recorded in `docs/content/00-content-truth-ledger.md` and `docs/content/evidence-and-claim-ledger.md`
+- [x] Content ownership baseline assigned — final named owners remain a Phase 1 decision
+- [ ] Legal reviewer assigned for Legal and Refund Policy
+- [x] SEO baseline captured — `docs/content/seo-ia-baseline.md`
+- [ ] Existing page analytics baseline captured without exposing PII
+- [x] Phase 0 kickoff recorded — `docs/content/editorial-review-log.md`
+- [ ] Phase 1 kickoff recorded after open decisions are assigned
+
+---
+
+# Sources for the Content + Imagery + Contrast Upgrade
+
+The attached instruction is the controlling source for this program. Its requirements have been translated into the phases above: more substantive content, product-first imagery, realistic demo evidence, bespoke diagrams, product tour behavior, before/after workflow, role-based explanation, properly contextualized proof, useful FAQ, strong product CTA, custom art direction, consistent image treatment, explicit contrast tokens, stronger body text, gradient readability layers, visual hierarchy, content breaks, meaningful numbers only, micro-content around visuals, responsive re-composition, mobile content preservation, content rhythm, grayscale testing, gradient-removal testing, final comprehension testing, and a quality bar of **more informative, more visual, more credible, more readable, higher contrast, more product-led, more responsive, and more memorable**.
+
+The implementation team must treat “more” as **more understanding**, never merely more words, more imagery, more color, or more motion.
+
+---
+
+# End of QUE 12-Phase Content, SEO, and Visual Expansion Roadmap
+
+_Generated from the attached design instruction and the existing QUE recovery plan. Date: 2026-08-17._
+
+---
+
+# TODO.md 12-PHASE CONTENT PROGRAM — FINAL INDEX
+
+| Phase | Deliverable | Primary owner | Release gate |
+|---:|---|---|---|
+| 1 | Product truth, audience, IA, and SEO foundation | Product + SEO | Claims and URLs approved |
+| 2 | Messaging, ethical conversion, and lead architecture | Product marketing + UX | Copy system and form contracts approved |
+| 3 | Product imagery, diagrams, gallery, and contrast tokens | Design + Frontend | Evidence manifest and contrast pass |
+| 4 | Home page | Product marketing + Frontend | 4,000+ words, product proof, CTA, QA |
+| 5 | Features + Why QUE | Product marketing + Frontend | 8,000+ words, feature evidence, comparison QA |
+| 6 | Solutions | Product marketing + UX | Supported use cases and visual proof |
+| 7 | Pricing + lead generation | Product + Legal + Growth | Accurate commercial and consent flow |
+| 8 | Documentation + Resources | Docs + Product | Task-oriented content and indexability |
+| 9 | Blog and editorial system | Editorial + Product | Pillars, article templates, review process |
+| 10 | Contact + Legal + Refund | Growth + Legal + Support | Policy, form, and accessibility approval |
+| 11 | Technical SEO and content operations | Engineering + SEO | Automated lint, schema, sitemap, analytics |
+| 12 | Integrated launch QA | QA + Product + Engineering | All evidence gates green |
+
+## Completion rule
+
+The program is complete only when all eleven pages are published or explicitly staged, all eleven source documents exceed 4,000 meaningful words, every claim has an evidence status, every major visual has a source and alt text, every lead path is privacy-safe, every page passes SEO/accessibility/contrast/responsive/performance QA, and stakeholder sign-off is recorded.
+
+---
+
+# End of appended program
