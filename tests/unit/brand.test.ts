@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   APPROVED_HEX,
+  BRAND_STATE_SCOPES,
+  auditBrandStateCoverage,
   AXIS_TIERS,
   BRAND_CONTRACT_VERSION,
   NON_ACTION_AXES,
@@ -303,6 +305,21 @@ describe("styles.css implements the brand contract", () => {
       drifted,
       `legacy-scope palette drift (new hex introduced): ${drifted.join(", ")}`,
     ).toEqual([] as string[]);
+  });
+
+  it("audits every required light, dark, contrast, transparency, and disabled hook", () => {
+    const findings = auditBrandStateCoverage(css);
+    expect(
+      findings,
+      findings.map((finding) => `${finding.state}: ${finding.detail}`).join("\n"),
+    ).toEqual([]);
+    expect(BRAND_STATE_SCOPES).toHaveLength(7);
+  });
+
+  it("keeps state-aware focus and surface values inside the approved palette", () => {
+    for (const value of ["#142133", "#1D2B40", "#5F8CFF", "#003BBD"]) {
+      expect(isApprovedHex(value)).toBe(true);
+    }
   });
 
   it("RAW_PALETTE values are all approved", () => {

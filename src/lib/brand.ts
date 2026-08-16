@@ -112,6 +112,68 @@ export const SEMANTIC_AXES: readonly AxisName[] = [
 /** All state tiers an axis must expose. */
 export const AXIS_TIERS: readonly AxisTier[] = ["rest", "hover", "pressed", "disabled"] as const;
 
+/**
+ * Environment/state surfaces that must be represented before a brand token is
+ * considered production-ready. These are CSS hooks rather than browser APIs,
+ * which keeps the audit deterministic and usable in SSR/CI.
+ */
+export const BRAND_STATE_SCOPES = [
+  { name: "light", selector: ":root", required: ["--que-action", "--que-canvas"] },
+  { name: "dark", selector: ".dark", required: ["--que-action", "--que-canvas"] },
+  {
+    name: "high-contrast",
+    selector: '[data-contrast="more"]',
+    required: ["--que-action", "--que-focus"],
+  },
+  {
+    name: "forced-colors",
+    selector: "forced-colors: active",
+    required: ["--que-action", "--que-focus"],
+  },
+  {
+    name: "low-transparency",
+    selector: '[data-transparency="reduced"]',
+    required: ["--que-surface-opaque"],
+  },
+  {
+    name: "prefers-reduced-transparency",
+    selector: "prefers-reduced-transparency: reduce",
+    required: ["--que-surface-opaque"],
+  },
+  { name: "disabled", selector: ":disabled", required: ["--que-action-disabled"] },
+] as const;
+
+export type BrandStateAuditFinding = {
+  state: (typeof BRAND_STATE_SCOPES)[number]["name"];
+  detail: string;
+};
+
+/**
+ * Verify that every required environment/state hook is represented in CSS.
+ * This intentionally checks authored contract markers rather than attempting
+ * to parse CSS; the browser remains responsible for cascade semantics while
+ * CI guarantees that a state cannot disappear silently.
+ */
+export function auditBrandStateCoverage(css: string): BrandStateAuditFinding[] {
+  const findings: BrandStateAuditFinding[] = [];
+  for (const scope of BRAND_STATE_SCOPES) {
+    if (!css.includes(scope.selector)) {
+      findings.push({ state: scope.name, detail: `Missing state selector ${scope.selector}.` });
+      continue;
+    }
+    for (const token of scope.required) {
+      if (!css.includes(token)) {
+        findings.push({ state: scope.name, detail: `State ${scope.name} is missing ${token}.` });
+      }
+    }
+  }
+  return findings;
+}
+
+export function isBrandStateCoverageValid(css: string): boolean {
+  return auditBrandStateCoverage(css).length === 0;
+}
+
 /* =========================================================================
  * Semantic contract — axis → tier → value, with CSS variable mapping.
  *
@@ -340,6 +402,12 @@ export const APPROVED_HEX: ReadonlySet<string> = new Set(
     RAW_PALETTE.inkContrast,
     RAW_PALETTE.muted,
     RAW_PALETTE.hairline,
+    // State-specific semantic fallbacks: dark surface inversion and contrast focus.
+    "#142133",
+    "#1D2B40",
+    "#5F8CFF",
+    "#003BBD",
+    "#EEF3F9",
     // Additional approved neutrals already in use by earlier phases.
     "#F0EBFF", // alias of energySoft
     "#EAF0FF", // alias of actionSoft
