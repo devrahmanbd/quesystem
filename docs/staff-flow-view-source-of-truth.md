@@ -1,6 +1,6 @@
 # QUE Staff Flow View Source of Truth
 
-**Release phase:** Recovery Plan Phase 4.3  
+**Release phase:** Recovery Plan Phase 5.2
 **Contract:** `FLOW_VIEW_CONTRACT_VERSION = 5.2.0`  
 **Primary sources:** `src/lib/flow-view.ts`, `src/lib/flow-view.functions.ts`, `src/components/staff-flow-view.tsx`, `src/routes/_authenticated/dashboard.index.tsx`, and `tests/unit/flow-view.test.ts`
 
@@ -36,7 +36,7 @@ This document is intentionally descriptive rather than a second implementation a
 
 ## Recovery-plan mapping
 
-Phase 4.3 closes the staff execution-flow recovery item by preserving a personal, evidence-led home instead of rebuilding the owner dashboard for staff. The implementation removes owner residue at the source, keeps the wire privacy-safe, and makes degraded states explicit so a busy staff member can trust the next action presented.
+Phase 5.2 closes the staff execution-flow recovery item by preserving a personal, evidence-led home instead of rebuilding the owner dashboard for staff. The implementation removes owner residue at the source, keeps the wire privacy-safe, and makes degraded states explicit so a busy staff member can trust the next action presented.
 
 **Source PDF:** `/home/ubuntu/upload/QUE_—_Product_Experience_Recovery_Plan.pdf`
 
