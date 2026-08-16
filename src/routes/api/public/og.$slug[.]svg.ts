@@ -70,11 +70,11 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
       <circle cx="43" cy="134" r="14" fill="${mark.coral}" opacity="0.16"/>
       <circle cx="43" cy="134" r="7.5" fill="${mark.coral}"/>
     </g>
-    <text x="215" y="115" font-family="Sora, Manrope, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#ffffff">QUE</text>
+    <text x="215" y="115" font-family="Inter Tight, Inter, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#ffffff">QUE</text>
   </g>
-  <text x="96" y="220" font-family="Sora, Manrope, system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" fill="#ffffff">${esc(name)}</text>
-  <text x="96" y="300" font-family="Sora, Manrope, system-ui, -apple-system, sans-serif" font-size="34" font-weight="400" fill="rgba(255,255,255,0.85)">${esc(tagline)}</text>
-  <text x="96" y="540" font-family="Sora, Manrope, system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="rgba(255,255,255,0.75)">Powered by Que</text>
+  <text x="96" y="220" font-family="Inter Tight, Inter, system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" fill="#ffffff">${esc(name)}</text>
+  <text x="96" y="300" font-family="Inter Tight, Inter, system-ui, -apple-system, sans-serif" font-size="34" font-weight="400" fill="rgba(255,255,255,0.85)">${esc(tagline)}</text>
+  <text x="96" y="540" font-family="Inter Tight, Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="rgba(255,255,255,0.75)">Powered by Que</text>
 </svg>`;
         return new Response(svg, {
           headers: {

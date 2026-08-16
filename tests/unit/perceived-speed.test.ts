@@ -206,8 +206,14 @@ describe("NONCRITICAL_HEAD_TOKENS", () => {
  * --------------------------------------------------------------------------- */
 
 describe("EARLY_TYPE_FONT_FAMILIES", () => {
-  it("is exactly the three self-hosted families", () => {
-    expect(EARLY_TYPE_FONT_FAMILIES).toEqual(["Sora", "Manrope", "JetBrains Mono"]);
+  it("is exactly the five sanctioned self-hosted families (operational trio + R16 marketing v2)", () => {
+    expect(EARLY_TYPE_FONT_FAMILIES).toEqual([
+      "Sora",
+      "Manrope",
+      "JetBrains Mono",
+      "Inter Tight",
+      "Inter",
+    ]);
   });
 
   it("the whole stylesheet declares no other @font-face families", () => {
