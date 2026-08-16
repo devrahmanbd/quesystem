@@ -835,7 +835,10 @@ The finished experience must be **fast without feeling bare, expressive without 
   - **Completed:** `docs/content/phase-2-messaging-system.md`, `docs/content/phase-2-conversion-contract.md`, `src/lib/marketing-conversion.ts`, `tests/unit/marketing-conversion.test.ts`, and `docs/content/phase-2-qa.md`.
   - **Gate:** Signal Atlas voice, ethical copy heuristics, audience message architecture, sanctioned CTA vocabulary, lead-form states, consent boundaries, objection handling, lifecycle vocabulary, and privacy-safe conversion events are defined and tested.
   - **Approval boundary:** Product-entry destination, commercial terms, legal/privacy language, monitored contact routes, and any future calling/chat/conference claims remain explicitly review-required.
-- [ ] Phase 3 — Product evidence library, imagery system, diagrams, and contrast upgrade
+- [x] Phase 3 — Product evidence library, imagery system, diagrams, and contrast upgrade
+  - **Completed:** `docs/content/phase-3-evidence-library.md`, `docs/content/phase-3-visual-production-contract.md`, `src/lib/marketing-evidence.ts`, `tests/unit/marketing-evidence.test.ts`, and `docs/content/phase-3-qa.md`.
+  - **Gate:** Evidence classes, provenance fields, state coverage, claim mappings, self-hosted asset policy, conceptual-art boundary, diagram requirements, responsive composition, contrast, focus, and reduced-motion rules are defined and validated.
+  - **Capture boundary:** Registered product captures remain `review-required` until seeded-demo capture, redaction, accessibility, and product/security review are complete; no invented screenshot may be used as proof.
 - [ ] Phase 4 — Home page, 4,000+ meaningful words, product story, gallery, in-action sequence, FAQ, CTA
 - [ ] Phase 5 — Features and Why QUE pages, each 4,000+ meaningful words with evidence
 - [ ] Phase 6 — Solutions page, 4,000+ meaningful words, supported use cases, diagrams, proof
@@ -875,7 +878,8 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [x] Phase 0 kickoff recorded — `docs/content/editorial-review-log.md`
 - [x] Phase 1 kickoff recorded — decisions, page briefs, link matrix, SEO contract, and QA record created
 - [x] Phase 2 kickoff recorded — messaging, conversion, consent, lifecycle, and QA contracts created
-- [ ] Phase 3 kickoff recorded after product evidence and visual proof decisions are assigned
+- [x] Phase 3 kickoff recorded — evidence library, visual production, registry, tests, and QA record created
+- [ ] Phase 4 kickoff recorded after approved product captures and content-production assignments are confirmed
 
 ---
 
