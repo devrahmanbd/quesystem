@@ -831,7 +831,10 @@ The finished experience must be **fast without feeling bare, expressive without 
   - **Completed:** `docs/content/phase-1-decisions.md`, `docs/content/phase-1-page-briefs.md`, `docs/content/seo-internal-link-matrix.md`, `src/lib/marketing-seo.ts`, `tests/unit/marketing-seo.test.ts`, and `docs/content/phase-1-qa.md`.
   - **Gate:** Eleven canonical page contracts, ownership and reviewer map, supporting-route decisions, product-scope boundaries, internal-link matrix, metadata/schema candidates, and automated inventory validation are in place.
   - **QA note:** Focused Phase 1 tests, TypeScript, lint, and diff checks pass. The full repository unit suite remains at a baseline of 38 passing files and 9 failing files / 15 failing tests in existing visual/performance contracts; this is recorded in `docs/content/phase-1-qa.md` and is not hidden as a Phase 1 pass.
-- [ ] Phase 2 — Messaging, ethical neuroscience copy system, and conversion architecture
+- [x] Phase 2 — Messaging, ethical neuroscience copy system, and conversion architecture
+  - **Completed:** `docs/content/phase-2-messaging-system.md`, `docs/content/phase-2-conversion-contract.md`, `src/lib/marketing-conversion.ts`, `tests/unit/marketing-conversion.test.ts`, and `docs/content/phase-2-qa.md`.
+  - **Gate:** Signal Atlas voice, ethical copy heuristics, audience message architecture, sanctioned CTA vocabulary, lead-form states, consent boundaries, objection handling, lifecycle vocabulary, and privacy-safe conversion events are defined and tested.
+  - **Approval boundary:** Product-entry destination, commercial terms, legal/privacy language, monitored contact routes, and any future calling/chat/conference claims remain explicitly review-required.
 - [ ] Phase 3 — Product evidence library, imagery system, diagrams, and contrast upgrade
 - [ ] Phase 4 — Home page, 4,000+ meaningful words, product story, gallery, in-action sequence, FAQ, CTA
 - [ ] Phase 5 — Features and Why QUE pages, each 4,000+ meaningful words with evidence
@@ -871,7 +874,8 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [ ] Existing page analytics baseline captured without exposing PII
 - [x] Phase 0 kickoff recorded — `docs/content/editorial-review-log.md`
 - [x] Phase 1 kickoff recorded — decisions, page briefs, link matrix, SEO contract, and QA record created
-- [ ] Phase 2 kickoff recorded after messaging and conversion decisions are assigned
+- [x] Phase 2 kickoff recorded — messaging, conversion, consent, lifecycle, and QA contracts created
+- [ ] Phase 3 kickoff recorded after product evidence and visual proof decisions are assigned
 
 ---
 
