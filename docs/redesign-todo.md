@@ -1,0 +1,192 @@
+# QUE Marketing Redesign — Master TODO
+
+> **R16 — Silicon-Valley-grade marketing redesign.** The public site must read as a cutting-edge global SaaS company (Framer · Webflow · Supabase grade), not a hobby project. This document is the governing plan: typography, imagery and graphics, icons, motion and animation, the motion color palette, layout architecture, and neuroscience-driven copywriting rules. The content system it governs lives in `docs/marketing-content/` — eleven pages, each a standalone 3,000+ word file with SEO and section-level copy ready for implementation.
+
+**Design brief in one paragraph.** QUE is a booking-led SaaS platform. Its marketing surface must feel engineered, not decorated: dense information presented with absolute confidence, generous whitespace, razor typography, glass-and-shine materiality, restrained aurora (inherited from the R2.1.1 containment policy), and motion that feels expensive because it is sparse, purposeful, and physics-correct. A skeptical technical visitor must conclude "this team ships" within five seconds of the hero.
+
+**Reference tier.** Tier 1 (direct visual language): [framer.com](https://framer.com), [webflow.com](https://webflow.com), [supabase.com](https://supabase.com), [linear.app](https://linear.app), [vercel.com](https://vercel.com). Tier 2 (materiality and motion): [v0.dev](https://v0.dev), [resend.com](https://resend.com), [rainbow.me](https://rainbow.me). These companies share five traits we will replicate deliberately: (1) typographic density in hero — small display sizes at huge sizes with tight leading, no gimmick; (2) one material system (glass, grain, light) applied everywhere; (3) motion as information, never decoration; (4) proof surfaces (metrics, architecture diagrams, real product screenshots) rendered with the same care as marketing art; (5) copy that speaks to a smart reader — concrete verbs, zero fluff.
+
+**The five official themes remain the product promise** (Momentum Coaching, Apex Roofing Co., Sparkle Cleaning, Skyline Events, Northgate Health, Hartwell & Associates). The marketing surface must show these six live demos as the single strongest proof asset — not stock photography.
+
+---
+
+## §1 Typography system (replace Sora/Manrope with a Swiss-neutral stack)
+
+The current Sora display face reads "friendly startup," which is exactly the beginner signal the user wants removed. The replacement must carry the cold, engineered confidence of Helvetica's descendants without licensing issues:
+
+| Role | Chosen family | Why not |
+|---|---|---|
+| Display / headlines | **Inter Tight** (500/600, tight tracking −0.04em to −0.06em) | Neue Haas Grotesk and GT Walsheim Medium are paid-licensed; Inter Tight is the closest freely self-hostable Swiss face at variable widths, with the same flat-sided g, open counters, and mechanical R that make Supabase read corporate-serious |
+| Body / UI | **Inter** (400/500/600) — the neutral workhorse Framer and Vercel both use | Manrope's rounder forms soften every sentence; serious SaaS reads flatter |
+| Code / tabular | JetBrains Mono — keep | Already sanctioned by R2.2 |
+
+**Rules the vibe must enforce:**
+
+1. Display sizes go up, not gimmicks: hero h1 `clamp(2.8rem, 7vw, 5.2rem)` at weight 600, leading 1.0, tracking −0.05em — Supabase/Linear register, not Framer's playful 96px.
+2. Every h1–h3 uses weight 600 only; bold (700) reserved for a single word in a gradient or underline treatment, never a whole sentence.
+3. Body text 1.0625rem / 1.65 at weight 400; max-width 68ch; eyebrow labels in Inter 0.6875rem weight 600, tracking 0.12em, letter-spaced, all-caps, paired with a coral dot (R1.3 signal language kept).
+4. Numerals: JetBrains Mono for every metric, price, timestamp — the "engineering surface" signature Supabase uses in pricing tables.
+5. Kill ALL remaining Sora weights from the marketing pipeline (keep Sora only where an official tenant theme explicitly references it — that is product behavior, not marketing).
+
+**TODO items:**
+
+- [ ] Add Inter Tight + Inter variable subsets to `public/fonts/` (weights 400–700, Latin + Latin-ext), `font-display: swap`, `@font-face` at top of `styles.css`.
+- [ ] New typed contract `src/lib/typography.v2.ts` — `MARKETING_FONT_CONTRACT_VERSION 2.0.0`, closing display/body/metadata roles and the sanctioned weight/track table.
+- [ ] Update `--que-font-display` → `"Inter Tight", system-ui, -apple-system, sans-serif`; body → `"Inter", system-ui, -apple-system, sans-serif`.
+- [ ] Update ALL marketing headings to new sizes/tracking/leading in `src/styles.css` (`.que-public-hero h1`, `.que-public-plan`, kicker).
+- [ ] Audit route tree for residual Sora in public pages; document tenant-theme exception in SYSTEM.md.
+- [ ] Contract test: `tests/unit/typography-v2.test.ts` — closed sets, forbidden weight/track combinations, no `font-family: Sora` in public routes.
+
+## §2 Imagery and graphics plan
+
+Stock photography is the cheapest way to look like a beginner. QUE's product IS the visual story: real authenticated product UI, rendered as dark glass panels, is the hero imagery.
+
+| Asset class | Specification |
+|---|---|
+| Product screenshots | Real seeded-demo captures (R3.2 evidence pipeline, `tests/scripts/capture-evidence.ts`), reframed as "live console" panels: 12px radius, 1px hairline `rgba(255,255,255,0.14)`, 40% translucent backdrop, inner glow top edge, drop shadow 0 40px 80px rgba(0,0,0,0.5) — the Framer "floating console" language |
+| Hero visual | One composed device scene per page: a tilted (rotateY 8deg / perspective 2000px) dashboard panel with aurora reflection beneath — Supabase's "hero product shot" pattern |
+| Diagrams | Architecture/integration diagrams in pure SVG, stroke 1.5px, hairline grid background, mono labels — Webflow's engineering-diagram register |
+| Data-art | Metrics rendered as animated number counters + sparklines, never static screenshots of dashboards |
+| Icons-as-illustration | Oversized (96–160px) feature icons in a gradient-lit glass tile (the "bento tile" pattern) |
+| Photo policy | Zero stock photos anywhere on marketing surfaces. Faces only inside tenant-demo UI captures (R3.2 approved) |
+
+**TODO items:**
+
+- [ ] New contract `src/lib/imagery-policy.ts` — `IMAGERY_POLICY_CONTRACT_VERSION 1.0.0`: bento-tile geometry, glass panel CSS tokens (`--qp-glass-*`), diagram rules, photo ban.
+- [ ] Add `--qp-glass-bg: rgba(255,255,255,0.06)`; `--qp-glass-border`; `--qp-glass-highlight`; `--qp-glass-shadow` tokens to `styles.css`.
+- [ ] Glass tile component `src/components/glass-tile.tsx` (tilt, reflection, inner light).
+- [ ] Update capture pipeline to export marketing-grade panels (dark chrome, mono labels).
+- [ ] Contract test `tests/unit/imagery-policy.test.ts`.
+
+## §3 Icon plan
+
+Current system is HugeIcons-only via policy (`icon-policy.ts`, R2.x migration). Keep the policy; extend for marketing:
+
+1. **Marketing icon tier:** HugeIcons 2.0 line icons at 1.5–2.0 stroke remain the single sanctioned family (consistency beats novelty).
+2. **Bento illustration tier:** for 96px+ feature tiles, use icon sets composed of 2–3 layered icons inside a glass tile with gradient backlight — never a single flat icon at that size.
+3. **Animated icon moments:** three sanctioned locations only — hero (one Lottie), sticky nav logo (micro-spin on scroll), pricing plan hover (icon lift + glow). Lottie files live in `public/icons/` and are audit-listed in the contract.
+4. **Motion icon library:** source from [lordicons.com](https://lordicons.com) line-style packs ONLY if license permits self-hosting; fallback is HugeIcons + CSS transform micro-animation (scale 1.05, translateY −2px, 200ms).
+
+**TODO items:**
+
+- [ ] Extend `icon-policy.ts` → `ICON_POLICY_CONTRACT_VERSION 2.0.0`: marketing tier, bento composition rules, Lottie audit list.
+- [ ] Component `src/components/bento-icon.tsx`.
+- [ ] Lottie loader with `loading="lazy"` and reduced-motion fallback.
+- [ ] Tests: closed Lottie list, bento geometry contract.
+
+## §4 Motion and animation plan
+
+The Framer/Webflow lesson: **motion reads expensive because it is rare.** QUE's production motion budget per page view is bounded, and every animation is either (a) information, (b) a single hero moment, or (c) response feedback.
+
+**Sanctioned motion vocabulary (`src/lib/motion-policy.ts`, `MOTION_POLICY_CONTRACT_VERSION 1.0.0`):**
+
+| Motion class | Spec | Where |
+|---|---|---|
+| Entrance | fade 0→1 + translateY 16px, 500ms, cubic-bezier(0.16, 1, 0.3, 1), stagger 80ms | section reveals (IntersectionObserver, one-shot, `prefers-reduced-motion` aware) |
+| Hero moment | single aurora drift (existing `workspace-aurora-drift`) + one word gradient sweep, 6s | hero only |
+| Hover | lift translateY −2px + shadow bloom, 180ms ease-out | buttons, bento tiles, nav |
+| Scroll-linked | scale 0.98→1 + blur 8px→0 on hero product panel, scrubbed 100–400px | home + platform pages |
+| Number count-up | 900ms ease-out, once, triggered on first viewport entry | stats sections |
+| Chart draw | stroke-dashoffset 600ms | analytics page |
+| Magnetic button | pointer-follow translate ≤ 6px, 150ms | primary CTA only |
+| Page transition | none (suppressed for marketing) — instant feels faster than animated | all marketing routes |
+
+**Budgets:** max one Lottie per page; entrance animations fire once and never replay on scroll-back; total animated element count ≤ 12 on the home page; zero animation inside tables/forms/pricing cards except hover.
+
+**TODO items:**
+
+- [ ] `src/lib/motion-policy.ts` + `tests/unit/motion-policy.test.ts` (closed vocabulary, budget numbers, reduced-motion handling).
+- [ ] `src/components/reveal.tsx` (one-shot intersection observer wrapper, ARIA-safe).
+- [ ] `src/components/count-up.tsx` + `src/components/scrub-panel.tsx`.
+- [ ] Home page: entrance choreography pass, magnetic CTA, scrubbed hero panel.
+- [ ] Respect `prefers-reduced-motion` in every new component (documented in contract).
+
+## §5 Color palette of motion — glass and shine
+
+The existing brand colors stay (R1.3 semantic contract is inviolable). What changes is the **marketing material layer**:
+
+| Token | Value | Use |
+|---|---|---|
+| `--qp-glass-bg` | `rgba(255,255,255,0.06)` | panel fill |
+| `--qp-glass-border` | `rgba(255,255,255,0.14)` | 1px hairline |
+| `--qp-glass-highlight` | `linear-gradient(180deg, rgba(255,255,255,0.12), transparent)` | top inner light |
+| `--qp-glass-shadow` | `0 34px 70px -38px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.12)` | depth |
+| `--qp-shine` | `linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.18) 46%, transparent 62%)` | sweep on hover, 900ms, one-shot |
+| `--qp-ink-deep` | `#070b14` | new marketing canvas (deeper than current `--qp-ink`) |
+| `--qp-grid` | `rgba(187,208,255,0.06)` | hairline perspective grid behind hero |
+
+Motion colors: aurora hues (action `#2F6BFF`, energy `#7C4DFF`, live `#00BFC6`) remain the ONLY gradient sources (R2.1.1 policy). Shine streaks are white-alpha, never colored. **Kill the legacy grey scheme on marketing only:** workspace `--que-surface-*` greys never leak into `.que-public-*` scopes — enforced by the static audit added in §6.
+
+**TODO items:**
+
+- [ ] New token block in `styles.css` + typed export in `brand.ts` v2 contract.
+- [ ] Static audit: no grey surface tokens inside `.que-public-*` rules (extends `aurora-policy.ts` pattern).
+- [ ] Shine utility `.que-shine` + sweep keyframe `que-shine-sweep`.
+
+## §6 Layout design
+
+The skeleton follows the Framer home architecture, page by page:
+
+1. **Nav:** sticky, translucent glass after 40px scroll; logo left, mono eyebrow center on desktop, one primary CTA right.
+2. **Hero:** 60/40 split — dense left copy (eyebrow → h1 → lede → dual CTA → trust line), right side = tilted live product panel. Full-bleed hairline grid, aurora halo confined to upper-right quadrant (R2.1.1 approved).
+3. **Social proof strip:** mono logo-text row ("Trusted by teams running…") — text lockups, never fake logos.
+4. **Feature bento:** asymmetric grid — one 2×2 large tile + six 1×1 tiles; each tile is a glass tile with bento icon + h3 + one sentence + a micro-interaction.
+5. **Zig-zag deep dive:** alternating image/text sections with 80px eye-spacing; the image side alternates perspective tilt direction.
+6. **Comparison table:** dark card, mono column headers, coral `✓` column for QUE, hairline rows, "legacy" column in muted grey-text.
+7. **Stats band:** three count-up numbers on hairline-divided columns.
+8. **Pricing (home + pricing):** three cards, featured card 4% taller with glow border; JetBrains Mono prices.
+9. **Testimonials:** R3.2 evidence-gated quotes only — every quote traceable to a seeded demo capture.
+10. **FAQ accordion + final CTA:** aurora wash behind the closing CTA, single primary button.
+
+**TODO items:**
+
+- [ ] New `src/components/` library: `BentoGrid`, `BentoTile`, `ZigZag`, `CompareTable`, `StatBand`, `TestimonialWall`, `FinalCta`.
+- [ ] `src/lib/layout-policy.ts` — `LAYOUT_POLICY_CONTRACT_VERSION 1.0.0`: the ten-block skeleton above as the closed page grammar; every marketing page validates against it.
+- [ ] Test: each of the 11 pages' content file declares its skeleton and a runner checks coverage.
+- [ ] Grid utilities: `que-grid`, `que-hairline-divider`, `que-eye-spacing` in `styles.css`.
+
+## §7 Neuroscience copywriting rules (applies to all 11 pages)
+
+Copy principles baked into `public-narrative.ts` v2 and enforced by the content plan in `docs/marketing-content/`:
+
+1. **Loss aversion first:** every hero names a concrete cost the reader already feels (no-shows, double-bookings, spreadsheet chaos) before the product appears.
+2. **Cognitive ease:** one idea per section; h2s are complete claims, not labels ("Your calendar stops lying to you" beats "Calendar features").
+3. **Processing fluency:** short words, concrete verbs, numbers everywhere. The brain trusts specificity: "3 waves of reminders" beats "smart notifications."
+4. **Self-reference effect:** second person everywhere; reader sees themselves in use-case sections (the six official themes are the mirror).
+5. **Novelty + familiarity balance:** familiar skeleton (Z-pattern), one unexpected device per page (the tilted console, the comparison table, the stat band).
+6. **Authority by artifact:** architecture diagrams, API excerpts, and real seeded-demo screenshots do the persuading a "trusted by 10,000 teams" claim would do fraudulently — QUE's audit (R3.1 `FORBIDDEN_MARKETING_PATTERNS`) forbids fabricated social proof, and this plan respects that absolutely.
+7. **Peak-end rule:** the final CTA section is the most visually generous block on the page.
+8. **Color psychology:** action blue for commitment CTAs (consistent), energy violet reserved for moments of delight (bento tile glows, one word gradients), coral only for human-attention states, live aqua only in real-time contexts. No red/green marketing use.
+
+**TODO items:**
+
+- [ ] `src/lib/public-narrative.ts` → v3.2.0: add the eight rules as enforceable patterns where possible (banned vague superlatives, mandatory specificity heuristics).
+- [ ] Extend `tests/unit/public-narrative.test.ts` with the new banned-pattern classes.
+
+## §8 The 11-page content system
+
+Each page is a standalone file in `docs/marketing-content/*.md` with: meta/SEO block, section-by-section copy (hero → … → final CTA), bento grid plan, comparison content, FAQ seed, and motion cues. The 11 pages:
+
+| # | Page | Slug | Purpose |
+|---|---|---|---|
+| 1 | Home | `/` | The thesis: booking-led operating system; proof through product |
+| 2 | Pricing | `/pricing` | Three tiers, self-hosted enterprise tier, transparent feature deltas |
+| 3 | Features | `/features` | The platform surface map (6 capability clusters) |
+| 4 | Booking engine | `/platform/booking-engine` | Deep dive — availability, waves, buffers |
+| 5 | Headless CMS | `/platform/headless-cms` | Deep dive — multi-tenant content |
+| 6 | Payments | `/platform/payments` | Deep dive — deposits, packs, Stripe per tenant |
+| 7 | Analytics | `/platform/analytics` | Deep dive — numbers owners open |
+| 8 | Integrations | `/platform/integrations` | Deep dive — calendar, SMS, voice readiness |
+| 9 | Clinics & MedSpas | `/solutions/clinics-medspas` | Theme mirror: Northgate Health |
+| 10 | Studios & Salons | `/solutions/studios-salons` | Theme mirror: Momentum + Sparkle |
+| 11 | Multi-location teams / Enterprise | `/solutions/enterprise` | Theme mirror: Skyline + Hartwell; self-hosting story |
+
+**TODO items:**
+
+- [ ] Write all 11 files to 3,000+ words each, SEO-titled, section-complete.
+- [ ] Each file declares: H1/H2 copy, meta description, 5+ FAQ items, bento contents, comparison table rows, motion cues per section.
+- [ ] Verify with `wc -w` gate ≥ 3,000 words per file; commit alongside the plan.
+
+## §9 Definition of done for R16
+
+All type checks, contract tests (typography-v2, imagery-policy, icon-policy-v2, motion-policy, layout-policy, public-narrative-v3), the existing 1,073-test suite, both builds (`npm run build`, `npm run build:node`), and the fleet probe pass; no Sora in marketing routes (tenant-theme exception documented); no stock imagery anywhere; every marketing page skeleton-mapped and content-backed by its `docs/marketing-content/` file; this TODO.md pushed and committed as the R16 master plan.
