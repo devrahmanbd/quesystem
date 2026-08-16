@@ -496,3 +496,20 @@ describe("preload policy", () => {
     expect(teamShell).toContain('preload="intent"');
   });
 });
+
+
+describe("Phase 4.1 source-of-truth evidence", () => {
+  it("ships the Prism Control shell source-of-truth document", () => {
+    const document = read("docs/prism-shell-source-of-truth.md");
+    expect(document).toContain("PRISM_SHELL_CONTRACT_VERSION 4.1.0");
+    expect(document).toContain("Today, Calendar, Bookings, Inbox, Meetings");
+    expect(document).toContain("TeamShell");
+    expect(document).toContain("mobile navigation");
+  });
+
+  it("keeps the recovery extraction notes beside the implementation evidence", () => {
+    const notes = read("docs/phase-4-1-recovery-plan-notes.md");
+    expect(notes).toContain("Build the Prism Control shell");
+    expect(notes).toContain("Phase 4.2 immediately below");
+  });
+});
