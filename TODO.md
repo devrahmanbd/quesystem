@@ -867,7 +867,10 @@ The finished experience must be **fast without feeling bare, expressive without 
   - **Completed:** `docs/marketing-content/contact.md`, `docs/marketing-content/legal.md`, `docs/marketing-content/refund-policy.md`, `src/lib/phase-10-content-contract.ts`, `tests/unit/phase-10-content-contract.test.ts`, and `docs/content/phase-10-qa.md`.
   - **Gate:** Contact contains 5,489 words, Legal contains 5,587 words, and Refund Policy contains 5,496 words. All three preserve legal-review status, transparent unknowns, required routes, accessibility, privacy-safe handling, and unsupported-claim rejection.
   - **Publication boundary:** Legal, Finance, Product, Security, Privacy, Support, and Operations approvals remain required before any draft is presented as an operative policy or monitored service commitment.
-- [ ] Phase 11 — Technical SEO, structured data, content operations, analytics, performance, and lead infrastructure
+- [x] Phase 11 — Technical SEO, structured data, content operations, analytics, performance, and lead infrastructure
+  - **Completed:** `docs/content/phase-11-technical-foundations.md`, `src/lib/phase-11-foundations.ts`, `tests/unit/phase-11-foundations.test.ts`, and `docs/content/phase-11-qa.md`.
+  - **Gate:** Eleven public routes, metadata requirements, schema allowlists, content lifecycle, consent-safe event vocabulary, sensitive-property rejection, lead-state machine, and performance budget constants are defined and tested.
+  - **Integration boundary:** Route heads, rendered JSON-LD, sitemap/robots handlers, consent manager, production lead endpoint, server-side rate limiting, self-hosted analytics, Web Vitals, and Playwright release gates must still be connected and verified in Phase 12; the typed contract is not represented as a completed integration.
 - [ ] Phase 12 — Integrated content, visual, accessibility, performance, security, legal, and launch QA
 
 **Status:** Roadmap created. No page is considered complete until its 4,000+ word source document, evidence ledger, SEO metadata, visual manifest, accessible implementation, QA record, and stakeholder review are complete.
@@ -907,7 +910,8 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [x] Phase 8 kickoff recorded — Documentation and Resources pages, shared validator, focused tests, and QA record created
 - [x] Phase 9 kickoff recorded — Blog page, editorial system, validator, focused tests, and QA record created
 - [x] Phase 10 kickoff recorded — Contact, Legal, Refund Policy, shared validator, focused tests, and QA record created
-- [ ] Phase 11 kickoff recorded after technical SEO, structured data, analytics, performance, and lead-infrastructure ownership are confirmed
+- [x] Phase 11 kickoff recorded — technical foundations, typed contract, focused tests, and QA record created
+- [ ] Phase 12 kickoff recorded after integrated content, visual, accessibility, performance, security, legal, and launch QA ownership are confirmed
 
 ---
 
