@@ -1,0 +1,14 @@
+# Phase 4.1 Recovery Plan Notes
+
+The recovery plan’s Phase 4 operating-shell criteria require a truthful, decision-oriented surface at 1440px, 768px, and 375px. Status signals must combine text, time, icon, and color: coral means human review, aqua means current/live, amber means time risk, and blue means deliberate navigation/action. The Workline may expand into a compact detail/action panel with an interruptible, keyboard-safe transition. Refresh is bounded, stale data is indicated, full tables and larger panels must not animate on refresh, and telemetry is limited to load/refresh latency and failure categories without personal booking content.
+
+The owner home is defined as a Decision Deck rather than an equal pulse-card grid. It should lead with one source-backed operational priority: bookings awaiting confirmation, capacity conflict, unanswered customer inquiry, payment exception, or a calm/clear state. The neighboring staff home is a Flow View led by the next appointment and preparation/handoff state. Owner-only financial, growth, billing, quota, and configuration residue must not appear in staff context.
+
+Dual-persona context must use named labels such as “Manage [company]” and “My appointments,” appear only after deferred authorized customer-context checks complete, preserve isolated caches and private metadata, and keep sign-out separate from persona switching.
+
+The Phase 4 acceptance statement is that at 1440px, 768px, and 375px a user can answer now/next/at-risk and reach the relevant route with one deliberate action; the shell feels fast and technically credible without competing with actual work.
+
+
+The Phase 4.1 checklist explicitly defines **Build the Prism Control shell**. It requires preserving the dedicated TeamShell and never sharing RootShell components, root tokens, or root navigation; rebuilding around a compact SVG-icon rail that expands by explicit preference, keyboard focus, or mobile-sheet interaction; keeping company identity, active role, account/profile control, and contextual live signal in a purposeful header cluster; using a material-like rail/top bar only to separate navigation from content; maintaining current role-filtered navigation and preload/intent behavior in the daily order Today, Calendar, Bookings, Inbox, Meetings, followed by business/growth/system groups; keeping mobile navigation focus-trapped, returning focus to its trigger, announcing route changes, and preventing body scroll without layout shift; and standardizing spacing with explicit desktop-grid and mobile-collapse behavior without arbitrary padding, hidden layout, or shadow values.
+
+Phase 4.2 immediately below defines the Workline signature: compact, directly beneath the shell header, authorized real data only, exactly Now/Next/At risk, and omission of unknown data rather than invented chrome. Phase 4.3 defines named dual-persona context without authority confusion.
