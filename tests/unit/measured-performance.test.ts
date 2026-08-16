@@ -333,3 +333,48 @@ describe("§7.2 TODO checklist attribution", () => {
     }
   });
 });
+
+/* ---------------------------------------------------------------------------
+ * Release evidence — source of truth stays synchronized with the contract.
+ * --------------------------------------------------------------------------- */
+
+describe("Phase 7.2 release evidence", () => {
+  it("publishes a source-of-truth document for the pinned contract", () => {
+    const document = read("docs/phase-7-2-measured-performance-source-of-truth.md");
+    expect(document).toContain("Phase 7.2");
+    expect(document).toContain("MEASURED_PERFORMANCE_CONTRACT_VERSION 7.2.0");
+    expect(document).toContain("TODO.md §7.2");
+  });
+
+  it("documents the pinned route, budget, reporting, and failure guarantees", () => {
+    const document = read("docs/phase-7-2-measured-performance-source-of-truth.md");
+    for (const token of [
+      "Route budgets",
+      "Production artifact",
+      "Throttled profile",
+      "Asset budgets",
+      "Error reporting",
+      "Failure UI",
+      "Inbox mutation",
+      "SSR limitation",
+    ]) {
+      expect(document).toContain(token);
+    }
+  });
+
+  it("records the opt-in measured gate and safe recovery tokens", () => {
+    const document = read("docs/phase-7-2-measured-performance-source-of-truth.md");
+    for (const token of [
+      "npx playwright test tests/perf/measured-gates.spec.ts",
+      "captureClientError",
+      "window:error",
+      "unhandledrejection",
+      "WorkspaceErrorState",
+      "messageForClient",
+      "logWorkspaceFailure",
+      "quota",
+    ]) {
+      expect(document).toContain(token);
+    }
+  });
+});
