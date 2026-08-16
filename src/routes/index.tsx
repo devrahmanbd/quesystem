@@ -24,6 +24,7 @@ import {
 import { track } from "@/lib/analytics";
 import { CANONICAL_LANDING_SECTION_META } from "@/lib/landing-architecture";
 import { EvidenceBadge } from "@/components/evidence-badge";
+import { QueFlagshipLanding } from "@/components/que-flagship-landing";
 import { findEvidenceEntry } from "@/lib/evidence-badge.helpers";
 import {
   activePublicLeadAttempts,
@@ -422,21 +423,7 @@ function Landing() {
       <a className="que-public-skip" href="#main">
         Skip to main content
       </a>
-      <PublicNav />
-      <main id="main">
-        {/* Section render order is governed by `CANONICAL_LANDING_ORDER`
-            (src/lib/landing-architecture.ts). Adding, removing, or reordering
-            a section without updating the registry fails the static audit. */}
-        <Hero />
-        <OperationalProof />
-        <CapabilityGrid trustLogos={config.trustLogos} />
-        <RoleModel />
-        <Pricing plans={config.plans} />
-        <Faq />
-        <ControlAndOwnership />
-        <ConversionBand />
-      </main>
-      <PublicFooter social={config.social} />
+      <QueFlagshipLanding />
     </div>
   );
 }
