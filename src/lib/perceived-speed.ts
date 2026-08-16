@@ -98,17 +98,14 @@ export const NONCRITICAL_HEAD_TOKENS = [
  * `font-display: swap`, variable/Latin-only subsets — the first task is
  * never blocked on a font round trip or a third-party font CDN.
  *
- * R16 override (marketing v2.0.0): Inter Tight and Inter are the sanctioned
- * marketing faces and load in the first viewport of every public page; they
- * are registered here as sanctioned first-screen families alongside the
- * operational trio (Sora / Manrope / JetBrains Mono).
+ * Phase 2.2 closes the family set to the operational trio. Public, workspace,
+ * tenant, and account surfaces may scope roles differently, but they resolve
+ * through these same self-hosted families.
  */
 export const EARLY_TYPE_FONT_FAMILIES = [
   "Sora",
   "Manrope",
   "JetBrains Mono",
-  "Inter Tight",
-  "Inter",
 ] as const;
 
 /**
@@ -292,9 +289,7 @@ export const ALLOWED_BLUR_SELECTORS = [
  */
 export function isPerceivedSpeedConfigValid(): boolean {
   if (!FIRST_PAINT_PHASES.every(isFirstPaintPhase)) return false;
-  // R16 marketing v2.0.0 added "Inter Tight" and "Inter" to the sanctioned
-  // first-screen faces — the set is now five families, not three.
-  if (EARLY_TYPE_FONT_FAMILIES.length !== 5) return false;
+  if (EARLY_TYPE_FONT_FAMILIES.length !== 3) return false;
   if ((INTENT_PREFETCH_ALLOWED_ROUTES as readonly string[]).length === 0) return false;
   if (!validateRefreshBand(MIN_STALE_TIME_MS, MIN_STALE_TIME_MS)) return false;
   return true;

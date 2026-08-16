@@ -5,8 +5,6 @@
    families for the Prism Control foundation; public and workspace routes can
    use them without a runtime request to a third-party font CDN. */
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-400.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
-@font-face { font-family: "Inter Tight"; src: url("/fonts/inter-tight-latin.woff2") format("woff2"), url("/fonts/inter-tight-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("/fonts/inter-latin.woff2") format("woff2"), url("/fonts/inter-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-500.ttf") format("truetype"); font-style: normal; font-weight: 500; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-600.ttf") format("truetype"); font-style: normal; font-weight: 600; font-display: swap; }
 @font-face { font-family: "Manrope"; src: url("/fonts/manrope-400.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
@@ -22,7 +20,7 @@
 /* ============================================================
    Que SAAS — "Quietly Editorial" design system
    Lifted from the Stitch theme (editorial_utility/DESIGN.md):
-   Hanken Grotesk display + Inter body, ink-on-canvas, coral signature.
+   Sora display + Manrope body, ink-on-canvas, coral signature.
    Tokens defined here are consumed by shadcn (@theme inline) and
    by direct utility classes like bg-signature-coral, text-display-lg.
    ============================================================ */
@@ -74,9 +72,9 @@
   --color-que-primary: var(--que-primary);
   --color-que-primary-hover: var(--que-primary-hover);
 
-  /* Typography */
-  --font-display: "Inter Tight", system-ui, -apple-system, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  /* Typography — every surface resolves through the Phase 2.2 roles. */
+  --font-display: "Sora", system-ui, -apple-system, sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --text-display-lg: 72px;
@@ -206,13 +204,14 @@
   --que-focus: #2f6bff;
 
   /* ============================================================
-     Phase 2.2 + R16 — QUE Typography Source of Truth (TYPOGRAPHY_CONTRACT_VERSION 2.2.0, operational; marketing v2.0.0 via Inter Tight / Inter; workspace unchanged).
+     Phase 2.2 — QUE Typography Source of Truth (TYPOGRAPHY_CONTRACT_VERSION 2.2.0).
 
-     Marketing surfaces: Inter Tight for display hierarchy, Inter for every
-     interface reading moment (workspace keeps Sora/Manrope legacy), JetBrains Mono ONLY for time, IDs, counters,
-     timestamps, currency, percentages, and compact status metadata.
+     Sora owns display hierarchy. Manrope owns interface reading. JetBrains Mono
+     is reserved for time, IDs, counters, timestamps, currency, percentages,
+     and compact status metadata.
 
-     The authoritative role/scale table lives in `src/lib/typography.ts`; the marketing contract (Inter Tight/Inter) lives in `src/lib/typography.v2.ts` (MARKETING_FONT_CONTRACT_VERSION 2.0.0).
+     The authoritative role, scale, and data-rhythm tables live in
+     `src/lib/typography.ts`. There is no separate marketing font contract.
      Surfaces reference these global aliases (`--que-font-*`,
      `--que-scale-*`, `--que-tabular-*`); scoped tokens (`--ws-font-*` in
      `.que-workspace`) point here so the landing and the workspace can never
@@ -221,11 +220,11 @@
      Governing rules (TODO.md §2.2):
        * No `font-size` outside the declared type scale on any surface.
        * Tabular numerals only inside declared data roles.
-       * No Inter, Instrument, or serif faces inside operational screens.
+       * No deprecated, editorial serif, or competing family faces in product screens.
        * Only self-hosted weights: 400/500/600/700 (800 for display only).
      ============================================================ */
-  --que-font-display: "Inter Tight", system-ui, -apple-system, sans-serif;
-  --que-font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --que-font-display: "Sora", system-ui, -apple-system, sans-serif;
+  --que-font-body: "Manrope", system-ui, -apple-system, sans-serif;
   --que-font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Type scale — sizes in rem so they honor the user's base preference.
@@ -398,9 +397,9 @@
   background-color: var(--que-canvas);
   color: var(--que-ink);
 
-  /* Typography — Inter Tight display, Inter body (R16 v2.0.0) */
-  --font-display: "Inter Tight", system-ui, -apple-system, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  /* Typography — canonical Phase 2.2 roles, inherited by the landing scope. */
+  --font-display: "Sora", system-ui, -apple-system, sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, sans-serif;
   font-family: var(--font-body);
 }
 
