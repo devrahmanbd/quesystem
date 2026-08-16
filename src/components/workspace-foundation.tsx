@@ -12,6 +12,7 @@ type WorkspaceDiagnosticName =
   | "preference_write_failed"
   | "invalid_preference"
   | "capability_fallback"
+  | "capability_sync"
   | "preference_changed";
 
 type WorkspaceDiagnosticProps = Record<string, DiagnosticValue>;
@@ -103,9 +104,9 @@ function listenToMediaQuery(query: MediaQueryList, listener: MediaQueryListener)
 }
 
 /**
- * Adds capability state to the workspace root. CSS remains the primary rendering
- * mechanism; these attributes provide deterministic fallbacks when users change
- * motion or contrast preferences while the shell is open.
+ * Diagnostic-only foundation for the workspace root. CSS remains the primary
+ * rendering mechanism, while TeamShell owns live capability attributes and
+ * deterministic fallbacks when users change motion or contrast preferences.
  */
 export function WorkspaceFoundation() {
   useEffect(() => {
@@ -122,10 +123,16 @@ export function WorkspaceFoundation() {
       const increasedContrast = window.matchMedia("(prefers-contrast: more)");
       const reducedTransparency = window.matchMedia("(prefers-reduced-transparency: reduce)");
 
+      // Capability attributes are owned by TeamShell's guarded
+      // `useWorkspaceMotion` hook. Foundation observes the same media queries
+      // only for diagnostics, preventing two effects from racing to write or
+      // clear the shell's live state during preference changes.
       const syncCapabilities = () => {
-        workspace.dataset.motion = reducedMotion.matches ? "reduced" : "standard";
-        workspace.dataset.contrast = increasedContrast.matches ? "more" : "standard";
-        workspace.dataset.transparency = reducedTransparency.matches ? "reduced" : "standard";
+        trackWorkspaceDiagnostic("capability_sync", {
+          motion: reducedMotion.matches ? "reduced" : "standard",
+          contrast: increasedContrast.matches ? "more" : "standard",
+          transparency: reducedTransparency.matches ? "reduced" : "standard",
+        });
       };
 
       syncCapabilities();
@@ -145,21 +152,17 @@ export function WorkspaceFoundation() {
       return () => {
         cleanups.forEach((cleanup) => cleanup());
         delete workspace.dataset.foundation;
-        delete workspace.dataset.motion;
-        delete workspace.dataset.contrast;
-        delete workspace.dataset.transparency;
+
       };
     } catch {
-      workspace.dataset.motion = "reduced";
-      workspace.dataset.contrast = "standard";
-      workspace.dataset.transparency = "reduced";
+      // The guarded motion hook owns the conservative reduced fallback. Keep
+      // this component non-authoritative so a failed observer cannot overwrite
+      // a newer capability snapshot from the shell owner.
       trackWorkspaceDiagnostic("capability_fallback", { capability: "media_query" });
 
       return () => {
         delete workspace.dataset.foundation;
-        delete workspace.dataset.motion;
-        delete workspace.dataset.contrast;
-        delete workspace.dataset.transparency;
+
       };
     }
   }, []);

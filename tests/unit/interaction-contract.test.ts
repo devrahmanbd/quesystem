@@ -492,3 +492,53 @@ describe("TODO.md §5.3", () => {
     }).not.toThrow();
   });
 });
+
+
+/* ---------------------------------------------------------------------------
+ * 9. Phase 3.3 responsive shell hardening.
+ * --------------------------------------------------------------------------- */
+
+describe("Phase 3.3 responsive shell hardening", () => {
+  it("keeps TeamShell as the single runtime owner of capability attributes", () => {
+    const teamShell = read("src/components/team-shell.tsx");
+    const foundation = read("src/components/workspace-foundation.tsx");
+    expect(teamShell).toContain("useWorkspaceMotion(workspaceRootRef)");
+    expect(foundation).toContain("trackWorkspaceDiagnostic");
+    expect(foundation).not.toContain("setAttribute(\"data-motion\"");
+    expect(foundation).not.toContain("setAttribute(\"data-transparency\"");
+  });
+
+  it("cancels mobile focus work and avoids stealing focus from active text entry", () => {
+    const teamShell = read("src/components/team-shell.tsx");
+    expect(teamShell).toContain("cancelAnimationFrame(focusFrame)");
+    expect(teamShell).toContain("focus({ preventScroll: true })");
+    expect(teamShell).toContain("active.isContentEditable");
+    expect(teamShell).toContain("if (!isTextEntry) previousFocus?.focus");
+  });
+
+  it("marks the mobile navigation surface for governed focus and transparency rules", () => {
+    const teamShell = read("src/components/team-shell.tsx");
+    const css = read("src/styles.css");
+    expect(teamShell).toContain("className=\"workspace-mobile-navigation fixed");
+    expect(css).toContain(".workspace-mobile-navigation:focus-visible");
+    expect(css).toContain(".workspace-mobile-navigation {");
+  });
+
+  it("keeps compact Workline orientation usable without hiding its primary content", () => {
+    const css = read("src/styles.css");
+    expect(css).toContain("overflow-x: auto");
+    expect(css).toContain("overscroll-behavior-inline: contain");
+    expect(css).toContain(".workspace-workline__primary { flex: 1 1 auto; min-width: 0; }");
+    expect(css).toContain("min-height: 2.75rem");
+  });
+
+  it("removes nonessential shell transition and transparency effects under reduced capabilities", () => {
+    const css = read("src/styles.css");
+    expect(css).toContain("@media (prefers-reduced-transparency: reduce), (forced-colors: active)");
+    expect(css).toContain("backdrop-filter: none !important");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("transition: none !important");
+  });
+});
+
+/* EOF */

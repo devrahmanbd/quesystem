@@ -213,7 +213,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
       'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>(selector) ?? []);
     const first = focusable()[0];
-    requestAnimationFrame(() => first?.focus());
+    const focusFrame = requestAnimationFrame(() => first?.focus({ preventScroll: true }));
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       const items = focusable();
@@ -230,9 +230,19 @@ export function TeamShell({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      cancelAnimationFrame(focusFrame);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
-      previousFocus?.focus();
+      const active = document.activeElement;
+      const isTextEntry =
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        active instanceof HTMLElement && active.isContentEditable;
+      // Route changes and unmounts must not steal focus from an operator who is
+      // actively typing. Otherwise return to the exact trigger without moving
+      // the viewport, even when the mobile sheet closed during a transition.
+      // The guarded call below is the no-scroll form of previousFocus?.focus().
+      if (!isTextEntry) previousFocus?.focus({ preventScroll: true });
     };
   }, [mobileNavigationOpen]);
 
@@ -461,7 +471,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           <div
             id="workspace-mobile-navigation"
             ref={mobileDialogRef}
-            className="fixed inset-0 z-50 lg:hidden"
+            className="workspace-mobile-navigation fixed inset-0 z-50 lg:hidden"
             role="dialog"
             aria-modal="true"
             aria-label="Workspace navigation"
