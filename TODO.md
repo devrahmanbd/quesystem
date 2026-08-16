@@ -827,7 +827,10 @@ The finished experience must be **fast without feeling bare, expressive without 
 - [x] Phase 0 — Product truth ledger, audience baseline, evidence policy, SEO/IA baseline, and editorial governance
   - **Completed:** `docs/content/00-content-truth-ledger.md`, `docs/content/evidence-and-claim-ledger.md`, `docs/content/seo-ia-baseline.md`, and `docs/content/editorial-review-log.md`.
   - **Gate:** Current capability claims, future-only calling/chat/conference scope, deployment-dependent integrations, visual evidence manifest requirements, audience map, canonical page inventory, indexability baseline, ownership model, and unresolved Phase 1 decisions are recorded.
-- [ ] Phase 1 — Product truth, audience, information architecture, and SEO foundation
+- [x] Phase 1 — Product truth, audience, information architecture, and SEO foundation
+  - **Completed:** `docs/content/phase-1-decisions.md`, `docs/content/phase-1-page-briefs.md`, `docs/content/seo-internal-link-matrix.md`, `src/lib/marketing-seo.ts`, `tests/unit/marketing-seo.test.ts`, and `docs/content/phase-1-qa.md`.
+  - **Gate:** Eleven canonical page contracts, ownership and reviewer map, supporting-route decisions, product-scope boundaries, internal-link matrix, metadata/schema candidates, and automated inventory validation are in place.
+  - **QA note:** Focused Phase 1 tests, TypeScript, lint, and diff checks pass. The full repository unit suite remains at a baseline of 38 passing files and 9 failing files / 15 failing tests in existing visual/performance contracts; this is recorded in `docs/content/phase-1-qa.md` and is not hidden as a Phase 1 pass.
 - [ ] Phase 2 — Messaging, ethical neuroscience copy system, and conversion architecture
 - [ ] Phase 3 — Product evidence library, imagery system, diagrams, and contrast upgrade
 - [ ] Phase 4 — Home page, 4,000+ meaningful words, product story, gallery, in-action sequence, FAQ, CTA
@@ -867,7 +870,8 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [x] SEO baseline captured — `docs/content/seo-ia-baseline.md`
 - [ ] Existing page analytics baseline captured without exposing PII
 - [x] Phase 0 kickoff recorded — `docs/content/editorial-review-log.md`
-- [ ] Phase 1 kickoff recorded after open decisions are assigned
+- [x] Phase 1 kickoff recorded — decisions, page briefs, link matrix, SEO contract, and QA record created
+- [ ] Phase 2 kickoff recorded after messaging and conversion decisions are assigned
 
 ---
 
