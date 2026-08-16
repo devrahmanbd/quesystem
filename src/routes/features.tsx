@@ -44,8 +44,8 @@ const features = [
 
 function FeaturesPage() {
   return (
-    <main className="mx-auto max-w-6xl px-6 py-24 lg:px-8">
-      <header className="mx-auto max-w-2xl text-center">
+    <main className="que-marketing-page que-marketing-page--features mx-auto max-w-6xl px-6 py-24 lg:px-8">
+      <header className="que-marketing-page__hero-copy mx-auto max-w-2xl text-center">
         <h1 className="font-display text-5xl font-bold tracking-tight text-ink">
           More time. Less stress. Happier clients.
         </h1>
@@ -53,9 +53,9 @@ function FeaturesPage() {
           Here's what changes the day you start using Que.
         </p>
       </header>
-      <div className="mt-16 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="que-marketing-page__features-grid mt-16 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {features.map((f) => (
-          <div key={f.t} className="rounded-2xl border border-hairline bg-surface-1 p-6">
+          <div key={f.t} className="que-marketing-page__feature-card rounded-2xl border border-hairline bg-surface-1 p-6">
             <div className="font-display text-lg font-semibold text-ink">{f.t}</div>
             <p className="mt-2 text-sm text-ink-muted">{f.d}</p>
           </div>

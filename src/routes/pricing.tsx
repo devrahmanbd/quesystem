@@ -29,8 +29,8 @@ function PricingPage() {
   const isEmpty = plans.length === 0;
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-24 lg:px-8">
-      <header className="mx-auto max-w-2xl text-center">
+    <main className="que-marketing-page que-marketing-page--pricing mx-auto max-w-6xl px-6 py-24 lg:px-8">
+      <header className="que-marketing-page__hero-copy mx-auto max-w-2xl text-center">
         <h1 className="font-display text-5xl font-bold tracking-tight text-ink">
           A fair price for a calmer week.
         </h1>
@@ -41,7 +41,7 @@ function PricingPage() {
       </header>
 
       {isEmpty ? (
-        <div className="mx-auto mt-16 max-w-xl rounded-2xl border border-hairline bg-surface-1 p-10 text-center">
+        <div className="que-marketing-page__empty-state mx-auto mt-16 max-w-xl rounded-2xl border border-hairline bg-surface-1 p-10 text-center">
           <p className="text-ink">Plans are being finalized.</p>
           <Link
             to="/contact"
@@ -52,14 +52,14 @@ function PricingPage() {
         </div>
       ) : (
         <div
-          className={`mt-16 grid gap-6 ${plans.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}
+          className={`que-marketing-page__pricing-grid mt-16 grid gap-6 ${plans.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}
         >
           {plans.map((p: MarketingPlan) => {
             const price = formatPlanPrice(p);
             return (
               <div
                 key={p.id}
-                className={`rounded-2xl border p-8 ${
+                className={`que-marketing-page__pricing-card rounded-2xl border p-8 ${
                   p.highlight
                     ? "border-que-primary bg-surface-1 shadow-lg"
                     : "border-hairline bg-surface-1"

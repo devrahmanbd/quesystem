@@ -3734,3 +3734,114 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 /* Phase 3.3 — workline-proof anchor inside the proof grid. */
 .que-public-proof__signal { grid-column: 1 / -1; }
 .que-public-proof__signal .que-public-signal { margin-bottom: 2rem; }
+
+
+/* R16 responsive marketing pass — full-page surface, not hero-only. */
+.que-marketing-page {
+  --que-marketing-max: 80rem;
+  --que-marketing-gutter: clamp(1.25rem, 4vw, 4rem);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #edf2f9;
+}
+.que-marketing-page::before {
+  position: absolute; z-index: -1; inset: 0; pointer-events: none; content: ""; opacity: 0.34;
+  background-image: linear-gradient(rgba(7, 17, 31, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(7, 17, 31, 0.045) 1px, transparent 1px);
+  background-size: 4rem 4rem; mask-image: linear-gradient(to bottom, black, transparent 68rem);
+}
+.que-marketing-page__section { position: relative; scroll-margin-top: 5rem; }
+.que-marketing-page__section > .que-marketing-page__container,
+.que-marketing-page__section > .mx-auto { width: min(100% - (2 * var(--que-marketing-gutter)), var(--que-marketing-max)); }
+.que-marketing-page__hero { background: #edf2f9; }
+.que-marketing-page__hero h1,
+.que-marketing-page__hero-copy h1 { max-width: 13ch; text-wrap: balance; font-size: clamp(2.75rem, 7vw, 6.4rem); line-height: 0.98; letter-spacing: -0.045em; }
+.que-marketing-page__hero-copy h1 { margin-inline: auto; }
+.que-marketing-page__hero .que-marketing-page__container { position: relative; }
+.que-marketing-page__hero .que-marketing-page__container::after {
+  position: absolute; right: 4%; bottom: 2.25rem; width: 8rem; height: 8rem; border: 1px solid rgba(124, 77, 255, 0.22); border-radius: 2rem; content: ""; transform: rotate(12deg); box-shadow: inset 0 0 2rem rgba(124, 77, 255, 0.08), 0 1.5rem 3rem rgba(7, 17, 31, 0.08); pointer-events: none;
+}
+.que-marketing-page__toc { position: sticky; top: 1.25rem; align-self: start; border-radius: 1.25rem; padding: 1.25rem; background: rgba(255,255,255,0.58); box-shadow: 0 1rem 3rem rgba(7,17,31,0.06); backdrop-filter: blur(18px); }
+.que-marketing-page__toc li { align-items: baseline; }
+.que-marketing-page__section:not(.que-marketing-page__dark):not(.que-marketing-page__hero) { background-color: rgba(255,255,255,0.68); }
+.que-marketing-page__wash { background: linear-gradient(180deg, rgba(237,242,249,0.78), rgba(255,255,255,0.9)) !important; }
+.que-marketing-page__section article,
+.que-marketing-page__feature-card,
+.que-marketing-page__pricing-card,
+.que-marketing-page__contact-card,
+.que-marketing-page__cta-card,
+.que-marketing-page__compare { border-color: rgba(7,17,31,0.13); box-shadow: 0 1.25rem 3rem rgba(7,17,31,0.045); }
+.que-marketing-page__section article,
+.que-marketing-page__feature-card,
+.que-marketing-page__pricing-card,
+.que-marketing-page__contact-card { transition: transform 180ms var(--ease-out, cubic-bezier(0.23,1,0.32,1)), border-color 180ms ease, box-shadow 180ms ease; }
+.que-marketing-page__section article:hover,
+.que-marketing-page__feature-card:hover,
+.que-marketing-page__pricing-card:hover { border-color: rgba(124,77,255,0.42); box-shadow: 0 1.5rem 3.5rem rgba(7,17,31,0.09); transform: translateY(-3px); }
+.que-marketing-page__dark { background: #070b14 !important; }
+.que-marketing-page__dark::after { position: absolute; inset: 0; pointer-events: none; content: ""; opacity: 0.58; background: transparent; }
+.que-marketing-page__dark > * { position: relative; z-index: 1; }
+.que-marketing-page__quote { position: relative; }
+.que-marketing-page__quote::before { position: absolute; top: 2.5rem; left: 0; width: 3rem; height: 0.2rem; background: var(--qp-violet, #7c4dff); content: ""; }
+.que-marketing-page__compare { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.que-marketing-page__compare table { min-width: 40rem; }
+.que-marketing-page__compare th:last-child,
+.que-marketing-page__compare td:last-child { background: rgba(124,77,255,0.07); }
+.que-marketing-page__cta-card { position: relative; overflow: hidden; background: #edf2f9; }
+.que-marketing-page__cta-card::after { position: absolute; right: -5rem; bottom: -6rem; width: 18rem; height: 18rem; border-radius: 999px; content: ""; background: transparent; pointer-events: none; }
+.que-marketing-page__cta-card > * { position: relative; z-index: 1; }
+.que-marketing-page__eyebrow { margin-bottom: 0.75rem; color: var(--qp-violet, #7c4dff); font-family: var(--ws-font-mono, monospace); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.que-marketing-page__prose p { text-wrap: pretty; }
+.que-marketing-page__contact-card a { display: inline-block; margin-top: 0.25rem; font-weight: 600; }
+.que-marketing-page__features-grid { grid-auto-rows: 1fr; }
+.que-marketing-page__feature-card { min-height: 12rem; }
+.que-marketing-page--pricing .que-marketing-page__pricing-card { display: flex; flex-direction: column; min-height: 24rem; }
+.que-marketing-page--pricing .que-marketing-page__pricing-card ul { flex: 1; }
+.que-marketing-page--pricing .que-marketing-page__pricing-card:first-child { transform: translateY(-0.75rem); }
+.que-marketing-page--pricing .que-marketing-page__pricing-card:first-child:hover { transform: translateY(-1rem); }
+.que-marketing-page a:focus-visible,
+.que-marketing-page button:focus-visible { outline: 3px solid rgba(124,77,255,0.5); outline-offset: 4px; }
+@media (max-width: 64rem) {
+  .que-marketing-page__hero h1, .que-marketing-page__hero-copy h1 { font-size: clamp(2.8rem, 9vw, 5.25rem); }
+  .que-marketing-page__toc { position: static; }
+  .que-marketing-page__hero .que-marketing-page__container::after { right: 2%; bottom: 1.25rem; width: 5rem; height: 5rem; border-radius: 1.25rem; }
+}
+@media (max-width: 48rem) {
+  .que-marketing-page { --que-marketing-gutter: 1.25rem; }
+  .que-marketing-page::before { background-size: 3rem 3rem; opacity: 0.22; }
+  .que-marketing-page__hero h1, .que-marketing-page__hero-copy h1 { max-width: 11ch; font-size: clamp(2.65rem, 12vw, 4.5rem); }
+  .que-marketing-page__hero .que-marketing-page__container::after { display: none; }
+  .que-marketing-page__hero-grid { gap: 2.5rem; }
+  .que-marketing-page__toc { padding: 1rem 0 0; border-top: 1px solid rgba(7,17,31,0.13); border-left: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+  .que-marketing-page__toc ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem 1rem; }
+  .que-marketing-page__section > .mx-auto, .que-marketing-page__section > .que-marketing-page__container { padding-top: 4.5rem; padding-bottom: 4.5rem; }
+  .que-marketing-page__quote { padding-top: 5.5rem !important; padding-bottom: 5.5rem !important; }
+  .que-marketing-page__quote::before { top: 3rem; }
+  .que-marketing-page__features .grid { grid-template-columns: 1fr; }
+  .que-marketing-page__features .group { min-height: 13rem; }
+  .que-marketing-page__compare { margin-inline: -0.25rem; border-radius: 1.25rem; }
+  .que-marketing-page__compare table { min-width: 36rem; }
+  .que-marketing-page__cta-card { padding: 1.5rem !important; border-radius: 1.5rem; }
+  .que-marketing-page--pricing, .que-marketing-page--features, .que-marketing-page--about, .que-marketing-page--contact { width: 100%; max-width: none; padding-top: 5.5rem; padding-bottom: 5.5rem; }
+  .que-marketing-page--pricing .que-marketing-page__pricing-card:first-child { transform: none; }
+  .que-marketing-page--pricing .que-marketing-page__pricing-card { min-height: 0; }
+  .que-marketing-page__hero-copy, .que-marketing-page--pricing .que-marketing-page__hero-copy { text-align: left; }
+  .que-marketing-page--pricing .que-marketing-page__hero-copy h1, .que-marketing-page--features .que-marketing-page__hero-copy h1 { margin-inline: 0; }
+  .que-marketing-page__features-grid { margin-top: 3rem; grid-template-columns: 1fr; }
+  .que-marketing-page__feature-card { min-height: 10rem; }
+}
+@media (max-width: 30rem) {
+  .que-marketing-page__toc ul { grid-template-columns: 1fr; }
+  .que-marketing-page h1 { overflow-wrap: anywhere; }
+  .que-marketing-page .que-public-button, .que-marketing-page a[class*="rounded-full"], .que-marketing-page a[class*="rounded-lg"] { min-height: 2.9rem; }
+  .que-marketing-page__compare table { min-width: 34rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .que-marketing-page__section article, .que-marketing-page__feature-card, .que-marketing-page__pricing-card { transition: none; }
+  .que-marketing-page__section article:hover, .que-marketing-page__feature-card:hover, .que-marketing-page__pricing-card:hover, .que-marketing-page--pricing .que-marketing-page__pricing-card:first-child, .que-marketing-page--pricing .que-marketing-page__pricing-card:first-child:hover { transform: none; }
+}
+@supports not (backdrop-filter: blur(1px)) { .que-marketing-page__toc { background: rgba(255,255,255,0.96); } }
+@media (forced-colors: active) {
+  .que-marketing-page::before, .que-marketing-page__hero .que-marketing-page__container::after, .que-marketing-page__dark::after, .que-marketing-page__cta-card::after { display: none; }
+  .que-marketing-page__toc, .que-marketing-page__cta-card { background: Canvas; box-shadow: none; }
+}
