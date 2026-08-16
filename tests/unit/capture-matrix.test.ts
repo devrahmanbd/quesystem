@@ -503,3 +503,43 @@ describe("TODO §9.2 attribution", () => {
     expect(pos92).toBeLessThan(pos91);
   });
 });
+
+
+describe("Phase 9.2 — source-of-truth release evidence", () => {
+  it("keeps the visual QA artifact synchronized with the pinned contract", () => {
+    const document = readFileSync(
+      resolve(REPO, "docs/phase-9-2-visual-qa-source-of-truth.md"),
+      "utf8",
+    );
+    expect(document).toContain("Phase 9.2 — Visual QA Workflow Source of Truth");
+    expect(document).toContain("CAPTURE_MATRIX_CONTRACT_VERSION = 9.2.0");
+    expect(document).toContain("desktop-1440");
+    expect(document).toContain("tablet-768");
+    expect(document).toContain("mobile-375");
+    expect(document).toContain("Provenance and failure truth");
+  });
+
+  it("documents the closed capture and regression guarantees", () => {
+    const document = readFileSync(
+      resolve(REPO, "docs/phase-9-2-visual-qa-source-of-truth.md"),
+      "utf8",
+    );
+    expect(document).toContain("missingBaselineBehavior: pass");
+    expect(document).toContain("maxDiffRatio = 0.002");
+    expect(document).toContain("prefers-reduced-motion: reduce");
+    expect(document).toContain("RateLimited");
+    expect(document).toContain("tests/.artifacts/verification-register.json");
+  });
+
+  it("documents the privacy and human-review boundary", () => {
+    const document = readFileSync(
+      resolve(REPO, "docs/phase-9-2-visual-qa-source-of-truth.md"),
+      "utf8",
+    );
+    expect(document).toContain("customer-identifying keys");
+    expect(document).toContain("signedBy");
+    expect(document).toContain("signedAt");
+    expect(document).toContain("generated mock");
+    expect(document).toContain("source of truth is synchronized");
+  });
+});
