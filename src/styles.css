@@ -192,6 +192,19 @@
   --que-failure-disabled: rgba(229, 72, 77, 0.4);
   --que-failure-soft: #fff0f0;
 
+  /* Semantic surface aliases. These names describe the role consumed by a
+     surface, not the hue that happens to implement it. They are intentionally
+     opaque so reduced-transparency and unsupported color-mix paths remain
+     legible on first paint. */
+  --que-canvas: #f7f9fc;
+  --que-surface-opaque: #ffffff;
+  --que-surface-muted: #eef3f9;
+  --que-ink: #07111f;
+  --que-ink-muted: #5c6b82;
+  --que-border: #dce5f1;
+  --que-border-strong: #c2d0e2;
+  --que-focus: #2f6bff;
+
   /* ============================================================
      Phase 2.2 + R16 — QUE Typography Source of Truth (TYPOGRAPHY_CONTRACT_VERSION 2.2.0, operational; marketing v2.0.0 via Inter Tight / Inter; workspace unchanged).
 
@@ -302,6 +315,16 @@
 }
 
 .dark {
+  /* Dark mode owns the same meanings with a deliberate surface inversion;
+     it does not introduce a second action or status vocabulary. */
+  --que-canvas: #07111f;
+  --que-surface-opaque: #142133;
+  --que-surface-muted: #1d2b40;
+  --que-ink: #f7f9fc;
+  --que-ink-muted: #c2d0e2;
+  --que-border: #34435a;
+  --que-border-strong: #8794a7;
+  --que-focus: #5f8cff;
   --background: #121315;
   --foreground: #f0f1f1;
   --card: #1d1f22;
@@ -353,8 +376,9 @@
    the global shadcn primary (dark slate) intact for dashboards.
    ============================================================ */
 .que-landing {
-  /* Cloud White palette — airy modern SaaS, light surfaces, blue accent. */
-  --que-canvas: #fafbfc;
+  /* Public surfaces remain lighter than the subscriber shell, but inherit
+     the same semantic meaning and action vocabulary. */
+  --que-canvas: #f7f9fc;
   --que-surface-1: #ffffff;
   --que-surface-2: #f4f6f9;
   --que-surface-3: #e8ecf1;
@@ -365,12 +389,12 @@
   --que-ink-disabled: #cbd5e1;
   --que-hairline: #e8ecf1;
   --que-hairline-strong: #cbd5e1;
-  --que-primary: #3b82f6;
-  --que-primary-hover: #2563eb;
+  --que-primary: var(--que-action);
+  --que-primary-hover: var(--que-action-hover);
 
-  --color-primary: #3b82f6;
-  --color-primary-hover: #2563eb;
-  --color-primary-focus: rgba(59, 130, 246, 0.25);
+  --color-primary: var(--que-action);
+  --color-primary-hover: var(--que-action-hover);
+  --color-primary-focus: rgba(47, 107, 255, 0.25);
   background-color: var(--que-canvas);
   color: var(--que-ink);
 
@@ -864,31 +888,39 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
    ============================================================ */
 .que-workspace {
   /* Prism Control: semantic tokens belong to the subscriber domain only. */
-  --ws-canvas: #f7f9fc;
-  --ws-surface: #ffffff;
-  --ws-surface-muted: #eef3f9;
-  --ws-surface-raised: #ffffff;
-  --ws-ink: #07111f;
-  --ws-muted: #5c6b82;
+  /* Prism Control surface aliases inherit the canonical §2.1 meanings. The
+     --ws-* names remain compatibility aliases for existing subscribers, but
+     no longer own an independent hue palette. */
+  --ws-canvas: var(--que-canvas);
+  --ws-surface: var(--que-surface-opaque);
+  --ws-surface-muted: var(--que-surface-muted);
+  --ws-surface-raised: var(--que-surface-opaque);
+  --ws-ink: var(--que-ink);
+  --ws-muted: var(--que-ink-muted);
   --ws-subtle: #7d8ba0;
-  --ws-border: #dce5f1;
-  --ws-border-strong: #c2d0e2;
-  --ws-action: #2f6bff;
-  --ws-action-strong: #1e53e5;
-  --ws-action-soft: #eaf0ff;
-  --ws-violet: #7c4dff;
-  --ws-violet-soft: #f0ebff;
-  --ws-coral: #ff4f78;
-  --ws-coral-soft: #fff0f4;
-  --ws-live: #00bfc6;
-  --ws-live-soft: #e8fbfb;
-  --ws-success: #16a36a;
-  --ws-success-soft: #ebfaf2;
-  --ws-warning: #b77912;
-  --ws-warning-soft: #fff7e5;
-  --ws-danger: #e5484d;
-  --ws-danger-soft: #fff0f0;
+  --ws-border: var(--que-border);
+  --ws-border-strong: var(--que-border-strong);
+  --ws-action: var(--que-action);
+  --ws-action-strong: var(--que-action-hover);
+  --ws-action-soft: var(--que-action-soft);
+  --ws-violet: var(--que-energy);
+  --ws-violet-soft: var(--que-energy-soft);
+  --ws-coral: var(--que-attention);
+  --ws-coral-soft: var(--que-attention-soft);
+  --ws-live: var(--que-live);
+  --ws-live-soft: var(--que-live-soft);
+  --ws-success: var(--que-completion);
+  --ws-success-soft: var(--que-completion-soft);
+  --ws-warning: var(--que-risk);
+  --ws-warning-soft: var(--que-risk-soft);
+  --ws-danger: var(--que-failure);
+  --ws-danger-soft: var(--que-failure-soft);
   --ws-focus: rgba(47, 107, 255, 0.38);
+  /* Progressive enhancement only: the opaque/rgba fallback above is the
+     first-paint contract for engines without color-mix support. */
+  @supports (color: color-mix(in srgb, black 50%, transparent)) {
+    --ws-focus: color-mix(in srgb, var(--que-focus) 38%, transparent);
+  }
   --ws-aura-blue: rgba(47, 107, 255, 0.14);
   --ws-aura-violet: rgba(124, 77, 255, 0.1);
   --ws-aura-aqua: rgba(0, 191, 198, 0.1);
@@ -929,7 +961,7 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   --prism-surface-muted: var(--ws-surface-muted, #eef3f9);
   --prism-surface-raised: var(--ws-surface-raised, #ffffff);
   --prism-navigation: var(--ws-surface);
-  --prism-divider: var(--ws-border, #dce5f1);
+  --prism-divider: var(--ws-border, var(--que-border));
   --prism-space-unit: 4px;
   --prism-gutter-mobile: 16px;
   --prism-gutter-desktop: 32px;
@@ -959,7 +991,7 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   --ws-status-healthy: var(--ws-live);
   --ws-status-degraded: var(--ws-warning);
   --ws-status-failing: var(--ws-coral);
-  --ws-status-unknown: #c2d0e2;
+  --ws-status-unknown: var(--que-border-strong);
   /* Phase 1.3: emotional signal tokens.
    *
    * The emotion map assigns one semantic axis to each feeling:
@@ -980,7 +1012,7 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
   --sig-risk: var(--ws-warning);
   --sig-risk-soft: var(--ws-warning-soft);
   --sig-fault: var(--ws-coral);
-  --sig-fault-soft: #fdf2f4;
+  --sig-fault-soft: var(--que-attention-soft);
   --sig-handled: var(--ws-success);
   --sig-handled-soft: var(--ws-success-soft);
   --sig-action-shadow: rgba(47, 107, 255, 0.3);
@@ -1068,7 +1100,15 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 }
 
 .que-workspace[data-transparency="reduced"] {
+  --que-surface-opaque: #ffffff;
   --prism-navigation: var(--prism-surface);
+}
+
+/* Every disabled control keeps the action meaning but loses emphasis through
+   the canonical disabled tier; opacity alone is not the semantic contract. */
+.que-workspace :is(button, a, input, select, textarea):disabled,
+.que-workspace :is(button, a, input, select, textarea)[aria-disabled="true"] {
+  color: var(--que-action-disabled);
 }
 
 .que-workspace[data-transparency="reduced"] .workspace-panel,
@@ -1630,10 +1670,16 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
  * shell's data attribute settles (workspace-foundation mirrors the preference
  * at runtime, but CSS must close the window during the first paint). */
 @media (prefers-reduced-transparency: reduce) {
+  .que-workspace {
+    --que-surface-opaque: #ffffff;
+  }
   .workspace-aurora { display: none; }
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {
+  .que-workspace {
+    --que-focus: #003bbd;
+  }
   .workspace-aurora { display: none; }
   .workspace-rail,
   .workspace-topbar,
