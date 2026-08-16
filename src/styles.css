@@ -2906,13 +2906,53 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 
 @media (max-width: 639px) {
   .workspace-workline-wrap { padding-inline: 0.75rem; }
-  .workspace-workline { gap: 0.5rem; }
-  .workspace-workline__primary { flex: 1 1 auto; }
+  .workspace-workline {
+    gap: 0.5rem;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+  .workspace-workline__primary { flex: 1 1 auto; min-width: 0; }
   .workspace-workline__signal { display: none; }
   .workspace-workline__divider { display: none; }
   .workspace-workline__notice { margin-left: 0; font-size: 0.6875rem; }
   .workspace-workline__notice svg { display: none; }
   .workspace-workline__value { max-width: min(14rem, 52vw); }
+  .workspace-workline__refresh,
+  .workspace-workline__primary,
+  .workspace-workline__segment {
+    min-height: 2.75rem;
+  }
+}
+
+/* Phase 3.3 — focus and capability parity on touch-sized shell controls. */
+.workspace-workline:focus-visible,
+.workspace-mobile-navigation:focus-visible,
+.workspace-rail:focus-within {
+  outline: 3px solid var(--ws-focus);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .workspace-workline-wrap,
+  .workspace-workline__segment,
+  .workspace-context-menu,
+  .workspace-mobile-navigation {
+    background: var(--ws-surface) !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-workline,
+  .workspace-workline__primary,
+  .workspace-workline__segment,
+  .workspace-workline__refresh {
+    scroll-behavior: auto;
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 /* Phase 2.3 route transition surface */
