@@ -1,3 +1,7 @@
+# solutions-enterprise.md
+>
+> **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → faq-final-cta
+>
 # QUE Solutions: Enterprise & Multi-Location — Full Content System
 
 > **SEO meta**

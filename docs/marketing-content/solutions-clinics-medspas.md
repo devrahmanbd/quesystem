@@ -1,3 +1,7 @@
+# solutions-clinics-medspas.md
+>
+> **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → faq-final-cta
+>
 # QUE Solutions: Clinics & Medspas — Full Content System
 
 > **SEO meta**

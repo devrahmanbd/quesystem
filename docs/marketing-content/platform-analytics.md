@@ -1,3 +1,7 @@
+# platform-analytics.md
+>
+> **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → faq-final-cta
+>
 # QUE Platform: Analytics — Full Content System
 
 > **SEO meta**

@@ -142,10 +142,12 @@ The skeleton follows the Framer home architecture, page by page:
 
 **TODO items:**
 
-- [ ] New `src/components/` library: `BentoGrid`, `BentoTile`, `ZigZag`, `CompareTable`, `StatBand`, `TestimonialWall`, `FinalCta`.
-- [ ] `src/lib/layout-policy.ts` — `LAYOUT_POLICY_CONTRACT_VERSION 1.0.0`: the ten-block skeleton above as the closed page grammar; every marketing page validates against it.
-- [ ] Test: each of the 11 pages' content file declares its skeleton and a runner checks coverage.
-- [ ] Grid utilities: `que-grid`, `que-hairline-divider`, `que-eye-spacing` in `styles.css`.
+- [x] New `src/components/` library: `BentoGrid`, `BentoTile`, `ZigZag`, `CompareTable`, `StatBand`, `TestimonialWall`, `FinalCta`. **Done**: `src/components/layout-blocks.tsx` — `useNavGlass` (40px scroll gate + reduced-motion), `FeatureBento` (2×2 anchor defaulting to first tile, every tile a GlassTile), `ZigZag` (RTL-alternation tilt, 80px eye spacing, Reveal-wrapped), `CompareTable` (JetBrains Mono headers, coral QUE column, muted legacy column), `StatBand` (hairline columns, CountUp with suffix parsing), `TestimonialWall` (evidence-gated: source + attribution required), `FinalCta` (FAQ accordion + peak-end glass panel in closed --qp-glass-* material), `PricingCards` (featured 4% taller, energy-glow border, mono prices).
+- [x] `src/lib/layout-policy.ts` — `LAYOUT_POLICY_CONTRACT_VERSION 1.0.0`: the ten-block skeleton above as the closed page grammar; every marketing page validates against it. **Done**: closed `MARKETING_BLOCKS` (10, Framer-home order), `NON_SKIPPABLE_BLOCKS` (nav/hero/faq-final-cta), pinned `SKELETON_PROPORTIONS` (hero 60/40, bento 2×2, zigzag 80px, featured +4%, stats ≥ 3, nav glass 40px, 3 pricing cards), subsequence `validateSkeleton`, and `HUE_PLACEMENT` pinning action→[hero,pricing,final-cta], energy→[bento,hero], live→[stats,proof], coral→[testimonials,proof].
+- [x] Test: each of the 11 pages' content file declares its skeleton and a runner checks coverage. **Done**: every `docs/marketing-content/*.md` now carries a `**Skeleton:**` line matching its real block structure (home carries the full grammar; platform/solution pages carry nav → hero → zigzag → comparison → faq-final-cta or the bento variant where the content maps one); `validateSkeletonCoverage` asserts parseable + valid-order on all 11 files.
+- [x] Grid utilities: `que-grid`, `que-hairline-divider`, `que-eye-spacing` in `styles.css`. **Done**: §6 governance block in styles.css (pinned to LAYOUT_POLICY_CONTRACT_VERSION 1.0.0) declares the three closed utilities and all block scopes; the suite asserts token↔utility match, 80px eye spacing, block-scope presence, glass-material-only FinalCta panel, and reduced-motion gates.
+
+**§6 gates:** suite now 1,186 passing (25 new layout-policy tests); typecheck clean; Node build green (fixed stray Tailwind-utility `tabular-nums` in raw CSS → `font-variant-numeric: tabular-nums`).
 
 ## §7 Neuroscience copywriting rules (applies to all 11 pages)
 

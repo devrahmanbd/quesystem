@@ -1,3 +1,7 @@
+# platform-integrations.md
+>
+> **Skeleton:** nav → hero → feature-bento → zigzag-deep-dive → comparison-table → faq-final-cta
+>
 # QUE Platform: Integrations — Full Content System
 
 > **SEO meta**

@@ -1,3 +1,7 @@
+# home.md
+>
+> **Skeleton:** nav → hero → proof-strip → feature-bento → zigzag-deep-dive → comparison-table → stats-band → testimonials → faq-final-cta
+>
 # QUE Home Page — Full Content System
 
 > **SEO meta**
