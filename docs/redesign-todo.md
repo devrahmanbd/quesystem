@@ -119,9 +119,11 @@ Motion colors: aurora hues (action `#2F6BFF`, energy `#7C4DFF`, live `#00BFC6`) 
 
 **TODO items:**
 
-- [ ] New token block in `styles.css` + typed export in `brand.ts` v2 contract.
-- [ ] Static audit: no grey surface tokens inside `.que-public-*` rules (extends `aurora-policy.ts` pattern).
-- [ ] Shine utility `.que-shine` + sweep keyframe `que-shine-sweep`.
+- [x] New token block in `styles.css` + typed export in `brand.ts` v2 contract. **Done**: `src/lib/motion-colors.ts` (MOTION_COLOR_CONTRACT_VERSION 1.0.0) — closed MATERIAL_TOKENS (9: glass material x7 + `--qp-ink-deep #070b14` + `--qp-grid rgba(187,208,255,0.06)`), SANCTIONED_GRADIENT_SOURCES (aurora hex + rgba forms only), SHINE_FORBIDDEN_ALPHA_PATTERNS, FORBIDDEN_GREY_TOKENS (workspace `--que-surface-*` ramp + slate mid-grey literals), resolveMaterialToken/materialDeclaration/isMaterialToken. Declared in styles.css: `--qp-ink-deep`/`--qp-grid`/`--qp-shine` in the `.que-public` root; `.que-ink-deep` + `.que-hero-grid::before` (56px hairline grid, masked) blocks.
+- [x] Static audit: no grey surface tokens inside `.que-public-*` rules (extends `aurora-policy.ts` pattern). **Done**: `validateNoGreyOnMarketing` — closed MARKETING_AUDIT_SCOPES (que-public/landing/glass/bento/lottie/reveal/count-up/scrub-panel/shine/glass-material), longest-token-first `findGreyLeakInRule`, full stylesheet text scan, light `.que-public` surfaces remain lawful (R1.3 Prism); the brand-test baseline allowlist extended with the sanctioned `#070B14` canvas.
+- [x] Shine utility `.que-shine` + sweep keyframe `que-shine-sweep`. **Done**: `.que-shine` + `::after` sweep (900ms one-shot, white-alpha only, `var(--qp-shine)` token consumption — never hard-coded) + `que-shine-sweep` keyframe; suite asserts white-alpha sweep, token var-usage, and zero aurora hues in the sweep.
+
+**§5 cross-cutting reconciliations:** aurora audit now skips gradient-bearing custom-property declarations (token definitions, not surfaces) so the motion-colors layer cannot be accused of aurora drift; suite now 1,161 passing, typecheck clean, Node build green.
 
 ## §6 Layout design
 

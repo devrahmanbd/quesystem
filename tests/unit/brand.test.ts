@@ -210,6 +210,8 @@ describe("styles.css implements the brand contract", () => {
         "#2563EB",
         "#60A5FA",
         // .que-public marketing palette
+        // R16 §5 — deep marketing canvas (motion-colors.ts MATERIAL_TOKENS)
+        "#070B14",
         "#17253B",
         "#5B6B82",
         "#718198",
