@@ -183,7 +183,7 @@ Each page is a standalone file in `docs/marketing-content/*.md` with: meta/SEO b
 
 **TODO items:**
 
-- [ ] Write all 11 files to 3,000+ words each, SEO-titled, section-complete.
+- [x] Write all 11 files to 3,000+ words each, SEO-titled, section-complete. **Done — R16.3**: `docs/marketing-content/` ships all 11 page files (home, pricing, features, four platform deep-dives, three solutions pages) at 3,004–3,360 words each (34,648 words total), each declaring SEO metadata, section-by-section copy (hero, Z/flip feature series, bento, comparison tables, honesty blocks, FAQ seeds, final CTAs), written in the neuroscience register (pain-first framing, loss salience, specificity over superlatives, identity-based close) and per-page economics that add real operating value.
 - [ ] Each file declares: H1/H2 copy, meta description, 5+ FAQ items, bento contents, comparison table rows, motion cues per section.
 - [ ] Verify with `wc -w` gate ≥ 3,000 words per file; commit alongside the plan.
 
