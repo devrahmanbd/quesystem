@@ -871,7 +871,10 @@ The finished experience must be **fast without feeling bare, expressive without 
   - **Completed:** `docs/content/phase-11-technical-foundations.md`, `src/lib/phase-11-foundations.ts`, `tests/unit/phase-11-foundations.test.ts`, and `docs/content/phase-11-qa.md`.
   - **Gate:** Eleven public routes, metadata requirements, schema allowlists, content lifecycle, consent-safe event vocabulary, sensitive-property rejection, lead-state machine, and performance budget constants are defined and tested.
   - **Integration boundary:** Route heads, rendered JSON-LD, sitemap/robots handlers, consent manager, production lead endpoint, server-side rate limiting, self-hosted analytics, Web Vitals, and Playwright release gates must still be connected and verified in Phase 12; the typed contract is not represented as a completed integration.
-- [ ] Phase 12 — Integrated content, visual, accessibility, performance, security, legal, and launch QA
+- [x] Phase 12 — Integrated content, visual, accessibility, performance, security, legal, and launch QA
+  - **Completed:** `src/lib/phase-12-release-gate.ts`, `tests/unit/phase-12-release-gate.test.ts`, and `docs/content/phase-12-release-gate.md`.
+  - **Gate result:** Content artifacts, eleven-route inventory, and schema safety pass. The release gate remains **closed** because legal/publication approval and live evidence for route heads, JSON-LD, sitemap/robots, consent analytics, lead endpoint behavior, Web Vitals, accessibility E2E, and security E2E are still required.
+  - **Fail-closed rule:** A typed contract or passing unit test is not treated as proof of a production integration. No external launch-readiness claim should be made until the review items in the Phase 12 report have dated evidence and named owners.
 
 **Status:** Roadmap created. No page is considered complete until its 4,000+ word source document, evidence ledger, SEO metadata, visual manifest, accessible implementation, QA record, and stakeholder review are complete.
 
@@ -911,7 +914,9 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [x] Phase 9 kickoff recorded — Blog page, editorial system, validator, focused tests, and QA record created
 - [x] Phase 10 kickoff recorded — Contact, Legal, Refund Policy, shared validator, focused tests, and QA record created
 - [x] Phase 11 kickoff recorded — technical foundations, typed contract, focused tests, and QA record created
-- [ ] Phase 12 kickoff recorded after integrated content, visual, accessibility, performance, security, legal, and launch QA ownership are confirmed
+- [x] Phase 12 kickoff recorded — integrated release-gate contract, focused tests, release report, and fail-closed roadmap status created
+- [ ] Release readiness approved by named Product, Finance, Legal, Privacy, Security, Support, Operations, and Engineering owners
+- [ ] GitHub release checkpoint pushed using a valid replacement credential
 
 ---
 
