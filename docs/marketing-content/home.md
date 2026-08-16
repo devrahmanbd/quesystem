@@ -1,224 +1,308 @@
-# home.md
+# QUE Home Page — The booking-led operating system for time-based teams
+
+> **Skeleton:** nav → hero → proof-strip → feature-bento → zigzag-deep-dive → comparison-table → operating-model → audience-paths → architecture-trust → evidence-gallery → FAQ → final-CTA
 >
-> **Skeleton:** nav → hero → proof-strip → feature-bento → zigzag-deep-dive → comparison-table → stats-band → testimonials → faq-final-cta
->
-# QUE Home Page — Full Content System
+> **Content contract:** Phase 4 Home page. Target: 4,000+ meaningful words. Current-product proof requires an approved evidence record. Conceptual visuals must be labeled. The primary CTA is `Start with QUE`.
 
-> **SEO meta**
-> - **Title tag:** `QUE — The booking-led operating system for modern service businesses` (58 chars)
-> - **Meta description:** `QUE runs your calendar, payments, content and analytics from one self-hosted platform. Booking waves that cut no-shows, live dashboards owners actually open, zero vendor lock-in. See how.`
-> - **Canonical:** `https://que.app/`
-> - **Primary keywords:** booking-led operating system, service business software, booking engine, self-hosted SaaS, no-show reduction, operations platform
-> - **Secondary keywords:** appointment software, multi-location booking, headless CMS for service business, payments for appointments, booking analytics
-> - **Schema:** `SoftwareApplication` + `Organization` + `FAQPage` + `BreadcrumbList`
+## SEO and page contract
 
-**Design intent.** The home page is the thesis statement of the company. One idea: *QUE is the operating system your business runs on, and the proof is the product itself.* No stock photography, no fake logos, no fabricated social proof. Every claim below is engineered to trigger a specific cognitive response, and every section maps to a block in the layout skeleton (nav → hero → proof strip → bento → deep dive → comparison → stats → testimonials → FAQ → final CTA).
+| Field                 | Approved value                                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Canonical             | `/`                                                                                                                           |
+| Search intent         | Understand whether QUE can organize a booking-led service operation.                                                          |
+| Primary audience      | Owners and operators of time-based teams.                                                                                     |
+| Secondary audiences   | Staff, technical evaluators, buyers, and customers reaching the public booking experience.                                    |
+| Title direction       | QUE — The booking-led operating system for time-based teams                                                                   |
+| Description direction | See how QUE brings bookings, capacity, customer movement, follow-up, and operational control into one evidence-backed system. |
+| Primary CTA           | `Start with QUE`                                                                                                              |
+| Secondary routes      | `/features`, `/pricing`, `/docs`, `/contact`, `/security`                                                                     |
+| Schema candidates     | `SoftwareApplication`, `Organization`, `BreadcrumbList`, and `FAQPage` only when the visible FAQ is implemented and eligible. |
+| Proof rule            | Do not publish a screenshot, metric, testimonial, logo, or integration claim without an approved evidence record.             |
 
----
-
-## Hero section
+## Hero — When the calendar becomes the operating surface
 
 **Eyebrow:** `THE BOOKING-LED OPERATING SYSTEM`
 
-**H1:** `Your business runs on appointments. Stop running on spreadsheets.`
+# No-shows, double-bookings, and spreadsheet drift are not your operating system.
 
-**Lede:** Every day your team opens a calendar, a payment screen, a content editor and a report that disagree with each other. QUE collapses all four into one system where every appointment is the source of truth — the calendar, the money, the content, and the numbers all derive from it. Self-hosted, open to integrate, built to outgrow every tool you have patched together.
+If your business sells time, the appointment is where almost every important decision meets. A customer chooses a service. A member of staff owns the work. A room, resource, or capacity limit becomes relevant. A payment or deposit may be collected. A reminder may need to be sent. A follow-up may be created after the visit. When those facts live in separate tools, the day becomes a reconciliation exercise before it becomes a day of service.
 
-**Primary CTA:** `Start free — no credit card` (action blue, magnetic)
-**Secondary CTA:** `Watch the 3-minute tour` (glass button)
+QUE gives time-based teams a clearer operating system for **bookings, capacity, customers, and follow-up**. The point is not to add another dashboard to the stack. The point is to make the booking the connective record from which the team can see what is next, make the next decision, keep customers moving, and retain control over the system that runs the work.
 
-**Trust line (mono):** `Runs on your own infrastructure · Calendar + payments + content + analytics · Six reference businesses pre-loaded`
+The experience begins with a simple question: **what does the team need to know before the next commitment arrives?** Availability, ownership, customer context, reminders, and operational state should not require a tour through five unrelated tools. They should be legible in the same operating model, with the dependencies and boundaries visible rather than implied.
 
-**Hero visual:** tilted live console panel showing the Morning Board of a seeded demo (Northgate Health) — real appointments, real queue depth, real revenue counter ticking. Aurora halo confined to the upper-right quadrant.
+**Primary CTA:** `Start with QUE`
 
----
+**Secondary actions:** `Explore Features` · `Read Documentation` · `Review Pricing`
 
-## Social proof strip
-
-Mono lockup row: `Trusted-style proof is replaced by verifiable artifacts:`
-
-`Six reference businesses shipped as live demos · Open-architecture audit trail · Self-hosted on your own Supabase · Calendar sync with every major provider · 5 reminder waves per booking`
-
-> *Neuroscience note:* the strip denies the reader's implicit question ("do real companies use this?") with artifacts rather than logos, because the brain discounts unverifiable claims and privileges concrete structure.
+**Hero visual direction:** Use one approved seeded-demo product capture inside the Signal Atlas device scene. If the capture is not yet approved, use a labeled conceptual illustration rather than a fabricated dashboard. The static fallback must retain the caption, alt text, and CTA without motion.
 
 ---
 
-## Section 2 — The core problem (loss aversion)
+## The first signal — your team should not have to reconstruct the day
 
-**H2:** `Every no-show is revenue that already happened — and then vanished.`
+A booking-led business does not begin with a spreadsheet. It begins with commitments that have a time, a service, a customer, and an owner. The spreadsheet appears later because the original tools do not expose the operating state that the team needs.
 
-**Body:** Most service businesses lose 15 to 25 percent of their booked hours to no-shows, cancellations they never saw coming, and scheduling friction that makes customers drift to the competitor who answers first. You already feel this. You feel it every morning when the queue was supposed to be full and two chairs sat empty. You feel it in the spreadsheet that says you had a good week while the bank says otherwise.
+The result is familiar. One calendar shows a slot as open while another person has promised it in a message. A service page carries an old duration after the operator changed the schedule. A reminder is sent without the context needed to reschedule. A cancellation returns capacity to the calendar, but nobody knows who should be offered the opening. A manager asks whether the day is full, and someone exports a report because the answer is not visible in the work surface.
 
-The failure is not your team's discipline. It is the architecture: the booking tool does not talk to the payment tool, the payment tool does not talk to the content tool, and the content tool does not talk to anything. Each gap is a place where revenue leaks, invisibly, every week.
+These are not isolated interface annoyances. They are coordination failures. Each failure asks a person to remember a relationship that the system should preserve: the relationship between a service and its duration, a booking and its owner, a cancellation and the capacity it releases, or a follow-up task and the appointment that caused it.
 
-**H2 (reframe):** `QUE closes every gap at the same time, because every gap starts from one thing — the appointment.`
+QUE’s home-page thesis is deliberately practical: **the system should make the relationship visible before it asks the operator to act.** That means a page should explain the mechanism, show the state, name the boundary, and offer a useful next route. It should not promise that every business problem disappears because software exists.
 
-**Body:** Build everything around the booking and the leaks stop being leaks. Reminders fire in scheduled waves before the appointment arrives. Deposits hold the customer's card so a missed day costs them something. The content on your site is generated from your actual services and staff, so nothing a customer reads contradicts what your calendar shows. And the dashboard on your desk each morning is built from the same data — one system, one truth, no reconciliation.
+For an owner, that can mean starting the morning with one operational view instead of a sequence of reconciliations. For a staff member, it can mean seeing which commitment is next and what action is assigned. For a technical evaluator, it means being able to trace where data, permissions, integrations, and observability live. For a buyer, it means understanding what QUE provides and what the deploying team remains responsible for.
 
----
-
-## Section 3 — Product surface map (bento grid, 7 tiles)
-
-**H2:** `One console. Everything your business runs on.`
-
-**Tile 1 (2×2, large):** **The Morning Board.** Your day on one screen: queue depth, arrivals, no-show risk flags, revenue forecast for the day. Opens before your first coffee, closes after your last appointment. `Motion: scrubbed tilt on scroll.`
-**Tile 2:** **Booking waves.** Five scheduled touches per booking — from confirmation through day-before, two-hours-before, and post-visit. Not one notification. Five, at the moments that actually change behaviour.
-**Tile 3:** **Deposits and packs.** Take a deposit at booking time, sell class packs and memberships, settle everything against the appointment that actually happened.
-**Tile 4:** **Content that can't lie.** Your site's services, staff, hours and prices pull from the live system. Change a price once; the booking form, the invoice and the marketing page all change.
-**Tile 5:** **Analytics owners open.** The five numbers that decide your month: revenue booked vs collected, utilisation, no-show rate, new vs returning, staff load. Rendered in ninety seconds each morning.
-**Tile 6:** **Integrations that stay quiet.** Google Calendar, Outlook, Twilio-class SMS, WhatsApp bridges, Stripe, and the voice layer for the teams that call.
-**Tile 7 (2×1, full-width bottom):** **Self-hosted by design.** Your data lives where you put it. The entire platform runs on your own infrastructure — no per-seat tolls, no exit trap, no roadmap hostage situation. `Motion: architecture diagram with draw-in strokes.`
+This is why the product story begins with clarity rather than novelty. A business does not need a more theatrical calendar. It needs a system that respects the consequences of a calendar decision.
 
 ---
 
-## Section 4 — Zig-zag deep dive: the booking engine
+## Proof strip — replace borrowed trust with inspectable structure
 
-**H2:** `Availability that respects your day`
+The Home page should not open with invented customer logos or unsupported adoption numbers. The proof strip should make a quieter promise: **you can inspect how the system is organized.**
 
-**Body:** Working windows per staff member, per location, per service. Blackouts layered for holidays, training and personal time without touching your public calendar. Buffers before and after every appointment so back-to-back never means burned-out. Group services and parties share one booking form. Recurring programs build themselves — twelve sessions, same slot, one click.
+Use the following proof cues only when their evidence records are approved:
 
-**H2:** `Your customers confirm themselves.`
+| Proof cue             | What it demonstrates                                                   | Evidence required                                          |
+| --------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Public booking path   | A customer-facing route can present a service and a next step.         | `EVID-HOME-BOOKING-READY` or a later approved capture.     |
+| Operator work surface | A booking-related work item can have visible ownership and context.    | `EVID-OPS-ROLE-READY` or an approved role capture.         |
+| Workflow diagram      | A supported event can move from booking to operational follow-up.      | Registered workflow diagram with text equivalent.          |
+| Deployment boundary   | Self-hosted dependencies and operator responsibility are visible.      | `EVID-ARCH-SELF-HOSTED` plus reviewed architecture source. |
+| Security posture      | Route, tenant, and data boundaries are documented rather than implied. | Security documentation and tested policy references.       |
 
-**Body:** The confirmation wave arrives the moment a booking is made. The day-before wave gives anyone a frictionless way to move or cancel — and here is the counterintuitive truth: asking customers to reschedule the day before *reduces* no-shows. A customer who reschedules shows up rescheduled. A customer who never replied simply never shows. The two-hours-before wave is the final guardrail, with voice-channel readiness for the industries where a text is not enough.
+The strip is not a statistics band. It is a decision aid. A skeptical technical reader should be able to tell the difference between a live product capture, an approved fixture, a workflow diagram, and a conceptual illustration. A customer should not need to understand the entire architecture before choosing a booking path. Each proof cue has a different job, and the caption should state that job.
 
-**H2:** `Waitlists that fill your empty slots automatically.`
-
-**Body:** Every cancellation returns seats to inventory. Waiting customers subscribe to the slot type they actually want. The moment a seat opens, the wave goes out and the calendar fills itself. You stop chasing and start confirming.
-
----
-
-## Section 5 — Comparison table
-
-**H2:** `What you already have vs what QUE replaces`
-
-| Need | Patchwork (today) | QUE |
-|---|---|---|
-| Calendar source of truth | Three tools, two versions | One system, one version |
-| No-show defence | Pray, then phone tag | Five scheduled reminder waves |
-| Deposits | Separate link in bio | Native at booking time |
-| Site content | Re-type every price change | Generated from live data |
-| Reporting | Spreadsheet you maintain | Five numbers, ninety seconds |
-| Ownership | Whoever holds the account | You, on your own infrastructure |
-
-**CTA under table:** `See the full feature map` → /features
+This distinction matters because a product image can be persuasive while still being uninformative. A dark panel with luminous numbers can look like an operating system without showing how a booking is made, who owns it, what happens when the data is stale, or what the operator does next. QUE’s visual system should treat the screenshot as a window into a workflow, not as a trophy.
 
 ---
 
-## Section 6 — Stats band
+## The operating model — four outcomes, one connected record
 
-**H2 (above):** `Built for the morning that decides your month`
+QUE’s public narrative uses four operator outcomes. They are not four disconnected feature categories. They describe the sequence by which a booking-led team works.
 
-- `5` — reminder waves per booking, out of the box
-- `4` — systems collapsed into one console
-- `6` — reference businesses shipped as live demos
-- `0` — per-seat tolls on the self-hosted platform
+### See the day
 
----
+The team needs a view of the schedule, availability, and next commitment that can be understood before work begins. Seeing the day does not mean placing every possible number on a screen. It means giving the right role enough context to recognize what is happening, what is due, and what needs attention.
 
-## Section 7a — The economics of running on appointments
+A useful view may include the day’s bookings, service and staff context, capacity signals, customer movement, and operational notes. The exact fields depend on the implemented surface and role. Public copy must never invent a dashboard value merely because it sounds useful. If a value is not in the approved capture or documentation, describe the decision the surface supports rather than fabricating the field.
 
-**H2:** `The P&L of a service business is a time P&L`
+The design principle is attention with restraint. One live state should be allowed to carry the strongest visual signal. Empty, loading, stale, unavailable, and error states should remain understandable. A partially loaded work surface should not look like a complete day. A permission-limited view should explain that the role does not expose a field rather than suggesting the data does not exist.
 
-**Body:** Here is the arithmetic that never makes it into a pitch deck. A service business sells time in fixed blocks, and every block has three fates: sold, lost, or wasted. "Sold" is the appointment that happened and paid. "Lost" is the no-show — staffed, prepared, reserved, and vanished. "Wasted" is subtler: the buffer mis-modeled as bookable time that gets double-booked into chaos, the gap between appointments that scheduling friction cannot fill, the evening admin spiral where the owner personally reschedules what the tool should have handled.
+### Make the decision
 
-Most owners manage all three fates by intuition, and intuition is a leaky control system. The no-show rate drifts unmonitored until a quarter ends; the wasted gaps never get named because nobody can query them; and the lost revenue is absorbed as "how this industry works." QUE exists to convert all three fates from intuition into mechanics: waves that convert plans into commitments, constraints that make the wasted gaps bookable or honestly impossible, and a Morning Board that turns the month's five deciding numbers into a ninety-second ritual.
+Once the team can see the day, it needs a path to act. A conflict should lead to a resolve path. A follow-up should have an owner. A cancellation should produce an explicit capacity decision. A failed integration should be classified as failed or needing attention, not disguised as a quiet success.
 
-**H2:** `What "booking-led" means as an operating philosophy`
+Decision quality is supported by context. The booking is the unit that connects the customer, service, timing, owner, and next action. A task that cannot be traced to the booking or event that created it becomes another inbox. A reminder that cannot show whether it was queued, sent, accepted, or failed becomes another reason to distrust the system.
 
-**Body:** Every software category claims centrality — the CRM says the customer is the center; the accounting tool says the invoice is. QUE's claim is different and more specific: the appointment is the center, because the appointment is the only object in a service business where time, money, content and labour intersect. The calendar is a view of appointments. The invoice is a claim against an appointment. The website is a projection of available appointments. The report is a roll-up of appointments. Build every system around that object and the integrations stop being integrations — they become views of one record.
+QUE’s copy should therefore use operational verbs: **assign, confirm, reschedule, cancel, publish, observe, retry, review, and close**. These verbs have a visible object. “Optimize” does not. “Transform” does not. Concrete language helps the reader imagine the work without pretending the software makes the decision for them.
 
-This is why the platform's strongest feature is invisible. There is no "reconciliation mode" in QUE, because there is nothing to reconcile. The dashboard, the invoice and the website agree because they read from the same objects. Businesses that have lived through the spreadsheet era will feel the absence of reconciliation as relief before they can name it as a feature.
+### Keep customers moving
 
----
+Customers move through a booking relationship, not just a calendar slot. They ask questions, choose a service, receive a confirmation, change a time, arrive, complete the service, and may need a follow-up. The system should make those transitions more coherent without promising that every customer will respond or every reminder will be seen.
 
-## Section 7b — The adoption path
+The public story should explain state transitions honestly. A message can be queued, sent, accepted, or failed. A reschedule can be requested, confirmed, or still awaiting action. A waitlist can identify interest in a released capacity, but the team still owns the policy and the decision about how the opening is offered. A deposit can express a commercial rule, but it does not by itself guarantee attendance.
 
-**H2:** `You do not have to adopt all of it. Start where the pain is.`
+This is the difference between customer movement and customer manipulation. The goal is to reduce uncertainty and make the next action clear. It is not to create false urgency or to imply that a customer has agreed to something they have not.
 
-**Body:** QUE's modules are one system, but adoption does not have to be. The highest-leverage starting point for most businesses is the pair — scheduling plus reminder waves — because it attacks the two most visible revenue leaks within a week of deployment. Payments layer in next: deposits convert the reminders' commitments into held cards, and the revenue-leak dashboard becomes one honest comparison instead of two exports. Content follows naturally, because once the calendar is trusted, generating the website from it costs almost nothing. Analytics needs no migration at all — it is views of the operation you are already running.
+### Retain control
 
-The reference businesses shipped with the platform exist precisely for this: each is a seeded, complete operation — services, staff, rooms, working windows, reminder policies and a month of booking history — so you can watch the full loop run before you enter a single service of your own. Loading your own services is the last step, not the first, and that inversion is what makes a two-week adoption feel like a two-week adoption instead of a six-month project.
+Control has a technical meaning and an operational meaning. Technically, it includes roles, data boundaries, deployment responsibilities, secrets, integrations, and observability. Operationally, it means the owner can understand how the system reaches a state and what to do when a dependency fails.
 
-**H2:** `What the first two weeks look like`
+QUE is designed for a self-hosted operating model described by the repository’s architecture and runbooks. That language must remain precise. Self-hosted does not mean zero operations. It means the deploying team has responsibility for the documented application, data services, infrastructure, backups, secret rotation, monitoring, and provider relationships. The Home page should make that boundary legible so the right reader can continue to Documentation or Security.
 
-**Body:** Week one is calibration: services, staff, rooms and working windows enter the system; the engine computes availability; the first reminder waves fire against your first real bookings. Week two is refinement: buffers tune themselves against how long services actually run, deposit policies settle against what your customers accept, and the Morning Board becomes the opening ritual rather than the thing you check when something feels wrong. By week three the system has opinions — the no-show risk flags, the utilisation warnings, the follow-up tasks — and the difference between running *on* the platform and running *with* it becomes visible: the platform is telling you about your business instead of waiting to be asked.
+Control also includes the ability to say no to an unsupported claim. Phone calling, internal calling, chat, conference features, and future communication projects must not appear as current Home-page capabilities unless their separate project is implemented and approved. A serious platform earns trust by making its scope visible.
 
 ---
 
-## Section 7 — Who it's for (audience mirrors)
+## Product surface — one operating story, not a feature pile
 
-**H2:** `If your revenue has a time on it, this is your console.`
+### Availability that respects the service
 
-**Segment 1 — Clinics and medspas.** Treatment rooms, equipment dependencies, recurring programs, and patients who cancel the morning of. The system knows which room a service needs and which staff can run it. *Mirror theme: Northgate Health.*
-**Segment 2 — Studios, salons and coaches.** Class schedules, substitutions, round-robin with preference, class packs, waitlists that behave. *Mirror themes: Momentum Coaching, Sparkle Cleaning.*
-**Segment 3 — Multi-location teams.** Events with round-robin staff allocation, shared inventory across sites, enterprise-grade content for every location. *Mirror themes: Skyline Events, Hartwell & Associates.*
+Availability is not simply a list of open calendar cells. It is the resulting shape of working windows, service duration, capacity, buffers, blackout periods, lead time, notice windows, and role or location constraints. Each rule changes what a customer can reasonably book.
 
----
+The Home page should explain this as a chain. A team defines the service. The service has a duration and may have capacity or resource requirements. The team defines when the work can happen. The system applies the relevant constraints and presents the resulting availability. The customer sees a next step rather than the implementation details, while the operator retains a model they can inspect and adjust.
 
-## Section 8 — Architecture trust block
+Evidence for this section should show the configuration or resulting workflow, not only a decorative calendar. If a rule is conditional, the caption should say so. If a connection or external calendar changes the result, Documentation should explain the dependency and the failure path.
 
-**H2:** `The platform is honest about how it works`
+### Booking as the source of operational context
 
-**Body:** QUE is built on an architecture you can read: a React and TanStack front end, a Supabase data layer you can deploy yourself, a typed contract system that locks down what counts as brand, what counts as marketing truth, and what counts as shipped. There are no fabricated testimonials here — the six businesses you see on this site are real seeded demos whose data captures are versioned and audit-referenced. When a company builds its own marketing rules into its code, you do not have to guess whether they will keep them.
+A booking should be more than a timestamp. It is the record that lets the team connect service, customer, staff, location, payment context, reminders, and follow-up. The Home page can use this idea to explain why a booking-led system feels different from a group of point tools.
 
----
+The claim is not that every object is stored in one table or that every integration becomes invisible. The claim is that the public story is organized around the appointment because that is where time, customer intent, capacity, and staff work intersect. A calendar view, a customer view, a follow-up task, and an operational report can each be useful representations of the same operating relationship without becoming identical screens.
 
-## Section 9 — Testimonial wall
+This is also where the content must stay honest. If a surface is only available to a particular role, say so. If a payment provider must be configured, say so. If the booking path requires a tenant theme or service setup, say so. The absence of friction language is not evidence that friction does not exist.
 
-**H2:** `What the demos say (because the evidence says it)`
+### Customer movement and follow-up
 
-Three evidence-gated quotes, each with its capture reference, each pulled from a seeded reference business. *(Content here is sourced at implementation time from the R3.2 evidence manifest — see layout-policy for the quoting contract.)*
+A booking is not complete when a button is clicked. The next state may be confirmation, change, cancellation, arrival, completion, or follow-up. QUE’s public narrative can describe a workflow in which the team can see these states and the actions associated with them, provided the evidence manifest confirms the implementation.
 
-**H2:** `How we keep the evidence honest`
+Follow-up is particularly important because it is where many service businesses rely on memory. A task should show what created it, who owns it, what state it is in, and what closing it changes. This reduces the chance that an important customer request becomes a sentence in a chat thread. It does not remove the need for judgment. It makes the judgment easier to locate.
 
-**Body:** Testimonial walls are the most distrusted element on any SaaS site, because buyers have learned the convention: fabricate, paraphrase, or borrow. QUE inverts the convention by making its proof verifiable rather than merely presented. Every reference business on this site ships as a live, seeded demo whose data captures are versioned and audit-referenced — the booking history, the reminder outcomes and the analytics numbers are objects you can watch operating, not screenshots that could have been composed anywhere. Where a claim appears on these pages, the corresponding evidence lives in the platform's own records. This is a slower way to build trust, and the only kind that survives a sceptical reader.
+Use “keep customers moving” to explain continuity, not pressure. A reminder should make a customer’s next step clearer. A reschedule path should make a change possible where policy allows it. A waitlist should express an operating rule. The product should not be described as forcing a response.
 
----
+### The operator’s morning view
 
-## Section 9b — The operational playbook
+A morning view is valuable when it compresses the time between opening the system and understanding the work. It should not be represented as a universal set of metrics or a guaranteed ritual duration unless the product evidence supports that claim.
 
-**H2:** `A day on QUE, hour by hour`
+The page can describe a practical sequence: inspect the day, identify exceptions, open the booking or task that explains the exception, assign or resolve the next action, and return to the operating view. This sequence is useful even when the specific visual fields change between roles. It also gives the reader a way to evaluate the product: can the team move from signal to context to decision without losing the thread?
 
-**Body:** The platform earns its keep in the daily ritual, not the purchase moment. Here is what the ritual looks like when it is working.
-
-**8:45 — The Morning Board opens.** Queue depth for the day, arrivals logged, no-show risk flags on tonight's high-value bookings, the revenue forecast built from deposits held and confirmations received. One number moves beyond its band; the manager taps it and sees the appointments behind it. The day's one adjustment gets made before the first customer arrives.
-
-**9:00 — Follow-up tasks arrive.** The system generated them overnight from yesterday's events: two no-shows need reschedule calls, one deposit expired without a visit, a review request went unanswered. Each task has a kind, a priority and a booking attached; closing a task updates the booking it came from. The evening admin spiral — yesterday's loose ends carried in someone's head — is now a queue with owners.
-
-**11:30 — The waitlist does its work.** A cancellation returns seats to inventory; the wave reaches subscribers of that slot type; two confirmations land before lunch. Nobody called anyone. The recovered revenue is the cheapest revenue the week will earn.
-
-**15:00 — The ops briefing files itself.** Now, next, at risk: what is happening in the remaining day, what tomorrow needs prepared, which bookings carry elevated risk. The briefing is generated from the operation, not composed by it — the difference between a report that informs and a report that decorates.
-
-**17:30 — The evening check is ninety seconds.** Booked versus collected for the day, utilisation against the plan, the one staff member whose load trended high. Close the console. The job after the job has shrunk to the size of a cup of tea.
-
-**H2:** `What this ritual replaces`
-
-**Body:** Every element above replaces something that already costs money, even when nobody calls it a cost: the whiteboard that carries the day in one person's head; the group chat where substitutions get negotiated; the spreadsheet reconciled on Fridays; the phone calls that fill cancelled slots; the memory that carries follow-ups because nothing files them. The ritual is not new work. It is the same work, executed by a system that cannot forget and does not need evenings.
+For the visual implementation, use an approved capture with an explicit caption. Do not add a fake ticker, artificial risk score, or invented revenue number to make the scene feel alive. Signal Atlas uses motion to clarify state transitions, not to simulate data.
 
 ---
 
-## Section 10 — FAQ (seed)
+## What QUE replaces — and what it does not
 
-1. **Is QUE really self-hosted?** Yes. The production build targets your own Node infrastructure and your own Supabase instance. There is no mandatory cloud tier.
-2. **Do I need engineers to run it?** No. The platform ships seeded with reference businesses and a console that operations staff run daily. Engineers are needed for the initial deployment decision, not the daily operation.
-3. **How do reminder waves work?** Each booking generates a plan of scheduled touches — confirmation, day-before, two-hours-before, post-visit — with retries, rate limits and honest suppression logging.
-4. **Can I bring my own Stripe account?** Yes. Per-tenant Stripe connections are a first-class feature, so revenue flows to you, not through us.
-5. **What happens to my data if we part ways?** You keep all of it. It is already on your infrastructure. There is no export fee because there is no export step.
-6. **Is there an API?** The platform exposes typed server functions and REST routes behind member authentication; integrations are covered in /platform/integrations.
-7. **Can I use QUE for internal operations too?** Yes — the Morning Board, follow-up tasks and ops briefing are employee-facing tools built on the same data.
+Patchwork tools are not automatically bad. Calendars, payment providers, email services, analytics systems, and content tools can each be useful. The problem is the gap between them when the team has to re-enter facts or remember which tool owns the truth.
 
----
+| Operating question                 | Patchwork pattern                                 | QUE’s intended operating pattern                                          |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------- |
+| What is available?                 | Compare calendars, messages, and staff knowledge. | Read the configured availability model and resulting booking path.        |
+| Who owns the next action?          | Ask in a group thread or remember it.             | Use the role-aware surface and booking-linked follow-up context.          |
+| What changed?                      | Search for an old message or export.              | Inspect the relevant booking or state transition where supported.         |
+| What should the customer do next?  | Compose a one-off reply.                          | Use the configured confirmation, change, cancellation, or follow-up path. |
+| What does the deployment team own? | Discover it during a failure.                     | Read the architecture and runbook boundary before adoption.               |
 
-## Section 11 — Final CTA (peak-end)
+This table is not a claim that QUE eliminates every other system. It is a model for evaluating coordination. If a provider remains external, the integration boundary should be visible. If a workflow requires configuration, the setup should be documented. If an action fails, the system should leave a recoverable state rather than silently discarding the request.
 
-**H2:** `The morning board is waiting.`
-
-**Body:** Book a ten-minute walkthrough with your own services loaded, or start with one of the six reference businesses and watch the system run itself.
-
-**CTA:** `Start free — no credit card` · Secondary: `Book a walkthrough`
+The right comparison is not “old software versus magical software.” It is **reconstructing the operating state versus reading an explicit operating state**. That distinction is valuable to a small studio, a clinic, a coaching team, a multi-location service company, and a technical buyer for different reasons.
 
 ---
 
-## Motion cues
+## Adoption path — start with the pain that is visible
 
-Hero: single aurora drift + one gradient word sweep, scrubbed tilt on the console panel. Bento tiles: entrance fade+rise once, hover lift with glow, the 2×2 Morning Board tile carries a live ticker. Stats band: count-up on first entry only. FAQ: accordion at 180ms. Final CTA: aurora wash behind the button, one magnetic primary CTA. Zero animation inside the comparison table except row hover.
+A system can be comprehensive without requiring a team to change everything on the same day. The Home page should present adoption as a sequence of decisions rather than a transformation story.
+
+Start with the booking path and the availability model. Confirm that the services, staff, working windows, capacity rules, and customer-facing route represent the operation. Then test the states that matter: a normal booking, a change, a cancellation, an unavailable window, and an error or permission boundary.
+
+Next, connect the follow-up behavior that the team already needs. A confirmation or reminder is only useful when its state is visible and its recovery path is known. Teams should understand what the system sends, which provider carries it, what rate limits or configuration apply, and what happens when delivery fails.
+
+Then evaluate commercial and content relationships. If the business takes deposits, document the provider connection and the policy. If the public site shows services, staff, hours, or prices from the product, confirm which surface is the source and which approval process controls changes. If analytics is used, define the questions the team wants to answer before adding more charts.
+
+Finally, review deployment and operating responsibility. Self-hosting can be the right decision when control, data location, and system ownership matter. It also requires disciplined runbooks. Documentation and Security should answer the questions that the Home page should not attempt to compress into a slogan.
+
+The adoption path is deliberately reversible. A reader can move from Home to Features for capability detail, Documentation for configuration, Pricing for approved terms, Security for technical boundaries, or Contact for a question that the public material cannot answer. That is a better conversion experience than forcing every visitor into the same sales funnel.
+
+---
+
+## Who QUE is for
+
+### Clinics and appointment-led care teams
+
+Clinics and medspas coordinate services, staff, rooms, duration, customer communication, and follow-up. Their risk is not only an empty slot. It is the mismatch between what a customer was promised, what a practitioner can deliver, and what the schedule can actually support.
+
+The Home page should speak to the operating shape without making clinical or patient-outcome claims. Show how a team can reason about service availability, ownership, reminders, and follow-up. Do not imply that QUE is a medical record, telehealth platform, or clinical decision system unless the product documentation explicitly establishes that scope.
+
+### Studios, salons, coaches, and classes
+
+These teams often manage recurring services, class capacity, substitutions, packages, waitlists, and different staff preferences. Their work is time-based, but the shape of the capacity differs from a one-to-one appointment. A useful system should make the rule visible: what can be booked, by whom, when, and with which resource.
+
+Use examples that show the relationship between service policy and customer movement. Avoid claiming that a reminder guarantees attendance or that a waitlist automatically produces revenue. The honest benefit is a clearer operating path from released capacity to a decision about who can be offered it.
+
+### Multi-location and growing teams
+
+Growth introduces more than more bookings. It introduces location boundaries, role boundaries, shared services, different working windows, and a larger need for consistent content and reporting. The Home page can present QUE as a system for making those relationships visible, while sending technical evaluators to Documentation and Security for deployment, permissions, and tenant boundaries.
+
+Do not use “enterprise-grade” as a substitute for evidence. If a claim matters to procurement, attach the architecture, security, and operational source that supports it. A larger team deserves more specificity, not louder language.
+
+---
+
+## Architecture trust block — control is a practice
+
+QUE is implemented as a self-hosted-oriented platform with a React and TanStack front end, server-side application behavior, Supabase-backed data services, Redis support, typed contracts, security policies, and self-hosted observability components documented elsewhere in the repository. The Home page should describe that architecture at the level useful to an evaluator, then link to Documentation and Security for details.
+
+The architectural promise is not that deployment is effortless. It is that the boundary can be read. The deploying team can inspect the application, data services, integration policies, logs, metrics, alerting, and secret-rotation procedures. The system’s security work includes explicit outbound URL policy for sensitive integrations, tenant-isolation tests, and automated pull-request gates. Those are evidence categories, not marketing trophies; each must remain current and reviewable.
+
+A self-hosted model also changes responsibility. The owner must provide infrastructure, protect secrets, operate backups, monitor dependencies, and define recovery procedures. The Home page should say this plainly because a reader choosing self-hosting is making an operational decision. Control without responsibility is a misleading slogan.
+
+The same rule applies to integrations. A calendar or messaging provider may be supported, but authorization, quotas, delivery behavior, and provider availability remain part of the system boundary. The correct copy says what QUE configures and what the provider or deploying team owns. It does not say “everything just works.”
+
+---
+
+## Evidence gallery — show the work, label the state
+
+The Home page gallery should be built as a sequence of questions rather than a sequence of decorative screenshots.
+
+**Question one: what does a customer see?** Show the public booking route using an approved seeded capture. The caption should identify the service selection or next step and confirm that the data is synthetic or approved. The alt text should describe the visible action, not the color treatment.
+
+**Question two: what does the operator see?** Show a role-appropriate work surface with a booking-related item and visible ownership. If the capture does not yet have role and redaction approval, display a review-required placeholder in the internal production process, not on the public page.
+
+**Question three: what happens between states?** Use a workflow diagram with directional arrows and a text equivalent. The diagram should show a trigger, the booking or event, the next action, and a recovery path. If a provider is external, show the boundary.
+
+**Question four: who retains control?** Use the architecture diagram or a concise system explanation. The visual should communicate dependencies and operator responsibility without implying that every deployment has the same topology.
+
+Each image should work without motion. The gallery should remain useful when JavaScript is delayed, images are blocked, reduced motion is enabled, or a visitor is navigating with a keyboard. A visual system that only persuades at one viewport is not a product-led system; it is a screenshot composition.
+
+---
+
+## FAQ — the questions that decide fit
+
+### What is QUE?
+
+QUE is a booking-led operating system for time-based teams. Its public product story connects bookings, capacity, customers, follow-up, and operational control. The exact capabilities available to a workspace depend on the implemented module, configuration, role, integration, and deployment boundary. Use Features and Documentation for the current detail.
+
+### Is QUE self-hosted?
+
+QUE is designed for a self-hosted-oriented operating model documented in the repository. The deploying team owns the application environment, data services, secrets, backups, monitoring, and provider relationships described by the runbooks. Self-hosting is not a claim of zero operational work. Review Documentation and Security before making a deployment decision.
+
+### Does QUE replace every calendar, payment, content, and analytics tool?
+
+No universal replacement claim is approved. QUE’s purpose is to organize the booking-led operating relationship and connect supported workflows. Some providers or services may remain part of the architecture. The relevant question is whether the boundaries, data ownership, and failure paths are clear enough for your operation.
+
+### Can a team begin with one workflow?
+
+The adoption path is designed to support a focused starting point, subject to the current product setup. Teams should begin with the pain that is visible, such as availability clarity, customer booking, or follow-up ownership, then validate the configuration and states before expanding. The product should not require a reader to pretend every module is already configured.
+
+### How should I evaluate reminder behavior?
+
+Ask which event creates the reminder, what state it enters, which provider delivers it, how retries and rate limits behave, and what the operator sees if delivery fails. QUE’s public copy must not promise that a reminder guarantees attendance or response. It can explain how the workflow supports a clearer next action when the implementation is approved.
+
+### Does QUE guarantee fewer no-shows or more revenue?
+
+No. Business outcomes depend on services, policies, customer behavior, operations, pricing, and many factors outside the software. QUE can be described in terms of the workflow it supports: clearer availability, configured customer movement, booking-linked follow-up, and operational visibility. Claims about percentages, revenue, ROI, or guarantees require approved evidence and are otherwise prohibited.
+
+### What does self-hosting require from an engineering team?
+
+It requires the team to operate the documented environment, protect and rotate secrets, maintain data services, monitor application and provider health, manage backups and restoration, and understand recovery paths. The exact requirements belong in the deployment runbooks. The Home page should set the expectation, not replace the runbook.
+
+### Can QUE call customers or employees by phone?
+
+The current Home page must not present future phone calling, internal calling, chat, or conference work as shipped product functionality. Those projects may have separate future plans, but they are outside the current Phase 4 product claim set. Contact the team only for questions that are not answered by the current documentation.
+
+### Does the public page use real customer data?
+
+It must not. Product visuals use approved seeded or fixture data with redaction and accessibility review. Conceptual illustrations are labeled and cannot be presented as live product proof. Any reference business or testimonial requires a separate evidence record and approval.
+
+### Where should a technical evaluator continue?
+
+Read Documentation for configuration and deployment detail, Security for security boundaries and verification, Features for supported product behavior, Pricing for approved commercial scope, and Contact for a specific question. Each route exists for a different intent; none should be forced to answer every question in one hero section.
+
+### Where should an owner or operator continue?
+
+Start with the operating pattern in this page, then explore Features and Solutions. If the next decision is commercial, review Pricing. If the next decision is technical, read Documentation and Security. `Start with QUE` is the primary action when the visitor is ready to enter the approved product path.
+
+---
+
+## Final CTA — choose the next clear action
+
+# Make the next commitment easier to run.
+
+Your business does not need another page that says everything is effortless. It needs a system story that can survive a real question: what happens when a booking changes, a capacity rule conflicts, a customer needs a next step, an integration fails, or an operator’s role does not expose the same information?
+
+QUE is built around those questions. See the day. Make the decision. Keep customers moving. Retain control. Start with the operating problem that is visible, inspect the evidence, and use the route that answers the next question.
+
+**Primary CTA:** `Start with QUE`
+
+**Secondary actions:** `Explore Features` · `Read Documentation` · `Contact QUE`
+
+**Peak-end line:** The clearest operating system is the one that tells you what is true, what needs attention, and what you can do next.
+
+## Motion and accessibility notes
+
+The hero may use a restrained aurora drift and product-panel tilt only within the existing imagery policy. The proof strip should not count invented metrics. The feature sequence may reveal relationships on scroll, but the same copy and evidence must be available statically. Diagrams require a text equivalent. FAQ expansion must be keyboard accessible and must not hide the answer from assistive technology. All transitions need reduced-motion behavior. Coral is reserved for attention or risk and cannot be the only signal for an error or state change.
+
+## Internal links
+
+The Home page links to `/features` for capability depth, `/solutions` for operating contexts, `/pricing` for approved commercial detail, `/docs` for deployment and configuration, `/security` for trust and security evidence, `/resources` for practical guidance, `/blog` for editorial context, and `/contact` for unresolved questions. These links are contextual rather than decorative; each is placed where the reader’s next intent is likely to change.
+
+## Editorial references
+
+This page is governed by the internal product-truth ledger, evidence-and-claim ledger, SEO/IA baseline, Phase 1 page briefs, Phase 1 internal-link matrix, Phase 2 messaging and conversion contracts, Phase 3 evidence library, and Phase 3 visual production contract. These internal sources are the authority for implementation and review. External claims, customer outcomes, and product metrics must not be added without a new evidence record.
