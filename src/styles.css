@@ -407,6 +407,67 @@
    with it. */
 
 /* ============================================================
+   R16 §2 — QUE Imagery & Graphics Policy (IMAGERY_POLICY_CONTRACT_VERSION 1.0.0).
+
+   Glass material tokens — the ONLY sanctioned values for any translucent
+   marketing surface. A glass panel is a window onto the live product, not
+   a card carrying more UI: opacity, hairline border, and the top inner
+   light together encode one physical story — light passing through the
+   product's own glass. New material is a design decision that must land
+   in `src/lib/imagery-policy.ts` (GLASS_MATERIAL) before it may appear here.
+
+   Governing rules (docs/redesign-todo.md §2):
+     * Every glass surface reads its material from the closed --qp-glass-* set.
+     * Bento tiles hold geometry inside the sanctioned radius/padding/icon
+       bounds; oversized radii are drift.
+     * Zero stock photos on marketing surfaces; no third-party image CDN.
+     * Diagrams: pure SVG, 1.5px stroke, hairline grid, mono labels.
+   ============================================================ */
+.que-glass-material {
+  --qp-glass-bg: rgba(255, 255, 255, 0.06);
+  --qp-glass-border: rgba(255, 255, 255, 0.14);
+  --qp-glass-highlight: rgba(255, 255, 255, 0.28);
+  --qp-glass-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+  --qp-glass-inner-glow: 0 1px 0 rgba(255, 255, 255, 0.22) inset;
+  --qp-glass-radius: 12px;
+  --qp-glass-blur: 16px;
+}
+
+/* R16 §2 — glass tile geometry + single-cycle mount animation (R16 §4
+   motion budget: mount-only, 480ms, one cycle, reduced-motion gated).
+   The highlight sweep is one light source; hover lift is response feedback. */
+.que-glass-tile {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: que-glass-tile--mount 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.que-glass-tile:hover { transform: translateY(-4px); }
+.que-glass-tile__highlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.1) 46%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.1) 54%,
+    transparent 60%
+  );
+  opacity: 0.7;
+}
+.que-glass-tile__content { position: relative; z-index: 1; }
+@keyframes que-glass-tile--mount {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .que-glass-tile {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ============================================================
    Documentation prose styling
    ============================================================ */
 .doc-prose {
