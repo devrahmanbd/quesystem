@@ -925,10 +925,10 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
      component boundary and keep route-specific CSS from reaching into raw hue.
      ============================================================ */
   --prism-canvas: var(--ws-canvas, #f7f9fc);
-  --prism-surface: var(--ws-surface, #ffffff);
+  --prism-surface: var(--ws-surface);
   --prism-surface-muted: var(--ws-surface-muted, #eef3f9);
   --prism-surface-raised: var(--ws-surface-raised, #ffffff);
-  --prism-navigation: var(--ws-surface, #ffffff);
+  --prism-navigation: var(--ws-surface);
   --prism-divider: var(--ws-border, #dce5f1);
   --prism-space-unit: 4px;
   --prism-gutter-mobile: 16px;
@@ -3957,4 +3957,112 @@ mark.doc-mark { background: hsl(48 96% 76% / 0.45); color: inherit; padding: 0 2
 @media (forced-colors: active) {
   .que-marketing-page::before, .que-marketing-page__hero .que-marketing-page__container::after, .que-marketing-page__dark::after, .que-marketing-page__cta-card::after { display: none; }
   .que-marketing-page__toc, .que-marketing-page__cta-card { background: Canvas; box-shadow: none; }
+}
+
+
+/* --------------------------------------------------------------------------
+ * Prism Control — Evidence-led attention contract 1.2.0
+ *
+ * Saturated color is deliberately scarce. Components should use the semantic
+ * data attributes below instead of inventing hue-specific classes. Every
+ * signal carries text and/or shape in the component layer; CSS never carries
+ * meaning by color alone. Aura is reserved for shell atmosphere and selected
+ * high-level focus, never routine tables, forms, or destructive dialogs.
+ * -------------------------------------------------------------------------- */
+.que-workspace {
+  --prism-action: var(--ws-action);
+  --prism-energy: var(--ws-energy);
+  --prism-attention: var(--ws-coral);
+  --prism-live: var(--ws-live);
+  --prism-risk: var(--ws-warning);
+  --prism-completion: var(--ws-success);
+  --prism-failure: var(--ws-danger);
+  --prism-muted: var(--ws-muted);
+  --prism-focus-ring: var(--ws-focus);
+  --prism-feedback-duration: 240ms;
+  --prism-group-gap: 1.5rem;
+  --prism-surface-aura: none;
+  color-scheme: light;
+}
+
+.que-workspace [data-prism-zone="workline"] { gap: var(--prism-group-gap); }
+.que-workspace [data-prism-zone="navigation"],
+.que-workspace [data-prism-zone="action-stack"],
+.que-workspace [data-prism-zone="time-rail"],
+.que-workspace [data-prism-zone="feedback"],
+.que-workspace [data-prism-zone="content"] { min-width: 0; }
+
+.que-workspace [data-prism-signal="action"] { --prism-signal-color: var(--prism-action); }
+.que-workspace [data-prism-signal="energy"] { --prism-signal-color: var(--prism-energy); }
+.que-workspace [data-prism-signal="attention"] { --prism-signal-color: var(--prism-attention); }
+.que-workspace [data-prism-signal="live"] { --prism-signal-color: var(--prism-live); }
+.que-workspace [data-prism-signal="risk"] { --prism-signal-color: var(--prism-risk); }
+.que-workspace [data-prism-signal="completion"] { --prism-signal-color: var(--prism-completion); }
+.que-workspace [data-prism-signal="failure"] { --prism-signal-color: var(--prism-failure); }
+.que-workspace [data-prism-signal="neutral"] { --prism-signal-color: var(--prism-muted); }
+
+.que-workspace [data-prism-signal] {
+  --prism-signal-surface: color-mix(in srgb, var(--prism-signal-color) 10%, transparent);
+  border-color: color-mix(in srgb, var(--prism-signal-color) 28%, var(--ws-border));
+}
+
+.que-workspace [data-prism-signal][data-prism-priority="selected"],
+.que-workspace [data-prism-signal][data-prism-priority="decision"],
+.que-workspace [data-prism-signal][data-prism-priority="deadline"],
+.que-workspace [data-prism-signal][data-prism-priority="critical"] { background: var(--prism-signal-surface); }
+
+.que-workspace [data-prism-signal]::before { background: var(--prism-signal-color); }
+
+.que-workspace [data-prism-signal="action"],
+.que-workspace [data-prism-signal="attention"],
+.que-workspace [data-prism-signal="risk"],
+.que-workspace [data-prism-signal="failure"] { border-inline-start: 3px solid var(--prism-signal-color); }
+
+.que-workspace [data-prism-signal="live"] .prism-signal-marker,
+.que-workspace [data-prism-signal="completion"] .prism-signal-marker { color: var(--prism-signal-color); }
+
+.que-workspace [data-prism-zone="action-stack"] { display: grid; align-content: start; gap: 0.75rem; }
+.que-workspace [data-prism-zone="time-rail"] { display: grid; gap: 0.625rem; border-inline-start: 1px solid var(--ws-border); padding-inline-start: 1rem; }
+.que-workspace [data-prism-zone="feedback"] { position: relative; isolation: isolate; }
+
+.que-workspace [data-prism-zone="feedback"][data-prism-signal="completion"] { animation: prism-feedback-settle var(--prism-feedback-duration) ease-out both; }
+.que-workspace [data-prism-zone="feedback"][data-prism-signal="failure"],
+.que-workspace [data-prism-zone="feedback"][data-prism-signal="attention"] { animation: prism-feedback-reveal var(--prism-feedback-duration) ease-out both; }
+
+.que-workspace [data-prism-degraded="loading"],
+.que-workspace [data-prism-degraded="partial"],
+.que-workspace [data-prism-degraded="stale"],
+.que-workspace [data-prism-degraded="unavailable"],
+.que-workspace [data-prism-degraded="empty"] { min-height: 3.5rem; contain: layout paint; }
+.que-workspace [data-prism-degraded="loading"] { background: var(--ws-surface-muted); color: var(--prism-muted); }
+.que-workspace [data-prism-degraded="partial"],
+.que-workspace [data-prism-degraded="stale"] { background: color-mix(in srgb, var(--prism-risk) 7%, var(--ws-surface)); border-inline-start: 3px solid var(--prism-risk); }
+.que-workspace [data-prism-degraded="unavailable"] { background: color-mix(in srgb, var(--prism-failure) 7%, var(--ws-surface)); border-inline-start: 3px solid var(--prism-failure); }
+.que-workspace [data-prism-degraded="empty"] { background: var(--ws-surface-muted); border: 1px dashed var(--ws-border); }
+
+.que-workspace [data-prism-aura="true"] { background: var(--prism-surface-aura); }
+.workspace-form[data-prism-aura="true"],
+.workspace-table[data-prism-aura="true"],
+.workspace-destructive-dialog[data-prism-aura="true"],
+.workspace-data-grid[data-prism-aura="true"],
+.workspace-empty-state[data-prism-aura="true"] { background: var(--ws-surface); background-image: none; box-shadow: none; }
+
+.que-workspace [data-prism-signal]:focus-visible,
+.que-workspace [data-prism-degraded]:focus-visible { outline: 3px solid var(--prism-focus-ring); outline-offset: 2px; }
+
+@keyframes prism-feedback-settle { from { opacity: 0.78; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes prism-feedback-reveal { from { opacity: 0.64; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) { .que-workspace [data-prism-zone="feedback"] { animation: none; } }
+
+@media (prefers-reduced-transparency: reduce) {
+  .que-workspace,
+  .que-workspace [data-prism-degraded="partial"],
+  .que-workspace [data-prism-degraded="stale"],
+  .que-workspace [data-prism-degraded="unavailable"] { --prism-surface-aura: var(--ws-surface); background-image: none; backdrop-filter: none; }
+}
+
+@media (forced-colors: active) {
+  .que-workspace [data-prism-signal], .que-workspace [data-prism-degraded] { forced-color-adjust: auto; border-color: CanvasText; }
+  .que-workspace [data-prism-signal]::before { background: CanvasText; }
 }
