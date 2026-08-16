@@ -1,3 +1,7 @@
+# solutions-studios-salons.md
+>
+> **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → faq-final-cta
+>
 # QUE Solutions: Studios, Salons & Coaches — Full Content System
 
 > **SEO meta**

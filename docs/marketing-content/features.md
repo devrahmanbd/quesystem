@@ -1,3 +1,7 @@
+# features.md
+>
+> **Skeleton:** nav → hero → feature-bento → zigzag-deep-dive → comparison-table → faq-final-cta
+>
 # QUE Features Page — Full Content System
 
 > **SEO meta**

@@ -1,3 +1,7 @@
+# platform-headless-cms.md
+>
+> **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → faq-final-cta
+>
 # QUE Platform: Headless CMS — Full Content System
 
 > **SEO meta**

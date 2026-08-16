@@ -1,3 +1,7 @@
+# pricing.md
+>
+> **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → pricing → faq-final-cta
+>
 # QUE Pricing Page — Full Content System
 
 > **SEO meta**

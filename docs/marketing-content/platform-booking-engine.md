@@ -1,3 +1,7 @@
+# platform-booking-engine.md
+>
+> **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → faq-final-cta
+>
 # QUE Platform: Booking Engine — Full Content System
 
 > **SEO meta**

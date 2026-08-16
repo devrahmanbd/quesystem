@@ -1,3 +1,7 @@
+# platform-payments.md
+>
+> **Skeleton:** nav → hero → feature-bento → zigzag-deep-dive → comparison-table → faq-final-cta
+>
 # QUE Platform: Payments — Full Content System
 
 > **SEO meta**

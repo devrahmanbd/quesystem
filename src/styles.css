@@ -556,6 +556,97 @@
   30% { opacity: 1; }
   to { transform: translateX(120%); opacity: 0; }
 }
+
+/* ============================================================
+   R16 §6 — QUE Layout Policy (LAYOUT_POLICY_CONTRACT_VERSION 1.0.0).
+   The closed ten-block page grammar. Proportions are pinned in
+   `src/lib/layout-policy.ts` (SKELETON_PROPORTIONS); this block owns the
+   three closed grid utilities — que-grid, que-hairline-divider,
+   que-eye-spacing — and every block scope (que-bento-tile,
+   que-zigzag-*, que-compare-*, que-stat-band, que-testimonial-*,
+   que-final-cta, que-pricing-*). New blocks, new utilities, and new
+   spacing arithmetic are drift.
+   ============================================================ */
+.que-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+.que-hairline-divider {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 1.5rem;
+}
+.que-eye-spacing > * + * {
+  margin-top: 5rem; /* 80px eye spacing (pinned: zigzagEyeSpacingPx) */
+}
+.que-bento-tile--anchor {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+@media (max-width: 48rem) {
+  .que-bento-tile--anchor { grid-column: span 1; grid-row: span 1; }
+}
+.que-bento-icon-slot { min-height: 6rem; display: grid; place-items: center; }
+.que-bento-heading { font-size: 1.125rem; font-weight: 700; margin-top: 1rem; }
+.que-bento-body { color: rgba(255, 255, 255, 0.7); margin-top: 0.5rem; font-size: 0.9375rem; }
+.que-bento-action { display: inline-block; margin-top: 0.75rem; font-size: 0.8125rem; font-weight: 600; color: #2f6bff; }
+.que-zigzag-section { display: grid; gap: 3rem; align-items: center; grid-template-columns: 1fr 1fr; }
+@media (max-width: 56rem) { .que-zigzag-section { grid-template-columns: 1fr; } }
+.que-zigzag--left { direction: rtl; }
+.que-zigzag--left > * { direction: ltr; }
+.que-zigzag--right .que-zigzag-visual { order: 2; }
+.que-zigzag--left .que-zigzag-visual { order: 0; }
+.que-zigzag-copy h2 { font-size: 1.875rem; font-weight: 700; }
+.que-zigzag-visual { perspective: 2000px; }
+.que-zigzag-visual > * { transform: rotateY(0deg); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.que-compare-wrap { overflow-x: auto; }
+.que-compare-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.que-compare-table th { text-align: left; padding: 1rem; font-family: "JetBrains Mono", monospace; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.que-compare-table td { padding: 0.875rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top; }
+.que-compare-head--que { color: #ff4f78; }
+.que-compare-cell--que { color: #ff4f78; font-weight: 600; }
+.que-compare-head--legacy { color: rgba(255, 255, 255, 0.45); }
+.que-compare-cell--legacy { color: rgba(255, 255, 255, 0.45); }
+.que-stat-band { display: flex; gap: 0; margin-top: 1.5rem; }
+@media (max-width: 48rem) { .que-stat-band { flex-direction: column; } }
+.que-stat-number { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #00bfc6; }
+.que-stat-label { margin-top: 0.25rem; font-weight: 600; }
+.que-stat-note { margin-top: 0.25rem; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.55); }
+.que-testimonial-wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; }
+.que-testimonial-card { padding: 1.5rem; }
+.que-testimonial-text { font-size: 0.9375rem; line-height: 1.6; }
+.que-testimonial-attribution { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.125rem; }
+.que-testimonial-name { font-weight: 600; }
+.que-testimonial-source { font-family: "JetBrains Mono", monospace; font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); }
+.que-testimonial-empty { color: rgba(255, 255, 255, 0.55); font-size: 0.875rem; }
+.que-final-cta { display: grid; gap: 3rem; padding-top: 2rem; }
+.que-faq-list { display: grid; gap: 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.que-faq-item { border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.que-faq-question { width: 100%; text-align: left; padding: 1rem 0; background: none; border: none; color: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.que-faq-answer { padding: 0 0 1rem; color: rgba(255, 255, 255, 0.7); }
+.que-final-cta__panel { background: var(--qp-glass-bg, rgba(255, 255, 255, 0.06)); border: 1px solid var(--qp-glass-border, rgba(255, 255, 255, 0.14)); box-shadow: var(--qp-glass-shadow, 0 40px 80px rgba(0, 0, 0, 0.5)), var(--qp-glass-inner-glow, 0 1px 0 rgba(255, 255, 255, 0.22) inset); border-radius: 1.5rem; padding: 3rem; text-align: center; position: relative; overflow: hidden; }
+.que-final-cta__heading { font-size: 2.25rem; font-weight: 800; }
+.que-final-cta__body { margin: 1rem auto 0; max-width: 36rem; color: rgba(255, 255, 255, 0.75); }
+.que-final-cta__actions { margin-top: 1.75rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+.que-final-cta__primary { background: #2f6bff; color: #fff; border-radius: 999px; padding: 0.875rem 2rem; font-weight: 700; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.que-final-cta__primary:hover { transform: translateY(-2px); }
+.que-final-cta__secondary { border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; padding: 0.875rem 2rem; font-weight: 600; }
+.que-pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; align-items: end; }
+.que-pricing-card { padding: 1.75rem; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 1.25rem; background: var(--qp-glass-bg, rgba(255, 255, 255, 0.06)); }
+.que-pricing-card--featured { border-color: rgba(124, 77, 255, 0.55); box-shadow: 0 0 40px rgba(124, 77, 255, 0.18); }
+.que-pricing-name { font-weight: 700; }
+.que-pricing-price { margin-top: 0.75rem; display: flex; align-items: baseline; gap: 0.25rem; }
+.que-pricing-amount { font-family: "JetBrains Mono", monospace; font-size: 2.5rem; font-weight: 800; }
+.que-pricing-period { color: rgba(255, 255, 255, 0.55); font-size: 0.875rem; }
+.que-pricing-blurb { margin-top: 0.5rem; font-size: 0.9375rem; color: rgba(255, 255, 255, 0.7); }
+.que-pricing-features { margin-top: 1rem; display: grid; gap: 0.5rem; list-style: none; font-size: 0.9375rem; }
+.que-pricing-cta { margin-top: 1.25rem; display: block; text-align: center; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; padding: 0.75rem; font-weight: 600; }
+.que-pricing-card--featured .que-pricing-cta { background: #2f6bff; border-color: #2f6bff; }
+@media (prefers-reduced-motion: reduce) {
+  .que-zigzag-visual > * { transition: none !important; transform: none !important; }
+  .que-final-cta__primary:hover { transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .que-reveal,
   .que-count-up,
