@@ -609,7 +609,9 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
         if (!pendingResult.error) queueCount = pendingResult.count ?? 0;
         else partial = true;
         if (!overdueResult.error) pendingOverdue = overdueResult.count ?? 0;
+        else partial = true;
         if (!conflictResult.error && (conflictResult.count ?? 0) > 1) capacityConflict = true;
+        else if (conflictResult.error) partial = true;
       } catch {
         // All sub-queries failed after retries: declare the workline
         // unavailable explicitly so the shell shows the degraded state
@@ -658,7 +660,9 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
                   : null,
             }
           : null,
-        nextItem: null,
+        nextItem: next
+          ? { scheduledAtMs: new Date(next.scheduled_at).getTime() }
+          : null,
         pendingOverdueCount: pendingOverdue,
         capacityConflict,
         pendingOverdueMs: pendingOverdueWindowMs,
@@ -771,7 +775,9 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
                 : null,
           }
         : null,
-      nextItem: null,
+        nextItem: next
+          ? { scheduledAtMs: new Date(next.scheduled_at).getTime() }
+          : null,
       // Staff at-risk: a queue larger than one upcoming item means the day
       // is already overcommitted relative to the single-item strip's framing
       // — one item is a schedule, two or more is pressure a person should
