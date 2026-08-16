@@ -847,7 +847,10 @@ The finished experience must be **fast without feeling bare, expressive without 
   - **Completed:** `docs/marketing-content/features.md`, `docs/marketing-content/why-que.md`, `src/lib/phase-5-content-contract.ts`, `tests/unit/phase-5-content-contract.test.ts`, and `docs/content/phase-5-qa.md`.
   - **Gate:** Features is 4,279 words and Why QUE is 4,288 words. Both follow the approved messaging, evidence, SEO, internal-link, CTA, accessibility, and visual-production contracts and reject unsupported outcome claims.
   - **Visual handoff:** Product screenshots remain review-required until seeded-demo capture, redaction, accessibility, product, and security review are complete.
-- [ ] Phase 6 — Solutions page, 4,000+ meaningful words, supported use cases, diagrams, proof
+- [x] Phase 6 — Solutions page, 4,000+ meaningful words, supported use cases, diagrams, proof
+  - **Completed:** `docs/marketing-content/solutions.md`, `src/lib/solutions-content-contract.ts`, `tests/unit/solutions-content-contract.test.ts`, and `docs/content/phase-6-qa.md`.
+  - **Gate:** Canonical Solutions content contains 4,468 words and covers clinics/medspas, studios/salons, coaching/classes, enterprise/multi-location operations, and uncategorized time-based services with supported-use-case boundaries, evidence/provenance rules, diagram accessibility, internal links, and approved CTA language.
+  - **Visual handoff:** Conceptual diagrams and product captures remain review-required until evidence provenance, redaction, accessibility, product, and security checks are complete.
 - [ ] Phase 7 — Pricing page, 4,000+ meaningful words, commercial clarity, lead-generation paths
 - [ ] Phase 8 — Documentation and Resources pages, each 4,000+ meaningful words and maintainable taxonomy
 - [ ] Phase 9 — QUE Blog, editorial system, pillar/supporting articles, authorship, and SEO
@@ -887,7 +890,8 @@ The eleven pages and the content system are a product trust surface. Phase 0 est
 - [x] Phase 3 kickoff recorded — evidence library, visual production, registry, tests, and QA record created
 - [x] Phase 4 kickoff recorded — Home content, validator, focused tests, and QA record created
 - [x] Phase 5 kickoff recorded — Features and Why QUE content, shared validator, focused tests, and QA record created
-- [ ] Phase 6 kickoff recorded after approved visual evidence and Solutions-page content assignments are confirmed
+- [x] Phase 6 kickoff recorded — canonical Solutions content, use-case architecture, validator, focused tests, and QA record created
+- [ ] Phase 7 kickoff recorded after commercial truth, pricing inputs, and provider-boundary assignments are confirmed
 
 ---
 
