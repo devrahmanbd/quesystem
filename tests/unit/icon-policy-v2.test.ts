@@ -189,6 +189,15 @@ describe("bento-icon.tsx honors the icon-policy v2 contract", () => {
     expect(code).toContain("not in the closed LOTTIE_REGISTRY");
   });
 
+  it("routes layered glyphs through the typed QueIcon adapter", () => {
+    expect(code).toContain('import { QueIcon, type QueIconName } from "./icon"');
+    expect(code).toContain("name: QueIconName");
+    expect(code).toContain("<QueIcon");
+    expect(code).not.toContain("<svg");
+    expect(code).not.toContain("<path");
+    expect(code).not.toContain("glyph: \"path\"");
+  });
+
   it("honors prefers-reduced-motion with a static fallback", () => {
     expect(code).toContain("prefers-reduced-motion: reduce");
     expect(code).toContain("que-lottie-moment__static");
