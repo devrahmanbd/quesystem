@@ -1,0 +1,214 @@
+name: Security and E2E release gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+concurrency:
+  group: security-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-security:
+    name: Static security gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: TypeScript validation
+        run: bunx tsc --noEmit
+
+      - name: Lint
+        run: bunx eslint .
+
+      - name: Unit and security contract tests
+        run: bun run test -- --reporter=dot
+
+      - name: Dependency audit
+        run: bun pm audit
+
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Semgrep OWASP scan
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: p/owasp-top-ten
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+
+      - name: Upload static evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-static-evidence-${{ github.sha }}
+          path: |
+            /tmp/que-review/*.log
+            docs/security-*.md
+          if-no-files-found: ignore
+          retention-days: 14
+
+  codeql:
+    name: CodeQL JavaScript and TypeScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Analyze with CodeQL
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript
+
+  e2e-security-gate:
+    name: E2E smoke, RLS, and cross-tenant gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    # Secrets are unavailable to forked pull requests. Static gates still run;
+    # same-repository PRs run the full seeded Supabase isolation gate.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      PORT: 8080
+      BASE_URL: http://127.0.0.1:8080
+      CI: true
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+
+      - name: Verify Supabase test configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY SUPABASE_SERVICE_ROLE_KEY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required test secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Seed disposable multi-tenant database
+        run: bun run tests/scripts/seed-test-data.ts
+
+      - name: Build production-style server
+        run: bun run build:node
+
+      - name: Start production-style server
+        run: |
+          nohup bun run start:node > /tmp/que-e2e-server.log 2>&1 &
+          echo $! > /tmp/que-e2e-server.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error "$BASE_URL/api/public/healthz" >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/que-e2e-server.log
+          exit 1
+
+      - name: Run release smoke gate
+        run: bun run test:e2e:release-smoke
+
+      - name: Run RLS and cross-tenant suites
+        run: >-
+          bunx playwright test
+          tests/e2e/rls-regression.spec.ts
+          tests/e2e/cross-tenant.spec.ts
+          tests/e2e/rbac.spec.ts
+          --project=chromium
+          --reporter=list,junit
+
+      - name: Upload E2E reports and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-e2e-evidence-${{ github.sha }}
+          path: |
+            tests/.artifacts/report
+            tests/.artifacts/junit.xml
+            tests/.artifacts/results.json
+            tests/.artifacts/results
+            /tmp/que-e2e-server.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  security-gate:
+    name: Required security gate
+    if: always()
+    needs: [static-security, codeql, e2e-security-gate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce required jobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "static-security=${{ needs.static-security.result }}"
+          echo "codeql=${{ needs.codeql.result }}"
+          echo "e2e-security-gate=${{ needs.e2e-security-gate.result }}"
+          [[ "${{ needs.static-security.result }}" == "success" ]]
+          [[ "${{ needs.codeql.result }}" == "success" ]]
+          if [[ "${{ needs.e2e-security-gate.result }}" != "success" ]]; then
+            if [[ "${{ needs.e2e-security-gate.result }}" == "skipped" && "${{ github.event_name }}" == "pull_request" && "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]]; then
+              echo "E2E security gate skipped for an untrusted fork because GitHub does not expose repository secrets."
+            else
+              exit 1
+            fi
+          fi

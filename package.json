@@ -14,7 +14,8 @@
     "start:node": "RUNTIME=node node .output/server/index.mjs",
     "start": "npm run start:node",
     "test": "vitest run tests/unit",
-    "test:e2e:release-smoke": "playwright test tests/e2e/release-smoke.spec.ts --project=chromium"
+    "test:e2e:release-smoke": "playwright test tests/e2e/release-smoke.spec.ts --project=chromium",
+    "test:e2e:security": "playwright test tests/e2e/rls-regression.spec.ts tests/e2e/cross-tenant.spec.ts tests/e2e/rbac.spec.ts --project=chromium"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
