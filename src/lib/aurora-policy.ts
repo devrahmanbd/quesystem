@@ -78,6 +78,19 @@ export function findAuroraGradientBlocks(source: string): Array<{ selector: stri
     if (!selector || !declaration || !/gradient\s*\(/i.test(declaration)) continue;
     if (!AURORA_DECLARATION_MARKERS.some((marker) => declaration.includes(marker))) continue;
     if (/^@(?:media|supports|layer|keyframes|container|scope)\b/i.test(selector)) continue;
+    // Gradient-bearing custom-property declarations are token definitions,
+    // not surface uses: `--qp-shine: linear-gradient(...)` defines a
+    // reusable token that the shine sweep later consumes via var(). The
+    // audit skips any rule where every gradient line is a custom-property
+    // declaration, so token vocabulary (which motion-colors.ts governs)
+    // cannot be accused of aurora drift.
+    const linesWithGradient = declaration.split(";").filter((d) =>
+      /gradient\s*\(/i.test(d),
+    );
+    const gradientSurfaces = linesWithGradient.filter(
+      (d) => !d.trim().startsWith("--"),
+    );
+    if (gradientSurfaces.length === 0) continue;
     blocks.push({ selector, declaration });
   }
   return blocks;
