@@ -401,3 +401,47 @@ describe("R10 runner and artifact convention", () => {
     expect(text).toContain("**R10 —");
   });
 });
+
+
+// ---------------------------------------------------------------------------
+// Source-of-truth release evidence
+// ---------------------------------------------------------------------------
+
+describe("R10 source-of-truth release evidence", () => {
+  const SOURCE_OF_TRUTH_PATH = resolve(ROOT, "docs/phase-10-launch-readiness-source-of-truth.md");
+
+  function sourceOfTruth(): string {
+    return readFileSync(SOURCE_OF_TRUTH_PATH, "utf8");
+  }
+
+  it("ships the Phase 10 source-of-truth artifact with the pinned contract identity", () => {
+    const source = sourceOfTruth();
+    expect(source).toContain("Phase 10 — Launch Gate and Operational Readiness");
+    expect(source).toContain("RELEASE_READINESS_CONTRACT_VERSION 10.0.0");
+    expect(source).toContain("R10");
+    expect(source).toContain("src/lib/release-readiness.ts");
+  });
+
+  it("documents all six closed release doors and the honest partial/sealed verdicts", () => {
+    const source = sourceOfTruth();
+    for (const door of RELEASE_DOORS) {
+      expect(source).toContain(door.id);
+      expect(source).toContain(door.artifactPath ?? "");
+    }
+    expect(source).toContain("closed_absent");
+    expect(source).toContain("closed_broken");
+    expect(source).toContain("sealed");
+    expect(source).toContain("partial");
+  });
+
+  it("documents the complete privacy, deterministic seal, and TODO completeness guarantees", () => {
+    const source = sourceOfTruth();
+    for (const key of RELEASE_ARTIFACT_FORBIDDEN_KEYS) {
+      expect(source).toContain(`\`${key}\``);
+    }
+    expect(source).toContain("que-seal-xxxxxxxx");
+    expect(source).toContain("Definition of Done");
+    expect(source).toContain("**R<phase> —");
+    expect(source).toContain("tests/.artifacts/release-readiness.json");
+  });
+});
