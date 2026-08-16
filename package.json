@@ -13,7 +13,8 @@
     "build:node": "NITRO_PRESET=node-server RUNTIME=node vite build",
     "start:node": "RUNTIME=node node .output/server/index.mjs",
     "start": "npm run start:node",
-    "test": "vitest run tests/unit"
+    "test": "vitest run tests/unit",
+    "test:e2e:release-smoke": "playwright test tests/e2e/release-smoke.spec.ts --project=chromium"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
