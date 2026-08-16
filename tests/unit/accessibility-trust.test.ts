@@ -451,3 +451,42 @@ describe("§8 artifacts presence", () => {
     expect(LAYER).toContain("slice(-2)"); // bound the queue
   });
 });
+
+
+describe("§8 source-of-truth release evidence", () => {
+  const SOURCE_OF_TRUTH_PATH = resolve(
+    ROOT,
+    "docs/phase-8-accessibility-trust-source-of-truth.md",
+  );
+  const SOURCE_OF_TRUTH = readFileSync(SOURCE_OF_TRUTH_PATH, "utf8");
+
+  it("attributes the artifact to the pinned Phase 8 contract", () => {
+    expect(SOURCE_OF_TRUTH).toContain("# Phase 8 — Accessibility and Trust Quality Gates");
+    expect(SOURCE_OF_TRUTH).toContain("Contract version:** `8.0.0`");
+    expect(SOURCE_OF_TRUTH).toContain("TODO.md §8");
+  });
+
+  it("documents the closed keyboard, contrast, motion, and live-region guarantees", () => {
+    for (const token of [
+      "KEYBOARD_SURFACES",
+      "FOCUS_GUARD_POLICY",
+      "CONTRAST_CONTEXTS",
+      "REDUCED_MOTION_TOKENS",
+      "FORM_INTEGRITY_TOKENS",
+      "LIVE_ANNOUNCER_COALESCE_MS",
+    ]) {
+      expect(SOURCE_OF_TRUTH).toContain(token);
+    }
+    expect(SOURCE_OF_TRUTH).toContain("Exactly nine surfaces");
+    expect(SOURCE_OF_TRUTH).toContain("WCAG AA floors");
+  });
+
+  it("documents the customer-data safety boundary and release gates", () => {
+    expect(SOURCE_OF_TRUTH).toContain("DATA_SAFETY_CONTRACT");
+    expect(SOURCE_OF_TRUTH).toContain("screenshots, telemetry, query keys, errors, analytics");
+    expect(SOURCE_OF_TRUTH).toContain("nonProduction");
+    expect(SOURCE_OF_TRUTH).toContain("repository-supported unit suite");
+    expect(SOURCE_OF_TRUTH).toContain("strict TypeScript compilation");
+    expect(SOURCE_OF_TRUTH).toContain("production build");
+  });
+});
