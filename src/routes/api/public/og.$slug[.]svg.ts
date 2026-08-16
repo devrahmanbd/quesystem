@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { LOGO_CORAL, LOGO_CORAL_LIGHT, LOGO_INK_DARK } from "@/lib/asset-policy";
 
 /**
  * Per-tenant OG/social preview image — rendered as SVG (Workers runtime
@@ -33,12 +34,14 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
         // Tenant themes may pick their own background gradients, but the
         // QUE identity mark is fixed to its approved hues — the coral
         // signal dots never follow an arbitrary tenant palette.
-        const primary = company?.accent_color ?? "#0ea5e9";
-        const secondary = company?.secondary_color ?? "#0f172a";
+        const safeColor = (value: string | null | undefined, fallback: string) =>
+          /^#[0-9a-fA-F]{6}$/.test(value ?? "") ? value! : fallback;
+        const primary = safeColor(company?.accent_color, "#0ea5e9");
+        const secondary = safeColor(company?.secondary_color, "#0f172a");
         const mark = {
-          stripes: "#ffffff",
-          coral: "#F43F5E",
-          coralLight: "#FB7185",
+          stripes: LOGO_INK_DARK,
+          coral: LOGO_CORAL,
+          coralLight: LOGO_CORAL_LIGHT,
         };
 
         const esc = (s: string) =>
@@ -70,11 +73,11 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
       <circle cx="43" cy="134" r="14" fill="${mark.coral}" opacity="0.16"/>
       <circle cx="43" cy="134" r="7.5" fill="${mark.coral}"/>
     </g>
-    <text x="215" y="115" font-family="Inter Tight, Inter, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#ffffff">QUE</text>
+    <text x="215" y="115" font-family="Sora, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#ffffff">QUE</text>
   </g>
-  <text x="96" y="220" font-family="Inter Tight, Inter, system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" fill="#ffffff">${esc(name)}</text>
-  <text x="96" y="300" font-family="Inter Tight, Inter, system-ui, -apple-system, sans-serif" font-size="34" font-weight="400" fill="rgba(255,255,255,0.85)">${esc(tagline)}</text>
-  <text x="96" y="540" font-family="Inter Tight, Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="rgba(255,255,255,0.75)">Powered by Que</text>
+  <text x="96" y="220" font-family="Sora, system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" fill="#ffffff">${esc(name)}</text>
+  <text x="96" y="300" font-family="Manrope, system-ui, -apple-system, sans-serif" font-size="34" font-weight="400" fill="rgba(255,255,255,0.85)">${esc(tagline)}</text>
+  <text x="96" y="540" font-family="Manrope, system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="rgba(255,255,255,0.75)">Powered by QUE</text>
 </svg>`;
         return new Response(svg, {
           headers: {

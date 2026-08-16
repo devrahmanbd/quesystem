@@ -312,9 +312,22 @@ describe("identity usage audit across surfaces", () => {
 
   it("keeps the OG preview renderer bound to the approved identity hues", () => {
     const og = readFileSync(join(SRC_DIR, "routes/api/public/og.$slug[.]svg.ts"), "utf8");
-    for (const approved of [LOGO_CORAL, LOGO_CORAL_LIGHT]) {
-      expect(og).toContain(approved);
-    }
+    expect(og).toContain("LOGO_CORAL");
+    expect(og).toContain("LOGO_CORAL_LIGHT");
+    expect(og).toContain("LOGO_INK_DARK");
     expect(og).toContain("rotate(45");
+    expect(og).toContain("font-family=\"Sora");
+    expect(og).toContain("font-family=\"Manrope");
+    expect(og).not.toContain("Inter Tight");
+    expect(og).not.toContain("Inter,");
+  });
+
+  it("keeps mobile shell identity owned by accessible home links", () => {
+    const workspace = readFileSync(join(SRC_DIR, "components/team-shell.tsx"), "utf8");
+    const root = readFileSync(join(SRC_DIR, "components/root-shell.tsx"), "utf8");
+    expect(workspace).toContain('aria-label="QUE workspace home"');
+    expect(workspace).toContain('to="/dashboard"');
+    expect(root).toContain('aria-label="QUE platform control room home"');
+    expect(root).toContain('to="/root"');
   });
 });
