@@ -1,163 +1,295 @@
-# features.md
+# QUE Features — A capability map for booking-led operations
+
+> **Skeleton:** nav → hero → capability map → failure catalogue → capability deep dives → comparison → adoption sequence → role surfaces → evidence and boundaries → FAQ → final CTA
 >
-> **Skeleton:** nav → hero → feature-bento → zigzag-deep-dive → comparison-table → faq-final-cta
->
-# QUE Features Page — Full Content System
+> **Content contract:** Phase 5 Features page. Target: 4,000+ meaningful words. Product claims require approved evidence. Conceptual visuals are labeled. The primary CTA is `Start with QUE`.
 
-> **SEO meta**
-> - **Title tag:** `QUE Features — Scheduling, payments, content and analytics, unified` (60 chars)
-> - **Meta description:** `Every QUE capability on one map: booking engine with reminder waves, deposits and packs, a content pipeline that stays honest, analytics owners actually read, and integrations that stay quiet. Explore all six.`
-> - **Primary keywords:** booking software features, appointment management features, service business features
-> - **Secondary keywords:** booking reminder automation, deposit booking software, business analytics dashboard features
+## SEO and page contract
 
-**Design intent.** The features page is the surface map of the company. It does not ask the reader to fall in love — it asks them to *locate themselves*. Six capability clusters, each a door into its own deep-dive page. The page's cognitive strategy is the self-reference effect: every cluster opens with the reader's sentence, not the product's sentence ("You lose revenue when…" rather than "QUE provides…").
+| Field                 | Approved value                                                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Canonical             | `/features`                                                                                                                               |
+| Search intent         | Understand the supported capability areas and how they work together.                                                                     |
+| Primary audience      | Owners, operators, and technical evaluators comparing booking-led systems.                                                                |
+| Secondary audiences   | Staff, buyers, and implementation partners.                                                                                               |
+| Title direction       | QUE Features — Booking-led operations, explained clearly                                                                                  |
+| Description direction | Explore how QUE organizes availability, bookings, customer movement, follow-up, and operational control without hiding system boundaries. |
+| Schema candidates     | `SoftwareApplication`, `ItemList`, `BreadcrumbList`, and visible `FAQPage` where eligible.                                                |
+| Primary CTA           | `Start with QUE`                                                                                                                          |
+| Deep-dive routes      | `/platform/booking-engine`, `/platform/payments`, `/platform/headless-cms`, `/platform/analytics`, `/platform/integrations`               |
 
----
-
-## Hero section
+## Hero — Features are relationships, not a pile of buttons
 
 **Eyebrow:** `FEATURES`
 
-**H1:** `Six capabilities. One console. Zero reconciliation.`
+# The feature that matters is the relationship between them.
 
-**Lede:** Most "all-in-one" platforms are six tools taped to a shared login page. QUE is different in structure: every capability derives from the same object — the appointment. The booking is the calendar's truth, the payment's trigger, the content's source and the analytics' denominator. That is why nothing on your screen ever disagrees with anything else.
+A booking-led business does not experience its software as six isolated modules. It experiences a chain of commitments. Someone chooses a service. The system checks availability. A staff member or resource becomes responsible. A customer receives a next step. A payment rule may apply. A follow-up may be needed. The manager later asks what happened and what should change.
 
-**Dual CTA:** `See the booking engine` · `Start free`
+QUE’s features are organized around that chain. Availability, bookings, customer movement, follow-up, and operational visibility are easier to reason about when they share an operating model. This does not mean every provider disappears, every workflow is automatic, or every team needs every module on day one. It means the page should let you trace a capability from the question it answers to the state it creates and the boundary that still belongs to your team.
 
----
+**Primary CTA:** `Start with QUE`
 
-## Section 2 — The capability map (6 cluster cards, 2×3 grid)
+**Secondary actions:** `Explore the booking engine` · `Read Documentation` · `Review Security`
 
-**Cluster 1 — Scheduling.** **H3:** `Your calendar stops lying to you.` Buffers, blackouts, working windows per staff and room, group bookings, recurring programs, waitlists that self-fill. Every rule is a constraint the engine enforces — not a convention your team remembers.
-**Cluster 2 — Reminders.** **H3:** `Five touches beat one reminder.` Confirmation, day-before, two-hours-before, post-visit, and the wave that asks for the review. Scheduled, retried, rate-limited, honestly suppressed. See /platform/booking-engine.
-**Cluster 3 — Payments.** **H3:** `Money arrives before the appointment does.` Deposits, class packs, memberships, tips, tiered events, gift cards — all settled against the booking that actually happened. Per-tenant Stripe on every tier.
-**Cluster 4 — Content.** **H3:** `Your website cannot lie about you.` Services, staff, hours and prices rendered from live data. Edit once; the booking form, the invoice, the marketing page agree forever.
-**Cluster 5 — Analytics.** **H3:** `The five numbers that decide your month.` Revenue booked vs collected, utilisation, no-show rate, new vs returning, staff load. Each rendered in under ninety seconds each morning.
-**Cluster 6 — Integrations.** **H3:** `Integrations that stay quiet.` Google Calendar, Outlook, SMS gateways, WhatsApp bridges, Stripe, and the voice slot for the teams that call. See /platform/integrations.
+The capability map below is written for a skeptical reader. Each section answers four questions: what problem does this capability address, what mechanism should an operator understand, what evidence is needed before publication, and where should the reader go next?
 
 ---
 
-## Section 2b — The failure catalogue, honestly
+## The capability map — six doors into one operating story
 
-**H2:** `What service businesses actually lose money to (the six leaks)`
+### 1. Availability and scheduling
 
-**Body:** Before features are worth listing, the damage must be priced, because nobody upgrades against abstractions. Service businesses lose revenue through six specific, nameable leaks — and each leak has an architecture, which is what makes it defeatable. Understanding the leak is the first step to recognizing which one is active in your own operation right now.
+**Question:** What can be promised without creating a conflict?
 
-**Leak one: the no-show.** Staffed, prepared, reserved — vanished. The no-show leaks revenue three times: the appointment itself, the gap it leaves behind, and the pipeline slot it consumed. Its architecture is weak commitment: a booking that costs nothing to abandon is a plan, not a promise. **Leak two: the unfillable gap.** A cancellation returns a slot to inventory, but the inventory has no distribution channel — nobody knows, nobody subscribes to that slot shape, so the seat expires at the door time. Perishable inventory with no clearance mechanism is the gentlest word for it: waste. **Leak three: the buffer fiction.** Back-to-back booking treats turnover as instantaneous. The 1pm runs twelve minutes over, the 2pm starts tense, and the day compounds tension on tension until someone quits. The buffer is real behaviour wearing a decoration's costume. **Leak four: the drifting website.** The price on your marketing page is last quarter's price. The staff photo is a staff member who left in March. Every discrepancy between what the website says and what the front desk knows is a small trust withdrawal, and trust withdrawals compound into "they seemed disorganized." **Leak five: the reconciliation spiral.** The booking tool, the payment tool and the spreadsheet each claim to be true. Every week, someone spends hours making three records agree with reality — work that produces no revenue and cannot be skipped, only rescheduled into someone's evening. **Leak six: the unfiled follow-up.** The no-show that never got a reschedule call. The deposit that expired with no visit behind it. The review that was never requested at the moment the customer felt best about you. These are not events; they are tasks, and a business without a task system for them carries them in human memory — the most lossy storage medium in operations.
+Availability begins with rules. A service has a duration. A person or team has working windows. A room, resource, or location may constrain the work. Buffers can matter before or after an appointment. Blackouts and exceptions change the calendar. A public booking path should present the resulting availability rather than forcing a customer to understand every internal rule.
 
-The features on this page each close one of these leaks at the architecture level, not the policy level. That is the difference between a reminder email and a reminder wave, between a calendar and a constraint engine, between a report and a Morning Board.
+QUE’s scheduling story is therefore about explicit constraints. The operator should be able to distinguish an open slot from a slot that is unavailable because of a working window, blackout, capacity limit, buffer, or permission boundary. The product should not make the team keep these rules in memory.
 
-**H2:** `How to diagnose which leak is active in your business`
+The most important visual proof is not a beautiful calendar alone. It is a before-and-after state: a rule changes, the resulting availability changes, and the caption explains which constraint caused the difference. If that behavior has not been captured and approved, the page should describe the operating principle rather than showing fabricated state.
 
-**Body:** The diagnosis takes one quiet hour and no software. Count your last month's appointments and divide into what happened, what did not, and what was left unfilled: the no-show rate is the first number, the unfilled-gap rate is the second. Ask what your website says about your two most-booked services, then open your actual schedule: any drift is leak four, and it is usually worse than owners believe. Time how long your manager spends making the tools agree each week: that is leak five, priced in hours. Finally, list the no-shows from last month that got no reschedule attempt: if the list is longer than the list of attempts, leak six is the biggest one you have not noticed, because tasks that are never filed are losses that are never counted. Most businesses find two leaks screaming and one leak whispering — and the whispering one is usually the most expensive, because it is the one nobody has built a ritual around.
+Continue to `/platform/booking-engine` when the next question is how availability is computed, how booking changes are handled, or how the system exposes recovery paths.
 
----
+### 2. Booking and customer movement
 
-## Section 3 — The structural argument (zig-zag)
+**Question:** What happens from selection to a confirmed next step?
 
-**H2:** `Why the appointment is the only object that matters`
+A booking path is a sequence of decisions. A customer chooses a service, supplies the required context, selects an available option, and receives a state that explains what happens next. The operator needs to know whether the booking is pending, confirmed, changed, cancelled, or awaiting an action. A mature booking surface does not treat the click as the whole workflow.
 
-**Body:** Consider what a booking *is* in your business. It is a promise of time (scheduling), a promise of money (payments), a promise of experience (content), and a record of truth (analytics). Tools that treat these as four products force four reconciliations every week — and every reconciliation is a place where revenue quietly fails.
+QUE’s feature narrative should focus on state clarity. A customer should not wonder whether a request was accepted. An operator should not wonder whether a cancellation returned capacity or whether a follow-up exists. When a provider or policy changes the path, that boundary should be visible in documentation and in the relevant state.
 
-QUE inverts the architecture. The appointment is the primary key of your operation. The calendar is a view of appointments. The invoice is a claim against appointments. The report is a roll-up of appointments. The website is a projection of your available appointments. Remove the appointment and nothing else has a reason to exist; keep it accurate and everything else inherits the accuracy.
+Customer movement is not a persuasion trick. It is the reduction of uncertainty between states. A confirmation can tell a customer what was accepted. A change path can explain what is allowed. A cancellation path can communicate policy. A follow-up task can preserve a promise that the business made after the appointment. The feature is the continuity of the relationship, not the number of messages sent.
 
-**H2:** `What this means on Tuesday morning`
+### 3. Customer communication and reminder orchestration
 
-**Body:** Tuesday morning is when operations businesses live or die. Under the old architecture, Tuesday morning is four screens: the booking tool you do not trust, the payment tool that has not synced, the spreadsheet your manager maintains, and the group chat where someone asks "who's covering the 2pm?" Under QUE it is one screen — the Morning Board — queue depth, arrivals, no-show risk flags and the day's revenue forecast, rendered from the same data your customers see when they book.
+**Question:** How does the operation make the next action clear without overclaiming delivery?
 
----
+A reminder workflow has more states than “sent.” An event may be eligible or suppressed. A message may be queued, attempted, accepted, delayed, failed, or require operator attention. The provider may impose rate limits or availability constraints. Consent and channel preferences matter. The team needs a record of what the system attempted and what recovery is available.
 
-## Section 4 — Feature series under the hero (Z/flip layout)
+QUE’s public copy should describe communication as configured customer movement. It must not promise that a reminder guarantees attendance, response, or revenue. It must not claim a fixed number of waves unless the current implementation and evidence record approve that exact detail. The right feature explanation is the workflow: an event creates a configured action, the action enters a visible state, and failures remain recoverable rather than silently disappearing.
 
-**H2:** `The details that separate "works" from "works at scale"`
+This is where the Phase 2 conversion contract matters. The page uses concrete verbs such as configure, queue, send, suppress, retry, review, and resolve. Those verbs help an evaluator ask the right implementation questions. They also prevent the feature card from becoming a vague promise about “engagement.”
 
-**Flip 1 — Buffers are behaviour, not decoration.** A buffer between appointments is not padding; it is the space where turnover, cleaning, chart notes and breathing happen. QUE models buffers as first-class constraints: the 2pm is bookable only if the 1pm plus its buffer plus turnover actually fits. Back-to-back becomes impossible by construction, not by policy.
+### 4. Payments and commercial context
 
-**Flip 2 — Waitlists are inventory management.** An empty slot is perishable inventory with a countdown. QUE's waitlist subscribes customers to *slot types*, not to individual appointments. When a cancellation returns seats to inventory, the wave reaches exactly the customers who wanted that kind of slot — at 10:15am on a Tuesday, not after your front desk has made six phone calls.
+**Question:** How does the commercial rule relate to the booking it governs?
 
-**Flip 3 — Deposits are psychology, priced honestly.** A deposit converts an appointment from a plan into a commitment, and the neuroscience is boringly reliable: people protect what they have paid for. QUE keeps the pricing honest — deposit amounts are yours to set, refunds follow your policy, and every deposit is settled against a real booking so the money and the calendar never disagree.
+A service business may take a deposit, collect a payment, offer a package, or apply a cancellation policy. The important feature relationship is not the existence of a payment button. It is the ability to understand which commercial state belongs to which booking and what happens when the booking changes.
 
-**Flip 4 — Content is generated, not decorated.** The most expensive lie on a service business website is an outdated price or a departed staff member. QUE generates service pages, staff pages and pricing from the live system, so the website cannot drift from reality. Marketing stops being a maintenance chore and becomes a by-product of operating correctly.
+QUE’s feature story can explain that commercial configuration should be attached to the operating workflow, while still making provider boundaries explicit. The team may need to configure an external payment provider, manage credentials, follow provider rules, and review settlement behavior. The Home and Features pages must not invent fees, plan entitlements, transaction timing, or refund guarantees.
 
-**Flip 5 — Analytics is a morning ritual, not a report.** Nobody reads monthly reports in time to act on them. QUE renders the five numbers each morning: revenue booked versus collected, utilisation against capacity, no-show rate, new versus returning split, and staff load. If any one number is off, you know at 9:06am, not on the thirty-first.
+A useful visual shows a booking with a clearly labeled payment context and a documented transition, not a fake revenue counter. If the capture is not approved, use a diagram or conceptual art and send the reader to `/platform/payments` for the implementation boundary.
 
-**Flip 6 — The voice slot, ready when you are.** Some industries need a phone call, not a text. The telephony layer ships as a forward-compatible contract: numbers, consent and scheduled call slots are first-class objects today, and when you plug in a voice provider, the reminder waves simply gain a sixth channel. No re-platforming, no rework, no vendor ceremony.
+### 5. Content and public truth
 
----
+**Question:** How does the public experience stay aligned with the operation?
 
-## Section 5 — Comparison: one platform vs the stack it replaces
+A service page, staff listing, price, duration, and booking option can drift when marketing content is maintained separately from the operating system. The drift is expensive because a customer encounters it before a staff member can correct it.
 
-**H2:** `What six tools become`
+QUE’s content narrative is about controlled projection. Where the implementation supports it, the public presentation can derive approved service and availability information from the product configuration. The governance matters as much as the rendering: who may edit the source, which changes require review, how unpublished or unavailable items are handled, and how the public page behaves when a dependency is stale or unavailable.
 
-| The stack today | The cost of the stack | QUE's answer |
-|---|---|---|
-| Booking tool | $X/mo per calendar | One engine, unlimited calendars |
-| Reminder app | $Y/mo per 1,000 sends | Five waves per booking, included |
-| Payment link | Z% per transaction + separate tooling | Deposits native to the booking |
-| Website + CMS | Design debt + update chore | Generated from live data |
-| Spreadsheet reporting | Hours per week of reconciliation | Five numbers, automatic |
-| Integration scripts | Fragile, unmaintained | Typed contracts, versioned |
+The feature is not “the website can never lie.” That is too absolute. The responsible claim is that a governed source and explicit publish path can reduce a class of discrepancies. A screenshot must show the source and rendered state or the page must describe the contract without implying perfect synchronization.
 
----
+Continue to `/platform/headless-cms` for content boundaries, publishing, and the relationship between operating data and the public experience.
 
-## Section 5b — The adoption sequence
+### 6. Analytics and operational visibility
 
-**H2:** `In what order should a business actually adopt six capabilities?`
+**Question:** What should the team understand before making the next decision?
 
-**Body:** Feature pages rarely answer the question every evaluator eventually asks: in what order does this become valuable? The honest answer for QUE is a sequence, because the capabilities compound and the compounding is directional — each step makes the next one arrive already half-deployed.
+Analytics is useful when it answers an operational question. How much capacity was available? What was booked? Which commitments changed? Which follow-up is overdue? Which service or location needs attention? The right dashboard is not the one with the most charts. It is the one that shortens the distance between a signal and a decision.
 
-**Step one, scheduling.** The calendar becomes trustworthy: constraints enforced, buffers real, no more "the calendar said yes and the room said no." This step alone is worth adopting, and it is the step your front desk notices on day one. **Step two, reminder waves.** The calendar's bookings start converting from plans into commitments: five touches per booking, channel-aware, consent-checked, honestly suppressed. The no-show rate becomes a number with a direction, and for most businesses this step pays for the entire platform within a month. **Step three, payments.** Deposits attach to the bookings the waves have strengthened, packs and memberships attach to the customers the deposits have retained, and revenue booked versus collected becomes one number instead of a cross-tool mystery. **Step four, content.** The website stops being a maintenance chore and becomes a projection of the live system — and the team that adopted it in week six discovers the hardest part of their old website work was never the design. **Step five, analytics.** The Morning Board renders from everything the earlier steps made true; it is not a new data discipline, it is the five-number ritual that the previous four steps finally make possible. **Step six, integrations.** Quiet and last, because the platform's internals are already complete — the integrations step connects what the business already trusts rather than importing what it does not. The sequence is not enforced; it is the path the reference businesses actually walked, and it is published here so nobody has to discover the order by trial.
+QUE’s public copy must avoid invented metric lists, guaranteed load times, and unsupported performance claims. It can explain the principle of role-aware operational visibility: the surface should present a useful view of the work, expose its freshness or limitation, and lead to the records behind a signal where the user has permission.
 
-**H2:** `The reference businesses as the adoption map`
+A technical evaluator will also ask where analytics is computed, how tenant boundaries are enforced, and what data is included. Those questions belong in Documentation and Security. The Features page should identify the decision and link to the detailed source rather than pretending a marketing paragraph is a data contract.
 
-**Body:** Each of the six seeded reference businesses is not just a demo — it is a completed adoption story. Northgate Health shows scheduling and reminders adopted by a clinic. Momentum Coaching shows packs and round-robin live in a multi-practitioner studio. The others carry their own stage of the sequence. Walking a reference business means watching a system at a specific point in the adoption curve, which answers the evaluator's real question — *what does my business look like at this stage?* — faster than any feature list could. The demos are live, versioned and audit-referenced, because the page's honesty convention holds even for its illustrations.
+### 7. Integrations and explicit boundaries
 
----
+**Question:** What connects to QUE, and what remains the responsibility of a provider or deploying team?
 
-## Section 6 — The employee surface
+Integrations are part of a system boundary. A calendar connection may require authorization and renewal. A messaging provider may throttle or reject requests. A payment provider may have its own settlement and dispute rules. A self-hosted deployment must protect credentials and monitor the outbound path.
 
-**H2:** `Your team gets a console, not just your customers`
+The feature story should therefore use “supported connection” rather than “everything integrates.” It should explain what the product owns, what the provider owns, and how failure is represented. The centralized outbound URL policy and security tests are important engineering foundations, but they do not license a vague claim that integrations are effortless.
 
-**Body:** QUE's features are not only what customers touch. Staff see the Morning Board and their own day at a glance. Managers run follow-up tasks that the system generates automatically when a no-show happens — call the patient, reschedule the client, reconcile the deposit. Owners read the ops briefing before the first appointment: what is happening now, what is next, what is at risk. The platform is an operating system in the literal sense: software the whole operation boots from.
+Continue to `/platform/integrations` for the supported connectors and the operational questions to answer before enabling them.
 
 ---
 
-## Section 6b — Reading this page as a buyer
+## The failure catalogue — features should close named gaps
 
-**H2:** `How to use this page the way it was built`
+Feature lists become persuasive when they help an operator diagnose a real failure. They become noise when they merely rename a familiar tool. Use the following catalogue as a decision aid.
 
-**Body:** This page is a map with six doors, and each door is a deep-dive page with a different buyer question at its center. Reading the page in order is useful; reading it against your own diagnosis is better. Match your active leak — from the catalogue above — to the door that closes it, and go deep on that page first. The no-show leaking hardest? The booking-engine deep dive carries the full wave mechanics and the deposit model. Money arriving late or leaking at cancellation? Payments, with the settlement architecture and the fee honesty. The website drifting from reality? The content deep dive shows generation at the object level. Nobody knows your numbers, and this page pretends nothing of the sort — it hands the diagnosis back to you and trusts you with the order.
+| Failure pattern           | What the team experiences                                                    | Feature question to ask                                            |
+| ------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Availability conflict     | A slot looks open until a room or person is checked.                         | Which constraints are modeled and which are manual?                |
+| Unclear booking state     | Customer and staff disagree about whether a change succeeded.                | What states exist and where is the next action visible?            |
+| Communication uncertainty | A message was expected but nobody knows whether it was delivered.            | Are queue, provider, suppression, and failure states inspectable?  |
+| Commercial mismatch       | A deposit, cancellation, or payment is not connected to the booking context. | Which system owns the rule and how is the transition recorded?     |
+| Public-content drift      | The website describes services or hours the team no longer offers.           | What is the governed source and publish boundary?                  |
+| Reporting reconciliation  | The calendar, provider, and spreadsheet disagree.                            | Can the operator trace a number to the relevant operating records? |
+| Follow-up loss            | A promise after a booking remains in someone’s memory.                       | Does the task retain its booking context and owner?                |
+| Integration opacity       | A connector fails silently or requires emergency investigation.              | What is the boundary, retry behavior, and recovery path?           |
 
-The six doors and their questions: the booking engine answers *how does availability actually get computed*; payments answers *when does money move and who holds what*; analytics answers *what do I need to read each morning*; content answers *why the website can never lie*; integrations answers *what connects and what stays ours*; and the scheduling cluster — reachable from the home page — answers *why the calendar stops lying*. A buyer who has walked their leak to its door arrives at each deep dive already knowing why they are there, which is the shortest path between a features page and a deployment decision.
-
-**H2:** `The proof convention this page holds`
-
-**Body:** Every claim on this page corresponds to a platform object, and the convention is deliberate: no capability is described by what it promises, only by what it does. The reminder waves are described by their retry and suppression records, because that is what the waves are. The calendar is described by constraints it enforces by construction, because enforced is the word that separates it from every other calendar. The analytics are described by the ninety-second morning ritual, because a report nobody opens is a feature that does not exist. This register is not a stylistic choice; it is the page's answer to the scepticism the reader brought with them, and it is the same convention the rest of the site keeps.
-
----
-
-## Section 7 — FAQ (seed)
-
-1. **Can I use only part of the platform?** Yes, but you will not want to — the value compounds. Scheduling alone works; scheduling plus payments plus reminders is why businesses stay.
-2. **Do I need to migrate all at once?** No. Start with scheduling and reminders — the highest-leverage pair — and adopt payments and content when the calendar is trusted.
-3. **What does "no reconciliation" mean in practice?** It means you never maintain a second record. The dashboard, the invoice and the website are views of one data set.
-4. **Are the five reminder waves configurable?** Fully. Per service, per staff, per location. Some services need three waves; high-value bookings can carry five.
-5. **Does the platform handle deposits and refunds?** Yes — deposit capture at booking time and refund flows that follow your stated policy, both settled against bookings.
-6. **Can my website stay on its own domain?** Yes. The content pipeline renders to your domain; QUE is headless by design.
-7. **What is the voice slot?** A forward-compatible telephony contract. Numbers, consent and scheduled call plans exist today; when you connect a voice provider, reminder waves gain a call channel without changing your setup.
+The goal is not to suggest that QUE magically closes every gap. The goal is to make the evaluation concrete. If your biggest problem is availability, begin with the booking-engine documentation. If your problem is content drift, inspect the content contract. If your problem is integration reliability, review the provider and deployment boundary. The correct product decision starts with the failure that is costing attention now.
 
 ---
 
-## Section 8 — Final CTA
+## Deep dive — why the appointment connects the features
 
-**H2:** `Stop reconciling. Start operating.`
+An appointment is a promise of time. It can also carry service context, customer intent, owner, location, commercial state, communication state, and follow-up. That does not mean every field belongs on every screen. It means the system has a useful relationship to preserve.
 
-**Body:** Every feature on this page shares one architecture: the appointment as truth. See any of them up close on its deep-dive page, or load one of the six reference businesses and watch the console run itself.
+When the booking is treated as the operating reference, each capability can answer a different question without inventing a separate truth. Scheduling asks whether the commitment fits. Communication asks what the customer needs next. Payments ask what commercial rule applies. Content asks what can be promised publicly. Analytics asks what patterns the operation is producing. Follow-up asks what remains to be done.
 
-**CTA:** `Start free` · Secondary: `Explore the booking engine`
+The feature page should use this structure to help a reader inspect implementation quality. Ask where the record is created. Ask which role can change it. Ask what event moves it to the next state. Ask what happens when a provider fails. Ask how the audit trail or observability system exposes the transition. Those questions are more valuable than “how many features are included?”
+
+The relationship also makes scope boundaries easier to explain. A future phone project can be a planned extension of customer communication without being represented as shipped. A new payment provider can be an integration work item without changing the booking-led operating model. An additional reporting view can be a projection of existing records without becoming an unqualified analytics promise.
 
 ---
 
-## Motion cues
+## Feature series — six implementation lenses
 
-Six cluster cards enter with staggered fade+rise; hover lifts the card with a glow matching its cluster color (energy violet for reminders, action blue for scheduling, live aqua for analytics). Flip sections alternate image-side tilt direction. Comparison table: row hover only. Final CTA: aurora wash.
+### Lens one: configure before you automate
+
+Automation is only as reliable as the rule that creates it. A reminder without a triggering event, consent boundary, channel, state, and failure path is an attractive abstraction. A booking flow without a service duration, working window, capacity rule, and exception policy is a conflict waiting to appear.
+
+QUE’s mature feature story starts with configuration. The operator defines the rules, reviews the resulting state, and then lets the system execute the repeatable portion. This is more honest than presenting automation as magic. It also creates a useful onboarding path: first make the model accurate, then make the workflow repeatable, then observe the outcomes.
+
+### Lens two: make empty and failed states first-class
+
+A feature is not finished when the ready state looks good. The team must know what it sees when no availability exists, when a list is empty, when a provider is unavailable, when data is stale, when a role lacks permission, or when an action has failed. These states determine whether the system is resilient in real work.
+
+Every visual used on this page should therefore identify its state. A conceptual diagram can explain the intended flow, but it must not be mistaken for a live capture. A product screenshot should show its environment and evidence ID. A loading state should not be presented as a completed result. This discipline is part of the feature quality, not a documentation afterthought.
+
+### Lens three: preserve ownership
+
+Operational software should make responsibility clearer. A task needs an owner. A configuration change needs an accountable role. A failed integration needs a recovery path. A customer request needs a status. The product can support those relationships without claiming that people no longer need judgment.
+
+Ownership also matters in self-hosted operations. Engineering owns deployment integrity, secrets, backups, and observability. Operators own configuration and day-to-day decisions according to their role. Providers own the behavior of their external services. Public copy should never collapse those responsibilities into “QUE handles it.”
+
+### Lens four: use evidence that can be revisited
+
+Evidence should be versioned, redacted, accessible, and connected to a current claim. A screenshot without a source or date is decoration. A testimonial without permission and provenance is risk. A metric without a definition is a liability. A diagram without a text equivalent excludes the reader who cannot see it.
+
+The Phase 3 evidence registry gives each proof artifact a class, state, source, owner, review status, alt text, and caption. The Features page can use that registry to keep visual storytelling consistent across capability deep dives. If evidence becomes stale, the claim is reviewed rather than silently left on the page.
+
+### Lens five: keep the operator’s next decision visible
+
+A capability is useful when the team can understand what to do next. The page should show the transition from signal to context to action. It should not bury the operational consequence under an abstract feature name.
+
+For scheduling, the next decision may be whether to adjust a constraint. For a booking, it may be whether to confirm or change the commitment. For a failed message, it may be whether to retry or use a different approved path. For analytics, it may be whether to investigate a service or staff load pattern. The next decision is where the feature meets the business.
+
+### Lens six: make the boundary a feature
+
+A provider connection, role restriction, tenant boundary, deployment requirement, or consent rule is not merely a limitation. It is part of the feature contract. Hiding it produces a smoother demo and a worse adoption decision.
+
+QUE’s Features page should make the boundary legible in captions, tables, FAQs, and links. A technical evaluator should be able to leave this page with better questions. An operator should know when to ask engineering for help. A buyer should know which commercial or legal detail requires review. Clarity is part of the product surface.
+
+---
+
+## Comparison — evaluate the operating model, not the login page
+
+| Evaluation question                                   | Disconnected tools                                    | QUE’s intended answer                                                        |
+| ----------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Can the team trace a booking to the next action?      | Often depends on manual notes or messages.            | Use booking-linked context and role-aware follow-up where supported.         |
+| Can an operator understand why a slot is unavailable? | Rule may live in another calendar or person’s memory. | Expose configured constraints and link to the relevant source.               |
+| Can a public service description stay governed?       | Marketing and operations may drift apart.             | Use a reviewed source and publish boundary where implemented.                |
+| Can a failed provider action be recovered?            | Failure may be hidden across tools.                   | Represent provider and application states with an explicit recovery path.    |
+| Can a technical evaluator understand ownership?       | Responsibility is discovered during deployment.       | Document application, data, secrets, observability, and provider boundaries. |
+| Can the team expand gradually?                        | Adding tools adds more reconciliation.                | Follow a staged adoption path and validate each operating state.             |
+
+This is not a universal superiority claim. It is a comparison framework. A business should evaluate its own workflows, data boundaries, provider dependencies, and operational capacity. QUE is a fit when the booking relationship is central enough that the team benefits from a connected model and is prepared to operate the documented system.
+
+---
+
+## Adoption sequence — capability compounds in a direction
+
+Begin with the workflow that is easiest to verify. For many teams, that is service configuration and availability. Build the rules, test the public route, exercise a change and a cancellation, and inspect the operator state. This creates a trustworthy base.
+
+Add customer movement next. Confirm which actions the system supports, which messages or notifications are configured, what consent applies, and what the operator sees when delivery fails. Avoid expanding channels simply because a channel exists. The right channel is the one the operation can govern.
+
+Add commercial context after the booking relationship is clear. Configure the approved provider and policies. Test a normal transition and an exception. Document what the provider owns and what the team must review.
+
+Add content projection when the source data and publishing responsibility are clear. The public page should be able to handle stale, unavailable, or permission-limited states without inventing a promise. Then use analytics to ask operational questions grounded in the records the team already trusts.
+
+Integrations and observability complete the operating picture. They should make the system more connected without making its ownership less visible. At every step, the team should be able to pause, inspect, and decide whether the next capability is worth the operational cost.
+
+---
+
+## Role surfaces — the same platform, different decisions
+
+Owners need to understand whether the operating model is producing the commitments the business expects. Operators need to see the next action and exceptions. Staff need a focused view of their assigned work. Technical evaluators need deployment, security, and data-boundary evidence. Buyers need a clear commercial route without invented pricing.
+
+The same feature can therefore require different proof. A staff capture may show ownership and next action. An operator capture may show exception handling. An architecture diagram may show dependencies. A buyer brief may explain adoption and responsibility. The page should not force one screenshot to answer every audience’s question.
+
+This is also why the content uses progressive disclosure. The capability map gives recognition. The deep dive gives mechanism. The comparison table gives evaluation. The links provide the next route. The CTA is offered when the reader has enough context to make an intentional choice.
+
+---
+
+## Evidence and visual boundaries
+
+Use the Phase 3 registry for every capability visual. Product captures require a source path, fixture or environment, role, state, redaction verification, accessibility verification, caption, and review status. Diagrams require directional arrows, source capabilities, a text equivalent, and a reviewed stroke and contrast system. Conceptual art can establish the Signal Atlas atmosphere, but it cannot prove a current-product capability.
+
+The visual language should remain mineral night with electric signal accents: deep surfaces, controlled glow, clear hierarchy, and deliberate coral reserved for attention or risk. Motion should reveal a relationship, not simulate an unavailable metric. Reduced motion must leave the same meaning and action available. Keyboard focus, readable text, captions, and alt text are part of the feature presentation.
+
+If a capture is stale or a provider is unavailable, say so. A visible limitation is more trustworthy than a polished false positive. The Features page is a map of the product; the map must label its uncertainty.
+
+---
+
+## FAQ — questions to ask before choosing a feature set
+
+### Does QUE require every module to be adopted at once?
+
+No. The recommended sequence begins with a workflow that can be configured and tested, then expands when the team understands the resulting states and responsibilities. The exact sequence depends on the operation and current implementation.
+
+### Are all integrations included by default?
+
+Do not assume that. Integrations have provider, authorization, rate-limit, credential, and availability boundaries. Review `/platform/integrations` and Documentation for the current supported scope.
+
+### Does a reminder guarantee attendance?
+
+No. A communication workflow can make the next action clearer and expose delivery or failure states, but customer behavior and operational outcomes remain variable.
+
+### Does QUE guarantee revenue improvement?
+
+No. Outcome claims require approved evidence and depend on the business, policies, customers, staff, and implementation. This page describes mechanisms and evaluation questions instead of promises.
+
+### Can the content system publish any product field automatically?
+
+Only where the implemented and reviewed content contract supports it. Source ownership, publish approval, stale state, unavailable state, and permission boundaries must remain explicit.
+
+### What should an engineer review?
+
+Review Documentation and Security for deployment, data services, role and tenant boundaries, outbound URL policy, observability, secrets, backups, and recovery. The Features page is a capability map, not a deployment runbook.
+
+### What should an operator review?
+
+Start with availability, booking states, customer movement, follow-up ownership, and the failure states that occur in your day. Use the deep-dive pages to evaluate the workflow against real operating examples.
+
+### Is phone, internal chat, or conference calling a current feature?
+
+The current Phase 5 page does not present future calling, internal chat, or conference work as shipped capability. Those projects require separate implementation and approval before entering public product claims.
+
+---
+
+## Final CTA — choose the capability that closes your real gap
+
+# Start with the feature your operation can verify.
+
+A mature feature page does not ask you to admire a list. It helps you identify the failure, inspect the mechanism, understand the boundary, and choose the next question. If the pain is scheduling, open the booking-engine deep dive. If the pain is commercial context, review Payments. If the pain is public-content drift, inspect the content contract. If the pain is deployment or integration control, read Documentation and Security.
+
+**Primary CTA:** `Start with QUE`
+
+**Secondary actions:** `Explore the booking engine` · `Read Documentation` · `Contact QUE`
+
+The next step is not to believe a promise. It is to see whether the operating model fits the work you are responsible for.
+
+## Motion and accessibility notes
+
+The capability map may use controlled reveal and hover states, but every card must remain readable without motion. A Z-pattern deep dive should preserve document order on mobile. Tables require a responsive reading strategy and a non-color distinction for state. Diagrams require text equivalents. Every visual must be self-hosted, labeled as product or conceptual, and accompanied by alt text and a caption. Reduced-motion users receive the same proof, hierarchy, and CTA without animated signal paths.
+
+## Internal links
+
+Link the booking section to `/platform/booking-engine`, payments to `/platform/payments`, content to `/platform/headless-cms`, analytics to `/platform/analytics`, integrations to `/platform/integrations`, and architecture questions to `/docs` and `/security`. Link to `/why-que` when the reader’s question changes from “what does it do?” to “why is this operating model different?” Link to `/solutions` for industry context, `/pricing` for approved commercial detail, and `/contact` when the reader has a product-fit question that the public material cannot answer.
+
+## Editorial references
+
+This page is governed by the Phase 0 product-truth and evidence ledgers, Phase 1 page brief and SEO matrix, Phase 2 messaging and conversion contracts, Phase 3 evidence and visual-production contracts, and Phase 4 Home-page content contract. Any future capability, metric, testimonial, provider, price, or outcome claim requires a new reviewed evidence record before publication.
