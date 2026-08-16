@@ -284,6 +284,15 @@ describe("P0 homes evidence", () => {
     expect(route).toContain("StaffFlowView");
   });
 
+  it("owner identity failures remain deliberate and locally recoverable", () => {
+    const route = read("src/routes/_authenticated/dashboard.index.tsx");
+    expect(route).toContain("OwnerPulseError");
+    expect(route).toContain("onRetry={() => void refetch()}");
+    expect(route).toContain('role="alert"');
+    expect(route).toContain("No unverified workspace data is");
+    expect(route).not.toContain("if (error) throw error");
+  });
+
   it("the decorator classes never reach the home screens", () => {
     for (const token of CONFIG_SCREEN_FORBIDDEN_MOTION_TOKENS) {
       const found = artifact.files.some((file) => read(file).includes(token));
