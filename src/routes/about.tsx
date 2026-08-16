@@ -14,9 +14,12 @@ export const Route = createFileRoute("/about")({
 
 function AboutPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24 lg:px-8">
-      <h1 className="font-display text-5xl font-bold tracking-tight text-ink">About Que</h1>
-      <div className="mt-8 space-y-6 text-lg leading-relaxed text-ink-muted">
+    <main className="que-marketing-page que-marketing-page--about mx-auto max-w-3xl px-6 py-24 lg:px-8">
+      <header className="que-marketing-page__hero-copy">
+        <p className="que-marketing-page__eyebrow">About QUE</p>
+        <h1 className="font-display text-5xl font-bold tracking-tight text-ink">About Que</h1>
+      </header>
+      <div className="que-marketing-page__prose mt-8 space-y-6 text-lg leading-relaxed text-ink-muted">
         <p>
           Que is a calm workspace for service businesses — salons, studios, clinics, consultants —
           who care about craft and customer experience.

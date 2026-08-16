@@ -14,10 +14,13 @@ export const Route = createFileRoute("/contact")({
 
 function ContactPage() {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-24 lg:px-8">
-      <h1 className="font-display text-5xl font-bold tracking-tight text-ink">Contact us</h1>
+    <main className="que-marketing-page que-marketing-page--contact mx-auto max-w-2xl px-6 py-24 lg:px-8">
+      <header className="que-marketing-page__hero-copy">
+        <p className="que-marketing-page__eyebrow">Talk to QUE</p>
+        <h1 className="font-display text-5xl font-bold tracking-tight text-ink">Contact us</h1>
+      </header>
       <p className="mt-4 text-lg text-ink-muted">We reply within one business day.</p>
-      <div className="mt-10 space-y-4 rounded-2xl border border-hairline bg-surface-1 p-8">
+      <div className="que-marketing-page__contact-card mt-10 space-y-4 rounded-2xl border border-hairline bg-surface-1 p-8">
         <div>
           <div className="text-xs font-bold uppercase tracking-widest text-ink-subtle">Sales</div>
           <a href="mailto:sales@que.app" className="text-lg text-ink hover:text-que-primary">

@@ -14,11 +14,11 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
   const compare = page.compare ?? [];
 
   return (
-    <main className="bg-background">
+    <main className="que-marketing-page bg-background" data-page-kind="longform">
       {/* HERO */}
-      <section className="border-b border-hairline">
-        <div className="mx-auto max-w-7xl px-6 pt-20 pb-16 lg:px-10 lg:pt-28 lg:pb-24">
-          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+      <section className="que-marketing-page__section que-marketing-page__hero border-b border-hairline">
+        <div className="que-marketing-page__container mx-auto max-w-7xl px-6 pt-20 pb-16 lg:px-10 lg:pt-28 lg:pb-24">
+          <div className="que-marketing-page__hero-grid grid gap-12 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-8">
               <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
                 {page.eyebrow}
@@ -45,7 +45,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 </Link>
               </div>
             </div>
-            <aside className="lg:col-span-4 lg:border-l lg:border-hairline lg:pl-10">
+            <aside className="que-marketing-page__toc lg:col-span-4 lg:border-l lg:border-hairline lg:pl-10">
               <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
                 In this page
               </p>
@@ -81,7 +81,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
 
       {/* OVERVIEW SECTIONS */}
       {sections.length > 0 ? (
-        <section className="border-b border-hairline bg-surface-1">
+        <section className="que-marketing-page__section que-marketing-page__wash border-b border-hairline bg-surface-1">
           <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
             <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
               {sections.map((s, i) => (
@@ -156,7 +156,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
 
       {/* STATS STRIP */}
       {stats.length > 0 ? (
-        <section className="border-b border-hairline bg-ink text-background">
+        <section className="que-marketing-page__section que-marketing-page__dark border-b border-hairline bg-ink text-background">
           <div className="mx-auto grid max-w-7xl grid-cols-2 gap-px bg-background/10 px-0 md:grid-cols-4">
             {stats.map((s) => (
               <div key={s.label} className="bg-ink px-8 py-12">
@@ -175,7 +175,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
 
       {/* USE CASES */}
       {useCases.length > 0 ? (
-        <section className="border-b border-hairline bg-surface-1">
+        <section className="que-marketing-page__section que-marketing-page__wash border-b border-hairline bg-surface-1">
           <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
             <div className="max-w-2xl">
               <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
@@ -209,8 +209,8 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
 
       {/* QUOTE */}
       {quote ? (
-        <section className="border-b border-hairline">
-          <div className="mx-auto max-w-5xl px-6 py-24 lg:px-10 lg:py-32">
+        <section className="que-marketing-page__section que-marketing-page__quote-section border-b border-hairline">
+          <div className="que-marketing-page__quote mx-auto max-w-5xl px-6 py-24 lg:px-10 lg:py-32">
             <p className="font-display text-3xl font-medium leading-snug tracking-tight text-ink md:text-5xl md:leading-[1.1]">
               "{quote.text}"
             </p>
@@ -221,7 +221,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
 
       {/* FEATURES BENTO */}
       {features.length > 0 ? (
-        <section className="border-b border-hairline">
+        <section className="que-marketing-page__section que-marketing-page__features border-b border-hairline">
           <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-2xl">
@@ -294,7 +294,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
 
       {/* COMPARE TABLE */}
       {compare.length > 0 ? (
-        <section className="border-b border-hairline bg-surface-1">
+        <section className="que-marketing-page__section que-marketing-page__wash border-b border-hairline bg-surface-1">
           <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
             <div className="max-w-2xl">
               <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
@@ -304,7 +304,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 Built different
               </h2>
             </div>
-            <div className="mt-12 overflow-hidden rounded-3xl border border-hairline bg-background">
+              <div className="que-marketing-page__compare mt-12 overflow-hidden rounded-3xl border border-hairline bg-background">
               <table className="w-full text-left text-sm">
                 <thead className="bg-surface-1 text-xs uppercase tracking-[0.18em] text-ink-muted">
                   <tr>
@@ -332,9 +332,9 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
       {faqs.length > 0 ? <FaqBlock faqs={faqs} /> : null}
 
       {/* CTA */}
-      <section className="bg-surface-1">
-        <div className="mx-auto max-w-7xl px-6 py-24 lg:px-10">
-          <div className="grid gap-10 rounded-3xl border border-ink bg-background p-10 md:grid-cols-[1.4fr_1fr] md:p-16">
+      <section className="que-marketing-page__section que-marketing-page__cta bg-surface-1">
+        <div className="que-marketing-page__container mx-auto max-w-7xl px-6 py-24 lg:px-10">
+          <div className="que-marketing-page__cta-card grid gap-10 rounded-3xl border border-ink bg-background p-10 md:grid-cols-[1.4fr_1fr] md:p-16">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
                 {"Start with QUE"}
@@ -387,8 +387,8 @@ function FaqBlock({ faqs }: { faqs: { q: string; a: string }[] }) {
     })),
   };
   return (
-    <section className="border-b border-hairline">
-      <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
+    <section className="que-marketing-page__section que-marketing-page__faq border-b border-hairline">
+      <div className="que-marketing-page__container mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
         <div className="grid gap-16 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
@@ -408,7 +408,7 @@ function FaqBlock({ faqs }: { faqs: { q: string; a: string }[] }) {
               .
             </p>
           </div>
-          <ul className="divide-y divide-hairline border-t border-b border-hairline lg:col-span-8">
+          <ul className="que-marketing-page__faq-list divide-y divide-hairline border-t border-b border-hairline lg:col-span-8">
             {faqs.map((f, i) => {
               const isOpen = open === i;
               return (

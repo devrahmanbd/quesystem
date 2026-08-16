@@ -270,8 +270,8 @@ export const SKELETON_CLASS_FAMILY = [
 
 /**
  * The only selectors in the whole stylesheet that may carry `filter: blur`
- * or `backdrop-filter: blur` are the public landing page and the shell's own
- * reserved aurora. Content surfaces stay sharp — a blur layer is a
+ * or `backdrop-filter: blur` are the public landing page, the shared marketing
+ * TOC glass, and the shell's own reserved aurora. Content surfaces stay sharp — a blur layer is a
  * composited layer that fights the very paint we are trying to keep cheap.
  */
 export const ALLOWED_BLUR_SELECTORS = [
@@ -281,6 +281,7 @@ export const ALLOWED_BLUR_SELECTORS = [
   ".que-public-role-stack",
   ".que-public-conversion",
   ".que-public-nav-wrap",
+  ".que-marketing-page__toc",
   ".workspace-aurora",
 ] as const;
 
