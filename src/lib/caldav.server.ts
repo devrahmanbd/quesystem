@@ -4,6 +4,13 @@
  * Works with iCloud (app-specific password), Fastmail, Nextcloud, Radicale.
  */
 
+import {
+  assertNoRedirect,
+  createTimeoutSignal,
+  publicOutboundError,
+  validateOutboundUrl,
+} from "./server-url-policy";
+
 function basicAuth(username: string, password: string) {
   // btoa is available on the workerd runtime
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,20 +68,28 @@ export async function caldavPutEvent(opts: {
   uid: string;
   ics: string;
 }) {
-  const url = `${opts.collectionUrl.replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`;
-  const r = await fetch(url, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "text/calendar; charset=utf-8",
-      Authorization: basicAuth(opts.username, opts.password),
-      "If-None-Match": "*",
-    },
-    body: opts.ics,
-  });
-  if (!r.ok && r.status !== 204 && r.status !== 201 && r.status !== 412) {
-    throw new Error(`CalDAV PUT failed: ${r.status} ${await r.text().catch(() => "")}`);
+  try {
+    const collection = await validateOutboundUrl(opts.collectionUrl, "calendar");
+    const url = new URL(`${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`);
+    const r = await fetch(url, {
+      method: "PUT",
+      redirect: "manual",
+      signal: createTimeoutSignal(),
+      headers: {
+        "Content-Type": "text/calendar; charset=utf-8",
+        Authorization: basicAuth(opts.username, opts.password),
+        "If-None-Match": "*",
+      },
+      body: opts.ics,
+    });
+    assertNoRedirect(r, "CalDAV PUT");
+    if (!r.ok && r.status !== 204 && r.status !== 201 && r.status !== 412) {
+      throw new Error(`CalDAV PUT returned HTTP ${r.status}`);
+    }
+    return { url: url.toString(), status: r.status };
+  } catch (error) {
+    throw publicOutboundError(error);
   }
-  return { url, status: r.status };
 }
 
 export async function caldavDeleteEvent(opts: {
@@ -83,15 +98,23 @@ export async function caldavDeleteEvent(opts: {
   password: string;
   uid: string;
 }) {
-  const url = `${opts.collectionUrl.replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`;
-  const r = await fetch(url, {
-    method: "DELETE",
-    headers: { Authorization: basicAuth(opts.username, opts.password) },
-  });
-  if (!r.ok && r.status !== 404 && r.status !== 204) {
-    throw new Error(`CalDAV DELETE failed: ${r.status}`);
+  try {
+    const collection = await validateOutboundUrl(opts.collectionUrl, "calendar");
+    const url = new URL(`${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`);
+    const r = await fetch(url, {
+      method: "DELETE",
+      redirect: "manual",
+      signal: createTimeoutSignal(),
+      headers: { Authorization: basicAuth(opts.username, opts.password) },
+    });
+    assertNoRedirect(r, "CalDAV DELETE");
+    if (!r.ok && r.status !== 404 && r.status !== 204) {
+      throw new Error(`CalDAV DELETE returned HTTP ${r.status}`);
+    }
+    return { ok: true };
+  } catch (error) {
+    throw publicOutboundError(error);
   }
-  return { ok: true };
 }
 
 /**

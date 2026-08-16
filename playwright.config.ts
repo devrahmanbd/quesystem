@@ -1,8 +1,12 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = process.env.PORT ?? "8080";
 const BASE_URL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 const isCI = !!process.env.CI;
+const localChromium =
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
+  (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : "/chromium-1194/chrome-linux/chrome");
 
 export default defineConfig({
   testDir: "./tests",
@@ -44,8 +48,7 @@ export default defineConfig({
           process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
             ? {
                 executablePath:
-                  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
-                  "/chromium-1194/chrome-linux/chrome",
+                  localChromium,
               }
             : undefined,
       },

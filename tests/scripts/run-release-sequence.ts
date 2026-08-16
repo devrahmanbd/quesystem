@@ -285,7 +285,9 @@ function main() {
     run(runProductionStyleStart());
 
     const appUrl = process.env.APP_URL;
-    const matrixCommand = `APP_URL=${appUrl ?? ""} SUPABASE_URL=${process.env.SUPABASE_URL ?? ""} SUPABASE_KEY=${process.env.SUPABASE_KEY ?? ""} bun run tests/scripts/run-capture-matrix.ts`;
+    const matrixCommand =
+      `APP_URL=${appUrl ?? ""} SUPABASE_URL=${process.env.SUPABASE_URL ?? ""} SUPABASE_KEY=${process.env.SUPABASE_KEY ?? ""} bun run tests/scripts/run-capture-matrix.ts` +
+      (appUrl ? ` && BASE_URL=${appUrl} npm run test:e2e:release-smoke` : "");
     run(runQaStage("visualQA", 5, appUrl, matrixCommand, "QA"));
     run(
       runQaStage("keyboardQA", 6, appUrl, "npx playwright test tests/a11y/keyboard.spec.ts", "QA"),

@@ -1,5 +1,12 @@
 // Minimal iCalendar (RFC 5545) parser — pull-only.
 // Extracts VEVENT start/end as ISO strings for busy-blocking.
+import {
+  assertNoRedirect,
+  createTimeoutSignal,
+  publicOutboundError,
+  readResponseTextBounded,
+  validateOutboundUrl,
+} from "./server-url-policy";
 
 export type IcalEvent = {
   uid: string;
@@ -115,12 +122,29 @@ export function parseIcal(raw: string, opts?: { horizonDays?: number }): IcalEve
 }
 
 export async function fetchIcalFeed(url: string, auth?: { username?: string; password?: string }) {
-  const headers: Record<string, string> = { Accept: "text/calendar, */*" };
-  if (auth?.username) {
-    const token = Buffer.from(`${auth.username}:${auth.password ?? ""}`).toString("base64");
-    headers.Authorization = `Basic ${token}`;
+  try {
+    const safeUrl = await validateOutboundUrl(url, "calendar");
+    const headers: Record<string, string> = { Accept: "text/calendar, text/plain;q=0.9" };
+    if (auth?.username) {
+      const token = Buffer.from(`${auth.username}:${auth.password ?? ""}`).toString("base64");
+      headers.Authorization = `Basic ${token}`;
+    }
+    const res = await fetch(safeUrl, {
+      headers,
+      redirect: "manual",
+      signal: createTimeoutSignal(),
+    });
+    assertNoRedirect(res, "Calendar feed");
+    if (!res.ok) throw new Error(`Calendar feed returned HTTP ${res.status}`);
+    const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+    if (contentType && !contentType.includes("text/calendar") && !contentType.includes("text/plain")) {
+      throw new Error("Calendar feed returned an unsupported content type");
+    }
+    return {
+      body: await readResponseTextBounded(res, "Calendar feed"),
+      etag: res.headers.get("etag"),
+    };
+  } catch (error) {
+    throw publicOutboundError(error);
   }
-  const res = await fetch(url.replace(/^webcal:/i, "https:"), { headers });
-  if (!res.ok) throw new Error(`Feed fetch failed: ${res.status} ${res.statusText}`);
-  return { body: await res.text(), etag: res.headers.get("etag") };
 }
