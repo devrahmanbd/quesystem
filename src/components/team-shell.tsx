@@ -52,8 +52,8 @@ const teamLinks: TeamLink[] = [
   { to: "/dashboard", label: "Today", icon: LayoutPanelTop, group: "Work" },
   { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
-  { to: "/dashboard/meetings", label: "Meetings", icon: CalendarRange, group: "Work" },
   { to: "/dashboard/inbox", label: "Inbox", icon: MessageSquareText, group: "Work" },
+  { to: "/dashboard/meetings", label: "Meetings", icon: CalendarRange, group: "Work" },
   {
     to: "/dashboard/services",
     label: "Services",
@@ -139,12 +139,16 @@ export function TeamShell({ children }: { children: ReactNode }) {
     staleTime: 10 * 60_000,
     retry: 0,
   });
-  const modeLabel = isManager ? "Manage workspace" : isStaff ? "My operations" : "Workspace";
   // Phase 4.3: the persona scope comes from the deferred authority check
   // owned by `usePersonaScope`. The old `hasCustomerContext` read is kept as
   // a legacy guard for the account menu link until the persona envelope is
   // the sole source of authority (Phase 4.3 deprecation).
   const { persona, envelope } = usePersonaScope();
+  const modeLabel = isManager ? "Manage workspace" : isStaff ? "My operations" : "Workspace";
+  // Company identity is server-authorized metadata from the deferred persona
+  // envelope. Never let a persisted persona preference invent or replace it;
+  // the opaque fallback keeps the shell truthful while authority is pending.
+  const companyIdentityLabel = envelope?.companyName?.trim() || "QUE workspace";
   const visibleLinks = teamLinksOrdered.filter((link) => !link.ownerOnly || isManager);
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
@@ -376,10 +380,15 @@ export function TeamShell({ children }: { children: ReactNode }) {
             >
               <Menu className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
             </button>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-[var(--ws-ink)]">{modeLabel}</p>
-              <p className="hidden truncate text-xs text-[var(--ws-muted)] sm:block">
-                Keep today’s appointments moving.
+            <div className="min-w-0" data-cluster-member="company-identity">
+              <p className="truncate text-sm font-bold text-[var(--ws-ink)]">
+                {companyIdentityLabel}
+              </p>
+              <p
+                className="hidden truncate text-xs font-semibold text-[var(--ws-muted)] sm:block"
+                data-cluster-member="active-role"
+              >
+                {modeLabel}
               </p>
             </div>
           </div>

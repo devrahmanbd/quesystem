@@ -301,6 +301,19 @@ describe("header cluster", () => {
     expect(teamShell).toContain('"My operations"');
   });
 
+  it("binds company identity to the authorized envelope with a truthful fallback", () => {
+    expect(teamShell).toContain("envelope?.companyName?.trim() || \"QUE workspace\"");
+    expect(teamShell).toContain('data-cluster-member="company-identity"');
+    expect(teamShell).toContain('data-cluster-member="active-role"');
+  });
+
+  it("declares the daily source list in the same order as the Workline contract", () => {
+    const inbox = teamShell.indexOf('to: "/dashboard/inbox"');
+    const meetings = teamShell.indexOf('to: "/dashboard/meetings"');
+    expect(inbox).toBeGreaterThan(-1);
+    expect(meetings).toBeGreaterThan(inbox);
+  });
+
   it("keeps account/profile control with a separate sign-out (never inside a persona switcher)", () => {
     expect(teamShell).toContain("workspace-account-menu");
     expect(teamShell).toContain("function signOut");
