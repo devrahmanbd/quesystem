@@ -7,6 +7,7 @@ import { checkSlugAvailable, createMyCompany } from "@/lib/companies.functions";
 import { getOwnerWorkspacePulse } from "@/lib/workspace-pulse.functions";
 
 import { useRoles } from "@/hooks/use-roles";
+import { CircleAlert, RefreshCw } from "@/components/icons";
 import { WorkspaceAccessEmpty } from "@/components/workspace-operational-home";
 import { DecisionDeck } from "@/components/decision-deck";
 import { StaffFlowView } from "@/components/staff-flow-view";
@@ -61,9 +62,41 @@ function OwnerDashboard() {
   }, [error, observeFailure]);
 
   if (isLoading) return <DashboardLoading />;
-  if (error) throw error;
+  if (error) return <OwnerPulseError onRetry={() => void refetch()} />;
   if (!pulse) return <Onboarding onCreated={() => void refetch()} />;
   return <DecisionDeck companyName={pulse.company?.name ?? null} />;
+}
+
+/**
+ * The route-level identity query is separate from the Decision Deck query. If
+ * it fails, do not throw through the authenticated boundary: that would turn a
+ * recoverable dependency outage into a blank route and hide the deck's own
+ * deliberate degraded-state contract. Keep the copy operational, disclose
+ * that today's decision surface is unavailable, and expose one local retry.
+ */
+function OwnerPulseError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <section className="workspace-home workspace-home--error" role="alert" aria-live="assertive">
+      <div className="workspace-deck workspace-deck--error">
+        <CircleAlert size={20} strokeWidth={1.8} aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="workspace-decision__title">Your workspace overview could not load</p>
+          <p className="workspace-decision__why">
+            Today&apos;s decision surface is temporarily unavailable. No unverified workspace data is
+            shown.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="workspace-button workspace-button--secondary whitespace-nowrap"
+        >
+          <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+          Try again
+        </button>
+      </div>
+    </section>
+  );
 }
 
 /**
