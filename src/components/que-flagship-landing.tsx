@@ -1,0 +1,664 @@
+import * as React from "react";
+import { Link } from "@tanstack/react-router";
+import { gsap } from "gsap";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  CirclePlay,
+  Clock3,
+  Command,
+  Inbox,
+  Menu,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  X,
+  Zap,
+} from "lucide-react";
+import { track } from "@/lib/analytics";
+
+const chapters = [
+  {
+    id: "capacity",
+    index: "01",
+    eyebrow: "CAPACITY",
+    title: "See the shape of the day before it gets noisy.",
+    copy: "Availability, service length, team capacity, and the next booking read as one operational surface—not four tabs competing for attention.",
+  },
+  {
+    id: "follow-up",
+    index: "02",
+    eyebrow: "FOLLOW-UP",
+    title: "Turn loose ends into owned decisions.",
+    copy: "The work after the booking stays attached to the customer and the person responsible, so nothing disappears into a generic inbox.",
+  },
+  {
+    id: "authority",
+    index: "03",
+    eyebrow: "AUTHORITY",
+    title: "Give every role the context it can act on.",
+    copy: "Owners, staff, and customers move through distinct protected contexts, with the right amount of visibility for the job in front of them.",
+  },
+] as const;
+
+type ChapterId = (typeof chapters)[number]["id"];
+
+export function QueFlagshipLanding() {
+  const pageRef = React.useRef<HTMLDivElement>(null);
+  const heroRef = React.useRef<HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const [activeChapter, setActiveChapter] = React.useState<ChapterId>("capacity");
+  const [role, setRole] = React.useState<"owner" | "staff" | "customer">("owner");
+  const active = chapters.find((chapter) => chapter.id === activeChapter) ?? chapters[0];
+
+  React.useLayoutEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ctx = gsap.context(() => {
+      if (reduce) {
+        gsap.set("[data-que-reveal]", { opacity: 1, y: 0, clipPath: "inset(0 0 0 0)" });
+        return;
+      }
+      gsap.fromTo(
+        "[data-que-hero-line]",
+        { opacity: 0, y: 28, clipPath: "inset(0 0 100% 0)" },
+        {
+          opacity: 1,
+          y: 0,
+          clipPath: "inset(0 0 0% 0)",
+          duration: 0.9,
+          stagger: 0.11,
+          ease: "power3.out",
+          delay: 0.12,
+        },
+      );
+      gsap.fromTo(
+        "[data-que-reveal]",
+        { opacity: 0, y: 22 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.75,
+          stagger: 0.08,
+          ease: "power2.out",
+          delay: 0.28,
+          clearProps: "transform",
+        },
+      );
+      gsap.to("[data-que-pulse]", {
+        x: "+=12",
+        duration: 1.8,
+        ease: "sine.inOut",
+        repeat: -1,
+        yoyo: true,
+      });
+    }, root);
+    return () => ctx.revert();
+  }, []);
+
+  React.useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+    const onScroll = () => (root.dataset.scrolled = window.scrollY > 20 ? "true" : "false");
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  React.useEffect(() => {
+    const root = pageRef.current;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const onPointer = (event: PointerEvent) => {
+      const rect = root.getBoundingClientRect();
+      root.style.setProperty(
+        "--que-pointer-x",
+        `${((event.clientX - rect.left) / rect.width) * 100}%`,
+      );
+      root.style.setProperty(
+        "--que-pointer-y",
+        `${((event.clientY - rect.top) / rect.height) * 100}%`,
+      );
+    };
+    root.addEventListener("pointermove", onPointer);
+    return () => root.removeEventListener("pointermove", onPointer);
+  }, []);
+
+  const closeMenu = () => setMenuOpen(false);
+
+  return (
+    <div ref={pageRef} className="que-flagship" data-scrolled="false">
+      <a className="que-flagship__skip" href="#flagship-main">
+        Skip to content
+      </a>
+      <div className="que-flagship__grain" aria-hidden="true" />
+      <header className="que-flagship__nav-wrap">
+        <nav className="que-flagship__nav" aria-label="Primary">
+          <Link to="/" className="que-flagship__brand" aria-label="QUE home">
+            <span className="que-flagship__brand-mark">
+              <span />
+            </span>
+            <span>QUE</span>
+          </Link>
+          <div className="que-flagship__nav-links">
+            <a href="#system">System</a>
+            <a href="#roles">Roles</a>
+            <a href="#proof">Why QUE</a>
+          </div>
+          <div className="que-flagship__nav-actions">
+            <Link to="/auth" className="que-flagship__text-link">
+              Sign in
+            </Link>
+            <Link
+              to="/auth"
+              className="que-flagship__nav-cta"
+              onClick={() =>
+                track("public_cta_clicked", { location: "flagship_nav", action: "start" })
+              }
+            >
+              Start with QUE <ArrowUpRight size={15} />
+            </Link>
+            <button
+              className="que-flagship__menu-button"
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="que-flagship-mobile"
+              onClick={() => setMenuOpen((value) => !value)}
+            >
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+              <span className="sr-only">{menuOpen ? "Close menu" : "Open menu"}</span>
+            </button>
+          </div>
+        </nav>
+        {menuOpen && (
+          <div id="que-flagship-mobile" className="que-flagship__mobile-menu">
+            <a href="#system" onClick={closeMenu}>
+              System <ArrowUpRight size={15} />
+            </a>
+            <a href="#roles" onClick={closeMenu}>
+              Roles <ArrowUpRight size={15} />
+            </a>
+            <a href="#proof" onClick={closeMenu}>
+              Why QUE <ArrowUpRight size={15} />
+            </a>
+            <Link to="/auth" onClick={closeMenu}>
+              Start with QUE <ArrowUpRight size={15} />
+            </Link>
+          </div>
+        )}
+      </header>
+
+      <main id="flagship-main" tabIndex={-1}>
+        <section ref={heroRef} className="que-flagship__hero">
+          <div className="que-flagship__hero-backdrop" aria-hidden="true" />
+          <div className="que-flagship__container que-flagship__hero-grid">
+            <div className="que-flagship__hero-copy">
+              <div className="que-flagship__eyebrow" data-que-reveal>
+                <span className="que-flagship__status-dot" /> OPERATING SYSTEM FOR TIME-BASED TEAMS
+              </div>
+              <h1>
+                <span data-que-hero-line>Make the day</span>
+                <span data-que-hero-line className="que-flagship__hero-accent">
+                  feel obvious.
+                </span>
+              </h1>
+              <p className="que-flagship__hero-lede" data-que-reveal>
+                QUE brings bookings, capacity, people, and follow-up into one calm operating
+                rhythm—so teams can spend less time finding the work and more time moving it
+                forward.
+              </p>
+              <div className="que-flagship__hero-actions" data-que-reveal>
+                <Link
+                  to="/auth"
+                  className="que-flagship__primary-button"
+                  onClick={() =>
+                    track("public_cta_clicked", { location: "flagship_hero", action: "start" })
+                  }
+                >
+                  Start with QUE <ArrowUpRight size={17} />
+                </Link>
+                <a href="#system" className="que-flagship__secondary-button">
+                  <CirclePlay size={16} /> See the operating pattern
+                </a>
+              </div>
+              <div className="que-flagship__hero-meta" data-que-reveal>
+                <span>
+                  <Check size={14} /> Start from a real workspace
+                </span>
+                <span>
+                  <ShieldCheck size={14} /> Role-aware by design
+                </span>
+              </div>
+            </div>
+            <div className="que-flagship__hero-product" data-que-reveal>
+              <ProductSurface chapter={activeChapter} role={role} />
+              <div className="que-flagship__hero-caption">
+                <span>WORKLINE / ILLUSTRATIVE</span>
+                <span>
+                  Live orientation <i />
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="que-flagship__scroll-cue" aria-hidden="true">
+            <span>SCROLL TO EXPLORE</span>
+            <ChevronDown size={15} />
+          </div>
+        </section>
+
+        <section id="proof" className="que-flagship__proof-band">
+          <div className="que-flagship__container que-flagship__proof-grid">
+            <p className="que-flagship__section-label" data-que-reveal>
+              THE SIGNAL UNDER THE WORK
+            </p>
+            <div className="que-flagship__proof-statement" data-que-reveal>
+              <strong>One operating rhythm.</strong>
+              <span>Fewer scans. Fewer handoffs. A clearer next move.</span>
+            </div>
+            <div className="que-flagship__proof-numbers" data-que-reveal>
+              <span>
+                <b>01</b> Schedule
+              </span>
+              <span>
+                <b>02</b> Capacity
+              </span>
+              <span>
+                <b>03</b> Follow-up
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <FragmentationScene />
+
+        <section id="system" className="que-flagship__system que-flagship__section">
+          <div className="que-flagship__container">
+            <div className="que-flagship__section-intro" data-que-reveal>
+              <p className="que-flagship__section-label">A SYSTEM, NOT A STACK</p>
+              <h2>See the work change state.</h2>
+              <p>
+                Every booking creates a chain of decisions. QUE keeps the chain visible, owned, and
+                ready for the next person to act.
+              </p>
+            </div>
+            <div className="que-flagship__chapter-layout">
+              <div
+                className="que-flagship__chapter-list"
+                role="tablist"
+                aria-label="QUE operating system chapters"
+              >
+                {chapters.map((chapter) => (
+                  <button
+                    key={chapter.id}
+                    className={activeChapter === chapter.id ? "is-active" : ""}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeChapter === chapter.id}
+                    onClick={() => setActiveChapter(chapter.id)}
+                  >
+                    <span>{chapter.index}</span>
+                    <span>{chapter.eyebrow}</span>
+                    <ArrowUpRight size={15} />
+                  </button>
+                ))}
+              </div>
+              <div className="que-flagship__chapter-detail" role="tabpanel" key={active.id}>
+                <p className="que-flagship__section-label">{active.eyebrow}</p>
+                <h3>{active.title}</h3>
+                <p>{active.copy}</p>
+                <div className="que-flagship__chapter-micro">
+                  <span>
+                    <Command size={14} /> Connected context
+                  </span>
+                  <span>
+                    <Zap size={14} /> Fast by default
+                  </span>
+                </div>
+                <ProductSurface chapter={active.id} role={role} compact />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <WorkflowScene />
+
+        <section id="roles" className="que-flagship__roles que-flagship__section">
+          <div className="que-flagship__container que-flagship__roles-grid">
+            <div className="que-flagship__section-intro" data-que-reveal>
+              <p className="que-flagship__section-label">ONE IDENTITY. CLEAR CONTEXT.</p>
+              <h2>Everyone sees the work they can move.</h2>
+              <p>
+                Owners direct the business. Staff run the day. Customers get a clean appointment
+                path. The system stays connected without making every role share one screen.
+              </p>
+              <div className="que-flagship__role-switcher" role="tablist" aria-label="Role views">
+                {(["owner", "staff", "customer"] as const).map((item) => (
+                  <button
+                    key={item}
+                    className={role === item ? "is-active" : ""}
+                    type="button"
+                    role="tab"
+                    aria-selected={role === item}
+                    onClick={() => setRole(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="que-flagship__role-preview" data-que-reveal>
+              <div className="que-flagship__role-preview-head">
+                <span>
+                  <span className="que-flagship__status-dot" />{" "}
+                  {role === "owner"
+                    ? "OWNER CONTROL"
+                    : role === "staff"
+                      ? "STAFF FLOW"
+                      : "CUSTOMER SPACE"}
+                </span>
+                <span>Protected context</span>
+              </div>
+              <ProductSurface
+                chapter={
+                  role === "customer" ? "follow-up" : role === "staff" ? "authority" : "capacity"
+                }
+                role={role}
+              />
+            </div>
+          </div>
+        </section>
+
+        <SystemsMapScene />
+
+        <section className="que-flagship__visual-interlude" aria-label="QUE visual statement">
+          <div className="que-flagship__visual-image" />
+          <div className="que-flagship__container que-flagship__visual-copy">
+            <p className="que-flagship__section-label">THE POINT OF CONTROL</p>
+            <h2>Make the next decision easier to see.</h2>
+            <div className="que-flagship__visual-side">
+              A good operating surface does not ask for attention. It returns it.
+            </div>
+          </div>
+        </section>
+
+        <ProofScene />
+
+        <section className="que-flagship__closing que-flagship__section">
+          <div className="que-flagship__container que-flagship__closing-inner">
+            <div>
+              <p className="que-flagship__section-label">READY WHEN THE DAY IS</p>
+              <h2>Build a clearer way to run time.</h2>
+            </div>
+            <Link to="/auth" className="que-flagship__primary-button">
+              Start with QUE <ArrowUpRight size={17} />
+            </Link>
+          </div>
+        </section>
+      </main>
+      <footer className="que-flagship__footer">
+        <div className="que-flagship__container">
+          <span className="que-flagship__footer-brand">
+            QUE / OPERATING SYSTEM FOR TIME-BASED TEAMS
+          </span>
+          <span>© {new Date().getFullYear()} QUE</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function FragmentationScene() {
+  const fragments = [
+    { label: "Calendar", detail: "Availability" },
+    { label: "Messages", detail: "Follow-up" },
+    { label: "Spreadsheet", detail: "Capacity" },
+    { label: "Notes", detail: "Ownership" },
+  ];
+  return (
+    <section
+      className="que-flagship__fragmentation que-flagship__section"
+      aria-labelledby="fragmentation-title"
+    >
+      <div className="que-flagship__container que-flagship__fragmentation-grid">
+        <div className="que-flagship__section-intro" data-que-reveal>
+          <p className="que-flagship__section-label">FROM FRAGMENTED</p>
+          <h2 id="fragmentation-title">The work is already connected. The tools are not.</h2>
+          <p>
+            QUE starts with the real shape of the day—bookings, people, capacity, and follow-up—and
+            makes the handoff visible.
+          </p>
+        </div>
+        <div className="que-flagship__fragmentation-stage" data-que-reveal>
+          <div className="que-flagship__fragment-cluster" aria-label="Fragmented operational tools">
+            {fragments.map((fragment, index) => (
+              <div
+                className={`que-flagship__fragment-card fragment-${index + 1}`}
+                key={fragment.label}
+              >
+                <span>{fragment.label}</span>
+                <strong>{fragment.detail}</strong>
+              </div>
+            ))}
+          </div>
+          <div className="que-flagship__route-node" aria-hidden="true">
+            <span /> QUE
+          </div>
+          <div className="que-flagship__convergence-card">
+            <span className="que-flagship__section-label">TO ONE OPERATING LAYER</span>
+            <strong>Every moving part, in context.</strong>
+            <span className="que-flagship__convergence-line" aria-hidden="true" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function WorkflowScene() {
+  const steps = [
+    ["01", "Booking created"],
+    ["02", "Availability checked"],
+    ["03", "Team notified"],
+    ["04", "Customer updated"],
+    ["05", "Operations synchronized"],
+  ];
+  return (
+    <section
+      id="workflow"
+      className="que-flagship__workflow que-flagship__section"
+      aria-labelledby="workflow-title"
+    >
+      <div className="que-flagship__container que-flagship__workflow-grid">
+        <div className="que-flagship__workflow-copy" data-que-reveal>
+          <p className="que-flagship__section-label">HOW IT MOVES</p>
+          <h2 id="workflow-title">A booking is not a moment. It is a chain of decisions.</h2>
+          <p>
+            Keep the chain observable, owned, and ready for the next person to act—without asking
+            the team to reconcile five separate systems.
+          </p>
+          <Link to="/auth" className="que-flagship__text-action">
+            See the operating pattern <ArrowUpRight size={15} />
+          </Link>
+        </div>
+        <ol className="que-flagship__workflow-list" aria-label="QUE booking workflow">
+          {steps.map(([index, label], stepIndex) => (
+            <li key={label} data-que-reveal>
+              <span className="que-flagship__workflow-index">{index}</span>
+              <span className="que-flagship__workflow-label">{label}</span>
+              <span
+                className={`que-flagship__workflow-status ${stepIndex === steps.length - 1 ? "is-final" : ""}`}
+              >
+                {stepIndex === steps.length - 1 ? "Ready" : "Connected"}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function SystemsMapScene() {
+  const systems = [
+    "Bookings",
+    "Scheduling",
+    "Communication",
+    "Resources",
+    "Automation",
+    "Visibility",
+  ];
+  return (
+    <section
+      className="que-flagship__systems-map que-flagship__section"
+      aria-labelledby="systems-map-title"
+    >
+      <div className="que-flagship__container">
+        <div className="que-flagship__systems-head" data-que-reveal>
+          <div>
+            <p className="que-flagship__section-label">THE SYSTEMS MAP</p>
+            <h2 id="systems-map-title">One signal across the work.</h2>
+          </div>
+          <p>
+            Connect the parts that shape the booking experience without turning the team’s day into
+            an integration project.
+          </p>
+        </div>
+        <div className="que-flagship__systems-canvas" data-que-reveal>
+          <div className="que-flagship__systems-core">
+            <span className="que-flagship__status-dot" /> QUE <small>OPERATIONS LAYER</small>
+          </div>
+          {systems.map((system, index) => (
+            <div className={`que-flagship__system-node node-${index + 1}`} key={system}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              {system}
+            </div>
+          ))}
+          <svg className="que-flagship__systems-lines" viewBox="0 0 900 420" aria-hidden="true">
+            {systems.map((_, index) => (
+              <path
+                key={index}
+                d={`M450 210 C ${300 + index * 20} ${110 + index * 12}, ${140 + index * 110} ${80 + index * 42}, ${90 + index * 130} ${70 + index * 52}`}
+              />
+            ))}
+          </svg>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ProofScene() {
+  const slots = [
+    ["CUSTOMER STORY", "Reserved for an approved customer outcome."],
+    ["MEASURED RESULT", "Reserved for a verified operational measure."],
+    ["PRODUCT EVIDENCE", "Illustrative workspace shown until final capture is approved."],
+  ];
+  return (
+    <section
+      className="que-flagship__proof-scene que-flagship__section"
+      aria-labelledby="proof-scene-title"
+    >
+      <div className="que-flagship__container">
+        <div className="que-flagship__section-intro" data-que-reveal>
+          <p className="que-flagship__section-label">PROOF, NOT PERFORMANCE THEATER</p>
+          <h2 id="proof-scene-title">Trust is built from what the system can show.</h2>
+          <p>
+            Real stories, approved captures, and measured outcomes belong here. QUE does not invent
+            proof to fill a layout.
+          </p>
+        </div>
+        <div className="que-flagship__proof-slots">
+          {slots.map(([label, copy]) => (
+            <article key={label} data-que-reveal>
+              <span>{label}</span>
+              <p>{copy}</p>
+              <i aria-hidden="true" />
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ProductSurface({
+  chapter,
+  role,
+  compact = false,
+}: {
+  chapter: string;
+  role: string;
+  compact?: boolean;
+}) {
+  const title =
+    role === "customer"
+      ? "Appointment space"
+      : chapter === "follow-up"
+        ? "Follow-up queue"
+        : chapter === "authority"
+          ? "Team flow"
+          : "Today’s workline";
+  return (
+    <div className={`que-product-surface ${compact ? "is-compact" : ""}`}>
+      <div className="que-product-surface__top">
+        <span className="que-product-surface__brand">
+          <span className="que-product-surface__mark" /> QUE
+        </span>
+        <span className="que-product-surface__top-tools">
+          <span />
+          <span />
+          <span />
+        </span>
+      </div>
+      <div className="que-product-surface__body">
+        <aside>
+          <span className="is-current">
+            <CalendarDays size={14} /> Workline
+          </span>
+          <span>
+            <Inbox size={14} /> Inbox
+          </span>
+          <span>
+            <Users size={14} /> Team
+          </span>
+        </aside>
+        <div className="que-product-surface__main">
+          <div className="que-product-surface__heading">
+            <div>
+              <small>{role === "customer" ? "YOUR BOOKING" : "MONDAY / 09:42"}</small>
+              <strong>{title}</strong>
+            </div>
+            <span className="que-product-surface__live">
+              <i /> LIVE
+            </span>
+          </div>
+          <div className="que-product-surface__timeline">
+            <span className="que-product-surface__line" />
+            <span className="que-product-surface__block is-done">
+              09:00 <b>Morning intake</b>
+              <em>Complete</em>
+            </span>
+            <span className="que-product-surface__block is-active" data-que-pulse>
+              10:30 <b>{role === "customer" ? "Choose a time" : "Team capacity review"}</b>
+              <em>{role === "customer" ? "Available" : "Needs attention"}</em>
+            </span>
+            <span className="que-product-surface__block">
+              13:00 <b>{chapter === "follow-up" ? "Follow-up window" : "Client session"}</b>
+              <em>Next</em>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div className="que-product-surface__footer">
+        <span>
+          <Clock3 size={13} /> Updated just now
+        </span>
+        <span>
+          <Sparkles size={13} /> Deliberate by design
+        </span>
+      </div>
+    </div>
+  );
+}

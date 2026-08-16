@@ -1,7 +1,7 @@
 import { Marked, type Tokens } from "marked";
 import { markedHighlight } from "marked-highlight";
 import hljs from "highlight.js/lib/common";
-import DOMPurify from "isomorphic-dompurify";
+import sanitizeHtmlLib from "sanitize-html";
 
 function slugify(text: string): string {
   return String(text)
@@ -84,21 +84,40 @@ function buildMarked(): Marked {
   return m;
 }
 
-const SANITIZE_OPTS = {
-  USE_PROFILES: { html: true },
-  FORBID_TAGS: ["style", "iframe", "object", "embed", "form"],
-  FORBID_ATTR: ["style", "onerror", "onload", "onclick"],
-  ADD_ATTR: ["data-copy", "data-lang", "data-doc-xref"],
+const SANITIZE_OPTS: sanitizeHtmlLib.IOptions = {
+  allowedTags: sanitizeHtmlLib.defaults.allowedTags.filter(
+    (tag) => !["style", "iframe", "object", "embed", "form", "svg", "math"].includes(tag),
+  ),
+  allowedAttributes: {
+    ...sanitizeHtmlLib.defaults.allowedAttributes,
+    "*": [
+      "class",
+      "id",
+      "title",
+      "aria-label",
+      "aria-hidden",
+      "role",
+      "data-copy",
+      "data-lang",
+      "data-doc-xref",
+    ],
+    a: ["href", "name", "target", "rel"],
+    code: ["class", "data-lang"],
+  },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedSchemesByTag: { a: ["http", "https", "mailto"], img: ["http", "https"] },
+  allowProtocolRelative: false,
+  disallowedTagsMode: "discard",
 };
 
 export function renderMarkdown(md: string): string {
   const marked = buildMarked();
   const raw = marked.parse(md ?? "", { async: false }) as string;
-  return DOMPurify.sanitize(raw, SANITIZE_OPTS);
+  return sanitizeHtmlLib(raw, SANITIZE_OPTS);
 }
 
 export function sanitizeHtml(html: string): string {
-  return DOMPurify.sanitize(html ?? "", SANITIZE_OPTS);
+  return sanitizeHtmlLib(html ?? "", SANITIZE_OPTS);
 }
 
 function escapeRe(s: string): string {
