@@ -174,7 +174,17 @@ export function RootShell({ children }: { children: ReactNode }) {
           />
           <aside className="relative h-full w-[18rem] overflow-y-auto bg-slate-950 p-5 shadow-2xl">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-white">QUE Platform</span>
+              <Link
+                to="/root"
+                className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                aria-label="QUE platform control room home"
+                onClick={() => setOpen(false)}
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.08] ring-1 ring-inset ring-white/10">
+                  <QueLogo contextual className="h-6 w-6" />
+                </span>
+                <span className="text-sm font-semibold text-white">QUE Platform</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => setOpen(false)}

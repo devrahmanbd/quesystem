@@ -464,14 +464,15 @@ export function TeamShell({ children }: { children: ReactNode }) {
             />
             <aside className="workspace-rail relative flex h-full w-[min(18rem,calc(100vw-2.5rem))] flex-col overflow-y-auto p-4 shadow-[var(--ws-shadow-float)]">
               <div className="flex items-center justify-between">
-                {/* This mobile rail head has no container-level name, so the
-                    mark here owns its own accessible name. */}
-                <span
-                  className="workspace-brand-mark grid h-9 w-9 place-items-center"
-                  aria-label="Que workspace"
+                {/* The home link owns the accessible name for the contextual mark. */}
+                <Link
+                  to="/dashboard"
+                  className="workspace-brand-mark grid h-9 w-9 place-items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                  aria-label="QUE workspace home"
+                  onClick={() => setMobileNavigationOpen(false)}
                 >
                   <QueLogo contextual className="h-6 w-6" />
-                </span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setMobileNavigationOpen(false)}
