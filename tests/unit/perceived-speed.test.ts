@@ -749,3 +749,46 @@ describe("TODO.md §7.1", () => {
     expect(r71).toBeLessThan(r62);
   });
 });
+
+
+/* ---------------------------------------------------------------------------
+ * 9. Release evidence — source of truth stays synchronized with the contract.
+ * --------------------------------------------------------------------------- */
+
+describe("Phase 7.1 release evidence", () => {
+  it("publishes a source-of-truth document for the pinned contract", () => {
+    const document = read("docs/phase-7-1-perceived-speed-source-of-truth.md");
+    expect(document).toContain("Phase 7.1");
+    expect(document).toContain("PERCEIVED_SPEED_CONTRACT_VERSION 7.1.0");
+    expect(document).toContain("TODO.md §7.1");
+  });
+
+  it("documents all six governed perceived-speed rules", () => {
+    const document = read("docs/phase-7-1-perceived-speed-source-of-truth.md");
+    for (const heading of [
+      "First-paint ordering",
+      "Early type and logo",
+      "Code splitting",
+      "Intent prefetching",
+      "Churn guards",
+      "Layout stability",
+    ]) {
+      expect(document).toContain(heading);
+    }
+  });
+
+  it("records the closed route, preload, skeleton, and failure safeguards", () => {
+    const document = read("docs/phase-7-1-perceived-speed-source-of-truth.md");
+    for (const token of [
+      "lazyRouteComponent",
+      "IntentPrefetcher",
+      "SKELETON_CLASS_FAMILY",
+      "useDeferredValue",
+      "no automatic retry",
+      "30-second floor",
+      "30–90-second band",
+    ]) {
+      expect(document).toContain(token);
+    }
+  });
+});
