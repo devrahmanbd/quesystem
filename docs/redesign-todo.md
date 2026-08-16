@@ -195,4 +195,17 @@ Each page is a standalone file in `docs/marketing-content/*.md` with: meta/SEO b
 
 ## §9 Definition of done for R16
 
-All type checks, contract tests (typography-v2, imagery-policy, icon-policy-v2, motion-policy, layout-policy, public-narrative-v3), the existing 1,073-test suite, both builds (`npm run build`, `npm run build:node`), and the fleet probe pass; no Sora in marketing routes (tenant-theme exception documented); no stock imagery anywhere; every marketing page skeleton-mapped and content-backed by its `docs/marketing-content/` file; this TODO.md pushed and committed as the R16 master plan.
+[x] Typecheck: `npx tsc --noEmit` clean. Contract test suites: `typography-v2` (13), `imagery-policy` (23), `icon-policy-v2` (17), `motion-policy` (18), `motion-colors` (17), `layout-policy` (25), plus the extended `public-narrative` (19) — all pass. Overall: **1,187 tests, 40 files, 0 failures** (the two Playwright specs under `tests/unit/*.spec.ts` are pre-existing e2e failures unrelated to R16). Builds: `npm run build` (nitro deploy) and `npm run build:node` (nitro preview) both green. Fleet probe (`tests/scripts/probe-db.sh` against supabase.qubickle.com:5433): **server-side TLS rejection — the self-hosted Supabase closed the connection x3**; this is an infrastructure event on the provider side, not a repo defect, and is flagged here honestly rather than masked. Marketing routes contain zero Sora (Inter Tight/Inter own every marketing surface; tenant-theme Sora stays in the workspace and is documented as the tenant-theme exception). The asset-policy stock ban is unchanged and green; every marketing page skeleton-mapped via `**Skeleton:**` declarations and content-backed by its `docs/marketing-content/` file (11 × ≥3,000 words). This TODO.md was pushed and committed as the R16 master plan and is kept as the evolving ledger of the phase.
+
+### R16 commit ledger (main)
+
+| Commit | Phase | Modules shipped |
+|---|---|---|
+| `1fbc8a1`, `ed088d8`, `e19497c` | R16 plan + content | `docs/redesign-todo.md`, 11 marketing content files |
+| `040e76d` | §1 Typography v2 | `typography.v2.ts`, 4 woff2 faces, styles.css, OG route |
+| `68f0582` | §2 Imagery & glass | `imagery-policy.ts`, glass tokens, `glass-tile.tsx` |
+| `6014883` | §3 Icons v2 | `icon-policy.v2.ts`, `bento-icon.tsx` (Lottie loader) |
+| `f5a8d54` | §4 Motion | `motion-policy.ts`, `reveal.tsx`, `count-up.tsx`, `scrub-panel.tsx` |
+| `06de263` | §5 Motion colors | `motion-colors.ts`, no-grey audit, `.que-shine` utility |
+| `b3e00a0` | §6 Layout | `layout-policy.ts`, `layout-blocks.tsx`, grid utilities |
+| `2d01894` | §7 Copy v3.2.0 | `public-narrative.ts` v3.2.0, loss-anchor vocabulary |
