@@ -679,10 +679,10 @@ describe("cross-file wiring", () => {
 });
 
 
-describe("Phase 4.3 release evidence", () => {
+describe("Phase 5.2 release evidence", () => {
   it("keeps the Staff Flow View source of truth aligned with the shipped contract", () => {
     const document = read("docs/staff-flow-view-source-of-truth.md");
-    expect(document).toContain("Recovery Plan Phase 4.3");
+    expect(document).toContain("Recovery Plan Phase 5.2");
     expect(document).toContain("FLOW_VIEW_CONTRACT_VERSION = 5.2.0");
     expect(document).toContain("What do I do next?");
     expect(document).toContain("FLOW_QUEUE_MAX_ROWS");
