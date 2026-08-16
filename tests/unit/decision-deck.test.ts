@@ -586,3 +586,31 @@ describe("cross-file wiring", () => {
     expect(route).not.toContain("<OwnerWorkspaceHome");
   });
 });
+
+
+describe("source-of-truth release evidence", () => {
+  it("ships the Phase 5.1 source-of-truth document with the current contract version", () => {
+    const document = read("docs/decision-deck-source-of-truth.md");
+    expect(document).toContain("Recovery Plan Phase 5.1");
+    expect(document).toContain(`DECISION_DECK_CONTRACT_VERSION = \"${DECISION_DECK_CONTRACT_VERSION}\"`);
+    expect(document).toContain("one operational decision");
+    expect(document).toContain("identity-free run sheet");
+  });
+
+  it("documents every closed priority and sanctioned destination", () => {
+    const document = read("docs/decision-deck-source-of-truth.md");
+    for (const priority of DECISION_PRIORITIES) expect(document).toContain(`\`${priority}\``);
+    for (const path of DECISION_DECK_ACTION_PATHS) expect(document).toContain(`\`${path}\``);
+    expect(document).toContain("unanswered customer inquiries");
+    expect(document).toContain("payment exceptions");
+  });
+
+  it("documents operational safeguards rather than presenting the deck as a visual-only mock", () => {
+    const document = read("docs/decision-deck-source-of-truth.md");
+    expect(document).toContain("workspace.decision");
+    expect(document).toContain("resilientWorkspaceCall");
+    expect(document).toContain("logWorkspaceFailure");
+    expect(document).toContain("thirty-to-ninety-second refresh band");
+    expect(document).toContain("Customer names, email addresses, phone numbers");
+  });
+});
