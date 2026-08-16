@@ -440,7 +440,7 @@ The reminder product plans waves rather than firing them: an unmissed reminder i
 TypeScript → contract tests → orchestration tests (idempotency, waves, roles, caps) → cron route probe → briefing serverFn probe → registry probe → production build → Node SSR start → docs coherence
 ```
 
-- [ ] All six R15 contracts versioned 1.0.0, covered by tests, and sealed by their runners. (R15 checklist placeholder — replaced by the delivery row in §10 on completion.)
+- [x] All seven R15 contracts versioned 1.0.0, covered by tests, and sealed by their runners. (R15 checklist closed — delivery evidence is recorded in the R15 row in §10; the seven contracts are telephony provider, SMS gateway, phone registry, reminder orchestration, no-show risk, follow-up tasks, and ops briefing.)
 
 ## Definition of Done
 
