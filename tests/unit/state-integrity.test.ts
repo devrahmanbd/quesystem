@@ -392,3 +392,37 @@ describe("TODO.md §6.1 checklist", () => {
     }
   });
 });
+
+
+describe("Phase 6.1 source-of-truth release evidence", () => {
+  it("documents the versioned contract and every integrity boundary", () => {
+    const document = read("docs/phase-6-1-state-integrity-source-of-truth.md");
+    expect(document).toContain("TODO.md §6.1");
+    expect(document).toContain('STATE_INTEGRITY_CONTRACT_VERSION = "6.1.0"');
+    expect(document).toContain("100 rows");
+    expect(document).toContain("40 characters");
+    expect(document).toContain("24 fields");
+    expect(document).toContain("success-settled");
+    expect(document).toContain("requireCompanyAccess");
+    expect(document).toContain("noindex");
+  });
+
+  it("documents the complete closed mutation lifecycle and classified recovery", () => {
+    const document = read("docs/phase-6-1-state-integrity-source-of-truth.md");
+    for (const kind of MUTATION_LIFECYCLE_KINDS) expect(document).toContain(`\`${kind}\``);
+    for (const errorClass of Object.keys(MUTATION_FAILURE_MESSAGES)) {
+      expect(document).toContain(errorClass);
+    }
+    expect(document).toContain("indefinite skeleton");
+    expect(document).toContain("optimistic-applied");
+  });
+
+  it("documents preserved security and operational anchors", () => {
+    const document = read("docs/phase-6-1-state-integrity-source-of-truth.md");
+    expect(document).toContain("create_public_booking_serialized");
+    expect(document).toContain("upsertWebhook");
+    expect(document).toContain("CsrfResult");
+    expect(document).toContain("checkWorkspaceBucket");
+    expect(document).toContain("resolveCallerCompanyId");
+  });
+});
