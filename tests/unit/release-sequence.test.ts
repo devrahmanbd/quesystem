@@ -479,3 +479,36 @@ describe("Phase 9.3 TODO attribution", () => {
     expect(r93).toContain("run-release-sequence.ts");
   });
 });
+
+
+/* ------------------------------------------------------------------ */
+/* Phase 9.3 release evidence synchronization                           */
+/* ------------------------------------------------------------------ */
+
+describe("Phase 9.3 source-of-truth release evidence", () => {
+  const sourceOfTruth = readFileSync(
+    resolve(ROOT, "docs/phase-9-3-release-sequence-source-of-truth.md"),
+    "utf8",
+  );
+
+  it("attributes the artifact to the pinned Phase 9.3 contract", () => {
+    expect(sourceOfTruth).toContain("Phase 9.3");
+    expect(sourceOfTruth).toContain("RELEASE_SEQUENCE_CONTRACT_VERSION 9.3.0");
+    expect(sourceOfTruth).toContain("R9.3 — Validation sequence");
+  });
+
+  it("documents the closed sequence, failure semantics, and evidence register", () => {
+    for (const stage of RELEASE_STAGES) expect(sourceOfTruth).toContain(`\`${stage}\``);
+    for (const mode of STAGE_FAILURE_MODES) expect(sourceOfTruth).toContain(`\`${mode}\``);
+    expect(sourceOfTruth).toContain("tests/.artifacts/release-sequence.json");
+    expect(sourceOfTruth).toContain("partial");
+    expect(sourceOfTruth).toContain("never a silent pass");
+  });
+
+  it("documents privacy refusal, deterministic hashing, and known-defect honesty", () => {
+    for (const key of RELEASE_EVIDENCE_FORBIDDEN_KEYS) expect(sourceOfTruth).toContain(`\`${key}\``);
+    expect(sourceOfTruth).toContain("stable SHA-256");
+    expect(sourceOfTruth).toContain("vite-jsxdev-node-ssr");
+    expect(sourceOfTruth).toContain("structured JSON diagnostics");
+  });
+});
