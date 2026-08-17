@@ -22,12 +22,14 @@ export const Route = createFileRoute("/sitemap.xml")({
         const BASE_URL = resolveBaseUrl(request);
         const staticEntries: SitemapEntry[] = [
           { path: "/", changefreq: "weekly", priority: "1.0" },
-          { path: "/pricing", changefreq: "weekly", priority: "0.9" },
           { path: "/features", changefreq: "weekly", priority: "0.9" },
-          { path: "/about", changefreq: "monthly", priority: "0.6" },
+          { path: "/why-que", changefreq: "monthly", priority: "0.8" },
+          { path: "/solutions", changefreq: "monthly", priority: "0.8" },
+          { path: "/pricing", changefreq: "weekly", priority: "0.9" },
+          { path: "/documentation", changefreq: "weekly", priority: "0.8" },
+          { path: "/docs", changefreq: "weekly", priority: "0.7" },
+          { path: "/resources", changefreq: "monthly", priority: "0.7" },
           { path: "/contact", changefreq: "monthly", priority: "0.7" },
-          { path: "/help", changefreq: "monthly", priority: "0.7" },
-          { path: "/support", changefreq: "monthly", priority: "0.7" },
           { path: "/security", changefreq: "monthly", priority: "0.6" },
           { path: "/blog", changefreq: "weekly", priority: "0.7" },
           ...editorialArticles.map((article) => ({
@@ -36,10 +38,11 @@ export const Route = createFileRoute("/sitemap.xml")({
             priority: "0.7" as const,
             lastmod: new Date(article.updatedAt).toISOString(),
           })),
-          { path: "/docs", changefreq: "weekly", priority: "0.7" },
           { path: "/legal/privacy", changefreq: "yearly", priority: "0.3" },
           { path: "/legal/terms", changefreq: "yearly", priority: "0.3" },
-          { path: "/legal/refunds", changefreq: "yearly", priority: "0.3" },
+          { path: "/refund-policy", changefreq: "yearly", priority: "0.3" },
+          { path: "/sitemap.xml", changefreq: "daily", priority: "0.2" },
+          { path: "/rss.xml", changefreq: "daily", priority: "0.2" },
           ...Object.keys(platformPages).map((slug) => ({
             path: `/platform/${slug}`,
             changefreq: "monthly" as const,
