@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import React, { useMemo } from "react";
 import { extractHeadings, renderMarkdown } from "@/lib/markdown";
 import { validatePhase5Page, type Phase5PageKey } from "@/lib/phase-5-content-contract";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import { createRevealTimeline, readMotionContext } from "@/lib/que-motion-choreography";
+import { PAGE_EVIDENCE_IMAGES, evidenceForPage } from "@/lib/page-evidence-images";
 
 type GovernedMarketingContentPageProps = {
   page: Phase5PageKey;
@@ -35,6 +37,28 @@ export function GovernedMarketingContentPage({
     () => extractHeadings(markdown).filter((heading) => heading.depth === 2),
     [markdown],
   );
+  const evidence = evidenceForPage(page) ?? PAGE_EVIDENCE_IMAGES[page];
+
+  React.useEffect(() => {
+    if (typeof document === "undefined") return;
+    const hero = document.querySelector<HTMLImageElement>(
+      ".governed-marketing-content-page__hero img",
+    );
+    if (!hero) return;
+    const { reduced } = readMotionContext();
+    if (reduced) return;
+    const timeline = createRevealTimeline(hero, {
+      delayMs: 80,
+      staggerMs: 0,
+      direction: "none",
+      distancePx: 20,
+      opacity: [0, 1],
+      durationMs: 900,
+    });
+    return () => {
+      timeline.kill();
+    };
+  }, [evidence.src]);
 
   return (
     <section
@@ -74,6 +98,13 @@ export function GovernedMarketingContentPage({
               <span>Evidence-labelled</span>
             </div>
           </header>
+          <figure className="governed-marketing-content-page__hero">
+            <img src={evidence.src} alt={evidence.alt} />
+            <figcaption>
+              <span aria-hidden="true" /> Illustrative operating surface — not a measured customer
+              outcome.
+            </figcaption>
+          </figure>
           <div className="home-content-page__prose" dangerouslySetInnerHTML={{ __html: html }} />
           <footer className="home-content-page__footer">
             <div>

@@ -1,7 +1,74 @@
 import { BRAND_CONTRACT_VERSION, BRAND_STATE_SCOPES, SEMANTIC_AXES } from "./brand";
 import { FONT_ROLES, TYPOGRAPHY_CONTRACT_VERSION } from "./typography";
 
-export const PHASE_2_DESIGN_CONTRACT_VERSION = "2.0.0";
+export const PHASE_2_DESIGN_CONTRACT_VERSION = "2.1.0";
+
+/**
+ * Palette progression for the 2026-08-17 redesign.
+ * The brief: warm/light working canvas for product communication; deep mineral navy
+ * reserved for major vision moments (hero, future); one electric signal accent
+ * (lime); restrained support colors; flat layered surfaces instead of glass everywhere.
+ */
+export const QUE_PALETTE_PROGRESS = {
+  canvas: {
+    warmLight: "#f8f7f4",
+    warmPaper: "#ffffff",
+    warmPaperSoft: "#fcfbf9",
+    lineSoft: "#eceae4",
+    lineMid: "#dddbd4",
+    inkOnLight: "#0f1a30",
+    inkOnLightMuted: "#4b5263",
+    inkOnLightSecondary: "#6b7180",
+  },
+  vision: {
+    mineralNight: "#070c17",
+    mineralDeep: "#0f1a30",
+    mineralField: "#16223a",
+    mineralSurface: "#1e2b45",
+    inkOnDark: "#eef1f6",
+    inkOnDarkMuted: "#9aa5bd",
+  },
+  signal: {
+    electricLime: "#c8f92e",
+    electricLimeSoft: "#eefba3",
+    limeOnDark: "#c8f92e",
+    limeOnLight: "#87b911",
+  },
+  support: {
+    aqua: "#7fd8d6",
+    coral: "#f29b8c",
+    violet: "#b9a8f2",
+    amber: "#f2c14e",
+  },
+} as const;
+
+/** CSS custom properties that must exist for the palette progression. */
+export const PALETTE_PROGRESS_MARKERS = [
+  "--que-canvas-warm",
+  "--que-canvas-paper",
+  "--que-ink-deep",
+  "--que-vision-night",
+  "--que-vision-deep",
+  "--que-signal",
+  "--que-support-aqua",
+] as const;
+
+/**
+ * GSAP choreography contract for the redesign.
+ * Motion communicates operations, not decoration: signal paths draw, product
+ * states crossfade, before/after wipes. Reduced motion collapses everything.
+ */
+export const QUE_MOTION_CHOREOGRAPHY = {
+  hero: { staggerMs: 90, revealDurationMs: 700, easing: "power3.out" as const },
+  evidence: { tabSwitchDurationMs: 320, crossfade: true },
+  transformation: { wipeDurationMs: 900, scrub: false },
+  operationalFlow: { stepDurationMs: 450, pathDrawDurationMs: 800 },
+  global: {
+    honorReducedMotion: true,
+    allowScrollScrib: true,
+    maxAmbientDurationsMs: 1600,
+  },
+} as const;
 
 export type DesignSurface = "public" | "workspace" | "customer" | "auth";
 export type MotionTier = "instant" | "micro" | "transition" | "ambient";
@@ -147,6 +214,7 @@ export const ACCESSIBILITY_REQUIREMENTS = [
 export type Phase2AuditFinding = { category: string; detail: string };
 
 const REQUIRED_CSS_MARKERS = [
+  ...PALETTE_PROGRESS_MARKERS,
   "--que-action",
   "--que-energy",
   "--que-attention",

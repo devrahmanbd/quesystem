@@ -262,6 +262,40 @@
   --que-failure-disabled: rgba(229, 72, 77, 0.4);
   --que-failure-soft: #fff0f0;
 
+  /* ============================================================
+     2026-08-17 redesign — Palette progression (version 2.1.0).
+
+     The brief: warm/light working canvas for product communication,
+     deep mineral navy reserved for major vision moments (hero, future),
+     one electric signal accent (lime), restrained support colors,
+     flat layered surfaces instead of glass everywhere. High contrast
+     headings, comfortable body text, no grey-on-grey.
+     ============================================================ */
+  --que-canvas-warm: #f8f7f4;
+  --que-canvas-paper: #ffffff;
+  --que-canvas-paper-soft: #fcfbf9;
+  --que-canvas-line-soft: #eceae4;
+  --que-canvas-line-mid: #dddbd4;
+  --que-ink-deep: #0f1a30;
+  --que-ink-muted: #4b5263;
+  --que-ink-secondary: #6b7180;
+
+  --que-vision-night: #070c17;
+  --que-vision-deep: #0f1a30;
+  --que-vision-field: #16223a;
+  --que-vision-surface: #1e2b45;
+  --que-ink-dark: #eef1f6;
+  --que-ink-dark-muted: #9aa5bd;
+
+  --que-signal: #c8f92e;
+  --que-signal-soft: #eefba3;
+  --que-signal-on-light: #87b911;
+
+  --que-support-aqua: #7fd8d6;
+  --que-support-coral: #f29b8c;
+  --que-support-violet: #b9a8f2;
+  --que-support-amber: #f2c14e;
+
   /* Semantic surface aliases. These names describe the role consumed by a
      surface, not the hue that happens to implement it. They are intentionally
      opaque so reduced-transparency and unsupported color-mix paths remain
@@ -10697,4 +10731,217 @@ mark.doc-mark {
   .que-site-nav__mobile-cta {
     transition: none;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* 2026-08-17 redesign: evidence frames, transformation stage, cinema  */
+/* ------------------------------------------------------------------ */
+.que-evidence-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-radius: 22px;
+  border: 1px solid color-mix(in oklab, var(--qf-acid) 22%, transparent);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  padding: 0.85rem;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.42);
+}
+.que-evidence-frame__label {
+  font-family: var(--que-font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  color: var(--qf-acid);
+}
+.que-evidence-frame__img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.que-evidence-frame__note {
+  font-size: 0.72rem;
+  color: var(--qf-paper-muted);
+  letter-spacing: 0.08em;
+  padding-left: 0.25rem;
+}
+.que-flagship__role-evidence-note {
+  font-size: 0.72rem;
+  color: var(--qf-paper-muted);
+  letter-spacing: 0.08em;
+}
+.que-flagship__hero-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+.que-flagship__hero-cinema {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+.que-flagship__visual-image {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-height: 42rem;
+  overflow: hidden;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  margin-bottom: 4rem;
+}
+.que-flagship__visual-image-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.que-flagship__transformation-stage {
+  width: 100%;
+}
+.que-flagship__transformation-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 46rem;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.45);
+}
+.que-flagship__transformation-frame > img,
+.que-flagship__transformation-before > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.que-flagship__transformation-before {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.que-flagship__transformation-after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.9s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.que-flagship__transformation-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--qf-acid);
+  z-index: 3;
+  box-shadow: 0 0 18px rgba(224, 246, 124, 0.6);
+}
+.que-flagship__transformation-divider-label {
+  position: absolute;
+  top: 1.25rem;
+  z-index: 4;
+  font-family: var(--que-font-display);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: #fff;
+  background: rgba(7, 17, 31, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  padding: 0.5rem 1.1rem;
+  backdrop-filter: blur(8px);
+}
+.que-flagship__transformation-divider-label.before {
+  right: 1.25rem;
+  margin-top: 3rem;
+}
+.que-flagship__transformation-divider-label.after {
+  left: 1.25rem;
+}
+.que-flagship__transformation-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-top: 1.5rem;
+  font-family: var(--que-font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  color: var(--qf-paper-muted);
+}
+.que-flagship__transformation-fragments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.que-flagship__transformation-fragments span {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  font-family: var(--que-font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: var(--qf-paper);
+  background: rgba(255, 255, 255, 0.03);
+}
+.que-flagship__transformation-fragments span small {
+  font-size: 0.65rem;
+  color: var(--qf-paper-muted);
+  letter-spacing: 0.08em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .que-flagship__transformation-after {
+    clip-path: inset(0 0 0 55%) !important;
+  }
+}
+
+/* Phase 5 redesign: illustrative product-evidence hero on governed marketing pages */
+.governed-marketing-content-page__hero {
+  margin: 2.5rem 0 3rem;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.02);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.35);
+}
+.governed-marketing-content-page__hero img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.governed-marketing-content-page__hero figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.9rem 1.25rem;
+  font-family: var(--que-font-display, ui-sans-serif, system-ui, sans-serif);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--qf-paper-muted, rgba(255, 255, 255, 0.55));
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.governed-marketing-content-page__hero figcaption span[aria-hidden="true"] {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--qf-acid, #e0f67c);
+  opacity: 0.65;
+  flex-shrink: 0;
 }
