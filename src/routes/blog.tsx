@@ -130,11 +130,11 @@ function BlogIndex() {
             <p className="phase-9-blog__eyebrow">
               QUE Blog · A publication for the work that happens in time
             </p>
-            <h1 id="blog-title">Better decisions for teams that coordinate real work.</h1>
+            <h1 id="blog-title">Ideas for building a better-running business.</h1>
             <p className="phase-9-blog__lede">
-              The QUE Blog studies what sits around a booking: availability, customer movement,
-              staff responsibility, follow-up, exceptions, deployment, and the evidence required to
-              trust an operational system.
+              The QUE Blog studies the work that sits around a booking: availability, customer
+              movement, staff responsibility, follow-up, exceptions, deployment, and the evidence
+              required to trust an operational system. Ideas to actually run your business better.
             </p>
             <div className="phase-9-blog__hero-actions">
               <a href="#reading-paths" className="phase-9-blog__primary">

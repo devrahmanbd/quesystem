@@ -67,7 +67,7 @@ function HelpPage() {
 
   return (
     <main className="que-marketing-page">
-      <PublicSiteNav />
+      <PublicSiteNav className="que-site-nav" />
       <div className="mx-auto max-w-2xl px-4 py-12">
         <Link to="/" className="flex items-center" aria-label="Que home">
           <QueLogo contextual className="h-9 w-9 text-foreground" />

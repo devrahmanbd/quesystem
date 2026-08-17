@@ -20,12 +20,12 @@ export interface EvidenceImageSpec {
 
 export const PAGE_EVIDENCE_IMAGES: Record<Phase5PageKey, EvidenceImageSpec> = {
   features: {
-    src: "/marketing/que-product-booking.png",
-    alt: "Illustrative QUE operating surface covering bookings, capacity, and team assignment.",
+    src: "/marketing/que-features-grid.png",
+    alt: "Illustrative QUE operating surface covering the calendar, the bookings workline, and customer history.",
   },
   whyQue: {
-    src: "/marketing/que-product-schedule.png",
-    alt: "Illustrative schedule and operations view showing a coordinated team week.",
+    src: "/marketing/que-why-disconnected.png",
+    alt: "Illustrative view of the tools a service business runs that never speak to each other, with the calendar at the center.",
   },
 };
 
@@ -36,12 +36,12 @@ export const PAGE_EVIDENCE_IMAGES: Record<Phase5PageKey, EvidenceImageSpec> = {
  */
 export const PAGE_EVIDENCE_IMAGES_EXTENDED: Record<string, EvidenceImageSpec> = {
   pricing: {
-    src: "/marketing/que-product-team.png",
-    alt: "Illustrative multi-location team operations surface under one workspace.",
+    src: "/marketing/que-pricing-preview.png",
+    alt: "Illustrative preview of the day view inside a QUE workspace on the paid plan.",
   },
   solutions: {
-    src: "/marketing/que-product-customer.png",
-    alt: "Illustrative customer-facing booking surface for a QUE-powered service business.",
+    src: "/marketing/que-home-flow.png",
+    alt: "Illustrative flow of one booking through the whole QUE operating surface.",
   },
 };
 
@@ -51,11 +51,11 @@ export const PAGE_EVIDENCE_IMAGES_EXTENDED: Record<string, EvidenceImageSpec> = 
 export const PHASE_8_EVIDENCE_IMAGES: Record<Phase8Page, EvidenceImageSpec> = {
   documentation: {
     src: "/marketing/que-product-resources.png",
-    alt: "Illustrative implementation library view covering QUE documentation and planning material.",
+    alt: "Illustrative documentation library view covering QUE concepts, bookings, scheduling and integrations.",
   },
   resources: {
-    src: "/marketing/que-product-team.png",
-    alt: "Illustrative team operations surface under the QUE resource guide.",
+    src: "/marketing/que-resources-editorial.png",
+    alt: "Illustrative editorial cover of the QUE ideas and playbook library.",
   },
 };
 
@@ -72,19 +72,19 @@ export const PHASE_8_EVIDENCE_LABELS: Record<Phase8Page, string> = {
 export const TRUST_EVIDENCE_IMAGES: Record<TrustPageRoute, EvidenceImageSpec & { label: string }> =
   {
     "/legal/privacy": {
-      src: "/marketing/que-product-schedule.png",
-      alt: "Illustrative calendar surface representing scheduled data handling under QUE.",
-      label: "ILLUSTRATIVE — scheduled data handling surface",
+      src: "/marketing/que-sol-clinics.png",
+      alt: "Illustrative quiet schedule surface representing careful handling of booking data under QUE.",
+      label: "ILLUSTRATIVE — quiet data-handling surface",
     },
     "/legal/terms": {
-      src: "/marketing/que-product-team.png",
-      alt: "Illustrative team operations surface representing governance boundaries under QUE.",
-      label: "ILLUSTRATIVE — team governance surface",
+      src: "/marketing/que-sol-multiloc.png",
+      alt: "Illustrative multi-location operations surface representing governance boundaries under QUE.",
+      label: "ILLUSTRATIVE — operations governance surface",
     },
     "/security": {
-      src: "/marketing/que-hero-cinema.png",
-      alt: "Illustrative control-room view representing the security posture of QUE operations.",
-      label: "ILLUSTRATIVE — QUE operational control surface",
+      src: "/marketing/que-security.png",
+      alt: "Illustrative layered defense diagram of the QUE self-hosted security model.",
+      label: "ILLUSTRATIVE — QUE layered security model",
     },
     "/refund-policy": {
       src: "/marketing/que-brand-flow.png",
@@ -92,9 +92,9 @@ export const TRUST_EVIDENCE_IMAGES: Record<TrustPageRoute, EvidenceImageSpec & {
       label: "ILLUSTRATIVE — commitment flow diagram",
     },
     "/contact": {
-      src: "/marketing/que-product-customer.png",
-      alt: "Illustrative customer communication surface used when reaching the QUE team.",
-      label: "ILLUSTRATIVE — customer communication surface",
+      src: "/marketing/que-contact-warm.png",
+      alt: "Illustrative warm QUE brand surface shown alongside the contact form.",
+      label: "ILLUSTRATIVE — QUE brand surface",
     },
   };
 

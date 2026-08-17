@@ -65,8 +65,8 @@ export const featuresOverviewPage = mergePages(platformRecords, {
 export const solutionsOverviewPage = mergePages(solutionRecords, {
   slug: "solutions",
   eyebrow: "Solutions · Workflows that recognize themselves",
-  title: "A calmer operating layer for teams that schedule real work.",
-  lede: "Start with the workflow you need to improve, then follow the connected path from booking request to confirmed appointment, owned follow-up and a clearer next action.",
+  title: "Whatever your operation looks like, the work behind every booking is connected.",
+  lede: "A clinic runs differently from a studio, and a multi-location operator runs differently from both. QUE follows the same connected path in each: booking request to confirmed appointment, owned follow-up and a clearer next action.",
   description:
     "See how QUE supports verified scheduling, booking, payment, form, resource and follow-up workflows across service operations.",
 });

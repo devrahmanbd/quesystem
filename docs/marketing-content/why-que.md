@@ -1,4 +1,4 @@
-# Why QUE — A clearer operating model for time-based teams
+# Booking software is only part of the problem.
 
 > **Skeleton:** nav → thesis → old-tool diagnosis → booking-led principle → operational clarity → ownership and self-hosting → trust and security → responsible automation → audience paths → comparison → adoption → FAQ → final CTA
 >
@@ -21,7 +21,7 @@
 
 **Eyebrow:** `WHY QUE`
 
-# The booking is not one feature in your business. It is where the business becomes real.
+# Booking software is only part of the problem.
 
 A service business can use a calendar, a payment provider, a website editor, a messaging tool, an analytics dashboard, and a spreadsheet without having a system. The tools may all be useful. The system is the relationship between them: the service that was promised, the person who owns it, the time that was reserved, the customer who chose it, the commercial rule that applies, and the follow-up that remains.
 
@@ -35,19 +35,56 @@ Why QUE is not a claim that software solves every operational problem. It is a r
 
 ---
 
-## The familiar stack is not the enemy — invisible reconciliation is
+## The old model — seven tools, no system
 
 Most teams did not choose a patchwork stack because they wanted complexity. They chose the next tool that solved the next visible problem. The calendar solved availability. The payment provider solved collection. The website solved presentation. The message service solved delivery. The spreadsheet solved the question nobody else could answer.
 
+Seen side by side, the old model is seven tools that have never met: the booking page, the payment processor, the website editor, the messaging app, the analytics dashboard, the spreadsheet, and the group chat. Each holds a true fragment of the business. None of them knows what the others know. The team standing in the middle is the only integration layer.
+
 Each decision can be rational on its own. The difficulty appears between the tools. A service changes duration in one place but not another. A staff member becomes unavailable after the public page has already promised a time. A customer changes an appointment and the payment context needs interpretation. A provider rejects a message, but the operator sees only that the customer did not respond. The team knows the business is working, but no single view can explain what is true now.
+
+### The hidden cost of the old model
+
+The gap between seven tools has a price, and it is paid every day in currency that never appears on an invoice.
+
+| Hidden cost             | What it looks like in a real week                                                                                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Context switching       | A manager opens four screens to answer one question about one appointment. Every switch costs focus; the answer arrives minutes later than it should.                       |
+| Manual coordination     | A staff change is typed into a chat, re-entered into a calendar, and re-told to a receptionist. The same fact travels three times because it was born in none of the tools. |
+| Missed details          | A cancellation lands in one inbox; the payment context lives in another. The detail that was caught depended on who happened to be looking.                                 |
+| Slow response           | The customer asking a simple question waits on a team reconstructing the answer from fragments instead of reading it from one record.                                       |
+| Operational uncertainty | Nobody can say what is true right now, because truth is distributed. Decisions are made on memory and habit rather than on state.                                           |
 
 This is reconciliation debt. It is not always visible as an invoice. It appears as a manager checking several screens, a staff member asking for confirmation, an owner rewriting a report, or a customer receiving an answer that depends on who happened to be online. Reconciliation debt grows because it is paid in small amounts of attention. That makes it easy to normalize and difficult to measure.
 
-QUE’s point of difference is not “we have more buttons.” It is that the booking relationship gives the product a center of gravity. A calendar state, a customer next step, a follow-up task, a commercial context, and an operational view can be related to the commitment that created them. The relationship does not eliminate external providers or human judgment. It reduces the number of times the team must reconstruct the relationship manually.
+## The new model — one system, four layers
+
+QUE’s point of difference is not “we have more buttons.” It is that the booking relationship gives the product a center of gravity. The new model stacks four layers that the old model left to people:
+
+| Layer        | What it provides                                                                                                                                                        |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Context      | The appointment carries the promise, the customer, the staff, the resource, and the commercial rule that belong to it — not as exports, but as the thing itself.        |
+| Visibility   | One view of the operating state: what is booked, who is working, what was promised, what remains. The team can see what is true now.                                    |
+| Coordination | Changes propagate along the relationships. A schedule change reaches the customer, the staff, and the follow-up because they were connected before the change happened. |
+| Action       | Follow-up, reminders, confirmations, and reports are generated from the state of the system, not from someone's memory of it.                                           |
+
+A calendar state, a customer next step, a follow-up task, a commercial context, and an operational view can be related to the commitment that created them. The relationship does not eliminate external providers or human judgment. It reduces the number of times the team must reconstruct the relationship manually.
 
 The reader should evaluate this proposition against a real week. Where does the team re-enter the same fact? Where does a cancellation stop being visible? Where is a change confirmed? Who owns the follow-up? Which system is trusted when two systems disagree? Those questions reveal whether a booking-led model is valuable.
 
 ---
+
+### Per-stakeholder benefits
+
+The new model pays different stakeholders differently, and each benefit is concrete.
+
+**Owners and operators** stop reconstructing the business from fragments. What is true now is visible without asking, and the decisions that matter — capacity, staffing, service mix — are made from state rather than habit.
+
+**Operations and front desk** get one surface where the day is coordinated. A change entered once reaches every context that needs it, and the questions that used to consume the morning are already answered.
+
+**Staff and practitioners** see only what their role owns: their schedule, their customers, their follow-ups. The system protects their focus the same way it protects their authority.
+
+**Customers** experience consistency: the same promise on the booking page, in the confirmation, in the reminder, and at the door. A business that coordinates itself on the inside looks effortless on the outside.
 
 ## Principle one — start from the object that carries the work
 
@@ -255,6 +292,10 @@ The current Why QUE page does not present future phone calling, internal calling
 ### Where should I go next?
 
 Use Features to map capabilities, Solutions to evaluate operating contexts, Pricing for approved commercial terms, Documentation for implementation, Security for controls, and Contact for a question the public material cannot answer.
+
+The future is not more tools. More tools are how the old model got built. The future is better coordination: fewer places for truth to hide, fewer people serving as the integration layer, and a system whose state a team can actually stand in.
+
+**The future isn't more tools. It's better coordination.**
 
 ---
 

@@ -1,4 +1,4 @@
-# QUE Features — A capability map for booking-led operations
+# QUE Features — Everything that keeps a booking moving.
 
 > **Skeleton:** nav → hero → capability map → failure catalogue → capability deep dives → comparison → adoption sequence → role surfaces → evidence and boundaries → FAQ → final CTA
 >
@@ -22,7 +22,9 @@
 
 **Eyebrow:** `FEATURES`
 
-# The feature that matters is the relationship between them.
+# Everything that keeps a booking moving.
+
+The booking is never the end of the story — it is where the real work begins. Around every booking, a team coordinates availability, people, resources, payments, and customer communication. Most tools stop at the booking itself and leave the rest to spreadsheets, group chats, and memory. QUE was built to coordinate all of it, so the ten capabilities on this page are not a pile of buttons. They are one operating story told from the inside of the work.
 
 A booking-led business does not experience its software as six isolated modules. It experiences a chain of commitments. Someone chooses a service. The system checks availability. A staff member or resource becomes responsible. A customer receives a next step. A payment rule may apply. A follow-up may be needed. The manager later asks what happened and what should change.
 
@@ -36,7 +38,7 @@ The capability map below is written for a skeptical reader. Each section answers
 
 ---
 
-## The capability map — six doors into one operating story
+## The capability map — ten doors into one operating story
 
 ### 1. Availability and scheduling
 
@@ -137,6 +139,48 @@ Continue to `/platform/headless-cms` for content boundaries, publishing, and the
 **The mechanism.** Integrations are part of a system boundary. A calendar connection may require authorization and renewal. A messaging provider may throttle or reject requests. A payment provider may have its own settlement and dispute rules. A self-hosted deployment must protect credentials and monitor the outbound path. The feature story therefore uses "supported connection" rather than "everything integrates." The centralized outbound URL policy and security tests are important engineering foundations, but they do not license a vague claim that integrations are effortless.
 
 **Visual proof.** The credible capture shows a connector with its state, boundary, and recovery path labeled. Continued to `/platform/integrations` for the supported connectors and the operational questions to answer before enabling them.
+
+### 8. Forms and intake
+
+**Question:** What does the team need to know about a booking before it exists?
+
+**Before.** Every operation has questions that must be asked before a commitment is made: medical history before a treatment, skin type before a session, experience level before a class, intake details before a consultation. Without a governed form, these questions live wherever the team remembers to put them — a paper card at the desk, a message thread, a notes field, a conversation that happens in the last five minutes before the appointment starts. Some bookings arrive with the answers. Many arrive without them, and the person who has to ask is the person who should be doing the work.
+
+**With QUE.** Intake is part of the booking. Forms are attached to services or appointment types, required answers are collected before the commitment is confirmed, and the answers arrive attached to the booking they belong to. The team opens the day already knowing what each customer needs, instead of discovering it live.
+
+**The human outcome.** The first minutes of an appointment are spent on the service, not on filling in blanks. Sensitive answers are collected privately instead of over a reception desk. The practitioner reads the context once, in one place, and starts work already informed.
+
+**The mechanism.** A form is governed content: fields, validation, and conditional rules are defined once and published through the same system boundary as the booking page. Submissions are stored with the booking context they were created for, and the data model treats them with the same access rules as any other booking record. The honest framing is that forms are not decoration: a form that collects information the team never sees is wasted attention in both directions. The mechanism is only valuable when the answers route to the person who needs them, at the moment they need them.
+
+**Visual proof.** The honest capture shows the form attached to a booking record, with the intake answers arriving in the same context as the appointment. A technical evaluator should ask where intake data is stored, how it is access-controlled, and whether it can be deleted on request. Those answers belong in Security and Documentation.
+
+### 9. Team and role coordination
+
+**Question:** Who owns what, and what happens when the team moves?
+
+**Before.** Staff schedules live in one place, availability in another, and the assignment of a booking in a third. A practitioner calls in sick and someone has to find every affected booking, move them, and re-tell the customers, one message at a time. A new hire joins and the onboarding is a tour of six tools: this is where the schedule is, that is where the notes are, the other one is where payments happen. Ownership is implicit, so when something needs an owner it defaults to whoever is nearest.
+
+**With QUE.** The team is modeled as part of the operating system: working windows, capacities, service permissions, and availability rules are defined once and the scheduling engine respects them. When a booking exists, it has an owner in the system, and the surface that coordinates the day reads from that assignment rather than from memory. Role surfaces mean each member sees what their role decides: the practitioner their own schedule, the front desk the day, the owner the operation.
+
+**The human outcome.** A schedule change stops being a research project. Someone becomes unavailable and the system knows what that means for the bookings it owns. New people start from one surface instead of six. The team spends less time telling each other things the system already knows.
+
+**The mechanism.** Roles and resources are constraints in the same scheduling model as duration and buffers: a booking is only valid when its service, its staff or resource, and its time all agree. Permissions are checked at the point of action, not only at login, and administrative authority is a role decision rather than a shared password. Internal calling, chat, and conference are not features of this release; they are acknowledged future directions with a dedicated voice product under consideration, and the operating surfaces they would touch are designed so that decision can be made later without redesigning everything.
+
+**Visual proof.** The credible capture shows one team change propagating to the affected bookings, with the reason legible: unavailable, capacity, rule change. A decision aid should ask what happens when a member leaves: does ownership transfer cleanly, or does the team inherit orphaned bookings?
+
+### 10. Automation and workflow rules
+
+**Question:** What happens next without someone remembering it?
+
+**Before.** The workflows that keep a booking-led business healthy are also its most fragile: confirmations before a day, reminders before a slot, follow-ups after one, rescheduling paths when plans change. Executed manually, each of these is one more note on one more list, and the failure mode is always the same — the one customer who did not get the message. The team knows the workflows exist because they keep repeating them, and they know they are imperfect because they keep finding the gaps.
+
+**With QUE.** Workflows are generated from state. A reminder belongs to a booking with a time, so it fires from the booking rather than from a person's list. A follow-up belongs to a completed appointment, so it exists because the appointment existed. A cancellation triggers its path because the state changed, not because someone noticed. Automation is therefore not a separate product bolted onto the calendar; it is the system acting on the relationships it already maintains.
+
+**The human outcome.** The day runs on rules instead of memory. Messages go out because a booking entered a state, not because someone remembered at 7 a.m. The team's attention is spent on the exceptions that actually need judgment — the customer who answers the reminder with a question — instead of the routine that only needed diligence.
+
+**The mechanism.** Automation begins with explicit events: booked, confirmed, changed, completed, cancelled, no-showed. Each event can trigger actions that the system already knows how to perform — notifications, reminders, status changes, follow-up creation — because the actions operate on the records the system owns. The honest boundary is that automation is only as good as the rules the operator has actually set; a workflow that was never configured is a promise the system cannot keep. The product therefore exposes workflow state alongside booking state: what was sent, what is pending, what failed, and what the operator can do about it.
+
+**Visual proof.** The credible capture shows an event, its triggered actions, and the delivery state of each, with failures visible rather than silent. The test an evaluator should run is simple: cancel a booking and watch what happens. A real automation story shows the cancellation path working; a marketing story shows a screenshot of a rule editor.
 
 ---
 
@@ -307,6 +351,8 @@ A mature feature page does not ask you to admire a list. It helps you identify t
 **Secondary actions:** `Explore the booking engine` · `Read Documentation` · `Contact QUE`
 
 The next step is not to believe a promise. It is to see whether the operating model fits the work you are responsible for.
+
+Your team shouldn't have to remember how everything fits together. QUE does.
 
 ## Motion and accessibility notes
 

@@ -1,4 +1,4 @@
-# QUE Pricing — Commercial clarity before commercial commitment
+# QUE Pricing — A clearer way to plan what comes next.
 
 > **Commercial status:** The current repository does not contain an approved public price sheet, plan matrix, effective date, refund policy, or support schedule. This page therefore uses a transparent contact-for-terms model. It does not invent prices, discounts, savings, billing commitments, tax treatment, provider fees, or customer-specific outcomes.
 
@@ -9,7 +9,7 @@
 | Canonical         | `/pricing`                                                                                                            |
 | Intent            | Understand what determines QUE scope and how a responsible commercial evaluation works.                               |
 | Audience          | Owners, operators, technical evaluators, procurement, and implementation partners.                                    |
-| Primary CTA       | `Start with QUE`                                                                                                      |
+| Primary CTA       | `Talk to QUE`                                                                                                         |
 | Secondary actions | `Review refund eligibility` · `Read Documentation` · `Contact QUE`                                                    |
 | Required proof    | Versioned pricing source, plan matrix, effective date, legal review, provider boundaries, and consent-safe lead flow. |
 
@@ -17,7 +17,7 @@
 
 **Eyebrow:** `PRICING · COMMERCIAL CLARITY`
 
-# Start with the work. Confirm the number with the scope.
+# A clearer way to plan what comes next.
 
 A pricing page should reduce uncertainty, not hide it behind a colorful card. For a booking-led platform, the commercial answer depends on the operating model: what is being booked, which people and resources shape availability, how many locations or teams are involved, which providers exchange data, who owns infrastructure, what support is required, and which policies govern money and communication.
 
@@ -25,7 +25,7 @@ QUE will not publish a number that has no accountable source. The current produc
 
 If a versioned price sheet is approved later, it should replace the contact-for-terms state only after Product, Legal, Finance, and the responsible implementation owner agree on the plan matrix, effective date, provider exclusions, support boundaries, and publication rules. Until then, transparency is the product behavior.
 
-**Primary CTA:** `Start with QUE`
+**Primary CTA:** `Talk to QUE`
 
 **Secondary actions:** `Review refund eligibility` · `Read Documentation` · `Contact QUE`
 
@@ -138,7 +138,7 @@ Submitting a pricing question must not create an account, start a contract, or s
 | Provider failure | Explain the failure and offer a monitored fallback.                      |
 | Consent missing  | Do not send optional communications.                                     |
 
-The primary CTA `Start with QUE` means begin an evaluation. It does not promise a price, an account, or an implementation slot. The destination must make that meaning explicit.
+The primary CTA `Talk to QUE` means begin an evaluation. It does not promise a price, an account, or an implementation slot. The destination must make that meaning explicit.
 
 ---
 
