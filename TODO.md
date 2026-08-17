@@ -143,7 +143,7 @@ A page cannot be marked complete solely because its rendered HTML is long. The c
 
 ---
 
-## 4. Phase 4 — Home Page: The Operating System for Service Work
+## 4. Phase 4 — Home Page: The Operating System for Service Work — IN PROGRESS / FIXED-LOCAL
 
 **Objective:** Replace a generic landing page with a product-proof narrative that makes the value of connected booking operations immediately understandable.
 
@@ -166,6 +166,16 @@ The Home page must include: a direct hero promise; Workline explanation; booking
 ### Acceptance criteria
 
 The page contains at least 4,000 meaningful words, has one canonical title and description, has valid structured data, passes accessibility and responsive checks, uses no unsupported claims, and produces a measurable lead or signup event with success, failure, retry, and abuse-rate-limit states.
+
+---
+
+### Current implementation evidence — 2026-08-17
+
+- [x] Wired the governed 4,889-word `docs/marketing-content/home.md` artifact into the public Home route below the flagship product interaction through `HomeContentPage`.
+- [x] Added a navigable section index, proof-status marker, contextual routes, responsive long-form layout, bounded tables, keyboard-visible links, forced-colors treatment, and reduced-motion fallback.
+- [x] Home content and marketing SEO suites pass 8/8; TypeScript, Prettier, ESLint on changed implementation files, and `git diff --check` pass.
+- [ ] Run browser visual QA at 360px, 768px, 1280px, and 1536px against the built route.
+- [ ] Verify the deployed build serves the pushed commit and confirm lead CTA success, error, retry, and rate-limit behavior in production-like infrastructure.
 
 ---
 
