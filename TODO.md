@@ -110,7 +110,7 @@ The design review passes at 360px, 768px, 1280px, and 1536px. A user can disting
 
 ---
 
-## 3. Phase 3 — Content Architecture, Voice, and SEO Contracts
+## 3. Phase 3 — Content Architecture, Voice, and SEO Contracts — IN PROGRESS / FIXED-LOCAL
 
 **Objective:** Turn the requested neuroscience-informed sales writing into an ethical, evidence-led content system rather than unsupported persuasion.
 
@@ -132,6 +132,14 @@ Every page must have a clear promise, a specific audience, a visible product mec
 ### Acceptance criteria
 
 A page cannot be marked complete solely because its rendered HTML is long. The content review verifies unique business value, factual support, search intent, internal links, CTA continuity, readability, structured data, and a meaningful body-copy count.
+
+### Current implementation evidence — 2026-08-17
+
+- [x] Added `src/lib/phase-3-content-governance.ts` with voice rules, prohibited-copy detection, claim-status guidance, lead taxonomy, schema rules, review stages, and meaningful-word counting.
+- [x] Added `tests/unit/phase-3-content-governance.test.ts`; Phase 3-focused and adjacent suites pass **69/69**.
+- [x] TypeScript, Prettier, ESLint on new files, and `git diff --check` pass.
+- [ ] Produce and evidence the eleven substantive 4,000+ word pages.
+- [ ] Complete evidence/legal/editorial review and deployed route verification for each page.
 
 ---
 
