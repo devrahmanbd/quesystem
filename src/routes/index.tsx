@@ -152,9 +152,9 @@ export const Route = createFileRoute("/")({
     return {
       meta: [
         ...publicMetaFor("/", {
-          title: "QUE — The operations layer for booking-led teams",
+          title: "QUE — Run the work behind every booking",
           description:
-            "QUE helps booking-led teams keep availability, customers, follow-up, and daily work in one clear operational flow.",
+            "QUE connects bookings, people, schedules, resources, and customer communication into one operating system for booking-led teams.",
         }),
         { name: "theme-color", content: "#07111f" },
         { name: "twitter:title", content: "QUE — The operations layer for booking-led teams" },
