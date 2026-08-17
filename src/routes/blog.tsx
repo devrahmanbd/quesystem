@@ -1,84 +1,300 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { listCmsPosts } from "@/lib/content.public.functions";
+import {
+  editorialArticles,
+  editorialPillars,
+  type EditorialArticle,
+} from "@/lib/phase-9-editorial";
+import { publicMetaFor } from "@/lib/public-meta";
+
+type CmsPost = {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  published_at: string | null;
+  cover_url?: string | null;
+};
+
+type BlogCard = Pick<
+  EditorialArticle,
+  | "slug"
+  | "title"
+  | "excerpt"
+  | "label"
+  | "publishedAt"
+  | "updatedAt"
+  | "readingMinutes"
+  | "featured"
+> & {
+  source: "editorial" | "cms";
+};
 
 export const Route = createFileRoute("/blog")({
-  loader: () => listCmsPosts({ data: { kind: "blog" } }),
-  head: ({ loaderData }) => {
-    const posts = (loaderData ?? []) as Array<{
-      slug: string;
-      title: string;
-      excerpt: string | null;
-      published_at: string | null;
-    }>;
-    return {
-      meta: [
-        { title: "Blog — QUE" },
-        {
-          name: "description",
-          content: "Product updates, customer stories, and notes from the QUE team.",
-        },
-        { property: "og:title", content: "Blog — QUE" },
-        {
-          property: "og:description",
-          content: "Product updates, customer stories, and notes from the QUE team.",
-        },
-        { property: "og:type", content: "website" },
-        { property: "og:url", content: "/blog" },
-      ],
-      links: [{ rel: "canonical", href: "/blog" }],
-      scripts: [
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Blog",
-            name: "QUE Blog",
-            url: "/blog",
-            blogPost: posts.slice(0, 20).map((p) => ({
-              "@type": "BlogPosting",
-              headline: p.title,
-              description: p.excerpt ?? undefined,
-              datePublished: p.published_at ?? undefined,
-              mainEntityOfPage: { "@type": "WebPage", "@id": `/blog/${p.slug}` },
-            })),
-          }),
-        },
-      ],
-    };
+  loader: async () => {
+    let cmsPosts: CmsPost[] = [];
+    try {
+      cmsPosts = (await listCmsPosts({ data: { kind: "blog" } })) as CmsPost[];
+    } catch (error) {
+      console.warn("[blog] CMS list unavailable; serving governed editorial catalog", {
+        message: error instanceof Error ? error.message : "unknown error",
+      });
+    }
+    return { cmsPosts };
   },
+  head: () => ({
+    meta: publicMetaFor("/blog", {
+      title: "Blog — QUE",
+      description:
+        "Practical editorial thinking about booking operations, availability, self-hosting, tenant isolation, and calm operational software.",
+    }),
+    links: [{ rel: "alternate", type: "application/rss+xml", href: "/rss.xml" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Blog",
+          name: "QUE Blog",
+          url: "/blog",
+          description: "A publication for the work that happens in time.",
+          publisher: { "@type": "Organization", name: "QUE", url: "/" },
+        }),
+      },
+    ],
+  }),
   component: BlogIndex,
 });
 
 function BlogIndex() {
-  const posts = Route.useLoaderData();
+  const { cmsPosts } = Route.useLoaderData();
+  const [query, setQuery] = useState("");
+  const [pillar, setPillar] = useState<(typeof editorialPillars)[number]["value"]>("all");
+
+  const cards = useMemo<BlogCard[]>(() => {
+    const staticCards: BlogCard[] = editorialArticles.map((article) => ({
+      slug: article.slug,
+      title: article.title,
+      excerpt: article.excerpt,
+      label: article.label,
+      publishedAt: article.publishedAt,
+      updatedAt: article.updatedAt,
+      readingMinutes: article.readingMinutes,
+      featured: article.featured,
+      source: "editorial",
+    }));
+    const staticSlugs = new Set(staticCards.map((card) => card.slug));
+    const cmsCards: BlogCard[] = cmsPosts
+      .filter((post) => !staticSlugs.has(post.slug))
+      .map((post) => ({
+        slug: post.slug,
+        title: post.title,
+        excerpt: post.excerpt ?? "Published QUE editorial content.",
+        label: "QUE editorial",
+        publishedAt: post.published_at ?? "",
+        updatedAt: post.published_at ?? "",
+        readingMinutes: 8,
+        source: "cms",
+      }));
+    return [...staticCards, ...cmsCards];
+  }, [cmsPosts]);
+
+  const filteredCards = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return cards.filter((card) => {
+      const matchesQuery =
+        !normalized ||
+        `${card.title} ${card.excerpt} ${card.label}`.toLowerCase().includes(normalized);
+      const matchesPillar =
+        pillar === "all" || card.label.toLowerCase().includes(pillar.split("-")[0]);
+      return matchesQuery && matchesPillar;
+    });
+  }, [cards, pillar, query]);
+  const featured = cards.filter((card) => card.featured).slice(0, 2);
+
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24">
-      <h1 className="font-display text-5xl tracking-tight">Blog</h1>
-      <p className="mt-3 text-muted-foreground">Updates and stories from the QUE team.</p>
-      <ul className="mt-12 space-y-8">
-        {posts.length === 0 && <li className="text-sm text-muted-foreground">No posts yet.</li>}
-        {posts.map(
-          (p: {
-            slug: string;
-            title: string;
-            excerpt: string | null;
-            published_at: string | null;
-            cover_url: string | null;
-          }) => (
-            <li key={p.slug} className="border-b border-border pb-8">
-              <Link to="/blog/$slug" params={{ slug: p.slug }} className="block group">
-                <h2 className="font-display text-2xl group-hover:underline">{p.title}</h2>
-                {p.excerpt && <p className="mt-2 text-muted-foreground">{p.excerpt}</p>}
-                {p.published_at && (
-                  <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
-                    {new Date(p.published_at).toLocaleDateString()}
-                  </p>
-                )}
+    <main className="phase-9-blog" aria-labelledby="blog-title">
+      <section className="phase-9-blog__hero">
+        <div className="phase-9-blog__hero-grid">
+          <div>
+            <p className="phase-9-blog__eyebrow">
+              QUE Blog · A publication for the work that happens in time
+            </p>
+            <h1 id="blog-title">Better decisions for teams that coordinate real work.</h1>
+            <p className="phase-9-blog__lede">
+              The QUE Blog studies what sits around a booking: availability, customer movement,
+              staff responsibility, follow-up, exceptions, deployment, and the evidence required to
+              trust an operational system.
+            </p>
+            <div className="phase-9-blog__hero-actions">
+              <a href="#reading-paths" className="phase-9-blog__primary">
+                Choose a reading path <span aria-hidden="true">↓</span>
+              </a>
+              <Link to="/documentation" className="phase-9-blog__secondary">
+                Open Documentation
               </Link>
-            </li>
-          ),
+            </div>
+          </div>
+          <aside className="phase-9-blog__manifesto" aria-label="Editorial promise">
+            <span>Editorial promise</span>
+            <p>
+              Useful context over generic growth advice. Explicit evidence boundaries over polished
+              implication. A clear next question over an oversized promise.
+            </p>
+            <dl>
+              <div>
+                <dt>4</dt>
+                <dd>initial pillar pieces</dd>
+              </div>
+              <div>
+                <dt>6</dt>
+                <dd>durable editorial themes</dd>
+              </div>
+              <div>
+                <dt>0</dt>
+                <dd>fabricated customer stories</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+      </section>
+
+      <section
+        id="reading-paths"
+        className="phase-9-blog__featured"
+        aria-labelledby="featured-title"
+      >
+        <div className="phase-9-blog__section-heading">
+          <p className="phase-9-blog__eyebrow">Start with the decision</p>
+          <h2 id="featured-title">Featured reading paths</h2>
+          <p>
+            Begin with the question closest to the work in front of you. Each piece links back to
+            product, documentation, resources, and contact routes without turning editorial context
+            into a sales claim.
+          </p>
+        </div>
+        <div className="phase-9-blog__featured-grid">
+          {featured.map((card, index) => (
+            <ArticleCard key={card.slug} card={card} index={index} featured />
+          ))}
+        </div>
+      </section>
+
+      <section className="phase-9-blog__library" aria-labelledby="library-title">
+        <div className="phase-9-blog__section-heading">
+          <p className="phase-9-blog__eyebrow">The library</p>
+          <h2 id="library-title">Read by operating question.</h2>
+          <p>
+            Search by the question you are carrying. Filter by the pillar that best matches the
+            responsibility you need to make visible.
+          </p>
+        </div>
+        <div className="phase-9-blog__controls">
+          <label htmlFor="blog-search">Search the library</label>
+          <input
+            id="blog-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Try “availability”, “tenant”, or “recovery”"
+          />
+          <div
+            className="phase-9-blog__filters"
+            role="group"
+            aria-label="Filter by editorial pillar"
+          >
+            {editorialPillars.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={pillar === option.value ? "is-active" : ""}
+                aria-pressed={pillar === option.value}
+                onClick={() => setPillar(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="phase-9-blog__result-count" role="status">
+          {filteredCards.length} {filteredCards.length === 1 ? "piece" : "pieces"} in view
+        </p>
+        {filteredCards.length === 0 ? (
+          <div className="phase-9-blog__empty">
+            <h3>No article matches that question.</h3>
+            <p>
+              Try a broader phrase or reset the pillar filter. If the question is specific to your
+              operation, use the monitored contact path.
+            </p>
+            <Link to="/contact">Ask QUE a question</Link>
+          </div>
+        ) : (
+          <div className="phase-9-blog__library-grid">
+            {filteredCards.map((card, index) => (
+              <ArticleCard key={card.slug} card={card} index={index} />
+            ))}
+          </div>
         )}
-      </ul>
+      </section>
+
+      <section className="phase-9-blog__footer-band" aria-labelledby="blog-next-title">
+        <div>
+          <p className="phase-9-blog__eyebrow">Continue with context</p>
+          <h2 id="blog-next-title">The best article makes the next decision easier to inspect.</h2>
+          <p>
+            Use `/features` for capability surfaces, `/docs` for supported tasks, `/resources` for
+            implementation artifacts, `/security` for technical boundaries, `/pricing` for
+            commercial scope, and `/contact` when uncertainty needs a monitored response.
+          </p>
+        </div>
+        <div className="phase-9-blog__footer-actions">
+          <Link to="/resources">Open Resources</Link>
+          <Link to="/contact">Talk through your workflow</Link>
+        </div>
+      </section>
     </main>
+  );
+}
+
+function ArticleCard({
+  card,
+  index,
+  featured = false,
+}: {
+  card: BlogCard;
+  index: number;
+  featured?: boolean;
+}) {
+  return (
+    <article
+      className={
+        featured ? "phase-9-blog__card phase-9-blog__card--featured" : "phase-9-blog__card"
+      }
+    >
+      <div className="phase-9-blog__card-top">
+        <span>{String(index + 1).padStart(2, "0")}</span>
+        <span>{card.label}</span>
+      </div>
+      <h3>
+        <Link to="/blog/$slug" params={{ slug: card.slug }}>
+          {card.title}
+        </Link>
+      </h3>
+      <p>{card.excerpt}</p>
+      <footer>
+        <span>{card.readingMinutes} min read</span>
+        <time dateTime={card.updatedAt}>{formatDate(card.updatedAt)}</time>
+        <Link to="/blog/$slug" params={{ slug: card.slug }}>
+          Read article <span aria-hidden="true">↗</span>
+        </Link>
+      </footer>
+    </article>
+  );
+}
+
+function formatDate(value: string) {
+  if (!value) return "Editorial catalog";
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(
+    new Date(value),
   );
 }
