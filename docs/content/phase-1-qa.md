@@ -26,6 +26,21 @@ The repository-wide suite reported failures in existing visual/interaction contr
 
 The release gate must remain honest: Phase 1 can be accepted for its own artifacts and focused tests, but a release that requires all unit tests green remains blocked until the pre-existing failures are resolved or formally waived by the owning phase.
 
+## IA contract extension
+
+The Phase 1 implementation now includes `src/lib/phase-1-ia.ts`, which binds the existing eleven-page marketing SEO inventory to six audience contracts, job-to-be-done and decision-barrier statements, one brief per page, canonical route aliases, and a typed internal-link matrix. The implementation intentionally keeps `/docs` and `/legal/refunds` as the established canonical paths while recording `/documentation` and `/refund-policy` as migration aliases.
+
+| Check | Result |
+|---|---|
+| `tests/unit/phase-1-ia.test.ts` | 6/6 passed |
+| `tests/unit/marketing-seo.test.ts` | 5/5 passed |
+| Combined focused tests | 11/11 passed |
+| `pnpm exec tsc --noEmit` | Passed |
+| `git diff --check` | Passed |
+| New-file Prettier check | Passed after formatting |
+
+The route-generator warnings about helper files that do not export a `Route` and dotted asset parameter names remain pre-existing repository warnings. They are not treated as Phase 1 success criteria and must be resolved or explicitly accepted in the later route/build-hardening phase.
+
 ## Acceptance decision
 
 Phase 1 foundation artifacts are acceptable for handoff to Phase 2 because the product-truth and IA decisions are recorded, the eleven canonical page contracts exist, the internal-link matrix exists, the new validation suite passes, and no unsupported current-product claims were added. Commercial and legal pages remain explicitly review-required. The full-suite baseline is recorded as an outstanding repository quality issue rather than hidden.
