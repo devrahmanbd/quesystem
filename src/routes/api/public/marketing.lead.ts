@@ -24,6 +24,9 @@ const Body = z
     website: z.string().trim().max(120).optional().default(""),
     page: z.string().trim().max(200).optional().default("/contact"),
     referrer: z.string().trim().max(500).optional().default(""),
+    businessType: z.string().trim().max(60).optional().default(""),
+    teamSize: z.string().trim().max(40).optional().default(""),
+    timeline: z.string().trim().max(60).optional().default(""),
     utm_source: z.string().trim().max(120).optional(),
     utm_medium: z.string().trim().max(120).optional(),
     utm_campaign: z.string().trim().max(120).optional(),
@@ -139,6 +142,9 @@ export const Route = createFileRoute("/api/public/marketing/lead")({
               organization: data.organization || null,
               question: data.question,
               route: data.route,
+              businessType: data.businessType || null,
+              teamSize: data.teamSize || null,
+              timeline: data.timeline || null,
             },
           });
 

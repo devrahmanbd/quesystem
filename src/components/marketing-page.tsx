@@ -98,6 +98,20 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
               </aside>
             </div>
 
+            {page.heroVisual ? (
+              <figure className="mt-16 border border-hairline bg-surface-1">
+                <img
+                  src={page.heroVisual.src}
+                  alt={page.heroVisual.alt}
+                  loading="lazy"
+                  className="aspect-[16/9] w-full object-cover"
+                />
+                <figcaption className="border-t border-hairline px-6 py-3 text-[11px] uppercase tracking-[0.22em] text-ink-muted">
+                  Illustrative — a rendered vision of the {page.kind === "solution" ? "vertical" : "platform"} working surface, not a customer screenshot.
+                </figcaption>
+              </figure>
+            ) : null}
+
             {metrics.length > 0 ? (
               <dl className="mt-20 grid grid-cols-2 gap-px border-t border-hairline bg-hairline sm:grid-cols-4">
                 {metrics.map((m) => (

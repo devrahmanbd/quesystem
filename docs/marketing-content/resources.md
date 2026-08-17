@@ -1,4 +1,4 @@
-# QUE Resources — useful material for better booking operations
+# QUE Resources — Better operations start with better ideas.
 
 ## SEO and page contract
 

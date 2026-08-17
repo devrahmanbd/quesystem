@@ -42,6 +42,26 @@ type FormState =
   | "delivery-pending"
   | "delivered"
   | "delivery-failed";
+const BUSINESS_TYPES = [
+  { id: "clinic_medspa", label: "Clinic / Medspa" },
+  { id: "studio_salon", label: "Studio / Salon" },
+  { id: "multi_location", label: "Multi-location" },
+  { id: "other", label: "Other" },
+] as const;
+
+const TEAM_SIZES = [
+  { id: "solo", label: "Just me" },
+  { id: "2-10", label: "2 – 10 people" },
+  { id: "11-50", label: "11 – 50 people" },
+  { id: "50+", label: "50+ people" },
+] as const;
+
+const TIMELINES = [
+  { id: "exploring", label: "Exploring options" },
+  { id: "planning", label: "Planning this quarter" },
+  { id: "ready_now", label: "Ready to start now" },
+] as const;
+
 type FormValues = {
   route: LeadRoute;
   name: string;
@@ -50,6 +70,9 @@ type FormValues = {
   question: string;
   optionalUpdates: boolean;
   website: string;
+  businessType: string;
+  teamSize: string;
+  timeline: string;
 };
 
 const initialValues: FormValues = {
@@ -60,6 +83,9 @@ const initialValues: FormValues = {
   question: "",
   optionalUpdates: false,
   website: "",
+  businessType: "",
+  teamSize: "",
+  timeline: "",
 };
 
 export const Route = createFileRoute("/contact")({
@@ -174,11 +200,11 @@ function ContactPage() {
         <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8 lg:py-20">
           <p className="text-xs uppercase tracking-[0.28em] text-ink-muted">Company · Contact</p>
           <h1 className="mt-4 max-w-4xl font-display text-5xl font-bold tracking-tight text-ink md:text-7xl">
-            Talk to QUE.
+            Tell us what you're trying to make easier.
           </h1>
           <p className="mt-6 max-w-3xl text-lg leading-8 text-ink-muted">
-            Every request is routed to the team that can actually answer it. No sales wall, no
-            ticket maze — one monitored surface with a documented reply expectation.
+            No generic form, no sales wall — every request is routed to the team that can actually
+            answer it. The more context you share, the more useful our first reply will be.
           </p>
         </div>
       </section>
@@ -288,6 +314,29 @@ function ContactPage() {
                 value={values.organization}
                 onChange={(value) => update("organization", value)}
               />
+              <div className="grid gap-5 sm:grid-cols-3">
+                <SelectField
+                  label="Business type"
+                  id="businessType"
+                  value={values.businessType}
+                  options={BUSINESS_TYPES}
+                  onChange={(value) => update("businessType", value)}
+                />
+                <SelectField
+                  label="Team size"
+                  id="teamSize"
+                  value={values.teamSize}
+                  options={TEAM_SIZES}
+                  onChange={(value) => update("teamSize", value)}
+                />
+                <SelectField
+                  label="Timeline"
+                  id="timeline"
+                  value={values.timeline}
+                  options={TIMELINES}
+                  onChange={(value) => update("timeline", value)}
+                />
+              </div>
               <div>
                 <label className="text-sm font-semibold text-ink" htmlFor="question">
                   What should we understand first?
@@ -382,6 +431,41 @@ function Field({
   );
 }
 
+function SelectField({
+  label,
+  id,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  id: keyof FormValues;
+  value: string;
+  options: ReadonlyArray<{ id: string; label: string }>;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div>
+      <label className="text-sm font-semibold text-ink" htmlFor={id}>
+        {label}
+      </label>
+      <select
+        id={id}
+        className="mt-2 w-full rounded-xl border border-hairline bg-transparent px-4 py-3 text-ink outline-none transition focus:border-que-primary"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">Select…</option>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function Status({
   state,
   retryAfter,
@@ -414,8 +498,10 @@ function Status({
   if (state === "delivered")
     return (
       <p role="status" className="text-sm text-emerald-700">
-        Request received. We will route it to the right team and reply within one business day.
-        {requestId ? ` Reference: ${requestId}` : ""}
+        Got it — your request is on its way to the right team. We will review what you shared and
+        get back to you within one business day. You will hear from a person who read your message,
+        not a bot, and{" "}
+        {requestId ? `you can reference #${requestId}` : "we will reply to this thread"}.
       </p>
     );
   return null;

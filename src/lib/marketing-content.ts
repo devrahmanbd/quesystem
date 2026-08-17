@@ -26,6 +26,8 @@ export type MarketingPage = {
   faqs?: Faq[];
   stats?: Stat[];
   compare?: CompareRow[];
+  /** Per-page hero visual. Rule: each page carries its own meaningful visual, never a reused hero. */
+  heroVisual?: { src: string; alt: string };
 };
 
 // ============================================================================
@@ -1113,6 +1115,10 @@ export const solutionPages: Record<string, MarketingPage> = {
       "A clinic day is a chain of quiet failures: the phone rings while a provider is mid-treatment, intake paperwork is repeated at every visit, a no-show opens a gap nobody fills, and the front desk reconstructs context from three different systems. Patients feel it as waiting; your team feels it as noise. QUE removes the reconstruction work and lets care stay in the room.",
     humanMoment:
       "The part we think about most: the patient walks in and everything about them is already there — their intake, their history, their plan. Nobody scrambles. Nobody apologizes. The day moves the way care should.",
+    heroVisual: {
+      src: "/marketing/que-sol-clinics.png",
+      alt: "Illustrative calm clinic schedule with practitioner rows and treatment-room availability.",
+    },
     description:
       "Booking, intake forms, consent and payments for clinics, medspas and aesthetic practices.",
     sections: [
@@ -1322,6 +1328,10 @@ export const solutionPages: Record<string, MarketingPage> = {
       "A studio lives on rhythm — classes run back to back, instructors trade rooms, and walk-ins happen all day. When the schedule fights the craft, the front desk becomes air traffic control: who's late, what's full, which chair is free, who taught what. The energy that made the studio great leaks into spreadsheets.",
     humanMoment:
       "The feeling we're after: class is full, the instructor shows up to a clean schedule, and the last five minutes of every session are spent with people — not with a whiteboard. The studio keeps its energy because the calendar carries the load.",
+    heroVisual: {
+      src: "/marketing/que-sol-studios.png",
+      alt: "Illustrative studio class schedule with back-to-back class blocks and membership check-ins.",
+    },
     description:
       "Class scheduling, memberships, packages and tips for salons, fitness studios and creative spaces.",
     sections: [
@@ -1525,6 +1535,10 @@ export const solutionPages: Record<string, MarketingPage> = {
 
   "multi-location-teams": {
     slug: "multi-location-teams",
+    heroVisual: {
+      src: "/marketing/que-sol-multiloc.png",
+      alt: "Illustrative multi-location operations view with synced weekly schedules across three locations.",
+    },
     kind: "solution",
     eyebrow: "Solutions · Multi-location teams",
     title: "One platform, every location",
@@ -1745,6 +1759,10 @@ export const solutionPages: Record<string, MarketingPage> = {
       "Enterprise rollouts die slowly: security questionnaires going back and forth for months, identity systems that won't connect, access reviews nobody can produce, and a vendor that disappears after the contract signs. The platform can be right and the process can still fail.",
     humanMoment:
       "What we want the internal team to feel: procurement finishes in weeks, security sees the audit trail without asking, and the rollout plan lands without heroics. Calm is the feature.",
+    heroVisual: {
+      src: "/marketing/que-hero-cinema.png",
+      alt: "Illustrative enterprise operations surface showing one connected scheduling layer across the organisation.",
+    },
     description:
       "Enterprise plan with SSO, SCIM, audit log, DPA, custom SLAs and dedicated success engineering.",
     sections: [

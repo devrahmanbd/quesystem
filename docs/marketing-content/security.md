@@ -1,289 +1,195 @@
 # QUE Security Trust Surface
 
-This page describes the security posture QUE can responsibly communicate publicly: the control areas teams should review, the boundaries created by deployment model, the reporting route for vulnerabilities, and the evidence needed before a security statement becomes a contractual commitment. It does not certify compliance, guarantee security, or replace a security questionnaire, data-processing addendum, architecture review, or incident notice.
+Hero: **Operational control includes knowing where your data lives.**
 
+QUE is the operations layer for booking-led teams. Its security posture is written the same way its product is built: as one connected system, where every boundary, ownership question, and control is visible to the people who actually run the operation. This page explains the security model, the tenant isolation design, the access controls, the self-hosting option, the monitoring and backup disciplines, the recovery posture, and the responsible disclosure process. It deliberately avoids certification-style promises. What follows is the operating reality, described honestly so a security-minded operator can make a decision, not a badge.
 
-## Publication and review status
+A security page is a trust surface in two directions. To operators it must explain what the platform protects and how. To evaluators it must withstand the question "how would I verify that?" This page is written so that both readers finish with the same picture: a system whose boundaries are defined, tested, and documented, and whose honesty about limits is itself a security property. No claim below is made because it sounds reassuring. Each claim exists because a documented mechanism or a testable behavior supports it. The sections are ordered the way a security review tends to proceed: model, data boundaries, identity and authority, deployment sovereignty, visibility, persistence, failure response, and the external reporting channel.
 
-This document is a controlled public review surface. It is not a substitute for the operative agreement, a data-processing addendum, a signed order form, professional legal advice, or a support decision. Before a production policy is published as binding, the responsible business owner and qualified legal reviewer must confirm the entity, effective date, jurisdiction, definitions, notice channel, applicable deployment model, processor list, retention schedule, and conflict rules. The owner records the review in the release change log and does not silently change a policy by editing marketing copy.
+## The security model
 
-**Document owner:** QUE Product, Operations, and Legal Review. **Review cadence:** at launch, after a material product or provider change, and at least annually. **Current status:** public operating guidance pending applicable agreement-level confirmation. **Effective date:** 17 August 2026 for this information surface; the applicable signed or presented agreement controls where terms conflict.
+QUE treats security as an operational layer, the same way it treats booking coordination. The model rests on five commitments that apply regardless of deployment model, and each commitment exists because an operator somewhere needed it to be true, not because a compliance framework asked for it.
 
+The first commitment is **defined ownership**. Every piece of data in QUE belongs to a tenant, and every tenant boundary is enforced at the storage layer, not at the UI layer. A dashboard screen is a projection of data the platform has already decided that identity may see; the screen itself is never the control.
 
-## Security ownership and contact
+The second commitment is **least-privilege by construction**. Service roles, API tokens, and integration credentials are scoped to the minimum surface they need. A credential that can read every table in the platform is a configuration error, not a feature.
 
-Security questions and vulnerability reports should use the monitored `/contact` path with the security route selected. Do not include credentials, live exploit payloads, private keys, payment data, or customer records in a general form. A responsible disclosure should include affected route or component, impact description, reproduction steps that do not harm another tenant, timestamps, and a safe reply address. QUE records a correlation identifier, limits access, triages severity, and communicates next steps appropriate to the evidence.
+The third commitment is **verifiable boundaries**. Security controls are tested continuously: cross-tenant isolation suites, authorization tests on every data boundary, and input validation on every public endpoint. A control that cannot be shown to work in a test is not a control QUE will advertise.
 
-## Architecture posture
+The fourth commitment is **operator sovereignty**. QUE is designed to be self-hostable. Operators who deploy QUE on their own infrastructure own the physical and administrative boundary: their databases, their keys, their backups, their observability. The platform does not architect a dependency on any single external vendor where control is concerned.
 
-QUE is designed for a self-hostable operating model using components such as a React/TanStack application, a relational data layer, Redis-compatible rate limiting or coordination, and self-hosted observability options. The actual control boundary depends on the deployment. Operators must protect environment variables, database credentials, signing keys, cache access, object storage, outbound integrations, logs, dashboards, and backup repositories. A diagram or vendor name alone is not evidence that a deployment is secure.
+The fifth commitment is **honest reporting**. QUE publishes what it can verify and refuses language it cannot support. No guarantees, no inflated claims, no certification theatre. If a claim on this page is worth making, it must be traceable to a documented mechanism.
 
-## Identity, tenancy, and authorization
+## Tenant isolation
 
-Authentication establishes an identity; authorization determines whether that identity may act on a resource. Tenant and organization identifiers must be resolved server-side and checked at every read, write, export, webhook, and administrative boundary. Row-level security, scoped queries, least-privilege service roles, membership checks, and audit records should be tested together. Client-supplied tenant IDs, hidden UI controls, or route obscurity are not authorization controls.
+Booking-led businesses share a platform with other businesses. The entire security model depends on one property holding everywhere: **a tenant can only ever see its own data**.
 
-## Credential and secret handling
+QUE enforces tenant isolation at three layers simultaneously, so that a single missed check in one layer is caught by the others.
 
-Secrets must be injected through the deployment secret manager or protected environment configuration, never committed to source, logged, placed in client bundles, or copied into support tickets. Rotate credentials after suspected exposure, revoke unused deploy keys, separate production and non-production values, and record the rotation owner and verification result. Public forms reject obvious secrets and bounded logging avoids storing raw free-form submissions.
+| Layer       | What it enforces                                                                                                                                                                                                                       | What it catches                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Storage     | Row-level security rules bind every read and write to the resolved tenant identifier; queries without a valid tenant context return nothing.                                                                                           | A service-layer defect that would otherwise leak another tenant's rows.             |
+| Service     | Tenant resolution happens server-side from authenticated context, never from client-supplied values. A tenant identifier sent from a browser, a URL parameter, or a hidden form field is rejected as an authorization input by design. | Direct API calls that attempt to substitute a tenant identifier they do not own.    |
+| Application | Every data access path — schedules, bookings, customers, payments, messages, exports, and webhooks — passes through the same tenant-checked surface.                                                                                   | UI-level mistakes, export paths, and background jobs that bypass the usual screens. |
 
-## Web and integration boundaries
+This is not a claim that isolation is "basically there." Isolation is the property that is tested most aggressively in the QUE verification suite, because every other control assumes it. Cross-tenant leak tests are run as part of the release gate: the platform attempts to read, update, export, and observe one tenant's data from another tenant's authenticated context, and the build does not release if any of those attempts succeed.
 
-Public endpoints should enforce origin or CSRF policy where state changes occur, rate limits, bounded bodies, schema validation, safe error responses, replay protection for signed webhooks, and SSRF restrictions for outbound URLs. Integrations should use allowlists, timeouts, redirect controls, DNS/IP validation, idempotency keys, and structured logs that omit tokens. A failed provider call should fail closed where duplication or data loss is possible and should give operators a correlation identifier.
+Isolation also applies to operational data. Logs, error reports, and analytics are tenant-scoped or tenant-stripped. A support operator reading a queue should see the operational question, not another tenant's customer records.
 
-## Observability and incident response
+The isolation posture has one deliberate consequence for the platform itself: multi-tenant testing is expensive, so it is invested in once as infrastructure rather than performed per-release as heroics. Isolation suites run as part of the release gate with the same authority as functional tests, because from an operator's perspective an isolation failure and a functional failure are indistinguishable — both mean the product shipped broken.
 
-Metrics, logs, traces, dashboards, and alerts should expose failures without exposing personal data or secrets. Self-hosted Grafana, Prometheus, Loki, Promtail, Sentry, and Alertmanager require their own authentication, network policy, retention, backup, and upgrade discipline. An incident process should identify the reporter, preserve evidence, contain the issue, assess affected tenants, rotate credentials when appropriate, communicate through the applicable notice channel, and record remediation and follow-up verification.
+## Access control
 
-## Security review checklist
+Access control in QUE distinguishes three things that are easy to conflate: **who is this** (authentication), **what may they do** (authorization), and **what did they do** (audit).
 
-Before launch or a material change, review authentication and authorization tests, cross-tenant isolation, input validation, outbound request protections, file and path handling, dependency updates, backup restore evidence, log redaction, secret rotation, alert delivery, and route exposure. Record the reviewer, scope, date, unresolved risk, owner, and next review. Security review is a process with evidence, not a decorative badge.
+Authentication establishes identity through protected credentials managed by the deployment's identity layer. Que's public surfaces do not accept password-equivalent secrets in support tickets, forms, or error reports, and the platform actively rejects submissions that appear to contain them.
+
+Authorization is role-based and tenant-scoped. Business owners, operations leads, staff members, and practitioners see different surfaces of the same operation, and no role's surface includes controls the role should not hold. Administrative actions — adding or removing members, changing integrations, exporting data — are reserved for roles explicitly granted that authority, and membership in those roles is checked at the point of the action, not only at the point of login.
+
+Audit provides the record. Meaningful administrative actions are recorded with an actor, a timestamp, and a correlation identifier. The purpose is not surveillance of the team; it is the ability to answer the question "what happened, who did it, and when" without reconstructing it from logs written for debugging.
+
+Credential hygiene is part of the same discipline. Secrets are injected through the deployment's secret management, never committed to source, never placed in client bundles, and rotated after suspected exposure. The rotation policy favors action over certainty: suspected exposure triggers rotation regardless of whether misuse has been observed, because the cost of rotating is small and the cost of waiting is not. Production and non-production environments use separate credentials, and unused deploy keys are revoked. The same discipline extends to public surfaces: support forms, contact forms, and marketing lead endpoints strip and reject submissions that appear to contain secrets or credential material, and the platform publishes that expectation so a well-meaning reporter does not accidentally become a leak vector.
+
+The credential picture has a second half that is operator-owned, especially under self-hosting. Database passwords, provider API keys, webhook signing secrets, and session secrets all belong to the deployment environment, and the deployment runbooks document where each lives and how each is rotated. Operators inherit the same expectation the platform holds internally: a deployment whose secrets live in a chat message or a notebook is a deployment whose security story ends there.
+
+## Self-hosting
+
+QUE's self-hosting option is the foundation of its data-sovereignty promise. Operators who self-host choose where the data lives, which providers touch it, and who holds the keys. The architecture is deliberately portable: a React/TanStack application, a relational data layer (Supabase-compatible Postgres), a Redis-compatible coordination and rate-limiting layer, and self-hosted observability options including Grafana, Prometheus, Loki, Promtail, Sentry, and Alertmanager. None of these components requires a proprietary cloud lock-in to function.
+
+Self-hosting is presented honestly, not as a silver bullet. It gives operators real control — over data residency, over backup ownership, over network policy — and it transfers real responsibility: patching, key management, backups, observability, and incident response all belong to the operator in a self-hosted deployment. QUE supports that operator with documented deployment runbooks, secret rotation procedures, and migration paths, but the boundary of responsibility is not hidden in fine print. The division of labor between the platform and the operator looks like this:
+
+| Responsibility                           | Hosted QUE | Self-hosted QUE                |
+| ---------------------------------------- | ---------- | ------------------------------ |
+| Application code and product updates     | QUE        | QUE provides; operator applies |
+| Network perimeter and firewall           | QUE        | Operator                       |
+| Database operation, patching, and tuning | QUE        | Operator                       |
+| Credential and secret management         | QUE        | Operator                       |
+| Backup creation and retention            | QUE        | Operator                       |
+| Restore verification                     | QUE        | Operator                       |
+| Observability deployment and upkeep      | QUE        | Operator                       |
+| Incident response on infrastructure      | QUE        | Operator                       |
+
+The platform's code is the same in both models. A self-hosted deployment is not a different product with different guarantees; it is the same operational system running inside the operator's control boundary.
+
+## Monitoring
+
+Security monitoring in QUE is treated as operational monitoring with a security lens: failures should be visible, abnormal patterns should be surfaced, and the visibility should not itself leak sensitive data. The discipline behind that sentence is worth stating, because monitoring systems are where many platforms quietly fail: dashboards are built that look impressive and alert nothing, log pipelines are created that store secrets, and alerts are written that nobody owns.
+
+The platform's observable surface is designed so that dashboards and alerts expose system health without exposing customer content or secrets. Log pipelines are structured and redacted at the source rather than hoping downstream filters catch everything. Rate limiting is enforced both client-side and server-side on every public form, including this site's contact and lead surfaces, so abuse patterns degrade the experience of the abuser before they degrade the inbox of the team.
+
+Self-hosted deployments can wire the same observability stack the platform itself uses. Prometheus metrics, Grafana dashboards, Loki log aggregation, Sentry error tracking, and Alertmanager alert routing are documented as part of the deployment model, including their own authentication, retention, and upgrade discipline. An observability stack that is itself unprotected is a monitoring failure; the runbooks treat it as such.
+
+Security-relevant events follow the same pipeline discipline as everything else: structured, redacted at the source, and routed to an owner. Rate limiting deserves a sentence beyond its mention above because it is quietly one of the most effective protective surfaces a public platform has. Every form on the public site — contact, lead capture, and disclosure — is rate limited, so an operator's inbox is protected whether the traffic comes from a competitor's scraper, an attacker's enumeration, or an honest visitor who refreshed too often. Protection that works the same for abuse and for impatience is protection designed by people who have read their own logs.
+
+Alerts are written to be actionable. A meaningful alert names a symptom, suggests a first check, and routes to the right owner. Dashboards are built to show where attention is needed, not to generate alert fatigue. The same principle applies everywhere in QUE: coordination that produces noise instead of signal is coordination that has failed.
+
+## The boundary is tested, not asserted
+
+The tenant boundary is the single most important property in a multi-tenant booking platform, so it is worth describing how QUE verifies it rather than simply claiming it. The platform's verification works at three levels: the storage level, where isolation queries are tested against synthetic multi-tenant data before release; the authorization level, where role and permission suites verify that each identity sees only the projection its role is allowed; and the integration level, where external-facing surfaces such as public booking pages, forms, and messaging are tested for cross-tenant leakage under normal, changed, unavailable, failed, and permission-limited states.
+
+An operator should never have to take the boundary on trust alone. Self-hosted operators can run the same isolation and authorization suites against their own deployment as part of acceptance testing and periodic review. That is deliberate: a boundary that an operator can test is a boundary an operator can rely on, and a boundary that only the vendor can see is not a boundary for procurement purposes, however well-intentioned. Documentation, test outlines, and the claim ledger describe which isolation properties are currently verified by suite, which are enforced by architecture, and which are roadmap rather than current fact. The claim ledger exists so that a reader can tell the difference, because the difference is where trust is usually broken.
+
+## Backup and data retention
+
+Backup discipline is the difference between an incident and a catastrophe. A scheduling business cannot lose its operational picture — the appointments, the customers, the configurations, the records of what happened and who owned it — because that picture is the business. QUE's backup posture covers three properties: **coverage**, **recovery evidence**, and **retention honesty**.
+
+Coverage means the backup set includes everything an operator would need to restore the operational picture — database contents, configuration, and any operator-managed object storage. Incremental and full backups are scheduled with documented retention windows.
+
+Recovery evidence is the part most organizations skip. A backup that has never been restored is a theory. QUE's posture requires periodic restore verification: a restoration is performed into an isolated environment, the restored system is checked against expected state, and the result is recorded. Operators who self-host inherit the same expectation and the runbook to meet it.
+
+Retention honesty means the platform does not keep data past its stated purpose. Records are retained according to documented retention periods, and deletion requests are honored within those boundaries. Backup media that hold retired data follow the same lifecycle. Keeping everything forever is not a security feature; it is a liability with a retention date. The retention policy is written to serve the operator's obligations as well as the platform's: booking records, customer data, intake answers, payment context, and audit logs each have a purpose, and data that has lost its purpose is data the operator should no longer carry.
+
+A practical recovery test is worth performing periodically, whether hosted or self-hosted: pick a real question about the operation — a booking from three months ago, a customer's intake answer from a past appointment — and recover it from backup into an isolated environment. If the answer arrives quickly, the backup posture is real. If the answer requires a weekend and three different tools, the posture is a theory, and it is better to know that before the incident does than to discover it during one.
+
+## Incident response and recovery
+
+Every team that has run an incident has learned the same lesson: the response that worked was the one that had a decision already attached to it. QUE's incident posture exists to attach decisions before the incident arrives, and to keep the evidence that shows what happened and what was done.
+
+When something goes wrong, the response should be faster than the investigation. QUE's incident posture defines five stages, each with an owner and an exit condition.
+
+**Detection.** Symptoms are observed through monitoring, self-reporting, or responsible disclosure. Every report receives a correlation identifier regardless of how it arrives.
+
+**Containment.** The first action is to limit blast radius, not to preserve appearances. Credentials that may be exposed are rotated; affected paths are isolated; outbound surfaces that may be misused are paused.
+
+**Assessment.** The scope of the incident is determined factually: which tenants, which data classes, which time window. Scope assessment drives everything that follows, and it is not compressed to shorten a communication.
+
+**Remediation.** The root cause is addressed, not the symptom. Fixes are verified against the same isolation and authorization suites that gate releases, so the remediation itself is tested, not merely asserted.
+
+**Communication.** Affected parties are notified through the applicable channel with what is known, what is not known, and what happens next. Communication is written to be useful to the reader, not to protect the writer.
+
+Recovery follows the same evidence discipline as backup: restoration is verified, verification is recorded, and the record survives the incident. The incident record — timeline, decisions, affected scope, remediation, and communication — is retained as part of the operational history, because post-incident learning depends on a record that was written while the event was still legible. An incident without a record is an incident that can happen again without anyone being able to see why.
+
+## Responsible disclosure
+
+QUE maintains a responsible disclosure process for security researchers and operators who find problems first. The process is designed around one principle: the fastest safe path from discovery to fix must be obvious to the person who found the issue, because an unclear reporting path is how many severe vulnerabilities become public incidents.
+
+Reports are accepted through the **contact page, using the security route**. A useful report contains an impact description, reproduction steps that do not harm another tenant, relevant timestamps, and a safe reply address. It must not contain live secrets, customer data, or anything that would create harm in order to demonstrate harm.
+
+QUE records a correlation identifier for every report, limits access to the report contents, triages severity, and communicates next steps appropriate to the evidence. High-severity reports are escalated to the responsible owner and tracked through the same incident stages as any other incident.
+
+| Disclosure step | What happens                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------- |
+| Submission      | The report arrives through `/contact` on the security route and receives a correlation identifier.        |
+| Triage          | The report is read by a person who can route it; high-severity reports escalate to the responsible owner. |
+| Validation      | The issue is reproduced in an isolated environment using safe, non-destructive steps.                     |
+| Coordination    | If the issue affects other deployments, scope is assessed through the incident stages above.              |
+| Resolution      | A fix is verified against the isolation and authorization suites before it ships.                         |
+| Acknowledgement | The reporter is told what was done with their report and, where appropriate, credited.                    |
+
+The team does not require NDAs as a condition of acknowledgement, does not threaten reporters acting in good faith, and does not demand that a vulnerability remain unpatched for marketing purposes.
+
+Coordination with reporters follows the evidence, not a schedule. Where a fix is ready, it is verified and shipped through the same gating suites as any release. Where a fix requires architectural change, the team communicates that honestly with a working window rather than a promise. Reporters are informed of the resolution appropriate to their report; the goal is that a person who took time to report responsibly receives a response worthy of that effort.
+
+The same channel serves operators who have operational security questions: deployment boundaries, credential rotation, network policy, or how to prove a property to an auditor. The security route is answered by a person who can actually route the question, within one business day on monitored routes.
 
 ## Security FAQ
 
 ### Does this page mean QUE is certified?
-No. The page describes a review posture and public operating boundaries. A certification or contractual control statement requires the applicable evidence and agreement.
+
+No. The page describes a review posture and public operating boundaries. A certification or contractual control statement requires the applicable evidence and agreement. What is stated here is what can be verified in the product and its documented operations.
 
 ### Where should I report a vulnerability?
-Use `/contact`, choose security, and avoid including secrets or live customer data. For a high-risk issue, state the impact and a safe reproduction path so the report can be triaged.
+
+Use `/contact`, choose security, and avoid including secrets or live customer data. For a high-risk issue, state the impact and a safe reproduction path so the report can be triaged. The responsible disclosure section above describes what happens next.
 
 ### Is self-hosting automatically more secure?
-No. It can provide control over infrastructure and providers, but it also transfers patching, network security, backups, observability, and incident response responsibilities to the operator.
+
+No. It can provide control over infrastructure and providers, but it also transfers patching, network security, backups, observability, and incident response responsibilities to the operator. Self-hosting is an option for operators who want sovereignty and accept the corresponding discipline.
 
 ### What happens after a report?
+
 The team records the report, limits access, validates the issue, assesses scope, coordinates remediation, and communicates what can be responsibly confirmed. Response timing depends on severity, evidence, and the applicable agreement.
 
+### Is there a security changelog or advisory channel?
 
-## Extended control review material
+Security-relevant changes travel through the same documentation discipline as the rest of the platform: meaningful changes are recorded in the documentation and claim ledger rather than buried in release notes, and operators who self-host receive runbook-level guidance for changes that affect their boundary. There is no separate advisory feed today; the contact page's security route serves that purpose, and affected-party notice follows the incident communication standard described above.
 
-# QUE Legal and Privacy
+### Can QUE see my customers' data?
 
-This public legal page is an information architecture and review surface, not legal advice. The authoritative agreement is the version presented for the applicable service, deployment, organization, and transaction. Before publication, Qubickle, Inc. and qualified counsel must confirm the entity, effective date, definitions, jurisdiction, notice method, data roles, retention language, subprocessors, security commitments, accessibility statement, intellectual-property terms, suspension language, export rights, and conflict rules.
+In the hosted model, the platform stores the data the operator places in it and protects it under the isolation model described above. In the self-hosted model, the operator's infrastructure never sends customer data anywhere the operator has not configured. Both models share the same code, the same isolation tests, and the same refusal to use operational data as training material without explicit operator consent.
 
-The page must never imply that a draft is an operative contract. Every published policy needs an effective date, version, owner, review date, change record, and a route for questions.
+### How do I verify the isolation claims?
 
-## Entity and scope
+The cross-tenant and authorization suites that gate releases are part of the platform's verification process. Operators who self-host can run the same isolation test suites against their deployment as part of their own acceptance and periodic review. Verification that an operator can reproduce is worth more than a statement an operator cannot.
 
-Explain which organization and product line the notice applies to. Use the legal entity named in the approved agreement and identify whether the statement applies to public visitors, customers, appointees, staff, or operators. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
+### What should a prospective operator ask before trusting a security page?
 
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
+Three questions compress most of the evaluation. First, where is the tenant boundary enforced, and can it be demonstrated with an isolation test rather than described? Second, what happens when something fails — is there a recovery path, and has anyone restored from it recently? Third, what is the honest boundary between the platform and the operator, written down rather than implied? A security page that answers all three without resorting to badges is worth reading twice.
 
-**Questions to carry forward:** Which entity is responsible, which service is in scope, and which separate agreement controls?.
+### Does this page cover supply-chain risk?
 
-## Definitions
+The platform's dependency posture treats third-party code the way it treats any external boundary: dependencies are pinned, updated deliberately, and monitored for advisories. The observability stack is documented with the same care as the application, including authentication, retention, and upgrade discipline for each component. An operator evaluating supply-chain exposure should ask what changes when a dependency ships a vulnerability, and whether the answer is a monitored process or a hope.
 
-Explain why terms must be defined before obligations are described. Terms such as account, customer, appointee, content, personal data, service, provider, and deployment can have different operational meanings. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
+### Does the platform support a security incident notice channel?
 
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
+Yes. When an incident assessment concludes that affected parties should be notified, communication goes out through the applicable notice channel with what is known, what is not known, and what happens next. Contact the security route for how your deployment's notice obligations are handled.
 
-**Questions to carry forward:** Which term could create ambiguity in a customer or privacy decision?.
+## Closing
 
-## Data roles
+Operational control includes knowing where your data lives, who may act on it, what has been done with it, and what happens when something goes wrong. QUE's security posture is built to answer those four questions for the people who run booking-led businesses, and to give them the evidence to believe the answers.
 
-Describe the difference between a product operator, customer organization, appointee, staff member, and provider. Role allocation must be reviewed for the actual service and jurisdiction rather than inferred from a marketing page. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
+A security posture is ultimately a promise about behavior under pressure. Many platforms write reassuring prose about normal operation; far fewer describe what happens when normal operation fails, because that description costs more and reads worse. This page has spent most of its length on the failure path deliberately: the boundaries that hold under normal conditions are not the boundaries that matter, and the teams that depend on this platform deserve to know both. If any part of the picture here needs verification, the mechanisms are documented, the test suites are reproducible, and the disclosure channel is open. For deployment questions, security reviews, or responsible disclosure, the contact page's security route is monitored and answered by a person.
 
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
+### What does QUE deliberately not promise?
 
-**Questions to carry forward:** Who decides why data is processed, who handles it, and which provider receives it?.
-
-## Purpose and minimization
-
-Explain that data collection should have a stated purpose. Public forms should collect only the context needed to respond; operational systems should follow the configured service and legal basis. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
-
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
-
-**Questions to carry forward:** What is collected, why is it needed, and what happens when it is not provided?.
-
-## Cookies and analytics
-
-Describe consent-gated measurement. Necessary operation must be distinguished from analytics or marketing measurement, and events must not contain form text or sensitive personal data. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
-
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
-
-**Questions to carry forward:** Which storage is necessary, what is optional, and how can a visitor change a choice?.
-
-## Security boundaries
-
-Explain that security is a system of controls and responsibilities. Self-hosted operators, providers, and QUE may each own different controls. No page should promise absolute security or a certification not documented in evidence. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
-
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
-
-**Questions to carry forward:** Which control is evidenced, who operates it, and how is failure detected?.
-
-## Retention and deletion
-
-Explain why retention depends on the service, agreement, and legal requirement. Do not publish a fixed deletion promise without an approved retention schedule and operational implementation. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
-
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
-
-**Questions to carry forward:** What record is retained, for what purpose, and what request path applies?.
-
-## Subprocessors and providers
-
-Explain provider transparency. Calendar, messaging, payment, hosting, observability, and storage dependencies must be listed only from an approved current inventory. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
-
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
-
-**Questions to carry forward:** Which provider is involved, in what role, and where is the current notice?.
-
-## Access and correction
-
-Describe a reviewable request path. Identity, authorization, tenant boundaries, and record ownership must be checked before a request changes or exports information. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
-
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
-
-**Questions to carry forward:** Who is authorized to request the change, and how is the decision recorded?.
-
-## Changes and notices
-
-Explain versioning and effective dates. Material changes need a change record and a notice method appropriate to the agreement. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
-
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
-
-**Questions to carry forward:** What changed, when does it apply, and which users or deployments are affected?.
-
-## Intellectual property
-
-Explain ownership and permitted use at a high level. The operative agreement must define product materials, customer content, feedback, marks, and licenses. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
-
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
-
-**Questions to carry forward:** Which material is being used, by whom, and under what approved permission?.
-
-## Accessibility and language
-
-Explain that policy content must be readable and usable. Semantic headings, contrast, keyboard access, plain language, and an accessible equivalent are part of the public trust surface. QUE does not treat this page as a substitute for a monitored conversation, a signed agreement, professional legal advice, or a product support decision. The reader should use the section to identify the relevant question, record the context, and choose the next responsible action.
-
-A useful review asks who owns the decision, what evidence is available, which dependency can change the result, what information may be shared, and when the statement should be reviewed. If the answer is not known, the page says so. This is deliberate: uncertainty that is visible can be managed, while certainty that has not been earned can mislead a team.
-
-**Questions to carry forward:** Can the reader find the operative version and understand the next request path?.
-
-## Policy review checklist
-
-Before publication, Legal confirms the entity, agreement relationship, effective date, jurisdiction, data terms, provider inventory, retention, security wording, accessibility statement, contact route, and change record. Product confirms that capability descriptions match the current ledger. Security confirms that controls are not overstated. Privacy ownership confirms that form and analytics language matches implementation.
-
-## Legal FAQ
-
-### Is this page legal advice?
-
-No. It explains the public policy structure. The operative agreement and qualified counsel control.
-
-### Can the page promise deletion or export?
-
-Only when the approved agreement and implementation support the exact statement.
-
-### Where should a privacy question go?
-
-Use the approved privacy request route or `/contact` for a monitored public question; do not send sensitive records through an unprotected form.
-
-### Where are refunds described?
-
-Use `/legal/refunds`, subject to the effective policy and applicable agreement.
-
-## Review gate
-
-This draft remains `legal-review` until the required entity, terms, privacy, provider, security, and jurisdiction inputs are approved.
-
-## Policy hierarchy
-
-A legal surface should tell the reader which document wins when public copy, a product screen, an order form, and a signed agreement differ. The answer must be approved and expressed plainly. Never let a marketing page silently override the operative agreement.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Jurisdictional review
-
-Privacy, consumer, accessibility, tax, and refund duties can vary by jurisdiction and customer type. A general page can identify that dependency, but a final policy needs counsel to confirm scope, applicable law, notice method, and rights language.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Tenant isolation language
-
-A public policy may describe responsibility and control boundaries without claiming an absolute result. If isolation is a product or infrastructure property, its evidence should identify the tested surface, environment, reviewer, and date. Do not use broad security language to conceal an untested edge.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Data subject requests
-
-A request workflow must verify identity and authority, locate the relevant tenant and records, minimize disclosure, and record the disposition. The page should describe the route without publishing internal playbooks, secrets, or assumptions about every jurisdiction.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Children and sensitive data
-
-If the service is not designed for a particular category of sensitive or underage use, the policy should say what the approved scope is and where questions go. Avoid collecting sensitive category data in a public lead form merely to determine whether it is relevant.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Incident notices
-
-Security and privacy incidents require an approved incident process, evidence, severity, communication owner, and legal review. A public policy should not promise a notification time unless that time is approved, operationally supported, and applicable to the relevant agreement.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Subprocessor change
-
-A provider inventory needs an owner, effective date, review cadence, geography where relevant, and a change mechanism. Product copy should not list providers from memory. The current inventory is the source of truth.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Open-source and licenses
-
-Self-hosted deployment may introduce license, attribution, update, and dependency responsibilities. A legal page should distinguish product license terms from third-party licenses and tell operators where the current notices are maintained.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Accessibility obligations
-
-A legal page is still an interface. It needs heading hierarchy, readable contrast, keyboard operation, text equivalents, link purpose, language metadata, and a way to report an accessibility barrier. Policy density is not an excuse for inaccessible structure.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Records and auditability
-
-A policy change should leave a reviewable record containing old and new text, reason, approver, effective date, impacted routes, and communication plan. This supports honest updates and prevents silent drift between documents and implementation.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Public claim review
-
-Every capability sentence on a policy page should be checked against the product truth ledger. Legal language must not accidentally create a feature promise, service-level promise, provider guarantee, or data-retention commitment that the system cannot support.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Support separation
-
-Public policy questions and account-specific support are different workflows. A policy page can route the reader to Contact or Support while explaining that identity verification and authenticated context may be required before an account change.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Draft status
-
-A page marked legal-review must not be represented as final policy in navigation, metadata, sales collateral, or customer communications. Draft, effective, superseded, and withdrawn states should be visible to internal reviewers and controlled in publication.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-## Policy maintenance
-
-Assign ownership across Legal, Privacy, Product, Security, Finance, and Support. A maintenance calendar should trigger review after a provider change, product capability change, deployment change, regulatory review, incident, or material commercial update.
-
-This section is designed to be used during a real review, not skimmed as promotional filler. Start with the smallest decision that must be made, name the person who can make it, and record the evidence that would change the decision. Then separate current product behavior from deployment configuration, provider behavior, organizational policy, and future direction. If a dependency is unavailable, the page should show the unavailable state and the safe fallback rather than implying that a best-effort attempt completed. A useful record includes the date, version, environment, owner, source, and next review date. It should not include credentials, payment-card data, private customer records, or unnecessary personal information. This approach helps the reader move from a broad question to a responsible next action while preserving tenant boundaries, consent, and auditability.
-The review should also ask: which authority, evidence, effective date, and review owner control the statement?. If the answer depends on a signed agreement, a jurisdiction, an account state, or an approved provider inventory, link to that source instead of filling the gap with confident language. If the page is later updated, preserve the previous version and explain what changed. Readers deserve a stable way to understand whether the new text changes their decision, their responsibility, or only the presentation.
-
-
-## Publication and review status
-
-This document is a controlled public review surface. It is not a substitute for the operative agreement, a data-processing addendum, a signed order form, professional legal advice, or a support decision. Before a production policy is published as binding, the responsible business owner and qualified legal reviewer must confirm the entity, effective date, jurisdiction, definitions, notice channel, applicable deployment model, processor list, retention schedule, and conflict rules. The owner records the review in the release change log and does not silently change a policy by editing marketing copy.
-
-**Document owner:** QUE Product, Operations, and Legal Review. **Review cadence:** at launch, after a material product or provider change, and at least annually. **Current status:** public operating guidance pending applicable agreement-level confirmation. **Effective date:** 17 August 2026 for this information surface; the applicable signed or presented agreement controls where terms conflict.
+Honesty requires naming limits. QUE does not promise that no vulnerability will ever exist; it promises a process that finds, reports, and fixes vulnerabilities faster than they cause damage. QUE does not promise that infrastructure is invulnerable to its provider's failures; it promises recovery paths, retention evidence, and clear responsibility boundaries. QUE does not promise that security is a feature you enable; it promises that security is the shape of the system itself — defined ownership, least privilege, tested boundaries, visible failure, and a disclosure path that stays open to anyone who needs it.

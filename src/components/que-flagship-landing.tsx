@@ -25,25 +25,25 @@ import {
 } from "@/lib/que-motion-choreography";
 
 const EVIDENCE_MAP: Record<string, { src: string; alt: string; label: string }> = {
-  capacity: {
+  bookings: {
     src: "/marketing/que-product-booking.png",
     alt: "QUE booking workspace showing today's schedule and team capacity as one operational surface.",
-    label: "CAPACITY",
-  },
-  followUp: {
-    src: "/marketing/que-product-customer.png",
-    alt: "Customer-facing booking flow on QUE, showing a clean appointment path.",
-    label: "CUSTOMER PATH",
-  },
-  authority: {
-    src: "/marketing/que-product-team.png",
-    alt: "Team flow surface on QUE showing role-aware coordination across staff.",
-    label: "TEAM FLOW",
+    label: "BOOKINGS",
   },
   schedule: {
     src: "/marketing/que-product-schedule.png",
     alt: "Schedule view on QUE showing the week ahead in one connected surface.",
     label: "SCHEDULE",
+  },
+  customers: {
+    src: "/marketing/que-product-customer.png",
+    alt: "Customer-facing booking flow on QUE, showing a clean appointment path.",
+    label: "CUSTOMER PATH",
+  },
+  team: {
+    src: "/marketing/que-product-team.png",
+    alt: "Team flow surface on QUE showing role-aware coordination across staff.",
+    label: "TEAM FLOW",
   },
   resources: {
     src: "/marketing/que-product-resources.png",
@@ -69,25 +69,39 @@ const ROLE_IMAGE_MAP: Record<"owner" | "staff" | "customer", { src: string; alt:
 
 const chapters = [
   {
-    id: "capacity",
+    id: "bookings",
     index: "01",
-    eyebrow: "CAPACITY",
-    title: "See the shape of the day before it gets noisy.",
-    copy: "Availability, service length, team capacity, and the next booking read as one operational surface—not four tabs competing for attention.",
+    eyebrow: "BOOKINGS",
+    title: "Every booking arrives with its work attached.",
+    copy: "A booking on QUE is not just a time slot. It carries the service, the customer, the staff or resource, the rules, and the next action in one context.",
   },
   {
-    id: "follow-up",
+    id: "schedule",
     index: "02",
-    eyebrow: "FOLLOW-UP",
-    title: "Turn loose ends into owned decisions.",
-    copy: "The work after the booking stays attached to the customer and the person responsible, so nothing disappears into a generic inbox.",
+    eyebrow: "SCHEDULE",
+    title: "The day runs on rules, not memory.",
+    copy: "Availability, service length, buffers, and capacity are defined once and the schedule enforces them. Changes stay visible instead of turning into messages to chase.",
   },
   {
-    id: "authority",
+    id: "customers",
     index: "03",
-    eyebrow: "AUTHORITY",
-    title: "Give every role the context it can act on.",
+    eyebrow: "CUSTOMERS",
+    title: "Customers see the same truth your team does.",
+    copy: "Booking, changes, and follow-up all happen on one path the customer can find. A clearer customer journey starts with a clearer internal one.",
+  },
+  {
+    id: "team",
+    index: "04",
+    eyebrow: "TEAM",
+    title: "Every role works from the context it owns.",
     copy: "Owners, staff, and customers move through distinct protected contexts, with the right amount of visibility for the job in front of them.",
+  },
+  {
+    id: "resources",
+    index: "05",
+    eyebrow: "RESOURCES",
+    title: "Rooms, equipment, and capacity hold the schedule accountable.",
+    copy: "A booking is only real when the service, the person, and the resource all agree. Resources stop being the thing the calendar forgets.",
   },
 ] as const;
 
@@ -96,7 +110,7 @@ type ChapterId = (typeof chapters)[number]["id"];
 export function QueFlagshipLanding() {
   const pageRef = React.useRef<HTMLDivElement>(null);
   const heroRef = React.useRef<HTMLElement>(null);
-  const [activeChapter, setActiveChapter] = React.useState<ChapterId>("capacity");
+  const [activeChapter, setActiveChapter] = React.useState<ChapterId>("bookings");
   const [role, setRole] = React.useState<"owner" | "staff" | "customer">("owner");
   const active = chapters.find((chapter) => chapter.id === activeChapter) ?? chapters[0];
 
@@ -142,6 +156,32 @@ export function QueFlagshipLanding() {
         repeat: -1,
         yoyo: true,
       });
+      gsap.to(".que-flagship__hero-flow li", {
+        keyframes: {
+          opacity: [
+            { value: 0.45, duration: 0 },
+            { value: 1, duration: 0.25 },
+            { value: 1, duration: 0.35 },
+            { value: 0.45, duration: 0.2 },
+          ],
+          borderColor: [
+            { value: "rgba(248, 247, 244, 0.15)", duration: 0 },
+            { value: "rgba(210, 255, 63, 0.85)", duration: 0.25 },
+            { value: "rgba(210, 255, 63, 0.85)", duration: 0.35 },
+            { value: "rgba(248, 247, 244, 0.15)", duration: 0.2 },
+          ],
+          color: [
+            { value: "var(--qf-paper, #f8f7f4)", duration: 0 },
+            { value: "var(--qf-acid, #d2ff3f)", duration: 0.25 },
+            { value: "var(--qf-acid, #d2ff3f)", duration: 0.35 },
+            { value: "var(--qf-paper, #f8f7f4)", duration: 0.2 },
+          ],
+        },
+        duration: 1.6,
+        stagger: { each: 0.9, repeat: -1 },
+        ease: "sine.inOut",
+        delay: 1.1,
+      });
     }, root);
     return () => ctx.revert();
   }, []);
@@ -186,7 +226,7 @@ export function QueFlagshipLanding() {
           <div className="que-flagship__hero-backdrop" aria-hidden="true">
             <img
               className="que-flagship__hero-cinema"
-              src="/marketing/que-hero-cinema.png"
+              src="/marketing/que-home-flow.png"
               alt=""
               aria-hidden="true"
               loading="eager"
@@ -198,29 +238,29 @@ export function QueFlagshipLanding() {
                 <span className="que-flagship__status-dot" /> OPERATING SYSTEM FOR TIME-BASED TEAMS
               </div>
               <h1>
-                <span data-que-hero-line>Make the day</span>
+                <span data-que-hero-line>Run the work</span>
                 <span data-que-hero-line className="que-flagship__hero-accent">
-                  feel obvious.
+                  behind every booking.
                 </span>
               </h1>
               <p className="que-flagship__hero-lede" data-que-reveal>
-                QUE brings bookings, capacity, people, and follow-up into one calm operating
-                rhythm—so teams can spend less time finding the work and more time moving it
-                forward.
+                QUE connects bookings, people, schedules, resources, and customer communication into
+                one operational system. The booking is only the beginning — the day moves from
+                there.
               </p>
               <div className="que-flagship__hero-actions" data-que-reveal>
+                <a href="#system" className="que-flagship__primary-button">
+                  <CirclePlay size={16} /> See how QUE works
+                </a>
                 <Link
-                  to="/auth"
-                  className="que-flagship__primary-button"
+                  to="/features"
+                  className="que-flagship__secondary-button"
                   onClick={() =>
-                    track("public_cta_clicked", { location: "flagship_hero", action: "start" })
+                    track("public_cta_clicked", { location: "flagship_hero", action: "features" })
                   }
                 >
-                  Start with QUE <ArrowUpRight size={17} />
+                  Explore features <ArrowUpRight size={16} />
                 </Link>
-                <a href="#system" className="que-flagship__secondary-button">
-                  <CirclePlay size={16} /> See the operating pattern
-                </a>
               </div>
               <div className="que-flagship__hero-meta" data-que-reveal>
                 <span>
@@ -233,6 +273,19 @@ export function QueFlagshipLanding() {
             </div>
             <div className="que-flagship__hero-product" data-que-reveal>
               <ProductSurface chapter={activeChapter} role={role} />
+              <div
+                className="que-flagship__hero-flow"
+                aria-label="How a booking moves through the system"
+              >
+                <span>NEW BOOKING</span>
+                <ol>
+                  <li>Booking created</li>
+                  <li>Availability checked</li>
+                  <li>Staff and context updated</li>
+                  <li>Customer notified</li>
+                  <li>The day moves forward</li>
+                </ol>
+              </div>
               <div className="que-flagship__hero-caption">
                 <span>OPERATING SURFACE / ILLUSTRATIVE</span>
                 <span>
@@ -326,13 +379,18 @@ export function QueFlagshipLanding() {
         <section id="roles" className="que-flagship__roles que-flagship__section">
           <div className="que-flagship__container que-flagship__roles-grid">
             <div className="que-flagship__section-intro" data-que-reveal>
-              <p className="que-flagship__section-label">ONE IDENTITY. CLEAR CONTEXT.</p>
-              <h2>Everyone sees the work they can move.</h2>
+              <p className="que-flagship__section-label">LESS TIME COORDINATING</p>
+              <h2>Less time coordinating. More time running the business.</h2>
               <p>
-                Owners direct the business. Staff run the day. Customers get a clean appointment
-                path. The system stays connected without making every role share one screen.
+                Morning, midday, end of day — the work that used to live in questions gets answered
+                by the system. Owners, staff, and customers each get a clean path through their part
+                of the day.
               </p>
-              <div className="que-flagship__role-switcher" role="tablist" aria-label="Role views">
+              <div
+                className="que-flagship__role-switcher"
+                role="tablist"
+                aria-label="Moments of the working day"
+              >
                 {(["owner", "staff", "customer"] as const).map((item) => (
                   <button
                     key={item}
@@ -342,7 +400,11 @@ export function QueFlagshipLanding() {
                     aria-selected={role === item}
                     onClick={() => setRole(item)}
                   >
-                    {item}
+                    {item === "owner"
+                      ? "Morning"
+                      : item === "staff"
+                        ? "During the day"
+                        : "End of day"}
                   </button>
                 ))}
               </div>
@@ -352,12 +414,12 @@ export function QueFlagshipLanding() {
                 <span>
                   <span className="que-flagship__status-dot" />{" "}
                   {role === "owner"
-                    ? "OWNER CONTROL"
+                    ? "MORNING — OWNER LOOK"
                     : role === "staff"
-                      ? "STAFF FLOW"
-                      : "CUSTOMER SPACE"}
+                      ? "MIDDAY — STAFF FLOW"
+                      : "CLOSING — CUSTOMER PATH"}
                 </span>
-                <span>Protected context</span>
+                <span>The day in one place</span>
               </div>
               <div className="que-evidence-frame">
                 <img
@@ -389,9 +451,10 @@ export function QueFlagshipLanding() {
           </div>
           <div className="que-flagship__container que-flagship__visual-copy">
             <p className="que-flagship__section-label">THE POINT OF CONTROL</p>
-            <h2>Make the next decision easier to see.</h2>
+            <h2>Every booking should understand the work around it.</h2>
             <div className="que-flagship__visual-side">
-              A good operating surface does not ask for attention. It returns it.
+              The future isn't more tools. It's better coordination — one place where the booking,
+              the people, and the day finally agree.
             </div>
           </div>
         </section>
@@ -419,10 +482,11 @@ export function QueFlagshipLanding() {
 
 function TransformationScene() {
   const fragments = [
-    { label: "Calendar", detail: "Availability" },
-    { label: "Messages", detail: "Follow-up" },
-    { label: "Spreadsheet", detail: "Capacity" },
-    { label: "Notes", detail: "Ownership" },
+    { label: "Messages", detail: "Manual follow-up" },
+    { label: "Spreadsheets", detail: "Capacity" },
+    { label: "Calendars", detail: "Availability" },
+    { label: "Manual follow-up", detail: "Unowned" },
+    { label: "Disconnected tools", detail: "No shared picture" },
   ];
   return (
     <section
@@ -507,11 +571,14 @@ function TransformationStage() {
 
 function WorkflowScene() {
   const steps = [
-    ["01", "Booking created"],
-    ["02", "Availability checked"],
-    ["03", "Team notified"],
-    ["04", "Customer updated"],
-    ["05", "Operations synchronized"],
+    ["01", "Customer", "The request arrives."],
+    ["02", "Booking", "One record, owned and real."],
+    ["03", "Time", "Availability checked, not guessed."],
+    ["04", "Staff", "The right person, with context."],
+    ["05", "Resources", "Room, machine, or gear reserved."],
+    ["06", "Payment", "Commitment confirmed."],
+    ["07", "Communication", "Customer and team stay aligned."],
+    ["08", "Follow-up", "The next visit starts before this one ends."],
   ];
   return (
     <section
@@ -521,25 +588,30 @@ function WorkflowScene() {
     >
       <div className="que-flagship__container que-flagship__workflow-grid">
         <div className="que-flagship__workflow-copy" data-que-reveal>
-          <p className="que-flagship__section-label">HOW IT MOVES</p>
-          <h2 id="workflow-title">A booking is not a moment. It is a chain of decisions.</h2>
+          <p className="que-flagship__section-label">A BOOKING IS ONLY THE BEGINNING</p>
+          <h2 id="workflow-title">The hidden chain behind every booking.</h2>
           <p>
-            Keep the chain observable, owned, and ready for the next person to act—without asking
-            the team to reconcile five separate systems.
+            A booking only starts the work. Behind it sits a chain — customer, time, staff,
+            resources, payment, communication, follow-up. When the chain is visible, no one has to
+            remember it. When it is hidden, someone always pays for it.
           </p>
           <Link to="/auth" className="que-flagship__text-action">
             See the operating pattern <ArrowUpRight size={15} />
           </Link>
         </div>
-        <ol className="que-flagship__workflow-list" aria-label="QUE booking workflow">
-          {steps.map(([index, label], stepIndex) => (
+        <ol
+          className="que-flagship__workflow-list"
+          aria-label="The hidden chain behind every booking"
+        >
+          {steps.map(([index, label, detail], stepIndex) => (
             <li key={label} data-que-reveal>
               <span className="que-flagship__workflow-index">{index}</span>
               <span className="que-flagship__workflow-label">{label}</span>
+              <span className="que-flagship__workflow-detail">{detail}</span>
               <span
                 className={`que-flagship__workflow-status ${stepIndex === steps.length - 1 ? "is-final" : ""}`}
               >
-                {stepIndex === steps.length - 1 ? "Ready" : "Connected"}
+                {stepIndex === steps.length - 1 ? "Day moves forward" : "Connected"}
               </span>
             </li>
           ))}
@@ -551,12 +623,14 @@ function WorkflowScene() {
 
 function SystemsMapScene() {
   const systems = [
-    "Bookings",
-    "Scheduling",
-    "Communication",
+    "Customer",
+    "Booking",
+    "Time",
+    "Staff",
     "Resources",
-    "Automation",
-    "Visibility",
+    "Payment",
+    "Communication",
+    "Follow-up",
   ];
   return (
     <section
@@ -566,13 +640,25 @@ function SystemsMapScene() {
       <div className="que-flagship__container">
         <div className="que-flagship__systems-head" data-que-reveal>
           <div>
-            <p className="que-flagship__section-label">THE SYSTEMS MAP</p>
-            <h2 id="systems-map-title">One signal across the work.</h2>
+            <p className="que-flagship__section-label">THE POINT OF CONTROL</p>
+            <h2 id="systems-map-title">
+              Your booking system should understand the work around the booking.
+            </h2>
           </div>
           <p>
-            Connect the parts that shape the booking experience without turning the team’s day into
-            an integration project.
+            Every part of the day — customer, booking, time, staff, resources, payment,
+            communication, follow-up — belongs to the same operational picture. One system
+            coordinates the work instead of passing it between tools.
           </p>
+          <Link
+            to="/why-que"
+            className="que-flagship__text-action"
+            onClick={() =>
+              track("public_cta_clicked", { location: "flagship_systems", path: "/why-que" })
+            }
+          >
+            Why QUE built it this way <ArrowUpRight size={15} />
+          </Link>
         </div>
         <div className="que-flagship__systems-canvas" data-que-reveal>
           <div className="que-flagship__systems-core">
@@ -602,16 +688,25 @@ function SolutionsTeaserScene() {
   const solutions = [
     {
       title: "Clinics & Medspas",
+      img: "/marketing/que-sol-clinics.png",
+      imgAlt:
+        "Illustrative operating scene for clinics and medspas — care continuing past the appointment.",
       copy: "Booking flow for practices where the appointment is the beginning of care, not the whole story.",
       path: "/solutions/clinics-medspas",
     },
     {
       title: "Studios & Salons",
+      img: "/marketing/que-sol-studios.png",
+      imgAlt:
+        "Illustrative operating scene for studios and salons — classes, memberships, and a full week in rhythm.",
       copy: "Scheduling that keeps up with classes, memberships, and the rhythm of a full week.",
       path: "/solutions/studios-salons",
     },
     {
       title: "Multi-location Teams",
+      img: "/marketing/que-sol-multiloc.png",
+      imgAlt:
+        "Illustrative operating scene for multi-location teams — one picture across every site.",
       copy: "One operating picture across every location, without forcing every site into the same template.",
       path: "/solutions/multi-location-teams",
     },
@@ -641,6 +736,9 @@ function SolutionsTeaserScene() {
                 track("public_cta_clicked", { location: "flagship_solutions", path: item.path })
               }
             >
+              <span className="que-flagship__solutions-teaser-visual">
+                <img src={item.img} alt={item.imgAlt} loading="lazy" />
+              </span>
               <span className="que-flagship__solutions-teaser-title">{item.title}</span>
               <span className="que-flagship__solutions-teaser-copy">{item.copy}</span>
               <span className="que-flagship__solutions-teaser-action">
@@ -752,7 +850,11 @@ function ResourcesTeaserScene() {
 function EvidencePanel({ chapter }: { chapter: string }) {
   const panelRef = React.useRef<HTMLDivElement>(null);
   const imageRef = React.useRef<HTMLImageElement>(null);
-  const evidence = EVIDENCE_MAP[chapter] ?? EVIDENCE_MAP.capacity;
+  const evidence =
+    EVIDENCE_MAP[chapter] ??
+    EVIDENCE_MAP.capacity ??
+    EVIDENCE_MAP.bookings ??
+    Object.values(EVIDENCE_MAP)[0];
 
   React.useLayoutEffect(() => {
     const root = panelRef.current;
