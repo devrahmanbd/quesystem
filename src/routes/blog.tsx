@@ -7,6 +7,7 @@ import {
   type EditorialArticle,
 } from "@/lib/phase-9-editorial";
 import { publicMetaFor } from "@/lib/public-meta";
+import { PublicSiteNav } from "@/components/public-site-nav";
 
 type CmsPost = {
   slug: string;
@@ -114,6 +115,7 @@ function BlogIndex() {
 
   return (
     <main className="phase-9-blog" aria-labelledby="blog-title">
+      <PublicSiteNav />
       <section className="phase-9-blog__hero">
         <div className="phase-9-blog__hero-grid">
           <div>

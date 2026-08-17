@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { extractHeadings, renderMarkdown } from "@/lib/markdown";
 import { validatePhase5Page, type Phase5PageKey } from "@/lib/phase-5-content-contract";
+import { PublicSiteNav } from "@/components/public-site-nav";
 
 type GovernedMarketingContentPageProps = {
   page: Phase5PageKey;
@@ -40,6 +41,7 @@ export function GovernedMarketingContentPage({
       className="home-content-page governed-marketing-content-page"
       aria-labelledby={`${page}-content-title`}
     >
+      <PublicSiteNav />
       <div className="home-content-page__shell">
         <aside className="home-content-page__toc" aria-label={`${title} page guide`}>
           <p className="home-content-page__eyebrow">{eyebrow}</p>
