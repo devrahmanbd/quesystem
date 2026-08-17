@@ -89,11 +89,11 @@ export function runPhase12ReleaseGate(root = process.cwd()): ReleaseGateResult {
     check(
       "public-route-inventory",
       "seo",
-      PHASE_11_PUBLIC_ROUTES.length === 11 ? "pass" : "block",
+      PHASE_11_PUBLIC_ROUTES.length === 16 ? "pass" : "block",
       `${PHASE_11_PUBLIC_ROUTES.length} public routes are governed by the Phase 11 inventory.`,
     ),
   );
-  if (PHASE_11_PUBLIC_ROUTES.length !== 11) blockers.push("Public route inventory is incomplete.");
+  if (PHASE_11_PUBLIC_ROUTES.length !== 16) blockers.push("Public route inventory is incomplete.");
 
   const schemaResult = validateSchemaCandidates(["WebPage", "FAQPage"]);
   checks.push(

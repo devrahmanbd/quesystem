@@ -453,18 +453,21 @@ export interface RobotsRule {
  *  without being declared here (or the audit fails). */
 export const STATIC_PUBLIC_ROUTES: readonly string[] = [
   "/",
-  "/pricing",
   "/features",
-  "/about",
-  "/contact",
-  "/help",
-  "/support",
-  "/security",
+  "/why-que",
+  "/solutions",
+  "/pricing",
+  "/documentation",
   "/docs",
+  "/resources",
   "/blog",
+  "/contact",
+  "/security",
   "/legal/privacy",
   "/legal/terms",
-  "/legal/refunds",
+  "/refund-policy",
+  "/sitemap.xml",
+  "/rss.xml",
 ] as const;
 
 export const GATED_PATH_PREFIXES: readonly string[] = [
@@ -588,4 +591,57 @@ export function scanAuthenticatedRobotsDirectives(src: string): {
     src.includes(`"${AUTHENTICATED_GOOGLEBOT_DIRECTIVE}"`) ||
     src.includes(`'${AUTHENTICATED_GOOGLEBOT_DIRECTIVE}'`);
   return { robotsFound, googlebotFound };
+}
+
+/** Build truthful SoftwareApplication JSON-LD without inventing ratings,
+ * pricing, or adoption counts that the public site cannot substantiate. */
+export function buildSoftwareApplicationJsonLd(ctx: StructuredDataContext): JsonLdBlock {
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: ctx.brandName ?? BRAND_NAME,
+    description: ctx.tagline ?? BRAND_TAGLINE,
+    url: ctx.baseUrl,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+  };
+}
+
+/** Build a monitored contact surface with explicit organization ownership. */
+export function buildContactPageJsonLd(
+  ctx: StructuredDataContext,
+  contactUrl: string,
+): JsonLdBlock {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    name: `${ctx.brandName ?? BRAND_NAME} contact`,
+    description: `Contact ${ctx.brandName ?? BRAND_NAME} for sales, support, implementation, security, or privacy questions.`,
+    url: contactUrl,
+    about: {
+      "@type": "Organization",
+      name: ctx.brandName ?? BRAND_NAME,
+      url: ctx.baseUrl,
+    },
+  };
+}
+
+export function validateStructuredDataTypes(types: readonly string[]): {
+  ok: boolean;
+  errors: string[];
+} {
+  const allowed = new Set([
+    "Organization",
+    "WebSite",
+    "WebPage",
+    "Article",
+    "FAQPage",
+    "BreadcrumbList",
+    "SoftwareApplication",
+    "ContactPage",
+  ]);
+  const errors = types
+    .filter((type) => !allowed.has(type))
+    .map((type) => `Unsupported structured-data type: ${type}`);
+  return { ok: errors.length === 0, errors };
 }

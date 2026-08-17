@@ -4,12 +4,17 @@ export const PHASE_11_PUBLIC_ROUTES = [
   "/why-que",
   "/solutions",
   "/pricing",
+  "/documentation",
   "/docs",
   "/resources",
   "/blog",
   "/contact",
-  "/legal",
-  "/legal/refunds",
+  "/security",
+  "/legal/privacy",
+  "/legal/terms",
+  "/refund-policy",
+  "/sitemap.xml",
+  "/rss.xml",
 ] as const;
 
 export type PublicRoute = (typeof PHASE_11_PUBLIC_ROUTES)[number];
@@ -22,6 +27,7 @@ export const INDEXABLE_SCHEMA_CANDIDATES = [
   "FAQPage",
   "BreadcrumbList",
   "SoftwareApplication",
+  "ContactPage",
 ] as const;
 
 export const FORBIDDEN_UNSUPPORTED_SCHEMA = [
