@@ -8,6 +8,8 @@ import {
 } from "@/lib/phase-9-editorial";
 import { fitMetaTitle } from "@/lib/public-seo";
 import { publicMetaFor } from "@/lib/public-meta";
+import { PublicSiteNav } from "@/components/public-site-nav";
+import { QueSiteFooter } from "@/components/que-site-footer";
 
 type CmsArticle = {
   slug: string;
@@ -119,6 +121,7 @@ function BlogPost() {
     .filter((item): item is EditorialArticle => Boolean(item));
   return (
     <main className="phase-9-article" aria-labelledby="article-title">
+      <PublicSiteNav />
       <header className="phase-9-article__hero">
         <div className="phase-9-article__hero-inner">
           <Link to="/blog" className="phase-9-article__back">
@@ -219,6 +222,9 @@ function BlogPost() {
           <Link to="/contact">Talk to QUE</Link>
         </div>
       </section>
+      <div className="que-site-palette">
+        <QueSiteFooter />
+      </div>
     </main>
   );
 }

@@ -8,6 +8,7 @@ import {
 } from "@/lib/phase-9-editorial";
 import { publicMetaFor } from "@/lib/public-meta";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import { QueSiteFooter } from "@/components/que-site-footer";
 
 type CmsPost = {
   slug: string;
@@ -272,6 +273,9 @@ function BlogIndex() {
           <Link to="/contact">Talk through your workflow</Link>
         </div>
       </section>
+      <div className="que-site-palette">
+        <QueSiteFooter />
+      </div>
     </main>
   );
 }

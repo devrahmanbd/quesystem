@@ -18,7 +18,17 @@ export const Route = createFileRoute("/docs/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: () => listCmsPosts({ data: { kind: "doc" } }),
+  loader: async () => {
+    let docs: DocItem[] = [];
+    try {
+      docs = (await listCmsPosts({ data: { kind: "doc" } })) as DocItem[];
+    } catch (error) {
+      console.warn("[docs/index] CMS list unavailable; rendering governed fallback", {
+        message: error instanceof Error ? error.message : "unknown error",
+      });
+    }
+    return docs;
+  },
   component: DocsIndex,
 });
 
@@ -31,7 +41,7 @@ type DocItem = {
 };
 
 function DocsIndex() {
-  const docs = Route.useLoaderData() as DocItem[];
+  const docs = (Route.useLoaderData() ?? []) as DocItem[];
   return (
     <div>
       <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Welcome</p>
@@ -58,7 +68,16 @@ function DocsIndex() {
             </span>
           </Link>
         ))}
-        {docs.length === 0 && <p className="text-sm text-muted-foreground">No docs yet.</p>}
+        {docs.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Published doc posts arrive here from the CMS. In the meantime, the{" "}
+            <Link to="/documentation" className="underline hover:text-foreground">
+              task-oriented Documentation guide
+            </Link>{" "}
+            covers bookings, scheduling, customers, teams, forms, integrations, embeds, API,
+            webhooks, security, and self-hosting.
+          </p>
+        )}
       </div>
     </div>
   );

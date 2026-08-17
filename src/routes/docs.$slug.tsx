@@ -5,16 +5,27 @@ import { renderMarkdown, extractHeadings, linkifyDocs } from "@/lib/markdown";
 
 export const Route = createFileRoute("/docs/$slug")({
   loader: async ({ params }) => {
-    const [post, all] = await Promise.all([
-      getCmsPost({ data: { kind: "doc", slug: params.slug } }),
-      listCmsPosts({ data: { kind: "doc" } }),
-    ]);
-    if (!post) throw notFound();
-    return { post, all };
+    let post: Awaited<ReturnType<typeof getCmsPost>> = null;
+    let all: Array<{ slug: string; title: string }> = [];
+    let cmsUnavailable = false;
+    try {
+      [post, all] = await Promise.all([
+        getCmsPost({ data: { kind: "doc", slug: params.slug } }),
+        listCmsPosts({ data: { kind: "doc" } }),
+      ]);
+    } catch (error) {
+      cmsUnavailable = true;
+      console.warn("[docs/$slug] CMS unavailable", {
+        message: error instanceof Error ? error.message : "unknown error",
+      });
+    }
+    if (!post && !cmsUnavailable) throw notFound();
+    return { post, all, cmsUnavailable };
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
     const { post } = loaderData;
+    if (!post) return { meta: [{ title: "Documentation — QUE" }] };
     const title = post.seo_title ?? `${post.title} — QUE Docs`;
     const description = post.seo_description ?? post.excerpt ?? "QUE documentation.";
     const url = `/docs/${params.slug}`;
@@ -73,7 +84,30 @@ function findRelated(
 }
 
 function DocPage() {
-  const { post, all } = Route.useLoaderData();
+  const { post, all, cmsUnavailable } = Route.useLoaderData();
+
+  if (!post) {
+    return (
+      <div className="py-12">
+        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Documentation</p>
+        <h1 className="font-display mt-3 text-3xl tracking-tight">Doc content unavailable</h1>
+        <p className="mt-4 max-w-2xl text-muted-foreground">
+          The content store could not be reached while rendering this page. The task-oriented{" "}
+          <Link to="/documentation" className="underline hover:text-foreground">
+            Documentation guide
+          </Link>{" "}
+          carries the same material in another format. If this persists, report it on{" "}
+          <Link to="/contact" className="underline hover:text-foreground">
+            the contact page
+          </Link>
+          .
+        </p>
+        <Link to="/docs" className="mt-8 inline-block text-sm underline">
+          ← Back to docs
+        </Link>
+      </div>
+    );
+  }
   const html = useMemo(
     () => linkifyDocs(renderMarkdown(post.body_md), all, post.slug),
     [post.body_md, post.slug, all],

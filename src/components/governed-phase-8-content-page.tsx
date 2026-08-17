@@ -4,6 +4,7 @@ import { createRevealTimeline, readMotionContext } from "@/lib/que-motion-choreo
 import { extractHeadings, renderMarkdown } from "@/lib/markdown";
 import { validatePhase8Page, type Phase8Page } from "@/lib/phase-8-content-contract";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import { QueSiteFooter } from "@/components/que-site-footer";
 import { PHASE_8_EVIDENCE_IMAGES, PHASE_8_EVIDENCE_LABELS } from "@/lib/page-evidence-images";
 
 type Phase8Props = {
@@ -165,6 +166,9 @@ export function GovernedPhase8ContentPage({
             </div>
           </footer>
         </article>
+      </div>
+      <div className="que-site-palette">
+        <QueSiteFooter />
       </div>
     </main>
   );

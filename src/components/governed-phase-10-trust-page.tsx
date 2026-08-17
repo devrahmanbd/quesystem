@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { renderMarkdown } from "@/lib/markdown";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import { QueSiteFooter } from "@/components/que-site-footer";
 import { TRUST_EVIDENCE_IMAGES } from "@/lib/page-evidence-images";
 
 interface GovernedPhase10TrustPageProps {
@@ -129,6 +130,9 @@ export function GovernedPhase10TrustPage({
           </div>
         </div>
       </section>
+      <div className="que-site-palette">
+        <QueSiteFooter />
+      </div>
     </main>
   );
 }

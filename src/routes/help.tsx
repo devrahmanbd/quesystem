@@ -7,6 +7,8 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { submitSupportTicket } from "@/lib/tickets.functions";
 import { QueLogo } from "@/components/que-logo";
+import { PublicSiteNav } from "@/components/public-site-nav";
+import { QueSiteFooter } from "@/components/que-site-footer";
 
 export const Route = createFileRoute("/help")({
   ssr: false,
@@ -64,81 +66,87 @@ function HelpPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12">
-      <Link to="/" className="flex items-center" aria-label="Que home">
-        <QueLogo contextual className="h-9 w-9 text-foreground" />
-      </Link>
-      <h1 className="mt-8 font-display text-3xl">Account help & recovery</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Locked out, can't reset your password, or need admin assistance? Open a ticket and our team
-        will respond by email.
-      </p>
+    <main className="que-marketing-page">
+      <PublicSiteNav />
+      <div className="mx-auto max-w-2xl px-4 py-12">
+        <Link to="/" className="flex items-center" aria-label="Que home">
+          <QueLogo contextual className="h-9 w-9 text-foreground" />
+        </Link>
+        <h1 className="mt-8 font-display text-3xl">Account help & recovery</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Locked out, can't reset your password, or need admin assistance? Open a ticket and our
+          team will respond by email.
+        </p>
 
-      {sent ? (
-        <div className="mt-8 rounded-xl border border-border bg-card p-6">
-          <h2 className="font-medium">Ticket received ✓</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Reference will be sent to {email}. Expect a reply within one business day.
-          </p>
-        </div>
-      ) : (
-        <form
-          onSubmit={submit}
-          className="mt-8 space-y-4 rounded-xl border border-border bg-card p-6"
-        >
-          <div>
-            <label className="mb-1 block text-xs font-medium">Category</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as typeof category)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            >
-              <option value="account_recovery">Account recovery</option>
-              <option value="billing">Billing</option>
-              <option value="technical">Technical issue</option>
-              <option value="other">Other</option>
-            </select>
+        {sent ? (
+          <div className="mt-8 rounded-xl border border-border bg-card p-6">
+            <h2 className="font-medium">Ticket received ✓</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Reference will be sent to {email}. Expect a reply within one business day.
+            </p>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Your email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Subject</label>
-            <input
-              required
-              maxLength={160}
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Describe the issue</label>
-            <textarea
-              required
-              maxLength={4000}
-              rows={6}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+        ) : (
+          <form
+            onSubmit={submit}
+            className="mt-8 space-y-4 rounded-xl border border-border bg-card p-6"
           >
-            {busy ? "Submitting…" : "Submit ticket"}
-          </button>
-        </form>
-      )}
-    </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium">Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as typeof category)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              >
+                <option value="account_recovery">Account recovery</option>
+                <option value="billing">Billing</option>
+                <option value="technical">Technical issue</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium">Your email</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium">Subject</label>
+              <input
+                required
+                maxLength={160}
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium">Describe the issue</label>
+              <textarea
+                required
+                maxLength={4000}
+                rows={6}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+            >
+              {busy ? "Submitting…" : "Submit ticket"}
+            </button>
+          </form>
+        )}
+      </div>
+      <div className="que-site-palette">
+        <QueSiteFooter />
+      </div>
+    </main>
   );
 }

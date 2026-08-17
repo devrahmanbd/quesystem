@@ -3,6 +3,7 @@ import React, { useMemo } from "react";
 import { extractHeadings, renderMarkdown } from "@/lib/markdown";
 import { validatePhase5Page, type Phase5PageKey } from "@/lib/phase-5-content-contract";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import { QueSiteFooter } from "@/components/que-site-footer";
 import { createRevealTimeline, readMotionContext } from "@/lib/que-motion-choreography";
 import { PAGE_EVIDENCE_IMAGES, evidenceForPage } from "@/lib/page-evidence-images";
 
@@ -121,6 +122,9 @@ export function GovernedMarketingContentPage({
             </div>
           </footer>
         </article>
+      </div>
+      <div className="que-site-palette">
+        <QueSiteFooter />
       </div>
     </section>
   );

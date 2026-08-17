@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import { QueSiteFooter } from "@/components/que-site-footer";
 import {
   createRevealTimeline,
   createTransformationWipe,
@@ -403,13 +404,8 @@ export function QueFlagshipLanding() {
           </div>
         </section>
       </main>
-      <footer className="que-flagship__footer">
-        <div className="que-flagship__container">
-          <span className="que-flagship__footer-brand">
-            QUE / OPERATING SYSTEM FOR TIME-BASED TEAMS
-          </span>
-          <span>© {new Date().getFullYear()} QUE</span>
-        </div>
+      <footer className="que-flagship__footer que-site-palette">
+        <QueSiteFooter />
       </footer>
     </div>
   );
