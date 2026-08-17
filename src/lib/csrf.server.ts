@@ -1,24 +1,12 @@
-// Server-only CSRF / origin guard for `/api/public/*` state-changing endpoints.
+// Server-only origin guard for state-changing public endpoints.
 //
-// Mitigates: missing CSRF tokens + wildcard CORS on embed/newsletter/track
-// endpoints enabling cross-origin state-changing attacks.
-//
-// Strategy:
-//   1) For browser-initiated POSTs we require the request `Origin` (or
-//      `Referer`) host to match an allow-list:
-//        - the request host itself (same-origin SPA calls)
-//        - any host in CSRF_ALLOWED_ORIGINS (comma-separated env)
-//        - "*" only if explicitly opted in via CSRF_ALLOW_ANY=1 (the embed
-//          widget, which is rendered cross-origin by design AND is already
-//          scoped to non-mutating tenant data).
-//   2) For server-to-server / webhook callers we accept missing Origin only
-//      when the route opts in via `allowNoOrigin: true` (those routes must
-//      verify a signature or shared secret themselves).
-//
-// Pair with rateLimit() and route-level signature checks. This is defense in
-// depth, not a replacement for signature verification on webhooks.
+// Cross-origin access is allowlist-only. There is intentionally no production
+// wildcard bypass: embed telemetry must use an origin configured through
+// CSRF_ALLOWED_ORIGINS and must not be treated as authenticated state change.
 
 export type CsrfResult = { ok: true } | { ok: false; reason: string };
+
+type OriginOptions = { allowNoOrigin?: boolean };
 
 function hostOf(value: string | null): string | null {
   if (!value) return null;
@@ -30,36 +18,54 @@ function hostOf(value: string | null): string | null {
 }
 
 function envAllowedHosts(): string[] {
-  const raw = process.env.CSRF_ALLOWED_ORIGINS ?? "";
-  return raw
+  return (process.env.CSRF_ALLOWED_ORIGINS ?? "")
     .split(",")
-    .map((s) => hostOf(s.trim()) ?? s.trim().toLowerCase())
+    .map((value) => hostOf(value.trim()) ?? value.trim().toLowerCase())
     .filter(Boolean);
 }
 
-export function checkOrigin(
-  request: Request,
-  opts: { allowNoOrigin?: boolean; allowAny?: boolean } = {},
-): CsrfResult {
-  const method = request.method.toUpperCase();
-  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return { ok: true };
+function allowedHosts(request: Request): Set<string> {
+  const selfHost = hostOf(`https://${request.headers.get("host") ?? ""}`);
+  return new Set([selfHost, ...envAllowedHosts()].filter(Boolean) as string[]);
+}
 
+export function requestOrigin(request: Request): string | null {
+  return hostOf(request.headers.get("origin")) ?? hostOf(request.headers.get("referer"));
+}
+
+export function isAllowedOrigin(request: Request): boolean {
+  const origin = requestOrigin(request);
+  return origin != null && allowedHosts(request).has(origin);
+}
+
+export function corsHeaders(request: Request): Record<string, string> {
   const origin = hostOf(request.headers.get("origin"));
-  const referer = hostOf(request.headers.get("referer"));
-  const candidate = origin ?? referer;
+  if (!origin || !allowedHosts(request).has(origin)) return {};
+  return {
+    "Access-Control-Allow-Origin": request.headers.get("origin") ?? origin,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type",
+    Vary: "Origin",
+  };
+}
 
-  if (!candidate) {
+export function checkOrigin(request: Request, opts: OriginOptions = {}): CsrfResult {
+  const method = request.method.toUpperCase();
+  if (method === "GET" || method === "HEAD") return { ok: true };
+
+  const origin = requestOrigin(request);
+  if (!origin) {
     if (opts.allowNoOrigin) return { ok: true };
     return { ok: false, reason: "missing-origin" };
   }
 
-  if (opts.allowAny || process.env.CSRF_ALLOW_ANY === "1") return { ok: true };
+  // A legacy bypass variable must never silently weaken production security.
+  if (process.env.CSRF_ALLOW_ANY === "1") {
+    return { ok: false, reason: "global-origin-bypass-disabled" };
+  }
 
-  const selfHost = hostOf(`https://${request.headers.get("host") ?? ""}`) ?? "";
-  const allowed = new Set<string>([selfHost, ...envAllowedHosts()].filter(Boolean));
-  if (allowed.has(candidate)) return { ok: true };
-
-  return { ok: false, reason: `origin-not-allowed:${candidate}` };
+  if (allowedHosts(request).has(origin)) return { ok: true };
+  return { ok: false, reason: "origin-not-allowed" };
 }
 
 export function forbidden(reason: string, extraHeaders: Record<string, string> = {}) {
