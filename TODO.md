@@ -1,986 +1,390 @@
-# QUE — Product Experience Recovery Plan
+# QUE — 12-Phase Product, Marketing, Security, and Production Roadmap
 
-**Purpose:** Replace the fragmented dashboard-only work with one integrated plan for a fast, distinctive, trustworthy startup product. This plan covers the **public landing**, canonical brand assets, `/dashboard` subscriber operations, staff and dual-persona behavior, authenticated customer handoff, performance, accessibility, real backend contracts, and authentic visual QA.
+**Document status:** Rebuilt 2026-08-17
+**Owner:** QUE product, engineering, design, content, security, and operations
+**Repository:** `devrahmanbd/quesystem2`
+**Live deployment:** [https://que.qubickle.com/](https://que.qubickle.com/)
+**Release posture:** **Not production-ready for high-audience traffic.** The repository contains meaningful product and security foundations, but the live deployment is currently serving an older build and the promised long-form marketing program is not complete.
 
-> **Product thesis:** QUE is not a traditional booking-business website. It is a high-velocity operating system for service teams whose work happens in time slots, with customers, staff, availability, payments, and follow-up moving at once. The product must make a busy user feel **oriented, capable, and ahead of the day** in a few seconds.
+> **Product thesis:** QUE is a booking-led operating system for service teams. It should reduce the mental work around availability, customers, staff, resources, payment, reminders, follow-up, and recovery—not merely provide another calendar.
 
-> **Migration test:** A serious operator who could self-host an open-source alternative should see three reasons to move to QUE: **less mental work**, **faster operational action**, and **a more coherent experience without configuration burden**. This is earned through genuine product behavior and performance, not fabricated metrics or marketing urgency.
-
----
-
-## 0. Starting Point: What Is True Today
-
-The repository already has important functional foundations that must be preserved: separate platform (`/root`), subscriber (`/dashboard`), and customer (`/account`) authority boundaries; owner/staff role-aware dashboard data; authorized server functions; customer-context separation; booking, inbox, services, staff, and availability workspaces; security remediation; self-host deployment work; skeletons, error boundaries, and private authenticated-route metadata.
-
-The current visual system is not coherent. The public landing uses a white/slate, serif-led editorial conversion pattern. The subscriber workspace uses a separate mineral/electric-blue/aqua system. The canonical QUE mark and favicon use a charcoal/white angled-stripe motif with coral signal dots. Marketing currently uses a MingCute **icon font**, while many product routes use Lucide SVG icons directly. These are competing product identities, not a deliberate system.
-
-| Existing strength to preserve | Existing problem to correct |
-|---|---|
-| Role-safe, authorized operational data and mutation paths | Equal-card/KPI layouts make real work feel generic and low-priority. |
-| Three-shell authority isolation | Public landing, global app shell, and subscriber workspace do not share one brand grammar. |
-| Customer and management contexts remain distinct | The switch between contexts is functionally sound but needs a premium, instantly understandable identity model. |
-| Scoped workspace styles, recovery states, mobile navigation, and motion fallbacks | The dashboard is too cautious and visually anonymous for a high-performance startup. |
-| Canonical `public/que-logo.svg` and `public/favicon.svg` | Logos, text wordmarks, favicon, marketing surfaces, and app navigation are not governed by one asset policy. |
-| Security and production self-hosting remediation | Product quality cannot be demonstrated truthfully because a non-production Supabase tenant/user data set is not yet available for authentic visual QA. |
-
-### 0.1 Non-negotiable constraints
-
-| Constraint | Required behavior |
-|---|---|
-| **Authority isolation** | `/root` imports and renders no subscriber workspace components. `/dashboard` does not merge customer records or privileges into management screens. `/account` remains a customer destination. |
-| **Role clarity** | Owner and staff share trusted data primitives but have visibly different task hierarchy. Hiding owner links is not sufficient. |
-| **Backend truth** | No action, metric, status, customer, revenue figure, or screenshot may be represented as live unless it comes from an authorized backend contract. |
-| **Closed-source product** | Product source, server-only configuration, and infrastructure credentials must not be exposed through client bundles, screenshots, demos, or public marketing claims. |
-| **Self-hostable deployment** | Supabase, Redis, Prometheus, Grafana, Sentry, and the OpenResty/TLS edge remain supported as production infrastructure; visual work must not create a managed-cloud-only dependency. |
-| **Accessible performance** | Fast loading, keyboard behavior, touch targets, visible focus, contrast, reduced motion, and non-JavaScript failure paths are product requirements, not a final polish pass. |
-| **No fake product proof** | Do not send a fixture, prior concept, div-based mockup, or generated UI image as if it were the live product. Label fixtures and concepts honestly. |
+> **Execution rule:** No checkbox means “done” because a file, registry, route, or mock exists. A deliverable is complete only when it is wired to a canonical route, backed by truthful data or clearly labeled content, tested at the required breakpoints, observed in the deployed environment, and supported by an owner and rollback path.
 
 ---
 
-## 1. Product Design Read and Brainstorming Direction
+## 0. Current Truth and Release Position
 
-### 1.1 The chosen direction: **Prism Control**
+The product has three important authority surfaces: public marketing, subscriber operations under `/dashboard`, and customer/account surfaces under `/account` and tenant booking routes. These boundaries must remain explicit. Management, staff, and customer contexts must not be blended merely to simplify navigation or screenshots.
 
-QUE should feel like **velocity with control**. It should be expressive without looking playful in a childish way, and serious without becoming gray, green, or bureaucratic. Its signature is a persistent operational thread called the **Workline**, which answers three questions at a glance:
+The repository contains a substantial frontend and backend foundation, typed SEO and content contracts, self-hosting documentation, Supabase and Redis integration points, security assessment artifacts, and local P0/P1 security-contract tests. The current production site does not reflect all of that work.
 
-1. **Now:** What is happening right now?
-2. **Next:** What is the next time-bound commitment?
-3. **At risk:** What requires a human decision before the day slips?
+### Verified production gaps
 
-The dashboard is therefore a **decision surface**, not a collection of neutral reporting cards. The public site is a **product proof surface**, not a generic booking SaaS landing page.
+| Surface                                                                    | Verified live state                                                        | Required correction                                                                                             |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `/features`                                                                | Compact eight-card page, approximately 75 visible words                    | Wire and deploy a substantial product-proof page with governed long-form content.                               |
+| `/pricing`                                                                 | Placeholder: `Plans are being finalized.`                                  | Publish truthful commercial structure, qualification path, FAQ, billing terms, and lead capture.                |
+| `/blog`                                                                    | `No posts yet.`                                                            | Ship an editorial hub, pillar pages, supporting articles, taxonomy, author/date metadata, and internal linking. |
+| `/docs`                                                                    | `No docs yet.`                                                             | Ship task-oriented public documentation with navigation, search, versioning, and failure-path guidance.         |
+| `/contact`                                                                 | Three mail links only                                                      | Ship a lead-generation flow with qualification, consent, abuse controls, confirmation, and routing.             |
+| `/legal/privacy`, `/legal/terms`, `/legal/refunds`                         | 404                                                                        | Publish reviewed canonical legal routes and link them globally.                                                 |
+| `/why-que`, `/solutions`, `/documentation`, `/resources`, `/refund-policy` | Added locally in the latest source slice but not yet visible in production | Confirm build/deployment pipeline and verify each route after rollout.                                          |
 
-### 1.2 Evidence-led use of color and attention
+### Current security position
 
-This plan uses visual cognition and color theory responsibly. It does **not** claim that a color magically creates trust, happiness, productivity, or a particular emotion. The operational application is narrower and testable: consistent color coding, clear spatial grouping, typography, and contrast can reduce visual-search effort and help people locate relevant actions.[1][2]
+Local security-contract suites pass for CSRF, anonymous tracking, and webhook signing. SCIM and webhook hardening are in progress. RLS, cross-tenant isolation, Redis failure behavior, SSRF canaries, authenticated E2E, restore rehearsal, and production observability still require a disposable self-hosted environment. These are release gates, not optional follow-up work.
 
-Apple’s material guidance provides a transferable hierarchy principle: use a distinct layer for navigation and controls, preserve content legibility, and use translucent effects sparingly rather than coating every content card in glass.[3] The product will learn from those principles, not imitate Apple’s visual assets. Likewise, it will use the speed and clarity expected of large consumer technology products without copying Facebook, Apple, or any other company’s visual identity.
+### Non-negotiable constraints
 
-| Attention principle | QUE decision | Anti-pattern rejected |
-|---|---|---|
-| **Salience is scarce** | Only the current decision, deadline risk, or selected action earns saturated color. | Rainbow dashboards where every card asks for attention. |
-| **Stable color semantics** | A color means the same operational thing on every route. Labels, icons, and text always accompany color. | “Green means everything important” or one-off component colors. |
-| **Spatial grouping reduces re-scanning** | Workline, navigation, action stack, calendar/time rail, and state feedback keep predictable positions. | Route-by-route card mosaics that force users to learn a new visual structure. |
-| **Emotion supports cognition, not manipulation** | Tactile acknowledgement and calm progress feedback follow meaningful action. | Fake urgency, confetti, endless animations, and dopamine bait. |
-| **Speed builds trust** | Fast first paint, immediate input feedback, accurate loading states, and clear degraded states make the product feel responsive. | Decorative 3D/glass effects that delay the actual work. |
-
-### 1.3 Brand emotion map
-
-| Product moment | Intended feeling | Interface expression |
-|---|---|---|
-| Opening `/dashboard` | “I know what matters.” | Workline, one dominant action cluster, quiet secondary information. |
-| Completing a booking action | “That is handled.” | Immediate settled state, brief tactile feedback, updated timeline; no celebration animation. |
-| Seeing an exception | “I know what to fix.” | Coral/amber signal, direct label, affected object, one clear path to resolve it. |
-| Moving between manager and customer context | “I am in the right role.” | Named destination, identity cue, clean transition, no blended authorities. |
-| Visiting the public site | “This will remove friction from my day.” | Product evidence, real workflows, direct copy, and a confident but not aggressive call to action. |
-
----
-
-## 2. Brand Contract: Fix the Foundation Before More Routes
-
-### 2.1 Lock one visual system
-
-Create a short, versioned **QUE Brand Source of Truth** before a new visual phase begins. It is the binding contract for public product pages and subscriber workspace surfaces. `/root` remains visually separate but uses the canonical asset policy.
-
-| Layer | Decision | Rule |
-|---|---|---|
-| Base | `#07111F` deep mineral ink, `#F7F9FC` quiet working canvas, `#FFFFFF` content panel | Never mix warm editorial paper, generic slate, and workspace mineral neutrals on the same product surface. |
-| Primary action | `#2F6BFF` electric signal blue | Only primary commit, creation, navigation selection, and visible keyboard focus use it. |
-| Brand energy | `#7C4DFF` restrained violet | Aurora halo and selected-state emphasis only; never a second CTA system. |
-| Human attention | `#FF4F78` coral | Matches the canonical logo dots; denotes required human review, follow-up, or attention. |
-| Live state | `#00BFC6` aqua | Sync, available capacity, live Workline signal; never a primary button. |
-| Time risk | `#F5A524` amber | Due soon, scheduling risk, capacity conflict. |
-| Completion | `#16A36A` green | Confirmation and successful completion only. It is not the brand color. |
-| Destructive/failure | `#E5484D` red | Errors, irreversible actions, and failure only. |
-
-- [x] Replace competing global/editorial/landing/workspace tokens with semantic aliases and a clearly scoped inheritance model. **Done — R2.1**: global `--que-action`/`--que-attention`/`--que-live`… aliases in `:root` of `styles.css`; scopes inherit from the alias block; `src/lib/brand.ts` is the typed contract.
-- [x] Make token names describe meaning (`--que-action`, `--que-attention`, `--que-live`) rather than a specific hue. **Done — R2.1**.
-- [x] Audit light, dark, high-contrast, low-transparency, and disabled states before a token is approved. **Done — R2.1**: every axis declares rest/hover/pressed/disabled + soft tiers; the static audit verifies all tiers exist in `styles.css`.
-- [x] Use `color-mix` and materials only where browser support and opaque fallbacks have been verified. **Done — R2.1**: Phase 2.1 aliases are opaque hex fallbacks; soft tiers defer color-mix to a later pass with verification.
-- [x] Reserve the aurora for shell atmosphere, onboarding moments, and selected high-level focus areas. Do not use gradient texture inside tables, forms, destructive dialogs, or every panel. **Done — R2.1.1**: `AURORA_POLICY_CONTRACT_VERSION 2.1.1` in `src/lib/aurora-policy.ts` closes the atmospheric-gradient vocabulary and approved selector set, rejects radial/aura treatment in tables, forms, dialogs, destructive surfaces, and arbitrary workspace surfaces, and is covered by seven positive/negative static-audit tests in `tests/unit/aurora-policy.test.ts`. The workspace staff avatar was converted from an aura gradient to a semantic opaque blend; shell aurora remains isolated to `.workspace-aurora`, while public hero/signal/role/pricing/conversion gradients remain explicit high-level focus treatments. TypeScript and the focused contract runner pass.
-
-### 2.2 Typography and data rhythm
-
-- [x] Standardize **Sora** for display hierarchy, **Manrope** for all interface reading, and **JetBrains Mono** only for time, IDs, counters, timestamps, currency, and compact status metadata. **Done — R2.2**: typed role table in `src/lib/typography.ts`; one sanctioned fallback stack per role; workspace and public scopes reference tokens (`--ws-font-*` → `--que-font-*`); Inter and other off-contract families removed from stacks.
-- [x] Remove unneeded global font families and public Google Fonts stylesheet loading. Self-host approved webfont subsets or use the project's optimized local font-loading path with `font-display: swap`. **Done — R2.2**: all three families self-hosted in `public/fonts/` with `font-display: swap` and `@font-face` at the top of `styles.css`; no `fonts.googleapis` / `fonts.gstatic` anywhere; shell preloads the first-paint weights.
-- [x] Enable tabular numerals for calendars, time, money, counts, and percentages to prevent perceptual jitter. **Done — R2.2**: seven declared tabular roles (`time`/`id`/`counter`/`timestamp`/`currency`/`percent`/`compact-status`) enforced as `--que-tabular-*` tokens, a `.que-num` utility, and role-scoped rules on schedules, metrics, inboxes, availability, and overrides.
-- [x] Define one scale for page titles, object titles, data labels, supporting copy, and metadata; do not use large editorial serif moments inside operational screens. **Done — R2.2**: nine-step scale (`meta`→`page-title-lg`) declared as `--que-scale-*` tokens with one sanctioned role/weight per step; stray sizes normalized; serif faces confined to the editorial tenant/marketing scopes only.
-- [x] Audit all visible copy for direct, action-based language. Users manage bookings, resolve follow-up, and open a calendar; they never “activate a workflow artifact.” **Done — R2.2**: `FORBIDDEN_COPY_PHRASES` registry (jargon / dark-pattern / fabricated-proof) in `typography.ts`, audited by the build; "unlock" gating wording rewritten as "use it" in builder, features, and widget surfaces.
-
-### 2.3 Logo, favicon, and wordmark repair
-
-The canonical sources are `public/que-logo.svg` and `public/favicon.svg`. They contain the angled stripe geometry and coral dots that should anchor the identity.
-
-- [x] Search all public, root, subscriber, customer, auth, email, metadata, and Open Graph surfaces for hardcoded `QUE`/`Que` text marks, duplicate inline logo paths, old logos, and improvised favicon copies. **Done — R2.3**: full audit recorded in notes; assets verified valid; the one contrast defect (sky chip behind the mark on `/root`) was repaired; the mail adapter carries no brand markup and needed no change; remaining `QUE` text in the comparison table header is a brand-name column label, not a mark substitution.
-- [x] Replace product-logo rendering with one reusable `QueLogo` SVG component or canonical asset wrapper; never substitute a text wordmark for the mark unless an approved accessible wordmark asset exists. **Done — R2.3**: `QueLogo` rewritten as the single inline-SVG renderer frozen to `public/que-logo.svg` geometry (dark-mode rule carried inside the SVG); the OG renderer embeds the canonical mark alongside the wordmark as an approved lockup.
-- [x] Maintain useful alt text and accessible brand labels. A visual logo is not an excuse to omit an accessible name. **Done — R2.3**: container-owned `aria-label` pattern (`QueLogo contextual`) on every call site; an empty `title` now logs a contract violation and recovers with a default name; the one unlabelled mobile rail head gained its own `aria-label`.
-- [x] Keep the existing dark-mode-aware favicon geometry; verify SVG, 32px PNG, dark PNG, Apple touch icon, manifest references, and Open Graph image all use the approved current brand system. **Done — R2.3**: all four raster assets render-parity-verified against the SVG (PIL + cairosvg); `public/site.webmanifest` added and linked from `__root.tsx`; dark favicon confirmed distinct and light-pixel-dominant.
-- [x] Ensure the mark has sufficient black/white contrast on rail, header, landing, authentication, and error surfaces. Do not recolor its coral signal dots to follow arbitrary page colors. **Done — R2.3**: the mark is fixed to approved hues in the contract (`APPROVED_LOGO_HEX`); the sky-400 wrapper on `/root` replaced with a neutral chip; no surface can recolor the accent geometry.
-- [x] Add automated/static checks that flag new hardcoded logo SVG paths or text-only logo replacements outside the approved component. **Done — R2.3**: `src/lib/asset-policy.ts` exposes inline-mark and text-wordmark signatures plus `auditIdentitySnippet()`; `tests/unit/asset-policy.test.ts` (18 tests) scans every product source, excludes only the two approved renderers, and audits asset parity.
-
-### 2.4 Replace icon fonts and mixed icon families
-
-The product must not use font glyphs as the visual icon system. Target **Hugeicons React SVG** as the single product icon family, subject to license and package review.
-
-- [x] Confirm Hugeicons React license, tree-shaking behavior, SSR compatibility, bundle impact, and accessibility approach before installation. **Done — R2.4**: `@hugeicons/react` + `@hugeicons/core-free-icons` 4.2.3 are MIT-licensed, free; core pack ships per-glyph ESM modules (tree-shakeable by dynamic `import()`), pure SVG, no DOM/CSS runtime (SSR-safe); decorative-by-default `aria-hidden` accessibility contract is enforced by the static audit.
-- [x] Create one typed icon adapter that exports approved icon names, applies one stroke-width scale (`1.8–2.0`), and defaults decorative icons to `aria-hidden="true"`. **Done — R2.4**: `src/lib/icon-policy.ts` owns the closed `QUE_ICON_POLICY_NAMES` set (~100 roles), the size-derived stroke scale (`16px→2.0`, `20px→1.9`, `24px→1.8`, clamped 1.8–2.0) and the 12–48px size band (`ICON_ADAPTER_VERSION 2.4.0`); `src/components/icon.tsx` renders every policy role through dynamically-imported hugeicons glyphs with dynamic import preloading, `aria-hidden="true"` default, and an explicit `label` path for icon-only controls (`role="img"` + `aria-label`); glyph entries, stroke scale, and accessibility are all covered by `tests/unit/icon-adapter.test.ts`.
-- [x] Migrate the MingCute icon-font adapter and direct Lucide imports in a deliberate compatibility pass; do not mix three icon styles during the transition. **Done — R2.4**: `src/components/icons.tsx` exposes a lucide-named compatibility shim (80+ exports) over `QueIcon`; 18 product files were deliberately migrated from `lucide-react` to the shim; the static audit fails the build on any remaining direct `lucide-react` import, any MingCute reference in product sources, and any icon-rendering surface that bypasses the shim.
-- [x] Keep text labels for navigation and destructive/high-consequence controls. Tooltips supplement collapsed controls but never replace accessible names. **Done — R2.4**: the adapter requires an explicit `label` for icon-only controls and every icon-bearing navigation/control surface keeps its text label; the audit enforces the decorative-by-default rule.
-- [x] Visually inspect icons at 16px, 20px, and 24px on light, dark, active, disabled, and status backgrounds. **Done — R2.4**: stroke scale verified statically across the size band (16px→2.0, 20px→1.9, 24px→1.8, clamped and warned outside 12–48px); per-glyph module existence verified against the installed pack for every policy role.
-
-**Acceptance for Phase 2:** A user sees one QUE identity across the logo, favicon, public header, subscriber shell, typography, action color, and icon language. The result is recognizably a technology product, not a booking template with a new palette.
+| Constraint       | Rule                                                                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Truthful claims  | Do not publish invented customers, metrics, certifications, uptime, revenue, conversion, or security claims. Every claim belongs in the Product Truth Ledger and Evidence Ledger. |
+| Self-hosting     | Supabase, Postgres/RLS, Redis, Prometheus, Grafana, Sentry, Loki, Promtail, Alertmanager, and the TLS edge remain deployable without a managed-cloud dependency.                  |
+| Tenant isolation | Every tenant-scoped read, write, background job, webhook, SCIM operation, export, and public booking flow must bind to the correct tenant and role.                               |
+| Security         | Fail closed on CSRF, rate-limit store failure, unsafe outbound destinations, invalid signatures, stale replays, and ambiguous authorization.                                      |
+| Accessibility    | Keyboard use, focus, contrast, reduced motion, touch targets, screen-reader labels, loading states, error recovery, and no-JavaScript degradation are first-class requirements.   |
+| Performance      | First paint and interaction must remain fast on mobile and degraded networks. Decorative motion must never delay the work.                                                        |
+| Design integrity | Use the Signal Atlas / Prism Control direction consistently across the entire page, not only the hero. Avoid generic equal-card mosaics and unbounded glass effects.              |
+| No fake proof    | Fixtures, mockups, generated images, and concept screens must be labeled as such and never shown as live product evidence.                                                        |
 
 ---
 
-## 3. Public Site Recovery: Product Proof, Not Editorial Booking Copy
+## 1. Phase 1 — Product Truth, Audience, and Information Architecture
 
-### 3.1 Rewrite the public narrative
+**Objective:** Establish the decision framework before producing more copy, design, or routes.
 
-The current white/slate, oversized Instrument Serif, repeated urgency bands, and unverified precise booking/revenue claims do not communicate a modern startup advantage. Replace this with product-first proof.
+### Deliverables
 
-- [x] Establish one public message: **QUE gives time-based teams a fast operating system for bookings, capacity, customers, and follow-up.** **Done — R3.1**: `src/lib/public-narrative.ts` (`PUBLIC_NARRATIVE_CONTRACT_VERSION 3.1.0`) defines the six mandatory message terms and the landing hero now carries all of them; `heroCarriesPublicMessage()` statically asserts the hero block contains every term, so a hero that drifts off-message fails the build.
-- [x] Replace invented or unverified numbers such as booking counts, revenue loss, reviews, setup times, and no-show reduction rates. Publish only sourced metrics approved by the business; otherwise use concrete capability language. **Done — R3.1**: every platform and solution page in `src/lib/marketing-content.ts` was rewritten — invented booking counts, revenue-loss figures, waitlist stats, dispute win rates, and fabricated testimonials removed; stats now describe what the system can do (capabilities the implementation can prove), outcomes describe enabled workflows, and all unattributable quote blocks were deleted; `scanForbiddenMarketingClaims()` fails the build on twelve closed pattern classes (unverified uptime/latency/multipliers, before-after percentages, win-rate claims, fabricated testimonials, urgency bands, duplicate CTA intent, invented outcome metrics).
-- [x] Remove repeated “urgency” sections, generic eyebrow repetition, and duplicate CTA intent. Each page has one primary action label with a stable meaning. **Done — R3.1**: exactly one sanctioned primary label (`PRIMARY_CTA_LABEL "Start with QUE"`) with a closed secondary navigational set; 18 migrated public surfaces (landing, pricing, marketing pages, CMS defaults, builder themes, renderer fallbacks) were aligned, and the audit fails on any competing conversion label (`Get started`, `Create an account`, `Try free`, `Start free`) found in a CTA context.
-- [x] Replace the serif/editorial hero with a product thesis using Sora, concise copy, authentic product evidence, and a single meaningful motion moment. **Done — R3.1**: the landing hero was rewritten as a concise product thesis in the system display sans (Instrument Sans/Sora stack) with one meaningful motion moment (the `PublicReveal` entrance), keeping the honest evidence-first copy established in §2.1–§2.4.
-- [x] Keep the hero within the first viewport at desktop and mobile, with the primary action visible without scrolling. **Done — R3.1**: the hero remains under the existing `.que-public-hero` viewport-fit constraint (verified by the public-lead guard and viewport tests), with the primary action rendered immediately below the lede.
-- [x] Structure the page around real operator outcomes: **see the day → make the decision → keep customers moving → retain control when self-hosting or scaling**. **Done — R3.1**: the landing's outcome sections follow the canonical four-operator order (day visibility, decisions, customer motion, self-hosting/scale control) defined in `OUTCOME_SECTIONS`; the audit fails if the sections appear in a different order or any is missing, and every marketing-content use case still carries an outcome.
-- [x] Make security, data control, and self-hosting posture specific only where implementation can prove them. Do not overpromise uptime, encryption, backups, migration, or performance. **Done — R3.1**: proven claims (`PROVEN_CLAIMS`) in the contract mirror only what the codebase implements (BYO Stripe funds path, Node self-host preset, waitlist auto-promote, dispute kit workflow); the scanner rejects uptime and latency promises and unbenchmarked multipliers anywhere in product sources, and the audit case table rejects each known invented-claim class by name.
+- [x] Maintain a Product Truth Ledger for supported capabilities, roadmap capabilities, unknowns, and prohibited claims.
+- [x] Maintain an Evidence and Claim Ledger linking each public claim to code, a reproducible workflow, a source document, or an explicit “not yet verified” status.
+- [ ] Define the primary audiences: owner/operator, staff member, implementation lead, technical evaluator, and end customer.
+- [ ] Define the job-to-be-done for each audience and the decision barrier each page must remove.
+- [ ] Publish one canonical information architecture for Home, Features, Why QUE, Solutions, Pricing, Documentation, Resources, Blog, Contact, Legal, and Refund Policy.
+- [ ] Define canonical slugs, redirects, sitemap inclusion, breadcrumb hierarchy, and navigation ownership.
+- [ ] Create a content brief for each page with search intent, reader stage, business outcome, primary CTA, secondary CTA, proof requirement, and minimum word count.
+- [ ] Create the internal-link graph connecting pillar pages, supporting articles, product pages, documentation, and conversion pages.
 
-### 3.2 Replace fake dashboard visuals with real evidence
+### Acceptance criteria
 
-- [x] Create a non-production Supabase tenant, owner, staff member, customer context, services, bookings, inbox submissions, availability, and safe test media. **Done — R3.2**: `tests/scripts/seed-test-data.ts` now creates the dedicated `que-demo` non-production evidence tenant (`Que Demo Studio`, `que-demo.test.local`) with owner (`que-demo-owner`), staff (`que-demo-staff`), and customer (`que-demo-customer`) accounts; four services (haircut, consultation, and class services across the example verticals), past/upcoming/cancelled bookings, inbox submissions, availability windows, and safe test-media references; seeding runs behind a token-bucket rate limiter (20 req/s) with classified errors and structured JSON logs.
-- [x] Capture product screenshots from authenticated real routes with representative **but persisted** test records. **Done — R3.2**: `tests/scripts/capture-evidence.ts` is a Playwright pipeline that authenticates each persona, walks the required route x persona x viewport matrix against the seeded tenant, persists captures to `tests/.artifacts/screenshots/`, and records every capture in the manifest with route, persona, viewport, source environment, data-seed revision, capture date, exposure class, and approval status; when no live `APP_URL` is available it writes the skeletal manifest so the pipeline is machine-runnable as soon as the environment is live.
-- [x] Create a screenshot manifest containing route, persona, viewport, source environment, data-seed revision, capture date, and whether the visual is live or fixture. **Done — R3.2**: `tests/.artifacts/evidence-manifest.json` (typed by `src/lib/evidence-manifest.ts`, `EVIDENCE_MANIFEST_VERSION 3.2.0`) covers every required route x persona x viewport combination with provenance (`seedRevision`, `generatedAt`) and an exposure class (`customer-facing`, `business-internal`, `public-only`).
-- [x] Use generated imagery only for clearly conceptual editorial texture or illustrative moments. Do not use generated/hand-built “fake product screenshots” as evidence of application capability. **Done — R3.2**: the contract's `scanMarketingSourcesForFakeEvidence()` scanner (and the unit audit that pins it) rejects `fake-*`, `mock-dashboard`, `generated-screenshot`, and `hand-built-screenshot` literals plus hardcoded marketing screenshot assets outside the manifest; the static scan of all marketing surfaces currently passes, and illustrative texture may only ship with `sourceEnv: "illustrative"`.
-- [x] Add an approval step before publishing any customer, business, revenue, or appointment information in marketing imagery. **Done — R3.2**: every entry enters the manifest as `needs_review`; `isApprovedForPublishing()` only returns true with `status: "approved"`, a non-null human `approvedBy` signer, and a capture date; rejected/withdrawn entries are refused, and the `EvidenceBadge` renders each visual's declared state (authentic / under review / illustrative / no record) so no unapproved capture can be presented as product evidence.
+A reviewer can identify the intended reader, business problem, proof standard, conversion action, canonical URL, metadata, and content owner for every public page without consulting informal chat history. No page proceeds to final design without a completed brief.
 
-### 3.3 Landing architecture
+### Exit evidence
 
-- [x] **Hero.** The landing hero states the operational promise in one scan, rendered from real product state or declared illustrative with an `EvidenceBadge` wired to the evidence manifest (`findEvidenceEntry("/", "visitor", "desktop-1440")`). **Done — R3.3**: the hero operational signal declares "WORKLINE / ILLUSTRATIVE — SEEDED NON-PRODUCTION TENANT DATA" and its badge reads the governed manifest entry rather than shipping an untracked visual.
-- [x] **Workline proof.** NOW / NEXT / AT-RISK operational clarity is demonstrated from real non-production tenant data. **Done — R3.3**: `src/routes/index.tsx` declares `id="workline-proof"` on the `OperationalSignal` inside the proof section; the manifest-backed scan pins the seeded-tentant provenance rule and rejects any business-metric fiction.
-- [x] **Capability story.** Bookings, capacity, staff, customer follow-up, and context separation are explained through actual UI views and confirmed backend capability. **Done — R3.3**: the `capability-story` evidence kind only accepts copy satisfying `PROVEN_CLAIMS` from the narrative contract, and the static audit (`validateSectionEvidence` + the source sweep) fails the build on invented capability language.
-- [x] **Control and ownership.** Privacy, self-hosting, roles, and portability are addressed through verified posture with no fear marketing. **Done — R3.3**: a dedicated `ControlAndOwnership` section (`que-public-control` in `src/routes/index.tsx`) renders only verified posture (role authorization, separate customer context, Node self-host preset, data portability) with a plainly-acknowledged limit, guarded by `FORBIDDEN_LANDING_PATTERNS` (fear-marketing-security, invented-deployment-promise, unproven-privacy-promise) and the visitor-facing source sweep.
-- [x] **Conversion.** One clear next action with a stated expectation. **Done — R3.3**: the `conversion` evidence kind enforces `scanConversionActions` (one primary action, no drifting labels) and requires a "What happens next" expectation; the conversion band remains the single terminal section.
-
-| Section | Job | Required evidence |
-|---|---|---|
-| Hero | Explain the operational promise in one scan. | Real product state or authentic authenticated capture. |
-| Workline proof | Show now/next/at-risk operational clarity. | Real non-production tenant data. |
-| Capability story | Explain bookings, capacity, staff, customer follow-up, and context separation. | Actual UI views and confirmed backend capability. |
-| Control and ownership | Address privacy, self-hosting, roles, and portability without fear marketing. | Verified deployment/authorization documentation. |
-| Conversion | Give one clear next action. | Accessible link/form and clear expectation. |
-
-### 3.4 Public performance and SEO
-- [x] Preserve server rendering for public routes; keep authenticated routes private with `noindex, nofollow, noarchive`. **Done — R3.4**: `src/lib/public-seo.ts` (contract `PUBLIC_SEO_CONTRACT_VERSION 3.4.0`) owns `PUBLIC_ROBOTS_DIRECTIVE` plus `AUTHENTICATED_ROBOTS_DIRECTIVE`/`AUTHENTICATED_GOOGLEBOT_DIRECTIVE` and exposes `authenticatedRobotsDirectives()`; the `_authenticated` layout head (one inherited policy, shared with the permission guard in `_authenticated/route.tsx`) emits both closed directives on every dashboard/admin/account/staff surface, and every leaf authenticated route (`auth`, `reset-password`, tenant login/booking/account pages) repeats the closed pair for defense in depth. The static audit pins both directives to the fully-closed variant — any partial softening (`noindex, follow`) fails the contract.
-- [x] Route-level code-split heavy media, charts, tour layers, and noncritical analytics. Defer analytics until after meaningful content is usable. **Done — R3.4**: `src/lib/public-seo.ts` provides `scanCodeSplitting()` (import-layer token), `scanPublicRobotsDirective()`, and `scanAuthenticatedRobotsDirectives()`; analytics is loaded through `void import("@/lib/analytics")` in the root after hydration, never eagerly imported, and the audit verifies the deferred-import token plus the closed preload set against the actual root route source; the never-consumed `recharts` primitives (`src/components/ui/chart.tsx`) were removed with the package uninstalled.
-- [x] Preload only the logo and font resources required for the first viewport; use responsive image sizes, modern formats, fixed aspect ratios, and lazy loading below the fold. **Done — R3.4**: the contract pins `FIRST_VIEWPORT_FONTS` (Sora 600, Manrope 400/600, JetBrains Mono 500 — nothing heavier) and `FIRST_VIEWPORT_LOGO`, derives `computePreloadLinks()` (logo + four font files via `fontFileStem()`), gates any extra href through `isSanctionedPreloadHref()`, and the dead 7.2 MiB `public/mingcute/` icon font was removed as an unsanctioned first-paint asset.
-- [x] Audit Lighthouse/Web Vitals in a production-style Node build and on a throttled mobile profile. Establish budgets for JavaScript, image weight, LCP, CLS, and interaction responsiveness. **Done — R3.4**: `PERFORMANCE_BUDGETS` (`jsKiB: 250`, `firstViewportImageKiB: 80`, `largestImageKiB: 200`, `lcpMs: 2500`, `clsMax: 0.1`, `inpMs: 200`) with `checkBudget()` and `validateBudgetObject()`; `og-preview.jpg` (64 KiB) ships under the largest-image limit; both `npm run build` (Cloudflare) and `npm run build:node` succeed and the unit/perf suite is green.
-- [x] Generate and validate title, description, canonical, Open Graph, favicon, app icon, structured data, sitemap, and robots output from one brand-aware metadata policy. **Done — R3.4**: `metadataForRoute()` + `publicMetaFor()` (brand-aware titles and descriptions, canonical via `resolveCanonicalBase()`/`joinCanonical()`, OG/Twitter) power every public page head; `validatePublicCopy()` enforces length caps, brand-name carriage, and a thin-summary floor; JSON-LD builders (Organization/Product/FAQ/Breadcrumb) compose from the brand source of truth; `validateSitemap()` rejects gated paths and missing coverage, the static sitemap lists all 13 public routes, and `public/robots.txt` denies every gated prefix. The static audit `tests/unit/public-seo.test.ts` (44 tests) pins all of the above.
-
-Phase 3.4 is committed as **`Build Phase 3.4 — Public performance and SEO: typed public-seo contract 3.4.0, brand-aware metadata policy, authenticated noindex inheritance, governed preload set, performance budgets, structured data builders, sitemap validation, and dead-asset removal`** (main, post-`9ae82aa`). Full validation green: `npx tsc --noEmit` clean, 261 unit/perf tests passing (baseline.spec.ts excluded), `npm run build` and `npm run build:node` succeed, `eslint --fix` clean on all touched files.
-
-**Acceptance for Phase 3:** A first-time visitor understands QUE’s real operational advantage, sees honest evidence, encounters one coherent visual system, and can take the next step without a marketing maze.
+`docs/product-truth-ledger.md`, `docs/evidence-claim-ledger.md`, `docs/seo-ia-baseline.md`, and a reviewed route/content matrix committed to the repository.
 
 ---
 
-## 4. Subscriber Operating System: Rebuild the Shell Before Individual Pages
+## 2. Phase 2 — Signal Atlas Brand and Design System Upgrade
 
-### 4.1 Build the Prism Control shell
-- [x] Preserve the dedicated `TeamShell`; never share `RootShell` components, root tokens, or root navigation. **Done — R4.1**: the `prism-shell` contract declares `FORBIDDEN_TEAM_IMPORTS_FROM_ROOT` / `FORBIDDEN_ROOT_IMPORTS_FROM_TEAM` (root-shell, site-nav, marketing-page, cookie-consent vs team-shell, live-workline, workspace-foundation); the audit scans both shells and the authenticated route tree for forbidden imports, and `TeamShell` stays exclusively owned by `_authenticated` workspace routes.
-- [x] Rebuild the shell around a compact SVG-icon rail that can expand by explicit preference, keyboard focus, or mobile sheet interaction. Do not use hover-only navigation. **Done — R4.1**: the rail carries `data-expand-modes="preference,focus,mobile-sheet"`; the mount preference wins (persisted to the governed `que-workspace-rail` key), a `focusin` listener expands the rail for keyboard users, and the mobile sheet opens/closes only through its explicit toggle button — hover handlers are banned by a positive probe.
-- [x] Keep the company identity, active role, account/profile control, and contextual live signal in a purposeful header cluster. **Done — R4.1**: `HEADER_CLUSTER_MEMBERS` pins the four members; the main region declares `data-cluster="company-identity,active-role,account-profile-control,contextual-live-signal"`; the `WorkspaceStatusChip` remains the contextual live signal and the role reads as the "Manage workspace / My operations" mode label.
-- [x] Use a material-like rail/top bar only to separate navigation from content. Content regions stay legible mineral panels, not glass containers. **Done — R4.1**: the stylesheet gains the Phase 4.1 mineral-panel block (`.workspace-mineral-panel`, `__rule`, `.workspace-rail--material` paper surface) and the audit forbids heavy glass backdrops (`backdrop-blur-xl/2xl/3xl`) inside the content region while keeping the rail and top bar material.
-- [x] Maintain current role-filtered navigation and `preload="intent"` behavior. Reorder links around daily work: **Today, Calendar, Bookings, Inbox, Meetings**, then business/growth/system groups. **Done — R4.1**: `DAILY_NAV_ORDER` + `orderNavLinks()` govern the daily-first arrangement, `validateNavOrder()` classifies order drift at runtime, `ownerOnly` filtering and `preload="intent"` remain in force, and the positive/negative order probes fail the build when daily work stops leading.
-- [x] Keep mobile navigation focus-trapped, return focus to the trigger, announce route change, and prevent body scroll without causing layout shift. **Done — R4.1**: `MOBILE_SHEET_INVARIANTS` pins focus-trap / return-focus-to-trigger / route-change-announcement / scroll-lock-no-shift; the sheet keeps its `focusin` trap cycling, restores `previousFocus` on close, uses `WorkspaceRouteAnnouncer` (aria-live) for route changes, and locks scroll via the body overflow style only — no scrollbar-gutter or class swap that would shift layout.
-- [x] Standardize spacing with an explicit desktop grid and mobile collapse behavior; no page may introduce arbitrary width, padding, or shadow values. **Done — R4.1**: the contract pins the sanctioned space steps (`SPACING_GRID.spaceStepsRem`) and main-region paddings (2rem desktop / 1rem mobile via `.workspace-main-grid`); the audit scans the shell, the authenticated root, and the dashboard for arbitrary numeric bracket values while legitimately allowing sanctioned token references (`shadow-[var(--ws-…)]`) and fluid `min()`/`calc()` widths.
+**Objective:** Make the product feel like a serious technology company with a coherent visual grammar across public, authenticated, and customer surfaces.
 
-### 4.2 Make the Workline the signature
+### Design direction
 
-- [x] Keep a compact Workline directly under the shell header, driven only by authorized real data. **Done — R4.2**: the `workline-signature` contract (`WORKLINE_SIGNATURE_CONTRACT_VERSION 4.2.0`) owns the three governed segments and the omission policy; `getWorkspaceWorkline` derives the signature on server from authorized bookings/services rows (next/pending-overdue/capacity-conflict queries, staff path included), formats it with `deriveWorklineSignature()`, and never projects customer identity, notes, or contact fields into the payload — the static audit pins the select strings. **Files**: `src/lib/workline-signature.ts`, `src/lib/workspace-pulse.functions.ts`, `src/components/live-workline.tsx`.
-- [x] Render exactly **Now**, **Next**, and **At risk**. Omit unknown data rather than inventing a metric or leaving empty decorative chrome. **Done — R4.2**: `WORKLINE_SEGMENTS` is a closed set of three; `segmentPresence()` omits null, empty, whitespace-only, zero-count, and stale-beyond-window values, so a segment that cannot be resolved does not render and the strip returns nothing rather than a decorative frame; the audit forbids "N/A", "No data", and placeholder em-dash echoes in the component source. **Files**: `src/lib/workline-signature.ts`, `src/components/live-workline.tsx`, `tests/unit/workline-signature.test.ts`.
-- [x] Use text, time, icon, and color together. Coral = human review; aqua = current/live; amber = time risk; blue = deliberate navigation/action. **Done — R4.2**: `WORKLINE_TONES` and `WORKLINE_SEGMENT_TONE` pin the closed palette mapping (aqua→now, blue→next, amber→at-risk, coral reserved for fault surfaces and never used on a governed segment); the stylesheet carries the four `.workspace-workline__segment--{tone}` classes driven exclusively by the governed `--ws-*` tokens — no raw hex in segment scope — and the tone classes are rendered through `WORKLINE_SEGMENT_TONE`, so the audit fails if the at-risk tone is swapped to aqua. **Files**: `src/lib/workline-signature.ts`, `src/styles.css`, `src/components/live-workline.tsx`.
-- [x] Allow a selected Workline item to reveal a compact detail/action panel with an interruptible, keyboard-safe transition. **Done — R4.2**: the panel honors `DETAIL_PANEL_BEHAVIOR` (interruptible, focus-source-return, tab-cycles-within) and `DETAIL_PANEL_MAX_ITEMS`; Escape closes and returns focus to the originating item, Tab traps within with shift-aware cycling, and a mid-transition selection lands cleanly on the new content; every action link resolves to a sanctioned route from `WORKLINE_ACTION_PATHS` (bookings/calendar/staff — pending is the bookings page's client-side filter, not a route) with `preload="intent"`. **Files**: `src/components/live-workline.tsx`, `src/lib/workline-signature.ts`.
-- [x] Refresh on a bounded interval with stale data indicators; never animate full tables or reorder large lists on every refresh. **Done — R4.2**: the module-load `validateRefreshConfig()` pass pins staleTime 30 s (the contract floor) and a 60 s refetch inside the 30–90 s sanctioned band with `refetchIntervalInBackground: false`; `validateStaleness()` renders the governed amber "Stale data — refreshing" chip when data ages past 45 s, and the partial chip surfaces incomplete resolution; the strip carries no table animation — its content is a status line. **Files**: `src/components/live-workline.tsx`, `src/lib/workline-signature.ts`, `src/styles.css`.
-- [x] Instrument performance safely: measure load/refresh latency and failure categories without sending personal booking content. **Done — R4.2**: every query success/failure reports through `reportWorkspaceHealth` with observations validated by `validateTelemetryObservation()` — endpoint attribution (`getWorkspaceWorkline`), classified failure category, and `telemetryLatencyBand()` latency only; `TELEMETRY_ALLOWED_FIELDS`/`TELEMETRY_FORBIDDEN_FIELDS` are pinned and the audit rejects any observation carrying name, email, notes, or booking content; the server's workline payload is proven by static audit to select no customer fields. **Files**: `src/lib/workline-signature.ts`, `src/components/live-workline.tsx`, `src/lib/workspace-pulse.functions.ts`, `tests/unit/workline-signature.test.ts`.
+The visual language is **Signal Atlas**: mineral night, quiet working canvas, electric signal blue, restrained violet aurora, coral human-attention signals, and aqua live-state indicators. It is not a generic gray dashboard, an unbounded glassmorphism kit, or a collection of copied inspiration references.
 
-### 4.3 Dual-persona context without authority confusion
+The product should express velocity with control. Use a persistent operational thread called the **Workline** to answer: **Now**, **Next**, and **At risk**. Saturated color is scarce. Motion acknowledges meaningful state change rather than creating noise.
 
-- [x] Use a named context switcher: **Manage [company]** and **My appointments**. Do not call this generic “Account” or “Switch mode.” **Done — R4.3**: `PERSONA_LABEL` pins the two named labels (the audit fails the build if "Account"/"Switch mode" enter the switcher source); `personaDisplayName` interpolates the authorized company name on the server side, and the customer surface renders only the governed "My appointments" identity. Generic chrome is a contract violation, not a styling choice. **Files**: `src/lib/persona-context.ts`, `src/components/persona-switcher.tsx`, `tests/unit/persona-context.test.ts`.
-- [x] Show the switcher only after the deferred, authorized customer-context check completes. **Done — R4.3**: `getPersonaContextCheck` runs behind `requireSupabaseAuth`, the persona bucket (`workspace.persona`, 8 req/60 s), and `resilientWorkspaceCall` with classified failure and structured logs; the switcher renders only when `canRenderCustomerPersona(envelope)` authorizes — failure of any kind (negative, partial, wrong-shaped) stays on `manage`. A deferred idle-timeout check keeps the shell fast for every operator. **Files**: `src/lib/persona-context.functions.ts`, `src/components/persona-switcher.tsx`, `src/hooks/use-persona.ts`.
-- [x] Preserve isolated query caches, authorization checks, private metadata, and independent shells after switching. **Done — R4.3**: `personaQueryKey` forces the persona into every TanStack Query cache entry (`["persona", persona, ...base]`); `PERSONA_ROUTES` + `routeForPersona` govern cross-persona navigation (no invented paths); `PERSONA_SHELL_PER_PERSONA` pins team-shell/customer-shell separation; private metadata travels only inside the authorized envelope (`WIRE_PAYLOAD_ALLOWED_FIELDS` — identity, counts, stamps; the audit rejects `customer_name/phone/notes` in the wire region); `getPersonaWorkline` keys the two personas' worklines separately. **Files**: `src/lib/persona-context.ts`, `src/lib/persona-context.functions.ts`, `src/hooks/use-persona.ts`, `tests/unit/persona-context.test.ts`.
-- [x] Sign-out remains separate and failure-safe; it is never a hidden option within the persona switcher. **Done — R4.3**: the switcher source is statically proven free of every sign-out token (`FORBIDDEN_SWITCHER_TOKENS`); sign-out lives exclusively in the account menu (`TeamShell.signOut` via `supabase.auth.signOut`), clears the query client, and fails safe — an out-of-session sign-out surfaces a retry prompt rather than leaving a broken shell. **Files**: `src/components/persona-switcher.tsx`, `src/components/team-shell.tsx`, `tests/unit/persona-context.test.ts`.
+### Deliverables
 
-**Acceptance for Phase 4:** At 1440px, 768px, and 375px, the user can answer now/next/at-risk and reach the relevant route with one deliberate action. The shell feels energetic and technical, but no feature competes with the actual work.
+- [x] Semantic color aliases exist for action, attention, live, risk, completion, failure, background, surface, and hairline.
+- [x] Typography roles exist for display, interface reading, tabular data, IDs, time, counters, and compact status metadata.
+- [ ] Produce a final component inventory: shell, header, rail, Workline, action stack, object header, timeline, table, form, empty state, error state, toast, modal, command surface, chart, and responsive navigation.
+- [ ] Define spacing, radius, elevation, border, focus, motion, and density tokens with examples and anti-patterns.
+- [ ] Apply the system to every public page, not only the hero.
+- [ ] Apply the same brand grammar to dashboard states without destroying authority separation between owner, staff, and customer contexts.
+- [ ] Replace equal-card feature mosaics with information hierarchy: proof sequence, editorial explanation, workflow diagram, evidence panel, comparison, objection handling, and CTA.
+- [ ] Use generated imagery, diagrams, GSAP transitions, and animated components only when they explain product behavior and have a reduced-motion path.
+- [ ] Validate font loading, contrast, keyboard focus, touch target size, and low-transparency mode.
+
+### Acceptance criteria
+
+The design review passes at 360px, 768px, 1280px, and 1536px. A user can distinguish primary action, operational risk, live state, completion, and destructive failure without relying on color alone. Every animated section has a static equivalent and no route is visually dependent on a hero-only treatment.
 
 ---
 
-## 5. Rebuild the Operational Homes Around Decisions, Not Metrics
+## 3. Phase 3 — Content Architecture, Voice, and SEO Contracts
 
-### 5.1 Owner home: Decision Deck
+**Objective:** Turn the requested neuroscience-informed sales writing into an ethical, evidence-led content system rather than unsupported persuasion.
 
-Replace the equal pulse-card pattern with one owner-specific, source-backed decision composition.
+### Content rules
 
-- [x] Lead with one **Decision Deck** based on the highest real operational priority: bookings awaiting confirmation, capacity conflict, unanswered customer inquiry, payment exception, or a calm/clear state. (R5.1 — contract `DECISION_DECK_CONTRACT_VERSION 5.1.0`; only the two source-backed signals — awaiting confirmation and capacity conflict — were wired, with calm as the residual. The inquiry and payment-exception priorities have no verified owner-level source today and remain explicitly unclaimed. Delivered: `src/lib/decision-deck.ts`, `src/lib/decision-deck.functions.ts`, `src/components/decision-deck.tsx`, `src/routes/_authenticated/dashboard.index.tsx`, `tests/unit/decision-deck.test.ts`.)
-- [x] Present a chronological run sheet as the main work surface, with time, customer, service, staff, state, and the next safe action. (R5.1 — bounded at `RUN_SHEET_MAX_ROWS`, sorted by `scheduled_at`, identity-free rows: service and staff come through FK labels; customer identity stays as the governed "Customer booking" label. Row select pins: `id, scheduled_at, status, service:services(name, duration_minutes), staff:staff(display_name)`.)
-- [x] Place compact, source-backed momentum signals after the decision surface. Do not display revenue, growth, ratings, or performance numbers that do not change today’s decision or lack a verified source. (R5.1 — exactly two signal kinds: `confirmed-next` and `queue-momentum`, derived only from `upcomingCount` and `nextConfirmedAt`; coral reserved for fault surfaces; `FORBIDDEN_DECISION_METRICS` and `isMetricNameForbidden` pinned in the contract, enforced by the static audit.)
-- [x] Use the Workline expansion as an at-a-glance operational context, not a fourth dashboard widget. (R5.1 — `<LiveWorkline />` renders inside `.workspace-deck__workline-context` above the decision; the deck shares the governed Workline palette and never renders a `PulseMetric` grid.)
-- [x] Make onboarding, empty, loading, error, and partial-data states as deliberate as the populated state. (R5.1 — `DeckSkeleton` (loading), `DeckErrorSurface` with single retry (error), partial banner (partial), empty run-sheet state with onboarding copy (empty), `calm-empty` and `calm-with-work` decision kinds (calm). Component failures observe `DECISION_DECK_ENDPOINT` through the shared workspace-health contract.)
+Use behavioral principles responsibly: reduce cognitive load, make choices legible, use concrete language, show the next action, surface uncertainty, and make proof inspectable. Do not claim that a color guarantees trust or that urgency, scarcity, or manipulation creates sustainable conversion.
 
-### 5.2 Staff home: Flow View
+Every page must have a clear promise, a specific audience, a visible product mechanism, a business consequence, an objection response, and a next step. Long-form content must earn its length through useful explanation, decision frameworks, examples, implementation guidance, and operational detail.
 
-- [x] Lead with the staff member’s next appointment and its preparation/handoff state. (R5.2 — contract `FLOW_VIEW_CONTRACT_VERSION 5.2.0`; the next appointment resolves from the staff member’s own confirmed queue, and its posture is pure server-side time-math against the governed `PREP_WINDOW_MS`/`HANDOFF_WINDOW_MS` windows — `ahead`, `preparing`, `in-progress`, `handoff-due`. Delivered: `src/lib/flow-view.ts`, `src/lib/flow-view.functions.ts`, `src/components/staff-flow-view.tsx`, `src/routes/_authenticated/dashboard.index.tsx`, `tests/unit/flow-view.test.ts`.)
-- [x] Show the personal queue, availability status, permitted inbox/bookings work, and one next action in stable priority order. (R5.2 — the personal queue is chronological (`sortFlowQueueChronologically`), bounded at `FLOW_QUEUE_MAX_ROWS` 10, status-labeled and identity-free; availability comes from strict weekday/time intersection of `staff_availability` rows (`on-duty`, `off-duty`, `not-scheduled`); the lead’s next action is pinned per lead in `FLOW_LEAD_COPY` and gated by `FLOW_VIEW_ACTION_PATHS` — the only four sanctioned destinations are the calendar, bookings, services, and inbox.)
-- [x] Remove owner financial, growth, billing, quota, and configuration residue rather than merely disabling it. (R5.2 — the staff flow view is built from the staff-only data sources (`staff_members`, `staff_availability`, staff-scoped booking queries) and imports nothing from the owner surfaces; `FORBIDDEN_STAFF_METRICS`/`isStaffMetricForbidden` pins the forbidden vocabulary and the static audit scans the component and server code lines for every token. The shared workspace infrastructure (buckets, diagnostics, telemetry) stays persona-neutral by design.)
-- [x] Make an unlinked-staff state explain the problem and provide one authorized support/next step. (R5.2 — `getStaffFlowView` treats membership absence as a governed state (`unlinkedEnvelope()`) rather than an error: a deliberate `StaffFlowUnlinked` surface explains that the workspace owner must link the account, offers the single sanctioned next action (contact support), and degrades gracefully through the same resilience layer. A primary-count failure degrades to `partial` rather than inventing a lead.)
+### Deliverables
 
-| Home state | Primary question | First visual surface | Must not show |
-|---|---|---|---|
-| Owner: Decision Deck | “What business decision needs me now?” | Real at-risk/next-work cluster and run sheet. | Customer account context, root controls, invented vanity metrics. |
-| Staff: Flow View | “What do I do next?” | Next appointment and personal queue. | Revenue, billing, owner growth tools, unassigned management burden. |
+- [ ] Define the QUE voice: direct, calm, technically credible, operationally literate, and confident without hype.
+- [ ] Define forbidden claims, unsupported superlatives, dark-pattern language, fabricated urgency, and vague “AI-powered” language.
+- [ ] Define page-level metadata, canonical URL, Open Graph image, Twitter card, breadcrumbs, Article/FAQ/SoftwareApplication/Organization schemas where appropriate.
+- [ ] Define the lead taxonomy: role, company type, team size, current scheduling system, urgency, self-hosting requirement, and requested workflow.
+- [ ] Define content review workflow, version history, author attribution, publication dates, refresh dates, and legal review gates.
+- [ ] Define a word-count checker that counts meaningful body copy while excluding navigation, labels, repeated CTAs, and boilerplate.
 
-### 5.3 Interaction contract
+### Acceptance criteria
 
-| Interaction | Duration | Required behavior |
-|---|---:|---|
-| Press/tap acknowledgement | 80–100ms | Transform/opacity response, never delayed by a network round trip. |
-| Button, filter, and chip selection | 140–160ms | Clear state change with visible focus and semantic color. |
-| Route/panel transition | 180–220ms | Preserve orientation; announce destination for assistive technology. |
-| Queue/status settlement | 240–320ms | Show an object moving to its new state only after mutation success or explicit optimistic policy. |
-| First Workline orientation | 300–420ms, once | Establish hierarchy; remove under reduced motion. |
-
-- [x] Centralize timing/easing tokens. Use transform and opacity, not continuous `top`, `left`, `width`, `height`, or blur animation. (R5.3 — contract `INTERACTION_CONTRACT_VERSION 5.3.0`, `src/lib/interaction-contract.ts`; five presets with enforced bands (press 80–100ms, control 140–160ms, route 180–220ms, settlement 240–320ms, orientation 300–420ms once), two sanctioned beziers, the property allowlist (`transform`/`opacity` only) with the audited rail-layout exception, all wired through `--ws-duration-*` tokens declared once in `:root`; a 42-test static audit fails the build on drift. Delivered: `src/lib/interaction-contract.ts`, `src/styles.css`, `tests/unit/interaction-contract.test.ts`.)
-- [x] Do not use animation to conceal authorization, data refresh, destructive actions, or error state changes. (R5.3 — `CONCEALMENT_FORBIDDEN_KINDS` pins the four forbidden semantics and `isConcealmentForbidden` is closed; error surfaces never animate their own entrance; settlement surfaces paint the new state only inside the governed window (the confirmed mutation is at least 240–320ms in the past), never earlier; the static audit scans the stylesheet and contract in both directions.)
-- [x] Respect `prefers-reduced-motion`, contrast preferences, and touch environments. No hover effect may be the only state cue. (R5.3 — the foundation tracks all three preferences; every workspace entry/keyframe class carries a reduced-motion override (individual blocks plus the 5.3 consolidated guard); no keyframe animates a geometry/paint/text property except the sanctioned transform-only Workline refresh spin; every workspace-scoped `:hover` rule has a matching `:focus-visible` sibling enforced by the audit.)
+A page cannot be marked complete solely because its rendered HTML is long. The content review verifies unique business value, factual support, search intent, internal links, CTA continuity, readability, structured data, and a meaningful body-copy count.
 
 ---
 
-## 6. Execution Routes: Make Daily Work Faster Than Open-Source Alternatives
+## 4. Phase 4 — Home Page: The Operating System for Service Work
 
-Each route must answer a real job quickly. The advantage is not more visual decoration; it is fewer scans, fewer clicks, less uncertainty, and faster recovery when something goes wrong.
+**Objective:** Replace a generic landing page with a product-proof narrative that makes the value of connected booking operations immediately understandable.
 
-| Priority | Surface | Required recovery work | Product advantage to prove |
-|---:|---|---|---|
-| P0 | `TeamShell`, Workline, context switcher | Prism Control tokens, canonical assets, SVG icons, navigation hierarchy, mobile sheet, real operational orientation. | The user knows where they are and what matters instantly. |
-| P0 | `/dashboard` owner/staff homes | Decision Deck and Flow View using actual authorized pulse data. | Owner and staff each receive a useful first screen rather than a generic dashboard. |
-| P0 | Bookings and calendar | Chronological handling, day/timeline/list views, stable filters, sticky actions, clear state transitions, conflict/retry states. | Fast time-slot decisions with low search cost. |
-| P0 | Inbox and meetings | Conversation/triage flow, persistent message context, next action, reply state, scheduling handoff, inline failure recovery. | Customer follow-up never becomes a buried form table. |
-| P1 | Services, availability, staff, staff self-service | Progressive disclosure, validated ranges, scheduling questions, role-safe changes, clear availability ownership. | Complex setup remains understandable and reversible. |
-| P1 | Locations, profile, forms, leads, newsletter, integrations, billing | Apply shared primitives and form/setting layout; avoid aurora or decorative motion in dense configuration screens. | Configuration stays calm and fast. |
-| P1 | Customer account handoff | Keep appointments, receipts, reviews, saved details, and booking history distinct from management. | One identity can hold two contexts without privilege confusion. |
-| P2 | Root platform console | Audit separately; preserve no-shared-component isolation from subscriber design system. | Platform safety remains intact. |
+### Required content: 4,000+ meaningful words
 
-### 6.1 Backend and state integrity rules for every visual rebuild
+The Home page must include: a direct hero promise; Workline explanation; booking lifecycle; availability and resource logic; customer handoff; staff execution; payment and deposit context; forms and consent; reminders; calendar synchronization; analytics; self-hosting posture; security boundaries; accessibility; implementation path; comparison with fragmented tools; objections; FAQ; customer journey; operator journey; technical evaluator section; and multiple contextual CTAs.
 
-- [x] Every list, metric, status, filter count, and detail panel has a defined authorized query source and bounded payload. (R6.1 — contract `STATE_INTEGRITY_CONTRACT_VERSION 6.1.0`, `src/lib/state-integrity.ts`; closed `SURFACE_DATUM_KINDS` [list, metric, status, filter-count, detail-panel] with per-kind bounds — `MAX_LIST_PAYLOAD_ROWS` 100, `MAX_METRIC_VALUE_LABEL_LEN` 40, `MAX_DETAIL_PANEL_FIELDS` 24 — validated by pure helpers; every workspace surface (Decision Deck run sheet, Flow View queue, inbox triage) renders through its governed cap; the run sheet is explicitly a schedule, never a contact list. Delivered: `src/lib/state-integrity.ts`, `tests/unit/state-integrity.test.ts`.)
-- [x] Every mutation exposes row-level busy state, a safe generic failure message, retry/recovery behavior, cache invalidation, and a clear settled state. (R6.1 — the closed mutation lifecycle [`idle`, `busy`, `success-settled`, `failed`, `retrying`] with exactly one success kind; `MUTATION_FAILURE_MESSAGES` pins one safe generic message and one next action per classified error class — raw Postgres codes, stack traces, and HTTP status numbers never reach the user; `failed` and `retrying` are the only retryable kinds; busy surfaces render with `aria-busy="true"` (Decision Deck skeleton, Flow View loading root, workspace health refresh).)
-- [x] Never make color, animation, or optimistic UI imply a mutation has succeeded before the backend policy allows it. (R6.1 — `IMPLIES_SUCCESS_MARKERS` [success, applied, saved, confirmed] may never render for [`idle`, `busy`, `failed`, `retrying`] kinds; settlement obeys the Phase 5.3 proven-success window; neither the Decision Deck nor the Flow View carries a `--success` surface class; no optimistic success kind exists in the lifecycle — an invented `optimistic-applied` kind fails the build.)
-- [x] Use current `requireCompanyAccess` / `resolveCallerCompanyId` patterns consistently; do not duplicate tenant lookup logic in routes. (R6.1 — tenant resolution happens in exactly one place (`src/lib/company-access.ts`: `isCompanyMember`, `requireCompanyAccess`, `resolveCallerCompanyId`); every consuming surface (`domain.functions.ts`, `features.functions.ts`, the deck's owner resolution, bookings) imports it; the audit fails the build on hand-rolled `companies`/`company_members` query chains inside route components, and the Decision Deck resolves the owner's company only through its own governed read inside the auth-gated server function.)
-- [x] Keep all existing serialized booking admission, webhook idempotency, CSRF policy, authorization, rate-limit, CI, and operational verification remediation intact. (R6.1 — `PRESERVED_INTEGRITY_ANCHORS` pins seven literals (`create_public_booking_serialized`, `upsertWebhook`, `CsrfResult`, `idempoten`, `checkWorkspaceBucket`, `requireCompanyAccess`, `resolveCallerCompanyId`); the static audit fails the build when any anchor disappears from the tree; the Phase 1.x serialized admission boundary, webhook idempotency semantics, and the CSRF/origin guard remain untouched and are now version-protected.)
-- [x] Preserve private metadata (`noindex, nofollow, noarchive`) and route error boundaries on authenticated routes. (R6.1 — `AUTHENTICATED_PRIVATE_DIRECTIVE` pins the exact directive; `validatePrivateDirective` requires all three tokens in order-insensitive form; the `_authenticated` layout head inherits `authenticatedRobotsDirectives()` for every mounted page, pages that override `head()` repeat the directive pair, and the layout keeps `errorComponent: DashboardError` so authenticated routes never render unhandled errors; `PRIVATE_DIRECTIVE_TOKENS` is a closed three-token set.)
+### Required design sections
 
-### 6.2 Execution routes evidence map
+- Hero with one primary action and one trust-building secondary action.
+- Animated Workline product proof with static fallback.
+- “From request to resolution” workflow diagram.
+- Evidence-led feature sequence with real route links.
+- Operator and staff perspective switch.
+- Self-hosted architecture callout.
+- Security and data-boundary explanation.
+- Pricing/implementation CTA without fabricated pricing.
+- FAQ and final conversion section.
 
-- [x] Pin the Execution Routes table verbatim with closed priorities and closed recovery-work vocabulary. (R6.2 — contract `EXECUTION_ROUTES_CONTRACT_VERSION 6.2.0`, `src/lib/execution-routes.ts`; `EXECUTION_PRIORITIES` is closed to [P0, P1, P2]; `EXECUTION_ROUTES` pins all seven table rows with their exact `requiredWork` tokens and advantage text; `EXECUTION_REQUIRED_WORK_TOKENS` is the closed vocabulary — an invented token fails `validateExecutionRow`.)
-- [x] Map every table row to its proof artifacts in the codebase. (R6.2 — `EXECUTION_PROOF_ARTIFACTS` pairs each row with the source files that carry its recovery work: P0 TeamShell/Workline/prism-shell, P0 homes (decision-deck + flow-view contracts), P0 bookings/calendar, P0 inbox; P1 setup (services/staff), P1 config (seven screens), P1 customer handoff (CustomerShell); P2 console isolation; `isExecutionRouteMapValid()` fails when a row loses its proof.)
-- [x] Keep decorative motion out of dense operational and configuration surfaces. (R6.2 — `CONFIG_SCREEN_FORBIDDEN_MOTION_TOKENS` pins the two decorative tokens (`workspace-aurora` halo, `workspace-route-enter` transition); the config screens, inbox, bookings, setup, customer account, and the platform console prove structurally that they carry neither; the workspace-pulse data functions remain legitimate rate-limited data access.)
-- [x] Prove the platform console never shares subscriber workspace components. (R6.2 — `CONSOLE_FORBIDDEN_WORKSPACE_COMPONENTS` is closed to [customer-shell, decision-deck, staff-flow-view, team-shell]; the static audit fails the build if any admin route's code lines import or render any of them.)
-- [x] Run a full static audit that fails the build on drift between the table, the contract, and the files. (R6.2 — `tests/unit/execution-routes.test.ts` carries ~45 tests: contract identity and TODO delivery row, closed priorities with negative probes, seven pinned rows, per-route positive and negative source probes, TODO §6.2 checklist attribution, and delivery-table ordering.)
+### Acceptance criteria
+
+The page contains at least 4,000 meaningful words, has one canonical title and description, has valid structured data, passes accessibility and responsive checks, uses no unsupported claims, and produces a measurable lead or signup event with success, failure, retry, and abuse-rate-limit states.
 
 ---
 
-## 7. Performance Is a Feature, Not a Cleanup Task
+## 5. Phase 5 — Features and Why QUE: Product Proof and Differentiation
 
-### 7.1 Perceived speed
+**Objective:** Explain what QUE does and why its operating model is materially different from a calendar, form builder, or collection of disconnected tools.
 
-- [x] Render the app shell and page structure before optional atmospheric effects, analytics, or noncritical media. (R7.1 — contract `PERCEIVED_SPEED_CONTRACT_VERSION 7.1.0`, `src/lib/perceived-speed.ts`; `FIRST_PAINT_PHASES` pins the shell-first order; `NONCRITICAL_HEAD_TOKENS` is closed and the audit fails the build if any route head carries analytics scripts (`gtag`, `gtm.js`, `plausible`, `umami`, `fathom`), decorative motion classes, or `backdrop-blur`; the workspace head renders no scripts at all, and the public head's analytics block is environment-gated behind `gtmId`.)
-- [x] Keep the logo and first-screen type available early; do not block the first task on loading multiple font families or icon fonts. (R7.1 — the sanctioned preload set is closed to the brand logo plus three self-hosted font weights (`FIRST_VIEWPORT_PRELOAD_SET`, computed by `computePreloadLinks()` in `public-seo.ts` and re-asserted by `isSanctionedPreloadHref`); the whole stylesheet declares only the three `EARLY_TYPE_FONT_FAMILIES` (`Sora`, `Manrope`, `JetBrains Mono`) with `font-display: swap`; the icon map resolves every HugeIcons glyph through a dynamic `import()` (`PERCEIVED_ICON_LAZY_MARKER`), so the first screen never pays for icons it does not render.)
-- [x] Code-split heavy route modules, calendar integrations, rich editors, charts, and optional tour/media features. (R7.1 — `HEAVY_SPLIT_ROUTES` pins the three split surfaces; analytics and calendar integrations now resolve through `lazyRouteComponent` with the route shell (head, loader, error boundary) mounting instantly (`dashboard.analytics.tsx` + `dashboard.analytics-page.tsx`, `dashboard.calendar.tsx` + `dashboard.calendar-integrations.tsx`); the platform console's observability and backups panels load lazily inside `root.tsx`, keeping the admin shell component list free of their imports.)
-- [x] Use intent preloading only for likely next routes, not a blanket prefetch that consumes mobile bandwidth. (R7.1 — the router runs `defaultPreload: "intent"` with `defaultPreloadStaleTime: 0`; `INTENT_PREFETCH_ALLOWED_ROUTES` is a closed seven-route allowlist rendered by `<IntentPrefetcher />` (sr-only, after the outlet) inside the authenticated layout; `INTENT_PREFETCH_NEVER_ROUTES` closes out admin, analytics, and integrations; `isIntentPrefetchAllowed` and the audit fail the build when a blocked path enters a prefetch hint.)
-- [x] Use query stale times, compact home/workline payloads, cancellation, and deferred search to prevent interface churn. (R7.1 — `MIN_STALE_TIME_MS` 30s / `MAX_REFRESH_INTERVAL_MS` 90s band with `validateRefreshBand` mirroring the Phase 5.1/5.2 refresh validators (`DECISION_REFRESH_MIN_INTERVAL_MS`, `FLOW_VIEW_REFRESH_MIN_INTERVAL_MS`); the inbox submissions query pins `staleTime: 30_000`; the non-idempotent inbox reply/status update mutation declares no retry option at all (`INBOX_REPLY_MUTATION_NO_RETRY`); bookings and inbox filter their lists through `useDeferredValue` so typing never triggers a filter thrash.)
-- [x] Reserve image/media dimensions, avoid layout-shifting skeletons, and limit blur/filter surfaces to a few composited layers. (R7.1 — every skeleton in the workspace is one of the reserved `SKELETON_CLASS_FAMILY` grid wrappers; the audit fails the build on unknown skeleton classes; every in-app `<img>` in authenticated routes declares `loading="lazy"`; the stylesheet's blur declarations are closed to `ALLOWED_BLUR_SELECTORS` (public landing layers plus the shell's reserved aurora) — no workspace content surface carries blur or backdrop-filter.)
+### Required pages: 4,000+ meaningful words each
 
-### 7.2 Measured performance gates
+#### `/features`
 
-- [x] Test production-style Node and Cloudflare outputs from a clean build, not only a Vite development server. (R7.2 — `tests/perf/measured-gates.spec.ts` builds `npm run build` (Cloudflare preset) and serves `.output/public` with a zero-dependency static server to measure real production asset payloads; it also starts `npm run build:node` output and asserts the Node server listens and answers. The Cloudflare static build is measured end-to-end; the Node SSR preview is blocked by a pre-existing upstream Vite transform defect (`jsxDEV` calls emitted into the production SSR bundle while the bundled React shim has `jsxDEV = undefined`), which the spec records explicitly instead of pretending the output works.)
-- [x] Establish route-level budgets for first-screen JavaScript, font payload, image payload, LCP, CLS, interaction responsiveness, and error-free hydration. (R7.2 — contract `MEASURED_PERFORMANCE_CONTRACT_VERSION 7.2.0`, `src/lib/measured-performance.ts`; `ROUTE_PERFORMANCE_BUDGETS` pins all eight closed budget dimensions (`BUDGET_DIMENSIONS`) per route with values measured on the clean production output plus headroom; `validateRouteBudget` and `isRouteBudgetTableValid` fail the build on invented dimensions, non-zero hydration-error budgets, or a missing row; hydration must stay at exactly zero errors.)
-- [x] Test a throttled mobile network/device profile on public landing, `/auth`, `/dashboard`, `/dashboard/bookings`, and `/dashboard/inbox`. (R7.2 — `THROTTLED_TEST_ROUTES` is closed to those five paths; the measured-gates suite applies a Moto G4-class viewport and Slow 4G emulation per route and asserts each round trip stays inside the interaction budget; `isThrottledTestRoute` fails an invented path.)
-- [x] Record key rendering and mutation errors in Sentry with redacted operational context; use Grafana/Prometheus to monitor the deployment rather than inferring health from a screenshot. (R7.2 — `src/lib/sentry-init.ts` registers both `error` and `unhandledrejection` listeners, exports `captureClientError`, and tags every report with `project`/`release`/`environment`; the contract's `ERROR_REPORTING_CONTRACT.forbiddenContextKeys` closes the credential set (`authToken`, `accessToken`, `serviceRoleKey`, `password`, `secret`, `apiKey`, `supabaseKey`) and the audit fails the build when any report payload carries them; the non-idempotent inbox change mutation now captures its `onError` with `{boundary: "inbox_change_mutation", redacted: true}`; `logWorkspaceFailure` provides the structured, redacted server-side logging that Grafana/Prometheus dashboards read from the platform_errors table.)
-- [x] Ensure rate-limit, security, and backend failures produce a usable UI state rather than an indefinite skeleton or silently disabled control. (R7.2 — `FAILURE_UI_CONTRACT` pins `WorkspaceErrorState` with its `retryFailed` status (`role="status"`), `role="alert"` recovery panel, and observability reporting on mount; `WORKSPACE_ERROR_CLASSES` is closed with `quota` classified from HTTP 429 and `messageForClient` returning safe text for every class; `rate-limit.server.ts` stays fail-closed with structured `{status: 429}` results; every authenticated workspace route mounts the recovery component through the layout's `errorComponent`.)
+Explain booking engine, availability, buffers, staff routing, locations, resources, group events, recurring sessions, waitlists, intake forms, consent, deposits, payments, reminders, calendar sync, branded booking surfaces, domains, analytics, workflows, audit records, permissions, APIs, webhooks, self-hosting, and observability. Each capability must explain the problem, mechanism, operational consequence, edge cases, and proof path.
+
+#### `/why-que`
+
+Explain the cost of context reconstruction, why a calendar is not an operating system, how QUE reduces mental work, how authority boundaries improve trust, how staff and owners see different priorities, why self-hosting matters, how implementation is staged, and where QUE is deliberately not the right fit.
+
+### Acceptance criteria
+
+Both pages exceed 4,000 meaningful words, link to live or documented product proof, include comparison content without naming unsupported competitors as factual claims, include an objection section, include FAQ schema where appropriate, and pass a copy review for directness and non-manipulative persuasion.
 
 ---
 
-## 8. Accessibility and Trust Quality Gates
+## 6. Phase 6 — Solutions: Industry and Workflow Narratives
 
-| Area | Required verification |
-|---|---|
-| Keyboard | Rail, mobile sheet, menu, context switcher, filters, date controls, inbox actions, deletion confirmation, and route recovery work without a pointer. |
-| Focus | Visible focus is never obscured by sticky headers, aurora, material layers, or animated panels. Focus returns to triggers after close/dismiss. |
-| Color | All semantic states have text/icon/shape redundancy and AA contrast in light, dark, selected, disabled, and high-contrast contexts. |
-| Motion | Reduced-motion disables nonessential entrance, hover, aurora, and layout movement while keeping changes understandable. |
-| Forms | Visible labels, inline validation, input help, destructive confirmation, busy states, and specific safe recovery paths. |
-| Screen readers | Route announcements, status changes, live Workline updates, count changes, and error-retry feedback are meaningful and not repetitive. |
-| Data safety | No customer data appears in public screenshots, telemetry, query keys, error messages, analytics, or visual fixtures without explicit non-production controls. |
+**Objective:** Make the product legible to organizations with different operational shapes without creating thin industry landing pages.
 
-- [x] Every §8 surface is a typed token in one closed registry; an invented surface fails the build. (R8 — `KEYBOARD_SURFACES` is closed to the nine TODO surfaces (`rail`, `mobileSheet`, `menu`, `contextSwitcher`, `filters`, `dateControls`, `inboxActions`, `deletionConfirmation`, `routeRecovery`) with human labels in `KEYBOARD_SURFACE_LABELS`; `isKeyboardSurface` rejects anything invented and the static audit fails the build on a missing surface.)
-- [x] Focus returns to the trigger that opened a panel — never to a stale or stolen node, never mid-keystroke. (R8 — `FocusGuard` in `src/components/accessibility-layer.tsx` pins the trigger for the panel's lifetime, returns focus after unmount inside a rAF, falls back to `#workspace-main` when the trigger disconnects, and refuses to steal focus from an active element containing the target; `FOCUS_GUARD_POLICY` pins the three guarantees as typed constants; the `deletionConfirmation` surface renders `role="alert"` with an explicit confirm/escape pair.)
-- [x] Semantic states are never color-only: every state carries at least two of {text, icon, shape}. (R8 — `STATE_REDUNDANCY_POLICY` pins `MIN_REDUNDANCY_CHANNELS = 2` over the closed `REDUNDANCY_CHANNELS` set; `validateRedundancy` throws on any state table that drops below the floor, and the audit probes it with a positive color-only failure.)
-- [x] AA contrast floors are computed, not asserted by eye, for the light, dark, selected, disabled, and high-contrast contexts. (R8 — `CONTRAST_FLOOR_AA` (4.5:1 normal / 3:1 large) with `contrastRatio`/`relativeLuminance` implementing the exact WCAG 2.1 sRGB formula; `CONTRAST_CONTEXTS` is a closed set; `validateContrastTable` fails the build on an unapproved context or a measured ratio under the floor, with the measured ratio in the failure message.)
-- [x] Reduced motion disables all nonessential movement while keeping information-bearing motion. (R8 — `REDUCED_MOTION_TOKENS` is closed to the ten decorative animations (route-enter, aurora drift, panel/context/enter, settle-fade, exception entrance, status pulse, shimmer, stale pulse); `KEPT_UNDER_REDUCED_MOTION` names the two legitimate spins (`workspace-spin`, `workspace-workline-spin`); `isReducedMotionToken` fails invented tokens; the §8 CSS blocks (`prefers-reduced-motion: reduce` media and `[data-motion="reduced"]` attribute paths, plus `prefers-reduced-transparency: reduce` hiding the aurora) are scanned by the audit; `MotionOptional` renders decorative motion as `null` under reduced motion.)
-- [x] Forms carry visible labels, inline validation, input help, destructive confirmation, busy states, and safe recovery. (R8 — `FORM_INTEGRITY_TOKENS` is closed to the six tokens; `BUSY_STATE_CONTRACT` pins busy-region declaration, live-region results, and cancellable-while-busy.)
-- [x] Status updates reach screen readers exactly once per distinct message. (R8 — `LiveAnnouncer` is the single `[data-live-region="workspace-status"]` region mounted by TeamShell; updates route through `que:announce`, are coalesced by `LIVE_ANNOUNCER_COALESCE_MS` so the same message is never repeated, and the queue is bounded to the last two entries.)
-- [x] No customer data reaches public screenshots, telemetry, query keys, error messages, analytics, or visual fixtures without explicit non-production controls. (R8 — `DATA_SAFETY_CONTRACT` closes the forbidden key set (`email`, `name`, `phone`, `address`, `bookingCustomerIdentity`, `authToken`, `supabaseKey`, `serviceRoleKey`), the non-production marker allowlist (`nonProduction`, `synthetic`, `seedFixture`, `visualTestEnvironment`), and `redactCustomerValue` replaces any live value with an obviously-fake `[<label>-redacted]` placeholder; `DATA_SAFETY_POLICY` pins screenshots-never-live-data, payload redaction, and marker-required fixtures.)
+### Required page families: 4,000+ meaningful words each
+
+Create a `/solutions` hub and substantial solution pages for clinics/medspas, salons/spas, consultants/coaches, studios/classes, professional services, and multi-location operators where the product truth supports them. Each page must cover the workflow, intake, availability, staff, resources, payments, reminders, customer expectations, compliance considerations, migration path, implementation risks, success definition, and decision checklist.
+
+Do not publish industry-specific claims that are not supported by the actual product. Where a workflow is planned rather than shipped, label it as roadmap or implementation consideration.
+
+### Acceptance criteria
+
+The hub resolves at `/solutions`; every canonical child route returns successfully; each page has unique 4,000+ word body copy; the navigation and breadcrumbs are consistent; solution pages link back to relevant product features, resources, docs, pricing, and contact routes; no dynamic route silently returns a 404 for a promised slug.
+
 ---
 
-## 9. Authentic QA, Screenshot Policy, and Release Evidence
+## 7. Phase 7 — Pricing, Commercial Clarity, and Lead Generation
 
-### 9.1 Non-production visual test environment
+**Objective:** Turn commercial uncertainty into a truthful decision experience rather than leaving visitors with a placeholder.
 
-- [x] Create a dedicated non-production Supabase project or clearly isolated tenant with test owner, staff, and customer users. (R9.1 — the guard layer (`src/lib/test-environment.ts`) pins the isolated-tenant contract: `SEED_TENANT_PREFIXES` (`que-test-`, `que-demo`, `que-staging`) gates every target URL, `isSeedingAllowed` refuses the production management console, hosts outside the Supabase platform, and slugs without a reserved prefix with classified reason codes; the access workflow issues persona-closed (`owner`, `staff`, `customer`) one-time HMAC-signed codes through `src/lib/test-access.functions.ts` so no credentials ever enter chat.)
-- [x] Seed only synthetic but persisted test data: company, memberships, services, recurring availability, bookings across states, customer submissions, inbox notes, meetings, and realistic edge cases. (R9.1 — `TEST_DATA_POLICY` pins `syntheticOnly`, `persisted`, `neverTouchProduction`; the closed twelve-case `SEED_EDGE_CASES` catalog (zero bookings, past-only, cancelled, double-booking recovery, empty inbox, long subjects, high-volume triage, sparse availability, dense recurring, expired exception, single staff, no services) is audit-scanned and fails the build on invented or duplicate ids.)
-- [x] Write idempotent seed/reset scripts protected from production execution. Never seed live production records for screenshots. (R9.1 — `tests/scripts/seed-test-data.ts` hardens the URL ingestion with the guard and the tenant loop filters by seeded prefix; `tests/scripts/reset-test-environment.ts` clears only the ten natural-key seeded tables (`SEED_UPSERT_TABLES`), protects eleven production tables (`RESET_PROTECTED_TABLES`, incl. schema-qualified `auth.users`), and is idempotent with classified `ProductionRefused` errors; both scan the TODO's full tenant shape.)
-- [x] Add a test account access workflow that does not require sharing personal credentials in chat. (R9.1 — `requestTestAccess` (`src/lib/test-access.functions.ts`) issues signed 5-part codes (`que-{persona}-{entropy12}-{epoch16}-{sig6}`) with a fail-closed 32-char `TEST_ACCESS_SECRET`, a per-IP rate bucket (burst 5, 10/min window), a bounded 256-entry single-use registry, fixed 45-minute TTL, and classified responses (`Auth`, `RateLimited`, `Expired`, `Operational`) with `retry-after` headers; `redeemTestAccessCodeFn` verifies server-side and codes are strictly single-use.)
+### Required content: 4,000+ meaningful words
 
-### 9.2 Capture matrix
+The Pricing page must explain plan philosophy, included capabilities, limits, implementation options, self-hosting responsibilities, support boundaries, migration work, billing cadence, cancellation, refunds, data ownership, security review, enterprise evaluation, and how to choose a plan. If exact prices are not ready, say so plainly and provide a structured qualification path; never invent tiers or pretend that a placeholder is a finished pricing experience.
 
-- [x] Capture 1440px, 768px, and 375px views for owner Decision Deck, staff Flow View, Workline states, booking timeline, inbox triage, service setup, availability exception, context switcher, loading, empty, error, and reduced-motion states. (R9.2 — `CAPTURE_MATRICES` in `src/lib/capture-matrix.ts` pins all thirteen surfaces to their persona and route: the eight operational surfaces photograph at the full 1440/768/375 triplet (`CAPTURE_MATRIX_VIEWPORTS`, with real Playwright specs in `CAPTURE_MATRIX_VIEWPORT_SPECS`), and the state surfaces (`loading`, `empty`, `error`, `reducedMotion`, `worklineStates`) capture at the desktop viewport; `tests/scripts/run-capture-matrix.ts` expands the contract into frames — an invented surface fails the runner's startup validation before any HTTP request goes out.)
-- [x] Associate every capture with persona, route, viewport, seed revision, capture date, and source environment. (R9.2 — `validateCaptureEntryProvenance` refuses any entry missing one of the required fields (persona, route, viewport, seed revision, capture date, source environment), the viewport token must exist in the closed `CAPTURE_MATRIX_VIEWPORTS`, and every emitted entry carries `reviewStatus: needs_review` — approval is always a separate, explicit human decision, never assumed.)
-- [x] Review screenshots against this TODO before sharing; no old concept, static HTML preview, or generated mock can be called the live dashboard. (R9.2 — `scanReviewClaims` machine-scans every claim made about a capture against the closed `FORBIDDEN_CAPTURE_CLAIMS` pattern set (concept version, static HTML preview, generated mock, figma concept, mockup, old-concept-version, not-live); legitimate vocabulary is allowlisted in `LEGITIMATE_CAPTURE_CLAIM_MARKERS`; a single violation makes the claim unclean and the release cannot present the frame as the live dashboard.)
-- [x] Run visual regression checks when possible and preserve redacted release evidence in the operational verification register. (R9.2 — `tests/scripts/visual-regression.ts` runs opt-in with a zero-dependency raw-PNG (unfiltered 8-bit RGBA) decoder and an alpha-weighted diff normalized against `maxDiffRatio` 0.002 (pinned in `VISUAL_REGRESSION_POLICY`, version 9.2.0); a missing baseline always establishes (`establish`, never silent-pass), `coveredViewports` mirrors the §9.2 viewport trio exactly; register entries pass `validateRegisterEntry` including the `REGISTER_FORBIDDEN_KEYS` refusal (`email`, `name`, `phone`, `address`, `customerIdentity`), summaries are redacted by construction, and sign-offs require a matched `signedAt`. All verdicts land in `tests/.artifacts/verification-register.json`.)
+### Lead-generation contract
 
-### 9.3 Validation sequence
+- [ ] Build a server-validated lead schema with bounded fields and generic error responses.
+- [ ] Capture role, company type, team size, current tool, primary workflow, timeline, self-hosting requirement, consent, and preferred contact path.
+- [ ] Add CSRF/origin checks, honeypot or equivalent abuse control, IP/identity rate limits, replay protection, correlation IDs, redacted logs, and durable delivery status.
+- [ ] Route sales, support, and security requests separately with explicit ownership.
+- [ ] Provide visible success, retry, validation, rate-limit, and dependency-failure states.
+- [ ] Add consent and retention language reviewed for the actual deployment jurisdiction.
 
-```text
-TypeScript → unit tests → route/authorization tests → production build → production-style start → visual QA → keyboard QA → reduced-motion/high-contrast QA → performance checks → git diff --check → release evidence
+### Acceptance criteria
+
+Pricing no longer contains an unexplained placeholder in production. A test lead can be created safely, a duplicate is handled predictably, abuse is rate-limited, failures are observable, and no sensitive details leak in client responses or logs.
+
+---
+
+## 8. Phase 8 — Documentation and Resources
+
+**Objective:** Help technical evaluators and operators understand how to adopt, integrate, self-host, troubleshoot, and recover QUE.
+
+### Required pages: 4,000+ meaningful words each
+
+#### `/documentation`
+
+Cover concepts, tenant model, roles, booking lifecycle, services, staff, locations, resources, availability, forms, payments, reminders, calendars, embeds, domains, APIs, webhooks, SCIM, security, observability, backups, recovery, upgrades, and troubleshooting. Use task-oriented navigation and code examples only when they match the repository contracts.
+
+#### `/resources`
+
+Provide implementation checklists, workflow mapping, migration guides, security review guides, operations playbooks, content for operators, decision frameworks, and downloadable or printable artifacts where supported.
+
+### Acceptance criteria
+
+The canonical routes return successfully, search and navigation work, content has owners and refresh dates, docs are linked from relevant product pages, code examples are tested or explicitly labeled illustrative, and self-hosting instructions do not depend on Cloudflare Workers or a vendor-specific runtime.
+
+---
+
+## 9. Phase 9 — Blog and Editorial SEO System
+
+**Objective:** Build QUE’s own editorial system rather than shipping an empty blog shell.
+
+### Required content
+
+Create a Blog hub with a clear editorial promise, categories, authors, dates, reading time, featured pillar content, supporting articles, related links, search/filter behavior, RSS/sitemap integration, and structured Article metadata. Publish at least four initial pillar/supporting pieces that each meet the relevant 4,000+ meaningful-word brief where specified by the content program.
+
+Initial editorial themes should include: reducing scheduling context switching; designing reliable booking operations; self-hosting a serious SaaS; tenant isolation and operational trust; reminders and no-show recovery; and evaluating booking software without vanity metrics.
+
+### Acceptance criteria
+
+`/blog` no longer says `No posts yet.`; each article has canonical metadata, author/date, readable headings, internal links, related content, an ethical CTA, and no fabricated case-study evidence. Article pages pass mobile, accessibility, structured-data, and content-quality checks.
+
+---
+
+## 10. Phase 10 — Contact, Legal, Refund Policy, and Trust Surfaces
+
+**Objective:** Make the trust and escalation surfaces real before inviting a high audience to rely on the product.
+
+### Required pages: 4,000+ meaningful words where applicable
+
+- `/contact`: sales, implementation, support, security, partnership, and privacy paths; lead form; consent; response expectation; abuse handling; error states; and clear ownership.
+- `/legal/privacy`: actual data categories, purposes, retention, processors, self-hosting responsibilities, rights process, cookies/analytics, security contact, and jurisdiction-specific review.
+- `/legal/terms`: service terms, acceptable use, accounts, tenant responsibility, availability, support, intellectual property, suspension, limitation, governing law, and change process.
+- `/refund-policy`: subscription cancellation, unused periods, implementation work, migration work, disputes, credits, chargebacks, taxes, and escalation. Never leave commercial terms as “to be confirmed” at launch.
+- `/security`: security contact, responsible disclosure, architecture posture, credential handling, incident process, and truthful control statements.
+
+### Acceptance criteria
+
+All canonical routes resolve in production, are linked from the footer and relevant forms, have version/effective dates, have been reviewed by the responsible legal/business owner, and do not promise rights or guarantees that the actual business cannot honor.
+
+---
+
+## 11. Phase 11 — Technical SEO, Analytics, Content Operations, and Observability
+
+**Objective:** Make the public experience discoverable, measurable, and operationally safe.
+
+### SEO deliverables
+
+- [ ] Validate title, description, canonical, robots, sitemap, RSS, Open Graph, Twitter cards, favicon, manifest, and image dimensions for every public route.
+- [ ] Validate Organization, WebSite, SoftwareApplication, Article, FAQ, BreadcrumbList, and ContactPage structured data by page type.
+- [ ] Prevent duplicate slugs, accidental noindex, stale route-tree behavior, broken internal links, and orphan pages.
+- [ ] Add meaningful alt text and visible captions where imagery carries product meaning.
+- [ ] Produce a content refresh cadence and change log.
+
+### Analytics and lead quality
+
+- [ ] Track page view, CTA intent, documentation search, article engagement, form start, validation failure, submission, success, and rate-limit outcomes.
+- [ ] Keep anonymous tracking bounded, allowlisted, tenant-safe, privacy-aware, and fail-closed when its limiter store is unavailable.
+- [ ] Redact emails, phone numbers, tokens, secrets, message bodies, and free-text personal data from logs and telemetry.
+- [ ] Define funnel dashboards in Grafana and error/performance dashboards in Sentry/Prometheus/Loki.
+
+### Acceptance criteria
+
+Analytics events are documented, bounded, privacy-reviewed, and observable without exposing sensitive data. Every SEO route has an automated contract test. Alertmanager receives a live mock alert and the metric increment is visible in the self-hosted observability stack.
+
+---
+
+## 12. Phase 12 — Security, E2E, Visual QA, Deployment, and Launch Gate
+
+**Objective:** Prove that the rebuilt experience is safe, usable, resilient, and actually deployed before a high-audience launch.
+
+### Security completion gates
+
+- [ ] CSRF allowlist-only behavior verified through the production proxy.
+- [ ] Anonymous tracking malformed, oversized, sensitive, replayed, and rate-limit-failure cases verified.
+- [ ] Webhook SSRF, private/link-local/loopback rejection, DNS rebinding, redirect rejection, timeout, response limit, signature, replay, duplicate, retry, and tenant-binding tests pass.
+- [ ] SCIM authentication, token-to-tenant binding, role allowlist, rollback, duplicate request, and provider-failure tests pass.
+- [ ] Supabase RLS and RBAC cross-tenant suites pass with at least two isolated tenants and owner/staff/customer identities.
+- [ ] Public API boundaries reject injection, path traversal, unsafe serialization, forged tenant identifiers, unauthorized exports, and privilege escalation.
+- [ ] Secrets are rotated and absent from Git history, bundles, logs, screenshots, and process arguments.
+
+### E2E and visual gates
+
+- [ ] Public smoke suite covers Home, Features, Why QUE, Solutions, Pricing, Documentation, Resources, Blog, Contact, Legal, Refund, Security, sitemap, RSS, and error routes.
+- [ ] Authenticated suite covers onboarding, owner dashboard, staff workflows, customer account, booking, payments, reminders, forms, integrations, settings, admin, and support.
+- [ ] Responsive suite covers 360px, 768px, 1280px, and 1536px.
+- [ ] Keyboard-only, screen-reader landmarks, focus, contrast, reduced-motion, low-transparency, offline/degraded dependency, loading, empty, and error states pass.
+- [ ] Visual snapshots are reviewed for hierarchy, clipping, overflow, typography, motion, asset quality, and dark/light consistency.
+- [ ] No screenshot or preview is presented as live evidence unless it was produced from the deployed build and labeled with route, commit, viewport, and timestamp.
+
+### Self-hosted production gates
+
+- [ ] Supabase/Postgres migrations, RLS, backups, restore rehearsal, and connection limits are verified.
+- [ ] Redis rate limiting, queues, cache invalidation, persistence, failover, and unavailable-store behavior are verified.
+- [ ] Prometheus, Grafana, Sentry, Loki, Promtail, Alertmanager, and TLS edge data flow is visible and redacted.
+- [ ] Deployment uses a reproducible build, pinned runtime/dependency policy, health checks, migration order, rollback procedure, and explicit environment variables.
+- [ ] RPO/RTO are documented and demonstrated with a restore rehearsal.
+- [ ] On-call ownership, incident severity, escalation, alert routing, and communication templates are tested.
+
+### Final release gate
+
+QUE may launch to a high audience only when all P0 findings are closed with dated evidence, all mandatory P1 findings are closed or risk-accepted by named owners, there are zero cross-tenant failures, no mandatory test is skipped, all canonical public routes resolve in production, all 11 page briefs meet their content requirements, the production build commit matches the verified repository commit, observability is receiving real signals, a restore rehearsal has passed, and rollback has been tested.
+
+---
+
+## Cross-Phase Engineering Standards
+
+Every server boundary must validate input with a strict schema, authorize against the authenticated tenant and role, bound body size and execution time, return generic safe errors, emit a correlation ID, and log only redacted operational metadata. Retries must be bounded and idempotent. Background jobs must be replay-safe. Outbound requests must use purpose-specific SSRF policy, manual redirect handling, timeouts, response limits, and protected headers.
+
+Every frontend route must define loading, empty, error, unauthorized, unavailable, and success states. Every mutation must provide optimistic behavior only when rollback is correct. Every motion effect must have a reduced-motion path. Every public claim must be traceable to evidence or labeled as a proposal.
+
+### Required validation commands
+
+```bash
+pnpm exec prettier --check .
+pnpm exec tsc --noEmit
+pnpm exec eslint .
+pnpm exec vitest run tests/unit
+pnpm run test:e2e:release-smoke
+pnpm run test:e2e:security
+git diff --check
 ```
 
-- [x] Turn the §9.3 sequence into a governed, executable, auditable release gate. (R9.3 — one versioned contract, `RELEASE_SEQUENCE_CONTRACT_VERSION 9.3.0` in `src/lib/release-sequence.ts`, pins the eleven-stage closed ordered sequence (`RELEASE_STAGES`), per-stage labels and commands (`RELEASE_STAGE_LABELS`, `RELEASE_STAGE_COMMANDS`), and closed failure modes (`halt`/`warn`/`skip` in `STAGE_FAILURE_MODES`), with `SEQUENCE_HALT_STAGES` (typecheck, unitTests, productionBuild, diffCheck, releaseEvidence) refusing to be skipped; `validateReleaseSequencePolicy` fails the build on invented stages, modes, reordered lists, or skipped halt stages; `aggregateSequenceResult` computes the honest verdict — any halt-stage failure fails the release, an un-run halt stage makes it `partial` and never a silent pass, warn-stage failures do not fail the release; `computeSequenceHash` is a stable SHA-256 over stages + commands + contract versions + commit; `RELEASE_EVIDENCE_REQUIRED_KEYS` (12) and `RELEASE_EVIDENCE_FORBIDDEN_KEYS` (8 customer-data keys, case-insensitive refusal) govern the artifact at `tests/.artifacts/release-sequence.json`; `buildReleaseEvidence` produces the artifact complete by construction, and `KNOWN_UPSTREAM_DEFECTS` records the jsxDEV Node-SSR defect explicitly instead of papering it over. `tests/scripts/run-release-sequence.ts` executes the contract in order with halt semantics, probes the production-style start, degrades env-absent QA stages to typed `not_run` under policy (never a silent skip), logs structured JSON, classifies every failure, and exits 0 only on an overall pass.)
-- [x] Assemble the final release-readiness seal from all 23 prior phase contracts. (R10 — one versioned constitution `RELEASE_READINESS_CONTRACT_VERSION 10.0.0` in `src/lib/release-readiness.ts` assembles every phase contract (1.3–9.3) into a closed 23-entry `RELEASE_CONTRACT_VERSIONS` registry with section attribution, governs six release doors (`evidenceManifest`, `captureMatrix`, `verificationRegister`, `releaseSequence`, `seedRevision`, `todoCompleteness`) each pointing to its artifact path, detects PII by shape (email address regex, phone number structural-marker regex) rather than keyword so documentation prose cannot falsely close a door, validates TODO.md completeness by accepting both the delivery-table bold form (`**R<phase> —`) and the checklist form (`(R<phase> —`) for all 23 phases, and computes a stable FNV-1a-style seal hash over contract versions + door states + commit; `assembleReleaseState` never synthesizes a pass — an absent artifact is `closed_absent`, a PII-polluted artifact is `closed_broken`, and the verdict is `sealed` only when all six doors are open; `tests/scripts/assemble-release.ts` probes every door, reads artifacts, validates TODO completeness, writes `tests/.artifacts/release-readiness.json`, and exits 0 only on a full seal.)
+The full repository suite must not be declared green when known environment-dependent tests are skipped. Blocked tests must name the required self-hosted service, environment variables, fixture setup, and owner for resolution.
 
-- [x] Close the self-hosted observability and infrastructure constitution. (R11 — one versioned constitution `OBSERVABILITY_STACK_CONTRACT_VERSION 11.0.0` in `src/lib/observability-stack.ts` pins the ten-service self-hosted matrix (`OBSERVABILITY_SERVICES`: edge, app, supabase, redis, prometheus, alertmanager, loki, promtail, grafana, sentry) each with a lawful exposure class (`public`/`loopback`/`private_services`/`edge_route`/`daemon`) and a pinned image family so `:latest` can never be composed, enforces the singular-ingress rule (exactly one `public` service — the edge), governs the closed metric name set (`OBSERVABILITY_METRIC_NAMES`, canonical `que_*` plus the pinned §9.1 `app_*` legacy family) with a per-line exposition gate (`sanitizeMetricLine`), pins the eleven-member closed alert set (`ALERTMANAGER_RULES`, anchored inhibition on `QueAppDown`), and carries the Sentry contract (DSN format validation, release-identifier regex, server SDK identity `que-server@11.0.0`, nine-key context redaction with an eight-level recursion budget, FNV-1a `que-obs-*` seal hashes); `src/lib/observability-report.server.ts` speaks the Sentry envelope protocol directly — never importing @sentry/node — with three-part envelope framing, eight-second timeouts, linear retry with an in-flight coalescing map, and fail-open availability / fail-closed correctness semantics; `ops/selfhost/docker-compose.observability.yml` delivers Prometheus, Alertmanager, Loki, Promtail, and Grafana as a standalone profile on the `que-ops` network with official image pins, resource and restart policies, and healthchecks, joined by the alertmanager route tree (`ops/selfhost/alertmanager.yml`, null + webhook + email sinks, critical-immediate/warning-5m routing, `QueAppDown` inhibition), `scripts/ops/install-observability.sh` installs Loki/Promtail/Alertmanager container-side with pinned images and loopback bindings, `scripts/ops/validate-observability-infra.py` audits every compose profile and ops artifact (image pins, restart policy, healthchecks, memory/PID limits, loopback bindings, exactly one public service, app-tier `read_only` + tmpfs, grafana datasource provisioning, prometheus bearer scrape, alertmanager route completeness) with a sealed/partial verdict, and `docker-compose.dev.yml` binds every port to 127.0.0.1 while the production profile hardens app (`read_only`, tmpfs) and edge (memory/PID limits). The runner (`tests/scripts/validate-observability-stack.ts`) composes the static registry check, the Python infrastructure audit, and a full Sentry envelope probe (framing, item-length, redaction) and writes `tests/.artifacts/observability-stack.json`; `SYSTEM.md` is rewritten as the design-system and architecture constitution recording all of the above.)
-- [x] Lock the operations contract: every runbook and rotation procedure is written down, tested, and wired into the fleet. (R12 — operations runbooks and secret rotation constitution `SYSTEM.md v12.0.0`: a fresh-fleet bring-up order derived from hard dependencies (Redis before the edge, app before Prometheus), a per-tier health verification table with the real loopback probes, TLS/domain onboarding gated by the Redis allow list before any ACME call, and recovery playbooks for every registered alert (`QueAppDown`, `QueRedisUnreachable`, `QueSupabaseDown`, `QuePrometheusTargetDown`, `QueDiskLow`, Sentry ingestion gaps); a 90-day secret rotation cadence table with exact ordering scopes for `REDIS_PASSWORD`, `METRICS_TOKEN`, `GRAFANA_ADMIN_PASSWORD`, `ALERTMANAGER_WEBHOOK_SECRET`, `SENTRY_AUTH_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, ACME state, and Stripe keys. The alertmanager webhook sink (`ALERTMANAGER_WEBHOOK_CONTRACT_VERSION 12.0.0`, `src/lib/alertmanager-webhook.ts` + `src/routes/api/public/webhook.alertmanager.ts`) is fail-closed without a configured `ALERTMANAGER_WEBHOOK_SECRET` (401), gates acceptance with a constant-time header comparison (403 on wrong/missing/malformed payloads), caps payloads at 200 alerts matching `alertmanager.yml`, classifies firing/resolved/unknown, redacts customer-data shapes through `redactCustomerValue`, and counts accepted and rejected payloads in the sanctioned metric set; the Grafana Sentry datasource is re-pointed at the fleet's own self-hosted Sentry — never sentry.io. Document coherence is enforced: written claims (bearer auth on the metrics endpoint, `VITE_SENTRY_DSN` for the client and a private `SENTRY_DSN` for the server, null default alert sinks, pinned redis tags per profile) were audited against the actual configs and corrected where the docs diverged from code.)
-- [x] Prove the fleet end-to-end on a live self-hosted stack instead of by inspection alone. (R13 — live observability fleet integration verification: Redis, Loki, Alertmanager, Prometheus, Grafana and the QUE production build all run on loopback and are probed over the wire; the Grafana Prometheus datasource (uid `prometheus-que`) and Loki datasource (uid `loki-que`) both report healthy with live queries (`up{job="que-app"}` returns data through the Grafana query API, Loki accepts tenant-scoped pushes with the required `X-Scope-OrgID: que` header), the three provisioned dashboards (QUE — Overview `que-overview`, Tenant Domains `que-tenant-domains`, TLS Edge `que-tls-edge`) are present in the QUE folder, Prometheus scrapes the app target as `up` with the bearer-scoped metrics endpoint (correct token 200 with the sanctioned `que_*`/`app_*` family, missing or wrong token 401 fail-closed), and the Alertmanager sink survives the full live cycle: no header 403, wrong header 403, malformed JSON 403, valid secret with a firing payload 200, and both firing and resolved notifications delivered through Alertmanager's API, routed by `alertmanager.yml`, and accepted by the app with the classification log intact. Honest gaps are recorded, never masked: the Sentry datasource probes the live Sentry API and correctly reports unreachable because no self-hosted Sentry instance exists in this environment; the sanctioned `que_alertmanager_webhooks_total` / `que_alertmanager_webhook_rejections_total` counters are reserved in the metric name set but the DB-backed metrics endpoint does not yet emit them; Alertmanager cannot attach custom headers, so production deployments need a header-injecting relay or nginx config between Alertmanager and the fail-closed sink; and the metrics endpoint's ~2.8s live-DB latency is worked around by a 10s scrape timeout with a caching recommendation on record. The runner `tests/scripts/verify-observability-e2e.ts` reproduces every probe and writes `tests/.artifacts/observability-e2e.json` on demand, sealing only when every live gate passes.)
-- [x] Build the reminder and productivity system as one integrated orchestration, not a set of thin senders. (R15 — telephony, AI voice confirmation, reminders and productivity, per §15 below: the reminder product covers customer, appointee, and employee with scheduled waves, idempotent dispatch, retry/backoff, rate limits, and honest suppression records; the productivity layer generates follow-up tasks from booking events and answers "Now / Next / At risk" with a daily ops briefing and deterministic no-show scoring; the phone registry and the telephony-provider / sms-gateway carrier slots make the separate future qbx.qubickle.com voice integration and internal call/chat/conference plug in later with zero rework — while nothing telephony-related runs or is promised today. Delivered: six versioned contracts at 1.0.0 (`telephony-provider.ts` — E.164 normalization, closed `CALL_STATUSES`/`CALL_INTENTS`, `TelephonyProvider` slot with honest `none` default; `sms-gateway.ts` — `selectSmsAdapter` twilio→ultramsg resolution and `checkSmsConsent` A2P gating with the closed `SMS_TEMPLATE_VARIABLES`; `phone-registry.ts` — one canonical E.164 per (company, owner) with `setConsent`; `reminder-orchestration.ts` — `planReminderWaves` idempotent three-wave planning (booking_created/day_before/two_hours × customer/appointee/employee × sms/whatsapp/email/in_app/voice), `dispatchDueReminders` with 3-attempt retry/backoff, 20/min SMS burst cap, `suppressed` reasons, broadcast fallback; `noshow-risk.ts` — pure deterministic `computeNoShowRisk` with weighted explainable factors, clamped score, 0.35/0.65 buckets, zero ML; `followup-tasks.ts` — closed six-kind set, `taskUniqKey` one-open-task semantics, kind-prioritized generation); the live cron route returns the orchestration outcome, booking creation plans waves, `no_show`/first-`completed` status transitions auto-file tasks, and the ops-briefing route (briefing/list/close/create manual/no-show reaction, JWT member auth) exposes the Now/Next/At-risk board; 32 new pure-contract tests pass and the 1066-test suite, typecheck, both builds, and the 8-route fleet probe all remain green. Forward-compat only: `voice_call_schedules` and `telephony_enabled` exist, no voice runtime ships.)
-- [x] Land the launch SSR fix and the self-hosted Node deployment path. (R14 — the pre-existing SSR 500 that made every server-rendered route crash in the production Node build is closed at the root: the upstream vite config pins `NODE_ENV=development` for all builds, so the nitro SSR bundle emits `jsxDEV` call sites that React 19's production `react/jsx-dev-runtime` stub defines as `void 0`; `vite.config.ts` now aliases `react/jsx-dev-runtime` to `src/lib/jsx-dev-runtime-shim.ts`, which re-exports the production `jsx` as `jsxDEV` with the identical `(type, props, key)` shape, and the SSR bundle is proven to contain zero `jsxDEV` references after build. A second, independently diagnosed root cause of the same 500 on `/` and `/docs` was also closed: inlined SSR serverFn loaders read `process.env.SUPABASE_PUBLISHABLE_KEY` (with no `VITE_` fallback), so a fleet env that exports only the build-time `VITE_` key renders every root-matched route as 500 — the self-hosted env contract now requires the non-VITE publishable key to be exported at runtime as well. Deployment documentation is updated to state that `npm run build:node` (self-hosted Node server, `node .output/server/index.mjs` with the full env) is the primary production path; the Cloudflare preset build remains only as a static CSR bundle option. Verified live against the Phase 13 fleet: eight SSR routes return 200 across repeated probe rounds, both builds green, typecheck clean, and the 1034-test suite unchanged.)
----
+### Required delivery record per phase
 
-## 10. Phased Delivery Plan
-
-| Phase | Outcome | Primary files/surfaces | Exit criteria |
-|---|---|---|---|
-| **R15 — Reminders, productivity, and telephony readiness** | One integrated reminder and productivity orchestration replaces the thin one-shot cron dispatch: the reminder product schedules three waves (`booking_created`, `day_before`, `two_hours`) for three recipient roles (customer, appointee, employee) with idempotent dispatch (`REMINDER_ORCHESTRATION_CONTRACT_VERSION 1.0.0`, `src/lib/reminder-orchestration.ts`), retry/backoff, a 20-per-minute SMS burst cap, and honest `suppressed` records; follow-up tasks (`FOLLOWUP_TASKS_CONTRACT_VERSION 1.0.0`, `src/lib/followup-tasks.ts` + `FOLLOWUP_TASK_KINDS` closed set) generate automatically from booking events (no-show recovery, declined-reconfirmation rebook, first-visit welcome); the daily ops briefing (`OPS_BRIEFING_CONTRACT_VERSION 1.0.0`) answers Now / Next / At risk deterministically with the explainable no-show risk score (`NOSHOW_RISK_CONTRACT_VERSION 1.0.0`, weighted factors, zero ML); the phone registry (`PHONE_REGISTRY_CONTRACT_VERSION 1.0.0`, `src/lib/phone-registry.ts`) owns one canonical E.164 number per (company, owner) with consent, and the carrier-slot contracts (`TELEPHONY_PROVIDER_CONTRACT_VERSION 1.0.0`, `SMS_GATEWAY_CONTRACT_VERSION 1.0.0`) make the separate future qbx.qubickle.com voice integration and internal call/chat/conference plug in later with zero rework — while no telephony runtime ships or is promised in this phase. | `src/lib/reminder-orchestration.ts`, `src/lib/followup-tasks.ts`, `src/lib/ops-briefing.ts`, `src/lib/noshow-risk.ts`, `src/lib/phone-registry.ts`, `src/lib/telephony-provider.ts`, `src/lib/sms-gateway.ts`, migration `20260816100000_phase15_reminders_productivity.sql`, cron route, briefing server functions, reminder dashboard page | All six contracts at 1.0.0 versioned and test-covered; booking creation plans reminder waves for all three roles; due-scan dispatch sends/recovers/suppresses with idempotent logs; follow-ups auto-generate on no-show, declined confirmation, and first-visit completion; briefing returns Now/Next/At-risk from live fleet data; registry accepts and dedupes E.164 numbers with consent records; the telephony slot defaults to `none` provider (no carrier configured) and exposes the qbx-ready adapter interface behind a documented seam; tsc clean, 1034+ test suite intact, both builds green, docs updated.
-
-| **R1.3 — Brand emotion map (attention & signal system)** | The dashboard expresses the four §1.3 feelings through code: a closed signal taxonomy (attention/risk/handled/live), a bounded server signal window with handled-coalescing and free-text label rejection, a rate-limited feedback intake, an explicit exception surface (signal + affected object + one resolve path), a brief tactile acknowledgement per commit action, and a strict reduced-motion path — every signal surface renders through the same tokens and never lies about what the operator is looking at. | `workspace-signals.server.ts`, `workspace-feedback.functions.ts`, `workspace-feedback.tsx`, `workspace-exception.tsx`, `workspace-buckets.server.ts`, `workspace-operational-home.tsx`, `dashboard.bookings.tsx`, `styles.css`. | 0 type errors, all tests green, both builds green; every label is a static allowlist key; handled signals always retire their own alert; the exception block has exactly one resolve path; acknowledgement is a one-shot bounded cue that is silent under reduced motion. |
-| **R2.3 — Logo, favicon, and wordmark repair** | One versioned identity contract (`ASSET_POLICY_VERSION 2.3.0`) governs the QUE mark: the canonical `public/que-logo.svg` and `public/favicon.svg` assets are the single sources of truth, a rewritten `QueLogo` component carries the exact frozen geometry (no duplicate assets, no text-wordmark substitution, no recoloring of the coral signal dots), a dark-mode-aware favicon chain (SVG → light 32px PNG → dark 32px PNG → 180px apple-touch → `site.webmanifest`) is parity-verified against the SVG, a contrast defect on `/root` is repaired, and a static usage audit fails the build on inline mark re-implementations or decorative identities outside the two approved renderers. | `src/lib/asset-policy.ts`, `src/components/que-logo.tsx`, `public/que-logo.svg`, `public/favicon.svg`, `public/favicon-32*.png`, `public/apple-touch-icon.png`, `public/site.webmanifest`, `src/routes/api/public/og.$slug[.]svg.ts`, `src/routes/__root.tsx`, all shell/route call sites. | 0 type errors, all unit/perf tests green, both builds green; the mark SVG contains only approved hues; component geometry matches the asset by audit; every surface renders through `QueLogo` with a container-owned accessible name; the favicon chain renders dark-mode-aware and distinct. |
-| **R2.4 — Replace icon fonts and mixed icon families** | One typed icon adapter (`ICON_ADAPTER_VERSION 2.4.0`, `src/lib/icon-policy.ts` + `src/components/icon.tsx`) governs every product icon: Hugeicons Stroke Rounded (MIT, free, per-glyph tree-shakeable ESM, SSR-safe) replaces the prior MingCute icon font and mixed Lucide imports through a closed `QUE_ICON_POLICY_NAMES` set (~100 roles), a single size-derived stroke scale (`16px→2.0`, `20px→1.9`, `24px→1.8`, always within the 1.8–2.0 band, clamped with a warning outside 12–48px), decorative-by-default `aria-hidden="true"` with an explicit `label` contract for icon-only controls (`role="img"` + `aria-label`), and a lucide-named compatibility shim (`src/components/icons.tsx`, 80+ exports) that keeps the 18 migrated product files compiling unchanged; a static audit fails the build on any direct `lucide-react` import, any MingCute reference in product sources, any unmapped policy role, and any icon-rendering surface bypassing the shim. | `src/lib/icon-policy.ts`, `src/components/icon.tsx`, `src/components/icons.tsx`, `tests/unit/icon-adapter.test.ts`, 18 migrated product files, `package.json`. | 0 type errors, 132 unit/perf tests green (13 new icon-audit tests), both builds green; no product source imports `lucide-react` directly; every policy name has a verified hugeicons glyph entry; stroke values stay within the 1.8–2.0 band. |
-| **R3.1 — Rewrite the public narrative** | One typed public-narrative contract (`PUBLIC_NARRATIVE_CONTRACT_VERSION 3.1.0`, `src/lib/public-narrative.ts`) governs every public surface: a six-term official public message carried by the landing hero, exactly one sanctioned primary conversion label (`"Start with QUE"`) with a closed secondary navigational set, four canonical operator outcome sections in fixed order, a closed scanner that fails the build on twelve classes of invented claim (unverified uptime/latency/multipliers, before-after and unverified percentages, win-rate claims, fabricated testimonials, urgency bands, duplicate CTA intent, invented outcome metrics), and a `PROVEN_CLAIMS` ledger that only permits claims the implementation can actually prove. Every platform/solution page in the marketing pack was rewritten from invented numbers and fabricated testimonials into concrete capability language, the landing hero was rebuilt as a concise product thesis with a single motion moment, and all CMS/builder/renderer CTA defaults were aligned to the primary label. | `src/lib/public-narrative.ts`, `src/lib/marketing-content.ts`, `src/components/marketing-page.tsx`, `src/routes/index.tsx`, `src/routes/pricing.tsx`, `src/lib/builder-themes.ts`, `src/cms/blocks/registry.ts`, `src/cms/renderer.tsx`, `tests/unit/public-narrative.test.ts`. | 0 type errors, 150 unit/perf tests green (18 new narrative-audit tests), both builds green; the audit rejects every invented-claim class by name and blocks any competing conversion label or forbidden pattern across all product sources. |
-| **R3.2 — Replace fake dashboard visuals with real evidence** | A typed evidence-manifest contract (`EVIDENCE_MANIFEST_VERSION 3.2.0`, `src/lib/evidence-manifest.ts`) makes every product visual a governed asset: a closed inventory of authenticated routes x personas x viewports, a seeded non-production tenant (`que-demo` in `tests/scripts/seed-test-data.ts`) with owner/staff/customer accounts, services, bookings, inbox submissions, availability, and safe media, and a manifest (`tests/.artifacts/evidence-manifest.json`) recording route, persona, viewport, source environment, data-seed revision, capture date, exposure class, and approval status. A Playwright capture pipeline (`tests/scripts/capture-evidence.ts`) runs against the seeded tenant with rate limiting, classified errors, and structured logs; an approval gate (`isApprovedForPublishing`) requires a human signer before any capture may be published, and a static marketing-source scanner fails the audit on fake/mock/generated/hand-built screenshot literals and hardcoded screenshot assets outside the manifest. An `EvidenceBadge` renders each visual's declared state (authentic / under review / illustrative / no record) in the workspace semantic signal language. | `src/lib/evidence-manifest.ts`, `src/lib/evidence-badge.helpers.ts`, `src/components/evidence-badge.tsx`, `tests/scripts/seed-test-data.ts`, `tests/scripts/capture-evidence.ts`, `tests/.artifacts/evidence-manifest.json`, `tests/unit/evidence-manifest.test.ts`, `src/styles.css`. | 0 type errors, 182 unit/perf tests green (32 new evidence-audit tests), both builds green; the scanner rejects every fake-evidence class by name and the completeness scan pins every required route x persona combination. |
-| **R3.3 — Landing architecture** | A typed landing-architecture contract (`LANDING_ARCHITECTURE_VERSION 3.3.0`, `src/lib/landing-architecture.ts`) rebuilds the landing as five governed canonical sections (hero, workline-proof, capability-story, control-ownership, conversion) in fixed order with four registered extensions (product, roles, pricing, faq): every section carries a declared evidence kind (`real-product-state`, `seeded-tenant-data`, `verified-capability`, `verified-docs`, `accessible-action`), a build-failing section-order scan pins the registered render order against the actual `Landing()` render tree, and `FORBIDDEN_LANDING_PATTERNS` fails the audit on fear-marketing security claims, invented deployment promises, unproven privacy promises, and fear-driven loss/urgency copy. The hero declares its evidence through the Phase 3.2 manifest via an `EvidenceBadge`; the `workline-proof` anchor carries the seeded-tenant operational signal; and a dedicated `ControlAndOwnership` section renders verified posture only. | `src/lib/landing-architecture.ts`, `src/routes/index.tsx`, `tests/unit/landing-architecture.test.ts`, `tests/unit/public-narrative.test.ts`, `src/styles.css`. | 0 type errors, 217 unit/perf tests green (35 new landing-architecture audit tests), both builds green; the render-order scan pins all nine registered sections, the visitor-facing source sweep passes on every marketing surface, and every forbidden pattern class is caught by positive probe. |
-| **R3.4 — Public performance and SEO** | One typed SEO/performance contract (`PUBLIC_SEO_CONTRACT_VERSION 3.4.0`, `src/lib/public-seo.ts`) governs every machine-readable public surface: brand-aware titles/descriptions/canonicals via `metadataForRoute()` + `publicMetaFor()` (brand-name carriage, length caps, thin-summary floor), the authenticated gate emits `noindex, nofollow, noarchive` on BOTH robots and googlebot metas through one inherited layout head with per-route repetition for defense in depth, first-viewport preload is a closed set (logo + Sora 600 + Manrope 400/600 + JetBrains Mono 500 via `computePreloadLinks()`/`isSanctionedPreloadHref()`), Web Vitals budgets are pinned (`jsKiB: 250`, `firstViewportImageKiB: 80`, `largestImageKiB: 200`, `lcpMs: 2500`, `clsMax: 0.1`, `inpMs: 200`) and checked by `validateBudgetObject()`/`checkBudget()`, JSON-LD (Organization/Product/FAQ/Breadcrumb) is composed from the brand source of truth, analytics is deferred until after hydration (`void import(...)`), and the sitemap/robots governance (`validateSitemap()`, `isGatedPath()`) rejects gated paths and missing coverage. The dead 7.2 MiB `public/mingcute/` icon font and the never-consumed recharts primitives were removed. | `src/lib/public-seo.ts`, `src/lib/public-meta.ts`, `src/routes/__root.tsx`, `src/routes/_authenticated/route.tsx`, `src/routes/sitemap[.]xml.ts`, `src/routes/{index,pricing,features,about,contact,help,support,security}.tsx`, `public/robots.txt`, `tests/unit/public-seo.test.ts`. | 0 type errors, 261 unit/perf tests green (44 new public-seo audit tests), both builds green; both robots directives pin to the fully-closed variant; the preload scan matches the contract set exactly; every JSON-LD builder emits its correct `@type`; the sitemap audit rejects a gated entry and detects a missing public route by positive probe. |
-| **R8 — Accessibility and trust quality gates (TODO §8 proven, token by token)** | Section 8 of the TODO is "Accessibility and Trust Quality Gates" — the workspace is only trustworthy when the keyboard surfaces are governed, focus never strays, semantic states are never color-only, contrast is computed by the WCAG formula rather than asserted by eye, reduced motion is respected without losing information, forms recover from busy and destructive paths safely, screen readers hear each status exactly once, and customer data never leaks into public artifacts. One versioned contract (`ACCESSIBILITY_TRUST_CONTRACT_VERSION 8.0.0`, `src/lib/accessibility-trust.ts`) pins every §8 rule as a closed, build-failing set: the nine-surface keyboard registry (`KEYBOARD_SURFACES` + `KEYBOARD_SURFACE_LABELS`, with `isKeyboardSurface` rejecting invented surfaces); `FOCUS_GUARD_POLICY`'s three guarantees (returns to trigger, returns after dismiss, respects the active element) implemented by `FocusGuard` (trigger pinned for the panel's lifetime, rAF-returned focus after unmount, `#workspace-main` fallback when the trigger disconnects, no-steal while typing); `STATE_REDUNDANCY_POLICY`'s two-channel floor over `REDUNDANCY_CHANNELS` with `validateRedundancy` throwing on color-only states; `CONTRAST_FLOOR_AA` (4.5:1 normal / 3:1 large) with an exact WCAG 2.1 sRGB `contrastRatio`/`relativeLuminance`, a closed five-element `CONTRAST_CONTEXTS`, and `validateContrastTable` failing on unapproved contexts and under-floor ratios — with the measured ratio in the failure message; the ten-token `REDUCED_MOTION_TOKENS` (all decorative entrances, aurora drift, pulses, shimmer, stale pulse) against the two legitimately kept spins (`workspace-spin`, `workspace-workline-spin`), with `isReducedMotionToken` probing invented tokens and the CSS media/data-attribute blocks scanned; `FORM_INTEGRITY_TOKENS`'s six tokens and `BUSY_STATE_CONTRACT` (busy region, live result, cancellable while busy); `LIVE_ANNOUNCER_COALESCE_MS` and the single `[data-live-region="workspace-status"]` region mounted by TeamShell, where every update routes through `que:announce` and is coalesced so the same message is never repeated; and `DATA_SAFETY_CONTRACT`'s closed forbidden key set (`email`, `name`, `phone`, `address`, `bookingCustomerIdentity`, `authToken`, `supabaseKey`, `serviceRoleKey`), non-production marker allowlist, and `redactCustomerValue`'s obviously-fake `[<label>-redacted]` placeholder. `src/components/accessibility-layer.tsx` carries the runtime components (`FocusGuard`, `LiveAnnouncer`, `useWorkspaceMotion`, `useReducedMotion`, `MotionOptional`), and `src/components/team-shell.tsx` mounts the announcer and mirrors `prefers-reduced-motion`/`prefers-reduced-transparency` onto the workspace root. | `src/lib/accessibility-trust.ts`, `src/components/accessibility-layer.tsx`, `src/components/team-shell.tsx`, `tests/unit/accessibility-trust.test.ts`, `src/styles.css`, `TODO.md`. | 0 type errors, both builds green; the §8 audit suite (49 tests, added to the default run) passes in full: every closed registry rejects invented tokens by positive probe, the redundancy validator throws on color-only states, the contrast table fails an unapproved context and a 3.95:1 measurement against the 4.5:1 floor, the reduced-motion token scan catches both the media-query and data-attribute CSS paths, the inbox deletion confirmation renders `role="alert"`, and `redactCustomerValue` never returns its input; the TODO §8 checklist is fully attributed to R8 and the delivery table carries the R8 row above R7.2. |
-| **R14 — SSR launch fix + self-hosted Node deployment path** | The production Node SSR build no longer 500s on any route. Two root causes were closed and proven on the live fleet: (1) the upstream vite config pins `NODE_ENV=development` for every build, so the nitro SSR bundle emitted `jsxDEV` call sites that React 19's production `react/jsx-dev-runtime` stub defines as `void 0` — fixed by aliasing `react/jsx-dev-runtime` to `src/lib/jsx-dev-runtime-shim.ts` (production `jsx` re-exported as `jsxDEV`), with the SSR bundle verified to contain zero `jsxDEV` references; (2) inlined SSR serverFn loaders read `process.env.SUPABASE_PUBLISHABLE_KEY` with no `VITE_` fallback, so any fleet env that exports only the build-time key renders root-matched routes as 500 — the runtime env contract now requires the non-VITE publishable key to be exported as well. Documentation now states the self-hosted Node path (`npm run build:node` → `node .output/server/index.mjs`) as the primary production target; the Cloudflare preset build is retained only as a static CSR bundle option. | `vite.config.ts` (resolve alias), `src/lib/jsx-dev-runtime-shim.ts`, `src/server.ts` (comment-only), `SYSTEM.md` §9, `TODO.md` | Live probe of eight SSR routes returns 200 on every attempt (root, /auth, /dashboard, /docs, /pricing, /help, /status, /support); jsxDEV reference count in the SSR bundle is 0; 0 type errors, both builds green, default suite unchanged at 1034 tests all green. |
-| **R13 — Live self-hosted observability fleet E2E verification** | The observability and webhook contracts are proven on a real running fleet, not just statically: every service (Redis, Loki, Alertmanager, Prometheus, Grafana, the QUE production build) is up on loopback and verified over the wire; Grafana's provisioned datasources report healthy (Prometheus via live query with 78 `up` samples through the Grafana query API, Loki after the missing `X-Scope-OrgID` header-forwarding fix in the datasource provisioning, Sentry correctly unreachable because no self-hosted Sentry exists in this environment — documented, not hidden); all three QUE dashboards are provisioned and queryable; Prometheus scrapes the bearer-gated metrics endpoint (`up{job="que-app"}=1`, sanctioned series stored); and the Alertmanager webhook sink completes the full live cycle — fail-closed 401/403 gates, 200 acceptance of a valid firing payload with classification, and both firing and resolved notifications delivered end-to-end from Alertmanager's API through the routing table to the app, with the fail-closed gate verified by the fact that direct Alertmanager → app without the injected header returns 403. The DB-backed metrics endpoint (~2.8s live queries) keeps the sanctioned counter names reserved but not yet emitted (honest gap: `que_alertmanager_webhooks_total` / `que_alertmanager_webhook_rejections_total` await counter wiring). | `tests/scripts/verify-observability-e2e.ts`, `tests/.artifacts/observability-e2e.json`, `ops/grafana/datasources.yml` pattern mirrored in the fleet provisioning, `ops/selfhost/alertmanager.yml` annotated with the header-relay deployment requirement. | 0 type errors, both builds green, the default suite stays at 1034 tests all green; the E2E runner exits 0 on the live fleet with verdict `sealed`, records every probe result and honest finding in the artifact, and refuses to mask a partial fleet as sealed. |
-| **R12 — Operations runbooks and secret rotation constitution** | Document the fleet as it actually runs: one `SYSTEM.md v12.0.0` carries the complete deployment runbooks (bring-up order, per-tier health probes on real loopback ports, TLS/domain onboarding behind the Redis allow-list gate, recovery playbooks for every registered alert) and the secret rotation procedures (90-day cadence table with exact update ordering for all nine credential scopes). The alertmanager webhook sink (`ALERTMANAGER_WEBHOOK_CONTRACT_VERSION 12.0.0`) closes the last documented-but-unimplemented gap — Alertmanager now has a real fail-closed receiver in the app with constant-time secret gating, payload caps, classification, redaction, and sanctioned metrics; the Grafana Sentry datasource is corrected to the self-hosted instance; and every stale SYSTEM.md claim (client DSN shape, metrics bearer auth, redis pins per profile, null alert sinks) is reconciled with the actual code and configs. | `SYSTEM.md`, `src/lib/alertmanager-webhook.ts`, `src/routes/api/public/webhook.alertmanager.ts`, `src/lib/observability-stack.ts`, `ops/grafana/datasources.yml`, `ops/selfhost/.env.selfhost.example`, `tests/unit/alertmanager-webhook.test.ts`. | 0 type errors, both builds green, the 16-test webhook audit suite passes in full, the default suite grows to 1034 tests all green; the receiver refuses every unsigned request with 401/403, accepts and classifies a 200-alert payload, redacts email-shaped and secret-keyed annotations, and the infra + compose runners re-seal. |
-| **R11 — Self-hosted observability and infrastructure constitution (TODO §11 proven, service by service)** | Section 11 of the TODO is “Self-Hosted Observability and Infrastructure Constitution” — QUE only earns its self-hosted claim when every dependency runs on the operator's machine behind a single public ingress, observed from within and never dependent on managed SaaS. One versioned constitution (`OBSERVABILITY_STACK_CONTRACT_VERSION 11.0.0`, `src/lib/observability-stack.ts`) pins the ten-service matrix with lawful exposure classes and pinned image families, the singular-ingress rule, the closed metric name set with its `que_*` namespace and per-line gate, the eleven-member closed alert set with anchored inhibition, and the Sentry server contract (DSN/release validation, `que-server@11.0.0` envelope framing, nine-key redaction); `src/lib/observability-report.server.ts` reports server errors over the native envelope protocol with timeouts, retries, coalescing, and fail-open/fail-closed semantics; the observability compose profile delivers prometheus/alertmanager/loki/promtail/grafana with official pins, hardening, and healthchecks; the infra auditor (Python) seals every compose profile and ops artifact (0 issues); and the runner (`tests/scripts/validate-observability-stack.ts`) composes the registry check + infra audit + envelope probe into `tests/.artifacts/observability-stack.json` (sealed). | `src/lib/observability-stack.ts`, `src/lib/observability-report.server.ts`, `ops/selfhost/docker-compose.observability.yml`, `ops/selfhost/alertmanager.yml`, `scripts/ops/install-observability.sh`, `scripts/ops/validate-observability-infra.py`, `docker-compose.dev.yml`, `docker-compose.production.yml`, `ops/selfhost/.env.selfhost.example`, `tests/scripts/validate-observability-stack.ts`, `tests/unit/observability-stack.test.ts`, `SYSTEM.md`, `TODO.md`. | 0 type errors, both builds green; the §11 audit suite (37 tests, added to the default run) passes in full — the service registry rejects invented names, the exposure rule pins exactly one public service, image families reject `:latest`, the metric gate admits every sanctioned name and bars strangers, the alert set rejects orphan names and prose can never look like a registered alert, the Sentry pipeline frames a valid three-part envelope with correct item length and full redaction of forbidden keys, the infra auditor reports 0 issues on the real files and the runner verdict is `sealed`; `SYSTEM.md` is written as the constitution and TODO.md carries the §11 checklist item and the R11 delivery row above R10. |
-| **R10 — Final release assembly (full constitution sealed)** | One versioned constitution (`RELEASE_READINESS_CONTRACT_VERSION 10.0.0`, `src/lib/release-readiness.ts`) assembles all 23 prior phase contracts (1.3–9.3) into a closed `RELEASE_CONTRACT_VERSIONS` registry with section attribution, governs six release doors (`evidenceManifest`, `captureMatrix`, `verificationRegister`, `releaseSequence`, `seedRevision`, `todoCompleteness`) each pointing to its artifact path, detects PII by shape (email address regex, phone number structural-marker regex) rather than keyword so documentation prose cannot falsely close a door, validates TODO.md completeness by accepting both the delivery-table bold form (`**R<phase> —`) and the checklist form (`(R<phase> —`) for all 23 phases, and computes a stable FNV-1a-style seal hash over contract versions + door states + commit; `assembleReleaseState` never synthesizes a pass — an absent artifact is `closed_absent`, a PII-polluted artifact is `closed_broken`, and the verdict is `sealed` only when all six doors are open. The runner (`tests/scripts/assemble-release.ts`) probes every door, reads artifacts, validates TODO completeness, writes `tests/.artifacts/release-readiness.json`, and exits 0 only on a full seal; the verdict is honestly `partial` until the three live-evidence artifacts (capture matrix, verification register, release-sequence record) exist from a seeded run. | `src/lib/release-readiness.ts`, `tests/scripts/assemble-release.ts`, `tests/unit/release-readiness.test.ts`, `TODO.md`. | 0 type errors, both builds green; the §10 audit suite (30 tests, added to the default run) passes in full: the registry rejects invented ids/versions/duplicates by positive probe, each door carries a typed four-state report and never upgrades `closed_absent` to `open`, the shape-based PII gates flag realistic email/phone data and stay clean on DOI and version strings as well as documentation prose, the completeness probe accepts both attribution forms for all 23 phases and fails on any gap, the seal hash is deterministic and change-sensitive, and TODO.md carries the R10 checklist item and delivery row. |
-| **R9.3 — Validation sequence (TODO §9.3 proven, gate by gate)** | Section 9.3 of the TODO is "Validation sequence" — the release is only trustworthy when every check in the governed pipeline runs in order and failure is classified, never silently absorbed. One versioned contract (`RELEASE_SEQUENCE_CONTRACT_VERSION 9.3.0`, `src/lib/release-sequence.ts`) pins the entire sequence as closed, ordered, build-failing sets: the eleven stages (`typecheck`, `unitTests`, `routeAuthorizationTests`, `productionBuild`, `productionStyleStart`, `visualQA`, `keyboardQA`, `reducedMotionHighContrastQA`, `performanceChecks`, `diffCheck`, `releaseEvidence`) in TODO order with human labels and per-stage commands; the three-element `STAGE_FAILURE_MODES` (`halt`/`warn`/`skip`); `SEQUENCE_HALT_STAGES` (five stages that cannot be skipped); `validateReleaseSequencePolicy` refusing invented stages, modes, reordered lists, and skipped halt stages; `aggregateSequenceResult` computing the honest verdict (halt-stage failure fails the release, un-run halt stage makes it `partial` — never a silent pass, warn-stage failures do not fail); `computeSequenceHash` as a stable SHA-256 over stages, commands, contract versions, and commit; the twelve required evidence keys (`RELEASE_EVIDENCE_REQUIRED_KEYS`) and eight forbidden customer-data keys (`RELEASE_EVIDENCE_FORBIDDEN_KEYS`, case-insensitive refusal); and `KNOWN_UPSTREAM_DEFECTS` explicitly recording the pre-existing jsxDEV Node-SSR defect rather than papering it over. The runner (`tests/scripts/run-release-sequence.ts`) executes the contract in order with halt semantics, probes the production-style start (recording the known defect instead of lying), degrades env-absent QA stages to a typed `not_run` under policy rather than silently skipping, emits structured JSON logs, classifies every failure with a typed error reason, and exits 0 only on an overall `pass`. | `src/lib/release-sequence.ts`, `tests/scripts/run-release-sequence.ts`, `tests/unit/release-sequence.test.ts`, `TODO.md`. | 0 type errors, both builds green; the §9.3 audit suite (41 tests, added to the default run) passes in full: every closed registry rejects invented tokens by positive probe, the policy validator throws on invented stages/modes/reorders/skipped-halt-stages and accepts warn-stage skips, the aggregate math fails on halt-stage failures and makes un-run stages `partial` instead of a silent pass, the hash is deterministic yet change-sensitive, the evidence builder carries the closed required keys and refuses all eight forbidden customer-data keys case-insensitively, and TODO §9.3 is attributed to R9.3 with the delivery row above R9.2. |
-| **R9.2 — Capture matrix (TODO §9.2 proven, frame by frame)** | Section 9.2 of the TODO is "Capture matrix" — the release evidence is only authentic when every one of the thirteen §9.2 surfaces is captured at the prescribed viewports through a governed contract, every frame carries its provenance, and no concept, static preview, or generated mock can ever be presented as the live dashboard. One versioned contract (`CAPTURE_MATRIX_CONTRACT_VERSION 9.2.0`, `src/lib/capture-matrix.ts`) pins the whole surface as closed, build-failing sets: the three-viewport trio (`CAPTURE_MATRIX_VIEWPORTS` — `desktop-1440`, `tablet-768`, `mobile-375`) with real pixel specs in `CAPTURE_MATRIX_VIEWPORT_SPECS`; the closed `CAPTURE_STATES` catalog with human labels (the five state surfaces render at the desktop viewport, the eight operational surfaces at the full trio); the thirteen-row closed `CAPTURE_MATRICES` mapping every §9.2 surface (`decisionDeck`, `flowView`, `worklineStates`, `bookingTimeline`, `inboxTriage`, `serviceSetup`, `availabilityException`, `contextSwitcher`, `loading`, `empty`, `error`, `reducedMotion`, plus persona variants) to persona and route with an exact coverage scan; the `REDUCED_MOTION_CAPTURE_POLICY` requiring real media emulation (`requiresMediaEmulation: true`), with decorative motion off and the two legitimate spins kept; `FORBIDDEN_CAPTURE_CLAIMS`'s seven claim patterns against `LEGITIMATE_CAPTURE_CLAIM_MARKERS`'s allowlist, scanned by `scanReviewClaims`; the `VISUAL_REGRESSION_POLICY` (9.2.0) pinning `maxDiffRatio 0.002`, an `establish`-only missing-baseline behavior, the §9.2 viewport trio as `coveredViewports`, and register path `tests/.artifacts/verification-register.json`; `CaptureMatrixEntry` provenance (persona/route/viewport/seedRevision/captureDate/sourceEnv/reviewStatus) validated by `validateCaptureEntryProvenance` with a mandatory `needs_review` status — approval is always a separate human decision; and `REGISTER_FORBIDDEN_KEYS` (including `customerIdentity`) enforced by `validateRegisterEntry`. The runtime layer implements the contract: `tests/scripts/run-capture-matrix.ts` is a Playwright runner that validates the contract at startup before any request, writes every frame to `tests/.artifacts/capture-matrix.json` plus `screenshots/capture-matrix/{persona}/{surface}/` with `needs_review` status, uses real `context.emulateMedia` reduced-motion emulation, authenticates personas through the app's own login form (never sharing credentials through chat, consistent with R9.1), and fails with classified `MatrixCaptureError` reasons; `tests/scripts/visual-regression.ts` runs opt-in with a zero-dependency raw-PNG decoder (unfiltered 8-bit RGBA, CRC32 + DEFLATE via `node:zlib`, Paeth filtering), an alpha-weighted diff against the pin, missing-baseline establishment instead of silent pass, policy self-check with viewport coverage, redaction of identifying patterns, and register forbidden-key self-checks. | `src/lib/capture-matrix.ts`, `tests/scripts/run-capture-matrix.ts`, `tests/scripts/visual-regression.ts`, `tests/unit/capture-matrix.test.ts`, `TODO.md`. | 0 type errors, both builds green; the §9.2 audit suite (49 tests) passes in full: every closed registry rejects invented tokens by positive probe, the matrix covers all §9.2 surfaces exactly once, provenance fails on missing fields and invented viewports, the claim scanner flags concept/static/AI/figma/mockup claims and is clean on legitimate vocabulary, the regression policy refuses `missingBaselineBehavior: pass` and permissive thresholds, the register refuses customer-data keys and requires matched sign-offs, and the reduced-motion policy requires media emulation; TODO §9.2 is fully attributed to R9.2 and the delivery table carries the R9.2 row above R9.1. |
-| **R9.1 — Non-production visual test environment (authentic QA ground truth)** | Section 9.1 of the TODO is "Non-production visual test environment" — every screenshot the release ships is only trustworthy when it comes from a dedicated isolated Supabase tenant seeded with synthetic-but-persisted data by idempotent scripts that production cannot reach, and when test access never flows through chat. One versioned guard contract (`TEST_ENVIRONMENT_CONTRACT_VERSION 9.1.0`, `src/lib/test-environment.ts`) pins the isolated-tenant policy as closed sets: `SEED_TENANT_PREFIXES` (`que-test-`, `que-demo`, `que-staging`) govern every target URL; `isSeedingAllowed` refuses the bare `supabase.co` management console, hosts outside the Supabase platform, and slugs without a reserved prefix with classified reason codes (`production_host`, `unlisted_host`, `no_seeded_prefix`, `missing_url`, `missing_key`); `TEST_DATA_POLICY` pins `syntheticOnly`, `persisted`, `neverTouchProduction`; the twelve-case closed `SEED_EDGE_CASES` catalog (zero bookings, past-only, cancelled, double-booking recovery, empty inbox, long subjects, high-volume triage, sparse availability, dense recurring, expired exception, single staff, no services) fails the build on invented or duplicate ids; the ten-table `SEED_UPSERT_TABLES` natural-key set and the eleven-table `RESET_PROTECTED_TABLES` list (including schema-qualified `auth.users`) make reset idempotent and production-proof; `TEST_ACCESS_PERSONAS` closes the workflow to [`owner`, `staff`, `customer`] with a 10–60 minute TTL band and the `que` code prefix. The runtime layer (`src/lib/test-access.server.ts` + `src/lib/test-access.functions.ts`) issues HMAC-signed five-part one-time codes (`que-{persona}-{entropy12}-{epoch16}-{sig6}`) with a fail-closed 32-character `TEST_ACCESS_SECRET`, a per-IP token bucket (burst 5, 10/minute), a bounded 256-entry registry, fixed 45-minute TTL, constant-time signature checks, strict single-use semantics, and classified responses (`Auth`/`RateLimited`/`Expired`/`Operational`) with `retry-after` headers; `requestTestAccess` and `redeemTestAccessCodeFn` are TanStack Start server functions reachable without operator login so QA partners self-serve codes while the blast radius of a leaked code stays a synthetic demo tenant. The seed script (`tests/scripts/seed-test-data.ts`) hardens URL ingestion with the guard and filters the tenant loop by seeded prefix; the reset script (`tests/scripts/reset-test-environment.ts`) parses the guard verdict, refuses production with classified `ProductionRefused` errors, and clears only the seeded tables in order with structured JSON logs. | `src/lib/test-environment.ts`, `src/lib/test-access.server.ts`, `src/lib/test-access.functions.ts`, `tests/unit/test-environment.test.ts`, `tests/scripts/seed-test-data.ts`, `tests/scripts/reset-test-environment.ts`, `TODO.md`. | 0 type errors, both builds green; the guard refuses every production and out-of-platform host by positive probe and allows only reserved-prefix tenants; every persona/tTL/entropy deviation fails issuance; redemption is provably single-use and forgery-proof; the burst bucket reports `retry-after`; the TODO §9.1 checklist is fully attributed to R9.1 and the delivery table carries the R9.1 row above R8. |
-| **R7.2 — Measured performance gates (production output under a throttled mobile profile)** | Section 7.2 of the TODO is "Measured performance gates" — the performance advantage is only real when it is measured on production outputs, under throttled mobile conditions, with error reporting that actually observes failures and failure states that stay usable. One versioned contract (`MEASURED_PERFORMANCE_CONTRACT_VERSION 7.2.0`, `src/lib/measured-performance.ts`) pins eight closed budget dimensions (`BUDGET_DIMENSIONS`: JS, font, image, LCP, CLS, interaction, error-free hydration) across the closed five-route throttled profile (public landing, `/auth`, `/dashboard`, `/dashboard/bookings`, `/dashboard/inbox`); `validateRouteBudget` and `isRouteBudgetTableValid` fail the build on invented dimensions, non-zero hydration budgets, or a missing row; `ERROR_REPORTING_CONTRACT` closes the capture function (`captureClientError`), the two observed events (`error`, `unhandledrejection`), the tagged context (`project`/`release`/`environment`), and the forbidden credential keys; `FAILURE_UI_CONTRACT` pins the `WorkspaceErrorState` recovery tokens (`retryFailed`, `role="alert"`, `role="status"`), the closed `WORKSPACE_ERROR_CLASSES` with `quota` for HTTP 429, `messageForClient`, and `logWorkspaceFailure`. `tests/perf/measured-gates.spec.ts` serves the clean Cloudflare production output (`.output/public`) with a zero-dependency static server to measure real asset payloads, applies Moto G4/Slow-4G emulation per pinned route inside the interaction budget, and starts the Node build asserting it listens and answers — while explicitly recording the pre-existing upstream Vite jsxDEV transform defect that blocks the Node SSR preview, instead of pretending the output works. The non-idempotent inbox change mutation now reports its failures with redacted context. | `src/lib/measured-performance.ts`, `tests/unit/measured-performance.test.ts`, `tests/perf/measured-gates.spec.ts`, `src/routes/_authenticated/dashboard.inbox.tsx`, `TODO.md`. | 0 type errors, both builds green; all five pinned budgets validate against the measured Cloudflare output (index bundle 568KB under the 640KB headroom budget, fonts 964KB under the 1024KB budget, images 72KB under the 128KB budget); the five throttle routes are a closed set; every credential key is provably absent from report payloads; the audit suite is part of the default run while the measured gates are opt-in (`npx playwright test tests/perf/measured-gates.spec.ts`); the TODO §7.2 checklist is fully attributed to R7.2 and the delivery table carries the R7.2 row above R7.1. |
-| **R7.1 — Perceived speed (the first-paint and prefetch layer)** | Section 7.1 of the TODO is "Perceived speed" — the app is fast because it is honest about what it shows first: the shell and page structure land before anything optional, the first task is never blocked on fonts or icons, heavy surfaces code-split behind lazy route components, prefetching follows intent instead of a blanket burst, queries settle inside a stale-time floor, and the layout never shifts under skeletons or blur layers. One versioned contract (`PERCEIVED_SPEED_CONTRACT_VERSION 7.1.0`, `src/lib/perceived-speed.ts`) closes the six §7.1 rules: first-paint ordering with a closed set of noncritical head tokens (`gtag`, `gtm.js`, `plausible`, `umami`, `fathom`, the decorative motion classes, `backdrop-blur`); early type restricted to the three self-hosted `EARLY_TYPE_FONT_FAMILIES` and a five-entry sanctioned preload set (logo + Sora/Manrope/JetBrains Mono weights, `computePreloadLinks` / `isSanctionedPreloadHref`); three pinned code-split surfaces (`HEAVY_SPLIT_ROUTES` — analytics, calendar integrations, admin observability/backups, all proven lazy via `lazyRouteComponent` while their route shells stay inline); intent prefetching (`defaultPreload: "intent"` on the router, the seven-route `INTENT_PREFETCH_ALLOWED_ROUTES` rendered sr-only by `<IntentPrefetcher />` in the authenticated layout, admin/analytics/integrations closed out by `INTENT_PREFETCH_NEVER_ROUTES`); churn guards (30s stale floor, 90s refresh ceiling via `validateRefreshBand`, mirror discipline with the Phase 5.1/5.2 refresh validators, no-retry on the non-idempotent inbox update, `useDeferredValue` filter search); and layout stability (the reserved `SKELETON_CLASS_FAMILY`, lazy images in every authenticated route, blur closed to `ALLOWED_BLUR_SELECTORS`). | `src/lib/perceived-speed.ts`, `src/components/intent-prefetcher.tsx`, `src/routes/_authenticated/dashboard.tsx`, `src/routes/_authenticated/dashboard.analytics.tsx`, `src/routes/_authenticated/dashboard.calendar.tsx`, `src/routes/_authenticated/root.tsx`, `src/router.tsx`, `tests/unit/perceived-speed.test.ts`, `TODO.md`. | 0 type errors, both builds green; every route head is statically free of the noncritical tokens; the stylesheet's preloads, font families, and blur selectors are closed sets; the three split surfaces resolve through lazy route components; intent prefetching never names an admin/analytics/integrations path; every workspace skeleton is from the reserved family and every authenticated-route `<img>` is lazy; the TODO §7.1 checklist is fully attributed to R7.1 and the delivery table carries the R7.1 row above R6.2. |
-| **R6.2 — Execution routes evidence map (the TODO table proven, row by row)** | Section 6 of the TODO is "Execution Routes: Make Daily Work Faster Than Open-Source Alternatives" — the advantage is fewer scans, fewer clicks, less uncertainty, and faster recovery when something goes wrong. This release closes the loop between the Execution Routes table and the codebase: one versioned evidence map (`EXECUTION_ROUTES_CONTRACT_VERSION 6.2.0`, `src/lib/execution-routes.ts`) pins the table verbatim — `EXECUTION_ROUTES` carries all seven rows with their exact `requiredWork` tokens and advantage text, `EXECUTION_PRIORITIES` is closed to [P0, P1, P2], and `EXECUTION_REQUIRED_WORK_TOKENS` is the closed recovery-work vocabulary (an invented token fails `validateExecutionRow` and the build); `EXECUTION_PROOF_ARTIFACTS` pairs every row with the source files that prove it — P0: TeamShell/Workline/prism-shell (`PRISM_SHELL_CONTRACT_VERSION`, `DAILY_NAV_ORDER`), homes (`getOwnerDecisionDeck`/`getStaffFlowView` plus their pinned contract versions), bookings/calendar (`filteredRows`, `listMyStaff`, `listStaffCalendarConnections`, `que.booking-view`), inbox (`replyDraft`, `aria-busy`, `retry: 1`, reply-notes); P1: services/staff self-service (`service-form-validation`, `workspace-staff-self`, `my-staff-profile`), seven calm config screens, customer handoff (`CustomerShell`, `listMyCustomerBookings`); P2: console isolation (`CONSOLE_FORBIDDEN_WORKSPACE_COMPONENTS` closed to [customer-shell, decision-deck, staff-flow-view, team-shell] — the static audit fails the build if any admin route imports or renders any of them). `CONFIG_SCREEN_FORBIDDEN_MOTION_TOKENS` pins the two decorative tokens (`workspace-aurora` halo, `workspace-route-enter` transition) and proves structurally that no dense operational or configuration surface carries them — the workspace-pulse data functions remain legitimate rate-limited data access; `isExecutionRouteMapValid()` fails when a row loses its proof. | `src/lib/execution-routes.ts`, `tests/unit/execution-routes.test.ts`, `TODO.md`. | 0 type errors, both builds green; the priorities are a closed three-element set; all seven table rows are pinned verbatim with closed-token required-work columns; every listed proof file exists and carries its tokens; every admin route is statically proven free of subscriber workspace components; the TODO §6.2 checklist is fully attributed to R6.2 and the delivery table carries the R6.2 row above R6.1. |
-| **R6.1 — State integrity rules for every visual rebuild (the Execution Routes contract layer)** | Section 6 of the TODO is "Execution Routes: Make Daily Work Faster Than Open-Source Alternatives" — the advantage is fewer scans, fewer clicks, less uncertainty, and faster recovery when something goes wrong. This release is the integrity layer that proves that advantage on the P0 routes (TeamShell/Workline orientation, owner Decision Deck and staff Flow View on real authorized pulse data, chronological bookings with stable filters and conflict/retry states, inbox triage with inline failure recovery) and the P1 setup surfaces (services, availability, staff self-service) without touching the P2 platform console. One versioned contract (`STATE_INTEGRITY_CONTRACT_VERSION 6.1.0`, `src/lib/state-integrity.ts`) closes the five surface-datum kinds (list, metric, status, filter-count, detail-panel) with per-kind bounded payloads (`MAX_LIST_PAYLOAD_ROWS` 100, `MAX_METRIC_VALUE_LABEL_LEN` 40, `MAX_DETAIL_PANEL_FIELDS` 24); closes the mutation lifecycle to [`idle`, `busy`, `success-settled`, `failed`, `retrying`] with exactly one success kind so nothing — color, animation, or optimistic UI — may imply success before the backend policy allows it, and settlement obeys the Phase 5.3 proven-success window; pins one safe generic failure message and one recovery path per classified error class so raw Postgres codes and stack traces never reach the user; pins tenant lookup to the single shared source (`requireCompanyAccess`/`resolveCallerCompanyId` in `company-access.ts`) and fails the build on hand-rolled tenant query chains in components; pins seven preservation anchors (`create_public_booking_serialized`, `upsertWebhook`, `CsrfResult`, `idempoten`, `checkWorkspaceBucket`, `requireCompanyAccess`, `resolveCallerCompanyId`) so the existing serialized admission boundary, webhook idempotency, CSRF/origin guard, rate buckets, and authorization stay intact version-protected; and pins `AUTHENTICATED_PRIVATE_DIRECTIVE` (`noindex, nofollow, noarchive`) with the layout-inherited head and the route-level `errorComponent: DashboardError` boundary for every authenticated route. | `src/lib/state-integrity.ts`, `tests/unit/state-integrity.test.ts`, `TODO.md`. | 0 type errors, both builds green; the five datum kinds and five lifecycle kinds are closed sets; the failure-message catalog covers all eight error classes with no raw codes; the seven preservation anchors are all present under `src/`; all four head-overriding pages repeat the private directive pair; the TODO §6.1 checklist is fully attributed to R6.1. |
-| **R5.3 — Interaction contract (governed motion, no concealment, parity everywhere)** | One versioned client-side contract (`INTERACTION_CONTRACT_VERSION 5.3.0`, `src/lib/interaction-contract.ts`) governs every timed and animated workspace interaction from a single typed source: five presets with enforced bands (`press` 80–100ms, `control` 140–160ms, `route` 180–220ms, `settlement` 240–320ms, `orientation` 300–420ms once), two sanctioned beziers (`--ws-ease-out`, `--ws-ease-in-out`), and a property allowlist — only `transform` and `opacity` may animate, with the one audited rail-layout exception for a genuine resize. Five duration tokens are declared exactly once in `:root` (`--ws-duration-press/control/route/settlement/orientation` with midpoint defaults 90/150/200/280/360ms), every interactive class consumes them through the token system, and `validateInteractionTokensInStylesheet`/`getInteractionDurationString` fail the audit when any surface drifts. Concealment is structurally forbidden (`CONCEALMENT_FORBIDDEN_KINDS`: authorization, refresh, destructive, error — closed, with `isConcealmentForbidden`), and settlement surfaces may paint a new state only inside the proven-success window (`isInsideSettlementWindow`, strict past-mutation and band semantics). Every entry/keyframe class in the authoritative `INTERACTION_ANIMATED_CLASSES` inventory carries a `prefers-reduced-motion` override (individual blocks plus the 5.3 consolidated guard), the single transform-only Workline refresh spin is the one sanctioned exception, and the reduced-motion foundation tracks all three preference axes. The audit enforces hover parity in both directions: every workspace-scoped `:hover` rule must carry its `:focus-visible` sibling (four retrofitted in R5.3: secondary and danger buttons, day-booking, flow-appointment action), and the contract documentation pins the promise. | `src/lib/interaction-contract.ts`, `src/styles.css`, `tests/unit/interaction-contract.test.ts`, `TODO.md`. | 0 type errors, 586 unit/perf tests green (42 new interaction-contract audit tests), both builds green; the presets and beziers are closed sets; the property allowlist catches every geometry/paint/text keyframe except the transform-only refresh spin; all ten animated classes have reduced-motion overrides; all twenty-two workspace hover rules have focus-visible siblings; the TODO §5.3 checklist is fully attributed to R5.3. |
-| **R5.2 — Staff home: Flow View (what do I do next?)** | One versioned staff contract (`FLOW_VIEW_CONTRACT_VERSION 5.2.0`, `src/lib/flow-view.ts`) replaces the equal staff pulse-card grid with a single staff lead: the next confirmed appointment and its preparation posture, the pending-queue wait, or a clear day — closed to `next-appointment`, `queue-wait`, and `calm`, with the governed residual. The lead derives from two proven server-side counts on the staff member’s own rows: upcoming confirmed bookings (joined against confirmed status only) and pending bookings inside the shared `PENDING_AT_RISK_MS` window; the preparation posture is pure server-side time-math against the governed windows (`PREP_WINDOW_MS`, `HANDOFF_WINDOW_MS` → `ahead`/`preparing`/`in-progress`/`handoff-due`). The server layer (`getStaffFlowView`) is gated behind `requireSupabaseAuth`, rate-limited by the `workspace.flow` bucket (10/60 s), wrapped in classified `resilientWorkspaceCall` retries with `logWorkspaceFailure`/`recordWorkspaceDiagnostic` structured logs, and resolves membership before anything else — an unlinked staff account is a governed state (`unlinkedEnvelope()`) with one authorized next step, never an error. The wire is content-free (`StaffFlowEnvelope` — counts, lead, a single next-appointment detail, an identity-free chronological queue with `customerLabel: "Customer booking"`, and the availability kind from strict weekday/time intersection of `staff_availability` rows); queue row selects pin `id, scheduled_at, status, service:services(name, duration_minutes)` and the static audit fails the build on customer contact fields in both server and render paths. The queue caps at `FLOW_QUEUE_MAX_ROWS` 10, the lead’s next action is pinned per lead in `FLOW_LEAD_COPY` and gated by the closed `FLOW_VIEW_ACTION_PATHS` (calendar, bookings, services, inbox only), `FORBIDDEN_STAFF_METRICS`/`isStaffMetricForbidden` exclude every revenue/financial/billing/configuration residue, the Workline renders as operational context (`<LiveWorkline />`, never a `PulseMetric` grid), and the bounded refresh policy (`validateFlowViewRefreshConfig`, 30 s floor, 30–90 s band) is enforced at module load; a primary-count failure degrades to `partial` rather than inventing a lead, with failures observing `FLOW_VIEW_ENDPOINT` through the shared workspace-health contract. | `src/lib/flow-view.ts`, `src/lib/flow-view.functions.ts`, `src/components/staff-flow-view.tsx`, `src/routes/_authenticated/dashboard.index.tsx`, `src/lib/workspace-buckets.server.ts`, `src/lib/workspace-diagnostics.server.ts`, `src/lib/workspace-health.functions.ts`, `src/styles.css`, `tests/unit/flow-view.test.ts`, `tests/unit/workspace-health.test.ts`. | 0 type errors, both builds green; the contract pins `FLOW_VIEW_CONTRACT_VERSION 5.2.0`; the leads are closed to three; the queue select and render paths carry no customer contact fields; the appointment posture never uses coral (reserved for faults); the four sanctioned action paths resolve to real route files; the TODO §5.2 checklist is fully attributed to R5.2. |
-| **R5.1 — Owner home: Decision Deck (one decision, then the run sheet)** | One versioned decision contract (`DECISION_DECK_CONTRACT_VERSION 5.1.0`, `src/lib/decision-deck.ts`) replaces the equal pulse-card pattern with a single owner lead: the highest real operational priority — closed to `awaiting-confirmation` and `capacity-conflict`, with calm as the governed residual. Both signals are proven server-side from exact head counts (pending-overdue via the shared `PENDING_AT_RISK_MS` window; confirmed booking overlaps inside `OVERLAP_WINDOW_MS`, strictly `> 1` so a single booking is never a conflict); the unverified inquiry and payment-exception priorities are explicitly left unclaimed rather than invented. The server layer (`getOwnerDecisionDeck`) is gated behind `requireSupabaseAuth`, rate-limited by the `workspace.decision` bucket (10/60 s), wrapped in classified `resilientWorkspaceCall` retries with `logWorkspaceFailure`/`recordWorkspaceDiagnostic` structured logs, and ships a content-free wire (`OwnerDecisionDeck` — counts, priority, labels, timestamps, and an identity-free run sheet with `customerLabel: "Customer booking"`); the row select pins `id, scheduled_at, status, service:services(name, duration_minutes), staff:staff(display_name)` and the static audit fails the build on `customer_name`/`email`/`phone`/`notes` in both the server source and component render paths. The deck renders chronologically (`sortRunSheetChronologically`, `RUN_SHEET_MAX_ROWS 10`), count-based momentum signals only (`confirmed-next`/`queue-momentum`, coral reserved for faults), `FORBIDDEN_DECISION_METRICS`/`isMetricNameForbidden` exclude every revenue/growth/rating token, the Workline renders as operational context (`<LiveWorkline />` inside `.workspace-deck__workline-context`, never a `PulseMetric` grid), and all five state surfaces are deliberate (skeleton/partial/error with single retry/empty-onboarding/calm-empty and calm-with-work); the bounded refresh policy (`validateDecisionRefreshConfig`, 30 s floor, 30–90 s band) is enforced at module load and by a 55-test static audit, with deck failures observing `DECISION_DECK_ENDPOINT` through the shared workspace-health contract. | `src/lib/decision-deck.ts`, `src/lib/decision-deck.functions.ts`, `src/components/decision-deck.tsx`, `src/routes/_authenticated/dashboard.index.tsx`, `src/lib/workspace-buckets.server.ts`, `src/lib/workspace-diagnostics.server.ts`, `src/lib/workspace-health.functions.ts`, `src/styles.css`, `tests/unit/decision-deck.test.ts`, `tests/unit/workspace-health.test.ts`. | 0 type errors, 478 unit/perf tests green (55 new decision-deck audit tests), both builds green; the contract pins `DECISION_DECK_CONTRACT_VERSION 5.1.0`; the priorities are closed to three; the run-sheet select carries no customer contact fields; the momentum line never carries coral or a revenue token; the four rendered destinations resolve to real route files; the TODO §5.1 checklist is fully attributed to R5.1. |
-| **R4.3 — Dual-persona context (named switcher, no authority confusion)** | One persona contract (`PERSONA_SCOPE_VERSION 4.3.0`, `src/lib/persona-context.ts`) makes the two jobs a named, governed surface: a closed two-persona set (`manage`/`customer`) with pinned non-generic labels ("Manage {company}" / "My appointments" — "Account"/"Switch mode" fail the build), a deferred `getPersonaContextCheck` behind auth middleware + the `workspace.persona` bucket (8/60 s) + classified `resilientWorkspaceCall` retries, so the switcher appears only when `canRenderCustomerPersona(envelope)` authorizes — every failure path (negative, partial, wrong-shaped) stays on `manage`; per-persona `personaQueryKey` cache isolation, governed route membership (`PERSONA_ROUTES`/`routeForPersona`, no invented paths), one shell per persona (`PERSONA_SHELL_PER_PERSONA`), content-free wire (`WIRE_PAYLOAD_ALLOWED_FIELDS`; the audit rejects contact fields), and persistence governance (single key, `validatePersonaPersistence`, silent downgrade); sign-out stays exclusively in the account menu and fails safe. | `src/lib/persona-context.ts`, `src/lib/persona-context.functions.ts`, `src/components/persona-switcher.tsx`, `src/hooks/use-persona.ts`, `src/components/team-shell.tsx`, `src/styles.css`, `src/lib/workspace-buckets.server.ts`, `src/lib/workspace-diagnostics.server.ts`, `src/lib/workspace-health.functions.ts`, `tests/unit/persona-context.test.ts`. | 0 type errors, all unit/perf tests green (50 new persona-context audit tests), both builds green; the switcher source is statically proven free of every sign-out token; the persona doorway is bucket-limited; the wire region carries no contact content; the pre-4.3 single-menu context switch is removed from `team-shell.tsx`. |
-| **R4.2 — Workline signature (make the strip the shell's status line)** | One versioned workline contract (`WORKLINE_SIGNATURE_CONTRACT_VERSION 4.2.0`, `src/lib/workline-signature.ts`) governs the strip: exactly three segments (now/next/at-risk) from `WORKLINE_SEGMENTS`, derived server-side by `deriveWorklineSignature()` from authorized bookings/services rows with `segmentPresence()`-driven omission (no "N/A", no zero-count chrome, no stale-beyond-window ghosts); the closed tone map (aqua→now, blue→next, amber→at-risk, coral reserved for faults) renders only through the governed `--ws-*` palette; a bounded refresh (30 s staleTime floor, 60 s refetch inside the 30–90 s band) with a governed stale indicator and no full-table animation; an interruptible, keyboard-safe detail panel (Escape returns focus to the source, Tab traps, `DETAIL_PANEL_MAX_ITEMS` cap, `WORKLINE_ACTION_PATHS` closed route set); and content-free telemetry (endpoint + failure class + latency band via `validateTelemetryObservation`). | `src/lib/workline-signature.ts`, `src/lib/workspace-pulse.functions.ts`, `src/components/live-workline.tsx`, `src/styles.css`, `tests/unit/workline-signature.test.ts`. | 0 type errors, all unit/perf tests green (59 new workline-signature audit tests), both builds green; the wire payload carries no customer fields; the four tone classes carry distinct hues from the governed palette; the pre-4.2 20 s config passes the floor rule only — the floor guards the interval, not the stale ratio. |
-| **R4.1 — Prism Control shell** | One typed shell contract (`PRISM_SHELL_CONTRACT_VERSION 4.1.0`, `src/lib/prism-shell.ts`) rebuilds the subscriber workspace around the dedicated `TeamShell`: a compact SVG-icon rail expandable only by explicit preference / keyboard focus / mobile sheet (`RAIL_EXPAND_MODES`, `RAIL_PREFERENCE_KEY`, hover banned by probe), a four-member purposeful header cluster (`HEADER_CLUSTER_MEMBERS` declared on the main region), material rail/top bar plus mineral-panel content surfaces (heavy-glass backdrops forbidden in content areas), daily-work-first navigation (`DAILY_NAV_ORDER` + `orderNavLinks()`/`validateNavOrder()` → Today, Calendar, Bookings, Inbox, Meetings first) preserving role filtering and `preload="intent"`, mobile-sheet accessibility invariants (focus-trap, return focus to trigger, route-change announcer, scroll lock without layout shift), and an explicit spacing grid (`SPACING_GRID`) that fails the build on any arbitrary numeric bracket value across the authenticated workspace. `FORBIDDEN_TEAM_IMPORTS_FROM_ROOT` / `FORBIDDEN_ROOT_IMPORTS_FROM_TEAM` enforce shell separation at the module level. | `src/lib/prism-shell.ts`, `src/components/team-shell.tsx`, `src/components/workspace-foundation.tsx`, `src/styles.css`, `tests/unit/prism-shell.test.ts`. | 0 type errors, 314 unit/perf tests green (53 new prism-shell audit tests), both builds green; the rail declares all three sanctioned expand modes with no hover handler; both shells pass the forbidden-import scan; the positive and negative order probes pin the daily-first arrangement; the mobile sheet passes all four invariants including the no-layout-shift scroll-lock probe. |
-| **R2.2 — Typography and data rhythm** | One typed type contract (`TYPOGRAPHY_CONTRACT_VERSION 2.2.0`) governs every character on every surface: Sora for display hierarchy, Manrope for all interface reading, JetBrains Mono strictly for time, IDs, counters, timestamps, currency, percentages, and compact status metadata — enforced by a self-hosted `font-display: swap` loading path, a nine-step type scale declared as `--que-scale-*` tokens, seven tabular numeral roles, and a build-failing copy language audit that rejects jargon and dark-pattern gating wording. | `src/lib/typography.ts`, `src/styles.css`, `tests/unit/typography.test.ts`, `og.$slug.svg.ts`, `builder-themes.functions.ts`, `builder-themes.ts`, `features.functions.ts`, `dashboard/builder/$id.tsx`. | 0 type errors, all unit/perf tests green, both builds green; every role uses a sanctioned family + fallback stack; every scale step is declared in `:root`; tabular roles are enforced in data surfaces; no forbidden family or forbidden copy phrase exists in product sources. |
-| **R2.1 — Brand Source of Truth (lock one visual system)** | One versioned brand contract (`BRAND_CONTRACT_VERSION 2.1.0`) governs every surface: a typed semantic axis table (action/energy/attention/live/risk/completion/failure) with identical state tiers on every axis, a machine-readable approval set for every hex literal, a global `--que-*` semantic alias block in `styles.css` that both the landing and workspace inherit from, and a static audit (`tests/unit/brand.test.ts`) that fails the build whenever a new hue enters the stylesheet or a declared token goes unimplemented. | `src/lib/brand.ts`, `src/styles.css`, `tests/unit/brand.test.ts`. | 0 type errors, all unit/perf tests green, both builds green; every axis × tier exists in `:root`; the Phase 2.1 semantic block contains zero unapproved hex; legacy scopes are baseline-locked against palette drift; signal classes map only to their governing axes. |
-| **R1.2 — Mature workspace data handling** | Every workspace data endpoint is rate-limited through a central bucket registry, wrapped in classified, retried, timed, and logged calls, and surfaced by a shared client health layer (status chip, degraded states, partial-data banners) so the shell never lies about its own freshness. | `workspace-error.server.ts`, `workspace-buckets.server.ts`, `workspace-diagnostics.server.ts`, `workspace-health.functions.ts`, `workspace-pulse.functions.ts`, `workspace-health.tsx`, `live-workline.tsx`, `team-shell.tsx`, `dashboard.index.tsx`. | 0 type errors, 36/36 tests, both builds green; every workspace endpoint checks a bucket; every failure is classified + logged; the status chip reflects real observed health. |
-| **R0 — Stabilize and inventory** | Freeze visual sprawl, protect working security/data flows, and inventory hardcoded logo/text/icon/font/claim debt. | `src/styles.css`, `__root.tsx`, public routes, shells, asset inventory, tests. | No visual change breaks types/tests/build; canonical asset and claim inventory exists. |
-| **R1 — Brand contract** | Implement Prism Control tokens, type roles, asset policy, and one SVG icon direction. | Brand source of truth, token layer, `QueLogo`, favicon metadata, icon adapter. | Landing and workspace resolve the same semantic system; no icon font policy remains. |
-| **R2 — Public startup site** | Rebuild landing around real product proof, fast loading, canonical logo, and honest self-host/control positioning. | `src/routes/index.tsx`, public components, metadata, optimized assets. | No fake metrics or fake product previews; mobile/public performance budgets pass. |
-| **R3 — Operating shell** | Rebuild TeamShell and Workline with startup-grade orientation, responsive behavior, and role-safe context switching. | `team-shell.tsx`, `live-workline.tsx`, route announcer, workspace styles. | Now/next/at-risk works with real data on desktop and mobile. |
-| **R4 — Owner and staff homes** | Replace generic KPI grids with Decision Deck and Flow View. | `workspace-operational-home.tsx`, dashboard home query contracts. | Owner/staff each identify the next decision in five seconds using real data. |
-| **R5 — Daily execution routes** | Make bookings, calendar, inbox, meetings, services, staff, and availability consistently fast to scan and act on. | Priority route components and shared primitives. | Every route has one clear primary task, safe errors, busy feedback, and semantic color consistency. |
-| **R6 — Account and platform boundary review** | Preserve customer separation and root isolation while aligning only approved brand primitives. | Customer shell/routes, root audit. | No cross-authority component leak or hybrid privilege presentation. |
-| **R7 — Authentic visual release** | Capture real authenticated screens from a safe non-production environment and complete a quality release gate. | Seed harness, capture manifest, visual QA evidence, verification register. | Screenshots are traceable, truthful, accessible, performant, and release-ready. |
+Each phase must commit: implementation files, tests, content/design evidence, updated status, known blockers, migration notes, screenshots or route evidence where relevant, and rollback instructions. Push only after local validation passes. The deployment must then be verified against the pushed commit; a successful Git push is not evidence of a successful production rollout.
 
 ---
 
-## 15. Telephony, AI Voice Confirmation, Reminders & Productivity (self-hosted, zero vendor lock-in)
+## Appendix A — Canonical public route inventory
 
-This section covers what the user explicitly asked for: appointment confirmation calling by an AI agent to the user (customer) and appointee, an internal calling system to employees and appointees when they exist, text reminders for employees and appointees, and "other things for productivity" — built as one integrated, self-hosted system rather than thin wrappers. Two scope facts decided with the user before anything is built:
-
-> 1. **Live PSTN calling is a future phase on qbx.qubickle.com.** That is a separate project. Phase 15 must NOT build a PBX, voice runtime, or SIP infrastructure, but it must be *ready* for it: every phone number, appointment, and call intent lives in tables and contracts the voice project can read and drive without touching product code.
-> 2. **Internal calling, chat, and conference are also future work.** Phase 15 builds nothing that pretends to be them, but its registry and slot contracts must not preclude them.
-
-### 15.1 The honest one-dependency argument (recorded for future phases)
-
-The only dependency no software can eliminate is the last hop to the public telephone network. So QUE owns every layer above the carrier slot: numbers and consent in the registry, intents in `voice_call_schedules`, the orchestration that decides who gets called and when. When qbx.qubickle.com is live, it consumes the registry tables on its own cadence; nothing in QUE imports it and nothing imports QUE product code. The same logic applies to SMS (carrier-slot contract, existing Twilio/Ultramsg adapters retargeted under it) and to a future self-hosted PBX or SMSC — the contracts are written so the adapter swaps in at runtime with no product code change.
-
-### 15.2 Contracts
-
-| Contract | Module | Scope |
-|---|---|---|
-| `TELEPHONY_PROVIDER_CONTRACT_VERSION 1.0.0` | `src/lib/telephony-provider.ts` | E.164 vocabulary, `TelephonyProvider` slot (defaults `none`), call-window rules, qbx-ready `initiateConfirmationCall`/`callStatus` adapter interface with zero carrier today |
-| `SMS_GATEWAY_CONTRACT_VERSION 1.0.0` | `src/lib/sms-gateway.ts` | Closed adapter set (sms/whatsapp), adapter selection from company secrets, consent gating, future self-hosted SMSC slot reserved |
-| `PHONE_REGISTRY_CONTRACT_VERSION 1.0.0` | `src/lib/phone-registry.ts` | One canonical E.164 per (company, owner type, owner); consent (sms/voice) records; registry server functions |
-| `REMINDER_ORCHESTRATION_CONTRACT_VERSION 1.0.0` | `src/lib/reminder-orchestration.ts` | Scheduled waves (booking_created / day_before / two_hours) for customer, appointee, employee; idempotent dispatch (`reminders` table, unique idempotency key); retry/backoff; 20/min SMS burst cap; honest suppression records |
-| `FOLLOWUP_TASKS_CONTRACT_VERSION 1.0.0` | `src/lib/followup-tasks.ts` | Closed task-kind set (noshow_recovery, rebook_declined, first_visit_welcome, confirm_pending, review_request, general); server functions; auto-generation from booking events |
-| `OPS_BRIEFING_CONTRACT_VERSION 1.0.0` | `src/lib/ops-briefing.ts` + `noshow-risk.ts` | Daily Now / Next / At risk briefing from live fleet data; deterministic, explainable no-show scoring (weighted factors, no ML) |
-
-### 15.3 Behavior commitments (the anti-thin wrapper list)
-
-The reminder product plans waves rather than firing them: an unmissed reminder is a scheduled row, never a hope that a cron fired at the right second. Every dispatch writes exactly one `reminders` row keyed on a unique idempotency key; the same booking can be planned a hundred times and sends exactly once per wave — reminders must never become an accidental spam cannon. Three recipient roles get equal treatment: the appointee is as likely to cause a no-show as the customer, and the employee showing up is the service's own reputation — all three get the same waves unless the company opts a role out. Channel resolution degrades honestly (SMS with consent → email → in-app record with an explicit `suppressed` reason), never fails open (pretends sent) and never fails loud (breaks the booking flow). The productivity layer answers "What should I do right now?" deterministically: follow-ups generate automatically on no-show, declined confirmation, and first-visit completion, and the ops briefing composes today's incoming work, at-risk bookings, open follow-ups, and the no-show forecast into a single Now / Next / At risk view.
-
-### 15.4 Validation sequence
-
-```text
-TypeScript → contract tests → orchestration tests (idempotency, waves, roles, caps) → cron route probe → briefing serverFn probe → registry probe → production build → Node SSR start → docs coherence
-```
-
-- [x] All seven R15 contracts versioned 1.0.0, covered by tests, and sealed by their runners. (R15 checklist closed — delivery evidence is recorded in the R15 row in §10; the seven contracts are telephony provider, SMS gateway, phone registry, reminder orchestration, no-show risk, follow-up tasks, and ops briefing.)
-
-## Definition of Done
-
-QUE is ready to present as a modern technology startup when the public site and subscriber workspace behave like one product; the canonical logo, favicon, typography, colors, icons, motion, and copy follow one documented contract; the owner and staff see distinct real priorities; every visible action is connected to an authorized backend behavior; and all screenshots come from a traceable non-production authenticated environment.
-
-The finished experience must be **fast without feeling bare, expressive without being distracting, and playful without taking operational work lightly**. It should make a serious person feel that choosing QUE is easier than operating, configuring, and maintaining an open-source alternative.
-
-## References
-
-[1] [Zhu, T. & Yang, Y. (2023). *Research on mobile learning platform interface design based on college students’ visual attention characteristics*. PLOS ONE.](https://doi.org/10.1371/journal.pone.0283778)
-
-[2] [Zhang, M. et al. (2022). *The effect of color coding and layout coding on users’ visual search on mobile map navigation icons*. Frontiers in Psychology.](https://doi.org/10.3389/fpsyg.2022.1040533)
-
-[3] [Apple. *Human Interface Guidelines: Materials*.](https://developer.apple.com/design/human-interface-guidelines/materials)
-
+| Route              | Page type              |                  Minimum content | Primary outcome                       |
+| ------------------ | ---------------------- | -------------------------------: | ------------------------------------- |
+| `/`                | Home                   |                      4,000 words | Signup or qualified conversation      |
+| `/features`        | Product                |                      4,000 words | Understand capability fit             |
+| `/why-que`         | Differentiation        |                      4,000 words | Trust and evaluation                  |
+| `/solutions`       | Hub                    |                      4,000 words | Choose a relevant workflow            |
+| `/solutions/:slug` | Industry/workflow      |                 4,000 words each | Self-identification and qualification |
+| `/pricing`         | Commercial             |                      4,000 words | Choose plan or request guidance       |
+| `/documentation`   | Technical/product docs |                      4,000 words | Successful evaluation/implementation  |
+| `/resources`       | Educational hub        |                      4,000 words | Return visit and qualified intent     |
+| `/blog`            | Editorial hub          |                      4,000 words | Organic discovery and trust           |
+| `/blog/:slug`      | Article                | 4,000 words where brief requires | Educate and convert ethically         |
+| `/contact`         | Lead generation        |                      4,000 words | Structured inbound request            |
+| `/legal/privacy`   | Legal                  |         Complete reviewed policy | Trust and compliance                  |
+| `/legal/terms`     | Legal                  |         Complete reviewed policy | Trust and commercial clarity          |
+| `/refund-policy`   | Commercial legal       |         Complete reviewed policy | Billing clarity                       |
+| `/security`        | Trust/security         |        Complete reviewed posture | Technical confidence                  |
 
 ---
 
-# QUE Content, SEO, Conversion, and Visual Evidence Expansion — 12-Phase Program
-
-**Program purpose:** Extend the completed Product Experience Recovery Plan into a credible, product-led marketing and knowledge system. This program creates eleven substantive public pages, a durable SEO/content engine, QUE’s own blog and resource library, ethical neuroscience-informed sales copy, lead-generation paths, product evidence, visual diagrams, legal trust surfaces, and measurable release gates.
-
-**Binding source:** `/home/ubuntu/upload/pasted_content_2.txt` — **QUE Content + Imagery + Contrast Upgrade**. Every phase below converts that instruction into implementation work. The existing completed phases remain authoritative for product truth, authority boundaries, self-hosting, security, accessibility, and release readiness; this program must not weaken them.
-
-## Program-wide non-negotiables
-
-1. **Eleven public pages, each with 4,000+ meaningful words before final editing.** The 4,000-word minimum is a content budget, not filler. Every page must teach the reader something useful about bookings, operational coordination, implementation, or decision-making. Repetition, keyword stuffing, generic motivational copy, empty adjectives, and AI-generated padding do not count.
-2. **Truth before persuasion.** Only describe capabilities that exist, are documented as planned, or are explicitly labeled as a concept. Never invent customers, logos, testimonials, metrics, integrations, security certifications, pricing promises, market share, or performance outcomes. Demo data must be labeled as illustrative.
-3. **Progressive product comprehension.** The narrative must answer, in order: what QUE is, who uses it, what operational problem exists, how the fragmented workflow changes, what the product looks like, how the workflow behaves, why QUE is different, why the visitor should trust it, and what the next action is.
-4. **Evidence-led visual design.** Product UI, workflow diagrams, annotated screenshots, realistic demo data, interface closeups, and clearly labeled concepts take priority over stock photography or abstract decoration. Generated imagery may support the brand story but must never masquerade as product proof.
-5. **Ethical neuroscience-informed copy.** Use cognitive-load reduction, progressive disclosure, information scent, clear choice architecture, concrete loss framing, contrast, reciprocity through useful resources, and context-appropriate social proof. Do not use fake urgency, dark patterns, manipulative scarcity, fear amplification, or unsupported claims about how color changes behavior.
-6. **Contrast is a hard requirement.** All semantic tokens must map to tested readable states: `text-primary`, `text-secondary`, `text-muted`, `text-inverse`, `surface-primary`, `surface-secondary`, `surface-elevated`, `border-subtle`, `border-strong`, `accent-primary`, and `accent-hover`. Test light, dark, hover, focus, disabled, active, image, gradient, and mobile states against WCAG expectations.
-7. **Meaningful motion only.** Use GSAP or the project motion system for causality: product crossfades, workflow progression, change propagation, before/after consolidation, section reveals, and navigational continuity. Every animation requires a reduced-motion path, keyboard-safe behavior, bounded timing, and a reason tied to comprehension.
-8. **Mobile is a re-composition, not a shrunken desktop.** Product imagery must crop intelligently, preserve readable labels, stack supporting context, and use tabs, accordions, scrollers, or progressive disclosure where necessary without deleting essential product meaning.
-9. **Self-hosted and privacy-safe.** Forms, analytics, assets, and content delivery must remain compatible with the existing self-hosted Supabase, Redis, Prometheus, Grafana, Sentry, Loki, Promtail, Alertmanager, OpenResty, and TLS architecture. No cloud-only marketing dependency may be introduced without an explicit architecture decision.
-10. **Every page is a release artifact.** Each page requires source-of-truth copy, content schema, SEO metadata, structured data, internal-link map, image/diagram manifest, accessibility notes, responsive rules, analytics events, and a QA record.
-
-## 12-phase delivery sequence
-
-### Phase 1 — Product truth, audience, information architecture, and SEO foundation
-
-**Objective:** Establish the facts, audience model, information scent, URL architecture, taxonomy, and conversion hierarchy before writing copy or drawing more screens.
-
-**Required work:**
-
-- Create a capability ledger dividing every claim into **live**, **verified planned**, **concept only**, and **not supported**.
-- Document the actual booking lifecycle, available staff/team/resource behavior, customer flow, notifications, forms, analytics, payments, integrations, domains, branding, CMS, and operational history based on code and authorized backend contracts.
-- Define primary audiences from the actual product: owners/managers, operations teams, staff, customer-facing teams, customers, implementation evaluators, and technical/self-hosting evaluators where supported.
-- Define the eleven-page URL tree and navigation hierarchy: `/`, `/features`, `/why-que`, `/solutions`, `/pricing`, `/documentation`, `/resources`, `/blog`, `/contact`, `/legal`, and `/refund-policy`.
-- Define canonical URLs, indexability, noindex rules, breadcrumbs, internal-link hubs, XML sitemap inclusion, robots policy, Open Graph/Twitter metadata, language strategy, and future pagination rules.
-- Create a query map separating educational intent, commercial investigation, transactional intent, support intent, and brand intent. Do not chase keywords that the product cannot answer honestly.
-- Create a content evidence register linking every planned claim to a route, contract, screenshot, source document, customer-provided proof, or explicit “illustrative demo” label.
-- Establish content ownership, review cadence, change history, legal review, and deprecation rules.
-
-**Acceptance gates:** No page brief proceeds until its claims have an evidence status, its canonical URL is approved, its audience and next action are defined, and its internal links have a destination.
-
-### Phase 2 — Messaging, ethical neuroscience copy system, and conversion architecture
-
-**Objective:** Build the reusable copy and persuasion system that makes every page clearer and more commercially useful without inventing emotional or scientific certainty.
-
-**Required work:**
-
-- Write a one-sentence product definition: what QUE is, who uses it, and which operational problem it solves.
-- Define message hierarchy: category, problem, mechanism, proof, differentiation, implementation, trust, and CTA.
-- Create a voice guide: direct, operational, specific, calm, evidence-led, technically credible, and never inflated.
-- Create a banned-language list covering vague AI language, unsupported speed claims, fabricated certainty, dark-pattern urgency, jargon, and empty “powerful/easy/transform” copy.
-- Define copy patterns for **What it does / Why it matters / How it works / What the user sees / Result** for every major feature.
-- Apply ethical cognitive principles: one dominant action per section, clear labels, progressive disclosure, concrete examples, explanatory microcopy around screenshots, and choice reduction where it improves comprehension.
-- Define lead-generation paths: product tour, request a walkthrough, implementation conversation, documentation visit, resource download, contact inquiry, and newsletter only where the value exchange is explicit.
-- Define lead form fields, validation, consent, PII minimization, rate limiting, honeypot or equivalent bot control, redaction, confirmation states, failure recovery, and self-hosted storage/notification contracts.
-- Define event taxonomy for view, product-tour step, screenshot hotspot, FAQ expansion, CTA intent, form start, form success, form failure, documentation search, and resource download.
-
-**Acceptance gates:** Every conversion path has a truthful promise, a clear privacy explanation, a success/failure state, a non-JavaScript fallback where appropriate, and a measurable but privacy-safe event contract.
-
-### Phase 3 — Product evidence library, imagery system, diagrams, and contrast upgrade
-
-**Objective:** Replace thin decoration with a coherent library of authentic product evidence and reusable visual primitives.
-
-**Required work:**
-
-- Build real or explicitly labeled demo screens for the central dashboard, booking management, calendar, availability, team coordination, customer booking view, resources, notifications, activity/history, settings, integrations, and analytics only where supported.
-- Create an interactive product gallery with Operations, Booking, Scheduling, Coordination, Visibility, and Automation chapters. Each chapter needs a large product view, concise explanation, hotspots or labels, and a transition that communicates causality.
-- Create bespoke diagrams for booking lifecycle, operational system relationships, change propagation, before/after consolidation, implementation sequence, and self-hosted architecture where appropriate.
-- Define a single image treatment: aspect-ratio families, framing, radius, depth, captions, loading strategy, alt-text pattern, dark/light handling, and mobile crops.
-- Generate custom campaign/brand imagery only for operational flow, scheduling, coordination, connected systems, or real-world booking contexts. Reject generic people-at-laptop, server-room, glowing-brain, purple-blob, and stock-photo substitutes.
-- Define a large hero product composition with actual UI, secondary context panel, clear CTA, subtle motion, and immediate product recognition.
-- Create micro-content labels around every major screenshot: availability, ownership, synchronization, next action, state change, and evidence status.
-- Audit the semantic contrast tokens in light, dark, high-contrast, low-transparency, disabled, hover, focus, image, gradient, and mobile states. Add scrims or solid readability layers wherever imagery or gradients compete with text.
-- Perform the grayscale hierarchy test and gradient-removal test. Fix hierarchy before adding more color or motion.
-
-**Acceptance gates:** No visual ships without a source, evidence label, alt text, mobile behavior, contrast result, and clear explanation of what the visitor should learn from it.
-
-### Phase 4 — Page 1: Home / QUE operating system
-
-**URL:** `/`
-
-**Primary job:** Make a first-time visitor understand QUE within seconds, then earn deeper exploration through product proof and one clear next action.
-
-**Minimum 4,000-word content architecture:**
-
-1. Definition of QUE and the operational audience.
-2. The fragmented booking problem shown as a visual chain.
-3. The QUE approach: fragmented workflow into one operational layer.
-4. Hero product composition with actual or labeled demo UI.
-5. In-action walkthrough from booking request to completion.
-6. Product gallery with at least six meaningful contexts.
-7. Booking lifecycle and change-propagation diagrams.
-8. Role-based benefits for owners/managers, operations teams, staff, customer-facing teams, and customers where supported.
-9. Feature depth using What/Why/How/Seen/Result.
-10. Implementation and onboarding explanation.
-11. Security, self-hosting, accessibility, and data-responsibility overview with links to authoritative pages.
-12. Evidence-safe comparison against fragmented manual workflows and configuration-heavy alternatives.
-13. Useful FAQ with accurate answers.
-14. Strong product-specific final CTA.
-
-**SEO and conversion:** Define one primary category intent, supporting educational intents, Organization/Product/WebSite/Breadcrumb/FAQ schema where valid, canonical metadata, internal links to Features, Solutions, Pricing, Documentation, Resources, and Contact, and distinct CTA copy for product exploration versus conversation.
-
-**Visual and motion gates:** Before/after fragmentation consolidation, sticky in-action product sequence, product crossfades, diagram causality, responsive dashboard crop, keyboard and reduced-motion paths, and no repeated headline/card pattern.
-
-### Phase 5 — Pages 2 and 3: Features and Why QUE
-
-#### Page 2 — Features (`/features`)
-
-**Primary job:** Help evaluators understand the product surface in operational depth, not through a list of adjectives.
-
-**Minimum 4,000-word content architecture:**
-
-- Feature overview organized by outcomes and workflow stages.
-- Unified bookings, availability, calendar, staff/team coordination, customer handoff, forms, pages/CMS, domains/branding, notifications, inbox/follow-up, reviews, analytics, payments, integrations, and security only where verified.
-- For every priority feature: What it does, why it matters, how it works, what the user sees, failure states, permissions, and result.
-- Product tour with Dashboard, Bookings, Schedule, Customers, Resources, Automation, and Analytics stops where supported.
-- Feature comparison matrix based on real scope, not competitor disparagement.
-- Implementation notes and role-specific paths.
-- Feature FAQ, glossary, and related Documentation/Resources links.
-
-**SEO:** Feature-cluster architecture, SoftwareApplication/Product/FAQ/Breadcrumb schema only when factual, individual anchor sections, concise metadata, and intent-specific internal links.
-
-#### Page 3 — Why QUE (`/why-que`)
-
-**Primary job:** Explain the product philosophy and differentiation in terms an operator can test: less mental work, faster operational action, and coherent ownership.
-
-**Minimum 4,000-word content architecture:**
-
-- The cost of fragmented operational context.
-- Why another dashboard is not the answer.
-- QUE’s operating-layer model.
-- Before/after workflow comparison.
-- Product evidence for Workline, ownership, state propagation, role separation, and customer handoff.
-- Honest comparison against spreadsheets, messaging chains, generic calendars, and open-source alternatives where evidence exists.
-- Tradeoffs and who QUE is not for.
-- Self-hosting and control principles.
-- Case-study-ready structure without fabricated customer claims.
-- FAQ and decision checklist.
-
-**Neuroscience/copy gate:** Use recognition, progressive disclosure, contrast, concrete loss of context, and choice clarity; never use fear, fake scarcity, or unsupported behavioral science claims.
-
-### Phase 6 — Page 4: Solutions and use-case narratives
-
-**URL:** `/solutions`
-
-**Primary job:** Let an actual operational context recognize its own problem and see a credible QUE workflow without inventing industries.
-
-**Minimum 4,000-word content architecture:**
-
-- Define the supported operational contexts from product evidence before naming solution segments.
-- For each actual use case: Problem, current workflow, QUE workflow, product evidence, changed state, result, implementation notes, and limitations.
-- Use role-based sections for owners/managers, operations teams, staff, customer-facing teams, and customers where supported.
-- Include booking lifecycle, resource coordination, schedule change, follow-up ownership, and customer communication scenarios.
-- Add solution selector, interactive diagrams, annotated product screenshots, implementation checklist, FAQ, and CTA to Product Tour/Contact.
-- Clearly label illustrative demo scenarios and avoid pretending they are customer case studies.
-
-**SEO:** Build use-case clusters only from supported workflows; create FAQ and breadcrumb schema when eligible; establish links from Features, Resources, Blog, Documentation, and Pricing.
-
-### Phase 7 — Pages 5 and lead generation: Pricing and commercial qualification
-
-#### Page 5 — Pricing (`/pricing`)
-
-**Primary job:** Make commercial evaluation clear, honest, and low-friction without invented packages or hidden conditions.
-
-**Minimum 4,000-word content architecture:**
-
-- Pricing philosophy and what determines fit.
-- Actual plans, limits, billing terms, implementation assumptions, support boundaries, and self-hosting implications when known.
-- Feature-by-plan matrix tied to verified capabilities.
-- Cost-of-fragmentation explanation using a calculator only if every input and output is transparent.
-- Procurement, security, data handling, cancellation, refunds, and implementation FAQs.
-- Comparison between self-serve, guided implementation, and contact-led evaluation only where supported.
-- Lead paths: start, request walkthrough, ask a pricing question, and documentation route.
-
-**Lead-generation requirements:** Forms must minimize PII, state what happens next, validate server-side, rate-limit abuse, preserve failure recovery, record consent, and avoid sending secrets or sensitive booking data to analytics.
-
-**SEO:** Product/Offer schema only from real pricing data, canonical metadata, `noindex` for experimental price variants, and strong links to Refund Policy, Contact, Documentation, and Features.
-
-### Phase 8 — Pages 6 and 7: Documentation and Resources
-
-#### Page 6 — Documentation (`/documentation`)
-
-**Primary job:** Give technical and operational evaluators a credible path from first question to implementation confidence.
-
-**Minimum 4,000-word content architecture:**
-
-- Documentation landing page with task-oriented information architecture.
-- Getting started, concepts, booking lifecycle, roles and permissions, workspace setup, staff, customers, resources, availability, calendar, integrations, notifications, analytics, domains/branding, security, self-hosting, backups, recovery, and troubleshooting only where documented.
-- Clear distinction between conceptual guides, procedures, API/integration reference, and operational runbooks.
-- Versioning, last-reviewed dates, code/sample provenance, prerequisites, failure states, and support escalation.
-- Search, filters, breadcrumbs, related articles, copy-link controls, and accessible code blocks.
-- Documentation CTA to start, contact, or request clarification.
-
-**SEO:** Index only canonical useful docs; use TechArticle/HowTo/Breadcrumb schema only when criteria are met; avoid thin duplicate pages and generated doorway content.
-
-#### Page 7 — Resources (`/resources`)
-
-**Primary job:** Offer useful, downloadable or readable material that helps an operator improve booking operations even before purchase.
-
-**Minimum 4,000-word content architecture:**
-
-- Resource hub with guides, checklists, templates, implementation planning, workflow maps, security/self-hosting notes, glossary, and product tour entry points.
-- Each resource needs audience, problem, expected takeaway, estimated reading time, update date, evidence/source list, and next action.
-- Lead magnets must provide real value before requesting contact details; include a no-form alternative where appropriate.
-- Resource taxonomy and related-content graph.
-- FAQ on formats, privacy, updates, and unsubscribing.
-
-**SEO:** Resource schema where valid, canonical downloadable assets, accessible PDFs/Markdown where used, descriptive filenames, and noindex for duplicate gated/ungated variants.
-
-### Phase 9 — Page 8: QUE Blog and editorial system
-
-**URL:** `/blog`
-
-**Primary job:** Build QUE’s own durable editorial channel for operational education, product learning, release transparency, and search discovery.
-
-**Minimum 4,000-word page-level content architecture:**
-
-- Blog landing page with editorial promise, categories, featured article, latest articles, search/filter, author/updated metadata, and newsletter consent.
-- Launch at least three deeply useful pillar articles and six supporting articles before declaring the blog complete. Each article must be meaningful, source-aware, and linked into the product pages.
-- Editorial pillars: booking operations, team/resource coordination, customer handoff, implementation and change management, security/self-hosting, product updates, and operational measurement where actual data exists.
-- Define article template: title, standfirst, author, reviewed date, reading time, table of contents, diagrams/screenshots, examples, caveats, source links, FAQ, related content, and CTA.
-- Avoid keyword stuffing, AI slop, unverified trend claims, fake customer stories, and generic listicles.
-- Define editorial governance: brief, research, technical review, product truth review, legal review when needed, accessibility review, update cadence, corrections, canonical migration, and retirement.
-- Add Article/BlogPosting/Person/Breadcrumb schema only when valid and ensure author identity is real and reviewable.
-
-**Design:** Reading-first typography, strong contrast, inline product evidence, sticky but non-obstructive table of contents, diagrams that explain rather than decorate, mobile-safe media, and share/print behavior without third-party lock-in.
-
-### Phase 10 — Pages 9, 10, and 11: Contact, Legal, and Refund Policy
-
-#### Page 9 — Contact (`/contact`)
-
-**Primary job:** Convert a serious question into a trustworthy next step with minimum friction and clear expectations.
-
-**Minimum 4,000-word content architecture:**
-
-- Contact options by intent: product walkthrough, implementation, support, security, partnership, media, billing, and feedback where actually supported.
-- Explain response expectations only when operationally true.
-- Form field rationale, privacy notice, consent, spam handling, rate limits, failure recovery, duplicate submission behavior, and confirmation path.
-- Self-hosted support/contact architecture and escalation ownership.
-- FAQ, documentation shortcuts, status/degraded-state note, and alternative non-form paths.
-- No invented office addresses, phone numbers, response-time guarantees, or support tiers.
-
-#### Page 10 — Legal (`/legal`)
-
-**Primary job:** Make legal and trust information findable, readable, current, and consistent with actual operation.
-
-**Minimum 4,000-word content architecture, subject to qualified legal review:**
-
-- Terms of service, acceptable use, privacy overview, cookie/analytics explanation, data processing responsibilities, intellectual property, user content, service availability, changes, termination, dispute/contact details, and jurisdiction placeholders only where approved.
-- Link to detailed policies where separate documents are required.
-- Explain data collection and retention in plain language without overriding formal policy text.
-- Version history, effective date, last reviewed date, language/locale behavior, and print/download support.
-- Never represent legal drafts as final legal advice; route final text through qualified counsel.
-
-#### Page 11 — Refund Policy (`/refund-policy`)
-
-**Primary job:** Explain eligibility, process, timing, exceptions, self-serve versus contact-led handling, and escalation without ambiguity.
-
-**Minimum 4,000-word content architecture, subject to qualified legal and finance review:**
-
-- Plain-language summary and formal policy.
-- Eligibility by product/plan/payment state only when known.
-- Cancellation, renewal, prorating, trials, implementation fees, taxes, failed payments, chargebacks, duplicate payments, refunds to original method, timing, evidence required, and appeal path.
-- Link to Pricing, Contact, Legal, and support documentation.
-- No promises that contradict payment-provider, jurisdictional, or signed-contract requirements.
-
-**Accessibility and trust gates for all three pages:** keyboard-first forms, visible focus, error summaries, no color-only status, privacy-safe logs, correct heading hierarchy, high-contrast text, print/readability mode, and no dark-pattern consent.
-
-### Phase 11 — Technical SEO, content operations, analytics, and lead-quality infrastructure
-
-**Objective:** Turn the eleven pages into a maintainable, measurable, self-hosted content system.
-
-**Required work:**
-
-- Implement typed page metadata, canonical URLs, Open Graph images, Twitter cards, robots directives, sitemap generation, breadcrumbs, structured data validation, and 404/redirect governance.
-- Build content schemas for pages, articles, resources, FAQs, authors, diagrams, product screenshots, evidence labels, and update history.
-- Add internal-link checks, orphan-page detection, duplicate-title detection, missing-description checks, broken-image checks, heading hierarchy checks, unsupported-claim linting, and stale-content reports.
-- Add privacy-safe lead and content analytics with explicit event contracts, PII redaction, retention limits, consent behavior, and Sentry/Grafana/Prometheus observability where applicable.
-- Define search-console/webmaster verification as deployment operations without committing credentials.
-- Define performance budgets: image dimensions, modern formats, lazy loading, critical hero policy, font loading, JavaScript route chunks, and animation cost.
-- Add content preview/staging workflow so unreviewed copy never appears on production routes.
-- Define redirects and canonical migration strategy for future page changes.
-
-**Acceptance gates:** Every indexed URL has one canonical, one clear query intent, one primary CTA, no orphan status, valid metadata, an evidence-backed content owner, and an automated lint result.
-
-### Phase 12 — Integrated QA, launch, and continuous improvement
-
-**Objective:** Prove that the content system is informative, visual, credible, readable, high-contrast, product-led, responsive, and maintainable before launch.
-
-**Required test matrix:**
-
-- **Content truth:** every claim maps to live capability, verified plan, concept label, or source.
-- **Word-count quality:** each eleven-page document has 4,000+ meaningful words; no filler, duplication, or keyword stuffing.
-- **SEO:** title, description, canonical, robots, sitemap, headings, structured data, internal links, Open Graph, and noindex behavior.
-- **Visual:** product screenshots, diagrams, campaign imagery, detail imagery, image captions, alt text, aspect ratios, loading states, mobile crops, and evidence labels.
-- **Contrast:** light, dark, high-contrast, low-transparency, hover, focus, disabled, active, image, gradient, grayscale, gradient-removal, and mobile tests.
-- **Interaction:** product gallery hotspots, tour state, crossfade/clip/slide transitions, sticky in-action sequence, accordions, tabs, forms, error recovery, keyboard paths, touch targets, skip navigation, and deep links.
-- **Motion:** GSAP timelines, scroll reveal, workflow causality, before/after consolidation, reduced motion, tab visibility, cancellation, bounded duration, and no content hidden when animation is disabled.
-- **Responsive:** desktop, laptop, tablet, mobile, narrow mobile, landscape mobile, zoom, text enlargement, and long-content behavior.
-- **Accessibility:** semantic landmarks, headings, labels, form errors, focus order, focus visibility, screen-reader names, no color-only meaning, reduced motion, and non-JavaScript fallback.
-- **Performance:** production build, SSR, route HTTP status, Core Web Vitals budgets, bundle budgets, image budgets, font loading, and no hydration warnings.
-- **Security:** XSS sanitization, CSRF/origin checks, rate limits, PII redaction, form abuse, tenant boundaries, safe redirects, dependency scans, secret scans, and no directory exposure.
-- **Legal/trust:** policy dates, consent language, refund path, contact ownership, security claims, and release approval.
-
-**Release artifacts:**
-
-- eleven page source-of-truth content files, each 4,000+ words;
-- page-by-page SEO and internal-link matrix;
-- product screenshot and diagram manifest;
-- design tokens and contrast report;
-- animation interaction contract;
-- content claim/evidence ledger;
-- lead-form and analytics contract;
-- accessibility report;
-- performance report;
-- visual QA screenshot matrix;
-- editorial and legal review log;
-- launch decision record;
-- rollback and content-correction runbook.
-
-**Definition of Done:** The website is not complete because it has more pages or more motion. It is complete only when a prospective customer can understand what QUE does, who it serves, what problem exists, how the workflow changes, what the product looks like, why it is credible, what implementation involves, and what to do next—while every claim, visual, interaction, and policy remains truthful, readable, accessible, measurable, and maintainable.
-
-## Eleven-page content production matrix
-
-| # | Page | URL | Primary search/conversion intent | Minimum content proof | Primary CTA |
-|---:|---|---|---|---|---|
-| 1 | Home / QUE operating system | `/` | Understand category and begin evaluation | Product story, before/after, in-action workflow, gallery, FAQ | Explore QUE / Request walkthrough |
-| 2 | Features | `/features` | Investigate capability depth | Feature demonstrations, product tour, workflow states, limits | Explore features / Start |
-| 3 | Why QUE | `/why-que` | Compare operating models | Differentiation, tradeoffs, evidence-led comparison | See the operating model |
-| 4 | Solutions | `/solutions` | Match a supported operational context | Problem/workflow/QUE/result use cases | Find your workflow |
-| 5 | Pricing | `/pricing` | Evaluate commercial fit | Transparent plans, terms, implementation, FAQ | View fit / Ask pricing |
-| 6 | Documentation | `/documentation` | Validate implementation and operation | Task-oriented docs, concepts, runbooks, troubleshooting | Start with documentation |
-| 7 | Resources | `/resources` | Learn and exchange value | Guides, checklists, templates, product education | Get the resource |
-| 8 | Blog | `/blog` | Discover operational knowledge and product updates | Pillars, articles, sources, authors, related product evidence | Read the next guide |
-| 9 | Contact | `/contact` | Start a qualified conversation | Intent routing, privacy-safe form, expectations, alternatives | Contact QUE |
-| 10 | Legal | `/legal` | Assess formal trust and obligations | Plain-language overview plus reviewed policy links | Review policies |
-| 11 | Refund Policy | `/refund-policy` | Resolve payment and cancellation uncertainty | Eligibility, process, timing, exceptions, escalation | Ask a billing question |
-
-## Required implementation file structure
-
-- `docs/content/00-content-truth-ledger.md`
-- `docs/content/01-home.md`
-- `docs/content/02-features.md`
-- `docs/content/03-why-que.md`
-- `docs/content/04-solutions.md`
-- `docs/content/05-pricing.md`
-- `docs/content/06-documentation.md`
-- `docs/content/07-resources.md`
-- `docs/content/08-blog.md`
-- `docs/content/09-contact.md`
-- `docs/content/10-legal.md`
-- `docs/content/11-refund-policy.md`
-- `docs/content/seo-internal-link-matrix.md`
-- `docs/content/evidence-and-claim-ledger.md`
-- `docs/content/editorial-review-log.md`
-- `public/marketing/product/`
-- `public/marketing/diagrams/`
-- `src/lib/marketing-content.ts`
-- `src/lib/marketing-seo.ts`
-- `src/lib/marketing-schema.ts`
-- `src/lib/lead-generation.ts`
-- `src/components/marketing/product-gallery.tsx`
-- `src/components/marketing/product-tour.tsx`
-- `src/components/marketing/workflow-diagram.tsx`
-- `src/components/marketing/content-break.tsx`
-- `src/components/marketing/lead-form.tsx`
-
-## Program tracking checklist
-- [x] Phase 0 — Product truth ledger, audience baseline, evidence policy, SEO/IA baseline, and editorial governance
-  - **Completed:** `docs/content/00-content-truth-ledger.md`, `docs/content/evidence-and-claim-ledger.md`, `docs/content/seo-ia-baseline.md`, and `docs/content/editorial-review-log.md`.
-  - **Gate:** Current capability claims, future-only calling/chat/conference scope, deployment-dependent integrations, visual evidence manifest requirements, audience map, canonical page inventory, indexability baseline, ownership model, and unresolved Phase 1 decisions are recorded.
-- [x] Phase 1 — Product truth, audience, information architecture, and SEO foundation
-  - **Completed:** `docs/content/phase-1-decisions.md`, `docs/content/phase-1-page-briefs.md`, `docs/content/seo-internal-link-matrix.md`, `src/lib/marketing-seo.ts`, `tests/unit/marketing-seo.test.ts`, and `docs/content/phase-1-qa.md`.
-  - **Gate:** Eleven canonical page contracts, ownership and reviewer map, supporting-route decisions, product-scope boundaries, internal-link matrix, metadata/schema candidates, and automated inventory validation are in place.
-  - **QA note:** Focused Phase 1 tests, TypeScript, lint, and diff checks pass. The full repository unit suite remains at a baseline of 38 passing files and 9 failing files / 15 failing tests in existing visual/performance contracts; this is recorded in `docs/content/phase-1-qa.md` and is not hidden as a Phase 1 pass.
-- [x] Phase 2 — Messaging, ethical neuroscience copy system, and conversion architecture
-  - **Completed:** `docs/content/phase-2-messaging-system.md`, `docs/content/phase-2-conversion-contract.md`, `src/lib/marketing-conversion.ts`, `tests/unit/marketing-conversion.test.ts`, and `docs/content/phase-2-qa.md`.
-  - **Gate:** Signal Atlas voice, ethical copy heuristics, audience message architecture, sanctioned CTA vocabulary, lead-form states, consent boundaries, objection handling, lifecycle vocabulary, and privacy-safe conversion events are defined and tested.
-  - **Approval boundary:** Product-entry destination, commercial terms, legal/privacy language, monitored contact routes, and any future calling/chat/conference claims remain explicitly review-required.
-- [x] Phase 3 — Product evidence library, imagery system, diagrams, and contrast upgrade
-  - **Completed:** `docs/content/phase-3-evidence-library.md`, `docs/content/phase-3-visual-production-contract.md`, `src/lib/marketing-evidence.ts`, `tests/unit/marketing-evidence.test.ts`, and `docs/content/phase-3-qa.md`.
-  - **Gate:** Evidence classes, provenance fields, state coverage, claim mappings, self-hosted asset policy, conceptual-art boundary, diagram requirements, responsive composition, contrast, focus, and reduced-motion rules are defined and validated.
-  - **Capture boundary:** Registered product captures remain `review-required` until seeded-demo capture, redaction, accessibility, and product/security review are complete; no invented screenshot may be used as proof.
-- [x] Phase 4 — Home page, 4,000+ meaningful words, product story, gallery, in-action sequence, FAQ, CTA
-  - **Completed:** `docs/marketing-content/home.md`, `src/lib/home-content-contract.ts`, `tests/unit/home-content-contract.test.ts`, and `docs/content/phase-4-qa.md`.
-  - **Gate:** Home content contains 4,889 words, follows the Phase 1 page brief and Phase 2 messaging/CTA contracts, includes the Phase 3 evidence boundary, required internal links, FAQ, accessibility/motion notes, and no unsupported product claims.
-  - **Visual handoff:** Approved seeded-demo captures remain required before any product screenshot is presented as live proof; conceptual visuals must remain labeled.
-- [x] Phase 5 — Features and Why QUE pages, each 4,000+ meaningful words with evidence
-  - **Completed:** `docs/marketing-content/features.md`, `docs/marketing-content/why-que.md`, `src/lib/phase-5-content-contract.ts`, `tests/unit/phase-5-content-contract.test.ts`, and `docs/content/phase-5-qa.md`.
-  - **Gate:** Features is 4,279 words and Why QUE is 4,288 words. Both follow the approved messaging, evidence, SEO, internal-link, CTA, accessibility, and visual-production contracts and reject unsupported outcome claims.
-  - **Visual handoff:** Product screenshots remain review-required until seeded-demo capture, redaction, accessibility, product, and security review are complete.
-- [x] Phase 6 — Solutions page, 4,000+ meaningful words, supported use cases, diagrams, proof
-  - **Completed:** `docs/marketing-content/solutions.md`, `src/lib/solutions-content-contract.ts`, `tests/unit/solutions-content-contract.test.ts`, and `docs/content/phase-6-qa.md`.
-  - **Gate:** Canonical Solutions content contains 4,468 words and covers clinics/medspas, studios/salons, coaching/classes, enterprise/multi-location operations, and uncategorized time-based services with supported-use-case boundaries, evidence/provenance rules, diagram accessibility, internal links, and approved CTA language.
-  - **Visual handoff:** Conceptual diagrams and product captures remain review-required until evidence provenance, redaction, accessibility, product, and security checks are complete.
-- [x] Phase 7 — Pricing page, 4,000+ meaningful words, commercial clarity, lead-generation paths
-  - **Completed:** `docs/marketing-content/pricing.md`, `src/lib/pricing-content-contract.ts`, `tests/unit/pricing-content-contract.test.ts`, and `docs/content/phase-7-qa.md`.
-  - **Gate:** Pricing content contains 4,397 words and uses an explicit contact-for-terms state because no approved public price sheet is present. It covers scope architecture, provider and self-hosted boundaries, qualification, consent-safe lead states, procurement questions, lifecycle, accessibility, and no fabricated price or outcome claims.
-  - **Commercial approval:** Product, Finance, and Legal must provide a versioned price source, effective date, plan boundaries, provider treatment, support scope, cancellation, and refund references before numbers are published.
-- [x] Phase 8 — Documentation and Resources pages, each 4,000+ meaningful words and maintainable taxonomy
-  - **Completed:** `docs/marketing-content/documentation.md`, `docs/marketing-content/resources.md`, `src/lib/phase-8-content-contract.ts`, `tests/unit/phase-8-content-contract.test.ts`, and `docs/content/phase-8-qa.md`.
-  - **Gate:** Documentation contains 4,222 normalized words and Resources contains 4,209 normalized words. Both have distinct search intent, task/resource taxonomy, learning paths, ownership, versioning/maintenance guidance, evidence boundaries, accessibility requirements, canonical links, and sanctioned CTA language.
-  - **Maintenance boundary:** Downloads, screenshots, provider claims, customer stories, templates, and security assertions remain review-required and must carry provenance, owner, version, review date, and accessibility status before publication.
-- [x] Phase 9 — QUE Blog, editorial system, pillar/supporting articles, authorship, and SEO
-  - **Completed:** `docs/marketing-content/blog.md`, `docs/content/phase-9-editorial-system.md`, `src/lib/blog-content-contract.ts`, `tests/unit/blog-content-contract.test.ts`, and `docs/content/phase-9-qa.md`.
-  - **Gate:** Blog contains 4,114 words and defines six editorial pillars, supporting-article architecture, authorship, review states, provenance, update/withdrawal lifecycle, accessibility, reduced-motion equivalence, privacy-safe measurement, internal learning paths, and unsupported-claim rejection.
-  - **Editorial boundary:** Customer stories, screenshots, security assertions, provider claims, and product behavior remain review-required and must carry source, owner, reviewer, date, and accessibility status before publication.
-- [x] Phase 10 — Contact, Legal, and Refund Policy pages, each 4,000+ meaningful words subject to review
-  - **Completed:** `docs/marketing-content/contact.md`, `docs/marketing-content/legal.md`, `docs/marketing-content/refund-policy.md`, `src/lib/phase-10-content-contract.ts`, `tests/unit/phase-10-content-contract.test.ts`, and `docs/content/phase-10-qa.md`.
-  - **Gate:** Contact contains 5,489 words, Legal contains 5,587 words, and Refund Policy contains 5,496 words. All three preserve legal-review status, transparent unknowns, required routes, accessibility, privacy-safe handling, and unsupported-claim rejection.
-  - **Publication boundary:** Legal, Finance, Product, Security, Privacy, Support, and Operations approvals remain required before any draft is presented as an operative policy or monitored service commitment.
-- [x] Phase 11 — Technical SEO, structured data, content operations, analytics, performance, and lead infrastructure
-  - **Completed:** `docs/content/phase-11-technical-foundations.md`, `src/lib/phase-11-foundations.ts`, `tests/unit/phase-11-foundations.test.ts`, and `docs/content/phase-11-qa.md`.
-  - **Gate:** Eleven public routes, metadata requirements, schema allowlists, content lifecycle, consent-safe event vocabulary, sensitive-property rejection, lead-state machine, and performance budget constants are defined and tested.
-  - **Integration boundary:** Route heads, rendered JSON-LD, sitemap/robots handlers, consent manager, production lead endpoint, server-side rate limiting, self-hosted analytics, Web Vitals, and Playwright release gates must still be connected and verified in Phase 12; the typed contract is not represented as a completed integration.
-- [x] Phase 12 — Integrated content, visual, accessibility, performance, security, legal, and launch QA
-  - **Completed:** `src/lib/phase-12-release-gate.ts`, `tests/unit/phase-12-release-gate.test.ts`, and `docs/content/phase-12-release-gate.md`.
-  - **Gate result:** Content artifacts, eleven-route inventory, and schema safety pass. The release gate remains **closed** because legal/publication approval and live evidence for route heads, JSON-LD, sitemap/robots, consent analytics, lead endpoint behavior, Web Vitals, accessibility E2E, and security E2E are still required.
-  - **Fail-closed rule:** A typed contract or passing unit test is not treated as proof of a production integration. No external launch-readiness claim should be made until the review items in the Phase 12 report have dated evidence and named owners.
-
-**Status:** Roadmap created. No page is considered complete until its 4,000+ word source document, evidence ledger, SEO metadata, visual manifest, accessible implementation, QA record, and stakeholder review are complete.
-
-## References
-
-- Attached design instruction: `/home/ubuntu/upload/pasted_content_2.txt`
-- Existing product recovery plan and technical contracts: earlier sections of this `TODO.md`
-- OWASP Top 10 and Web Security Testing Guide: https://owasp.org/www-project-web-security-testing-guide/
-- WCAG contrast and accessibility requirements: https://www.w3.org/TR/WCAG22/
-- Google Search technical documentation: https://developers.google.com/search/docs
-- Playwright testing documentation: https://playwright.dev/docs/test-intro
-
-## Change control
-
-This expansion roadmap does not authorize inventing product capabilities, customer proof, pricing, legal terms, or metrics. Any material product change must update the capability ledger, source-of-truth documentation, test contracts, and release evidence before appearing in public copy.
-
----
-
-# 12-Phase Program Closeout
-
-The eleven pages and the content system are a product trust surface. Phase 0 establishes the evidence and information-architecture gate; the next implementation session should begin with stakeholder approval and Phase 1 evidence collection, not with page styling or bulk copy generation.
-- [ ] Owner approval of this roadmap
-- [x] Product truth ledger created — Phase 0 artifacts recorded in `docs/content/00-content-truth-ledger.md` and `docs/content/evidence-and-claim-ledger.md`
-- [x] Content ownership baseline assigned — final named owners remain a Phase 1 decision
-- [ ] Legal reviewer assigned for Legal and Refund Policy
-- [x] SEO baseline captured — `docs/content/seo-ia-baseline.md`
-- [ ] Existing page analytics baseline captured without exposing PII
-- [x] Phase 0 kickoff recorded — `docs/content/editorial-review-log.md`
-- [x] Phase 1 kickoff recorded — decisions, page briefs, link matrix, SEO contract, and QA record created
-- [x] Phase 2 kickoff recorded — messaging, conversion, consent, lifecycle, and QA contracts created
-- [x] Phase 3 kickoff recorded — evidence library, visual production, registry, tests, and QA record created
-- [x] Phase 4 kickoff recorded — Home content, validator, focused tests, and QA record created
-- [x] Phase 5 kickoff recorded — Features and Why QUE content, shared validator, focused tests, and QA record created
-- [x] Phase 6 kickoff recorded — canonical Solutions content, use-case architecture, validator, focused tests, and QA record created
-- [x] Phase 7 kickoff recorded — Pricing content, commercial architecture, validator, focused tests, and QA record created
-- [x] Phase 8 kickoff recorded — Documentation and Resources pages, shared validator, focused tests, and QA record created
-- [x] Phase 9 kickoff recorded — Blog page, editorial system, validator, focused tests, and QA record created
-- [x] Phase 10 kickoff recorded — Contact, Legal, Refund Policy, shared validator, focused tests, and QA record created
-- [x] Phase 11 kickoff recorded — technical foundations, typed contract, focused tests, and QA record created
-- [x] Phase 12 kickoff recorded — integrated release-gate contract, focused tests, release report, and fail-closed roadmap status created
-- [ ] Release readiness approved by named Product, Finance, Legal, Privacy, Security, Support, Operations, and Engineering owners
-- [ ] GitHub release checkpoint pushed using a valid replacement credential
-
----
-
-# Sources for the Content + Imagery + Contrast Upgrade
-
-The attached instruction is the controlling source for this program. Its requirements have been translated into the phases above: more substantive content, product-first imagery, realistic demo evidence, bespoke diagrams, product tour behavior, before/after workflow, role-based explanation, properly contextualized proof, useful FAQ, strong product CTA, custom art direction, consistent image treatment, explicit contrast tokens, stronger body text, gradient readability layers, visual hierarchy, content breaks, meaningful numbers only, micro-content around visuals, responsive re-composition, mobile content preservation, content rhythm, grayscale testing, gradient-removal testing, final comprehension testing, and a quality bar of **more informative, more visual, more credible, more readable, higher contrast, more product-led, more responsive, and more memorable**.
-
-The implementation team must treat “more” as **more understanding**, never merely more words, more imagery, more color, or more motion.
-
----
-
-# End of QUE 12-Phase Content, SEO, and Visual Expansion Roadmap
-
-_Generated from the attached design instruction and the existing QUE recovery plan. Date: 2026-08-17._
-
----
-
-# TODO.md 12-PHASE CONTENT PROGRAM — FINAL INDEX
-
-| Phase | Deliverable | Primary owner | Release gate |
-|---:|---|---|---|
-| 1 | Product truth, audience, IA, and SEO foundation | Product + SEO | Claims and URLs approved |
-| 2 | Messaging, ethical conversion, and lead architecture | Product marketing + UX | Copy system and form contracts approved |
-| 3 | Product imagery, diagrams, gallery, and contrast tokens | Design + Frontend | Evidence manifest and contrast pass |
-| 4 | Home page | Product marketing + Frontend | 4,000+ words, product proof, CTA, QA |
-| 5 | Features + Why QUE | Product marketing + Frontend | 8,000+ words, feature evidence, comparison QA |
-| 6 | Solutions | Product marketing + UX | Supported use cases and visual proof |
-| 7 | Pricing + lead generation | Product + Legal + Growth | Accurate commercial and consent flow |
-| 8 | Documentation + Resources | Docs + Product | Task-oriented content and indexability |
-| 9 | Blog and editorial system | Editorial + Product | Pillars, article templates, review process |
-| 10 | Contact + Legal + Refund | Growth + Legal + Support | Policy, form, and accessibility approval |
-| 11 | Technical SEO and content operations | Engineering + SEO | Automated lint, schema, sitemap, analytics |
-| 12 | Integrated launch QA | QA + Product + Engineering | All evidence gates green |
-
-## Completion rule
-
-The program is complete only when all eleven pages are published or explicitly staged, all eleven source documents exceed 4,000 meaningful words, every claim has an evidence status, every major visual has a source and alt text, every lead path is privacy-safe, every page passes SEO/accessibility/contrast/responsive/performance QA, and stakeholder sign-off is recorded.
-
----
-
-# End of appended program
-
-
----
-
-## 12-Phase Marketing Implementation Status — Verified 2026-08-17
-
-This status block is an evidence gate, not a completion claim. The phase headings above remain the product specification; the matrix below records what is actually wired and publicly verified.
-
-| Phase | Scope | Verified status | Evidence / blocker |
-|---|---|---|---|
-| 1 | Product truth, audience, IA, SEO foundation | Partially implemented | Planning and SEO contracts exist; canonical page-to-content evidence still incomplete. |
-| 2 | Ethical neuroscience copy and conversion architecture | Partially implemented | Copy and conversion helpers exist; live pages remain sparse and the contact route has no form. |
-| 3 | Product evidence, diagrams, imagery, contrast | Partially implemented | Design tokens and audit documents exist; live tested pages remain mostly equal-card layouts without product proof sequence. |
-| 4 | Home / operating-system page | Partially implemented | Home route exists; full 4,000-word content and complete evidence architecture are not production-verified. |
-| 5 | Features and Why QUE | In progress | Features is now wired to governed content; Why QUE canonical route has been added locally but is not deployed yet. |
-| 6 | Solutions | In progress | Solutions hub has been added locally; dynamic solution route still requires canonical slug and content verification. |
-| 7 | Pricing and lead generation | Not complete | `/pricing` displays `Plans are being finalized.`; `/contact` exposes email links but no lead form. |
-| 8 | Documentation and Resources | In progress | Canonical `/documentation` and `/resources` routes have been added locally; live content remains unverified until deployment. |
-| 9 | Blog/editorial system | Not complete | `/blog` renders `No posts yet.` and has no demonstrated pillar/supporting article inventory. |
-| 10 | Contact, Legal, Refund Policy | In progress | Canonical `/refund-policy` route has been added locally; privacy/terms and final commercial language still require completion. |
-| 11 | Technical SEO, content operations, analytics, lead quality | Partially implemented | Typed metadata, structured data, tracking, and lead endpoint exist; page-level production coverage is incomplete. |
-| 12 | Integrated QA, launch, continuous improvement | Blocked | Live content, route, visual, accessibility, and conversion gates are not green. |
-
-### Completion rule
-
-A page is not considered complete because a registry, contract, or TODO checkbox exists. It is complete only when its governed content is wired to the canonical route, its public route returns successfully, its meaningful prose word count meets the page brief, its metadata and structured data are validated, its conversion path has success and failure states, and its responsive/accessibility checks pass against the deployed build.
+## Appendix B — Status vocabulary
+
+- **PLANNED:** Specified but not started.
+- **IN PROGRESS:** Work exists, but one or more acceptance gates remain open.
+- **FIXED-LOCAL:** Local code/tests pass; deployment or infrastructure evidence remains open.
+- **BLOCKED-ENV:** Cannot be closed without a named self-hosted service, credential, fixture, or deployment capability.
+- **READY-STAGING:** Complete in source and suitable for isolated staging verification.
+- **READY-PRODUCTION:** All required tests, observability, rollback, legal, content, and deployment gates are green.
+- **DONE:** Released, verified against the intended production commit, and owned operationally.
+
+> Current overall status: **IN PROGRESS / BLOCKED-ENV**. The roadmap is now rebuilt to make that status explicit rather than implying that planning artifacts equal completed product work.
