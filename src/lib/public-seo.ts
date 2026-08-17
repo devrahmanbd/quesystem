@@ -184,6 +184,41 @@ export function validatePublicCopy(input: PerRouteMetaInput): CopyValidation {
 
 /** Build the full public meta block for a route, with classified errors
  *  instead of silently degraded output. */
+/** Fit a candidate title into the copy contract (`META_TITLE_MAX`)
+ *  without breaking a word and without losing the brand suffix.
+ *  The contract requires the brand name to appear in the title, so
+ *  this keeps the suffix intact and shortens only the head phrase.
+ *  Returns the input unchanged when it already fits.
+ *  Exported so dynamic routes (blog articles, CMS posts) can compute
+ *  a contract-safe title instead of letting `metadataForRoute` throw. */
+export function fitMetaTitle(title: string, max = META_TITLE_MAX): string {
+  const trimmed = title.trim();
+  if (trimmed.length <= max) return trimmed;
+
+  // Split on the last em-dash / hyphen separator so suffixes such as
+  // " — QUE Blog" stay together as one unit when possible.
+  const separatorMatch = trimmed.match(/^(.*?)[—–-]\s*([^—–-]+)$/);
+  const parts = separatorMatch ? [separatorMatch[1].trim(), separatorMatch[2]] : [trimmed];
+
+  // If the suffix alone already violates the budget, fall back to a raw
+  // word-boundary truncation; the brand requirement then has to be met
+  // by the caller's input.
+  if (parts.length === 2 && parts[1].length < max) {
+    const budgetForHead = max - parts[1].length - 3; // 3 chars for " — "
+    const head = truncatedAtWordBoundary(parts[0], Math.max(8, budgetForHead));
+    return `${head} — ${parts[1]}`.trim();
+  }
+  return truncatedAtWordBoundary(trimmed, max);
+}
+
+function truncatedAtWordBoundary(text: string, max: number): string {
+  if (text.length <= max) return text;
+  let cut = text.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  if (lastSpace > max * 0.4) cut = cut.slice(0, lastSpace);
+  return `${cut.trim()}…`;
+}
+
 export function metadataForRoute(input: PerRouteMetaInput, base: string): PublicMetaOutput {
   const validation = validatePublicCopy(input);
   if (!validation.ok) {

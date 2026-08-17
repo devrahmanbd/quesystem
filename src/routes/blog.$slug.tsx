@@ -6,8 +6,8 @@ import {
   meaningfulEditorialWordCount,
   type EditorialArticle,
 } from "@/lib/phase-9-editorial";
+import { fitMetaTitle } from "@/lib/public-seo";
 import { publicMetaFor } from "@/lib/public-meta";
-import { PublicSiteNav } from "@/components/public-site-nav";
 
 type CmsArticle = {
   slug: string;
@@ -112,14 +112,13 @@ export const Route = createFileRoute("/blog/$slug")({
 });
 
 function BlogPost() {
-  const article = Route.useLoaderData();
+  const article = Route.useLoaderData() as ArticleRecord;
   const headings = extractHeadings(article.body);
   const related = article.relatedSlugs
     .map((slug) => editorialArticles.find((item) => item.slug === slug))
-    .filter(Boolean) as EditorialArticle[];
+    .filter((item): item is EditorialArticle => Boolean(item));
   return (
     <main className="phase-9-article" aria-labelledby="article-title">
-      <PublicSiteNav />
       <header className="phase-9-article__hero">
         <div className="phase-9-article__hero-inner">
           <Link to="/blog" className="phase-9-article__back">
@@ -137,6 +136,26 @@ function BlogPost() {
             <span>{article.readingMinutes} min read</span>
           </div>
         </div>
+        {article.coverUrl ? (
+          <img
+            className="phase-9-article__cover"
+            src={article.coverUrl}
+            alt={article.title}
+            loading="lazy"
+          />
+        ) : (
+          <figure className="phase-9-article__cover phase-9-article__cover--fallback">
+            <img
+              src="/marketing/que-brand-flow.png"
+              alt="Illustrative signal-flow diagram marking the editorial evidence boundary."
+              loading="lazy"
+            />
+            <figcaption>
+              <span aria-hidden="true" />
+              ILLUSTRATIVE — editorial boundary visual for this piece
+            </figcaption>
+          </figure>
+        )}
       </header>
       <div className="phase-9-article__layout">
         <aside className="phase-9-article__toc" aria-label="On this page">
@@ -210,7 +229,7 @@ function toArticleRecord(article: EditorialArticle): ArticleRecord {
     title: article.title,
     excerpt: article.excerpt,
     body: article.markdown,
-    seoTitle: `${article.title} — QUE Blog`,
+    seoTitle: fitMetaTitle(`${article.title} — QUE Blog`),
     seoDescription: article.excerpt,
     publishedAt: article.publishedAt,
     updatedAt: article.updatedAt,
@@ -228,7 +247,7 @@ function toCmsRecord(post: CmsArticle): ArticleRecord {
     title: post.title,
     excerpt: post.excerpt ?? "Published QUE editorial content.",
     body: post.body_md,
-    seoTitle: post.seo_title ?? `${post.title} — QUE Blog`,
+    seoTitle: fitMetaTitle(post.seo_title ?? `${post.title} — QUE Blog`),
     seoDescription: post.seo_description ?? post.excerpt ?? "Published QUE editorial content.",
     publishedAt: post.published_at ?? new Date().toISOString(),
     updatedAt: post.published_at ?? new Date().toISOString(),

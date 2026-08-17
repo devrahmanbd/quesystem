@@ -10,20 +10,6 @@ A reliable booking operation is a sequence of inspectable decisions. The calenda
 
 If you need implementation steps, continue to `/docs`. If you are comparing workflow fit, use `/features` and `/solutions`. If you are preparing a procurement or security review, use `/resources` and `/security`.
 
-# platform-booking-engine.md
->
-> **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → faq-final-cta
->
-# QUE Platform: Booking Engine — Full Content System
-
-> **SEO meta**
-> - **Title tag:** `Booking Engine — Real-time availability, waves and waitlists | QUE` (61 chars)
-> - **Meta description:** `QUE's booking engine: per-staff working windows, layered blackouts, first-class buffers, group bookings, recurring programs, waitlists that self-fill, and five reminder waves per booking. Built for real schedules.`
-> - **Primary keywords:** booking engine, real-time availability booking, appointment scheduling software, waitlist booking software
-> - **Secondary keywords:** recurring appointment scheduling, group booking software, booking reminder automation, buffer time scheduling
-
-**Design intent.** This is the flagship deep-dive and the most technically scrutinized page on the site. Its reader is an operator who has been burned by booking tools before, plus the occasional engineer. The strategy: open with the reader's lived pain (loss aversion), then demonstrate engineering depth with concrete mechanics (the buffers-as-constraints model, wave planning, idempotency), because specificity is the only proof a burned buyer accepts.
-
 ---
 
 ## Hero section
@@ -44,9 +30,9 @@ If you need implementation steps, continue to `/docs`. If you are comparing work
 
 **H2:** `Double-bookings cost more than lost bookings.`
 
-**Body:** A lost booking is revenue you never had. A double-booking is revenue you had *and* a relationship you broke: the second customer arrives to find the slot promised to someone else, and the staff member who absorbs the collision starts distrustng the tool. The failure mode compounds — after the first double-booking, your team adds a manual check layer, which adds latency, which adds errors, which adds a second manual layer.
+**Body:** A lost booking is revenue you never had. A double-booking is revenue you had _and_ a relationship you broke: the second customer arrives to find the slot promised to someone else, and the staff member who absorbs the collision starts distrustng the tool. The failure mode compounds — after the first double-booking, your team adds a manual check layer, which adds latency, which adds errors, which adds a second manual layer.
 
-The root cause is almost always an availability model that treats your constraints as *suggestions*. The tool says the 2:30 is open because the staff member is free at 2:30. It does not know the 1:30 appointment runs thirty-five minutes plus a fifteen-minute turnover buffer into room three, and room three is the only room the 2:30 service can use. The customer books anyway. The collision happens at 2:30.
+The root cause is almost always an availability model that treats your constraints as _suggestions_. The tool says the 2:30 is open because the staff member is free at 2:30. It does not know the 1:30 appointment runs thirty-five minutes plus a fifteen-minute turnover buffer into room three, and room three is the only room the 2:30 service can use. The customer books anyway. The collision happens at 2:30.
 
 **H2:** `QUE treats your constraints as law.`
 
@@ -92,13 +78,13 @@ This framing matters commercially, not just technically. The industry's dominant
 
 The dispatch engine carries the weight of real infrastructure: three send attempts per wave with exponential backoff; a twenty-per-minute SMS burst cap so your traffic never looks like a spam run; honest suppression records — when a wave is deliberately not sent (customer opted out, consent withdrawn, booking cancelled in the window), the record says why. Broadcast fallback reaches everyone a wave was meant for when a targeted send fails. This is the machinery; what it produces is a simple, boring, reliable fact: your customers remember their appointments.
 
-| Wave | Trigger | Content | Purpose |
-|---|---|---|---|
-| Confirmation | Booking created | Details + reschedule link | Commitment + friction-free change |
-| Day-before | T−24h | Reminder + move/cancel | Self-service rescheduling reduces no-shows |
-| Two-hours-before | T−2h | Final guardrail | Last-mile attendance |
-| Post-visit | T+after service | Review request | Reputation compound interest |
-| Re-engagement | Post-visit window | Return prompt | Recurring revenue |
+| Wave             | Trigger           | Content                   | Purpose                                    |
+| ---------------- | ----------------- | ------------------------- | ------------------------------------------ |
+| Confirmation     | Booking created   | Details + reschedule link | Commitment + friction-free change          |
+| Day-before       | T−24h             | Reminder + move/cancel    | Self-service rescheduling reduces no-shows |
+| Two-hours-before | T−2h              | Final guardrail           | Last-mile attendance                       |
+| Post-visit       | T+after service   | Review request            | Reputation compound interest               |
+| Re-engagement    | Post-visit window | Return prompt             | Recurring revenue                          |
 
 **H2:** `Why "ask them to reschedule the day before" works`
 
@@ -144,13 +130,13 @@ QUE's dispatch engine is designed around honest failure, because the business co
 
 **H2:** `How the engine answers the questions your old tool dodged`
 
-| Question | Typical booking tool | QUE |
-|---|---|---|
-| "Can I block only room 2 on Tuesdays?" | No — global blackouts only | Layered blackouts per dimension |
-| "Does 2:30 include the turnover after 1:30?" | Hope | Constraint, enforced |
-| "Can the waitlist book itself?" | No — manual calls | Wave on slot-type openings |
-| "What happens when the send fails?" | Silence | Three attempts, backoff, honest log |
-| "Why did we get a double-booking?" | "It shouldn't happen" | Impossible by construction |
+| Question                                     | Typical booking tool       | QUE                                 |
+| -------------------------------------------- | -------------------------- | ----------------------------------- |
+| "Can I block only room 2 on Tuesdays?"       | No — global blackouts only | Layered blackouts per dimension     |
+| "Does 2:30 include the turnover after 1:30?" | Hope                       | Constraint, enforced                |
+| "Can the waitlist book itself?"              | No — manual calls          | Wave on slot-type openings          |
+| "What happens when the send fails?"          | Silence                    | Three attempts, backoff, honest log |
+| "Why did we get a double-booking?"           | "It shouldn't happen"      | Impossible by construction          |
 
 ---
 
@@ -194,7 +180,6 @@ Read it from the other direction too: the engine's quality is measurable only th
 
 Hero panel scrubbed tilt on scroll. Mechanics flips alternate image-side direction with fade+rise entrances, once. Wave table: row hover, mono headers. No-show risk mention carries a live score micro-visual (animated bar, 900ms once). FAQ accordion 180ms.
 
-
 ## Editorial application and review method
 
 The useful output of this article is a reviewable decision. Map the current workflow, name the owner for each transition, record which statement is supported by the current product, and identify the dependency that can change the result. Then choose one next action: inspect a route, test a boundary, prepare an implementation question, or explicitly defer the decision.
@@ -210,6 +195,7 @@ Continue to `/features` to inspect product capability surfaces, `/why-que` to un
 ## Accessibility and evidence boundary
 
 This article must remain readable at 360px, 768px, 1280px, and 1536px, with keyboard navigation, visible focus, sufficient contrast, and a reduced-motion path. Conceptual diagrams require a text explanation. Screenshots require provenance, role, environment, capture date, redaction status, and an owner. No decorative treatment changes the meaning of a security or operational statement.
+
 # QUE Blog: better decisions for time-based teams
 
 ## A publication for the work that happens in time
@@ -427,7 +413,6 @@ An article becomes more useful when it leaves behind a record that another perso
 These records turn editorial learning into operational practice without pretending that a page has completed the work for the reader. They also make a future conversation with QUE more precise. Instead of asking whether the system is “powerful,” a team can ask whether a particular state, permission, integration, or recovery responsibility is supported and how it should be verified. That is the standard the Blog should set: not more certainty than the evidence allows, but more clarity than the reader had before.
 
 The publication team should periodically review which questions recur in contact conversations, documentation searches, support discussions, and implementation reviews. Recurring questions can become new articles when they have a stable audience and a defensible answer. Questions that depend on private account context belong in monitored support or contact paths rather than public editorial content. This separation protects readers, reduces accidental disclosure, and keeps the archive focused on knowledge that can be responsibly shared.
-
 
 ## Editorial application and review method
 
