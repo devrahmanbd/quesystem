@@ -1,6 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { getCmsPost } from "@/lib/content.public.functions";
 import { renderMarkdown } from "@/lib/markdown";
+import { PublicSiteNav } from "@/components/public-site-nav";
+import { QueSiteFooter } from "@/components/que-site-footer";
 
 export const Route = createFileRoute("/legal/$slug")({
   loader: async ({ params }) => {
@@ -45,16 +47,22 @@ export const Route = createFileRoute("/legal/$slug")({
 function LegalPage() {
   const post = Route.useLoaderData();
   return (
-    <main className="mx-auto max-w-2xl px-6 py-24">
-      <h1 className="font-display text-4xl tracking-tight">{post.title}</h1>
-      <article
-        className="prose prose-neutral mt-10 max-w-none dark:prose-invert"
-        dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body_md) }}
-      />
-      <p className="mt-12 border-t border-hairline pt-6 text-sm text-ink-subtle">
-        Que is a product of Qubickle, Inc. All trademarks and legal notices in this document apply
-        to Qubickle, Inc. and its Que product line.
-      </p>
+    <main className="que-marketing-page">
+      <PublicSiteNav />
+      <div className="mx-auto max-w-2xl px-6 py-24">
+        <h1 className="font-display text-4xl tracking-tight">{post.title}</h1>
+        <article
+          className="prose prose-neutral mt-10 max-w-none dark:prose-invert"
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body_md) }}
+        />
+        <p className="mt-12 border-t border-hairline pt-6 text-sm text-ink-subtle">
+          Que is a product of Qubickle, Inc. All trademarks and legal notices in this document apply
+          to Qubickle, Inc. and its Que product line.
+        </p>
+      </div>
+      <div className="que-site-palette">
+        <QueSiteFooter />
+      </div>
     </main>
   );
 }

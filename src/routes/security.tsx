@@ -8,7 +8,7 @@ export const Route = createFileRoute("/security")({
     meta: publicMetaFor("/security", {
       title: "Security Trust Surface — QUE",
       description:
-        "Understand QUE’s security boundaries, responsible disclosure route, tenant isolation posture, credential handling, self-hosting responsibilities, and incident process.",
+        "QUE’s security boundaries: disclosure route, tenant isolation, credential handling, self-hosting duties, incident process.",
     }),
   }),
   component: SecurityPage,

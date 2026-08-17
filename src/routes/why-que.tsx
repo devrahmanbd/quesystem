@@ -8,7 +8,7 @@ export const Route = createFileRoute("/why-que")({
     meta: publicMetaFor("/why-que", {
       title: "Why QUE — a calmer operating layer for booking teams",
       description:
-        "Understand why QUE treats booking as an operating context: clearer ownership, fewer manual handoffs, explicit boundaries, and a more resilient path from request to follow-up.",
+        "Why QUE treats booking as an operating layer: clearer ownership, fewer manual handoffs, explicit boundaries, resilient follow-up.",
     }),
   }),
   component: () => (

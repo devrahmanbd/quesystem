@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { MarketingPage } from "@/lib/marketing-content";
+import { SiteFooter, SiteHeader, SitePaletteScope } from "@/components/global-site-shell";
 
 export function MarketingPageView({ page }: { page: MarketingPage }) {
   const features = page.features ?? [];
@@ -14,6 +15,8 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
   const compare = page.compare ?? [];
 
   return (
+    <SitePaletteScope>
+    <SiteHeader />
     <main className="que-marketing-page bg-background" data-page-kind="longform">
       {/* HERO */}
       <section className="que-marketing-page__section que-marketing-page__hero border-b border-hairline">
@@ -372,6 +375,8 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
         </div>
       </section>
     </main>
+    <SiteFooter />
+    </SitePaletteScope>
   );
 }
 
