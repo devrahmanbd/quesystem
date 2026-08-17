@@ -26,9 +26,9 @@
 
 A booking-led business does not experience its software as six isolated modules. It experiences a chain of commitments. Someone chooses a service. The system checks availability. A staff member or resource becomes responsible. A customer receives a next step. A payment rule may apply. A follow-up may be needed. The manager later asks what happened and what should change.
 
-QUE’s features are organized around that chain. Availability, bookings, customer movement, follow-up, and operational visibility are easier to reason about when they share an operating model. This does not mean every provider disappears, every workflow is automatic, or every team needs every module on day one. It means the page should let you trace a capability from the question it answers to the state it creates and the boundary that still belongs to your team.
+QUE’s features are organized around that chain. Availability, bookings, customer movement, follow-up, and operational visibility are easier to reason about when they share an operating model. This does not mean every provider disappears, every workflow is automatic, or every team needs every module on day one. It means each feature below is told the same way it is actually felt: what made the day hard before, what changes the moment the system is in place, how your day ends up feeling different, how the mechanism works underneath, and what evidence you should look at before believing any of it.
 
-**Primary CTA:** `Start with QUE`
+Read this page the way you would walk through your own week. Each capability tells a small story first, then opens the mechanism for the evaluator who wants to go deeper. **Primary CTA:** `Start with QUE`
 
 **Secondary actions:** `Explore the booking engine` · `Read Documentation` · `Review Security`
 
@@ -42,11 +42,15 @@ The capability map below is written for a skeptical reader. Each section answers
 
 **Question:** What can be promised without creating a conflict?
 
-Availability begins with rules. A service has a duration. A person or team has working windows. A room, resource, or location may constrain the work. Buffers can matter before or after an appointment. Blackouts and exceptions change the calendar. A public booking path should present the resulting availability rather than forcing a customer to understand every internal rule.
+**Before.** You check a calendar. Then you ask a staff member. Then you check another calendar. Then you reply to the customer. By the time you answer, the answer is already out of date, because someone else booked the slot while you were asking. Customers feel this too: they message three times, get three different answers, and stop trusting the page.
 
-QUE’s scheduling story is therefore about explicit constraints. The operator should be able to distinguish an open slot from a slot that is unavailable because of a working window, blackout, capacity limit, buffer, or permission boundary. The product should not make the team keep these rules in memory.
+**With QUE.** The customer sees what can actually be booked, computed from the rules your team already set. The team sees the resulting commitment appear on one timeline. The operator never has to reconstruct the day by memory or by asking around. When a rule changes, the calendar updates and the reason is readable: working window, blackout, capacity, buffer, or permission.
 
-The most important visual proof is not a beautiful calendar alone. It is a before-and-after state: a rule changes, the resulting availability changes, and the caption explains which constraint caused the difference. If that behavior has not been captured and approved, the page should describe the operating principle rather than showing fabricated state.
+**The human outcome.** Fewer interruptions. Fewer "is that slot still free?" messages. A front desk that can answer a customer in one look instead of three. The feeling at the end of the day is not relief that nothing broke; it is confidence that the day was under control.
+
+**The mechanism.** Availability begins with rules. A service has a duration. A person or team has working windows. A room, resource, or location may constrain the work. Buffers can matter before or after an appointment. Blackouts and exceptions change the calendar. QUE’s scheduling model is therefore about explicit constraints: the operator can distinguish an open slot from a slot that is unavailable because of a working window, blackout, capacity limit, buffer, or permission boundary. The product does not make the team keep these rules in memory.
+
+**Visual proof.** The most important evidence is not a beautiful calendar alone. It is a before-and-after state: a rule changes, the resulting availability changes, and the caption explains which constraint caused the difference. If that behavior has not been captured and approved, this page describes the operating principle rather than showing fabricated state.
 
 Continue to `/platform/booking-engine` when the next question is how availability is computed, how booking changes are handled, or how the system exposes recovery paths.
 
@@ -54,41 +58,55 @@ Continue to `/platform/booking-engine` when the next question is how availabilit
 
 **Question:** What happens from selection to a confirmed next step?
 
-A booking path is a sequence of decisions. A customer chooses a service, supplies the required context, selects an available option, and receives a state that explains what happens next. The operator needs to know whether the booking is pending, confirmed, changed, cancelled, or awaiting an action. A mature booking surface does not treat the click as the whole workflow.
+**Before.** A customer books and then waits, unsure whether anyone saw it. A staff member accepts a booking and has no idea whether capacity was returned when a different customer cancelled. A change request goes into a chat thread and becomes invisible to everyone except the person reading that thread. The business promises things, and the only record of the promise lives in someone’s memory.
 
-QUE’s feature narrative should focus on state clarity. A customer should not wonder whether a request was accepted. An operator should not wonder whether a cancellation returned capacity or whether a follow-up exists. When a provider or policy changes the path, that boundary should be visible in documentation and in the relevant state.
+**With QUE.** A customer selects a service, supplies the required context, chooses an available option, and receives a state that explains what happens next. The operator knows whether the booking is pending, confirmed, changed, cancelled, or awaiting an action. A cancellation returns capacity visibly. A follow-up inherits its context automatically.
 
-Customer movement is not a persuasion trick. It is the reduction of uncertainty between states. A confirmation can tell a customer what was accepted. A change path can explain what is allowed. A cancellation path can communicate policy. A follow-up task can preserve a promise that the business made after the appointment. The feature is the continuity of the relationship, not the number of messages sent.
+**The human outcome.** Customers stop wondering. Staff stop asking each other for confirmation. The owner stops being the last person to hear about a change. There is a small, quiet moment of relief when a booking page confirms instantly, and a stranger on the internet has become a commitment the team can actually hold.
+
+**The mechanism.** A booking path is a sequence of decisions, and a mature booking surface does not treat the click as the whole workflow. QUE’s model focuses on state clarity: a customer should not wonder whether a request was accepted, and an operator should not wonder whether a cancellation returned capacity or whether a follow-up exists. When a provider or policy changes the path, that boundary is visible in documentation and in the relevant state. Customer movement is not a persuasion trick; it is the reduction of uncertainty between states. A confirmation tells a customer what was accepted. A change path explains what is allowed. A cancellation path communicates policy. A follow-up task preserves a promise that the business made after the appointment. The feature is the continuity of the relationship, not the number of messages sent.
+
+**Visual proof.** The evidence to request is the state transition itself: the same booking shown at pending, confirmed, changed, and cancelled, with the capacity and follow-up consequences visible at each step. Captures must identify their environment and evidence ID rather than posing as live customer data.
 
 ### 3. Customer communication and reminder orchestration
 
 **Question:** How does the operation make the next action clear without overclaiming delivery?
 
-A reminder workflow has more states than “sent.” An event may be eligible or suppressed. A message may be queued, attempted, accepted, delayed, failed, or require operator attention. The provider may impose rate limits or availability constraints. Consent and channel preferences matter. The team needs a record of what the system attempted and what recovery is available.
+**Before.** You set a reminder and assume it happened. The customer misses the appointment anyway, and nobody can say whether the message was delivered, delayed, or never attempted. The team repeats themselves by phone, then by message, then in person, and still does not know which channel actually reached the customer.
 
-QUE’s public copy should describe communication as configured customer movement. It must not promise that a reminder guarantees attendance, response, or revenue. It must not claim a fixed number of waves unless the current implementation and evidence record approve that exact detail. The right feature explanation is the workflow: an event creates a configured action, the action enters a visible state, and failures remain recoverable rather than silently disappearing.
+**With QUE.** Communication is configured customer movement. An event creates a configured action, the action enters a visible state, and failures remain recoverable rather than silently disappearing. The operator sees the same record the customer sees: what was sent, when, through which channel, and what happens if it fails.
 
-This is where the Phase 2 conversion contract matters. The page uses concrete verbs such as configure, queue, send, suppress, retry, review, and resolve. Those verbs help an evaluator ask the right implementation questions. They also prevent the feature card from becoming a vague promise about “engagement.”
+**The human outcome.** No more guessing which messages landed. No more re-sending as a reflex. The quiet confidence of knowing that the promise you made to a customer is being kept by a system you can watch.
+
+**The mechanism.** A reminder workflow has more states than "sent." An event may be eligible or suppressed. A message may be queued, attempted, accepted, delayed, failed, or require operator attention. The provider may impose rate limits or availability constraints. Consent and channel preferences matter. The team needs a record of what the system attempted and what recovery is available. Public copy describes this workflow honestly: no claim that a reminder guarantees attendance, response, or revenue, and no claim of a fixed number of waves unless the implementation and evidence record approve that exact detail. Concrete verbs do the honest work here: configure, queue, send, suppress, retry, review, resolve. They help an evaluator ask the right implementation questions and prevent the feature card from becoming a vague promise about "engagement."
+
+**Visual proof.** The honest capture is a message timeline with visible states, not a green checkmark fantasy. Ask to see the failed-and-recoverable path, because that is where communication tools usually hide their weaknesses.
 
 ### 4. Payments and commercial context
 
 **Question:** How does the commercial rule relate to the booking it governs?
 
-A service business may take a deposit, collect a payment, offer a package, or apply a cancellation policy. The important feature relationship is not the existence of a payment button. It is the ability to understand which commercial state belongs to which booking and what happens when the booking changes.
+**Before.** A customer pays a deposit by one route and books by another, and the front desk has to marry the two records by hand. A cancellation happens, and the refund question starts a three-day conversation. Nobody can answer "was this booking paid, partially paid, or not paid?" without opening three different places.
 
-QUE’s feature story can explain that commercial configuration should be attached to the operating workflow, while still making provider boundaries explicit. The team may need to configure an external payment provider, manage credentials, follow provider rules, and review settlement behavior. The Home and Features pages must not invent fees, plan entitlements, transaction timing, or refund guarantees.
+**With QUE.** The commercial rule lives with the booking it governs. A deposit, a full payment, a package, a cancellation policy: each one attaches to the operating workflow, and what happens when the booking changes is recorded, not negotiated after the fact.
 
-A useful visual shows a booking with a clearly labeled payment context and a documented transition, not a fake revenue counter. If the capture is not approved, use a diagram or conceptual art and send the reader to `/platform/payments` for the implementation boundary.
+**The human outcome.** Money conversations stop being detective work. The team answers "is this paid?" in one place. Refunds and reschedules update automatically instead of starting a paper trail. The owner sleeps better knowing the commercial state and the operational state agree.
+
+**The mechanism.** The important feature relationship is not the existence of a payment button. It is the ability to understand which commercial state belongs to which booking and what happens when the booking changes. Commercial configuration attaches to the operating workflow, while provider boundaries stay explicit: the team may need to configure an external payment provider, manage credentials, follow provider rules, and review settlement behavior. Public copy never invents fees, plan entitlements, transaction timing, or refund guarantees.
+
+**Visual proof.** A useful visual shows a booking with a clearly labeled payment context and a documented transition, not a fake revenue counter. If the capture is not approved, conceptual art is used and the reader is sent to `/platform/payments` for the implementation boundary.
 
 ### 5. Content and public truth
 
 **Question:** How does the public experience stay aligned with the operation?
 
-A service page, staff listing, price, duration, and booking option can drift when marketing content is maintained separately from the operating system. The drift is expensive because a customer encounters it before a staff member can correct it.
+**Before.** The website advertises a service the team stopped offering in March. A price changed last month, but the booking page still shows the old one. A staff member left, and the public page still promises them. The drift is expensive because a customer encounters it before a staff member can correct it.
 
-QUE’s content narrative is about controlled projection. Where the implementation supports it, the public presentation can derive approved service and availability information from the product configuration. The governance matters as much as the rendering: who may edit the source, which changes require review, how unpublished or unavailable items are handled, and how the public page behaves when a dependency is stale or unavailable.
+**With QUE.** Public presentation derives approved service and availability information from the product configuration, where the implementation supports it. When something is unpublished or unavailable, the public page behaves sensibly instead of pretending. The reader always meets the current truth, not last quarter’s marketing draft.
 
-The feature is not “the website can never lie.” That is too absolute. The responsible claim is that a governed source and explicit publish path can reduce a class of discrepancies. A screenshot must show the source and rendered state or the page must describe the contract without implying perfect synchronization.
+**The human outcome.** Customers stop showing up for services that no longer exist. Staff stop apologizing for the website. The owner stops treating the website as a separate business that has to be checked before it embarrasses the real one.
+
+**The mechanism.** The content narrative is about controlled projection. Governance matters as much as rendering: who may edit the source, which changes require review, how unpublished or unavailable items are handled, and how the public page behaves when a dependency is stale or unavailable. The feature is not "the website can never lie." That is too absolute. The responsible claim is that a governed source and explicit publish path can reduce a class of discrepancies. A screenshot must show the source and rendered state, or the page describes the contract without implying perfect synchronization.
 
 Continue to `/platform/headless-cms` for content boundaries, publishing, and the relationship between operating data and the public experience.
 
@@ -96,21 +114,29 @@ Continue to `/platform/headless-cms` for content boundaries, publishing, and the
 
 **Question:** What should the team understand before making the next decision?
 
-Analytics is useful when it answers an operational question. How much capacity was available? What was booked? Which commitments changed? Which follow-up is overdue? Which service or location needs attention? The right dashboard is not the one with the most charts. It is the one that shortens the distance between a signal and a decision.
+**Before.** The owner asks "how full are we next week?" and gets four different answers, one per tool. Reporting day becomes reconciliation day: the calendar, the provider dashboard, and the spreadsheet each tell a story, and the team spends the morning choosing which story to trust.
 
-QUE’s public copy must avoid invented metric lists, guaranteed load times, and unsupported performance claims. It can explain the principle of role-aware operational visibility: the surface should present a useful view of the work, expose its freshness or limitation, and lead to the records behind a signal where the user has permission.
+**With QUE.** Analytics answers an operational question. How much capacity was available? What was booked? Which commitments changed? Which follow-up is overdue? Which service or location needs attention? Every number traces back to the operating records behind it, and the surface exposes its own freshness and limitations.
 
-A technical evaluator will also ask where analytics is computed, how tenant boundaries are enforced, and what data is included. Those questions belong in Documentation and Security. The Features page should identify the decision and link to the detailed source rather than pretending a marketing paragraph is a data contract.
+**The human outcome.** Decision meetings get shorter because the answer already exists. The owner stops asking people and starts asking the records. A signal becomes a decision in one step instead of a week of spreadsheet archaeology.
+
+**The mechanism.** The right dashboard is not the one with the most charts. It is the one that shortens the distance between a signal and a decision. Public copy avoids invented metric lists, guaranteed load times, and unsupported performance claims, and instead explains the principle of role-aware operational visibility: the surface presents a useful view of the work, exposes its freshness or limitation, and leads to the records behind a signal where the user has permission. A technical evaluator will ask where analytics is computed, how tenant boundaries are enforced, and what data is included. Those questions belong in Documentation and Security. The Features page identifies the decision and links to the detailed source rather than pretending a marketing paragraph is a data contract.
+
+**Visual proof.** Ask for a signal traced to its records, not a polished dashboard screenshot. The honest evidence shows a chart with a caption naming its source and its limits.
 
 ### 7. Integrations and explicit boundaries
 
 **Question:** What connects to QUE, and what remains the responsibility of a provider or deploying team?
 
-Integrations are part of a system boundary. A calendar connection may require authorization and renewal. A messaging provider may throttle or reject requests. A payment provider may have its own settlement and dispute rules. A self-hosted deployment must protect credentials and monitor the outbound path.
+**Before.** A calendar connection breaks on a Saturday and nobody notices until Monday’s double bookings. A messaging provider throttles requests and messages disappear without explanation. "Everything integrates" turns out to mean "everything fails somewhere, occasionally, silently."
 
-The feature story should therefore use “supported connection” rather than “everything integrates.” It should explain what the product owns, what the provider owns, and how failure is represented. The centralized outbound URL policy and security tests are important engineering foundations, but they do not license a vague claim that integrations are effortless.
+**With QUE.** Each connection is a supported connection with a named boundary. The product explains what it owns, what the provider owns, and how failure is represented and recovered. When a connector fails, the operator can see it and act on it, instead of discovering it through consequences.
 
-Continue to `/platform/integrations` for the supported connectors and the operational questions to answer before enabling them.
+**The human outcome.** Weekends stay quiet. When something external breaks, the team finds out from the system rather than from an angry customer. Confidence comes not from believing nothing will fail, but from knowing exactly what happens when it does.
+
+**The mechanism.** Integrations are part of a system boundary. A calendar connection may require authorization and renewal. A messaging provider may throttle or reject requests. A payment provider may have its own settlement and dispute rules. A self-hosted deployment must protect credentials and monitor the outbound path. The feature story therefore uses "supported connection" rather than "everything integrates." The centralized outbound URL policy and security tests are important engineering foundations, but they do not license a vague claim that integrations are effortless.
+
+**Visual proof.** The credible capture shows a connector with its state, boundary, and recovery path labeled. Continued to `/platform/integrations` for the supported connectors and the operational questions to answer before enabling them.
 
 ---
 
