@@ -16,16 +16,20 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DocsRouteImport } from './routes/docs'
+import { Route as DocumentationRouteImport } from './routes/documentation'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
 import { Route as SecurityRouteImport } from './routes/security'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as WhyQueRouteImport } from './routes/why-que'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedRootRouteImport } from './routes/_authenticated/root'
@@ -35,6 +39,7 @@ import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
 import { Route as PlatformSlugRouteImport } from './routes/platform.$slug'
+import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as USlugRouteImport } from './routes/u.$slug'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
@@ -144,6 +149,11 @@ const DocsRoute = DocsRouteImport.update({
   path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocumentationRoute = DocumentationRouteImport.update({
+  id: '/documentation',
+  path: '/documentation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FeaturesRoute = FeaturesRouteImport.update({
   id: '/features',
   path: '/features',
@@ -164,9 +174,19 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RefundPolicyRoute = RefundPolicyRouteImport.update({
+  id: '/refund-policy',
+  path: '/refund-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResourcesRoute = ResourcesRouteImport.update({
+  id: '/resources',
+  path: '/resources',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RssDotxmlRoute = RssDotxmlRouteImport.update({
@@ -192,6 +212,11 @@ const StatusRoute = StatusRouteImport.update({
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhyQueRoute = WhyQueRouteImport.update({
+  id: '/why-que',
+  path: '/why-que',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -237,6 +262,11 @@ const LegalSlugRoute = LegalSlugRouteImport.update({
 const PlatformSlugRoute = PlatformSlugRouteImport.update({
   id: '/platform/$slug',
   path: '/platform/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SolutionsIndexRoute = SolutionsIndexRouteImport.update({
+  id: '/solutions/',
+  path: '/solutions/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SolutionsSlugRoute = SolutionsSlugRouteImport.update({
@@ -668,16 +698,20 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRouteWithChildren
   '/contact': typeof ContactRoute
   '/docs': typeof DocsRouteWithChildren
+  '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
+  '/refund-policy': typeof RefundPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/resources': typeof ResourcesRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
   '/support': typeof SupportRoute
+  '/why-que': typeof WhyQueRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/root': typeof AuthenticatedRootRoute
@@ -689,6 +723,7 @@ export interface FileRoutesByFullPath {
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
   '/docs/': typeof DocsIndexRoute
+  '/solutions/': typeof SolutionsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
@@ -768,16 +803,20 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
   '/contact': typeof ContactRoute
+  '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
+  '/refund-policy': typeof RefundPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/resources': typeof ResourcesRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
   '/support': typeof SupportRoute
+  '/why-que': typeof WhyQueRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/root': typeof AuthenticatedRootRoute
   '/staff': typeof AuthenticatedStaffRoute
@@ -787,6 +826,7 @@ export interface FileRoutesByTo {
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/docs': typeof DocsIndexRoute
+  '/solutions': typeof SolutionsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
@@ -869,16 +909,20 @@ export interface FileRoutesById {
   '/blog': typeof BlogRouteWithChildren
   '/contact': typeof ContactRoute
   '/docs': typeof DocsRouteWithChildren
+  '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
+  '/refund-policy': typeof RefundPolicyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/resources': typeof ResourcesRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
   '/support': typeof SupportRoute
+  '/why-que': typeof WhyQueRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/root': typeof AuthenticatedRootRoute
@@ -890,6 +934,7 @@ export interface FileRoutesById {
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
   '/docs/': typeof DocsIndexRoute
+  '/solutions/': typeof SolutionsIndexRoute
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
   '/_authenticated/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
@@ -972,16 +1017,20 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contact'
     | '/docs'
+    | '/documentation'
     | '/features'
     | '/help'
     | '/news-sitemap.xml'
     | '/pricing'
+    | '/refund-policy'
     | '/reset-password'
+    | '/resources'
     | '/rss.xml'
     | '/security'
     | '/sitemap.xml'
     | '/status'
     | '/support'
+    | '/why-que'
     | '/admin'
     | '/dashboard'
     | '/root'
@@ -993,6 +1042,7 @@ export interface FileRouteTypes {
     | '/solutions/$slug'
     | '/u/$slug'
     | '/docs/'
+    | '/solutions/'
     | '/account/bookings'
     | '/account/reviews'
     | '/admin/db-health'
@@ -1072,16 +1122,20 @@ export interface FileRouteTypes {
     | '/auth'
     | '/blog'
     | '/contact'
+    | '/documentation'
     | '/features'
     | '/help'
     | '/news-sitemap.xml'
     | '/pricing'
+    | '/refund-policy'
     | '/reset-password'
+    | '/resources'
     | '/rss.xml'
     | '/security'
     | '/sitemap.xml'
     | '/status'
     | '/support'
+    | '/why-que'
     | '/admin'
     | '/root'
     | '/staff'
@@ -1091,6 +1145,7 @@ export interface FileRouteTypes {
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/docs'
+    | '/solutions'
     | '/account/bookings'
     | '/account/reviews'
     | '/admin/db-health'
@@ -1172,16 +1227,20 @@ export interface FileRouteTypes {
     | '/blog'
     | '/contact'
     | '/docs'
+    | '/documentation'
     | '/features'
     | '/help'
     | '/news-sitemap.xml'
     | '/pricing'
+    | '/refund-policy'
     | '/reset-password'
+    | '/resources'
     | '/rss.xml'
     | '/security'
     | '/sitemap.xml'
     | '/status'
     | '/support'
+    | '/why-que'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
     | '/_authenticated/root'
@@ -1193,6 +1252,7 @@ export interface FileRouteTypes {
     | '/solutions/$slug'
     | '/u/$slug'
     | '/docs/'
+    | '/solutions/'
     | '/_authenticated/account/bookings'
     | '/_authenticated/account/reviews'
     | '/_authenticated/admin/db-health'
@@ -1275,20 +1335,25 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRouteWithChildren
   ContactRoute: typeof ContactRoute
   DocsRoute: typeof DocsRouteWithChildren
+  DocumentationRoute: typeof DocumentationRoute
   FeaturesRoute: typeof FeaturesRoute
   HelpRoute: typeof HelpRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
   PricingRoute: typeof PricingRoute
+  RefundPolicyRoute: typeof RefundPolicyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ResourcesRoute: typeof ResourcesRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
   SecurityRoute: typeof SecurityRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatusRoute: typeof StatusRoute
   SupportRoute: typeof SupportRoute
+  WhyQueRoute: typeof WhyQueRoute
   LegalSlugRoute: typeof LegalSlugRoute
   PlatformSlugRoute: typeof PlatformSlugRoute
   SolutionsSlugRoute: typeof SolutionsSlugRoute
   USlugRoute: typeof USlugRouteWithChildren
+  SolutionsIndexRoute: typeof SolutionsIndexRoute
   ApiPublicHealthzRoute: typeof ApiPublicHealthzRoute
   ApiPublicMetricsRoute: typeof ApiPublicMetricsRoute
   ApiPublicOpsBriefingRoute: typeof ApiPublicOpsBriefingRoute
@@ -1364,6 +1429,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/documentation': {
+      id: '/documentation'
+      path: '/documentation'
+      fullPath: '/documentation'
+      preLoaderRoute: typeof DocumentationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/features': {
       id: '/features'
       path: '/features'
@@ -1392,11 +1464,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/refund-policy': {
+      id: '/refund-policy'
+      path: '/refund-policy'
+      fullPath: '/refund-policy'
+      preLoaderRoute: typeof RefundPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resources': {
+      id: '/resources'
+      path: '/resources'
+      fullPath: '/resources'
+      preLoaderRoute: typeof ResourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rss.xml': {
@@ -1432,6 +1518,13 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/support'
       preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/why-que': {
+      id: '/why-que'
+      path: '/why-que'
+      fullPath: '/why-que'
+      preLoaderRoute: typeof WhyQueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -1495,6 +1588,13 @@ declare module '@tanstack/react-router' {
       path: '/platform/$slug'
       fullPath: '/platform/$slug'
       preLoaderRoute: typeof PlatformSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/solutions/': {
+      id: '/solutions/'
+      path: '/solutions'
+      fullPath: '/solutions/'
+      preLoaderRoute: typeof SolutionsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/solutions/$slug': {
@@ -2214,20 +2314,25 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRouteWithChildren,
   ContactRoute: ContactRoute,
   DocsRoute: DocsRouteWithChildren,
+  DocumentationRoute: DocumentationRoute,
   FeaturesRoute: FeaturesRoute,
   HelpRoute: HelpRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
   PricingRoute: PricingRoute,
+  RefundPolicyRoute: RefundPolicyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ResourcesRoute: ResourcesRoute,
   RssDotxmlRoute: RssDotxmlRoute,
   SecurityRoute: SecurityRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatusRoute: StatusRoute,
   SupportRoute: SupportRoute,
+  WhyQueRoute: WhyQueRoute,
   LegalSlugRoute: LegalSlugRoute,
   PlatformSlugRoute: PlatformSlugRoute,
   SolutionsSlugRoute: SolutionsSlugRoute,
   USlugRoute: USlugRouteWithChildren,
+  SolutionsIndexRoute: SolutionsIndexRoute,
   ApiPublicHealthzRoute: ApiPublicHealthzRoute,
   ApiPublicMetricsRoute: ApiPublicMetricsRoute,
   ApiPublicOpsBriefingRoute: ApiPublicOpsBriefingRoute,
