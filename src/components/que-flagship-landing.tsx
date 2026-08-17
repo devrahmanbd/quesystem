@@ -373,6 +373,12 @@ export function QueFlagshipLanding() {
 
         <SystemsMapScene />
 
+        <SolutionsTeaserScene />
+
+        <PricingTeaserScene />
+
+        <ResourcesTeaserScene />
+
         <section className="que-flagship__visual-interlude" aria-label="QUE visual statement">
           <div className="que-flagship__visual-image">
             <img
@@ -592,6 +598,157 @@ function SystemsMapScene() {
   );
 }
 
+function SolutionsTeaserScene() {
+  const solutions = [
+    {
+      title: "Clinics & Medspas",
+      copy: "Booking flow for practices where the appointment is the beginning of care, not the whole story.",
+      path: "/solutions/clinics-medspas",
+    },
+    {
+      title: "Studios & Salons",
+      copy: "Scheduling that keeps up with classes, memberships, and the rhythm of a full week.",
+      path: "/solutions/studios-salons",
+    },
+    {
+      title: "Multi-location Teams",
+      copy: "One operating picture across every location, without forcing every site into the same template.",
+      path: "/solutions/multi-location-teams",
+    },
+  ];
+  return (
+    <section
+      className="que-flagship__solutions-teaser que-flagship__section"
+      aria-labelledby="solutions-teaser-title"
+    >
+      <div className="que-flagship__container">
+        <div className="que-flagship__section-intro" data-que-reveal>
+          <p className="que-flagship__section-label">BUILT FOR HOW YOU ACTUALLY RUN</p>
+          <h2 id="solutions-teaser-title">One system. Several ways to run it.</h2>
+          <p>
+            The same operating layer adapts to the rhythm of your business. Pick the story that
+            sounds like yours.
+          </p>
+        </div>
+        <div className="que-flagship__solutions-teaser-grid">
+          {solutions.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className="que-flagship__solutions-teaser-card"
+              data-que-reveal
+              onClick={() =>
+                track("public_cta_clicked", { location: "flagship_solutions", path: item.path })
+              }
+            >
+              <span className="que-flagship__solutions-teaser-title">{item.title}</span>
+              <span className="que-flagship__solutions-teaser-copy">{item.copy}</span>
+              <span className="que-flagship__solutions-teaser-action">
+                See how it runs <ArrowUpRight size={15} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PricingTeaserScene() {
+  return (
+    <section
+      className="que-flagship__pricing-teaser que-flagship__section"
+      aria-labelledby="pricing-teaser-title"
+    >
+      <div className="que-flagship__container que-flagship__pricing-teaser-grid">
+        <div className="que-flagship__section-intro" data-que-reveal>
+          <p className="que-flagship__section-label">PRICING THAT STAYS OUT OF THE WAY</p>
+          <h2 id="pricing-teaser-title">Start from a real workspace, not a pricing maze.</h2>
+          <p>
+            Plans scale with the size of the team and the number of locations, not with feature
+            gates that punish growth.
+          </p>
+          <Link
+            to="/pricing"
+            className="que-flagship__text-action"
+            onClick={() => track("public_cta_clicked", { location: "flagship_pricing" })}
+          >
+            Compare plans <ArrowUpRight size={15} />
+          </Link>
+        </div>
+        <div className="que-flagship__pricing-teaser-tiers" data-que-reveal>
+          {[
+            ["Starter", "One team. Full operating surface."],
+            ["Team", "Staff, capacity, and follow-up, coordinated."],
+            ["Locations", "Every site on the same operating picture."],
+          ].map(([tier, copy]) => (
+            <div key={tier} className="que-flagship__pricing-teaser-tier">
+              <b>{tier}</b>
+              <span>{copy}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ResourcesTeaserScene() {
+  const resources = [
+    {
+      title: "Documentation",
+      copy: "Bookings, scheduling, customers, embeds, API, webhooks, self-hosting.",
+      path: "/documentation",
+    },
+    {
+      title: "From the blog",
+      copy: "How operators run scheduling without drowning in tools.",
+      path: "/blog",
+    },
+    {
+      title: "Guides & resources",
+      copy: "Reference material for setting up and growing a time-based business.",
+      path: "/resources",
+    },
+  ];
+  return (
+    <section
+      className="que-flagship__resources-teaser que-flagship__section"
+      aria-labelledby="resources-teaser-title"
+    >
+      <div className="que-flagship__container">
+        <div className="que-flagship__section-intro" data-que-reveal>
+          <p className="que-flagship__section-label">LEARN BEFORE YOU COMMIT</p>
+          <h2 id="resources-teaser-title">Read the way the system thinks.</h2>
+          <p>
+            Documentation, editorial, and guides — everything here is written for operators, not for
+            search engines.
+          </p>
+        </div>
+        <div className="que-flagship__resources-teaser-grid">
+          {resources.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className="que-flagship__resources-teaser-card"
+              data-que-reveal
+              onClick={() =>
+                track("public_cta_clicked", { location: "flagship_resources", path: item.path })
+              }
+            >
+              <span className="que-flagship__resources-teaser-title">{item.title}</span>
+              <span className="que-flagship__resources-teaser-copy">{item.copy}</span>
+              <span className="que-flagship__resources-teaser-action">
+                Read <ArrowUpRight size={15} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function EvidencePanel({ chapter }: { chapter: string }) {
   const panelRef = React.useRef<HTMLDivElement>(null);
   const imageRef = React.useRef<HTMLImageElement>(null);
@@ -627,9 +784,18 @@ function EvidencePanel({ chapter }: { chapter: string }) {
 
 function ProofScene() {
   const slots = [
-    ["CUSTOMER STORY", "Reserved for an approved customer outcome."],
-    ["MEASURED RESULT", "Reserved for a verified operational measure."],
-    ["PRODUCT EVIDENCE", "Illustrative workspace shown until final capture is approved."],
+    [
+      "WHAT VISITORS LOOK FOR FIRST",
+      "Real numbers arrive here when customers approve them. Until then, the interface itself is the evidence.",
+    ],
+    [
+      "WHAT OPERATORS REPORT",
+      "Coordinating a day no longer means asking three people and checking two calendars. That is the first thing that changes.",
+    ],
+    [
+      "WHAT THE PRODUCT SHOWS",
+      "Live availability, owned commitments, and follow-up in one surface. Nothing on this page is a stock photo.",
+    ],
   ];
   return (
     <section
@@ -641,8 +807,8 @@ function ProofScene() {
           <p className="que-flagship__section-label">PROOF, NOT PERFORMANCE THEATER</p>
           <h2 id="proof-scene-title">Trust is built from what the system can show.</h2>
           <p>
-            Real stories, approved captures, and measured outcomes belong here. QUE does not invent
-            proof to fill a layout.
+            We would rather show you how the day moves than claim results we haven't earned yet.
+            These three statements describe the honest state of the product today.
           </p>
         </div>
         <div className="que-flagship__proof-slots">

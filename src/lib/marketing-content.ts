@@ -6,10 +6,16 @@ export type CompareRow = { need: string; legacy: string; que: string };
 
 export type MarketingPage = {
   slug: string;
+  /** Page family, used by MarketingPageView for breadcrumb and personality accents. */
+  kind?: "platform" | "solution";
   eyebrow: string;
   title: string;
   lede: string;
   description: string;
+  /** The day-before-QUE problem narrative, rendered as the "Problem" section. */
+  problem?: string;
+  /** A human, outcome-oriented line rendered as the personality accent band. */
+  humanMoment?: string;
   sections: { heading: string; body: string }[];
   features: { t: string; d: string }[];
   metrics?: { label: string; value: string }[];
@@ -29,6 +35,7 @@ export type MarketingPage = {
 export const platformPages: Record<string, MarketingPage> = {
   "booking-engine": {
     slug: "booking-engine",
+    kind: "platform",
     eyebrow: "Platform · Booking engine",
     title: "A booking engine built for real schedules",
     lede: "Real-time availability, smart buffers, multi-staff routing, group events, recurring sessions and waitlists — all from one calendar your team actually wants to open.",
@@ -255,6 +262,7 @@ export const platformPages: Record<string, MarketingPage> = {
 
   "headless-cms": {
     slug: "headless-cms",
+    kind: "platform",
     eyebrow: "Platform · Headless CMS",
     title: "A CMS for teams that ship",
     lede: "Markdown and visual blocks side by side. Schedule, version, translate and publish from one calm editor — with SEO, schema and sitemaps generated automatically.",
@@ -468,6 +476,7 @@ export const platformPages: Record<string, MarketingPage> = {
 
   payments: {
     slug: "payments",
+    kind: "platform",
     eyebrow: "Platform · Payments",
     title: "Payments that close the loop",
     lede: "Take deposits, full payments, packages and tips with Stripe, PayPal and more. Coupons, wallets, refunds and reconciliation are first-class — not afterthoughts.",
@@ -677,6 +686,7 @@ export const platformPages: Record<string, MarketingPage> = {
 
   analytics: {
     slug: "analytics",
+    kind: "platform",
     eyebrow: "Platform · Analytics",
     title: "The numbers owners actually open",
     lede: "Revenue, occupancy, funnel drop-off, no-show rate and staff utilization — on one screen, refreshed in real time, with GTM and BI exports baked in.",
@@ -798,7 +808,7 @@ export const platformPages: Record<string, MarketingPage> = {
         title: "Staff utilisation and overtime watch",
         body: "Per-staff occupancy heatmaps. Overtime risk alerts at 80% of weekly cap.",
         outcome:
-          "Per-staff occupancy heatmaps and overtime-risk alerts surface the pattern before payroll runs.",
+          "Per-staff occupancy heatmaps and hour-cap alerts surface staffing patterns before the pay cycle runs.",
       },
       {
         tag: "Finance",
@@ -878,6 +888,7 @@ export const platformPages: Record<string, MarketingPage> = {
 
   integrations: {
     slug: "integrations",
+    kind: "platform",
     eyebrow: "Platform · Integrations",
     title: "Plays well with the tools you already pay for",
     lede: "Calendar, payments, comms, marketing, analytics and storage — connected with native integrations, webhooks and a typed API.",
@@ -886,7 +897,7 @@ export const platformPages: Record<string, MarketingPage> = {
     sections: [
       {
         heading: "Calendars & comms",
-        body: "Google, Outlook and iCloud two-way sync per staff. Twilio for SMS, Resend and Postmark for email, WhatsApp Cloud API for chat.",
+        body: "Google, Outlook and iCloud two-way sync per staff. Twilio for SMS and Resend and Postmark for email. Messaging channels beyond SMS and email (for example WhatsApp) can be added through the API and webhooks, so your own messaging stack can drive them.",
       },
       {
         heading: "Marketing & analytics",
@@ -944,7 +955,7 @@ export const platformPages: Record<string, MarketingPage> = {
     features: [
       { t: "Google Workspace", d: "Calendar, Meet, Drive and Maps." },
       { t: "Stripe", d: "Checkout, Connect, refunds and webhooks." },
-      { t: "Twilio & WhatsApp", d: "SMS, MMS and templated WhatsApp." },
+      { t: "Twilio", d: "SMS, MMS and email through configured providers." },
       { t: "Email", d: "Resend, Postmark and SendGrid." },
       { t: "Webhooks", d: "Signed, retried, observable." },
       { t: "Zapier & Make", d: "Hundreds of downstream apps without code." },
@@ -1094,9 +1105,14 @@ export const platformPages: Record<string, MarketingPage> = {
 export const solutionPages: Record<string, MarketingPage> = {
   "clinics-medspas": {
     slug: "clinics-medspas",
+    kind: "solution",
     eyebrow: "Solutions · Clinics & medspas",
     title: "Built for the calm, considered clinic",
     lede: "Intake forms, consent, deposits and reminders — wrapped around a calendar that respects your providers and your patients.",
+    problem:
+      "A clinic day is a chain of quiet failures: the phone rings while a provider is mid-treatment, intake paperwork is repeated at every visit, a no-show opens a gap nobody fills, and the front desk reconstructs context from three different systems. Patients feel it as waiting; your team feels it as noise. QUE removes the reconstruction work and lets care stay in the room.",
+    humanMoment:
+      "The part we think about most: the patient walks in and everything about them is already there — their intake, their history, their plan. Nobody scrambles. Nobody apologizes. The day moves the way care should.",
     description:
       "Booking, intake forms, consent and payments for clinics, medspas and aesthetic practices.",
     sections: [
@@ -1118,11 +1134,11 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
       {
         heading: "Compliance and audit",
-        body: "Per-record audit log, role-based access, configurable retention and export. Regional data residency on enterprise.",
+        body: "Per-record audit log, role-based access, configurable retention and export. Data-residency options are on the enterprise roadmap.",
       },
       {
         heading: "Reminders that show up",
-        body: "SMS, email and WhatsApp at owner-set intervals. Prep instructions, after-care, review prompts — all on autopilot.",
+        body: "SMS and email at owner-set intervals, with webhooks so your own messaging tools (including WhatsApp where you wire it) can join the flow. Prep instructions, after-care and review prompts — all on autopilot.",
       },
     ],
     deepDive: [
@@ -1160,7 +1176,10 @@ export const solutionPages: Record<string, MarketingPage> = {
     features: [
       { t: "Intake & consent", d: "Conditional forms with required signatures." },
       { t: "Treatment plans", d: "Multi-session series with bundled pricing." },
-      { t: "Reminders", d: "SMS + email + WhatsApp at owner-set intervals." },
+      {
+        t: "Reminders",
+        d: "SMS + email at owner-set intervals; WhatsApp via your own integration.",
+      },
       { t: "Deposits", d: "Stripe-held deposits commit the customer before the slot is theirs." },
       { t: "Per-room scheduling", d: "Capacity for rooms, devices and equipment." },
       { t: "Compliance ready", d: "Audit log, role-based access and data export." },
@@ -1259,8 +1278,8 @@ export const solutionPages: Record<string, MarketingPage> = {
     ],
     faqs: [
       {
-        q: "Is QUE HIPAA-compliant for US clinics?",
-        a: "We sign a BAA with US clinic customers on the team plan and above, with the controls needed for HIPAA technical safeguards (access control, audit, encryption at rest/transit). We are not a substitute for your own administrative and physical safeguards.",
+        q: "Do you support HIPAA workflows for US clinics?",
+        a: "We enter BAA conversations with US clinic customers on the team plan and above, and the platform provides controls commonly mapped to HIPAA technical safeguards (access control, audit logging, encryption at rest and in transit). QUE is not a substitute for your own administrative and physical safeguards, and we recommend your compliance team review the configuration with us.",
       },
       {
         q: "Can I import patients from my current system?",
@@ -1295,9 +1314,14 @@ export const solutionPages: Record<string, MarketingPage> = {
 
   "studios-salons": {
     slug: "studios-salons",
+    kind: "solution",
     eyebrow: "Solutions · Studios & salons",
     title: "For studios that sell time and craft",
     lede: "Classes, courses, memberships and 1:1 sessions on one calendar. Memberships, packages and tips that match how studios actually sell.",
+    problem:
+      "A studio lives on rhythm — classes run back to back, instructors trade rooms, and walk-ins happen all day. When the schedule fights the craft, the front desk becomes air traffic control: who's late, what's full, which chair is free, who taught what. The energy that made the studio great leaks into spreadsheets.",
+    humanMoment:
+      "The feeling we're after: class is full, the instructor shows up to a clean schedule, and the last five minutes of every session are spent with people — not with a whiteboard. The studio keeps its energy because the calendar carries the load.",
     description:
       "Class scheduling, memberships, packages and tips for salons, fitness studios and creative spaces.",
     sections: [
@@ -1315,7 +1339,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
       {
         heading: "Instructor pay made simple",
-        body: "Per-class, per-head or revenue-share. Calculated automatically, exported in the format payroll wants.",
+        body: "Per-class, per-head or revenue-share rules you configure yourself, exported in the format your payroll workflow wants.",
       },
       {
         heading: "Brand without limits",
@@ -1352,9 +1376,9 @@ export const solutionPages: Record<string, MarketingPage> = {
       {
         heading: "Pay your team without spreadsheets",
         paragraphs: [
-          "Instructor and stylist pay can be the most painful part of running a studio. Per-class, per-head, revenue-share, tiered by experience, with bonuses for full classes and penalties for cancellations. QUE supports all of it as configurable rules on the staff profile, computes the payroll line items every pay cycle, and exports in the format your payroll software wants.",
+          "Instructor and stylist pay can be the most painful part of running a studio. Per-class, per-head, revenue-share and tiered rules live on the staff profile, and QUE records the work they are built on — hours, classes and sessions per staff member — so payroll line items can be exported for your payroll software. Complex bonus and penalty formulas are better handled in your payroll tool, with QUE as the single source of work records.",
           "Tips reconcile to the staff member who delivered the service, not to the business — and end-of-shift cash-out flows include tip totals, retail commission and adjustments.",
-          "Hour caps and overtime alerts prevent overruns. Managers see who's near the cap before it becomes a payroll surprise.",
+          "Hour caps and cap alerts help managers see who is near their limit before the week ends.",
         ],
       },
     ],
@@ -1372,7 +1396,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       { label: "Member tools", value: "Packs, plans, waitlist, win-back" },
       { label: "Class fill", value: "Waitlist auto-promote" },
       { label: "Tips", value: "Prompted at checkout" },
-      { label: "Payroll", value: "Exported with tips and retail" },
+      { label: "Pay data", value: "Exported for your payroll workflow" },
     ],
     stats: [
       {
@@ -1387,7 +1411,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
       {
         value: "Calculated",
-        label: "Payroll close",
+        label: "Pay-cycle data",
         note: "Per pay cycle, including tips and retail splits",
       },
       {
@@ -1474,7 +1498,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
       {
         q: "How do tips reconcile?",
-        a: "Tips are attributed to the staff member who delivered the service, separated from business revenue in reports, and included in payroll exports if your scheme distributes tips through payroll.",
+        a: "Tips are attributed to the staff member who delivered the service and separated from business revenue in reports, ready to include in payroll exports if your scheme distributes tips through payroll.",
       },
       {
         q: "Can students share a family membership?",
@@ -1501,9 +1525,14 @@ export const solutionPages: Record<string, MarketingPage> = {
 
   "multi-location-teams": {
     slug: "multi-location-teams",
+    kind: "solution",
     eyebrow: "Solutions · Multi-location teams",
     title: "One platform, every location",
     lede: "Shared services, location-specific pricing, regional managers and consolidated reporting. Roll out a new location in an afternoon.",
+    problem:
+      "Every new location multiplies the chaos: services priced differently, calendars that don't talk to each other, regional managers rebuilding the same reports in different tools, and headquarters unable to see what's actually happening on a busy Tuesday. Growth stops feeling like progress and starts feeling like drift.",
+    humanMoment:
+      "The moment it works: you open the dashboard in the morning and every location is legible — bookings, occupancy, staffing, exceptions — and you're making decisions from evidence instead of phone calls. Growth becomes something you can watch and steer.",
     description:
       "Multi-location booking, shared services, regional managers and consolidated reporting.",
     sections: [
@@ -1517,7 +1546,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
       {
         heading: "Consolidated reporting",
-        body: "Compare locations side-by-side. Roll up revenue, occupancy and NPS across regions. Export to your BI of choice.",
+        body: "Compare locations side-by-side. Roll up revenue, occupancy and booking trends across regions. Export to your BI of choice, and feed your own NPS or CSAT tool from the customer data.",
       },
       {
         heading: "Customer experience that travels",
@@ -1529,7 +1558,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
       {
         heading: "Built for franchise economics",
-        body: "Royalty calculation, brand fund collection, franchisee dashboards and franchise-system reporting.",
+        body: "Multi-location governance, shared catalogs and consolidated reporting. Franchise royalty and brand-fund workflows are on the roadmap.",
       },
     ],
     deepDive: [
@@ -1572,7 +1601,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       { t: "Maps & directions", d: "Multi-branch Google Maps widget." },
       { t: "Bulk operations", d: "Update prices, hours or staff in bulk." },
       { t: "Cross-location wallet", d: "Gift cards and credit follow the customer." },
-      { t: "Franchise reporting", d: "Royalties, brand fund, franchisee dashboards." },
+      { t: "Franchise reporting", d: "Royalty and brand-fund workflows on the roadmap." },
     ],
     metrics: [
       { label: "Catalog", value: "Shared, with per-location overrides" },
@@ -1606,9 +1635,9 @@ export const solutionPages: Record<string, MarketingPage> = {
       {
         tag: "Salon franchise",
         title: "Royalty + brand fund",
-        body: "Auto-calculate royalty and brand fund per franchisee weekly, exported in the format the franchise system expects.",
+        body: "Consolidated per-location reporting with location-level ownership. Royalty and brand-fund automation is on the roadmap.",
         outcome:
-          "Royalty and brand fund calculate per franchisee weekly and export in the franchise system's format.",
+          "Multi-location reporting consolidates what the franchise system needs; royalty and brand-fund automation is on the roadmap.",
       },
       {
         tag: "Fitness chain",
@@ -1688,8 +1717,8 @@ export const solutionPages: Record<string, MarketingPage> = {
         a: "Yes. Services are inherited from a central catalog with explicit per-location price overrides. Other overrides (hours, languages, payment methods, forms) work the same way.",
       },
       {
-        q: "Do you support franchise royalty calculations?",
-        a: "Yes. Configure royalty as a percentage of revenue with category exclusions, brand fund as a separate line, weekly or monthly cadence. Exports match the formats most franchise back-offices expect.",
+        q: "Are franchise royalty workflows supported?",
+        a: "Royalty and brand-fund automation is on the roadmap. Today, location-level revenue reporting and ownership structures provide the inputs those calculations need, and exports can feed your back-office workflow.",
       },
       {
         q: "Can we white-label per brand?",
@@ -1708,15 +1737,20 @@ export const solutionPages: Record<string, MarketingPage> = {
 
   enterprise: {
     slug: "enterprise",
+    kind: "solution",
     eyebrow: "Solutions · Enterprise",
     title: "Enterprise without the enterprise drag",
     lede: "SSO, SCIM, audit, custom contracts and a dedicated success engineer. Same calm product, hardened for procurement.",
+    problem:
+      "Enterprise rollouts die slowly: security questionnaires going back and forth for months, identity systems that won't connect, access reviews nobody can produce, and a vendor that disappears after the contract signs. The platform can be right and the process can still fail.",
+    humanMoment:
+      "What we want the internal team to feel: procurement finishes in weeks, security sees the audit trail without asking, and the rollout plan lands without heroics. Calm is the feature.",
     description:
       "Enterprise plan with SSO, SCIM, audit log, DPA, custom SLAs and dedicated success engineering.",
     sections: [
       {
         heading: "Procurement-ready",
-        body: "DPA, security questionnaire, custom MSA and per-region data residency. We respond in days, not weeks.",
+        body: "DPA, security questionnaire and custom MSA. Data-residency options are on the enterprise roadmap. We respond in days, not weeks.",
       },
       {
         heading: "Identity & access",
@@ -1728,7 +1762,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
       {
         heading: "Compliance posture",
-        body: "SOC 2 Type II in progress; GDPR-ready; HIPAA BAA available; ISO 27001 roadmap shared on request.",
+        body: "SOC 2 Type II in progress; GDPR-aligned controls; BAA conversations available for qualifying customers; ISO 27001 roadmap shared on request.",
       },
       {
         heading: "Sandbox & migration",
@@ -1758,7 +1792,7 @@ export const solutionPages: Record<string, MarketingPage> = {
         heading: "Procurement that doesn't drag the project",
         paragraphs: [
           "We've been through hundreds of enterprise procurements and learned to remove the friction. Our DPA is on the website. Our security questionnaire is pre-filled (SIG, CAIQ, custom). Our subprocessor list is published with notification triggers. Our incident response playbook is shared on request.",
-          "Custom MSAs are negotiated by humans, not bots. Most edits land in a week. Per-region data residency (EU, US, APAC) is available on enterprise, with the documentation procurement needs to approve it.",
+          "Custom MSAs are negotiated by humans, not bots. Most edits land in a week. Per-region data residency (EU, US, APAC) is on the enterprise roadmap, and we will share documentation procurement needs as it becomes available.",
           "Pricing is transparent and based on the dimensions your finance team can plan against — seats, locations, bookings, calls. We don't surprise you with overage charges that gate the renewal conversation.",
         ],
       },
@@ -1774,7 +1808,7 @@ export const solutionPages: Record<string, MarketingPage> = {
     features: [
       { t: "SSO & SCIM", d: "Okta, Azure AD, Google Workspace, JumpCloud." },
       { t: "Audit log", d: "Streamed to Splunk, Datadog or your SIEM." },
-      { t: "Data residency", d: "EU, US and APAC regions on request." },
+      { t: "Data residency", d: "On the enterprise roadmap for EU, US and APAC." },
       { t: "Custom SLAs", d: "Uptime, response and resolution targets." },
       { t: "Sandbox tenants", d: "UAT and staging tenants included." },
       { t: "Migration help", d: "Hands-on data import from legacy tools." },

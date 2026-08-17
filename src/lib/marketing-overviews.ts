@@ -59,6 +59,9 @@ export const featuresOverviewPage = mergePages(platformRecords, {
     "Explore the QUE booking platform across availability, scheduling, payments, forms, reminders, integrations and analytics.",
 });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+(featuresOverviewPage as any).kind = "platform";
+
 export const solutionsOverviewPage = mergePages(solutionRecords, {
   slug: "solutions",
   eyebrow: "Solutions · Workflows that recognize themselves",
@@ -67,6 +70,9 @@ export const solutionsOverviewPage = mergePages(solutionRecords, {
   description:
     "See how QUE supports verified scheduling, booking, payment, form, resource and follow-up workflows across service operations.",
 });
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+(solutionsOverviewPage as any).kind = "solution";
 
 export const whyQuePage: MarketingPage = {
   ...mergePages([...platformRecords.slice(0, 4), ...solutionRecords.slice(0, 3)], {
