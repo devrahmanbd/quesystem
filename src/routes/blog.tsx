@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { listCmsPosts } from "@/lib/content.public.functions";
 import {
@@ -32,7 +32,7 @@ type BlogCard = Pick<
 };
 
 export const Route = createFileRoute("/blog")({
-  loader: async () => {
+  loader: async (): Promise<{ cmsPosts: CmsPost[] }> => {
     let cmsPosts: CmsPost[] = [];
     try {
       cmsPosts = (await listCmsPosts({ data: { kind: "blog" } })) as CmsPost[];
@@ -71,7 +71,6 @@ function BlogIndex() {
   const { cmsPosts } = Route.useLoaderData();
   const [query, setQuery] = useState("");
   const [pillar, setPillar] = useState<(typeof editorialPillars)[number]["value"]>("all");
-
   const cards = useMemo<BlogCard[]>(() => {
     const staticCards: BlogCard[] = editorialArticles.map((article) => ({
       slug: article.slug,
@@ -85,7 +84,7 @@ function BlogIndex() {
       source: "editorial",
     }));
     const staticSlugs = new Set(staticCards.map((card) => card.slug));
-    const cmsCards: BlogCard[] = cmsPosts
+    const cmsCards: BlogCard[] = (cmsPosts as CmsPost[])
       .filter((post) => !staticSlugs.has(post.slug))
       .map((post) => ({
         slug: post.slug,
@@ -101,6 +100,7 @@ function BlogIndex() {
   }, [cmsPosts]);
 
   const filteredCards = useMemo(() => {
+    void cards;
     const normalized = query.trim().toLowerCase();
     return cards.filter((card) => {
       const matchesQuery =
@@ -112,6 +112,13 @@ function BlogIndex() {
     });
   }, [cards, pillar, query]);
   const featured = cards.filter((card) => card.featured).slice(0, 2);
+  // /blog/$slug is nested under this route's tree but renders its own
+  // full article layout. On nested matches the index component must
+  // stay silent (rendering only the nested <Outlet />), otherwise the
+  // parent <main> swallows the streamed article markup and the server
+  // never emits the article body.
+  const location = useLocation();
+  if (location.pathname !== "/blog") return <Outlet />;
 
   return (
     <main className="phase-9-blog" aria-labelledby="blog-title">
@@ -159,6 +166,17 @@ function BlogIndex() {
             </dl>
           </aside>
         </div>
+        <figure className="phase-9-blog__hero-visual">
+          <img
+            src="/marketing/que-brand-flow.png"
+            alt="Illustrative signal-flow diagram representing how decisions move from signal to action."
+            loading="lazy"
+          />
+          <figcaption>
+            <span aria-hidden="true" />
+            ILLUSTRATIVE — the signal-to-decision flow this publication studies
+          </figcaption>
+        </figure>
       </section>
 
       <section
