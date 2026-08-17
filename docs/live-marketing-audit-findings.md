@@ -32,3 +32,8 @@ The deployed `/contact` route resolves with title `Contact — QUE` and provides
 The deployed `/legal/privacy` route returns `Not found` with title `Not found`. The passive curl checks also returned 404 for `/legal/terms` and `/legal/refunds`. This is a production route gap for required legal and refund-policy pages.
 
 The Contact and Legal screenshots are saved under `/home/ubuntu/screenshots/` with the route-specific timestamps returned by the browser.
+
+
+## Post-push verification
+
+After commit `7f0c578` was pushed to `main`, `https://que.qubickle.com/why-que` still returned the deployed 404 page, and `https://que.qubickle.com/features` still rendered the previous compact eight-card page with the title “More time. Less stress. Happier clients.” rather than the newly wired long-form renderer. The live deployment therefore has not consumed the pushed commit, or its deployment pipeline is not connected to this repository/branch. This is now an explicit deployment-blocking finding.
