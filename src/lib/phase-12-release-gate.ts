@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { PHASE_11_PUBLIC_ROUTES, validateSchemaCandidates } from "@/lib/phase-11-foundations";
 import { validatePhase10Page } from "@/lib/phase-10-content-contract";
+import { validatePhase12Evidence } from "@/lib/phase-12-evidence";
 
 const PHASE_10_PAGES = [
   { id: "contact", path: "docs/marketing-content/contact.md" },
@@ -55,6 +56,31 @@ export function runPhase12ReleaseGate(root = process.cwd()): ReleaseGateResult {
   const checks: ReleaseCheck[] = [];
   const blockers: string[] = [];
   const reviewItems: string[] = [];
+
+  const evidencePath = resolve(root, "docs/release-evidence/phase-12.json");
+  let evidenceResult: ReturnType<typeof validatePhase12Evidence>;
+  try {
+    const evidence = JSON.parse(readFileSync(evidencePath, "utf8")) as unknown;
+    evidenceResult = validatePhase12Evidence(evidence);
+  } catch {
+    evidenceResult = {
+      ok: false,
+      errors: ["Release evidence file is missing or invalid JSON."],
+      blockers: ["Phase 12 release evidence is unavailable."],
+    };
+  }
+  checks.push(
+    check(
+      "release-evidence",
+      "integration",
+      evidenceResult.ok ? "pass" : evidenceResult.blockers.length ? "block" : "review",
+      evidenceResult.ok
+        ? "Release evidence manifest is complete."
+        : [...evidenceResult.errors, ...evidenceResult.blockers].join(" "),
+    ),
+  );
+  blockers.push(...evidenceResult.blockers);
+  reviewItems.push(...evidenceResult.errors);
 
   const missingPages = PHASE_10_PAGES.filter((page) => !existsSync(resolve(root, page.path)));
   checks.push(

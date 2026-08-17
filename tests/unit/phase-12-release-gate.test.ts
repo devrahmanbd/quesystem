@@ -17,8 +17,9 @@ describe("phase 12 release gate", () => {
   it("fails closed until legal and live integration evidence are approved", () => {
     const result = runPhase12ReleaseGate();
     expect(result.ready).toBe(false);
-    expect(result.blockers).toEqual([]);
+    expect(result.blockers.length).toBeGreaterThanOrEqual(1);
     expect(result.reviewItems.length).toBeGreaterThanOrEqual(8);
+    expect(result.checks.find((check) => check.id === "release-evidence")?.status).toBe("block");
     expect(result.checks.find((check) => check.id === "legal-publication")?.status).toBe("review");
     expect(result.checks.find((check) => check.id === "lead-endpoint")?.status).toBe("review");
   });

@@ -302,7 +302,7 @@ describe("structured data builders (R5)", () => {
 // ---------------------------------------------------------------------------
 
 describe("sitemap and robots governance (R6)", () => {
-  it("STATIC_PUBLIC_ROUTES declares the 13 canonical public routes", () => {
+  it("STATIC_PUBLIC_ROUTES declares the canonical public routes", () => {
     expect(publicSeo).toMatch(/export const STATIC_PUBLIC_ROUTES/);
     const m = publicSeo.match(/export const STATIC_PUBLIC_ROUTES[\s\S]*?\] as const;/);
     expect(m).not.toBeNull();
@@ -311,23 +311,26 @@ describe("sitemap and robots governance (R6)", () => {
       "/",
       "/pricing",
       "/features",
-      "/about",
-      "/contact",
-      "/help",
-      "/support",
-      "/security",
+      "/why-que",
+      "/solutions",
+      "/documentation",
       "/docs",
+      "/resources",
+      "/contact",
+      "/security",
       "/blog",
       "/legal/privacy",
       "/legal/terms",
-      "/legal/refunds",
+      "/refund-policy",
+      "/sitemap.xml",
+      "/rss.xml",
     ];
     for (const route of expected) {
       expect(block).toContain(route);
     }
     expect(
       block.match(/"[^"]+",?\s*$/gm)?.length ?? block.split("\n").length,
-    ).toBeGreaterThanOrEqual(13);
+    ).toBeGreaterThanOrEqual(expected.length);
   });
 
   it("GATED_PATH_PREFIXES covers every authenticated surface", () => {
@@ -367,16 +370,19 @@ describe("sitemap and robots governance (R6)", () => {
       "/",
       "/pricing",
       "/features",
-      "/about",
+      "/why-que",
+      "/solutions",
+      "/documentation",
+      "/docs",
+      "/resources",
       "/contact",
-      "/help",
-      "/support",
       "/security",
       "/blog",
-      "/docs",
       "/legal/privacy",
       "/legal/terms",
-      "/legal/refunds",
+      "/refund-policy",
+      "/sitemap.xml",
+      "/rss.xml",
     ]) {
       expect(m![0]).toContain(`path: "${route}"`);
     }
