@@ -7,7 +7,10 @@ const PERSONAS = {
   superAdmin: { email: "super@test.lovable.dev", state: `${ARTIFACT_DIR}/release-super.json` },
   owner: { email: "owner-a@test.lovable.dev", state: `${ARTIFACT_DIR}/release-owner.json` },
   staff: { email: "staff-a@test.lovable.dev", state: `${ARTIFACT_DIR}/release-staff.json` },
-  customer: { email: "customer-a@test.lovable.dev", state: `${ARTIFACT_DIR}/release-customer.json` },
+  customer: {
+    email: "customer-a@test.lovable.dev",
+    state: `${ARTIFACT_DIR}/release-customer.json`,
+  },
 } as const;
 
 const DASHBOARD_ROUTES = [
@@ -85,7 +88,10 @@ async function signIn(page: Page, email: string) {
   await page.locator('input[type="email"]').first().waitFor({ timeout: 15_000 });
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page
+    .getByRole("button", { name: /^sign in$/i })
+    .first()
+    .click();
   await page.waitForURL((url) => !/\/auth(?:\?|$)/.test(url.pathname), { timeout: 30_000 });
 }
 
@@ -159,7 +165,9 @@ test.describe("QUE release-gate E2E smoke", () => {
       const response = await request.get(route);
       const html = await response.text();
       if (response.status() >= 500 || !/<title>[^<]+<\/title>/i.test(html)) {
-        failures.push(`${route}: status=${response.status()} title=${/<title>[^<]+<\/title>/i.test(html)}`);
+        failures.push(
+          `${route}: status=${response.status()} title=${/<title>[^<]+<\/title>/i.test(html)}`,
+        );
       }
     }
     expect(failures, "public sitemap route failures").toEqual([]);
@@ -172,16 +180,21 @@ test.describe("QUE release-gate E2E smoke", () => {
     try {
       await assertRouteSet(context, [
         "/",
-        "/about",
         "/features",
+        "/why-que",
+        "/solutions",
         "/pricing",
+        "/documentation",
+        "/resources",
         "/contact",
-        "/help",
         "/security",
-        "/status",
-        "/support",
+        "/legal/privacy",
+        "/legal/terms",
+        "/refund-policy",
         "/blog",
         "/docs",
+        "/sitemap.xml",
+        "/rss.xml",
         "/auth",
         "/reset-password",
         "/solutions/clinics-medspas",
@@ -220,7 +233,13 @@ test.describe("QUE release-gate E2E smoke", () => {
   test("staff traverses staff and permitted workspace routes", async ({ browser }) => {
     const context = await browser.newContext({ storageState: PERSONAS.staff.state });
     try {
-      await assertRouteSet(context, [...STAFF_ROUTES, "/dashboard", "/dashboard/bookings", "/dashboard/services", "/dashboard/calendar"]);
+      await assertRouteSet(context, [
+        ...STAFF_ROUTES,
+        "/dashboard",
+        "/dashboard/bookings",
+        "/dashboard/services",
+        "/dashboard/calendar",
+      ]);
     } finally {
       await context.close();
     }
@@ -265,7 +284,9 @@ test.describe("QUE release-gate E2E smoke", () => {
     }
   });
 
-  test("all seeded brands render isolated styles across tenant child routes", async ({ browser }) => {
+  test("all seeded brands render isolated styles across tenant child routes", async ({
+    browser,
+  }) => {
     for (const tenant of TENANTS) {
       const context = await browser.newContext();
       try {

@@ -1,0 +1,55 @@
+{
+  "candidateCommit": "0000000",
+  "environment": "production",
+  "evidence": {
+    "verifiedCommit": {
+      "status": "pending",
+      "owner": "Release Engineering",
+      "observedAt": "2026-08-17T00:00:00Z",
+      "detail": "Replace with the deployed commit and deployment verification artifact before launch.",
+      "artifact": "deployment URL, build log, and commit comparison"
+    },
+    "productionRoutes": {
+      "status": "pending",
+      "owner": "Quality Engineering",
+      "observedAt": "2026-08-17T00:00:00Z",
+      "detail": "Run the public smoke suite against the deployed build and attach route/status evidence.",
+      "artifact": "Playwright report with route, viewport, commit, and timestamp"
+    },
+    "securitySuites": {
+      "status": "pending",
+      "owner": "Security Engineering",
+      "observedAt": "2026-08-17T00:00:00Z",
+      "detail": "Run CSRF, SSRF, replay, SCIM, RLS, RBAC, injection, and authorization suites with no skipped mandatory tests.",
+      "artifact": "security test report and risk-acceptance records"
+    },
+    "observability": {
+      "status": "pending",
+      "owner": "Platform Engineering",
+      "observedAt": "2026-08-17T00:00:00Z",
+      "detail": "Verify redacted signals flow to Prometheus, Grafana, Sentry, Loki, Promtail, Alertmanager, and the TLS edge.",
+      "artifact": "dashboard snapshots and correlation-id traces"
+    },
+    "restoreRehearsal": {
+      "status": "pending",
+      "owner": "Database Operations",
+      "observedAt": "2026-08-17T00:00:00Z",
+      "detail": "Complete a self-hosted Supabase/Postgres backup restore rehearsal and record measured RPO/RTO.",
+      "artifact": "restore runbook output and timing record"
+    },
+    "rollbackTest": {
+      "status": "pending",
+      "owner": "Release Engineering",
+      "observedAt": "2026-08-17T00:00:00Z",
+      "detail": "Deploy the prior known-good artifact, verify health checks, and record rollback timing and database compatibility.",
+      "artifact": "rollback execution log"
+    },
+    "approvals": {
+      "status": "pending",
+      "owner": "Named release approver",
+      "observedAt": "2026-08-17T00:00:00Z",
+      "detail": "Record named approvals or documented risk acceptance for all mandatory P1 items and legal/security publication claims.",
+      "artifact": "signed release checklist"
+    }
+  }
+}
