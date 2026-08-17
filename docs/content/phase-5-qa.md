@@ -37,3 +37,16 @@ The test runner continues to report existing Vite/TanStack route-generation warn
 ## Acceptance decision
 
 The Features and Why QUE content artifacts are ready for the next content-production phase. Before either page is presented as live product proof, approved seeded-demo captures must complete redaction, accessibility, product, and security review under the Phase 3 evidence registry. Until then, implementations should use approved conceptual visuals or clearly marked review-state placeholders.
+
+## Route integration evidence — 2026-08-17
+
+The canonical `/features` and `/why-que` routes now render their governed long-form Markdown artifacts through `GovernedMarketingContentPage`. The renderer reuses the existing sanitized Markdown pipeline, exposes a section guide, displays evidence-labelled context, preserves contextual CTA routes, and provides reduced-motion-safe responsive styling.
+
+| Artifact | Governed word count | Route | Status |
+|---|---:|---|---|
+| `docs/marketing-content/features.md` | 4,279 | `/features` | Wired locally |
+| `docs/marketing-content/why-que.md` | 4,288 | `/why-que` | Wired locally |
+
+The Phase 5 content contract passes **3/3**. TypeScript, Prettier, ESLint on changed implementation files, and `git diff --check` pass. The route generator continues to emit pre-existing warnings for non-route dashboard files and dotted SVG/XML parameters; these warnings are recorded but are not silently treated as Phase 5 failures.
+
+Remaining gates are browser visual review at 360px, 768px, 1280px, and 1536px, production deployment verification, and live metadata/structured-data inspection against the deployed commit.
