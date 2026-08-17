@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { platformPages } from "@/lib/marketing-content";
 import { MarketingPageView } from "@/components/marketing-page";
+import { QueBookingEnginePage } from "@/components/que-booking-engine-page";
 
 export const Route = createFileRoute("/platform/$slug")({
   loader: ({ params }) => {
@@ -32,5 +33,9 @@ export const Route = createFileRoute("/platform/$slug")({
       {error.message}
     </main>
   ),
-  component: () => <MarketingPageView page={Route.useLoaderData()} />,
+  component: () => {
+    const params = Route.useParams({ select: (p) => p });
+    if (params.slug === "booking-engine") return <QueBookingEnginePage />;
+    return <MarketingPageView page={Route.useLoaderData()} />;
+  },
 });
