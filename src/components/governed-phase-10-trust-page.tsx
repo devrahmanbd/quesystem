@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { renderMarkdown } from "@/lib/markdown";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import { TRUST_EVIDENCE_IMAGES } from "@/lib/page-evidence-images";
 
 interface GovernedPhase10TrustPageProps {
   eyebrow: string;
@@ -37,6 +38,7 @@ export function GovernedPhase10TrustPage({
   primaryLabel,
 }: GovernedPhase10TrustPageProps) {
   const words = meaningfulWords(markdown);
+  const evidenceImage = TRUST_EVIDENCE_IMAGES[route] ?? TRUST_EVIDENCE_IMAGES["/contact"];
 
   return (
     <main className="que-marketing-page phase-10-trust-page min-h-screen bg-background text-ink">
@@ -84,6 +86,13 @@ export function GovernedPhase10TrustPage({
       </section>
 
       <article className="phase-10-trust-page__article mx-auto max-w-4xl px-6 pb-24 lg:pb-32">
+        <figure className="governed-marketing-content-page__hero">
+          <img src={evidenceImage.src} alt={evidenceImage.alt} loading="lazy" />
+          <figcaption>
+            <span aria-hidden="true" />
+            {evidenceImage.label}
+          </figcaption>
+        </figure>
         <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-5 text-sm text-ink-muted">
           <span>{words.toLocaleString()} meaningful words</span>
           <span>Canonical path: {route}</span>

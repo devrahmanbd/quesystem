@@ -17,6 +17,54 @@ import {
 } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import {
+  createRevealTimeline,
+  createTransformationWipe,
+  readMotionContext,
+} from "@/lib/que-motion-choreography";
+
+const EVIDENCE_MAP: Record<string, { src: string; alt: string; label: string }> = {
+  capacity: {
+    src: "/marketing/que-product-booking.png",
+    alt: "QUE booking workspace showing today's schedule and team capacity as one operational surface.",
+    label: "CAPACITY",
+  },
+  followUp: {
+    src: "/marketing/que-product-customer.png",
+    alt: "Customer-facing booking flow on QUE, showing a clean appointment path.",
+    label: "CUSTOMER PATH",
+  },
+  authority: {
+    src: "/marketing/que-product-team.png",
+    alt: "Team flow surface on QUE showing role-aware coordination across staff.",
+    label: "TEAM FLOW",
+  },
+  schedule: {
+    src: "/marketing/que-product-schedule.png",
+    alt: "Schedule view on QUE showing the week ahead in one connected surface.",
+    label: "SCHEDULE",
+  },
+  resources: {
+    src: "/marketing/que-product-resources.png",
+    alt: "Resource library surface on QUE showing reusable planning material.",
+    label: "RESOURCES",
+  },
+};
+
+const ROLE_IMAGE_MAP: Record<"owner" | "staff" | "customer", { src: string; alt: string }> = {
+  owner: {
+    src: "/marketing/que-product-booking.png",
+    alt: "Owner control view on QUE showing business-wide capacity and bookings.",
+  },
+  staff: {
+    src: "/marketing/que-product-team.png",
+    alt: "Staff flow view on QUE showing the shifts and bookings a team member owns.",
+  },
+  customer: {
+    src: "/marketing/que-product-customer.png",
+    alt: "Customer space on QUE showing a clean self-service appointment path.",
+  },
+};
 
 const chapters = [
   {
@@ -134,7 +182,15 @@ export function QueFlagshipLanding() {
 
       <main id="flagship-main" tabIndex={-1}>
         <section ref={heroRef} className="que-flagship__hero">
-          <div className="que-flagship__hero-backdrop" aria-hidden="true" />
+          <div className="que-flagship__hero-backdrop" aria-hidden="true">
+            <img
+              className="que-flagship__hero-cinema"
+              src="/marketing/que-hero-cinema.png"
+              alt=""
+              aria-hidden="true"
+              loading="eager"
+            />
+          </div>
           <div className="que-flagship__container que-flagship__hero-grid">
             <div className="que-flagship__hero-copy">
               <div className="que-flagship__eyebrow" data-que-reveal>
@@ -177,7 +233,7 @@ export function QueFlagshipLanding() {
             <div className="que-flagship__hero-product" data-que-reveal>
               <ProductSurface chapter={activeChapter} role={role} />
               <div className="que-flagship__hero-caption">
-                <span>WORKLINE / ILLUSTRATIVE</span>
+                <span>OPERATING SURFACE / ILLUSTRATIVE</span>
                 <span>
                   Live orientation <i />
                 </span>
@@ -213,7 +269,7 @@ export function QueFlagshipLanding() {
           </div>
         </section>
 
-        <FragmentationScene />
+        <TransformationScene />
 
         <section id="system" className="que-flagship__system que-flagship__section">
           <div className="que-flagship__container">
@@ -258,7 +314,7 @@ export function QueFlagshipLanding() {
                     <Zap size={14} /> Fast by default
                   </span>
                 </div>
-                <ProductSurface chapter={active.id} role={role} compact />
+                <EvidencePanel chapter={active.id} />
               </div>
             </div>
           </div>
@@ -302,12 +358,14 @@ export function QueFlagshipLanding() {
                 </span>
                 <span>Protected context</span>
               </div>
-              <ProductSurface
-                chapter={
-                  role === "customer" ? "follow-up" : role === "staff" ? "authority" : "capacity"
-                }
-                role={role}
-              />
+              <div className="que-evidence-frame">
+                <img
+                  className="que-evidence-frame__img"
+                  src={ROLE_IMAGE_MAP[role].src}
+                  alt={ROLE_IMAGE_MAP[role].alt}
+                />
+              </div>
+              <p className="que-flagship__role-evidence-note">Illustrative role surface.</p>
             </div>
           </div>
         </section>
@@ -315,7 +373,13 @@ export function QueFlagshipLanding() {
         <SystemsMapScene />
 
         <section className="que-flagship__visual-interlude" aria-label="QUE visual statement">
-          <div className="que-flagship__visual-image" />
+          <div className="que-flagship__visual-image">
+            <img
+              className="que-flagship__visual-image-img"
+              src="/marketing/que-brand-flow.png"
+              alt="Abstract QUE brand-flow visualization of time moving through one calm operating surface."
+            />
+          </div>
           <div className="que-flagship__container que-flagship__visual-copy">
             <p className="que-flagship__section-label">THE POINT OF CONTROL</p>
             <h2>Make the next decision easier to see.</h2>
@@ -351,7 +415,7 @@ export function QueFlagshipLanding() {
   );
 }
 
-function FragmentationScene() {
+function TransformationScene() {
   const fragments = [
     { label: "Calendar", detail: "Availability" },
     { label: "Messages", detail: "Follow-up" },
@@ -360,41 +424,82 @@ function FragmentationScene() {
   ];
   return (
     <section
-      className="que-flagship__fragmentation que-flagship__section"
-      aria-labelledby="fragmentation-title"
+      className="que-flagship__transformation que-flagship__section"
+      aria-labelledby="transformation-title"
     >
-      <div className="que-flagship__container que-flagship__fragmentation-grid">
+      <div className="que-flagship__container que-flagship__transformation-grid">
         <div className="que-flagship__section-intro" data-que-reveal>
-          <p className="que-flagship__section-label">FROM FRAGMENTED</p>
-          <h2 id="fragmentation-title">The work is already connected. The tools are not.</h2>
+          <p className="que-flagship__section-label">FROM FRAGMENTED TO OBVIOUS</p>
+          <h2 id="transformation-title">The work is already connected. The tools are not.</h2>
           <p>
-            QUE starts with the real shape of the day—bookings, people, capacity, and follow-up—and
-            makes the handoff visible.
+            Calendar, messages, spreadsheets, and notes each carry part of the day. QUE starts with
+            the real shape of the work—bookings, people, capacity, and follow-up—and makes the
+            handoff visible.
           </p>
-        </div>
-        <div className="que-flagship__fragmentation-stage" data-que-reveal>
-          <div className="que-flagship__fragment-cluster" aria-label="Fragmented operational tools">
-            {fragments.map((fragment, index) => (
-              <div
-                className={`que-flagship__fragment-card fragment-${index + 1}`}
-                key={fragment.label}
-              >
-                <span>{fragment.label}</span>
-                <strong>{fragment.detail}</strong>
-              </div>
+          <div
+            className="que-flagship__transformation-fragments"
+            aria-label="Fragmented tools being replaced"
+          >
+            {fragments.map((fragment) => (
+              <span key={fragment.label}>
+                {fragment.label}
+                <small>{fragment.detail}</small>
+              </span>
             ))}
           </div>
-          <div className="que-flagship__route-node" aria-hidden="true">
-            <span /> QUE
-          </div>
-          <div className="que-flagship__convergence-card">
-            <span className="que-flagship__section-label">TO ONE OPERATING LAYER</span>
-            <strong>Every moving part, in context.</strong>
-            <span className="que-flagship__convergence-line" aria-hidden="true" />
-          </div>
         </div>
+        <TransformationStage />
       </div>
     </section>
+  );
+}
+
+function TransformationStage() {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const dividerRef = React.useRef<HTMLDivElement>(null);
+
+  React.useLayoutEffect(() => {
+    const root = containerRef.current;
+    const divider = dividerRef.current;
+    if (!root || !divider) return;
+    const { reduced } = readMotionContext();
+    if (!reduced) {
+      const handle = window.setTimeout(() => {
+        createTransformationWipe({
+          container: root,
+          divider,
+          revealSide: "after",
+          positionRatio: 0.55,
+        });
+      }, 380);
+      return () => window.clearTimeout(handle);
+    }
+  }, []);
+
+  return (
+    <div className="que-flagship__transformation-stage" data-que-reveal>
+      <div ref={containerRef} className="que-flagship__transformation-frame" data-que-wipe>
+        <img
+          className="que-flagship__transformation-after"
+          src="/marketing/que-brand-after.png"
+          alt="Working state after adopting QUE: one calm operating surface covering bookings, capacity, and follow-up."
+        />
+        <div className="que-flagship__transformation-before" aria-hidden="true">
+          <img
+            src="/marketing/que-brand-before.png"
+            alt="Fragmented working state before QUE: competing tools scattering the day."
+          />
+        </div>
+        <div ref={dividerRef} className="que-flagship__transformation-divider" aria-hidden="true">
+          <span className="que-flagship__transformation-divider-label before">BEFORE</span>
+          <span className="que-flagship__transformation-divider-label after">WITH QUE</span>
+        </div>
+      </div>
+      <div className="que-flagship__transformation-caption">
+        <span>ILLUSTRATIVE OPERATING SHIFTS</span>
+        <span>The work itself is the same. The clarity is not.</span>
+      </div>
+    </div>
   );
 }
 
@@ -488,6 +593,39 @@ function SystemsMapScene() {
         </div>
       </div>
     </section>
+  );
+}
+
+function EvidencePanel({ chapter }: { chapter: string }) {
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const imageRef = React.useRef<HTMLImageElement>(null);
+  const evidence = EVIDENCE_MAP[chapter] ?? EVIDENCE_MAP.capacity;
+
+  React.useLayoutEffect(() => {
+    const root = panelRef.current;
+    if (!root) return;
+    const timeline = createRevealTimeline(root, {
+      delayMs: 0,
+      distancePx: 18,
+      opacity: [0, 1],
+    });
+    return () => {
+      timeline.kill();
+    };
+  }, [evidence.src]);
+
+  return (
+    <div ref={panelRef} className="que-evidence-frame">
+      <span className="que-evidence-frame__label">{evidence.label}</span>
+      <img
+        ref={imageRef}
+        className="que-evidence-frame__img"
+        key={evidence.src}
+        src={evidence.src}
+        alt={evidence.alt}
+      />
+      <span className="que-evidence-frame__note">Illustrative operational surface.</span>
+    </div>
   );
 }
 
