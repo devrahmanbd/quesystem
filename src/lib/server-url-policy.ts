@@ -66,7 +66,13 @@ function isPrivateIpv4(address: string): boolean {
 function isPrivateIpv6(address: string): boolean {
   const normalized = address.toLowerCase().split("%", 1)[0];
   if (normalized === "::" || normalized === "::1") return true;
-  if (normalized.startsWith("fe8") || normalized.startsWith("fe9") || normalized.startsWith("fea") || normalized.startsWith("feb")) return true;
+  if (
+    normalized.startsWith("fe8") ||
+    normalized.startsWith("fe9") ||
+    normalized.startsWith("fea") ||
+    normalized.startsWith("feb")
+  )
+    return true;
   if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
   if (normalized.startsWith("ff")) return true;
   // IPv4-mapped IPv6 addresses must be checked as IPv4.
@@ -92,7 +98,10 @@ function permittedPort(url: URL): boolean {
   return url.protocol === "https:" ? url.port === "443" : url.port === "80";
 }
 
-export async function validateOutboundUrl(raw: string, purpose: "calendar" | "healthcheck"): Promise<URL> {
+export async function validateOutboundUrl(
+  raw: string,
+  purpose: "calendar" | "healthcheck" | "webhook",
+): Promise<URL> {
   let url: URL;
   try {
     url = new URL(raw.replace(/^webcal:/i, "https:"));
@@ -104,7 +113,10 @@ export async function validateOutboundUrl(raw: string, purpose: "calendar" | "he
     throw new OutboundUrlPolicyError(`${purpose} URL scheme is not allowed`, "unsupported_scheme");
   }
   if (url.username || url.password) {
-    throw new OutboundUrlPolicyError(`${purpose} URL must not contain inline credentials`, "credentials_in_url");
+    throw new OutboundUrlPolicyError(
+      `${purpose} URL must not contain inline credentials`,
+      "credentials_in_url",
+    );
   }
   if (!permittedPort(url)) {
     throw new OutboundUrlPolicyError(`${purpose} URL port is not allowed`, "unsupported_port");
@@ -114,12 +126,17 @@ export async function validateOutboundUrl(raw: string, purpose: "calendar" | "he
   const literalVersion = isIP(hostname);
   const addresses = literalVersion
     ? [hostname]
-    : await lookup(url.hostname, { all: true, verbatim: true }).then((rows) => rows.map((row) => row.address)).catch(() => []);
+    : await lookup(url.hostname, { all: true, verbatim: true })
+        .then((rows) => rows.map((row) => row.address))
+        .catch(() => []);
   if (addresses.length === 0) {
     throw new OutboundUrlPolicyError(`${purpose} hostname did not resolve`, "unresolved_host");
   }
   if (addresses.some(isPrivateAddress)) {
-    throw new OutboundUrlPolicyError(`${purpose} hostname resolves to a private or reserved address`, "private_address");
+    throw new OutboundUrlPolicyError(
+      `${purpose} hostname resolves to a private or reserved address`,
+      "private_address",
+    );
   }
 
   return url;
@@ -131,7 +148,10 @@ export function createTimeoutSignal(timeoutMs = DEFAULT_TIMEOUT_MS): AbortSignal
 
 export function assertNoRedirect(response: Response, purpose: string): void {
   if (response.status >= 300 && response.status < 400) {
-    throw new OutboundUrlPolicyError(`${purpose} redirects are not allowed`, "redirect_not_allowed");
+    throw new OutboundUrlPolicyError(
+      `${purpose} redirects are not allowed`,
+      "redirect_not_allowed",
+    );
   }
 }
 
@@ -142,7 +162,10 @@ export async function readResponseTextBounded(
 ): Promise<string> {
   const declared = Number(response.headers.get("content-length") ?? 0);
   if (declared > maxBytes) {
-    throw new OutboundUrlPolicyError(`${purpose} response exceeds size limit`, "response_too_large");
+    throw new OutboundUrlPolicyError(
+      `${purpose} response exceeds size limit`,
+      "response_too_large",
+    );
   }
   if (!response.body) return "";
 
@@ -156,7 +179,10 @@ export async function readResponseTextBounded(
       total += next.value.byteLength;
       if (total > maxBytes) {
         await reader.cancel();
-        throw new OutboundUrlPolicyError(`${purpose} response exceeds size limit`, "response_too_large");
+        throw new OutboundUrlPolicyError(
+          `${purpose} response exceeds size limit`,
+          "response_too_large",
+        );
       }
       chunks.push(next.value);
     }

@@ -1,6 +1,28 @@
+import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-type ScimRole = "owner" | "staff" | "customer";
+type ScimRole = "staff" | "customer";
+
+const ScimCreateUserSchema = z
+  .object({
+    userName: z.string().email().max(320).optional(),
+    emails: z
+      .array(z.object({ value: z.string().email().max(320) }).strict())
+      .max(4)
+      .optional(),
+    name: z
+      .object({
+        givenName: z.string().max(120).optional(),
+        familyName: z.string().max(120).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+function scimError(message: string): Error {
+  return new Error(message);
+}
 
 export async function getScimSetting(key: string): Promise<string | null> {
   const { data } = await supabaseAdmin
@@ -13,8 +35,7 @@ export async function getScimSetting(key: string): Promise<string | null> {
 
 export async function getDefaultScimRole(): Promise<ScimRole> {
   const v = ((await getScimSetting("SCIM_DEFAULT_ROLE")) ?? "staff").toLowerCase();
-  if (v === "owner" || v === "customer") return v;
-  return "staff";
+  return v === "customer" ? "customer" : "staff";
 }
 
 /** The single tenant a given SCIM token may provision/manage. */
@@ -50,28 +71,33 @@ async function audit(action: string, targetId: string | null, metadata: Record<s
 }
 
 export async function listScimAuthUsers(page = 1, perPage = 100) {
-  // Caller is expected to filter Resources by scope before returning.
-  return supabaseAdmin.auth.admin.listUsers({ page, perPage });
+  const boundedPage = Number.isInteger(page) && page > 0 ? page : 1;
+  const boundedPerPage = Number.isInteger(perPage) ? Math.min(Math.max(perPage, 1), 100) : 100;
+  return supabaseAdmin.auth.admin.listUsers({ page: boundedPage, perPage: boundedPerPage });
 }
 
 export async function getScimAuthUser(id: string) {
   const scope = await getScimCompanyScope();
   if (scope && !(await isInScope(id, scope))) {
-    return { data: null, error: new Error("Out of tenant scope") } as const;
+    return { data: null, error: scimError("Out of tenant scope") } as const;
   }
   return supabaseAdmin.auth.admin.getUserById(id);
 }
 
-export async function createScimAuthUser(body: any) {
-  const email = body.userName ?? body.emails?.[0]?.value;
-  if (!email) return { error: new Error("userName required") } as const;
+export async function createScimAuthUser(body: unknown) {
+  const parsed = ScimCreateUserSchema.safeParse(body);
+  if (!parsed.success)
+    return { data: null, error: scimError("Invalid SCIM user payload") } as const;
+
+  const email = parsed.data.userName ?? parsed.data.emails?.[0]?.value;
+  if (!email) return { data: null, error: scimError("userName required") } as const;
 
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email,
     email_confirm: true,
     user_metadata: {
-      first_name: body.name?.givenName ?? "",
-      last_name: body.name?.familyName ?? "",
+      first_name: parsed.data.name?.givenName ?? "",
+      last_name: parsed.data.name?.familyName ?? "",
       provisioned_by: "scim",
     },
   });
@@ -79,41 +105,33 @@ export async function createScimAuthUser(body: any) {
 
   const newUserId = data.user.id;
   const role = await getDefaultScimRole();
-  if (role !== "customer") {
-    await supabaseAdmin
-      .from("user_roles")
-      .insert({ user_id: newUserId, role: role as "owner" | "staff" })
-      .then(
-        () => null,
-        () => null,
-      );
-  }
-
   const companyId = await getScimCompanyScope();
   const customRoleId = await getScimSetting("SCIM_DEFAULT_CUSTOM_ROLE_ID");
 
-  if (companyId) {
-    await supabaseAdmin
-      .from("company_members")
-      .insert({
-        company_id: companyId,
-        user_id: newUserId,
-        role: role === "owner" ? "owner" : "staff",
-      })
-      .then(
-        () => null,
-        () => null,
-      );
+  const rollback = async (reason: string) => {
+    await supabaseAdmin.auth.admin.deleteUser(newUserId).catch(() => undefined);
+    await audit("scim.user.provision_failed", newUserId, { email, company_id: companyId, reason });
+    return { data: null, error: scimError("SCIM provisioning failed") } as const;
+  };
+
+  if (role !== "customer") {
+    const roleWrite = await supabaseAdmin.from("user_roles").insert({ user_id: newUserId, role });
+    if (roleWrite.error) return rollback("global-role-write");
   }
+
+  if (!companyId) return rollback("missing-company-scope");
+  const memberWrite = await supabaseAdmin
+    .from("company_members")
+    .insert({ company_id: companyId, user_id: newUserId, role: "staff" });
+  if (memberWrite.error) return rollback("company-membership-write");
+
   if (customRoleId) {
-    await supabaseAdmin
+    const customRoleWrite = await supabaseAdmin
       .from("user_custom_roles")
-      .insert({ user_id: newUserId, custom_role_id: customRoleId })
-      .then(
-        () => null,
-        () => null,
-      );
+      .insert({ user_id: newUserId, custom_role_id: customRoleId });
+    if (customRoleWrite.error) return rollback("custom-role-write");
   }
+
   await audit("scim.user.provisioned", newUserId, {
     email,
     role,
@@ -131,7 +149,7 @@ export async function setScimAuthUserActive(id: string, active: boolean) {
       op: active ? "activate" : "deactivate",
       company_id: scope,
     });
-    return { data: null, error: new Error("Out of tenant scope") } as const;
+    return { data: null, error: scimError("Out of tenant scope") } as const;
   }
   const res = await supabaseAdmin.auth.admin.updateUserById(id, {
     ban_duration: active ? "none" : "876000h",
@@ -140,44 +158,21 @@ export async function setScimAuthUserActive(id: string, active: boolean) {
   return res;
 }
 
-/**
- * SCIM DELETE. We never hard-delete cross-tenant users from a single SCIM
- * token's authority. If the user belongs to the SCIM-bound company, we revoke
- * their membership + roles and disable the account; if they have no other
- * memberships we then hard-delete. Out-of-scope ids are refused.
- */
 export async function deleteScimAuthUser(id: string) {
   const scope = await getScimCompanyScope();
   if (!scope) {
     await audit("scim.user.delete_refused", id, { reason: "no_company_scope" });
-    return { data: null, error: new Error("SCIM_DEFAULT_COMPANY_ID not configured") } as const;
+    return { data: null, error: scimError("SCIM_DEFAULT_COMPANY_ID not configured") } as const;
   }
   if (!(await isInScope(id, scope))) {
     await audit("scim.user.scope_denied", id, { op: "delete", company_id: scope });
-    return { data: null, error: new Error("Out of tenant scope") } as const;
+    return { data: null, error: scimError("Out of tenant scope") } as const;
   }
 
-  // Revoke tenant-scoped state only.
-  await supabaseAdmin
-    .from("company_members")
-    .delete()
-    .eq("company_id", scope)
-    .eq("user_id", id)
-    .then(
-      () => null,
-      () => null,
-    );
-  await supabaseAdmin
-    .from("user_custom_roles")
-    .delete()
-    .eq("user_id", id)
-    .then(
-      () => null,
-      () => null,
-    );
+  await supabaseAdmin.from("company_members").delete().eq("company_id", scope).eq("user_id", id);
+  await supabaseAdmin.from("user_custom_roles").delete().eq("user_id", id);
   await audit("scim.user.deprovisioned", id, { company_id: scope });
 
-  // Hard-delete only if the user is no longer attached to any other company.
   const { count } = await supabaseAdmin
     .from("company_members")
     .select("user_id", { count: "exact", head: true })
@@ -188,7 +183,6 @@ export async function deleteScimAuthUser(id: string) {
     return res;
   }
 
-  // Otherwise just deactivate; another tenant still owns the identity.
   const res = await supabaseAdmin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
   await audit("scim.user.deactivated", id, { company_id: scope, reason: "multi_tenant" });
   return res;

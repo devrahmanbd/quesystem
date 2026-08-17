@@ -37,3 +37,6 @@ ops/pebble/trusted.pem
 # Env backups (contain historic credentials)
 .env.backup-*
 .env.local
+
+# Local repository deploy keys
+.keys/

@@ -2,101 +2,97 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-import { rateLimit, clientIp } from "@/lib/rate-limit.server";
-import { checkOrigin, forbidden } from "@/lib/csrf.server";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit.server";
+import { checkOrigin, corsHeaders, forbidden } from "@/lib/csrf.server";
 
-const EventSchema = z.object({
-  session_id: z.string().min(8).max(64),
-  event_type: z.string().min(1).max(64),
-  path: z.string().max(2048).optional(),
-  referrer: z.string().max(2048).optional(),
-  utm_source: z.string().max(120).optional(),
-  utm_medium: z.string().max(120).optional(),
-  utm_campaign: z.string().max(120).optional(),
-  tenant_slug: z.string().max(64).optional(),
-  props: z.record(z.string(), z.unknown()).optional(),
-});
+const MAX_BODY_BYTES = 32 * 1024;
+export const trackEventSchema = z
+  .object({
+    session_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+    event_type: z.enum([
+      "page_view",
+      "cta_view",
+      "cta_click",
+      "form_start",
+      "form_submit",
+      "form_success",
+      "form_error",
+    ]),
+    path: z.string().max(512).regex(/^\//).optional(),
+    referrer: z.string().max(512).optional(),
+    utm_source: z.string().max(120).optional(),
+    utm_medium: z.string().max(120).optional(),
+    utm_campaign: z.string().max(120).optional(),
+  })
+  .strict();
+
+export type SafeTrackEvent = z.infer<typeof trackEventSchema>;
+
+function jsonError(status: number, code: string, headers: Record<string, string>) {
+  return new Response(JSON.stringify({ error: code }), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
+export async function readBoundedJson(request: Request): Promise<unknown> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw new Error("body-too-large");
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.byteLength > MAX_BODY_BYTES) throw new Error("body-too-large");
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+async function processEvent(request: Request, event: SafeTrackEvent) {
+  const sb = createClient<Database>(
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
+  );
+  const { error } = await sb.from("analytics_events").insert({
+    session_id: event.session_id,
+    event_type: event.event_type,
+    path: event.path ?? null,
+    referrer: event.referrer ?? null,
+    utm_source: event.utm_source ?? null,
+    utm_medium: event.utm_medium ?? null,
+    utm_campaign: event.utm_campaign ?? null,
+    tenant_id: null,
+    country: null,
+    user_agent: request.headers.get("user-agent")?.slice(0, 160) ?? null,
+    props: {},
+  });
+  if (error) throw new Error("analytics-write-failed");
+}
 
 export const Route = createFileRoute("/api/public/track")({
   server: {
     handlers: {
-      OPTIONS: async () =>
-        new Response(null, {
-          status: 204,
-          headers: {
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "POST, OPTIONS",
-            "Access-Control-Allow-Headers": "content-type",
-          },
-        }),
+      OPTIONS: async ({ request }) =>
+        new Response(null, { status: 204, headers: corsHeaders(request) }),
       POST: async ({ request }) => {
-        // Deliberate exception: tenant pages may embed telemetry cross-origin.
-        // This endpoint records bounded anonymous events only; it cannot mutate
-        // account, booking, payment, or subscriber state.
-        const origin = checkOrigin(request, { allowAny: true });
-        if (!origin.ok) return forbidden(origin.reason, { "Access-Control-Allow-Origin": "*" });
+        const headers = corsHeaders(request);
+        const origin = checkOrigin(request);
+        if (!origin.ok) return forbidden(origin.reason, headers);
+
+        const rl = await rateLimit({
+          bucket: "track",
+          key: clientIp(request),
+          limit: 120,
+          windowSec: 60,
+          failureMode: "closed",
+        });
+        if (!rl.ok) return tooManyRequests(headers);
+
         try {
-          const rl = await rateLimit({
-            bucket: "track",
-            key: clientIp(request),
-            limit: 120,
-            windowSec: 60,
-            failureMode: "open",
-          });
-          if (!rl.ok) {
-            return new Response(null, {
-              status: 204,
-              headers: { "Access-Control-Allow-Origin": "*" },
-            });
-          }
-          const raw = await request.json();
-          const evt = EventSchema.parse(raw);
-          const sb = createClient<Database>(
-            process.env.SUPABASE_URL!,
-            process.env.SUPABASE_PUBLISHABLE_KEY!,
-            {
-              global: request.headers.get("authorization")
-                ? { headers: { Authorization: request.headers.get("authorization")! } }
-                : undefined,
-              auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-            },
-          );
-          let tenant_id: string | null = null;
-          if (evt.tenant_slug) {
-            const { data } = await sb
-              .from("companies")
-              .select("id")
-              .eq("slug", evt.tenant_slug)
-              .eq("is_published", true)
-              .maybeSingle();
-            tenant_id = data?.id ?? null;
-          }
-          const country =
-            request.headers.get("cf-ipcountry") ??
-            request.headers.get("x-vercel-ip-country") ??
-            null;
-          await sb.from("analytics_events").insert({
-            session_id: evt.session_id,
-            event_type: evt.event_type,
-            path: evt.path ?? null,
-            referrer: evt.referrer ?? null,
-            utm_source: evt.utm_source ?? null,
-            utm_medium: evt.utm_medium ?? null,
-            utm_campaign: evt.utm_campaign ?? null,
-            tenant_id,
-            country,
-            user_agent: request.headers.get("user-agent")?.slice(0, 500) ?? null,
-            props: (evt.props ?? {}) as never,
-          });
-          return new Response(null, {
-            status: 204,
-            headers: { "Access-Control-Allow-Origin": "*" },
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ error: (e as Error).message }), {
-            status: 400,
-            headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
-          });
+          const event = trackEventSchema.parse(await readBoundedJson(request));
+          await processEvent(request, event);
+          return new Response(null, { status: 204, headers });
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : "unknown";
+          const status = reason === "body-too-large" ? 413 : 400;
+          console.warn("[public-track] rejected", { status, reason });
+          return jsonError(status, status === 413 ? "payload-too-large" : "invalid-event", headers);
         }
       },
     },
