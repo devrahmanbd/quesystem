@@ -2,10 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { GovernedMarketingContentPage } from "@/components/governed-marketing-content-page";
 import pricingMarkdown from "../../docs/marketing-content/pricing.md?raw";
 import { publicMetaFor } from "@/lib/public-meta";
-import { getMarketingConfig } from "@/lib/marketing-config.public.functions";
 
 export const Route = createFileRoute("/pricing")({
-  loader: async () => ({ marketing: await getMarketingConfig() }),
   head: () => ({
     meta: [
       ...publicMetaFor("/pricing", {
@@ -19,25 +17,18 @@ export const Route = createFileRoute("/pricing")({
 });
 
 function PricingPage() {
-  const { marketing } = Route.useLoaderData();
-
   return (
     <GovernedMarketingContentPage
-      pageId="pricing"
+      page="features"
       eyebrow="Commercial clarity"
       title="Choose the right operating shape before you choose a number."
-      intro="QUE publishes commercial context honestly: what is supported, what depends on implementation, what self-hosting requires, and how to ask for terms when your operation needs a considered plan."
+      description="QUE publishes commercial context honestly: what is supported, what depends on implementation, what self-hosting requires, and how to ask for terms when your operation needs a considered plan."
       markdown={pricingMarkdown}
-      proofLabel={
-        marketing.plans.length > 0
-          ? "Published plan configuration is available"
-          : "Contact-for-terms posture; published plan configuration is not yet available"
-      }
-      contextualLinks={[
-        { label: "Explore Features", to: "/features" },
-        { label: "Read Documentation", to: "/docs" },
-        { label: "Contact QUE", to: "/contact" },
-      ]}
+      guideTitle="Pricing decision guide"
+      primaryLink="/contact"
+      primaryLabel="Contact QUE"
+      secondaryLink="/docs"
+      secondaryLabel="Read Documentation"
     />
   );
 }
