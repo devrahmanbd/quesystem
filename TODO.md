@@ -74,7 +74,7 @@ A reviewer can identify the intended reader, business problem, proof standard, c
 
 ---
 
-## 2. Phase 2 — Signal Atlas Brand and Design System Upgrade
+## 2. Phase 2 — Signal Atlas Brand and Design System Upgrade — IN PROGRESS / FIXED-LOCAL
 
 **Objective:** Make the product feel like a serious technology company with a coherent visual grammar across public, authenticated, and customer surfaces.
 
@@ -99,6 +99,14 @@ The product should express velocity with control. Use a persistent operational t
 ### Acceptance criteria
 
 The design review passes at 360px, 768px, 1280px, and 1536px. A user can distinguish primary action, operational risk, live state, completion, and destructive failure without relying on color alone. Every animated section has a static equivalent and no route is visually dependent on a hero-only treatment.
+
+### Current implementation evidence — 2026-08-17
+
+- [x] Added `src/lib/phase-2-design.ts` as the unified typed contract for Signal Atlas surfaces, component states, responsive composition, motion budgets, accessibility requirements, and authored-CSS marker coverage.
+- [x] Added `tests/unit/phase-2-design.test.ts`; the focused design gate passes 6/6, with adjacent typography, motion, imagery, and icon policy suites passing 97/97.
+- [x] TypeScript, Prettier, ESLint for the new files, and `git diff --check` pass.
+- [ ] Migrate or formally scope the existing legacy palette before calling the full brand audit green.
+- [ ] Complete browser visual review at all required breakpoints against the deployed build.
 
 ---
 
