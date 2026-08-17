@@ -1,44 +1,88 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { getCmsPost } from "@/lib/content.public.functions";
 import { renderMarkdown } from "@/lib/markdown";
+import {
+  editorialArticles,
+  meaningfulEditorialWordCount,
+  type EditorialArticle,
+} from "@/lib/phase-9-editorial";
+import { publicMetaFor } from "@/lib/public-meta";
+
+type CmsArticle = {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  body_md: string;
+  cover_url: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  published_at: string | null;
+};
+
+type ArticleRecord = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  seoTitle: string;
+  seoDescription: string;
+  publishedAt: string;
+  updatedAt: string;
+  coverUrl?: string | null;
+  author: string;
+  reviewer: string;
+  readingMinutes: number;
+  relatedSlugs: string[];
+  source: "editorial" | "cms";
+};
 
 export const Route = createFileRoute("/blog/$slug")({
   loader: async ({ params }) => {
-    const post = await getCmsPost({ data: { kind: "blog", slug: params.slug } });
-    if (!post) throw notFound();
-    return post;
+    const editorial = editorialArticles.find((article) => article.slug === params.slug);
+    if (editorial) return toArticleRecord(editorial);
+    try {
+      const post = (await getCmsPost({
+        data: { kind: "blog", slug: params.slug },
+      })) as CmsArticle | null;
+      if (post) return toCmsRecord(post);
+    } catch (error) {
+      console.warn("[blog] CMS article unavailable", {
+        slug: params.slug,
+        message: error instanceof Error ? error.message : "unknown error",
+      });
+    }
+    throw notFound();
   },
   head: ({ loaderData, params }) => {
-    if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const title = loaderData.seo_title ?? `${loaderData.title} — QUE Blog`;
-    const description = loaderData.seo_description ?? loaderData.excerpt ?? "QUE blog post.";
+    if (!loaderData) return { meta: [{ title: "Article not found — QUE" }] };
+    const title = loaderData.seoTitle;
+    const description = loaderData.seoDescription;
     const url = `/blog/${params.slug}`;
     return {
       meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
+        ...publicMetaFor(url, { title, description }),
         { property: "og:type", content: "article" },
-        { property: "og:url", content: url },
-        ...(loaderData.cover_url
-          ? [{ property: "og:image" as const, content: loaderData.cover_url }]
+        { property: "article:published_time", content: loaderData.publishedAt },
+        { property: "article:modified_time", content: loaderData.updatedAt },
+        ...(loaderData.coverUrl
+          ? [{ property: "og:image" as const, content: loaderData.coverUrl }]
           : []),
       ],
-      links: [{ rel: "canonical", href: url }],
       scripts: [
         {
           type: "application/ld+json",
           children: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "BlogPosting",
+            "@type": "Article",
             headline: loaderData.title,
             description,
-            datePublished: loaderData.published_at,
-            dateModified: loaderData.published_at,
-            image: loaderData.cover_url ?? undefined,
+            datePublished: loaderData.publishedAt,
+            dateModified: loaderData.updatedAt,
+            image: loaderData.coverUrl ?? undefined,
+            wordCount: meaningfulEditorialWordCount(loaderData.body),
             mainEntityOfPage: { "@type": "WebPage", "@id": url },
-            author: { "@type": "Organization", name: "QUE" },
+            author: { "@type": "Person", name: loaderData.author },
+            reviewer: { "@type": "Organization", name: loaderData.reviewer },
             publisher: {
               "@type": "Organization",
               name: "QUE",
@@ -50,38 +94,169 @@ export const Route = createFileRoute("/blog/$slug")({
     };
   },
   notFoundComponent: () => (
-    <main className="mx-auto max-w-2xl px-6 py-24 text-center">
-      <h1 className="font-display text-3xl">Post not found</h1>
-      <Link to="/blog" className="mt-6 inline-block underline">
-        Back to blog
-      </Link>
+    <main className="phase-9-article-not-found">
+      <h1>That article is not available.</h1>
+      <p>The editorial catalog may have changed, or the requested piece may not be published.</p>
+      <Link to="/blog">Return to the Blog</Link>
     </main>
   ),
   errorComponent: ({ error }) => (
-    <main className="mx-auto max-w-2xl px-6 py-24 text-center text-destructive">
-      {error.message}
+    <main className="phase-9-article-not-found">
+      <h1>We could not load this article.</h1>
+      <p>{error.message}</p>
+      <Link to="/blog">Return to the Blog</Link>
     </main>
   ),
   component: BlogPost,
 });
 
 function BlogPost() {
-  const post = Route.useLoaderData();
+  const article = Route.useLoaderData();
+  const headings = extractHeadings(article.body);
+  const related = article.relatedSlugs
+    .map((slug) => editorialArticles.find((item) => item.slug === slug))
+    .filter(Boolean) as EditorialArticle[];
   return (
-    <main className="mx-auto max-w-2xl px-6 py-24">
-      <Link to="/blog" className="text-xs uppercase tracking-widest text-muted-foreground">
-        ← Blog
-      </Link>
-      <h1 className="mt-6 font-display text-4xl tracking-tight">{post.title}</h1>
-      {post.published_at && (
-        <p className="mt-3 text-xs uppercase tracking-widest text-muted-foreground">
-          {new Date(post.published_at).toLocaleDateString()}
-        </p>
-      )}
-      <article
-        className="prose prose-neutral mt-10 max-w-none dark:prose-invert"
-        dangerouslySetInnerHTML={{ __html: renderMarkdown(post.body_md) }}
-      />
+    <main className="phase-9-article" aria-labelledby="article-title">
+      <header className="phase-9-article__hero">
+        <div className="phase-9-article__hero-inner">
+          <Link to="/blog" className="phase-9-article__back">
+            ← Blog / Editorial library
+          </Link>
+          <p className="phase-9-blog__eyebrow">
+            {article.source === "editorial" ? "Governed editorial" : "Published QUE editorial"}
+          </p>
+          <h1 id="article-title">{article.title}</h1>
+          <p className="phase-9-article__dek">{article.excerpt}</p>
+          <div className="phase-9-article__byline" aria-label="Article accountability">
+            <span>By {article.author}</span>
+            <span>Reviewed by {article.reviewer}</span>
+            <time dateTime={article.updatedAt}>Updated {formatDate(article.updatedAt)}</time>
+            <span>{article.readingMinutes} min read</span>
+          </div>
+        </div>
+      </header>
+      <div className="phase-9-article__layout">
+        <aside className="phase-9-article__toc" aria-label="On this page">
+          <p>On this page</p>
+          <ol>
+            {headings.slice(0, 12).map((heading) => (
+              <li key={heading.id}>
+                <a href={`#${heading.id}`}>{heading.label}</a>
+              </li>
+            ))}
+          </ol>
+          <div className="phase-9-article__evidence">
+            <strong>Evidence boundary</strong>
+            <p>
+              Product statements are scoped to current evidence. Recommendations are
+              recommendations. Scenarios are labeled. No customer outcome is implied without
+              provenance.
+            </p>
+          </div>
+        </aside>
+        <article
+          className="phase-9-article__body prose prose-neutral max-w-none dark:prose-invert"
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(article.body) }}
+        />
+      </div>
+      <section className="phase-9-article__related" aria-labelledby="related-title">
+        <div>
+          <p className="phase-9-blog__eyebrow">Keep the question moving</p>
+          <h2 id="related-title">Related reading</h2>
+          <p>
+            Continue into a neighboring operating question, then use the product and documentation
+            routes when you need a current capability or implementation boundary.
+          </p>
+        </div>
+        <div className="phase-9-article__related-grid">
+          {related.map((item) => (
+            <article key={item.slug}>
+              <span>{item.label}</span>
+              <h3>
+                <Link to="/blog/$slug" params={{ slug: item.slug }}>
+                  {item.title}
+                </Link>
+              </h3>
+              <p>{item.excerpt}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="phase-9-article__cta">
+        <div>
+          <p className="phase-9-blog__eyebrow">A monitored next step</p>
+          <h2>Have a question this article cannot responsibly answer?</h2>
+          <p>
+            Use the Documentation and Resources routes for supported detail. If the answer depends
+            on your team, deployment, or operating context, send the question to QUE with enough
+            detail for a useful response.
+          </p>
+        </div>
+        <div className="phase-9-blog__footer-actions">
+          <Link to="/documentation">Read Documentation</Link>
+          <Link to="/contact">Talk to QUE</Link>
+        </div>
+      </section>
     </main>
+  );
+}
+
+function toArticleRecord(article: EditorialArticle): ArticleRecord {
+  return {
+    slug: article.slug,
+    title: article.title,
+    excerpt: article.excerpt,
+    body: article.markdown,
+    seoTitle: `${article.title} — QUE Blog`,
+    seoDescription: article.excerpt,
+    publishedAt: article.publishedAt,
+    updatedAt: article.updatedAt,
+    author: article.author,
+    reviewer: article.reviewer,
+    readingMinutes: article.readingMinutes,
+    relatedSlugs: article.relatedSlugs,
+    source: "editorial",
+  };
+}
+
+function toCmsRecord(post: CmsArticle): ArticleRecord {
+  return {
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt ?? "Published QUE editorial content.",
+    body: post.body_md,
+    seoTitle: post.seo_title ?? `${post.title} — QUE Blog`,
+    seoDescription: post.seo_description ?? post.excerpt ?? "Published QUE editorial content.",
+    publishedAt: post.published_at ?? new Date().toISOString(),
+    updatedAt: post.published_at ?? new Date().toISOString(),
+    coverUrl: post.cover_url,
+    author: "QUE Editorial Team",
+    reviewer: "QUE Editorial Team",
+    readingMinutes: Math.max(5, Math.ceil(meaningfulEditorialWordCount(post.body_md) / 220)),
+    relatedSlugs: [],
+    source: "cms",
+  };
+}
+
+function extractHeadings(markdown: string) {
+  return markdown.split("\n").flatMap((line) => {
+    const match = line.match(/^##\s+(.+)$/);
+    if (!match) return [];
+    const label = match[1].replace(/[*_`]/g, "").trim();
+    return [{ label, id: slugify(label) }];
+  });
+}
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-");
+}
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(
+    new Date(value),
   );
 }

@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { platformPages, solutionPages } from "@/lib/marketing-content";
 import { validateSitemap, type SitemapEntry } from "@/lib/public-seo";
+import { editorialArticles } from "@/lib/phase-9-editorial";
 
 function resolveBaseUrl(request: Request): string {
   const envBase = process.env.PUBLIC_SITE_URL ?? process.env.SITE_URL;
@@ -29,6 +30,12 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/support", changefreq: "monthly", priority: "0.7" },
           { path: "/security", changefreq: "monthly", priority: "0.6" },
           { path: "/blog", changefreq: "weekly", priority: "0.7" },
+          ...editorialArticles.map((article) => ({
+            path: `/blog/${article.slug}`,
+            changefreq: "monthly" as const,
+            priority: "0.7" as const,
+            lastmod: new Date(article.updatedAt).toISOString(),
+          })),
           { path: "/docs", changefreq: "weekly", priority: "0.7" },
           { path: "/legal/privacy", changefreq: "yearly", priority: "0.3" },
           { path: "/legal/terms", changefreq: "yearly", priority: "0.3" },

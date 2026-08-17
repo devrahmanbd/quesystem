@@ -1,22 +1,15 @@
-/**
- * RSS 2.0 feed for blog posts.
- *
- * Uses relative <link> values until a project URL is assigned (matches the
- * convention in src/routes/sitemap[.]xml.ts and news-sitemap[.]xml.ts).
- * Once a domain is set, swap BASE_URL for the absolute origin so readers
- * and search crawlers resolve item links correctly.
- */
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { listCmsPosts } from "@/lib/content.public.functions";
+import { editorialArticles } from "@/lib/phase-9-editorial";
 
-// TODO: replace with your project URL once a project name or custom domain is set.
-const BASE_URL = "";
+const BASE_URL = process.env.PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
 const FEED_TITLE = "QUE Blog";
-const FEED_DESC = "Product updates, customer stories, and notes from the QUE team.";
+const FEED_DESC =
+  "Practical editorial thinking about booking operations, availability, self-hosting, tenant isolation, and calm operational software.";
 
-function esc(s: string): string {
-  return s
+function esc(value: string): string {
+  return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -27,53 +20,69 @@ function esc(s: string): string {
 export const Route = createFileRoute("/rss.xml")({
   server: {
     handlers: {
-      GET: async () => {
-        const posts = (await listCmsPosts({ data: { kind: "blog" } })) as Array<{
+      GET: async ({ request }) => {
+        const base = BASE_URL || new URL(request.url).origin;
+        const staticItems = editorialArticles.map((article) => ({
+          slug: article.slug,
+          title: article.title,
+          excerpt: article.excerpt,
+          publishedAt: article.publishedAt,
+        }));
+        let cmsItems: Array<{
           slug: string;
           title: string;
           excerpt: string | null;
           published_at: string | null;
-        }>;
-
-        const items = posts
-          .filter((p) => p.published_at)
+        }> = [];
+        try {
+          cmsItems = (await listCmsPosts({ data: { kind: "blog" } })) as typeof cmsItems;
+        } catch (error) {
+          console.warn("[rss] CMS feed source unavailable; serving static editorial catalog", {
+            message: error instanceof Error ? error.message : "unknown error",
+          });
+        }
+        const known = new Set(staticItems.map((item) => item.slug));
+        const items = [
+          ...staticItems,
+          ...cmsItems
+            .filter((item) => !known.has(item.slug))
+            .map((item) => ({
+              slug: item.slug,
+              title: item.title,
+              excerpt: item.excerpt ?? "Published QUE editorial content.",
+              publishedAt: item.published_at,
+            })),
+        ]
+          .filter((item) => item.publishedAt)
           .slice(0, 50)
-          .map((p) => {
-            const link = `${BASE_URL}/blog/${p.slug}`;
-            const pubDate = new Date(p.published_at!).toUTCString();
+          .map((item) => {
+            const link = `${base}/blog/${item.slug}`;
             return [
               `    <item>`,
-              `      <title>${esc(p.title)}</title>`,
-              `      <link>${link}</link>`,
-              `      <guid isPermaLink="true">${link}</guid>`,
-              `      <pubDate>${pubDate}</pubDate>`,
-              p.excerpt ? `      <description>${esc(p.excerpt)}</description>` : null,
-            ]
-              .filter(Boolean)
-              .concat([`    </item>`])
-              .join("\n");
+              `      <title>${esc(item.title)}</title>`,
+              `      <link>${esc(link)}</link>`,
+              `      <guid isPermaLink="true">${esc(link)}</guid>`,
+              `      <pubDate>${new Date(item.publishedAt!).toUTCString()}</pubDate>`,
+              `      <description>${esc(item.excerpt)}</description>`,
+              `    </item>`,
+            ].join("\n");
           })
           .join("\n");
-
-        const lastBuild = posts[0]?.published_at
-          ? new Date(posts[0].published_at).toUTCString()
-          : new Date().toUTCString();
-
+        const lastBuild = items.length > 0 ? new Date().toUTCString() : new Date().toUTCString();
         const xml = [
           `<?xml version="1.0" encoding="UTF-8"?>`,
           `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">`,
           `  <channel>`,
           `    <title>${esc(FEED_TITLE)}</title>`,
-          `    <link>${BASE_URL}/blog</link>`,
+          `    <link>${esc(`${base}/blog`)}</link>`,
           `    <description>${esc(FEED_DESC)}</description>`,
           `    <language>en</language>`,
           `    <lastBuildDate>${lastBuild}</lastBuildDate>`,
-          `    <atom:link href="${BASE_URL}/rss.xml" rel="self" type="application/rss+xml" />`,
+          `    <atom:link href="${esc(`${base}/rss.xml`)}" rel="self" type="application/rss+xml" />`,
           items,
           `  </channel>`,
           `</rss>`,
         ].join("\n");
-
         return new Response(xml, {
           headers: {
             "Content-Type": "application/rss+xml; charset=utf-8",
