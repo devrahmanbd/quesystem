@@ -3,8 +3,10 @@ import { resolve } from "node:path";
 
 export const PHASE_10_PAGES = [
   { id: "contact", path: "docs/marketing-content/contact.md", minimumWords: 4000 },
-  { id: "legal", path: "docs/marketing-content/legal.md", minimumWords: 4000 },
+  { id: "privacy", path: "docs/marketing-content/privacy.md", minimumWords: 4000 },
+  { id: "terms", path: "docs/marketing-content/terms.md", minimumWords: 4000 },
   { id: "refund-policy", path: "docs/marketing-content/refund-policy.md", minimumWords: 4000 },
+  { id: "security", path: "docs/marketing-content/security.md", minimumWords: 4000 },
 ] as const;
 
 const REQUIRED_MARKERS: Record<(typeof PHASE_10_PAGES)[number]["id"], string[]> = {
@@ -14,18 +16,30 @@ const REQUIRED_MARKERS: Record<(typeof PHASE_10_PAGES)[number]["id"], string[]> 
     "consent",
     "rate-limit",
     "/legal/privacy",
-    "/legal/refunds",
+    "/refund-policy",
     "/security",
     "reduced-motion",
-  ],
-  legal: [
-    "# QUE Legal and Privacy",
-    "Policy review checklist",
-    "legal-review",
     "effective date",
-    "provider",
+  ],
+  privacy: [
+    "# QUE Privacy Notice",
+    "Privacy FAQ",
+    "consent",
     "retention",
-    "/legal/refunds",
+    "providers",
+    "self-hosting",
+    "/contact",
+    "/security",
+  ],
+  terms: [
+    "# QUE Terms of Service",
+    "Terms FAQ",
+    "acceptable use",
+    "tenant",
+    "availability",
+    "intellectual property",
+    "suspension",
+    "/refund-policy",
   ],
   "refund-policy": [
     "# QUE Refund Policy",
@@ -36,6 +50,16 @@ const REQUIRED_MARKERS: Record<(typeof PHASE_10_PAGES)[number]["id"], string[]> 
     "cancellation",
     "/contact",
   ],
+  security: [
+    "# QUE Security Trust Surface",
+    "Security FAQ",
+    "responsible disclosure",
+    "credential",
+    "tenant",
+    "self-hosting",
+    "incident",
+    "/contact",
+  ],
 };
 
 const UNSUPPORTED = [
@@ -44,14 +68,13 @@ const UNSUPPORTED = [
   /zero downtime/i,
   /never miss/i,
   /save \d+%/i,
+  /certified compliant/i,
 ];
 
+export type Phase10PageId = (typeof PHASE_10_PAGES)[number]["id"];
 export type Phase10Result = { id: string; wordCount: number; ok: boolean; errors: string[] };
 
-export function validatePhase10Page(
-  id: (typeof PHASE_10_PAGES)[number]["id"],
-  content: string,
-): Phase10Result {
+export function validatePhase10Page(id: Phase10PageId, content: string): Phase10Result {
   const page = PHASE_10_PAGES.find((candidate) => candidate.id === id);
   if (!page) return { id, wordCount: 0, ok: false, errors: [`Unknown Phase 10 page: ${id}`] };
   const errors: string[] = [];
@@ -65,14 +88,14 @@ export function validatePhase10Page(
   for (const pattern of UNSUPPORTED) {
     if (pattern.test(content)) errors.push(`${id} contains unsupported assertion: ${pattern}.`);
   }
-  if (!/## (?:Contact|Legal|Refund) FAQ/i.test(content))
-    errors.push(`${id} must contain an FAQ section.`);
+  if (!/## .*FAQ/i.test(content)) errors.push(`${id} must contain an FAQ section.`);
   if (!/review|approval|effective date|legal-review/i.test(content))
     errors.push(`${id} must describe review or approval state.`);
+  if (!/effective date/i.test(content)) errors.push(`${id} must publish an effective date marker.`);
   return { id, wordCount, ok: errors.length === 0, errors };
 }
 
-export function readPhase10Page(id: (typeof PHASE_10_PAGES)[number]["id"]): string {
+export function readPhase10Page(id: Phase10PageId): string {
   const page = PHASE_10_PAGES.find((candidate) => candidate.id === id);
   if (!page) throw new Error(`Unknown Phase 10 page: ${id}`);
   return readFileSync(resolve(process.cwd(), page.path), "utf8");

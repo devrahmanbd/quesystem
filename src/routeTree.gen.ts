@@ -38,6 +38,8 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
+import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
+import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as PlatformSlugRouteImport } from './routes/platform.$slug'
 import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
@@ -257,6 +259,16 @@ const DocsSlugRoute = DocsSlugRouteImport.update({
 const LegalSlugRoute = LegalSlugRouteImport.update({
   id: '/legal/$slug',
   path: '/legal/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
+  id: '/legal/privacy',
+  path: '/legal/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalTermsRoute = LegalTermsRouteImport.update({
+  id: '/legal/terms',
+  path: '/legal/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlatformSlugRoute = PlatformSlugRouteImport.update({
@@ -719,6 +731,8 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
@@ -823,6 +837,8 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/docs': typeof DocsIndexRoute
@@ -930,6 +946,8 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
@@ -1038,6 +1056,8 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/docs/$slug'
     | '/legal/$slug'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/u/$slug'
@@ -1142,6 +1162,8 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/docs/$slug'
     | '/legal/$slug'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/docs'
@@ -1248,6 +1270,8 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/docs/$slug'
     | '/legal/$slug'
+    | '/legal/privacy'
+    | '/legal/terms'
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/u/$slug'
@@ -1350,6 +1374,8 @@ export interface RootRouteChildren {
   SupportRoute: typeof SupportRoute
   WhyQueRoute: typeof WhyQueRoute
   LegalSlugRoute: typeof LegalSlugRoute
+  LegalPrivacyRoute: typeof LegalPrivacyRoute
+  LegalTermsRoute: typeof LegalTermsRoute
   PlatformSlugRoute: typeof PlatformSlugRoute
   SolutionsSlugRoute: typeof SolutionsSlugRoute
   USlugRoute: typeof USlugRouteWithChildren
@@ -1581,6 +1607,20 @@ declare module '@tanstack/react-router' {
       path: '/legal/$slug'
       fullPath: '/legal/$slug'
       preLoaderRoute: typeof LegalSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/privacy': {
+      id: '/legal/privacy'
+      path: '/legal/privacy'
+      fullPath: '/legal/privacy'
+      preLoaderRoute: typeof LegalPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/terms': {
+      id: '/legal/terms'
+      path: '/legal/terms'
+      fullPath: '/legal/terms'
+      preLoaderRoute: typeof LegalTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/platform/$slug': {
@@ -2329,6 +2369,8 @@ const rootRouteChildren: RootRouteChildren = {
   SupportRoute: SupportRoute,
   WhyQueRoute: WhyQueRoute,
   LegalSlugRoute: LegalSlugRoute,
+  LegalPrivacyRoute: LegalPrivacyRoute,
+  LegalTermsRoute: LegalTermsRoute,
   PlatformSlugRoute: PlatformSlugRoute,
   SolutionsSlugRoute: SolutionsSlugRoute,
   USlugRoute: USlugRouteWithChildren,

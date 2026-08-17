@@ -1243,7 +1243,17 @@ function PublicFooter({ social }: { social: MarketingSocial }) {
             <a href="#pricing">Pricing</a>
             <a href="#faq">FAQ</a>
             <Link to="/auth">Sign in</Link>
-            {social.email && <a href={`mailto:${social.email}`}>Contact</a>}
+            <Link to="/contact">Contact</Link>
+          </nav>
+          <nav
+            aria-label="Trust and policy navigation"
+            className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm"
+          >
+            <Link to="/security">Security</Link>
+            <Link to="/legal/privacy">Privacy</Link>
+            <Link to="/legal/terms">Terms</Link>
+            <Link to="/refund-policy">Refund policy</Link>
+            {social.email && <a href={`mailto:${social.email}`}>Email QUE</a>}
           </nav>
         </div>
         <div className="que-public-footer__bottom">

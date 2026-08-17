@@ -5,8 +5,10 @@ import { validatePhase10Page } from "@/lib/phase-10-content-contract";
 
 const PHASE_10_PAGES = [
   { id: "contact", path: "docs/marketing-content/contact.md" },
-  { id: "legal", path: "docs/marketing-content/legal.md" },
+  { id: "privacy", path: "docs/marketing-content/privacy.md" },
+  { id: "terms", path: "docs/marketing-content/terms.md" },
   { id: "refund-policy", path: "docs/marketing-content/refund-policy.md" },
+  { id: "security", path: "docs/marketing-content/security.md" },
 ] as const;
 
 export type ReleaseCheck = {
@@ -78,7 +80,7 @@ export function runPhase12ReleaseGate(root = process.cwd()): ReleaseGateResult {
       invalidPolicyPages.length ? "block" : "pass",
       invalidPolicyPages.length
         ? `Invalid: ${invalidPolicyPages.map((page) => page.id).join(", ")}`
-        : "Contact, Legal, and Refund Policy pass their content contracts.",
+        : "Contact, Privacy, Terms, Refund Policy, and Security pass their content contracts.",
     ),
   );
   if (invalidPolicyPages.length) blockers.push("Policy and contact content contract failed.");
