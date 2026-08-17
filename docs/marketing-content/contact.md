@@ -106,7 +106,11 @@ You can describe the need. A request is not a commitment or a roadmap promise.
 
 ### Where are policies?
 
-Use `/legal/privacy`, `/legal/terms`, and `/legal/refunds` for the applicable public policy pages.
+Use `/legal/privacy`, `/legal/terms`, and `/refund-policy` for the applicable public policy pages.
+
+## Publication status
+
+Effective date: 17 August 2026. Owner: QUE Product, Operations, and Legal Review. This contact guidance is reviewed with the lead API, consent language, rate-limit behavior, privacy notice, refund policy, and security route.
 
 ## Next step
 

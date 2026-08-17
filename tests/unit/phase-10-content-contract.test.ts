@@ -1,34 +1,53 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  PHASE_10_PAGES,
   readPhase10Page,
   validateAllPhase10Pages,
   validatePhase10Page,
 } from "@/lib/phase-10-content-contract";
 
 describe("phase 10 content contract", () => {
-  it("accepts Contact, Legal, and Refund Policy pages", () => {
+  it("accepts Contact, Privacy, Terms, Refund, and Security pages", () => {
     const results = validateAllPhase10Pages();
     expect(
       results.every((result) => result.ok),
       results.flatMap((result) => result.errors).join("\n"),
     ).toBe(true);
-    expect(results.map((result) => result.wordCount)).toEqual([5489, 5587, 5496]);
+    expect(results.map((result) => result.wordCount)).toEqual([5524, 6746, 6593, 5496, 6578]);
   });
 
-  it("preserves page-specific legal, consent, and review markers", () => {
-    expect(validatePhase10Page("contact", readPhase10Page("contact")).errors).toEqual([]);
-    expect(validatePhase10Page("legal", readPhase10Page("legal")).errors).toEqual([]);
-    expect(validatePhase10Page("refund-policy", readPhase10Page("refund-policy")).errors).toEqual(
-      [],
-    );
+  it("keeps every required canonical trust route backed by a route file", () => {
+    const routes = [
+      "src/routes/contact.tsx",
+      "src/routes/legal.privacy.tsx",
+      "src/routes/legal.terms.tsx",
+      "src/routes/refund-policy.tsx",
+      "src/routes/security.tsx",
+    ];
+    expect(routes.every((route) => existsSync(resolve(process.cwd(), route)))).toBe(true);
+    expect(PHASE_10_PAGES.map((page) => page.id)).toEqual([
+      "contact",
+      "privacy",
+      "terms",
+      "refund-policy",
+      "security",
+    ]);
+  });
+
+  it("preserves page-specific review, escalation, and responsibility markers", () => {
+    for (const page of PHASE_10_PAGES) {
+      expect(validatePhase10Page(page.id, readPhase10Page(page.id)).errors).toEqual([]);
+    }
   });
 
   it("rejects short pages and unsupported guarantees", () => {
     const result = validatePhase10Page(
-      "refund-policy",
-      "# QUE Refund Policy\n\nWe guarantee refunds and zero downtime.",
+      "security",
+      "# QUE Security Trust Surface\n\nWe guarantee security and zero downtime.\n\n## Security FAQ\n\nContact /contact.",
     );
     expect(result.ok).toBe(false);
-    expect(result.errors.join(" ")).toMatch(/4,000|unsupported assertion|FAQ/i);
+    expect(result.errors.join(" ")).toMatch(/4,000|unsupported assertion/i);
   });
 });
