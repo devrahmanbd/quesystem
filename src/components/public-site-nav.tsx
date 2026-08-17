@@ -8,9 +8,11 @@ type PublicRoute =
   | "/"
   | "/features"
   | "/why-que"
+  | "/platform/$slug"
   | "/documentation"
   | "/pricing"
   | "/solutions"
+  | "/solutions/$slug"
   | "/resources"
   | "/blog"
   | "/docs"
@@ -24,6 +26,7 @@ type MenuItem = {
   to: PublicRoute;
   description: string;
   badge?: string;
+  params?: { slug: string };
 };
 
 type MenuGroup = {
@@ -48,6 +51,18 @@ const MENU_GROUPS: MenuGroup[] = [
         description: "Understand the operating model behind the product.",
       },
       {
+        label: "Booking engine",
+        to: "/platform/$slug",
+        params: { slug: "booking-engine" },
+        description: "Model availability, capacity, routing, and booking rules.",
+      },
+      {
+        label: "Headless CMS",
+        to: "/platform/$slug",
+        params: { slug: "headless-cms" },
+        description: "Build a governed content layer around the operating system.",
+      },
+      {
         label: "Documentation",
         to: "/documentation",
         description: "Read the implementation and adoption guide.",
@@ -70,14 +85,22 @@ const MENU_GROUPS: MenuGroup[] = [
         description: "Map QUE to a booking-led operating model.",
       },
       {
-        label: "Platform pages",
-        to: "/solutions",
-        description: "Find the right starting point for your environment.",
+        label: "Clinics & medspas",
+        to: "/solutions/$slug",
+        params: { slug: "clinics-medspas" },
+        description: "Coordinate practitioners, rooms, services, and follow-up.",
       },
       {
-        label: "Roles and ownership",
-        to: "/why-que",
-        description: "See how owners, staff, and customers stay in context.",
+        label: "Studios & salons",
+        to: "/solutions/$slug",
+        params: { slug: "studios-salons" },
+        description: "Turn recurring demand into a calmer operating day.",
+      },
+      {
+        label: "Multi-location teams",
+        to: "/solutions/$slug",
+        params: { slug: "multi-location-teams" },
+        description: "Keep locations, staff, and ownership in one system.",
       },
     ],
   },
@@ -194,6 +217,7 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
                         <Link
                           key={item.label}
                           to={item.to}
+                          params={item.params}
                           className="que-site-nav__mega-item"
                           onClick={close}
                         >
@@ -265,7 +289,7 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
             >
               <h2 id={`mobile-${group.label}`}>{group.label}</h2>
               {group.items.map((item) => (
-                <Link key={item.label} to={item.to} onClick={close}>
+                <Link key={item.label} to={item.to} params={item.params} onClick={close}>
                   <span>
                     <strong>{item.label}</strong>
                     <small>{item.description}</small>
