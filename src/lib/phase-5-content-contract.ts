@@ -64,8 +64,10 @@ export const PHASE_5_REQUIRED_SECTIONS = {
   ],
 } as const;
 
+export type Phase5PageKey = keyof typeof PHASE_5_PAGE_PATHS;
+
 export interface Phase5PageValidation {
-  page: keyof typeof PHASE_5_PAGE_PATHS;
+  page: Phase5PageKey;
   wordCount: number;
   missingSections: readonly string[];
   missingLinks: readonly string[];
@@ -109,10 +111,7 @@ function validateNarrative(markdown: string): string[] {
   );
 }
 
-export function validatePhase5Page(
-  page: keyof typeof PHASE_5_PAGE_PATHS,
-  markdown: string,
-): Phase5PageValidation {
+export function validatePhase5Page(page: Phase5PageKey, markdown: string): Phase5PageValidation {
   const wordCount = countWords(markdown);
   const missingSections = PHASE_5_REQUIRED_SECTIONS[page].filter(
     (marker) => !markdown.includes(marker),

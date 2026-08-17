@@ -179,7 +179,7 @@ The page contains at least 4,000 meaningful words, has one canonical title and d
 
 ---
 
-## 5. Phase 5 — Features and Why QUE: Product Proof and Differentiation
+## 5. Phase 5 — Features and Why QUE: Product Proof and Differentiation — IN PROGRESS / FIXED-LOCAL
 
 **Objective:** Explain what QUE does and why its operating model is materially different from a calendar, form builder, or collection of disconnected tools.
 
@@ -196,6 +196,17 @@ Explain the cost of context reconstruction, why a calendar is not an operating s
 ### Acceptance criteria
 
 Both pages exceed 4,000 meaningful words, link to live or documented product proof, include comparison content without naming unsupported competitors as factual claims, include an objection section, include FAQ schema where appropriate, and pass a copy review for directness and non-manipulative persuasion.
+
+---
+
+### Current implementation evidence — 2026-08-17
+
+- [x] Wired `/features` to `docs/marketing-content/features.md` through the reusable governed long-form renderer; artifact QA records 4,279 meaningful words.
+- [x] Wired `/why-que` to `docs/marketing-content/why-que.md` through the same safe renderer; artifact QA records 4,288 meaningful words.
+- [x] Preserved canonical metadata, evidence-safe copy, internal links, FAQ content, objection handling, contextual CTAs, section navigation, sanitization, and reduced-motion-safe styling.
+- [x] Phase 5 content contract passes 3/3; TypeScript, Prettier, ESLint on changed implementation files, and `git diff --check` pass.
+- [ ] Run browser visual QA at 360px, 768px, 1280px, and 1536px against the built/deployed routes.
+- [ ] Verify production serves the pushed commit and confirm all contextual CTA routes, metadata, and structured data in the live build.
 
 ---
 
