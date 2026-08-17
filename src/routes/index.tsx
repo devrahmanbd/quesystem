@@ -25,7 +25,6 @@ import { track } from "@/lib/analytics";
 import { CANONICAL_LANDING_SECTION_META } from "@/lib/landing-architecture";
 import { EvidenceBadge } from "@/components/evidence-badge";
 import { QueFlagshipLanding } from "@/components/que-flagship-landing";
-import { HomeContentPage } from "@/components/home-content-page";
 import { findEvidenceEntry } from "@/lib/evidence-badge.helpers";
 import {
   activePublicLeadAttempts,
@@ -425,7 +424,6 @@ function Landing() {
         Skip to main content
       </a>
       <QueFlagshipLanding />
-      <HomeContentPage />
     </div>
   );
 }

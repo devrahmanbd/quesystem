@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { renderMarkdown } from "@/lib/markdown";
+import { PublicSiteNav } from "@/components/public-site-nav";
 
 interface GovernedPhase10TrustPageProps {
   eyebrow: string;
@@ -39,6 +40,7 @@ export function GovernedPhase10TrustPage({
 
   return (
     <main className="que-marketing-page phase-10-trust-page min-h-screen bg-background text-ink">
+      <PublicSiteNav />
       <section className="border-b border-hairline bg-surface-1">
         <div className="mx-auto grid max-w-6xl gap-12 px-6 py-24 lg:grid-cols-[minmax(0,1fr)_22rem] lg:py-32">
           <div>

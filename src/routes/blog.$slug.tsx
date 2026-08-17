@@ -7,6 +7,7 @@ import {
   type EditorialArticle,
 } from "@/lib/phase-9-editorial";
 import { publicMetaFor } from "@/lib/public-meta";
+import { PublicSiteNav } from "@/components/public-site-nav";
 
 type CmsArticle = {
   slug: string;
@@ -118,6 +119,7 @@ function BlogPost() {
     .filter(Boolean) as EditorialArticle[];
   return (
     <main className="phase-9-article" aria-labelledby="article-title">
+      <PublicSiteNav />
       <header className="phase-9-article__hero">
         <div className="phase-9-article__hero-inner">
           <Link to="/blog" className="phase-9-article__back">

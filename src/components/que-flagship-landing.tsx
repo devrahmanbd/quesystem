@@ -10,14 +10,13 @@ import {
   Clock3,
   Command,
   Inbox,
-  Menu,
   ShieldCheck,
   Sparkles,
   Users,
-  X,
   Zap,
 } from "lucide-react";
 import { track } from "@/lib/analytics";
+import { PublicSiteNav } from "@/components/public-site-nav";
 
 const chapters = [
   {
@@ -48,7 +47,6 @@ type ChapterId = (typeof chapters)[number]["id"];
 export function QueFlagshipLanding() {
   const pageRef = React.useRef<HTMLDivElement>(null);
   const heroRef = React.useRef<HTMLElement>(null);
-  const [menuOpen, setMenuOpen] = React.useState(false);
   const [activeChapter, setActiveChapter] = React.useState<ChapterId>("capacity");
   const [role, setRole] = React.useState<"owner" | "staff" | "customer">("owner");
   const active = chapters.find((chapter) => chapter.id === activeChapter) ?? chapters[0];
@@ -126,69 +124,13 @@ export function QueFlagshipLanding() {
     return () => root.removeEventListener("pointermove", onPointer);
   }, []);
 
-  const closeMenu = () => setMenuOpen(false);
-
   return (
     <div ref={pageRef} className="que-flagship" data-scrolled="false">
       <a className="que-flagship__skip" href="#flagship-main">
         Skip to content
       </a>
       <div className="que-flagship__grain" aria-hidden="true" />
-      <header className="que-flagship__nav-wrap">
-        <nav className="que-flagship__nav" aria-label="Primary">
-          <Link to="/" className="que-flagship__brand" aria-label="QUE home">
-            <span className="que-flagship__brand-mark">
-              <span />
-            </span>
-            <span>QUE</span>
-          </Link>
-          <div className="que-flagship__nav-links">
-            <a href="#system">System</a>
-            <a href="#roles">Roles</a>
-            <a href="#proof">Why QUE</a>
-          </div>
-          <div className="que-flagship__nav-actions">
-            <Link to="/auth" className="que-flagship__text-link">
-              Sign in
-            </Link>
-            <Link
-              to="/auth"
-              className="que-flagship__nav-cta"
-              onClick={() =>
-                track("public_cta_clicked", { location: "flagship_nav", action: "start" })
-              }
-            >
-              Start with QUE <ArrowUpRight size={15} />
-            </Link>
-            <button
-              className="que-flagship__menu-button"
-              type="button"
-              aria-expanded={menuOpen}
-              aria-controls="que-flagship-mobile"
-              onClick={() => setMenuOpen((value) => !value)}
-            >
-              {menuOpen ? <X size={18} /> : <Menu size={18} />}
-              <span className="sr-only">{menuOpen ? "Close menu" : "Open menu"}</span>
-            </button>
-          </div>
-        </nav>
-        {menuOpen && (
-          <div id="que-flagship-mobile" className="que-flagship__mobile-menu">
-            <a href="#system" onClick={closeMenu}>
-              System <ArrowUpRight size={15} />
-            </a>
-            <a href="#roles" onClick={closeMenu}>
-              Roles <ArrowUpRight size={15} />
-            </a>
-            <a href="#proof" onClick={closeMenu}>
-              Why QUE <ArrowUpRight size={15} />
-            </a>
-            <Link to="/auth" onClick={closeMenu}>
-              Start with QUE <ArrowUpRight size={15} />
-            </Link>
-          </div>
-        )}
-      </header>
+      <PublicSiteNav className="que-flagship__global-nav" />
 
       <main id="flagship-main" tabIndex={-1}>
         <section ref={heroRef} className="que-flagship__hero">

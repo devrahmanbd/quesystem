@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { extractHeadings, renderMarkdown } from "@/lib/markdown";
 import { validatePhase8Page, type Phase8Page } from "@/lib/phase-8-content-contract";
+import { PublicSiteNav } from "@/components/public-site-nav";
 
 type Phase8Props = {
   page: Phase8Page;
@@ -48,6 +49,7 @@ export function GovernedPhase8ContentPage({
       className="home-content-page governed-marketing-content-page phase-8-content-page"
       aria-labelledby={`${page}-content-title`}
     >
+      <PublicSiteNav />
       <div className="home-content-page__shell">
         <aside className="home-content-page__toc" aria-label={`${title} task navigation`}>
           <p className="home-content-page__eyebrow">{eyebrow}</p>
