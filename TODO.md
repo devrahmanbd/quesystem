@@ -210,7 +210,7 @@ Both pages exceed 4,000 meaningful words, link to live or documented product pro
 
 ---
 
-## 6. Phase 6 — Solutions: Industry and Workflow Narratives
+## 6. Phase 6 — Solutions: Industry and Workflow Narratives — IN PROGRESS / FIXED-LOCAL
 
 **Objective:** Make the product legible to organizations with different operational shapes without creating thin industry landing pages.
 
@@ -223,6 +223,18 @@ Do not publish industry-specific claims that are not supported by the actual pro
 ### Acceptance criteria
 
 The hub resolves at `/solutions`; every canonical child route returns successfully; each page has unique 4,000+ word body copy; the navigation and breadcrumbs are consistent; solution pages link back to relevant product features, resources, docs, pricing, and contact routes; no dynamic route silently returns a 404 for a promised slug.
+
+---
+
+### Current implementation evidence — 2026-08-17
+
+- [x] Canonical `/solutions` content artifact passes the existing Phase 6 contract with **4,468 words** and all required operating-pattern, evidence, accessibility, comparison, FAQ, CTA, and internal-link sections.
+- [x] Supported child content is bound to the actual registry slugs: `clinics-medspas`, `studios-salons`, and `multi-location-teams`; unsupported slugs are not invented or silently mapped.
+- [x] Added `src/lib/phase-6-solutions-route.ts` to govern the hub, supported child routes, canonical metadata, and public-path allowlist.
+- [x] Added `tests/unit/phase-6-solutions-route.test.ts` covering hub/child coverage, metadata binding, unsupported-path rejection, and required internal links.
+- [x] Existing Solutions contract: 2/2; new route contract: 4/4; TypeScript, Prettier, ESLint on changed files, and `git diff --check` pass.
+- [ ] Complete 4,000+ word review for every promised child solution page or explicitly scope each child as an operating-pattern page with its own approved brief.
+- [ ] Run browser visual QA and verify the live deployment serves the pushed route tree.
 
 ---
 
