@@ -92,7 +92,7 @@ export const Route = createFileRoute("/api/public/marketing/lead")({
             windowSec: 60,
           });
           if (!rl.ok) {
-            logLead("warn", "rate_limited", { requestId: id, retryAfter: rl.retryAfter });
+            logLead("warn", "rate_limited", { requestId: id });
             return tooManyRequests(headers({ "X-Request-ID": id }));
           }
 
