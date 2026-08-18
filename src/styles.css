@@ -18960,7 +18960,7 @@ mark.doc-mark {
   color: var(--qf-paper);
 }
 .que-clinics-page__section--light {
-  background: var(--qf-paper);
+  background: #eef3f1;
   color: var(--qf-ink);
 }
 .que-clinics-page__container {
@@ -18980,7 +18980,7 @@ mark.doc-mark {
   font-size: 0.8rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 68%, transparent);
   margin-bottom: 1.25rem;
 }
 .que-clinics-page__hero-headline {
@@ -18999,7 +18999,7 @@ mark.doc-mark {
 .que-clinics-page__hero-lede {
   font-size: 1.1rem;
   line-height: 1.7;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 90%, transparent);
   max-width: 58ch;
   margin-bottom: 2.25rem;
 }
@@ -19050,13 +19050,13 @@ mark.doc-mark {
 .que-clinics-page__flow-card-body {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.74rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
   padding-left: 1.85rem;
 }
 .que-clinics-page__hero-flow-caption {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.74rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 85%, transparent);
   margin-top: 1.25rem;
   padding-top: 1rem;
   border-top: 1px dashed var(--qf-line);
@@ -19091,7 +19091,7 @@ mark.doc-mark {
 .que-clinics-page__chip {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.7rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 80%, transparent);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--qf-line);
   border-radius: 999px;
@@ -19122,7 +19122,7 @@ mark.doc-mark {
 }
 .que-clinics-page__scene-note {
   font-size: 0.85rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 82%, transparent);
   margin-top: 1rem;
   font-style: italic;
 }
@@ -19174,13 +19174,13 @@ mark.doc-mark {
 .que-clinics-page__chain-detail {
   grid-column: 2;
   font-size: 0.83rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 86%, transparent);
 }
 .que-clinics-page__chain-arrow {
   position: absolute;
   right: 0.9rem;
   bottom: -2px;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 60%, transparent);
 }
 
 /* ---------- timeline (reality) ---------- */
@@ -19215,7 +19215,7 @@ mark.doc-mark {
 .que-clinics-page__timeline-body p {
   font-size: 0.88rem;
   line-height: 1.6;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 88%, transparent);
 }
 
 /* ---------- human ---------- */
@@ -19223,7 +19223,7 @@ mark.doc-mark {
   text-align: center;
   font-size: 1.05rem;
   font-style: italic;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 80%, transparent);
   margin-top: 2.5rem;
   max-width: 62ch;
   margin-left: auto;
@@ -19269,7 +19269,7 @@ mark.doc-mark {
 }
 .que-clinics-page__coexist-item span {
   font-size: 0.85rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 88%, transparent);
   line-height: 1.55;
 }
 
@@ -19301,7 +19301,7 @@ mark.doc-mark {
 }
 .que-clinics-page__practitioner-card span {
   font-size: 0.8rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
 }
 
 /* ---------- before / after systems ---------- */
@@ -19335,7 +19335,7 @@ mark.doc-mark {
 }
 .que-clinics-page__system-head span {
   font-size: 0.82rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
 }
 .que-clinics-page__system-items {
   display: flex;
@@ -19351,7 +19351,7 @@ mark.doc-mark {
   background: rgba(0, 0, 0, 0.2);
   border: 1px solid var(--qf-line);
   border-radius: 8px;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 86%, transparent);
 }
 .que-clinics-page__system-item b {
   color: var(--qf-paper);
@@ -19360,7 +19360,7 @@ mark.doc-mark {
 .que-clinics-page__system-sum {
   margin-top: 1.25rem;
   font-size: 0.85rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 82%, transparent);
   font-style: italic;
   text-align: center;
 }
@@ -19431,7 +19431,7 @@ mark.doc-mark {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.78rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--qf-line);
   border-radius: 8px;
@@ -19480,7 +19480,7 @@ mark.doc-mark {
 .que-clinics-page__step p {
   font-size: 0.83rem;
   line-height: 1.6;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 86%, transparent);
 }
 
 /* ---------- journey ---------- */
@@ -19512,7 +19512,7 @@ mark.doc-mark {
 .que-clinics-page__journey-step p {
   font-size: 0.8rem;
   line-height: 1.55;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 86%, transparent);
 }
 
 /* ---------- staff view ---------- */
@@ -19532,13 +19532,13 @@ mark.doc-mark {
   border-radius: 999px;
   padding: 0.55rem 1.1rem;
   font-size: 0.88rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 82%, transparent);
   cursor: pointer;
   transition: all 0.25s ease;
 }
 .que-clinics-page__staff-tab:hover {
   color: var(--qf-paper);
-  border-color: var(--qf-muted);
+  border-color: color-mix(in srgb, var(--qf-paper) 40%, transparent);
 }
 .que-clinics-page__staff-tab--active {
   background: var(--qf-acid);
@@ -19572,7 +19572,7 @@ mark.doc-mark {
 }
 .que-clinics-page__appointment-card small {
   font-size: 0.78rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 82%, transparent);
 }
 
 /* ---------- rooms ---------- */
@@ -19612,7 +19612,7 @@ mark.doc-mark {
 }
 .que-clinics-page__room small {
   font-size: 0.78rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 80%, transparent);
 }
 .que-clinics-page__rooms-connector {
   display: flex;
@@ -19654,7 +19654,7 @@ mark.doc-mark {
 }
 .que-clinics-page__reschedule-state span {
   font-size: 0.8rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
 }
 .que-clinics-page__reschedule-switch {
   color: var(--qf-acid);
@@ -19672,7 +19672,7 @@ mark.doc-mark {
   border-radius: 50%;
   border: 1px solid var(--qf-line);
   background: rgba(255, 255, 255, 0.04);
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 75%, transparent);
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.72rem;
   cursor: pointer;
@@ -19706,7 +19706,7 @@ mark.doc-mark {
 .que-clinics-page__reschedule-body p {
   font-size: 0.9rem;
   line-height: 1.65;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 88%, transparent);
 }
 
 /* ---------- reminders ---------- */
@@ -19737,7 +19737,7 @@ mark.doc-mark {
 }
 .que-clinics-page__reminder-card span {
   font-size: 0.8rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
 }
 .que-clinics-page__reminder-arrow {
   color: var(--qf-acid);
@@ -19770,7 +19770,7 @@ mark.doc-mark {
 }
 .que-clinics-page__deposit-col span {
   font-size: 0.8rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
 }
 .que-clinics-page__deposit-arrow {
   display: flex;
@@ -19797,7 +19797,7 @@ mark.doc-mark {
 }
 .que-clinics-page__deposit-state span {
   font-size: 0.75rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 82%, transparent);
 }
 
 /* ---------- follow-up ---------- */
@@ -19826,7 +19826,7 @@ mark.doc-mark {
 }
 .que-clinics-page__followup-card span {
   font-size: 0.8rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
 }
 .que-clinics-page__followup-arrow {
   color: var(--qf-acid);
@@ -19866,7 +19866,7 @@ mark.doc-mark {
 .que-clinics-page__day-body p {
   font-size: 0.9rem;
   line-height: 1.6;
-  color: var(--qf-muted-2, #5a6472);
+  color: color-mix(in srgb, var(--qf-ink) 85%, transparent);
 }
 
 /* ---------- transformation ---------- */
@@ -19904,7 +19904,7 @@ mark.doc-mark {
 }
 .que-clinics-page__transformation-head span {
   font-size: 0.82rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
 }
 .que-clinics-page__transformation-chain {
   display: flex;
@@ -19949,13 +19949,13 @@ mark.doc-mark {
   border-radius: 999px;
   padding: 0.55rem 1.1rem;
   font-size: 0.85rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 82%, transparent);
   cursor: pointer;
   transition: all 0.25s ease;
 }
 .que-clinics-page__model-tab:hover {
   color: var(--qf-paper);
-  border-color: var(--qf-muted);
+  border-color: color-mix(in srgb, var(--qf-paper) 40%, transparent);
 }
 .que-clinics-page__model-tab--active {
   background: var(--qf-acid);
@@ -19981,7 +19981,7 @@ mark.doc-mark {
 }
 .que-clinics-page__model-promise {
   font-size: 0.9rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 86%, transparent);
 }
 .que-clinics-page__model-scene {
   background: rgba(0, 0, 0, 0.2);
@@ -20007,18 +20007,18 @@ mark.doc-mark {
 .que-clinics-page__model-col span {
   font-size: 0.75rem;
   line-height: 1.5;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 82%, transparent);
 }
 .que-clinics-page__model-caption {
   font-size: 0.83rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
   font-style: italic;
   text-align: center;
 }
 
 /* ---------- core system ---------- */
 .que-clinics-page__core-section {
-  background: linear-gradient(180deg, var(--qf-ink), color-mix(in srgb, var(--qf-ink) 88%, #0a1a2f));
+  background: var(--qf-ink);
 }
 .que-clinics-page__core {
   background: rgba(255, 255, 255, 0.03);
@@ -20074,7 +20074,7 @@ mark.doc-mark {
 .que-clinics-page__core-right p {
   font-size: 0.95rem;
   line-height: 1.7;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 88%, transparent);
   max-width: 44ch;
 }
 
@@ -20106,7 +20106,7 @@ mark.doc-mark {
 .que-clinics-page__outcome p {
   font-size: 0.82rem;
   line-height: 1.6;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 86%, transparent);
 }
 
 /* ---------- trust ---------- */
@@ -20135,7 +20135,7 @@ mark.doc-mark {
 .que-clinics-page__trust-item p {
   font-size: 0.88rem;
   line-height: 1.65;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 88%, transparent);
 }
 .que-clinics-page__trust-links {
   display: flex;
@@ -20187,7 +20187,7 @@ mark.doc-mark {
 .que-clinics-page__why-item p {
   font-size: 0.8rem;
   line-height: 1.55;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 86%, transparent);
 }
 
 /* ---------- honest ---------- */
@@ -20209,10 +20209,10 @@ mark.doc-mark {
   border-radius: 10px;
   padding: 0.8rem 1.1rem;
   font-size: 0.9rem;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 86%, transparent);
 }
 .que-clinics-page__honest-item svg {
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 65%, transparent);
   flex: none;
 }
 
@@ -20256,7 +20256,7 @@ mark.doc-mark {
   margin-top: 0.8rem;
   font-size: 0.87rem;
   line-height: 1.65;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 88%, transparent);
 }
 
 /* ---------- closing ---------- */
@@ -20306,8 +20306,43 @@ mark.doc-mark {
 .que-clinics-page__closing-scene > p {
   font-size: 0.85rem;
   font-style: italic;
-  color: var(--qf-muted);
+  color: color-mix(in srgb, var(--qf-paper) 84%, transparent);
   margin-top: 0.5rem;
+}
+
+/* ---------- asset ---------- */
+.que-clinics-page__asset {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 16px;
+  border: 1px solid var(--qf-line-strong);
+  overflow: hidden;
+  background: var(--qf-ink);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.que-clinics-page__section--light .que-flagship__section-intro p {
+  color: color-mix(in srgb, var(--qf-ink) 85%, transparent);
+}
+.que-clinics-page__section--light .que-flagship__section-label {
+  color: color-mix(in srgb, var(--qf-ink) 70%, transparent);
+}
+.que-clinics-page__section--light .que-flagship__section-intro h2 {
+  color: var(--qf-ink);
+}
+.que-clinics-page__section--light .que-clinics-page__human,
+.que-clinics-page__section--light .que-clinics-page__human {
+  color: var(--qf-ink);
+}
+.que-clinics-page__section--light .que-clinics-page__human em {
+  color: color-mix(in srgb, var(--qf-ink) 80%, transparent);
+}
+.que-clinics-page__section--light .que-clinics-page__reveal p {
+  color: color-mix(in srgb, var(--qf-ink) 88%, transparent);
+}
+.que-clinics-page__section--light .que-clinics-page__asset {
+  border-color: color-mix(in srgb, var(--qf-ink) 18%, transparent);
 }
 
 /* ---------- responsive ---------- */
