@@ -1,28 +1,14 @@
-import { GovernedMarketingContentPage } from "@/components/governed-marketing-content-page";
-import whyQueMarkdown from "../../docs/marketing-content/why-que.md?raw";
+import { QueWhyPage } from "@/components/que-why-page";
 import { publicMetaFor } from "@/lib/public-meta";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/why-que")({
   head: () => ({
     meta: publicMetaFor("/why-que", {
-      title: "Why QUE — a calmer operating layer for booking teams",
+      title: "Why QUE — booking software is only part of the problem",
       description:
-        "Why QUE treats booking as an operating layer: clearer ownership, fewer manual handoffs, explicit boundaries, resilient follow-up.",
+        "The booking is the connection point between customers, staff, time, resources and follow-up. What changes when that context finally stays together.",
     }),
   }),
-  component: () => (
-    <GovernedMarketingContentPage
-      page="whyQue"
-      markdown={whyQueMarkdown}
-      eyebrow="WHY QUE / OPERATING PRINCIPLES"
-      title="The booking system should carry the operational context."
-      description="Evaluate QUE through the decisions that matter after someone clicks Book: ownership, capacity, changes, reminders, payment, follow-up, and the boundaries your team still controls."
-      guideTitle="Evaluate the operating model."
-      primaryLink="/contact"
-      primaryLabel="Talk through your workflow"
-      secondaryLink="/features"
-      secondaryLabel="Review the capability map"
-    />
-  ),
+  component: () => <QueWhyPage />,
 });
