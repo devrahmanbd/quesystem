@@ -281,7 +281,7 @@ const ROADMAP_ITEMS = [
 
 /* ---------------------------------------------------------------- FAQ */
 
-const FAQ = [
+export const FAQ = [
   { q: "How many locations can I manage?", a: "QUE's model treats locations as first-class records inside one organization — you manage as many as the business needs, each with its own schedule and assignments. Very large estates use the same model; governance comes from roles and scoping rather than from a location count." },
   { q: "Can each location have different pricing?", a: "Yes. A shared service can carry a local price override at each location. The central definition stays connected; the price difference is explicit rather than duplicated." },
   { q: "Can services be shared with local overrides?", a: "Yes — that is the core of the model. Services, staff roles, forms and brand are defined centrally; pricing, hours, language, payment methods and local availability can override per location while remaining tied to the shared definition." },

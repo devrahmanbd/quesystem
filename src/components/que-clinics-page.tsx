@@ -406,7 +406,7 @@ const HONEST = [
 
 /* ---------------------------------------------------------------- faq */
 
-const FAQS = [
+export const FAQS = [
   { q: "Can I manage different practitioners?", a: "Yes. Each practitioner carries their own working windows, service list, rooms and buffers. The engine never offers a slot that ignores a practitioner's rules — and when someone is out, the day reshapes around real availability instead of requiring someone to manually untangle it." },
   { q: "Can appointments use rooms and resources?", a: "Yes. Rooms and equipment are scheduled alongside practitioners, so a slot is only offered when the person, the room and the service duration all fit together — with the turnover buffers included. Shared devices get the same treatment: if two treatments need the same machine, the conflict surfaces before the bookings land on the day." },
   { q: "Can customers submit information before booking?", a: "Yes. Intake forms can be required to confirm a booking, so the calendar never holds a slot with missing context. Conditional fields only ask what matters to the booked service, and incomplete intakes are chased by reminders on your schedule." },

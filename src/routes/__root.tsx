@@ -146,7 +146,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         },
         { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
         { rel: "manifest", href: "/site.webmanifest" },
-        ...(canonicalBase ? [{ rel: "canonical", href: canonicalBase } as const] : []),
+        // Site-wide canonicals are intentionally NOT emitted here: every public
+        // route declares its own absolute canonical in its route-level `head()`
+        // (e.g. `solutions.$slug.tsx`, `platform.$slug.tsx`). A bare origin
+        // here duplicates that link and points search engines at the root
+        // domain instead of the actual route.
         ...computePreloadLinks(),
       ],
       scripts,
