@@ -46,6 +46,10 @@ export const SECURITY_EVENTS = {
   CARD_DECLINE_BURST: "payments.card_decline_burst",
   // Abuse
   BLOCKLIST_HIT: "abuse.blocklist_hit",
+  BLOCKLIST_ENTRY_ADDED: "abuse.blocklist_entry_added",
+  BLOCKLIST_INFRA_FAILURE: "abuse.blocklist_infra_failure",
+  ABUSE_REPORT_CREATED: "abuse.report_created",
+  ABUSE_REPORT_BLOCKED: "abuse.report_blocked",
   RATE_LIMIT_TRIGGERED: "abuse.rate_limit_triggered",
   RATE_LIMIT_FAIL_CLOSED: "abuse.rate_limit_fail_closed",
   // System

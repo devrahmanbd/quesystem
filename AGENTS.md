@@ -170,3 +170,27 @@ has no such key until a build regenerates it. Always place admin routes under
 - Degradation events log to `security_events` with `RATE_LIMIT_FAIL_CLOSED` (severity HIGH)
   so the admin dashboard can observe them.
 
+
+### #7 MEMORY — PHASE 15 BLOCKLIST + ABUSE REPORTING: SEVERITY NAME + ADMIN PAGE PATH (2026-08-18)
+
+**Severity constants are `INFO | WARNING | HIGH | CRITICAL`** (not `MEDIUM`).
+`SECURITY_SEVERITY.WARNING` is the correct key for mid-level events like blocklist hits.
+
+**Admin moderation page path:** `src/routes/_authenticated/admin.moderation.tsx`
+(route: `/_authenticated/admin/moderation`). Follows the existing admin pattern:
+`DashboardShell` + `checkIsAdmin` gate + `listOpenAbuseReports` / `listBlocklistEntries`
+/ `reviewAbuseReport` / `adminAddBlocklistEntry` server functions in
+`src/lib/admin.moderation.functions.ts`.
+
+**Blocklist engine (cal.com pattern):**
+- Tables: `tenant_blocklists` (scope: global/org, entry_type: email/domain) +
+  `abuse_reports` (open/reviewed/ignored/blocked). Both RLS: service_role only.
+- RPC `is_email_blocklisted(_email, _tenant_id)` checks global + org scope,
+  both exact email and domain-suffix match.
+- Booking-time check: `checkBlocklist()` in `src/lib/blocklist.server.ts`.
+  Fails CLOSED on infra error (treats as blocked + logs degradation event).
+- `addBlocklistEntry()` normalises to lowercase, validates format, handles
+  unique-constraint (23505) as idempotent success.
+- Wired into `createPublicBooking` in `booking.functions.ts` — a hit throws a
+  generic "could not be completed" error (silent rejection to the attacker).
+

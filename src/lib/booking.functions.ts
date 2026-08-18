@@ -252,6 +252,18 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // Phase 14: Check tenant monthly quota
     await checkBookingQuota(data.companyId);
 
+    // Phase 15: Blocklist check — silent rejection (cal.com pattern)
+    // A blocklist hit throws a generic error so the booking is not created,
+    // no notification is sent, and the host calendar is unaffected.
+    if (data.customerEmail) {
+      const { checkBlocklist } = await import("@/lib/blocklist.server");
+      const ua = getRequestHeader("user-agent");
+      const blocklistHit = await checkBlocklist(sb, data.companyId, data.customerEmail, { ip, userAgent: ua });
+      if (blocklistHit.hit) {
+        throw new Error("Booking could not be completed. Please try again later.");
+      }
+    }
+
     const { data: company } = await sb
       .from("companies")
       .select("id, is_published")
