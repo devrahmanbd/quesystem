@@ -86,12 +86,6 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
     "appointment reporting",
     "que analytics",
   ],
-  "/platform/headless-cms": [
-    "headless cms",
-    "headless booking cms",
-    "que headless cms",
-    "content management for bookings",
-  ],
   "/documentation": [
     "que documentation",
     "que platform documentation",

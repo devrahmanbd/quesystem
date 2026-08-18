@@ -57,12 +57,6 @@ const MENU_GROUPS: MenuGroup[] = [
         description: "Model availability, capacity, routing, and booking rules.",
       },
       {
-        label: "Headless CMS",
-        to: "/platform/$slug",
-        params: { slug: "headless-cms" },
-        description: "Build a governed content layer around the operating system.",
-      },
-      {
         label: "Documentation",
         to: "/documentation",
         description: "Read the implementation and adoption guide.",
