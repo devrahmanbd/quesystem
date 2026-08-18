@@ -16195,9 +16195,9 @@ mark.doc-mark {
 
 .que-solutions-page__hero-lede {
   max-width: 62ch;
-  font-size: clamp(15px, 1.4vw, 17px);
+  font-size: clamp(16px, 1.4vw, 18px);
   line-height: 1.65;
-  color: var(--qf-muted);
+  color: var(--qf-paper);
 }
 
 .que-solutions-page__hero-actions {
@@ -16229,9 +16229,10 @@ mark.doc-mark {
 .que-solutions-page__hero-caption {
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
-  color: var(--qf-muted);
+  color: var(--qf-paper);
   letter-spacing: 0.02em;
   margin-top: 10px;
+  opacity: 0.85;
 }
 
 /* ------------------------------------------------------- PROBLEM CHAIN */
@@ -16274,9 +16275,15 @@ mark.doc-mark {
   max-width: 70ch;
   margin: 30px auto 0;
   text-align: center;
-  font-size: 15px;
+  font-size: 15.5px;
   line-height: 1.65;
-  color: var(--qf-muted);
+  color: var(--qf-paper);
+}
+
+.que-solutions-page__chain-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 26px;
 }
 
 /* ------------------------------------------------------------ DESTINATIONS */
@@ -16327,7 +16334,8 @@ mark.doc-mark {
   font-family: "JetBrains Mono", monospace;
   font-size: 10px;
   letter-spacing: 0.1em;
-  color: var(--qf-muted);
+  color: var(--qf-ink);
+  opacity: 0.65;
 }
 
 .que-solutions-page__destination h3 {
@@ -16341,7 +16349,8 @@ mark.doc-mark {
 .que-solutions-page__destination p {
   font-size: 14px;
   line-height: 1.62;
-  color: var(--qf-muted);
+  color: var(--qf-ink);
+  opacity: 0.82;
   margin: 10px 0 0;
 }
 
@@ -16399,7 +16408,7 @@ mark.doc-mark {
   font-size: 10px;
   letter-spacing: 0.04em;
   color: var(--qf-ink);
-  background: var(--qf-ink);
+  background: var(--qf-acid);
   border-radius: 999px;
   padding: 5px 11px;
 }
@@ -16420,8 +16429,17 @@ mark.doc-mark {
   padding: 0 9px;
   font-family: "JetBrains Mono", monospace;
   font-size: 9px;
+  font-weight: 600;
   color: var(--qf-ink);
   overflow: hidden;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.que-solutions-page__scene-bar > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .que-solutions-page__scene-row {
@@ -16445,8 +16463,9 @@ mark.doc-mark {
 }
 
 .que-solutions-page__scene-note {
-  font-size: 11px;
-  color: var(--qf-muted);
+  font-size: 11.5px;
+  color: var(--qf-ink);
+  opacity: 0.75;
   line-height: 1.5;
   font-style: italic;
 }
@@ -16483,9 +16502,9 @@ mark.doc-mark {
 }
 
 .que-solutions-page__foundation-core p {
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.6;
-  color: var(--qf-muted);
+  color: var(--qf-paper);
   margin: 0;
 }
 
@@ -16520,9 +16539,10 @@ mark.doc-mark {
 }
 
 .que-solutions-page__foundation-cap p {
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
-  color: var(--qf-muted);
+  color: var(--qf-ink);
+  opacity: 0.82;
   margin: 0;
 }
 
@@ -16630,13 +16650,15 @@ mark.doc-mark {
 }
 
 .que-solutions-page__switcher-concept span {
-  color: var(--qf-muted);
+  color: var(--qf-ink);
+  opacity: 0.8;
 }
 
 .que-solutions-page__switcher-note {
   margin-top: 22px;
   font-size: 13.5px;
-  color: var(--qf-muted);
+  color: var(--qf-ink);
+  opacity: 0.8;
   font-family: "JetBrains Mono", monospace;
 }
 
@@ -16707,9 +16729,10 @@ mark.doc-mark {
 }
 
 .que-solutions-page__day-segment p {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.6;
-  color: var(--qf-muted);
+  color: var(--qf-ink);
+  opacity: 0.82;
   margin: 0;
 }
 
@@ -16751,7 +16774,8 @@ mark.doc-mark {
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
   letter-spacing: 0.12em;
-  color: var(--qf-muted);
+  color: var(--qf-paper);
+  opacity: 0.85;
 }
 
 .que-solutions-page__wipe-before p {
@@ -16842,9 +16866,10 @@ mark.doc-mark {
 }
 
 .que-solutions-page__outcome > p {
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.6;
-  color: var(--qf-muted);
+  color: var(--qf-ink);
+  opacity: 0.82;
   margin: 0;
 }
 
@@ -16955,15 +16980,16 @@ mark.doc-mark {
 }
 
 .que-solutions-page__compare-dash {
-  color: var(--qf-muted);
-  opacity: 0.7;
+  color: var(--qf-ink);
+  opacity: 0.45;
 }
 
 .que-solutions-page__compare-note {
   margin-top: 14px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.6;
-  color: var(--qf-muted);
+  color: var(--qf-ink);
+  opacity: 0.8;
   max-width: 72ch;
 }
 
@@ -17014,7 +17040,7 @@ mark.doc-mark {
   font-family: "Sora", sans-serif;
   font-size: 14.5px;
   font-weight: 500;
-  color: var(--qf-paper);
+  color: var(--qf-ink);
   background: var(--qf-paper);
   border: 1px solid var(--qf-line-strong);
   border-radius: 10px;
@@ -17027,16 +17053,19 @@ mark.doc-mark {
   border-color: var(--qf-acid);
   background: var(--qf-ink);
   color: var(--qf-paper);
+  font-weight: 600;
 }
 
 .que-solutions-page__depth-btn:hover {
   border-color: var(--qf-acid);
+  color: var(--qf-ink);
 }
 
 .que-solutions-page__depth-note {
   margin-top: 10px;
   font-size: 12.5px;
-  color: var(--qf-muted);
+  color: var(--qf-ink);
+  opacity: 0.8;
   font-family: "JetBrains Mono", monospace;
 }
 
@@ -17069,9 +17098,9 @@ mark.doc-mark {
 
 .que-solutions-page__strategy-note {
   margin-top: 24px;
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.65;
-  color: var(--qf-muted);
+  color: var(--qf-paper);
   text-align: center;
   max-width: 72ch;
   margin-left: auto;
@@ -17127,8 +17156,9 @@ mark.doc-mark {
 }
 
 .que-solutions-page__resource-links span {
-  font-size: 13px;
-  color: var(--qf-muted);
+  font-size: 13.5px;
+  color: var(--qf-ink);
+  opacity: 0.82;
 }
 
 .que-solutions-page__resource-links svg {
@@ -17149,9 +17179,10 @@ mark.doc-mark {
 
 .que-solutions-page__closing-inner > p {
   max-width: 62ch;
-  font-size: 15px;
+  font-size: 15.5px;
   line-height: 1.65;
-  color: var(--qf-muted);
+  color: var(--qf-paper);
+  opacity: 0.9;
   margin-top: 14px;
 }
 
@@ -17189,6 +17220,22 @@ mark.doc-mark {
 
   .que-solutions-page__depth {
     grid-template-columns: 1fr;
+  }
+}
+
+/* -------------------------------------------------- TABLET 768–1024 */
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .que-solutions-page__destinations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .que-solutions-page__outcomes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .que-solutions-page__foundation-capabilities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -17236,9 +17283,10 @@ mark.doc-mark {
 
   .que-solutions-page__compare-head,
   .que-solutions-page__compare-row {
-    grid-template-columns: 1.4fr 0.8fr 0.8fr 0.8fr;
+    grid-template-columns: 1.4fr minmax(56px, 1fr) minmax(56px, 1fr) minmax(56px, 1fr);
     padding: 11px 14px;
     font-size: 12px;
+    min-width: 480px;
   }
 
   .que-solutions-page__wipe {
@@ -17262,16 +17310,53 @@ mark.doc-mark {
     min-width: 120px;
   }
 
+  /* scrollable segmented controls instead of wrapped pills */
   .que-solutions-page__switcher {
-    flex-wrap: wrap;
-    justify-content: center;
-    border-radius: 14px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    border-radius: 999px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .que-solutions-page__switcher::-webkit-scrollbar {
+    display: none;
+  }
+
+  .que-solutions-page__switch-btn {
+    white-space: nowrap;
+    flex: 0 0 auto;
   }
 
   .que-solutions-page__day-tabs {
-    flex-wrap: wrap;
-    justify-content: center;
-    border-radius: 14px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    border-radius: 999px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .que-solutions-page__day-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .que-solutions-page__day-tab {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  /* compare table scrolls horizontally instead of squeezing */
+  .que-solutions-page__compare {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .que-solutions-page__compare-head,
+  .que-solutions-page__compare-row {
+    grid-template-columns: 1.4fr minmax(56px, 1fr) minmax(56px, 1fr) minmax(56px, 1fr);
+    min-width: 480px;
   }
 }
 
@@ -17313,6 +17398,24 @@ mark.doc-mark {
 
   .que-solutions-page__wipe {
     height: 300px;
+  }
+
+  /* hero keeps headline → copy → CTA → visual order on mobile */
+  .que-solutions-page__hero-grid > :first-child {
+    order: 1;
+  }
+
+  .que-solutions-page__hero-grid > :last-child {
+    order: 2;
+  }
+
+  .que-solutions-page__destinations {
+    margin-top: 30px;
+    gap: 18px;
+  }
+
+  .que-solutions-page__hero-headline {
+    font-size: clamp(28px, 7.5vw, 40px);
   }
 
   .que-solutions-page__resource-links b {

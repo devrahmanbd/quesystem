@@ -65,10 +65,10 @@ const SOLUTIONS: SolutionDestination[] = [
     label: "Clinics & Medspas",
     icon: Stethoscope,
     eyebrow: "SOLUTION 01",
-    headline: "Care that starts before the appointment.",
-    copy: "For clinics and medspas, the booking usually depends on the right provider, room, service, information and preparation. QUE connects intake, provider, room and follow-up around every appointment.",
+    headline: "Give every appointment a calmer beginning.",
+    copy: "Keep practitioners, rooms, customer information and appointments connected so the front desk spends less time piecing the day together.",
     href: "/solutions/clinics-medspas",
-    cta: "Explore Clinics & Medspas",
+    cta: "Explore Clinics & Medspas \u2192",
     trackName: "clinics",
     scene: <ClinicScene />,
     concepts: [
@@ -84,9 +84,9 @@ const SOLUTIONS: SolutionDestination[] = [
     icon: Dumbbell,
     eyebrow: "SOLUTION 02",
     headline: "Keep the day moving without chasing the schedule.",
-    copy: "A studio lives on rhythm — classes back to back, instructors trading rooms, walk-ins all day. QUE keeps capacity, waitlists and substitutions on the calendar so the energy stays with people.",
+    copy: "Bring classes, appointments, staff, capacity and customer activity into one clearer operational flow.",
     href: "/solutions/studios-salons",
-    cta: "Explore Studios & Salons",
+    cta: "Explore Studios & Salons \u2192",
     trackName: "studios",
     scene: <StudioScene />,
     concepts: [
@@ -101,10 +101,10 @@ const SOLUTIONS: SolutionDestination[] = [
     label: "Multi-location Teams",
     icon: Building2,
     eyebrow: "SOLUTION 03",
-    headline: "One operation. Every location.",
-    copy: "Shared services, location-specific pricing, regional managers and consolidated reporting. Headquarters sees what is happening on a busy Tuesday without phone calls.",
+    headline: "Grow without multiplying the operational chaos.",
+    copy: "Give every location the structure of the wider business while keeping the local flexibility each team needs.",
     href: "/solutions/multi-location-teams",
-    cta: "Explore Multi-location",
+    cta: "Explore Multi-location \u2192",
     trackName: "multi",
     scene: <MultiScene />,
     concepts: [
@@ -345,7 +345,7 @@ function SectionIntro({
 }: {
   label: string;
   title: React.ReactNode;
-  lead?: string;
+  lead?: React.ReactNode;
 }) {
   return (
     <div className="que-flagship__section-intro que-solutions-page__reveal">
@@ -455,22 +455,20 @@ export function QueSolutionsPage() {
               SOLUTIONS · THE CHOOSER
             </p>
             <h1 className="que-solutions-page__hero-headline">
-              Whatever you book, <span className="que-flagship__hero-accent">there is a whole operation behind it.</span>
+              Different businesses. <span className="que-flagship__hero-accent">One operational problem.</span>
             </h1>
             <p className="que-solutions-page__hero-lede">
-              Clinics run differently from studios. Studios run differently from multi-location
-              teams. But every one of them has the same work happening around the booking —
-              people, time, resources, customers, payments, communication, follow-up. QUE
-              connects that work, whatever the industry. Pick the version that looks like your
-              day.
+              A clinic, studio, or multi-location team may work very differently. But behind
+              every booking are people, schedules, resources, customers and changes that need to
+              stay coordinated.
             </p>
             <div className="que-solutions-page__hero-actions">
               <a
                 className="que-flagship__primary-button"
                 href="#operations"
-                onClick={() => track("cta_click", { name: "explore_solutions", page: "solutions_hero" })}
+                onClick={() => track("cta_click", { name: "find_your_solution", page: "solutions_hero" })}
               >
-                Explore solutions <ArrowRight size={16} strokeWidth={2.6} />
+                Find your solution <ArrowRight size={16} strokeWidth={2.6} />
               </a>
               <Link
                 className="que-flagship__secondary-button"
@@ -554,7 +552,15 @@ export function QueSolutionsPage() {
           <SectionIntro
             label="01 — THE COMMON PROBLEM"
             title="The customer sees a booking. Your team sees everything around it."
-            lead="Every service business has the same chain of work happening around every appointment — and almost every business runs that chain across disconnected tools. QUE gives the chain structure."
+            lead={
+              <>
+                Who is available? Which resource is free? What changed? Who needs to know? What
+                happens next?
+                <br />
+                QUE brings that context together so the team doesn't have to reconstruct it every
+                time.
+              </>
+            }
           />
           <div className="que-solutions-page__chain que-solutions-page__reveal">
             {[
@@ -586,6 +592,15 @@ export function QueSolutionsPage() {
             capacity and substitution. A multi-location chain carries local prices and central
             reporting. The steps are the same — QUE keeps them in one place.
           </p>
+          <div className="que-solutions-page__chain-cta que-solutions-page__reveal">
+            <a
+              className="que-flagship__primary-button"
+              href="#operations"
+              onClick={() => track("cta_click", { name: "find_your_solution", page: "solutions_problem" })}
+            >
+              Find your solution <ArrowRight size={16} strokeWidth={2.6} />
+            </a>
+          </div>
         </Section>
 
         {/* 3 — CHOOSE YOUR OPERATION (the heart of the page) */}
