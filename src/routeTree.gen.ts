@@ -49,6 +49,7 @@ import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authe
 import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_authenticated/account.security'
 import { Route as AuthenticatedAdminDbHealthRouteImport } from './routes/_authenticated/admin.db-health'
 import { Route as AuthenticatedAdminDrRouteImport } from './routes/_authenticated/admin.dr'
+import { Route as AuthenticatedAdminEmbedRouteImport } from './routes/_authenticated/admin.embed'
 import { Route as AuthenticatedAdminExperimentsRouteImport } from './routes/_authenticated/admin.experiments'
 import { Route as AuthenticatedAdminExperimentsConfigRouteImport } from './routes/_authenticated/admin.experiments-config'
 import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
@@ -93,6 +94,7 @@ import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/health
 import { Route as ApiPublicMetricsRouteImport } from './routes/api/public/metrics'
 import { Route as ApiPublicOpsBriefingRouteImport } from './routes/api/public/ops-briefing'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
+import { Route as EmbedQueEmbedV1RouteImport } from './routes/embed/que-embed.v1'
 import { Route as USlugIndexRouteImport } from './routes/u.$slug.index'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as USlugAccountRouteImport } from './routes/u.$slug.account'
@@ -107,6 +109,8 @@ import { Route as ApiPublicCronTenantDomainVerifyRouteImport } from './routes/ap
 import { Route as ApiPublicCronWebhooksRouteImport } from './routes/api/public/cron.webhooks'
 import { Route as ApiPublicCronWorkflowsRouteImport } from './routes/api/public/cron.workflows'
 import { Route as ApiPublicEmbedSplatRouteImport } from './routes/api/public/embed.$'
+import { Route as ApiPublicEmbedAnalyticsRouteImport } from './routes/api/public/embed.analytics'
+import { Route as ApiPublicEmbedCheckOriginRouteImport } from './routes/api/public/embed.check-origin'
 import { Route as ApiPublicHooksBackupRouteImport } from './routes/api/public/hooks/backup'
 import { Route as ApiPublicMSplatRouteImport } from './routes/api/public/m.$'
 import { Route as ApiPublicMarketingLeadRouteImport } from './routes/api/public/marketing.lead'
@@ -322,6 +326,11 @@ const AuthenticatedAdminDbHealthRoute =
 const AuthenticatedAdminDrRoute = AuthenticatedAdminDrRouteImport.update({
   id: '/dr',
   path: '/dr',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminEmbedRoute = AuthenticatedAdminEmbedRouteImport.update({
+  id: '/embed',
+  path: '/embed',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
 const AuthenticatedAdminExperimentsRoute =
@@ -583,6 +592,11 @@ const ApiPublicTrackRoute = ApiPublicTrackRouteImport.update({
   path: '/api/public/track',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmbedQueEmbedV1Route = EmbedQueEmbedV1RouteImport.update({
+  id: '/embed/que-embed/v1',
+  path: '/embed/que-embed/v1',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const USlugIndexRoute = USlugIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -658,6 +672,17 @@ const ApiPublicEmbedSplatRoute = ApiPublicEmbedSplatRouteImport.update({
   path: '/api/public/embed/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicEmbedAnalyticsRoute = ApiPublicEmbedAnalyticsRouteImport.update({
+  id: '/api/public/embed/analytics',
+  path: '/api/public/embed/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicEmbedCheckOriginRoute =
+  ApiPublicEmbedCheckOriginRouteImport.update({
+    id: '/api/public/embed/check-origin',
+    path: '/api/public/embed/check-origin',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksBackupRoute = ApiPublicHooksBackupRouteImport.update({
   id: '/api/public/hooks/backup',
   path: '/api/public/hooks/backup',
@@ -770,6 +795,7 @@ export interface FileRoutesByFullPath {
   '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/admin/dr': typeof AuthenticatedAdminDrRoute
+  '/admin/embed': typeof AuthenticatedAdminEmbedRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
@@ -813,6 +839,7 @@ export interface FileRoutesByFullPath {
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/ops-briefing': typeof ApiPublicOpsBriefingRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -827,6 +854,8 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$': typeof ApiPublicEmbedSplatRoute
+  '/api/public/embed/analytics': typeof ApiPublicEmbedAnalyticsRoute
+  '/api/public/embed/check-origin': typeof ApiPublicEmbedCheckOriginRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
@@ -880,6 +909,7 @@ export interface FileRoutesByTo {
   '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/admin/dr': typeof AuthenticatedAdminDrRoute
+  '/admin/embed': typeof AuthenticatedAdminEmbedRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
@@ -923,6 +953,7 @@ export interface FileRoutesByTo {
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/ops-briefing': typeof ApiPublicOpsBriefingRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -937,6 +968,8 @@ export interface FileRoutesByTo {
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$': typeof ApiPublicEmbedSplatRoute
+  '/api/public/embed/analytics': typeof ApiPublicEmbedAnalyticsRoute
+  '/api/public/embed/check-origin': typeof ApiPublicEmbedCheckOriginRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
@@ -994,6 +1027,7 @@ export interface FileRoutesById {
   '/_authenticated/account/security': typeof AuthenticatedAccountSecurityRoute
   '/_authenticated/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/_authenticated/admin/dr': typeof AuthenticatedAdminDrRoute
+  '/_authenticated/admin/embed': typeof AuthenticatedAdminEmbedRoute
   '/_authenticated/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/_authenticated/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
   '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
@@ -1037,6 +1071,7 @@ export interface FileRoutesById {
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/ops-briefing': typeof ApiPublicOpsBriefingRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -1051,6 +1086,8 @@ export interface FileRoutesById {
   '/api/public/cron/webhooks': typeof ApiPublicCronWebhooksRoute
   '/api/public/cron/workflows': typeof ApiPublicCronWorkflowsRoute
   '/api/public/embed/$': typeof ApiPublicEmbedSplatRoute
+  '/api/public/embed/analytics': typeof ApiPublicEmbedAnalyticsRoute
+  '/api/public/embed/check-origin': typeof ApiPublicEmbedCheckOriginRoute
   '/api/public/hooks/backup': typeof ApiPublicHooksBackupRoute
   '/api/public/m/$': typeof ApiPublicMSplatRoute
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
@@ -1108,6 +1145,7 @@ export interface FileRouteTypes {
     | '/account/security'
     | '/admin/db-health'
     | '/admin/dr'
+    | '/admin/embed'
     | '/admin/experiments'
     | '/admin/experiments-config'
     | '/admin/moderation'
@@ -1151,6 +1189,7 @@ export interface FileRouteTypes {
     | '/api/public/metrics'
     | '/api/public/ops-briefing'
     | '/api/public/track'
+    | '/embed/que-embed/v1'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
     | '/u/$slug/book'
@@ -1165,6 +1204,8 @@ export interface FileRouteTypes {
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
     | '/api/public/embed/$'
+    | '/api/public/embed/analytics'
+    | '/api/public/embed/check-origin'
     | '/api/public/hooks/backup'
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
@@ -1218,6 +1259,7 @@ export interface FileRouteTypes {
     | '/account/security'
     | '/admin/db-health'
     | '/admin/dr'
+    | '/admin/embed'
     | '/admin/experiments'
     | '/admin/experiments-config'
     | '/admin/moderation'
@@ -1261,6 +1303,7 @@ export interface FileRouteTypes {
     | '/api/public/metrics'
     | '/api/public/ops-briefing'
     | '/api/public/track'
+    | '/embed/que-embed/v1'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
     | '/u/$slug/book'
@@ -1275,6 +1318,8 @@ export interface FileRouteTypes {
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
     | '/api/public/embed/$'
+    | '/api/public/embed/analytics'
+    | '/api/public/embed/check-origin'
     | '/api/public/hooks/backup'
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
@@ -1331,6 +1376,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/security'
     | '/_authenticated/admin/db-health'
     | '/_authenticated/admin/dr'
+    | '/_authenticated/admin/embed'
     | '/_authenticated/admin/experiments'
     | '/_authenticated/admin/experiments-config'
     | '/_authenticated/admin/moderation'
@@ -1374,6 +1420,7 @@ export interface FileRouteTypes {
     | '/api/public/metrics'
     | '/api/public/ops-briefing'
     | '/api/public/track'
+    | '/embed/que-embed/v1'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
     | '/u/$slug/book'
@@ -1388,6 +1435,8 @@ export interface FileRouteTypes {
     | '/api/public/cron/webhooks'
     | '/api/public/cron/workflows'
     | '/api/public/embed/$'
+    | '/api/public/embed/analytics'
+    | '/api/public/embed/check-origin'
     | '/api/public/hooks/backup'
     | '/api/public/m/$'
     | '/api/public/marketing/lead'
@@ -1439,12 +1488,15 @@ export interface RootRouteChildren {
   ApiPublicMetricsRoute: typeof ApiPublicMetricsRoute
   ApiPublicOpsBriefingRoute: typeof ApiPublicOpsBriefingRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
+  EmbedQueEmbedV1Route: typeof EmbedQueEmbedV1Route
   ApiPublicCronDomainVerifyRoute: typeof ApiPublicCronDomainVerifyRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicCronTenantDomainVerifyRoute: typeof ApiPublicCronTenantDomainVerifyRoute
   ApiPublicCronWebhooksRoute: typeof ApiPublicCronWebhooksRoute
   ApiPublicCronWorkflowsRoute: typeof ApiPublicCronWorkflowsRoute
   ApiPublicEmbedSplatRoute: typeof ApiPublicEmbedSplatRoute
+  ApiPublicEmbedAnalyticsRoute: typeof ApiPublicEmbedAnalyticsRoute
+  ApiPublicEmbedCheckOriginRoute: typeof ApiPublicEmbedCheckOriginRoute
   ApiPublicHooksBackupRoute: typeof ApiPublicHooksBackupRoute
   ApiPublicMSplatRoute: typeof ApiPublicMSplatRoute
   ApiPublicMarketingLeadRoute: typeof ApiPublicMarketingLeadRoute
@@ -1739,6 +1791,13 @@ declare module '@tanstack/react-router' {
       path: '/dr'
       fullPath: '/admin/dr'
       preLoaderRoute: typeof AuthenticatedAdminDrRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/embed': {
+      id: '/_authenticated/admin/embed'
+      path: '/embed'
+      fullPath: '/admin/embed'
+      preLoaderRoute: typeof AuthenticatedAdminEmbedRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/experiments': {
@@ -2049,6 +2108,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTrackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/embed/que-embed/v1': {
+      id: '/embed/que-embed/v1'
+      path: '/embed/que-embed/v1'
+      fullPath: '/embed/que-embed/v1'
+      preLoaderRoute: typeof EmbedQueEmbedV1RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$slug/': {
       id: '/u/$slug/'
       path: '/'
@@ -2145,6 +2211,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/embed/$'
       fullPath: '/api/public/embed/$'
       preLoaderRoute: typeof ApiPublicEmbedSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/embed/analytics': {
+      id: '/api/public/embed/analytics'
+      path: '/api/public/embed/analytics'
+      fullPath: '/api/public/embed/analytics'
+      preLoaderRoute: typeof ApiPublicEmbedAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/embed/check-origin': {
+      id: '/api/public/embed/check-origin'
+      path: '/api/public/embed/check-origin'
+      fullPath: '/api/public/embed/check-origin'
+      preLoaderRoute: typeof ApiPublicEmbedCheckOriginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/backup': {
@@ -2244,6 +2324,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminDbHealthRoute: typeof AuthenticatedAdminDbHealthRoute
   AuthenticatedAdminDrRoute: typeof AuthenticatedAdminDrRoute
+  AuthenticatedAdminEmbedRoute: typeof AuthenticatedAdminEmbedRoute
   AuthenticatedAdminExperimentsRoute: typeof AuthenticatedAdminExperimentsRoute
   AuthenticatedAdminExperimentsConfigRoute: typeof AuthenticatedAdminExperimentsConfigRoute
   AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
@@ -2257,6 +2338,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminDbHealthRoute: AuthenticatedAdminDbHealthRoute,
   AuthenticatedAdminDrRoute: AuthenticatedAdminDrRoute,
+  AuthenticatedAdminEmbedRoute: AuthenticatedAdminEmbedRoute,
   AuthenticatedAdminExperimentsRoute: AuthenticatedAdminExperimentsRoute,
   AuthenticatedAdminExperimentsConfigRoute:
     AuthenticatedAdminExperimentsConfigRoute,
@@ -2460,12 +2542,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMetricsRoute: ApiPublicMetricsRoute,
   ApiPublicOpsBriefingRoute: ApiPublicOpsBriefingRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
+  EmbedQueEmbedV1Route: EmbedQueEmbedV1Route,
   ApiPublicCronDomainVerifyRoute: ApiPublicCronDomainVerifyRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicCronTenantDomainVerifyRoute: ApiPublicCronTenantDomainVerifyRoute,
   ApiPublicCronWebhooksRoute: ApiPublicCronWebhooksRoute,
   ApiPublicCronWorkflowsRoute: ApiPublicCronWorkflowsRoute,
   ApiPublicEmbedSplatRoute: ApiPublicEmbedSplatRoute,
+  ApiPublicEmbedAnalyticsRoute: ApiPublicEmbedAnalyticsRoute,
+  ApiPublicEmbedCheckOriginRoute: ApiPublicEmbedCheckOriginRoute,
   ApiPublicHooksBackupRoute: ApiPublicHooksBackupRoute,
   ApiPublicMSplatRoute: ApiPublicMSplatRoute,
   ApiPublicMarketingLeadRoute: ApiPublicMarketingLeadRoute,

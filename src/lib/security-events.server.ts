@@ -66,6 +66,12 @@ export const SECURITY_EVENTS = {
   WEBHOOK_SIGNATURE_INVALID: "webhook.signature_invalid",
   WEBHOOK_REPLAY_ATTEMPT: "webhook.replay_attempt",
   DOMAIN_VERIFY_FOREIGN_TENANT: "domains.verify_foreign_tenant",
+  // Disaster recovery — Phase 18
+  DRILL_FAILURE: "dr.drill_failure",
+  BACKUP_RPO_BREACH: "dr.backup_rpo_breach",
+  WAL_GAP_ALERT: "dr.wal_gap_alert",
+  // Embedding — Phase 19
+  EMBED_ORIGIN_BLOCKED: "embed.origin_blocked",
 } as const;
 
 export type SecurityEventName = (typeof SECURITY_EVENTS)[keyof typeof SECURITY_EVENTS];
