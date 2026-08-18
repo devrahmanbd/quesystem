@@ -86,7 +86,8 @@ export const Route = createFileRoute("/api/public/track")({
           key: clientIp(request),
           limit: 120,
           windowSec: 60,
-          failureMode: "closed",
+          tier: "ANONYMOUS",
+          tenantId: "system",
         });
         if (!rl.ok) return tooManyRequests(headers);
 

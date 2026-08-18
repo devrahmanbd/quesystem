@@ -47,6 +47,7 @@ export const SECURITY_EVENTS = {
   // Abuse
   BLOCKLIST_HIT: "abuse.blocklist_hit",
   RATE_LIMIT_TRIGGERED: "abuse.rate_limit_triggered",
+  RATE_LIMIT_FAIL_CLOSED: "abuse.rate_limit_fail_closed",
   // System
   WEBHOOK_SIGNATURE_INVALID: "webhook.signature_invalid",
   WEBHOOK_REPLAY_ATTEMPT: "webhook.replay_attempt",

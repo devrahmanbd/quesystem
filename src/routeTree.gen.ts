@@ -51,6 +51,7 @@ import { Route as AuthenticatedAdminExperimentsRouteImport } from './routes/_aut
 import { Route as AuthenticatedAdminExperimentsConfigRouteImport } from './routes/_authenticated/admin.experiments-config'
 import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
 import { Route as AuthenticatedAdminRetentionRouteImport } from './routes/_authenticated/admin.retention'
+import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authenticated/admin.security'
 import { Route as AuthenticatedAdminSsoRouteImport } from './routes/_authenticated/admin.sso'
 import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
@@ -331,6 +332,12 @@ const AuthenticatedAdminRetentionRoute =
   AuthenticatedAdminRetentionRouteImport.update({
     id: '/retention',
     path: '/retention',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminSecurityRoute =
+  AuthenticatedAdminSecurityRouteImport.update({
+    id: '/security',
+    path: '/security',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminSsoRoute = AuthenticatedAdminSsoRouteImport.update({
@@ -745,6 +752,7 @@ export interface FileRoutesByFullPath {
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
+  '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
@@ -851,6 +859,7 @@ export interface FileRoutesByTo {
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
+  '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
@@ -961,6 +970,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/admin/retention': typeof AuthenticatedAdminRetentionRoute
+  '/_authenticated/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/_authenticated/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
@@ -1071,6 +1081,7 @@ export interface FileRouteTypes {
     | '/admin/experiments-config'
     | '/admin/permissions'
     | '/admin/retention'
+    | '/admin/security'
     | '/admin/sso'
     | '/admin/system'
     | '/dashboard/analytics'
@@ -1177,6 +1188,7 @@ export interface FileRouteTypes {
     | '/admin/experiments-config'
     | '/admin/permissions'
     | '/admin/retention'
+    | '/admin/security'
     | '/admin/sso'
     | '/admin/system'
     | '/dashboard/analytics'
@@ -1286,6 +1298,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/experiments-config'
     | '/_authenticated/admin/permissions'
     | '/_authenticated/admin/retention'
+    | '/_authenticated/admin/security'
     | '/_authenticated/admin/sso'
     | '/_authenticated/admin/system'
     | '/_authenticated/dashboard/analytics'
@@ -1702,6 +1715,13 @@ declare module '@tanstack/react-router' {
       path: '/retention'
       fullPath: '/admin/retention'
       preLoaderRoute: typeof AuthenticatedAdminRetentionRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/security': {
+      id: '/_authenticated/admin/security'
+      path: '/security'
+      fullPath: '/admin/security'
+      preLoaderRoute: typeof AuthenticatedAdminSecurityRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/sso': {
@@ -2168,6 +2188,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminExperimentsConfigRoute: typeof AuthenticatedAdminExperimentsConfigRoute
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedAdminRetentionRoute: typeof AuthenticatedAdminRetentionRoute
+  AuthenticatedAdminSecurityRoute: typeof AuthenticatedAdminSecurityRoute
   AuthenticatedAdminSsoRoute: typeof AuthenticatedAdminSsoRoute
   AuthenticatedAdminSystemRoute: typeof AuthenticatedAdminSystemRoute
 }
@@ -2179,6 +2200,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
     AuthenticatedAdminExperimentsConfigRoute,
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedAdminRetentionRoute: AuthenticatedAdminRetentionRoute,
+  AuthenticatedAdminSecurityRoute: AuthenticatedAdminSecurityRoute,
   AuthenticatedAdminSsoRoute: AuthenticatedAdminSsoRoute,
   AuthenticatedAdminSystemRoute: AuthenticatedAdminSystemRoute,
 }

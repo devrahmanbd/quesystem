@@ -1,0 +1,96 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { DashboardShell } from "@/components/dashboard-shell";
+import { checkIsAdmin } from "@/lib/admin.functions";
+import { listSecurityEvents, type SecurityEventRow } from "@/lib/admin.security.functions";
+
+export const Route = createFileRoute("/_authenticated/admin/security")({
+  component: AdminSecurityPage,
+});
+
+function AdminSecurityPage() {
+  const access = useQuery({ queryKey: ["is-admin"], queryFn: useServerFn(checkIsAdmin) });
+  const listFn = useServerFn(listSecurityEvents);
+  const q = useQuery<SecurityEventRow[]>({
+    queryKey: ["security-events"],
+    queryFn: () => listFn({ data: { limit: 50 } }),
+    enabled: !!access.data?.isAdmin,
+  });
+
+  if (!access.data?.isAdmin) {
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Super-admin only.</p>
+      </DashboardShell>
+    );
+  }
+
+  const rows = q.data ?? [];
+  const failClosed = rows.filter((r) => r.event === "abuse.rate_limit_fail_closed");
+  const limitTriggered = rows.filter((r) => r.event === "abuse.rate_limit_triggered");
+
+  return (
+    <DashboardShell>
+      <div className="space-y-6">
+        <header>
+          <h1 className="font-display text-2xl">Security audit surface</h1>
+          <p className="text-sm text-muted-foreground">
+            Append-only evidence trail. Super-admins only; tenant members cannot observe it.
+          </p>
+        </header>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Stat label="Total events" value={rows.length.toString()} />
+          <Stat label="Rate-limit failures" value={failClosed.length.toString()} />
+          <Stat label="Rate-limit triggers" value={limitTriggered.length.toString()} />
+        </div>
+
+        <div className="overflow-auto rounded-xl border border-border">
+          <table className="min-w-full text-xs">
+            <thead className="bg-muted/50 text-left">
+              <tr>
+                <th className="p-2">Created</th>
+                <th className="p-2">Tenant</th>
+                <th className="p-2">Event</th>
+                <th className="p-2">Severity</th>
+                <th className="p-2">IP</th>
+                <th className="p-2">Payload</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-t border-border/50">
+                  <td className="p-2 whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</td>
+                  <td className="p-2 font-mono">{r.tenant_id?.slice(0, 8)}...</td>
+                  <td className="p-2">{r.event}</td>
+                  <td className="p-2">{r.severity}</td>
+                  <td className="p-2 font-mono">{r.ip ?? "—"}</td>
+                  <td className="p-2 max-w-[240px] truncate font-mono text-[11px]">
+                    {r.payload ? JSON.stringify(r.payload) : "—"}
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                    No security events yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </DashboardShell>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-1 font-display text-2xl">{value}</p>
+    </div>
+  );
+}
