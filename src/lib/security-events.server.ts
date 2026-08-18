@@ -103,6 +103,15 @@ export const SECURITY_EVENTS = {
   MCP_SERVER_UNAUTHORIZED: "mcp.server_unauthorized",
   MCP_SESSION_CREATED: "mcp.session_created",
   MCP_SESSION_EXPIRED: "mcp.session_expired",
+  // Integration platform — Phase 25
+  INTEGRATION_SECRET_STORED: "integration.secret_stored",
+  INTEGRATION_SECRET_ACCESS_DENIED: "integration.secret_access_denied",
+  INTEGRATION_HEALTH_DEGRADED: "integration.health_degraded",
+  INTEGRATION_HEALTH_RECOVERED: "integration.health_recovered",
+  INTEGRATION_CIRCUIT_OPEN: "integration.circuit_open",
+  INTEGRATION_CIRCUIT_HALF_OPEN: "integration.circuit_half_open",
+  INTEGRATION_CIRCUIT_CLOSED: "integration.circuit_closed",
+  INTEGRATION_WEBHOOK_REPLAY_REJECTED: "integration.webhook_replay_rejected",
 } as const;
 
 export type SecurityEventName = (typeof SECURITY_EVENTS)[keyof typeof SECURITY_EVENTS];

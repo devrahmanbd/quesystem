@@ -54,6 +54,7 @@ import { Route as AuthenticatedAdminDrRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedAdminEmbedRouteImport } from './routes/_authenticated/admin.embed'
 import { Route as AuthenticatedAdminExperimentsRouteImport } from './routes/_authenticated/admin.experiments'
 import { Route as AuthenticatedAdminExperimentsConfigRouteImport } from './routes/_authenticated/admin.experiments-config'
+import { Route as AuthenticatedAdminIntegrationsRouteImport } from './routes/_authenticated/admin.integrations'
 import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
 import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
 import { Route as AuthenticatedAdminRetentionRouteImport } from './routes/_authenticated/admin.retention'
@@ -364,6 +365,12 @@ const AuthenticatedAdminExperimentsConfigRoute =
   AuthenticatedAdminExperimentsConfigRouteImport.update({
     id: '/experiments-config',
     path: '/experiments-config',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminIntegrationsRoute =
+  AuthenticatedAdminIntegrationsRouteImport.update({
+    id: '/integrations',
+    path: '/integrations',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminModerationRoute =
@@ -863,6 +870,7 @@ export interface FileRoutesByFullPath {
   '/admin/embed': typeof AuthenticatedAdminEmbedRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
+  '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
@@ -987,6 +995,7 @@ export interface FileRoutesByTo {
   '/admin/embed': typeof AuthenticatedAdminEmbedRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
+  '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
@@ -1115,6 +1124,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/embed': typeof AuthenticatedAdminEmbedRoute
   '/_authenticated/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/_authenticated/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
+  '/_authenticated/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/admin/retention': typeof AuthenticatedAdminRetentionRoute
@@ -1243,6 +1253,7 @@ export interface FileRouteTypes {
     | '/admin/embed'
     | '/admin/experiments'
     | '/admin/experiments-config'
+    | '/admin/integrations'
     | '/admin/moderation'
     | '/admin/permissions'
     | '/admin/retention'
@@ -1367,6 +1378,7 @@ export interface FileRouteTypes {
     | '/admin/embed'
     | '/admin/experiments'
     | '/admin/experiments-config'
+    | '/admin/integrations'
     | '/admin/moderation'
     | '/admin/permissions'
     | '/admin/retention'
@@ -1494,6 +1506,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/embed'
     | '/_authenticated/admin/experiments'
     | '/_authenticated/admin/experiments-config'
+    | '/_authenticated/admin/integrations'
     | '/_authenticated/admin/moderation'
     | '/_authenticated/admin/permissions'
     | '/_authenticated/admin/retention'
@@ -1956,6 +1969,13 @@ declare module '@tanstack/react-router' {
       path: '/experiments-config'
       fullPath: '/admin/experiments-config'
       preLoaderRoute: typeof AuthenticatedAdminExperimentsConfigRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/integrations': {
+      id: '/_authenticated/admin/integrations'
+      path: '/integrations'
+      fullPath: '/admin/integrations'
+      preLoaderRoute: typeof AuthenticatedAdminIntegrationsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/moderation': {
@@ -2527,6 +2547,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminEmbedRoute: typeof AuthenticatedAdminEmbedRoute
   AuthenticatedAdminExperimentsRoute: typeof AuthenticatedAdminExperimentsRoute
   AuthenticatedAdminExperimentsConfigRoute: typeof AuthenticatedAdminExperimentsConfigRoute
+  AuthenticatedAdminIntegrationsRoute: typeof AuthenticatedAdminIntegrationsRoute
   AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedAdminRetentionRoute: typeof AuthenticatedAdminRetentionRoute
@@ -2543,6 +2564,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminExperimentsRoute: AuthenticatedAdminExperimentsRoute,
   AuthenticatedAdminExperimentsConfigRoute:
     AuthenticatedAdminExperimentsConfigRoute,
+  AuthenticatedAdminIntegrationsRoute: AuthenticatedAdminIntegrationsRoute,
   AuthenticatedAdminModerationRoute: AuthenticatedAdminModerationRoute,
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedAdminRetentionRoute: AuthenticatedAdminRetentionRoute,
