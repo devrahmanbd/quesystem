@@ -96,6 +96,13 @@ export const SECURITY_EVENTS = {
   CUSTOMER_WEBHOOK_DEAD_LETTERED: "webhook.customer_dead_lettered",
   CUSTOMER_WEBHOOK_AUTO_DISABLED: "webhook.customer_auto_disabled",
   CUSTOMER_WEBHOOK_REACTIVATED: "webhook.customer_reactivated",
+  // MCP server — Phase 24
+  MCP_TOOL_INVOKED: "mcp.tool_invoked",
+  MCP_TOOL_SCOPE_DENIED: "mcp.tool_scope_denied",
+  MCP_TOOL_RATE_LIMITED: "mcp.tool_rate_limited",
+  MCP_SERVER_UNAUTHORIZED: "mcp.server_unauthorized",
+  MCP_SESSION_CREATED: "mcp.session_created",
+  MCP_SESSION_EXPIRED: "mcp.session_expired",
 } as const;
 
 export type SecurityEventName = (typeof SECURITY_EVENTS)[keyof typeof SECURITY_EVENTS];

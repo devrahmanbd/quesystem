@@ -1,0 +1,20 @@
+{
+  "name": "@que/mcp-server",
+  "version": "1.0.0",
+  "description": "QUE MCP Server — Streamable HTTP and stdio transports for AI agent integrations",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "que-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start:stdio": "node dist/index.js --mode stdio",
+    "start:http": "node dist/index.js --mode http"
+  },
+  "files": ["dist"],
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
