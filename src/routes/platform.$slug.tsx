@@ -2,7 +2,6 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { platformPages } from "@/lib/marketing-content";
 import { MarketingPageView } from "@/components/marketing-page";
 import { QueBookingEnginePage } from "@/components/que-booking-engine-page";
-import { QueHeadlessCmsPage } from "@/components/que-headless-cms-page";
 import { keywordsFor } from "@/lib/seo-keywords";
 
 const PLATFORM_ORIGIN = "https://que.qubickle.com";
@@ -49,7 +48,6 @@ export const Route = createFileRoute("/platform/$slug")({
   component: () => {
     const params = Route.useParams({ select: (p) => p });
     if (params.slug === "booking-engine") return <QueBookingEnginePage />;
-    if (params.slug === "headless-cms") return <QueHeadlessCmsPage />;
     return <MarketingPageView page={Route.useLoaderData()} />;
   },
 });

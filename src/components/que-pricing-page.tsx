@@ -138,7 +138,7 @@ const COMPARISON: CompRow[] = [
       { name: "Group and ticketed events", start: "✓", grow: "✓", complex: "✓" },
       { name: "Recurring bookings and packages", start: "✓", grow: "✓", complex: "✓" },
       { name: "Deposits and cancellation windows", start: "✓", grow: "✓", complex: "✓" },
-      { name: "Custom booking surfaces (headless)", start: "—", grow: "Custom", complex: "Custom" },
+      { name: "Custom booking surfaces", start: "—", grow: "Custom", complex: "Custom" },
     ],
   },
   {
