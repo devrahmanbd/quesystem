@@ -18,6 +18,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DocumentationRouteImport } from './routes/documentation'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as LandingRouteImport } from './routes/landing'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
@@ -158,6 +159,11 @@ const FeaturesRoute = FeaturesRouteImport.update({
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
   path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LandingRoute = LandingRouteImport.update({
+  id: '/landing',
+  path: '/landing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsSitemapDotxmlRoute = NewsSitemapDotxmlRouteImport.update({
@@ -706,6 +712,7 @@ export interface FileRoutesByFullPath {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -813,6 +820,7 @@ export interface FileRoutesByTo {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -920,6 +928,7 @@ export interface FileRoutesById {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
   '/refund-policy': typeof RefundPolicyRoute
@@ -1029,6 +1038,7 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/landing'
     | '/news-sitemap.xml'
     | '/pricing'
     | '/refund-policy'
@@ -1136,6 +1146,7 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/landing'
     | '/news-sitemap.xml'
     | '/pricing'
     | '/refund-policy'
@@ -1242,6 +1253,7 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/landing'
     | '/news-sitemap.xml'
     | '/pricing'
     | '/refund-policy'
@@ -1351,6 +1363,7 @@ export interface RootRouteChildren {
   DocumentationRoute: typeof DocumentationRoute
   FeaturesRoute: typeof FeaturesRoute
   HelpRoute: typeof HelpRoute
+  LandingRoute: typeof LandingRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
   PricingRoute: typeof PricingRoute
   RefundPolicyRoute: typeof RefundPolicyRoute
@@ -1458,6 +1471,13 @@ declare module '@tanstack/react-router' {
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/landing': {
+      id: '/landing'
+      path: '/landing'
+      fullPath: '/landing'
+      preLoaderRoute: typeof LandingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/news-sitemap.xml': {
@@ -2328,6 +2348,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocumentationRoute: DocumentationRoute,
   FeaturesRoute: FeaturesRoute,
   HelpRoute: HelpRoute,
+  LandingRoute: LandingRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
   PricingRoute: PricingRoute,
   RefundPolicyRoute: RefundPolicyRoute,
