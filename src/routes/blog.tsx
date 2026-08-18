@@ -40,32 +40,39 @@ type JournalArticle = Pick<
 };
 
 const VISUALS: Record<string, ArticleVisual> = {
-  "reliable-booking-operations": {
+  "appointment-management-productivity": {
     src: "/marketing/que-journal-featured.png",
-    alt: "Exploded diagram of a booking's lifecycle flowing from request through confirmation to resolution, beside its calendar grid.",
+    alt: "A week running as a four-part machine: enquiries answered, appointments confirmed, days delivered, evidence written.",
   },
-  "self-hosting-a-serious-saas": {
-    src: "/marketing/que-journal-deepread.png",
-    alt: "Diagram of a self-hosted server stack with backup loops, observability rails and a recovery tree.",
-  },
-  "tenant-isolation-and-operational-trust": {
-    src: "/marketing/que-journal-trust.png",
-    alt: "Three contained tenant rooms with distinct constellations separated by walled boundaries.",
-  },
-  "reducing-scheduling-context-switching": {
+  "manual-scheduling-productivity-cost": {
     src: "/marketing/que-journal-context.png",
     alt: "A tangle of interrupted signals narrowing through a calm rail into one kept promise.",
+  },
+  "appointment-management-salons-studios": {
+    src: "/marketing/que-journal-featured.png",
+    alt: "A lattice of chairs, rooms and practitioners resolving into honest bookable slots.",
+  },
+  "appointment-management-clinics-medspas": {
+    src: "/marketing/que-journal-trust.png",
+    alt: "Consultation states flowing into treatment eligibility, with the booking record as evidence.",
+  },
+  "multi-location-appointment-control": {
+    src: "/marketing/que-journal-deepread.png",
+    alt: "Several site fronts resolving into one central computed model with a shared read.",
+  },
+  "ten-minute-weekly-review": {
+    src: "/marketing/que-journal-context.png",
+    alt: "A narrow weekly rhythm: five reads of the record ending in one written change.",
   },
 };
 
 function toJournal(article: EditorialArticle): JournalArticle {
   const minutes = article.readingMinutes;
-  const deck: JournalArticle["deck"] =
-    minutes >= 30
-      ? "deep-read"
-      : minutes >= 20
-        ? "latest"
-        : "practical";
+  const deck: JournalArticle["deck"] = article.featured
+    ? "deep-read"
+    : minutes >= 15
+      ? "latest"
+      : "practical";
   return {
     slug: article.slug,
     title: article.title,
@@ -85,33 +92,41 @@ function toJournal(article: EditorialArticle): JournalArticle {
 /* Point of view: real statements drawn from the journal's own writing. */
 const POINT_OF_VIEW = [
   {
-    statement: "The booking is only the beginning.",
-    note: "The promise around an appointment lives in the days after it is made.",
-    slug: "reliable-booking-operations",
+    statement: "Appointment management decides productivity quietly.",
+    note: "It decides what the team's hours are spent on — answer policy in the policy, work in the people.",
+    slug: "appointment-management-productivity",
   },
   {
-    statement: "States, ownership and recovery matter more than a green grid.",
-    note: "Availability is a system property, not a calendar color.",
-    slug: "reliable-booking-operations",
+    statement: "Availability is a policy, not a grid.",
+    note: "Honest slots are slots the system refused the impossible versions of.",
+    slug: "appointment-management-productivity",
   },
   {
-    statement: "Control you can hold is worth more than convenience you rent.",
-    note: "Self-hosting is a responsibility ledger, and the honest one is worth keeping.",
-    slug: "self-hosting-a-serious-saas",
+    statement: "The record before the ritual, the policy before the record.",
+    note: "The ten-minute review only compounds when the evidence underneath it is trustworthy.",
+    slug: "ten-minute-weekly-review",
   },
   {
-    statement: "Isolation is an operating practice, not a slogan.",
-    note: "Trust between tenants is proved with evidence, not asserted in marketing.",
-    slug: "tenant-isolation-and-operational-trust",
+    statement: "Confirmation is a workflow, not a phone call.",
+    note: "Deposits and reminders only work when they are the same workflow answering one question.",
+    slug: "appointment-management-salons-studios",
   },
   {
-    statement: "Good software should reduce mental overhead, not add dashboards.",
-    note: "The work should stay in one place, with the promise kept visible.",
-    slug: "reducing-scheduling-context-switching",
+    statement: "Control you can read is worth more than control you compile.",
+    note: "The operator's job is reading the picture, not rebuilding it every Friday.",
+    slug: "multi-location-appointment-control",
   },
 ];
 
-const PRACTICAL_TOPICS = ["scheduling", "booking", "recovery", "workflow", "availability", "migration"];
+const PRACTICAL_TOPICS = [
+  "appointment management",
+  "productivity",
+  "scheduling",
+  "booking",
+  "studios & salons",
+  "clinics & med spas",
+  "multi-location",
+];
 
 type FilterState = { topic: string; type: string; q: string };
 
@@ -170,17 +185,18 @@ export const Route = createFileRoute("/blog")({
         description: article.excerpt,
         datePublished: article.publishedAt,
         dateModified: article.updatedAt,
+        keywords: article.keywords.join(", "),
         author: { "@type": "Organization", name: article.author },
-        publisher: { "@type": "Organization", name: "QUE", url: "https://que.qubickle.com/" },
+        publisher: { "@type": "Organization", name: "QUBICKLE", url: "https://que.qubickle.com/" },
         url: `https://que.qubickle.com/blog/${article.slug}`,
         mainEntityOfPage: `https://que.qubickle.com/blog/${article.slug}`,
       },
     }));
     return {
       meta: publicMetaFor("/blog", {
-        title: "QUE Journal — Ideas for Better-Running Businesses — QUE",
+        title: "QUE Journal — Productivity & Appointments — QUE",
         description:
-          "QUE Journal: booking operations, availability, self-hosting, customer experience and the systems behind better work. Ideas worth reading.",
+          "QUE Journal, from QUE — a product of QUBICKLE: how appointment management decides productivity, with playbooks for salons, clinics and multi-location teams.",
       }),
       links: [
         { rel: "canonical", href: "https://que.qubickle.com/blog" },
@@ -195,8 +211,8 @@ export const Route = createFileRoute("/blog")({
             name: "QUE Journal",
             url: "https://que.qubickle.com/blog",
             description:
-              "Ideas for building a better-running business — booking operations, availability, self-hosting and the systems behind better work.",
-            publisher: { "@type": "Organization", name: "QUE", url: "https://que.qubickle.com/" },
+              "How appointment management decides productivity — productivity systems and playbooks for studios & salons, clinics & med spas, and multi-location teams. From QUE, a product of QUBICKLE.",
+            publisher: { "@type": "Organization", name: "QUBICKLE", url: "https://que.qubickle.com/" },
           }),
         },
         {
@@ -240,7 +256,7 @@ function BlogIndex() {
         slug: post.slug,
         title: post.title,
         excerpt: post.excerpt ?? "Published QUE editorial content.",
-        pillar: "booking-operations",
+        pillar: "productivity-systems" as const,
         label: "QUE editorial",
         author: "QUE editorial",
         publishedAt: post.published_at ?? "",
@@ -256,7 +272,7 @@ function BlogIndex() {
   }, [cmsPosts]);
 
   const featured = useMemo(
-    () => articles.find((a) => a.slug === "reliable-booking-operations") ?? articles[0],
+    () => articles.find((a) => a.slug === "appointment-management-productivity") ?? articles[0],
     [articles],
   );
   const deepRead = useMemo(
@@ -269,7 +285,7 @@ function BlogIndex() {
   const latestPool = useMemo(
     () =>
       articles.filter(
-        (a) => a.slug !== featured.slug && a.slug !== deepRead.slug,
+        (a) => a.slug !== featured.slug && (!deepRead || a.slug !== deepRead.slug),
       ),
     [articles, featured, deepRead],
   );
@@ -326,9 +342,11 @@ function BlogIndex() {
             </p>
             <h1 id="journal-title">Ideas for building a better-running business.</h1>
             <p className="que-journal__lede">
-              QUE explores booking operations, customer experience, service businesses,
-              automation, technology and the systems behind better work. Read by the question
-              you are carrying, not by the date something was published.
+              The QUE Journal — from QUE, a product of QUBICKLE — studies how time-based
+              teams spend their hours and how appointment management quietly decides
+              productivity. Playbooks for studios and salons, clinics and med spas, and
+              multi-location teams. Read by the question you are carrying, not by the date
+              something was published.
             </p>
             <div className="que-journal__hero-actions">
               <a href="#journal-latest" className="que-journal__cta que-journal__cta--solid">
