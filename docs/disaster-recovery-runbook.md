@@ -396,3 +396,83 @@ FROM company_members m
 LEFT JOIN companies c ON m.company_id = c.id
 WHERE c.id IS NULL;
 ```
+
+
+---
+
+## Appendix C: Custom Domain Certificate Automation (Phase 20)
+
+### C.1 Architecture
+
+QUE serves custom domains through an **edge TLS proxy** (OpenResty with `lua-resty-acme`) that issues and renews Let's Encrypt certificates on demand. The app layer orchestrates verification and cert-status tracking:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ Edge (OpenResty + lua-resty-acme)                               │
+│   - On-demand cert issuance via ACME HTTP-01 / TLS-ALPN-01      │
+│   - Cert storage: /etc/openresty/certs/<hostname>/              │
+│   - Allow-list: Redis SET `tls:allowed_domains` (EDGE_ALLOWED_DOMAINS_KEY) │
+└────────────────────────┬────────────────────────────────────────┘
+                         │ proxies verified hostnames only
+┌────────────────────────▼────────────────────────────────────────┐
+│ App layer                                                       │
+│   - tenant_domains table: verification + cert_status lifecycle  │
+│   - tenant-domain-verifier.server.ts: DNS check + allow-list   │
+│   - acme-retry.server.ts: cert retry queue + backoff            │
+│   - domain-health.server.ts: recheck + revocation on DNS removal│
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### C.2 Certificate Lifecycle
+
+1. **Tenant requests domain** → `addTenantDomain()` creates row with `verification_token`, status `pending`.
+2. **DNS verification** → `verifyTenantDomainById()` checks `_que-verify.<host>` TXT record; on success status → `verified`, hostname SADD'd to `tls:allowed_domains`.
+3. **Cert issuance** → `scheduleMissingCertRetries()` enqueues `acme.retry` jobs for verified domains without a cert. `drainAcmeRetryQueue()` probes `https://<host>/api/public/healthz`; a successful TLS handshake means the edge issued a trusted cert. On success: `cert_status = "issued"`, `status = "active"`.
+4. **Renewal** → Let's Encrypt certs auto-renew at the edge ~30 days before expiry. The app tracks `cert_renews_at` for monitoring.
+5. **Revocation** → `recheckVerifiedDomains()` (cron every 15–30 min) confirms the TXT record still exists. On removal: `status = "revoked"`, hostname SREM'd from allow-list, cert auto-expires at edge (not renewed).
+
+### C.3 Certificate Paths (on edge server)
+
+```
+/etc/openresty/certs/<hostname>/fullchain.pem   # Issued certificate chain
+/etc/openresty/certs/<hostname>/privkey.pem     # Private key
+/etc/openresty/certs/<hostname>/account.key     # ACME account key
+```
+
+### C.4 Key Environment Variables
+
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `TENANT_DOMAIN_A_TARGET` | Expected A record for HTTP verification | `185.158.133.1` |
+| `TENANT_DOMAIN_CNAME_TARGET` | Expected CNAME target for CNAME verification | `edge.que.qubickle.com` |
+| `REDIS_REST_URL` | Redis endpoint for edge allow-list | `https://redis.example.com/command` |
+| `REDIS_REST_TOKEN` | Redis auth token | `webdis_basic_auth` |
+| `REDIS_REST_FLAVOR` | Redis adapter flavor (`webdis` or `upstash`) | `webdis` |
+| `EDGE_ALLOWED_DOMAINS_KEY` | Redis key for allowed hostnames | `tls:allowed_domains` |
+| `PLATFORM_DOMAINS` | Comma-separated platform hosts (not custom domains) | `que.qubickle.com,localhost` |
+
+### C.5 Cron Schedule
+
+| Cron | Endpoint | Auth | Frequency |
+|------|----------|------|-----------|
+| Verify pending | `POST /api/public/cron/tenant-domain-verify` | `CRON_SECRET` | Every 5–15 min |
+| Recheck + revoke | `POST /api/public/cron/domain-recheck` | `CRON_SECRET` | Every 15–30 min |
+
+pg_cron example:
+```sql
+SELECT cron.schedule('domain-verify', '*/10 * * * *',
+  $$SELECT net.http_post('https://app.que.qubickle.com/api/public/cron/tenant-domain-verify',
+    headers := jsonb_build_object('x-cron-secret', current_setting('app.cron_secret')))::int$$);
+
+SELECT cron.schedule('domain-recheck', '*/20 * * * *',
+  $$SELECT net.http_post('https://app.que.qubickle.com/api/public/cron/domain-recheck',
+    headers := jsonb_build_object('x-cron-secret', current_setting('app.cron_secret')))::int$$);
+```
+
+### C.6 Disaster Recovery — Cert Re-Issuance After Restore
+
+After a full DR restore:
+1. Run the verify cron to re-validate all domains against DNS.
+2. Run the recheck cron to revoke any domains whose verification records are gone.
+3. The `scheduleMissingCertRetries()` function will automatically re-enqueue cert issuance for verified domains.
+4. Monitor `/admin/security` → Domain health section for cert issuance progress.

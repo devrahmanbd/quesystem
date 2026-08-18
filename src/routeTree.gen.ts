@@ -103,6 +103,7 @@ import { Route as USlugLoginRouteImport } from './routes/u.$slug.login'
 import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
 import { Route as AuthenticatedDashboardIntegrationsStatusRouteImport } from './routes/_authenticated/dashboard.integrations.status'
+import { Route as ApiPublicCronDomainRecheckRouteImport } from './routes/api/public/cron.domain-recheck'
 import { Route as ApiPublicCronDomainVerifyRouteImport } from './routes/api/public/cron.domain-verify'
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
 import { Route as ApiPublicCronTenantDomainVerifyRouteImport } from './routes/api/public/cron.tenant-domain-verify'
@@ -640,6 +641,12 @@ const AuthenticatedDashboardIntegrationsStatusRoute =
     path: '/status',
     getParentRoute: () => AuthenticatedDashboardIntegrationsRoute,
   } as any)
+const ApiPublicCronDomainRecheckRoute =
+  ApiPublicCronDomainRecheckRouteImport.update({
+    id: '/api/public/cron/domain-recheck',
+    path: '/api/public/cron/domain-recheck',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronDomainVerifyRoute =
   ApiPublicCronDomainVerifyRouteImport.update({
     id: '/api/public/cron/domain-verify',
@@ -848,6 +855,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug/': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/tenant-domain-verify': typeof ApiPublicCronTenantDomainVerifyRoute
@@ -962,6 +970,7 @@ export interface FileRoutesByTo {
   '/u/$slug': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/tenant-domain-verify': typeof ApiPublicCronTenantDomainVerifyRoute
@@ -1080,6 +1089,7 @@ export interface FileRoutesById {
   '/u/$slug/': typeof USlugIndexRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/_authenticated/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
   '/api/public/cron/tenant-domain-verify': typeof ApiPublicCronTenantDomainVerifyRoute
@@ -1198,6 +1208,7 @@ export interface FileRouteTypes {
     | '/u/$slug/'
     | '/dashboard/builder/$id'
     | '/dashboard/integrations/status'
+    | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
     | '/api/public/cron/tenant-domain-verify'
@@ -1312,6 +1323,7 @@ export interface FileRouteTypes {
     | '/u/$slug'
     | '/dashboard/builder/$id'
     | '/dashboard/integrations/status'
+    | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
     | '/api/public/cron/tenant-domain-verify'
@@ -1429,6 +1441,7 @@ export interface FileRouteTypes {
     | '/u/$slug/'
     | '/_authenticated/dashboard/builder/$id'
     | '/_authenticated/dashboard/integrations/status'
+    | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
     | '/api/public/cron/tenant-domain-verify'
@@ -1489,6 +1502,7 @@ export interface RootRouteChildren {
   ApiPublicOpsBriefingRoute: typeof ApiPublicOpsBriefingRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   EmbedQueEmbedV1Route: typeof EmbedQueEmbedV1Route
+  ApiPublicCronDomainRecheckRoute: typeof ApiPublicCronDomainRecheckRoute
   ApiPublicCronDomainVerifyRoute: typeof ApiPublicCronDomainVerifyRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
   ApiPublicCronTenantDomainVerifyRoute: typeof ApiPublicCronTenantDomainVerifyRoute
@@ -2171,6 +2185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIntegrationsStatusRouteImport
       parentRoute: typeof AuthenticatedDashboardIntegrationsRoute
     }
+    '/api/public/cron/domain-recheck': {
+      id: '/api/public/cron/domain-recheck'
+      path: '/api/public/cron/domain-recheck'
+      fullPath: '/api/public/cron/domain-recheck'
+      preLoaderRoute: typeof ApiPublicCronDomainRecheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/domain-verify': {
       id: '/api/public/cron/domain-verify'
       path: '/api/public/cron/domain-verify'
@@ -2543,6 +2564,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicOpsBriefingRoute: ApiPublicOpsBriefingRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
   EmbedQueEmbedV1Route: EmbedQueEmbedV1Route,
+  ApiPublicCronDomainRecheckRoute: ApiPublicCronDomainRecheckRoute,
   ApiPublicCronDomainVerifyRoute: ApiPublicCronDomainVerifyRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,
   ApiPublicCronTenantDomainVerifyRoute: ApiPublicCronTenantDomainVerifyRoute,

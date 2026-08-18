@@ -1,6 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { rateLimit } from "@/lib/rate-limit.server";
+import { getRequestHeader } from "@tanstack/react-start/server";
+import {
+  logSecurityEvent,
+  SECURITY_EVENTS,
+  SECURITY_SEVERITY,
+} from "@/lib/security-events.server";
 
 // Hostname: RFC 1123, no protocol, no path, no wildcard.
 const hostnameSchema = z
@@ -28,6 +35,26 @@ export const addTenantDomain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((raw) => addInput.parse(raw))
   .handler(async ({ data, context }) => {
+    // Phase 20: Rate-limit domain requests (AUTHENTICATED tier, 5 per hour per IP)
+    const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? getRequestHeader("x-real-ip") ?? "unknown";
+    const rl = await rateLimit({
+      bucket: "domain.request",
+      key: ip,
+      limit: 5,
+      windowSec: 3600,
+      tier: "AUTHENTICATED",
+      tenantId: data.companyId,
+    });
+    if (!rl.ok) {
+      const { supabaseAdmin: sbAdmin } = await import("@/integrations/supabase/client.server");
+      await logSecurityEvent(sbAdmin, {
+        tenantId: data.companyId,
+        event: SECURITY_EVENTS.DOMAIN_REQUEST_RATE_LIMITED,
+        severity: SECURITY_SEVERITY.WARNING,
+        payload: { ip, hostname: data.hostname },
+      });
+      throw new Error("Too many domain requests. Please try again later.");
+    }
     const { supabase } = context;
     const { assertCanAddDomain, recordDomainAddonCharge } =
       await import("@/lib/tenant-domain-billing.server");
