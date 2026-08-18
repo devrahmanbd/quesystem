@@ -1,10 +1,33 @@
-// Server-only rate limiter backed by Postgres (no Redis required).
-// Use inside `/api/public/*` handlers.
+/**
+ * Server-only rate limiter backed by Redis (primary) and Postgres (fallback).
+ *
+ * Phase 14 of TODO-HARDENING.md: extend to tier registry, per-route
+ * application, and strict fail-closed posture for security surfaces.
+ */
 
-export type RateLimitResult = { ok: boolean; remaining?: number };
+export type RateLimitResult = { ok: boolean; remaining?: number; tier?: string };
 
-// Buckets that protect credential / account-takeover surfaces. These MUST
-// fail closed when the rate-limit infra is unavailable.
+/**
+ * Tiers define the base allowances for different actor classes.
+ * Tighter for anonymous public access; generous for internal automation.
+ */
+export const RATE_LIMIT_TIERS = {
+  /** Public booking links, embed scripts, public discovery. IP-keyed. */
+  ANONYMOUS: { limit: 60, windowSec: 60 },
+  /** Signed-in dashboard sessions. UserID-keyed. */
+  AUTHENTICATED: { limit: 300, windowSec: 60 },
+  /** Future public API keys. KeyID-keyed. */
+  API: { limit: 120, windowSec: 60 },
+  /** Cron, internal webhooks, system maintenance. Service-keyed. */
+  INTERNAL: { limit: 1000, windowSec: 60 },
+} as const;
+
+export type RateLimitTier = keyof typeof RATE_LIMIT_TIERS;
+
+/**
+ * Buckets that protect credential / account-takeover surfaces. These MUST
+ * fail closed when the rate-limit infra is unavailable.
+ */
 const FAIL_CLOSED_PREFIXES = [
   "auth",
   "login",
@@ -14,7 +37,11 @@ const FAIL_CLOSED_PREFIXES = [
   "mfa",
   "otp",
   "magic",
+  "booking.create",
+  "payment",
+  "card",
 ];
+
 function isSensitive(bucket: string): boolean {
   const b = bucket.toLowerCase();
   return FAIL_CLOSED_PREFIXES.some((p) => b.includes(p));
@@ -25,16 +52,19 @@ function isSensitive(bucket: string): boolean {
 const breaker = { failures: 0, openedAt: 0 };
 const BREAKER_THRESHOLD = 5;
 const BREAKER_COOLDOWN_MS = 30_000;
+
 function breakerOpen(): boolean {
   if (breaker.failures < BREAKER_THRESHOLD) return false;
   if (Date.now() - breaker.openedAt < BREAKER_COOLDOWN_MS) return true;
   breaker.failures = 0;
   return false;
 }
+
 function recordFailure() {
   breaker.failures += 1;
   if (breaker.failures === BREAKER_THRESHOLD) breaker.openedAt = Date.now();
 }
+
 function recordSuccess() {
   breaker.failures = 0;
   breaker.openedAt = 0;
@@ -43,58 +73,108 @@ function recordSuccess() {
 export async function rateLimit(opts: {
   bucket: string;
   key: string;
-  limit: number;
-  windowSec: number;
+  limit?: number;
+  windowSec?: number;
+  tier?: RateLimitTier;
+  /** Tenant context for security logging. Required for sensitive paths. */
+  tenantId?: string;
   /** Explicitly opt out only for non-security telemetry that can be dropped. */
   failureMode?: "open" | "closed";
 }): Promise<RateLimitResult> {
+  const tier = opts.tier ?? "ANONYMOUS";
+  const limit = opts.limit ?? RATE_LIMIT_TIERS[tier].limit;
+  const windowSec = opts.windowSec ?? RATE_LIMIT_TIERS[tier].windowSec;
   const sensitive = isSensitive(opts.bucket);
-  const failureMode = opts.failureMode ?? "closed";
+  const failureMode = opts.failureMode ?? (sensitive ? "closed" : "open");
 
   if (breakerOpen()) {
-    // Circuit open: do not touch unavailable backing stores. Browser writes,
-    // authentication, and payment-adjacent buckets fail closed by default.
-    if (failureMode === "closed" || sensitive) {
-      console.warn("[rate-limit] breaker-open fail-closed", opts.bucket);
-      return { ok: false };
+    if (failureMode === "closed") {
+      await logDegradation(opts.bucket, "breaker_open", opts.tenantId);
+      return { ok: false, tier };
     }
-    return { ok: true };
+    return { ok: true, tier };
   }
 
   // Preferred path: Redis token bucket via the cache adapter.
   try {
     const { cacheDriver, cacheIncrWindow } = await import("@/lib/adapters/cache");
     if (cacheDriver() === "redis") {
-      const window = Math.floor(Date.now() / 1000 / opts.windowSec);
-      const hits = await cacheIncrWindow(`rl:${opts.bucket}:${opts.key}:${window}`, opts.windowSec);
+      const window = Math.floor(Date.now() / 1000 / windowSec);
+      const hits = await cacheIncrWindow(`rl:${opts.bucket}:${opts.key}:${window}`, windowSec);
       if (hits != null) {
         recordSuccess();
-        return { ok: hits <= opts.limit, remaining: Math.max(0, opts.limit - hits) };
+        const ok = hits <= limit;
+        if (!ok && sensitive && opts.tenantId) {
+          await logRateLimitTriggered(opts.bucket, opts.key, opts.tenantId);
+        }
+        return { ok, remaining: Math.max(0, limit - hits), tier };
       }
     }
   } catch (e) {
     console.warn("[rate-limit] redis path failed, falling back", (e as Error).message);
   }
 
+  // Fallback path: Postgres RPC.
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await (supabaseAdmin as any).rpc("check_rate_limit", {
       _bucket: opts.bucket,
       _key: opts.key,
-      _limit: opts.limit,
-      _window_seconds: opts.windowSec,
+      _limit: limit,
+      _window_seconds: windowSec,
     });
     if (error) {
       recordFailure();
-      console.warn("[rate-limit] rpc error", error.message);
-      return { ok: failureMode === "open" && !sensitive };
+      if (failureMode === "closed") {
+        await logDegradation(opts.bucket, `rpc_error: ${error.message}`, opts.tenantId);
+      }
+      return { ok: failureMode === "open", tier };
     }
     recordSuccess();
-    return { ok: Boolean(data) };
+    const ok = Boolean(data);
+    if (!ok && sensitive && opts.tenantId) {
+      await logRateLimitTriggered(opts.bucket, opts.key, opts.tenantId);
+    }
+    return { ok, tier };
   } catch (e) {
     recordFailure();
-    console.warn("[rate-limit] exception", (e as Error).message);
-    return { ok: !sensitive };
+    if (failureMode === "closed") {
+      await logDegradation(opts.bucket, `exception: ${(e as Error).message}`, opts.tenantId);
+    }
+    return { ok: failureMode === "open", tier };
+  }
+}
+
+async function logDegradation(bucket: string, reason: string, tenantId?: string) {
+  console.error("[rate-limit] degradation", JSON.stringify({ bucket, reason, tenantId }));
+  if (!tenantId) return;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+    await logSecurityEvent(supabaseAdmin, {
+      tenantId,
+      event: SECURITY_EVENTS.RATE_LIMIT_FAIL_CLOSED,
+      severity: SECURITY_SEVERITY.HIGH,
+      payload: { bucket, reason, failure_mode: "closed" },
+    });
+  } catch (e) {
+    console.error("[rate-limit] failed to log degradation", (e as Error).message);
+  }
+}
+
+async function logRateLimitTriggered(bucket: string, key: string, tenantId?: string) {
+  if (!tenantId) return;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+    await logSecurityEvent(supabaseAdmin, {
+      tenantId,
+      event: SECURITY_EVENTS.RATE_LIMIT_TRIGGERED,
+      severity: SECURITY_SEVERITY.WARNING,
+      payload: { bucket, key },
+    });
+  } catch (e) {
+    console.error("[rate-limit] failed to log trigger", (e as Error).message);
   }
 }
 

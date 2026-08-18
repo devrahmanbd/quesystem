@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
+import { rateLimit } from "@/lib/rate-limit.server";
+import { checkBookingQuota } from "@/lib/tenant-quotas.server";
 import {
   logSecurityEvent,
   SECURITY_EVENTS,
@@ -233,6 +236,21 @@ export const createPublicBooking = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
+
+    // Phase 14: Rate limit booking creation (ANONYMOUS tier, 10 per hour per IP)
+    const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? getRequestHeader("x-real-ip") ?? "unknown";
+    const rl = await rateLimit({
+      bucket: "booking.create",
+      key: ip,
+      limit: 10,
+      windowSec: 3600,
+      tier: "ANONYMOUS",
+      tenantId: data.companyId,
+    });
+    if (!rl.ok) throw new Error("Too many booking attempts. Please try again later.");
+
+    // Phase 14: Check tenant monthly quota
+    await checkBookingQuota(data.companyId);
 
     const { data: company } = await sb
       .from("companies")

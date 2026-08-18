@@ -26,15 +26,19 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
         const origin = checkOrigin(request);
         if (!origin.ok) return forbidden(origin.reason, CORS);
         try {
+          const json = await request.json();
+          const data = Body.parse(json);
+          
           const rl = await rateLimit({
             bucket: "newsletter.subscribe",
             key: clientIp(request),
             limit: 8,
             windowSec: 60,
+            tier: "ANONYMOUS",
+            tenantId: data.companyId,
           });
           if (!rl.ok) return tooManyRequests(CORS);
-          const json = await request.json();
-          const data = Body.parse(json);
+
           const sb = createClient<Database>(
             process.env.SUPABASE_URL!,
             process.env.SUPABASE_PUBLISHABLE_KEY!,
@@ -53,6 +57,9 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
           }
           return Response.json({ ok: true }, { headers: CORS });
         } catch (e: any) {
+          if (e instanceof z.ZodError) {
+            return Response.json({ error: "Invalid input" }, { status: 422, headers: CORS });
+          }
           return Response.json({ error: "Invalid request" }, { status: 400, headers: CORS });
         }
       },

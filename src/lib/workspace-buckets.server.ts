@@ -182,6 +182,8 @@ export async function checkWorkspaceBucket(
       key,
       limit: bucket.limit,
       windowSec: bucket.windowSec,
+      tier: "AUTHENTICATED",
+      tenantId: "system", // Should ideally pass companyId if available
       failureMode: bucket.sensitive ? "closed" : "open",
     });
     if (!result.ok) {

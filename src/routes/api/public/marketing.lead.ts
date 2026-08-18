@@ -92,7 +92,9 @@ export const Route = createFileRoute("/api/public/marketing/lead")({
             bucket: "marketing.lead",
             key: ip,
             limit: 10,
-            windowSec: 60,
+            windowSec: 3600, // 10 leads per IP per hour
+            tier: "ANONYMOUS",
+            tenantId: "system",
           });
           if (!rl.ok) {
             logLead("warn", "rate_limited", { requestId: id });

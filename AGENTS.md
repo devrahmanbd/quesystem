@@ -127,3 +127,46 @@ coral #ff7a59 = attention/waitlist. Fonts: Sora (display), Manrope (body), JetBr
 - Keep all existing blog post URLs intact.
 - JSX rule: no trailing comma after the last attribute in self-closing JSX elements.
 - Push to GitHub after every completed fix.
+
+### #6 MEMORY — PHASE 14 RATE LIMITING: SERVER-FN CONTEXT + SECURITY_EVENTS TYPE SERIALIZATION (2026-08-18)
+
+**Mistake 1: context.request does not exist on createServerFn middleware context.**
+`attachOptionalSupabaseContext` (in `src/lib/optional-auth-middleware.ts`) passes only
+`{ supabase, userId, claims }` into `next({ context })`. Any code trying to read
+`context.request` inside a server function handler will fail TypeScript. The correct
+pattern (see `src/lib/auth-protection.functions.ts`) is to import `getRequestHeader`
+from `@tanstack/react-start/server` and call it directly inside the handler:
+
+```ts
+import { getRequestHeader } from "@tanstack/react-start/server";
+const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for")
+  ?? getRequestHeader("x-real-ip") ?? "unknown";
+```
+
+**Mistake 2: SecurityEventRow payload type must be serializable for TanStack.**
+`Record<string, unknown>` fails TanStack's `ValidateSerializableMapped<>` type check.
+Use `Record<string, string | number | boolean | null>` and map each value:
+
+```ts
+typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? v : String(v ?? "")
+```
+
+**Mistake 3: admin.security.tsx must live under `src/routes/_authenticated/`**
+to inherit the `requireSupabaseAuth` middleware path. Placing it at
+`src/routes/admin.security.tsx` causes `TS2345: Argument is not assignable to
+parameter of type 'keyof FileRoutesByPath'` because the generated `routeTree.gen.ts`
+has no such key until a build regenerates it. Always place admin routes under
+`_authenticated/` and let the admin shell (`DashboardShell` + `checkIsAdmin`) gate access.
+
+**Phase 14 rate-limit tier registry (in `src/lib/rate-limit.server.ts`):**
+- `ANONYMOUS`: 60/min (public booking links, embed, lead forms, newsletter, track)
+- `AUTHENTICATED`: 300/min (dashboard sessions, workspace buckets)
+- `API`: 120/min (future public API keys)
+- `INTERNAL`: 1000/min (cron, system webhooks)
+- Buckets matching `auth|login|signin|signup|password|mfa|otp|magic|booking.create|payment|card`
+  default to `failureMode: "closed"` (deny when rate-limit infra is unavailable).
+- Redis is primary (via `@/lib/adapters/cache`), Postgres `check_rate_limit` RPC is fallback.
+- A 5-failure / 30s circuit breaker prevents cascading RPC calls.
+- Degradation events log to `security_events` with `RATE_LIMIT_FAIL_CLOSED` (severity HIGH)
+  so the admin dashboard can observe them.
+
