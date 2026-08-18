@@ -70,6 +70,33 @@ The /why-que footer rendered above the hero because the footer was placed before
 in the component tree (que-why-page.tsx). Structural fix only: move the single footer to
 below the closing CTA. Never "fix" layout order problems with CSS.
 
+### #5 MEMORY — CAL.COM-GRADE HARDENING PROGRAM (2026-08-18)
+
+Owner request: make the QUE system foolproof like cal.com/calend.ly — abuse, spam,
+carding, scammer and malicious-activity proof, disaster recovery, real-world-scenario
+resilience, plus an integration system with SDK, MCP (future plan), embedding, and
+custom domains. Deliverable: `TODO-HARDENING.md` (in-depth, phase-based) built from
+a full codebase-vs-SYSTEM.md/ROADMAP.md/TODO.md gap analysis benchmarked against
+cal.com and Calendly production patterns.
+
+Verified facts to carry forward (see TODO-HARDENING.md for the full gap table):
+
+- Existing strengths: webhook signing (t=,v1= HMAC, replay + stale-window checks in
+  `src/lib/webhooks.server.ts`), tenant-isolation policy in SYSTEM.md, cross-tenant RLS
+  suites written but NOT verified live, embed.js route exists embryonically
+  (`/api/public/embed/$slug.js` → iframe at `/u/$slug/book?embed=1`), custom-domain
+  request/verify/status/recheck plumbing partially built, backup dashboard ops
+  (`src/lib/backup.functions.ts`), SCIM 2.0 minimal route (167 lines).
+- Missing entirely: org email/domain blocklist + report/review/silent-block abuse flow
+  (cal.com blocklist pattern), Requires-Confirmation pending gate, public developer API
+  with scoped OAuth keys and SDK, MCP server, outbound customer webhooks, carding
+  defense (velocity/CAPTCHA/Radar signals), RPO/RTO + WAL archiving + restore drills,
+  full SCIM (Groups, Bulk, Patch, search), incident playbooks.
+- Reference research saved at `/home/ubuntu/hardening-analysis-state.md` (sources:
+  cal.com/help/security/blocklist, cal.com blog Requires-Confirmation, esecurityplanet
+  Cal.com breach post-mortem, docs.stripe.com card-testing checklist,
+  calendly.com embed options, cal.com/docs/mcp-server, Postgres DR guide).
+
 ### Deployment facts
 
 - Production: que.qubickle.com, deployed by GitHub Actions workflow (blue-green Docker
