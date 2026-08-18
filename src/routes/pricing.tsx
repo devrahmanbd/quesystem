@@ -2,12 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { QuePricingPage } from "@/components/que-pricing-page";
 import pricingMarkdown from "../../docs/marketing-content/pricing.md?raw";
 import { publicMetaFor } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       ...publicMetaFor("/pricing", {
-        title: "Pricing — QUE",
+        keywords: keywordsFor("/pricing"),
+        title: "QUE Pricing — Plans for every booking-led team",
         description:
           "Understand QUE pricing, implementation scope, self-hosting responsibilities, and the right next step for your operation.",
       }),

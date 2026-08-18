@@ -1,4 +1,5 @@
 import { publicMetaFor } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 import { createFileRoute } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
@@ -7,7 +8,8 @@ export const Route = createFileRoute("/about")({
   // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
     meta: publicMetaFor("/about", {
-      title: "About — QUE",
+        keywords: keywordsFor("/about"),
+      title: "About — QUE by QUBICKLE",
       description: "We build calm tools for service businesses that care about craft.",
     }),
   }),

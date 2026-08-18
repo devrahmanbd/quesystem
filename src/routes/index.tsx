@@ -8,6 +8,7 @@ import { TenantHomeInline, WildcardUnknown } from "@/components/tenant-host-rend
 import { BrandStyle } from "@/components/brand-style";
 import { QueLogo } from "@/components/que-logo";
 import { publicMetaFor } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 import {
   buildFaqJsonLd,
   buildOrganizationJsonLd,
@@ -152,6 +153,7 @@ export const Route = createFileRoute("/")({
     return {
       meta: [
         ...publicMetaFor("/", {
+        keywords: keywordsFor("/"),
           title: "QUE — Run the work behind every booking",
           description:
             "QUE connects bookings, people, schedules, resources, and customer communication into one operating system for booking-led teams.",

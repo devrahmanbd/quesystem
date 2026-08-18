@@ -8,6 +8,7 @@ import {
   type EditorialArticle,
 } from "@/lib/phase-9-editorial";
 import { publicMetaFor } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 
@@ -194,6 +195,7 @@ export const Route = createFileRoute("/blog")({
     }));
     return {
       meta: publicMetaFor("/blog", {
+        keywords: keywordsFor("/blog"),
         title: "QUE Journal — Productivity & Appointments — QUE",
         description:
           "QUE Journal, from QUE — a product of QUBICKLE: how appointment management decides productivity, with playbooks for salons, clinics and multi-location teams.",

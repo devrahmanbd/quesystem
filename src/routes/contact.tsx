@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { publicMetaFor } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 import {
   activePublicLeadAttempts,
   canSubmitPublicLead,
@@ -91,7 +92,8 @@ const initialValues: FormValues = {
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: publicMetaFor("/contact", {
-      title: "Contact — QUE",
+        keywords: keywordsFor("/contact"),
+      title: "Contact — QUE Support",
       description:
         "Choose the right QUE contact route and send enough context for a useful response.",
     }),

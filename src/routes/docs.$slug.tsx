@@ -1,8 +1,11 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { QueDocsPage } from "@/components/que-docs-app";
 import { findPage } from "@/lib/que-docs-app";
+import { keywordsFor } from "@/lib/seo-keywords";
+
+const DOCS_ORIGIN = "https://que.qubickle.com";
 
 /**
  * /docs/$slug — governed documentation article.
@@ -15,22 +18,34 @@ import { findPage } from "@/lib/que-docs-app";
  */
 export const Route = createFileRoute("/docs/$slug")({
   loader: ({ params }) => {
+    // Legacy alias: the old "getting started" URL now lives at
+    // /docs/introduction under the governed documentation product.
+    if (params.slug === "getting-started") {
+      throw redirect({ to: "/docs/$slug", params: { slug: "introduction" }, replace: true });
+    }
     const page = findPage(params.slug);
     if (!page) throw notFound();
     return page;
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found — QUE Docs" }] };
-    const url = `/docs/${params.slug}`;
+    const url = `${DOCS_ORIGIN}/docs/${params.slug}`;
+    const keywords = keywordsFor("/docs").join(", ");
     return {
       meta: [
         { title: `${loaderData.seo.title} — QUE` },
         { name: "description", content: loaderData.seo.description },
+        ...(keywords ? [{ name: "keywords", content: keywords }] : []),
         { property: "og:title", content: `${loaderData.seo.title} — QUE` },
         { property: "og:description", content: loaderData.seo.description },
         { property: "og:url", content: url },
         { property: "og:type", content: "article" },
+        { property: "og:site_name", content: "QUE" },
+        { property: "og:image", content: `${DOCS_ORIGIN}/og-preview.jpg` },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: `${loaderData.seo.title} — QUE` },
+        { name: "twitter:description", content: loaderData.seo.description },
+        { name: "twitter:image", content: `${DOCS_ORIGIN}/og-preview.jpg` },
       ],
       links: [{ rel: "canonical", href: url }],
     };
