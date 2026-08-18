@@ -106,6 +106,8 @@ import { Route as ApiV1AvailabilityRouteImport } from './routes/api/v1/availabil
 import { Route as ApiV1BookingsRouteImport } from './routes/api/v1/bookings'
 import { Route as ApiV1CustomersRouteImport } from './routes/api/v1/customers'
 import { Route as ApiV1EventTypesRouteImport } from './routes/api/v1/event-types'
+import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
+import { Route as ApiV1SchedulesRouteImport } from './routes/api/v1/schedules'
 import { Route as ApiV1WebhooksRouteImport } from './routes/api/v1/webhooks'
 import { Route as EmbedQueEmbedV1RouteImport } from './routes/embed/que-embed.v1'
 import { Route as USlugIndexRouteImport } from './routes/u.$slug.index'
@@ -135,6 +137,8 @@ import { Route as ApiPublicTenantSitemapSlugDotxmlRouteImport } from './routes/a
 import { Route as ApiPublicWebhookAlertmanagerRouteImport } from './routes/api/public/webhook.alertmanager'
 import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/webhook.stripe'
 import { Route as ApiV1BookingsIdRouteImport } from './routes/api/v1/bookings/$id'
+import { Route as ApiV1EventTypesIdRouteImport } from './routes/api/v1/event-types.$id'
+import { Route as ApiV1SchedulesIdRouteImport } from './routes/api/v1/schedules.$id'
 import { Route as USlugBookingTokenRouteImport } from './routes/u.$slug.booking.$token'
 import { Route as ApiPublicOauthGoogleCallbackRouteImport } from './routes/api/public/oauth.google.callback'
 import { Route as ApiPublicOauthMicrosoftCallbackRouteImport } from './routes/api/public/oauth.microsoft.callback'
@@ -674,6 +678,16 @@ const ApiV1EventTypesRoute = ApiV1EventTypesRouteImport.update({
   path: '/api/v1/event-types',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1MeRoute = ApiV1MeRouteImport.update({
+  id: '/api/v1/me',
+  path: '/api/v1/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SchedulesRoute = ApiV1SchedulesRouteImport.update({
+  id: '/api/v1/schedules',
+  path: '/api/v1/schedules',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1WebhooksRoute = ApiV1WebhooksRouteImport.update({
   id: '/api/v1/webhooks',
   path: '/api/v1/webhooks',
@@ -830,6 +844,16 @@ const ApiV1BookingsIdRoute = ApiV1BookingsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiV1BookingsRoute,
 } as any)
+const ApiV1EventTypesIdRoute = ApiV1EventTypesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1EventTypesRoute,
+} as any)
+const ApiV1SchedulesIdRoute = ApiV1SchedulesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1SchedulesRoute,
+} as any)
 const USlugBookingTokenRoute = USlugBookingTokenRouteImport.update({
   id: '/booking/$token',
   path: '/booking/$token',
@@ -948,7 +972,9 @@ export interface FileRoutesByFullPath {
   '/api/v1/availability': typeof ApiV1AvailabilityRoute
   '/api/v1/bookings': typeof ApiV1BookingsRouteWithChildren
   '/api/v1/customers': typeof ApiV1CustomersRoute
-  '/api/v1/event-types': typeof ApiV1EventTypesRoute
+  '/api/v1/event-types': typeof ApiV1EventTypesRouteWithChildren
+  '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/schedules': typeof ApiV1SchedulesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRoute
   '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
@@ -978,6 +1004,8 @@ export interface FileRoutesByFullPath {
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/api/v1/bookings/$id': typeof ApiV1BookingsIdRoute
+  '/api/v1/event-types/$id': typeof ApiV1EventTypesIdRoute
+  '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
@@ -1077,7 +1105,9 @@ export interface FileRoutesByTo {
   '/api/v1/availability': typeof ApiV1AvailabilityRoute
   '/api/v1/bookings': typeof ApiV1BookingsRouteWithChildren
   '/api/v1/customers': typeof ApiV1CustomersRoute
-  '/api/v1/event-types': typeof ApiV1EventTypesRoute
+  '/api/v1/event-types': typeof ApiV1EventTypesRouteWithChildren
+  '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/schedules': typeof ApiV1SchedulesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRoute
   '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
@@ -1107,6 +1137,8 @@ export interface FileRoutesByTo {
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/api/v1/bookings/$id': typeof ApiV1BookingsIdRoute
+  '/api/v1/event-types/$id': typeof ApiV1EventTypesIdRoute
+  '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
@@ -1210,7 +1242,9 @@ export interface FileRoutesById {
   '/api/v1/availability': typeof ApiV1AvailabilityRoute
   '/api/v1/bookings': typeof ApiV1BookingsRouteWithChildren
   '/api/v1/customers': typeof ApiV1CustomersRoute
-  '/api/v1/event-types': typeof ApiV1EventTypesRoute
+  '/api/v1/event-types': typeof ApiV1EventTypesRouteWithChildren
+  '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/schedules': typeof ApiV1SchedulesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRoute
   '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
@@ -1240,6 +1274,8 @@ export interface FileRoutesById {
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/api/v1/bookings/$id': typeof ApiV1BookingsIdRoute
+  '/api/v1/event-types/$id': typeof ApiV1EventTypesIdRoute
+  '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
@@ -1344,6 +1380,8 @@ export interface FileRouteTypes {
     | '/api/v1/bookings'
     | '/api/v1/customers'
     | '/api/v1/event-types'
+    | '/api/v1/me'
+    | '/api/v1/schedules'
     | '/api/v1/webhooks'
     | '/embed/que-embed/v1'
     | '/u/$slug/$pageSlug'
@@ -1373,6 +1411,8 @@ export interface FileRouteTypes {
     | '/api/public/webhook/alertmanager'
     | '/api/public/webhook/stripe'
     | '/api/v1/bookings/$id'
+    | '/api/v1/event-types/$id'
+    | '/api/v1/schedules/$id'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder/'
     | '/api/public/oauth/google/callback'
@@ -1473,6 +1513,8 @@ export interface FileRouteTypes {
     | '/api/v1/bookings'
     | '/api/v1/customers'
     | '/api/v1/event-types'
+    | '/api/v1/me'
+    | '/api/v1/schedules'
     | '/api/v1/webhooks'
     | '/embed/que-embed/v1'
     | '/u/$slug/$pageSlug'
@@ -1502,6 +1544,8 @@ export interface FileRouteTypes {
     | '/api/public/webhook/alertmanager'
     | '/api/public/webhook/stripe'
     | '/api/v1/bookings/$id'
+    | '/api/v1/event-types/$id'
+    | '/api/v1/schedules/$id'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder'
     | '/api/public/oauth/google/callback'
@@ -1605,6 +1649,8 @@ export interface FileRouteTypes {
     | '/api/v1/bookings'
     | '/api/v1/customers'
     | '/api/v1/event-types'
+    | '/api/v1/me'
+    | '/api/v1/schedules'
     | '/api/v1/webhooks'
     | '/embed/que-embed/v1'
     | '/u/$slug/$pageSlug'
@@ -1634,6 +1680,8 @@ export interface FileRouteTypes {
     | '/api/public/webhook/alertmanager'
     | '/api/public/webhook/stripe'
     | '/api/v1/bookings/$id'
+    | '/api/v1/event-types/$id'
+    | '/api/v1/schedules/$id'
     | '/u/$slug/booking/$token'
     | '/_authenticated/dashboard/builder/'
     | '/api/public/oauth/google/callback'
@@ -1680,7 +1728,9 @@ export interface RootRouteChildren {
   ApiV1AvailabilityRoute: typeof ApiV1AvailabilityRoute
   ApiV1BookingsRoute: typeof ApiV1BookingsRouteWithChildren
   ApiV1CustomersRoute: typeof ApiV1CustomersRoute
-  ApiV1EventTypesRoute: typeof ApiV1EventTypesRoute
+  ApiV1EventTypesRoute: typeof ApiV1EventTypesRouteWithChildren
+  ApiV1MeRoute: typeof ApiV1MeRoute
+  ApiV1SchedulesRoute: typeof ApiV1SchedulesRouteWithChildren
   ApiV1WebhooksRoute: typeof ApiV1WebhooksRoute
   EmbedQueEmbedV1Route: typeof EmbedQueEmbedV1Route
   ApiPublicCronDomainRecheckRoute: typeof ApiPublicCronDomainRecheckRoute
@@ -2387,6 +2437,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1EventTypesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/me': {
+      id: '/api/v1/me'
+      path: '/api/v1/me'
+      fullPath: '/api/v1/me'
+      preLoaderRoute: typeof ApiV1MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/schedules': {
+      id: '/api/v1/schedules'
+      path: '/api/v1/schedules'
+      fullPath: '/api/v1/schedules'
+      preLoaderRoute: typeof ApiV1SchedulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/webhooks': {
       id: '/api/v1/webhooks'
       path: '/api/v1/webhooks'
@@ -2589,6 +2653,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/bookings/$id'
       preLoaderRoute: typeof ApiV1BookingsIdRouteImport
       parentRoute: typeof ApiV1BookingsRoute
+    }
+    '/api/v1/event-types/$id': {
+      id: '/api/v1/event-types/$id'
+      path: '/$id'
+      fullPath: '/api/v1/event-types/$id'
+      preLoaderRoute: typeof ApiV1EventTypesIdRouteImport
+      parentRoute: typeof ApiV1EventTypesRoute
+    }
+    '/api/v1/schedules/$id': {
+      id: '/api/v1/schedules/$id'
+      path: '/$id'
+      fullPath: '/api/v1/schedules/$id'
+      preLoaderRoute: typeof ApiV1SchedulesIdRouteImport
+      parentRoute: typeof ApiV1SchedulesRoute
     }
     '/u/$slug/booking/$token': {
       id: '/u/$slug/booking/$token'
@@ -2835,6 +2913,30 @@ const ApiV1BookingsRouteWithChildren = ApiV1BookingsRoute._addFileChildren(
   ApiV1BookingsRouteChildren,
 )
 
+interface ApiV1EventTypesRouteChildren {
+  ApiV1EventTypesIdRoute: typeof ApiV1EventTypesIdRoute
+}
+
+const ApiV1EventTypesRouteChildren: ApiV1EventTypesRouteChildren = {
+  ApiV1EventTypesIdRoute: ApiV1EventTypesIdRoute,
+}
+
+const ApiV1EventTypesRouteWithChildren = ApiV1EventTypesRoute._addFileChildren(
+  ApiV1EventTypesRouteChildren,
+)
+
+interface ApiV1SchedulesRouteChildren {
+  ApiV1SchedulesIdRoute: typeof ApiV1SchedulesIdRoute
+}
+
+const ApiV1SchedulesRouteChildren: ApiV1SchedulesRouteChildren = {
+  ApiV1SchedulesIdRoute: ApiV1SchedulesIdRoute,
+}
+
+const ApiV1SchedulesRouteWithChildren = ApiV1SchedulesRoute._addFileChildren(
+  ApiV1SchedulesRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -2874,7 +2976,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AvailabilityRoute: ApiV1AvailabilityRoute,
   ApiV1BookingsRoute: ApiV1BookingsRouteWithChildren,
   ApiV1CustomersRoute: ApiV1CustomersRoute,
-  ApiV1EventTypesRoute: ApiV1EventTypesRoute,
+  ApiV1EventTypesRoute: ApiV1EventTypesRouteWithChildren,
+  ApiV1MeRoute: ApiV1MeRoute,
+  ApiV1SchedulesRoute: ApiV1SchedulesRouteWithChildren,
   ApiV1WebhooksRoute: ApiV1WebhooksRoute,
   EmbedQueEmbedV1Route: EmbedQueEmbedV1Route,
   ApiPublicCronDomainRecheckRoute: ApiPublicCronDomainRecheckRoute,

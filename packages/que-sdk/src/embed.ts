@@ -53,7 +53,7 @@ const DEFAULT_BASE_URL = "https://que.qubickle.com";
  */
 export function buildSdkUrl(tenantSlug: string, domain?: string): string {
   const base = domain ?? DEFAULT_BASE_URL;
-  return `${base}/embed/que-embed.v1.js?tenant=${encodeURIComponent(tenantSlug)}`;
+  return `${base}/api/public/embed/${tenantSlug}.js`;
 }
 
 /**
@@ -83,7 +83,7 @@ export function renderQueEmbed(options: QueEmbedOptions): { destroy: () => void 
     .join("&");
 
   const iframeSrc =
-    `${baseUrl}/${tenantSlug}${encodedPrefill ? `?${encodedPrefill}` : ""}` +
+    `${baseUrl}/u/${tenantSlug}/book?embed=1${encodedPrefill ? `&${encodedPrefill}` : ""}` +
     `${darkMode ? `${encodedPrefill ? "&" : "?"}dark=1` : ""}`;
 
   // Load the SDK script

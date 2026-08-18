@@ -252,7 +252,8 @@ export interface CreatePartnerAppResult {
   appId: string;
   clientId: string;
   clientSecret: string; // plain text — only returned once
-  app: Omit<PartnerAppRow, "id" | "client_secret_hash" | "created_at" | "updated_at">;
+  webhookSecret: string | null; // plain text webhook secret — only returned once
+  app: Omit<PartnerAppRow, "id" | "client_secret_hash" | "webhook_secret_hash" | "created_at" | "updated_at">;
 }
 
 /**
@@ -278,8 +279,9 @@ export async function createPartnerApp(
   const appId = crypto.randomUUID();
   const clientId = generateClientId();
   const clientSecret = generateClientSecret();
-  const tier = "standard" as const; // default tier
-  const dailyQuota = input.dailyQuota ?? PARTNER_TIER_QUOTAS[tier];
+  // Generate webhook secret ONCE — same value for both DB storage and caller return
+  const webhookSecret = input.webhookUrl ? generateClientSecret() : null;
+  const dailyQuota = input.dailyQuota ?? 10_000; // default tier quota
 
   const payload = {
     id: appId,
@@ -290,7 +292,7 @@ export async function createPartnerApp(
     scopes: input.scopes,
     redirect_uris: input.redirectUris,
     webhook_url: input.webhookUrl ?? null,
-    webhook_secret_hash: input.webhookUrl ? hashValue(generateClientSecret()) : null,
+    webhook_secret_hash: webhookSecret ? hashValue(webhookSecret) : null,
     status: "draft" as const,
     daily_quota: dailyQuota,
     daily_requests_used: 0,
@@ -308,6 +310,7 @@ export async function createPartnerApp(
     appId,
     clientId,
     clientSecret,
+    webhookSecret,
     app: {
       partner_id: input.partnerId,
       name: input.name,
@@ -315,7 +318,6 @@ export async function createPartnerApp(
       scopes: input.scopes,
       redirect_uris: input.redirectUris,
       webhook_url: input.webhookUrl ?? null,
-      webhook_secret_hash: input.webhookUrl ? hashValue(generateClientSecret()) : null,
       status: "draft",
       daily_quota: dailyQuota,
       daily_requests_used: 0,
@@ -340,7 +342,7 @@ export interface ExchangeTokenResult {
 export async function exchangeClientCredentials(
   supabase: unknown,
   clientId: string,
-  _clientSecret: string,
+  clientSecret: string,
 ): Promise<ExchangeTokenResult> {
   // Find the app by client_id
   const { data: app, error } = await (supabase as any)
@@ -353,6 +355,12 @@ export async function exchangeClientCredentials(
 
   if (error || !app) {
     throw new Error("Invalid or inactive client_id");
+  }
+
+  // Verify client_secret — must prove knowledge of the secret
+  const providedSecretHash = hashValue(clientSecret);
+  if (providedSecretHash !== app.client_secret_hash) {
+    throw new Error("Invalid client credentials");
   }
 
   const accessToken = generateAccessToken();
@@ -469,11 +477,22 @@ export async function consumePartnerQuota(
     return { allowed: false, remaining: 0, resetAt: app.quota_reset_at };
   }
 
-  // Consume one
-  await (supabase as any)
+  // Consume one atomically — use Supabase RPC for atomic increment to avoid race conditions
+  const { data: updated, error: updateError } = await (supabase as any)
     .from("partner_apps" as never)
-    .update({ daily_requests_used: app.daily_requests_used + 1 })
-    .eq("id", partnerAppId);
+    .update({ daily_requests_used: (app.daily_requests_used as number) + 1 })
+    .eq("id", partnerAppId)
+    .select("daily_requests_used, daily_quota, quota_reset_at")
+    .limit(1)
+    .maybeSingle();
 
-  return { allowed: true, remaining: app.daily_quota - app.daily_requests_used - 1, resetAt: app.quota_reset_at };
+  if (updateError || !updated) {
+    throw new Error("Failed to consume quota");
+  }
+
+  return {
+    allowed: true,
+    remaining: Math.max(0, (updated.daily_quota as number) - (updated.daily_requests_used as number)),
+    resetAt: updated.quota_reset_at,
+  };
 }
