@@ -7,6 +7,7 @@ import {
   apiError,
   apiSuccess,
 } from "@/lib/api-v1-auth.server";
+import { API_V1_MAX_PAGE_SIZE, resolveApiV1RateLimit, rateLimit } from "@/lib/rate-limit.server";
 
 export const Route = createFileRoute("/api/v1/event-types")({
   server: {
@@ -23,15 +24,50 @@ export const Route = createFileRoute("/api/v1/event-types")({
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
 
-        const { data, error } = await supabaseAdmin
+        // Per-endpoint rate limiting
+        const rlConfig = resolveApiV1RateLimit("/api/v1/event-types", 120, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.event-types",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
+
+        // Parse pagination params with defaults
+        const url = new URL(request.url);
+        const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10) || 1);
+        const pageSize = Math.min(
+          API_V1_MAX_PAGE_SIZE,
+          Math.max(1, parseInt(url.searchParams.get("limit") ?? "50", 10) || 50),
+        );
+        const offset = (page - 1) * pageSize;
+
+        const { data, error, count } = await supabaseAdmin
           .from("services" as never)
-          .select("*")
+          .select("*", { count: "exact" })
           .eq("company_id" as never, auth.context.companyId)
-          .order("name" as never);
+          .order("name" as never)
+          .range(offset, offset + pageSize - 1);
 
         if (error) return apiError(500, "Internal server error");
 
-        return apiSuccess({ data: data ?? [] });
+        const totalPages = count ? Math.ceil(count / pageSize) : 0;
+        return apiSuccess({
+          data: data ?? [],
+          pagination: {
+            page,
+            pageSize,
+            total: count ?? 0,
+            totalPages,
+            hasMore: page < totalPages,
+          },
+        });
       },
 
       /**

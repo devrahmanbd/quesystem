@@ -25,6 +25,36 @@ export const RATE_LIMIT_TIERS = {
 export type RateLimitTier = keyof typeof RATE_LIMIT_TIERS;
 
 /**
+ * Per-endpoint rate limit overrides for API v1 routes.
+ * Applied on top of the base tier limits for fine-grained control.
+ */
+export const API_V1_ENDPOINT_LIMITS: Record<string, { limit: number; windowSec: number }> = {
+  "/api/v1/me": { limit: 300, windowSec: 60 },
+  "/api/v1/bookings": { limit: 200, windowSec: 60 },
+  "/api/v1/customers": { limit: 200, windowSec: 60 },
+  "/api/v1/event-types": { limit: 120, windowSec: 60 },
+  "/api/v1/schedules": { limit: 120, windowSec: 60 },
+  "/api/v1/availability": { limit: 60, windowSec: 60 },
+  "/api/v1/webhooks": { limit: 60, windowSec: 60 },
+};
+
+/** Maximum page size for list endpoints (DoS protection). */
+export const API_V1_MAX_PAGE_SIZE = 100;
+
+/**
+ * Resolve rate limit settings for a specific API v1 endpoint.
+ * Uses endpoint-specific limits if defined, otherwise falls back to tier defaults.
+ */
+export function resolveApiV1RateLimit(endpoint: string, baseLimit: number, baseWindowSec: number): {
+  limit: number;
+  windowSec: number;
+} {
+  const override = API_V1_ENDPOINT_LIMITS[endpoint];
+  if (override) return override;
+  return { limit: baseLimit, windowSec: baseWindowSec };
+}
+
+/**
  * Buckets that protect credential / account-takeover surfaces. These MUST
  * fail closed when the rate-limit infra is unavailable.
  */
