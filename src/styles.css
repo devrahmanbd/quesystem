@@ -24158,6 +24158,20 @@ mark.doc-mark {
   color: var(--qf-muted);
 }
 
+/* ---------- closing cta: natural pill sizing (not stretched) ---------- */
+.que-resources__closing .que-flagship__closing-copy {
+  max-width: 34rem;
+}
+.que-resources__closing-actions {
+  min-width: 0;
+}
+.que-resources__closing .que-flagship__primary-button,
+.que-resources__closing .que-flagship__secondary-button {
+  width: auto;
+  min-width: 15rem;
+  max-width: 22rem;
+  padding: 0 2rem;
+}
 /* ---------- closing visual ---------- */
 .que-resources__closing-visual {
   display: flex;
@@ -24247,8 +24261,7 @@ mark.doc-mark {
     min-width: 0;
   }
   .que-resources__hero-actions a,
-  .que-resources__empty-actions a,
-  .que-flagship__closing-actions a {
+  .que-resources__empty-actions a {
     width: 100%;
     justify-content: center;
   }
@@ -24266,7 +24279,11 @@ mark.doc-mark {
     flex-direction: column;
     align-items: flex-start;
   }
-  .que-flagship__closing-actions {
+  .que-resources__closing .que-flagship__closing-actions {
     width: 100%;
+  }
+  .que-resources__closing .que-flagship__primary-button,
+  .que-resources__closing .que-flagship__secondary-button {
+    max-width: none;
   }
 }
