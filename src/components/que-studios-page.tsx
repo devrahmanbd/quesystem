@@ -413,6 +413,10 @@ function ScheduleScene() {
       <div className="que-studios-page__scene-head">
         <span className={TINY.chip}>Tuesday — one calendar, every kind of session</span>
       </div>
+      <AssetVisual
+        src="/studios/schedule-capacity.webp"
+        alt="Today's schedule with capacity per room, chair bookings and staff & resources panels"
+      />
       {SCHEDULE_BLOCKS.map((b, i) => (
         <div key={i} className="que-studios-page__schedule-row">
           <span className="que-studios-page__schedule-time">{b.time}</span>
@@ -428,11 +432,14 @@ function ScheduleScene() {
     </div>
   );
 }
-
 function WaitlistScene() {
   return (
     <div className="que-studios-page__scene" aria-hidden="true">
       <div className={TINY.chip}>18:00 · Evening flow · 25 / 25</div>
+      <AssetVisual
+        src="/studios/waitlist-engine.webp"
+        alt="Waitlist engine sequence: full class, cancellation, first-in-line offer, confirmation, slot filled"
+      />
       <div className={TINY.rail}>
         <div className={TINY.bar} style={{ width: "100%" }}>
           <span>Capacity full · waitlist promoted automatically</span>
@@ -455,6 +462,10 @@ function MemberScene() {
   return (
     <div className="que-studios-page__scene" aria-hidden="true">
       <div className={TINY.chip}>Member · pack 7 / 10 remaining</div>
+      <AssetVisual
+        src="/studios/member-flow.webp"
+        alt="Member self-service flow: pack balance, eligibility check, credit auto-consumed, booking confirmed"
+      />
       <div className={TINY.rail}>
         <div className={TINY.bar} style={{ width: "70%" }}>
           <span>Booking checked → eligible → 6 / 10 after this class</span>
@@ -475,6 +486,10 @@ function FrontDeskScene() {
   return (
     <div className="que-studios-page__scene" aria-hidden="true">
       <div className={TINY.chip}>Front desk — 5:45 pm rush</div>
+      <AssetVisual
+        src="/studios/front-desk.webp"
+        alt="A studio front desk at rush hour — the team attends members while the live view carries the day"
+      />
       <div className="que-studios-page__scene-foh">
         <div className="que-studios-page__foh-item que-studios-page__foh--arriving">
           <span>Member arrives · plan checks out</span>
@@ -531,6 +546,10 @@ function PayScene() {
   return (
     <div className="que-studios-page__scene" aria-hidden="true">
       <div className={TINY.chip}>Pay cycle · Apr 1–15 · Instructor pay rule: revenue share 45%</div>
+      <AssetVisual
+        src="/studios/team-pay.webp"
+        alt="Staff pay cycle flow: staff profile, sessions logged, pay rule applied, cycle total, payroll-ready export"
+      />
       <div className={TINY.rail}>
         <div className={TINY.bar} style={{ width: "100%" }}>
           <span>12 classes · 41 clients · revenue share calculated</span>
@@ -599,6 +618,81 @@ function BrandScene() {
   );
 }
 
+/* ================================================================ hero flow */
+
+function HeroFlowScene() {
+  return (
+    <div className="que-studios-page__hero-visual-frame que-studios-page__reveal" aria-hidden="true">
+      <div className="que-studios-page__hero-flow">
+        <div className="que-studios-page__flow-card">
+          <div className="que-studios-page__flow-card-head">
+            <MessageSquare size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Customer books</span>
+          </div>
+          <div className="que-studios-page__flow-card-body">
+            <span>18:00 · Evening flow</span>
+            <span>Member · pack 7/10</span>
+          </div>
+        </div>
+        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
+          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <div className="que-studios-page__flow-card">
+          <div className="que-studios-page__flow-card-head">
+            <Users size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Class becomes occupied</span>
+          </div>
+          <div className="que-studios-page__flow-card-body">
+            <div className="que-studios-page__flow-capacity">
+              <div style={{ width: "88%" }}><span>22 / 25 booked</span></div>
+            </div>
+          </div>
+        </div>
+        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
+          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <div className="que-studios-page__flow-card">
+          <div className="que-studios-page__flow-card-head">
+            <BellRing size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Instructor sees the change</span>
+          </div>
+          <div className="que-studios-page__flow-card-body">
+            <span>Roster updated · sub options ready</span>
+          </div>
+        </div>
+        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
+          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <div className="que-studios-page__flow-card">
+          <div className="que-studios-page__flow-card-head">
+            <CreditCard size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Front desk sees the day</span>
+          </div>
+          <div className="que-studios-page__flow-card-body">
+            <span>Arrivals · queue · walk-ins · tips</span>
+          </div>
+        </div>
+        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
+          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <div className="que-studios-page__flow-card que-studios-page__flow-card--end">
+          <div className="que-studios-page__flow-card-head">
+            <Check size={15} strokeWidth={2.4} aria-hidden="true" />
+            <span>Customer gets confirmation</span>
+          </div>
+          <div className="que-studios-page__flow-card-body">
+            <span>Reminder set · plan updated · ready</span>
+          </div>
+        </div>
+      </div>
+      <p className="que-studios-page__hero-flow-caption">
+        A booking travels the whole operation — schedule, capacity, people, front desk and the
+        customer's phone — without anyone passing notes.
+      </p>
+    </div>
+  );
+}
+
 function RetentionScene() {
   return (
     <div className="que-studios-page__scene" aria-hidden="true">
@@ -619,6 +713,24 @@ function RetentionScene() {
         <div className={TINY.chip}>Return booking lands on the calendar</div>
       </div>
       <div className={TINY.note}>Keeping the relationship alive after the booking ends.</div>
+    </div>
+  );
+}
+
+/* ================================================================ product-UI asset visual */
+
+function AssetVisual({
+  src,
+  alt,
+  className = "",
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+}) {
+  return (
+    <div className={`que-studios-page__asset que-studios-page__reveal ${className}`} aria-hidden="true">
+      <img src={src} alt={alt} loading="lazy" width={2560} height={1440} />
     </div>
   );
 }
@@ -753,6 +865,15 @@ export function QueStudiosPage() {
               </p>
             </div>
             <div className="que-studios-page__hero-visual">
+              <div className="que-studios-page__hero-asset que-studios-page__reveal" aria-hidden="true">
+                <img
+                  src="/studios/hero-day.webp"
+                  alt="QUE Studio Day — booking, staff, capacity, customers and schedule in one view"
+                  loading="eager"
+                  width={2560}
+                  height={1440}
+                />
+              </div>
               <HeroFlowScene />
             </div>
           </div>
@@ -781,6 +902,15 @@ export function QueStudiosPage() {
           <p className="que-studios-page__reality-tagline que-studios-page__reveal">
             That's not an edge case. <span>That's Tuesday.</span>
           </p>
+          <div className="que-studios-page__reality-visual que-studios-page__reveal" aria-hidden="true">
+            <img
+              src="/studios/day-timeline.webp"
+              alt="Tuesday operating day timeline — 9:00 to 21:00 with color-coded booking types"
+              loading="lazy"
+              width={2560}
+              height={1440}
+            />
+          </div>
         </Section>
 
         {/* ============ 03 THE PROBLEM / OPERATING MAP ============ */}
@@ -821,7 +951,10 @@ export function QueStudiosPage() {
           />
           <div className="que-studios-page__two-col">
             <div className="que-studios-page__two-col-visual que-studios-page__reveal">
-              <ScheduleScene />
+              <AssetVisual
+                src="/studios/schedule-capacity.webp"
+                alt="Today's schedule with capacity per room, chair bookings and staff panels in one calendar"
+              />
             </div>
             <div className="que-studios-page__two-col-copy">
               <div className="que-studios-page__coexist que-studios-page__reveal">
@@ -1152,6 +1285,10 @@ export function QueStudiosPage() {
               </div>
             ))}
           </div>
+          <AssetVisual
+            src="/studios/day-with-que.webp"
+            alt="A day with QUE — six checkpoints from morning clear through day close"
+          />
         </Section>
 
         {/* ============ 14 STUDIO TYPES ============ */}
@@ -1342,86 +1479,6 @@ export function QueStudiosPage() {
         <QueSiteFooter />
       </div>
     </section>
-  );
-}
-
-/* ================================================================ hero scene */
-
-function HeroFlowScene() {
-  return (
-    <div className="que-studios-page__hero-visual-frame que-studios-page__reveal" aria-hidden="true">
-      <div className="que-studios-page__hero-flow">
-        {/* Customer books */}
-        <div className="que-studios-page__flow-card">
-          <div className="que-studios-page__flow-card-head">
-            <MessageSquare size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Customer books</span>
-          </div>
-          <div className="que-studios-page__flow-card-body">
-            <span>18:00 · Evening flow</span>
-            <span>Member · pack 7/10</span>
-          </div>
-        </div>
-        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
-          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        {/* Class occupied + capacity */}
-        <div className="que-studios-page__flow-card">
-          <div className="que-studios-page__flow-card-head">
-            <Users size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Class becomes occupied</span>
-          </div>
-          <div className="que-studios-page__flow-card-body">
-            <div className="que-studios-page__flow-capacity">
-              <div style={{ width: "88%" }}><span>22 / 25 booked</span></div>
-            </div>
-          </div>
-        </div>
-        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
-          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        {/* Instructor sees it */}
-        <div className="que-studios-page__flow-card">
-          <div className="que-studios-page__flow-card-head">
-            <BellRing size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Instructor sees the change</span>
-          </div>
-          <div className="que-studios-page__flow-card-body">
-            <span>Roster updated · sub options ready</span>
-          </div>
-        </div>
-        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
-          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        {/* Front desk state */}
-        <div className="que-studios-page__flow-card">
-          <div className="que-studios-page__flow-card-head">
-            <CreditCard size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Front desk sees the day</span>
-          </div>
-          <div className="que-studios-page__flow-card-body">
-            <span>Arrivals · queue · walk-ins · tips</span>
-          </div>
-        </div>
-        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
-          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        {/* Customer confirmed */}
-        <div className="que-studios-page__flow-card que-studios-page__flow-card--end">
-          <div className="que-studios-page__flow-card-head">
-            <Check size={15} strokeWidth={2.4} aria-hidden="true" />
-            <span>Customer gets confirmation</span>
-          </div>
-          <div className="que-studios-page__flow-card-body">
-            <span>Reminder set · plan updated · ready</span>
-          </div>
-        </div>
-      </div>
-      <p className="que-studios-page__hero-flow-caption">
-        A booking travels the whole operation — schedule, capacity, people, front desk and the
-        customer's phone — without anyone passing notes.
-      </p>
-    </div>
   );
 }
 
