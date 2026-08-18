@@ -1,7 +1,30 @@
-import fs from "node:fs";
-import path from "node:path";
+import type { readFileSync } from "node:fs";
+import type { join } from "node:path";
 
-const ROOT = process.cwd();
+/**
+ * Lazy requires keep `node:fs` / `node:path` / `process` out of the
+ * client bundle entirely. They are only invoked on the server, where the
+ * module graph is allowed to reach the filesystem.
+ */
+function nodeFs() {
+  return typeof process !== "undefined" && process.versions?.node
+    ? (require("node:fs") as { readFileSync: typeof readFileSync })
+    : null;
+}
+function nodePath() {
+  return typeof process !== "undefined" && process.versions?.node
+    ? (require("node:path") as { join: typeof join })
+    : null;
+}
+
+let _ROOT: string | null = null;
+function root(): string {
+  if (_ROOT) return _ROOT;
+  _ROOT = typeof process !== "undefined" && process.versions?.node
+    ? process.cwd()
+    : "";
+  return _ROOT;
+}
 
 export type Phase8Page = "documentation" | "resources";
 
@@ -12,10 +35,25 @@ export interface Phase8ValidationResult {
   errors: string[];
 }
 
+/**
+ * Resolved lazily so the module scope stays free of `process`/`node:path`
+ * in client bundles. File paths are only needed by the server-side build
+ * gate (validateAllPhase8Pages / assertPhase8Content) and by the server
+ * fallback inside validatePhase8Page; the component tree passes the
+ * inlined markdown string directly and never touches this map.
+ */
 const files: Record<Phase8Page, string> = {
-  documentation: path.join(ROOT, "docs/marketing-content/documentation.md"),
-  resources: path.join(ROOT, "docs/marketing-content/resources.md"),
+  documentation: "",
+  resources: "",
 };
+function resolveFiles(): void {
+  if (files.documentation) return;
+  const p = nodePath();
+  const r = root();
+  if (!p || !r) return;
+  files.documentation = p.join(r, "docs/marketing-content/documentation.md");
+  files.resources = p.join(r, "docs/marketing-content/resources.md");
+}
 
 const requiredTerms: Record<Phase8Page, string[]> = {
   documentation: [
@@ -79,34 +117,55 @@ function words(content: string): number {
     .filter(Boolean).length;
 }
 
-export function validatePhase8Page(page: Phase8Page): Phase8ValidationResult {
-  const filePath = files[page];
-  const content = fs.readFileSync(filePath, "utf8");
+/**
+ * Validate a Phase 8 page from its markdown source directly.
+ *
+ * The component tree runs on both server and client, so validation is
+ * performed on the inlined markdown string rather than reading the file
+ * from disk — this keeps `fs` and `process` out of the client bundle.
+ */
+export function validatePhase8Page(
+  page: Phase8Page,
+  content?: string,
+): Phase8ValidationResult {
+  const contentText = (() => {
+    if (content !== undefined) return content;
+    if (typeof process === "undefined" || !process.versions?.node) return "";
+    resolveFiles();
+    const f = nodeFs();
+    return f && files[page] ? f.readFileSync(files[page], "utf8") : "";
+  })();
   const errors: string[] = [];
-  const wordCount = words(content);
+  const wordCount = words(contentText);
 
   if (wordCount < 4000) errors.push(`requires at least 4000 words; found ${wordCount}`);
-  for (const term of requiredTerms[page]) {
-    if (!content.toLowerCase().includes(term.toLowerCase()))
+    for (const term of requiredTerms[page]) {
+    if (!contentText.toLowerCase().includes(term.toLowerCase()))
       errors.push(`missing required term: ${term}`);
   }
   for (const route of requiredRoutes) {
-    if (!content.includes(`\`${route}\``)) errors.push(`missing internal route: ${route}`);
+    if (!contentText.includes(`\`${route}\``)) errors.push(`missing internal route: ${route}`);
   }
-  if (!/owner|ownership/i.test(content)) errors.push("must define ownership");
-  if (!/review|version|current|archived/i.test(content))
+  if (!/owner|ownership/i.test(contentText)) errors.push("must define ownership");
+  if (!/review|version|current|archived/i.test(contentText))
     errors.push("must define maintenance or freshness state");
-  if (!/conceptual|provenance|evidence/i.test(content))
+  if (!/conceptual|provenance|evidence/i.test(contentText))
     errors.push("must define visual or claim evidence boundaries");
   for (const pattern of prohibitedPatterns) {
-    if (pattern.test(content)) errors.push(`prohibited unsupported claim: ${pattern}`);
+    if (pattern.test(contentText)) errors.push(`prohibited unsupported claim: ${pattern}`);
   }
-
-  return { page, filePath, wordCount, errors };
+  return {
+    page,
+    filePath: files[page],
+    wordCount,
+    errors,
+  };
 }
 
 export function validateAllPhase8Pages(): Phase8ValidationResult[] {
-  return (Object.keys(files) as Phase8Page[]).map(validatePhase8Page);
+  // Build-gate path: reads each file from disk via the server-only
+  // contentText fallback inside validatePhase8Page.
+  return (Object.keys(files) as Phase8Page[]).map((page) => validatePhase8Page(page));
 }
 
 export function assertPhase8Content(): void {
