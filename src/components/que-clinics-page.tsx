@@ -950,6 +950,9 @@ export function QueClinicsPage() {
               </p>
             </div>
             <div className="que-clinics-page__hero-visual">
+              <div className="que-clinics-page__asset que-clinics-page__asset--slot">
+                <span aria-hidden="true">Clinic reception — the morning the front desk already knows the day</span>
+              </div>
               <HeroBookingScene />
             </div>
           </div>
@@ -1006,6 +1009,9 @@ export function QueClinicsPage() {
           />
           <div className="que-clinics-page__two-col">
             <div className="que-clinics-page__two-col-visual que-clinics-page__reveal">
+              <div className="que-clinics-page__asset que-clinics-page__asset--slot">
+                <span aria-hidden="true">Practitioner view — Thursday availability the practice can honour</span>
+              </div>
               <PractitionerScene />
             </div>
             <div className="que-clinics-page__two-col-copy">
@@ -1101,6 +1107,9 @@ export function QueClinicsPage() {
               </button>
             ))}
           </div>
+          <div className="que-clinics-page__asset que-clinics-page__asset--slot que-clinics-page__reveal">
+            <span aria-hidden="true">The practitioner's wall display — the day, already settled before the first arrival</span>
+          </div>
           <div className="que-clinics-page__staff-panel que-clinics-page__reveal" role="tabpanel">
             <StaffViewScene viewId={staffView} />
           </div>
@@ -1116,6 +1125,9 @@ export function QueClinicsPage() {
             title={<>Know which spaces are actually available.</>}
             lead="A person being free and a room being free are two different questions, and clinics that only answer the first one learn it the hard way every afternoon. QUE asks both — and when a booking confirms, the room's state changes and the next set of options adjusts with it."
           />
+          <div className="que-clinics-page__asset que-clinics-page__asset--slot que-clinics-page__reveal">
+            <span aria-hidden="true">Treatment floor — room states updating the moment availability changes</span>
+          </div>
           <div className="que-clinics-page__rooms-wrap que-clinics-page__reveal">
             <RoomsScene />
           </div>
@@ -1215,12 +1227,15 @@ export function QueClinicsPage() {
         </Section>
 
         {/* ============ 13 A DAY AT THE CLINIC ============ */}
-        <Section id="day" accent="light">
+        <Section id="day">
           <SectionIntro
             label="12 — A DAY AT THE CLINIC"
             title={<>A day that breathes.</>}
             lead="The emotional center of this page is not a feature — it's a working day. Every beat below is a real product flow, in the order it actually happens, from the moment the doors open to the moment the shift closes. This is what the operation looks like when the system carries the coordination instead of the person."
           />
+          <div className="que-clinics-page__asset que-clinics-page__asset--slot que-clinics-page__reveal">
+            <span aria-hidden="true">The shift, already settled — every beat of the working day on one record</span>
+          </div>
           <div className="que-clinics-page__day">
             {DAY.map((d, i) => (
               <div key={i} className="que-clinics-page__day-item que-clinics-page__reveal">
