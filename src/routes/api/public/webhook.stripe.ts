@@ -113,6 +113,53 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
             }
           }
 
+          // Phase 16: Dispute lifecycle webhooks
+          if (event.type === "charge.dispute.created") {
+            const dispute = event.data.object as StripeNS.Dispute;
+            const chargeId = typeof dispute.charge === "string" ? dispute.charge : null;
+            const piId = typeof dispute.payment_intent === "string" ? dispute.payment_intent : null;
+
+            // Find company by payment_intent → booking → company
+            let companyId: string | null = null;
+            if (piId) {
+              const { data: b } = await (supabaseAdmin as any)
+                .from("bookings")
+                .select("company_id")
+                .eq("stripe_payment_intent", piId)
+                .maybeSingle();
+              companyId = b?.company_id ?? null;
+            }
+
+            if (companyId) {
+              const { handleDisputeCreated } = await import("@/lib/carding-velocity.server");
+              const billingEmail =
+                ((dispute as any).payment_intent_details?.charge?.billing_details?.email as string | undefined) ??
+                ((dispute as any).charge_details?.billing_details?.email as string | undefined) ??
+                null;
+              await handleDisputeCreated(supabaseAdmin as any, {
+                companyId,
+                stripeDisputeId: dispute.id,
+                stripeChargeId: chargeId,
+                paymentIntentId: piId,
+                reason: dispute.reason ?? null,
+                status: dispute.status ?? null,
+                amountCents: dispute.amount ?? 0,
+                currency: dispute.currency ?? "usd",
+                customerEmail: billingEmail,
+                evidenceDueBy: (dispute as any).evidence_due_by ?? null,
+              });
+            }
+          }
+
+          if (event.type === "charge.dispute.updated" || event.type === "charge.dispute.closed") {
+            const dispute = event.data.object as StripeNS.Dispute;
+            const { handleDisputeUpdated } = await import("@/lib/carding-velocity.server");
+            await handleDisputeUpdated(supabaseAdmin as any, {
+              stripeDisputeId: dispute.id,
+              status: dispute.status ?? null,
+            });
+          }
+
           if (event.type === "charge.refunded") {
             const charge = event.data.object as StripeNS.Charge;
             const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : null;

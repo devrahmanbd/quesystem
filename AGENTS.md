@@ -194,3 +194,25 @@ has no such key until a build regenerates it. Always place admin routes under
 - Wired into `createPublicBooking` in `booking.functions.ts` — a hit throws a
   generic "could not be completed" error (silent rejection to the attacker).
 
+
+### #8 MEMORY — PHASE 16 CARDING VELOCITY: SEVERITY + SECURITY_EVENTS KEYS (2026-08-18)
+
+**Correct SECURITY_EVENTS keys** (verify in `src/lib/security-events.server.ts` before use):
+- `CARDING_VELOCITY_ALERT` (not `PAYMENTS_CARDING_VELOCITY_ALERT`)
+- `CARD_DECLINE_BURST` (not `PAYMENTS_CARD_DECLINE_BURST`)
+- Severity is `INFO | WARNING | HIGH | CRITICAL` (not `MEDIUM`)
+
+**Stripe webhook `Dispute` type:** Stripe SDK's `Dispute` does NOT have
+`payment_intent_details`. Use `as any` cast to access nested billing email:
+`(dispute as any).charge_details?.billing_details?.email`.
+
+**Carding velocity architecture:**
+- `payment_attempts` table: tracks every charge attempt (IP, email, card fingerprint, outcome, amount, is_low_value)
+- `payment_disputes` table: tracks Stripe disputes linked to bookings via payment_intent
+- `carding_velocity_config` table: per-tenant velocity ceilings (default config at platform level)
+- RPCs: `check_carding_velocity(ip)`, `check_small_value_velocity(company_id)`, `check_emails_per_ip(ip)`
+- All fail CLOSED on infra failure (treat as blocked + log degradation event)
+- CAPTCHA gating: first attempt free, subsequent within 900s window require CAPTCHA
+- Dispute webhooks wired into existing `/api/public/webhook/stripe` route
+- Fraud metadata for Stripe: `buildStripeFraudMetadata()` emits customer_ip/email/name/billing
+
