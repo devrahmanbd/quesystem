@@ -80,9 +80,9 @@ export const Route = createFileRoute("/api/v1/availability")({
         const workingEnd = new Date(targetDate);
         workingEnd.setUTCHours(17, 0, 0, 0);
 
-        // Generate 30-min slots within working hours, excluding busy periods
+        // Generate slots using the ACTUAL service duration (not hardcoded 30-min)
         const slots: string[] = [];
-        const slotDuration = 30 * 60_000; // 30 min in ms
+        const slotDuration = duration * 60_000; // use real service duration in ms
         const current = new Date(workingStart);
 
         while (current.getTime() + slotDuration <= workingEnd.getTime()) {

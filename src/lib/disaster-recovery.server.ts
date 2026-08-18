@@ -171,14 +171,11 @@ export async function updateWalArchiveState(
   supabase: SupabaseClient,
   segment: string,
 ): Promise<void> {
-  const gap = Math.floor(
-    (Date.now() - new Date().getTime()) / 1000,
-  ); // Will be recalculated on read; store 0 as placeholder
-
   await (supabase as any)
     .from("wal_archive_state")
     .upsert(
       {
+        id: "singleton",
         last_archived_segment: segment,
         last_archived_at: new Date().toISOString(),
         gap_seconds: 0,
