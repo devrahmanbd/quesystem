@@ -216,3 +216,10 @@ has no such key until a build regenerates it. Always place admin routes under
 - Dispute webhooks wired into existing `/api/public/webhook/stripe` route
 - Fraud metadata for Stripe: `buildStripeFraudMetadata()` emits customer_ip/email/name/billing
 
+
+## 6. LESSON: Phase 17 — Invite-Safety / ATO Hardening
+- **Verified fact:** Supabase `select('id', { count: 'exact', head: true })` returns `{ data, count }` — destructuring must be `const { count }` NOT `const { data: count }`. Using `data: count` aliases the (null) data to count, always returning 0.
+- **Verified fact:** `createServerFn` with `.middleware([requireSupabaseAuth])` exposes `{ context, data }` in handler — context has `supabase` and `userId`. Client must use `useServerFn(fn)` wrapper.
+- **Verified fact:** Calling a POST server fn with inputValidator requires `{ data: {...} }` shape, not just the object.
+- **Verified fact:** Supabase `update()` chain is `from().update().eq().eq()...` — the last `.eq()` returns the promise. Cannot reassign and chain further.
+- **Verified fact:** `revoked` count returned by `update()` includes all matched rows; `(data ?? []).length` is the correct count.

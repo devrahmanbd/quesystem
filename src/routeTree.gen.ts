@@ -46,6 +46,7 @@ import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as USlugRouteImport } from './routes/u.$slug'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
 import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authenticated/account.reviews'
+import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_authenticated/account.security'
 import { Route as AuthenticatedAdminDbHealthRouteImport } from './routes/_authenticated/admin.db-health'
 import { Route as AuthenticatedAdminExperimentsRouteImport } from './routes/_authenticated/admin.experiments'
 import { Route as AuthenticatedAdminExperimentsConfigRouteImport } from './routes/_authenticated/admin.experiments-config'
@@ -303,6 +304,12 @@ const AuthenticatedAccountReviewsRoute =
   AuthenticatedAccountReviewsRouteImport.update({
     id: '/account/reviews',
     path: '/account/reviews',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAccountSecurityRoute =
+  AuthenticatedAccountSecurityRouteImport.update({
+    id: '/account/security',
+    path: '/account/security',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminDbHealthRoute =
@@ -754,6 +761,7 @@ export interface FileRoutesByFullPath {
   '/solutions/': typeof SolutionsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
+  '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
@@ -862,6 +870,7 @@ export interface FileRoutesByTo {
   '/solutions': typeof SolutionsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/account/reviews': typeof AuthenticatedAccountReviewsRoute
+  '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
@@ -974,6 +983,7 @@ export interface FileRoutesById {
   '/solutions/': typeof SolutionsIndexRoute
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
   '/_authenticated/account/reviews': typeof AuthenticatedAccountReviewsRoute
+  '/_authenticated/account/security': typeof AuthenticatedAccountSecurityRoute
   '/_authenticated/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/_authenticated/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/_authenticated/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
@@ -1086,6 +1096,7 @@ export interface FileRouteTypes {
     | '/solutions/'
     | '/account/bookings'
     | '/account/reviews'
+    | '/account/security'
     | '/admin/db-health'
     | '/admin/experiments'
     | '/admin/experiments-config'
@@ -1194,6 +1205,7 @@ export interface FileRouteTypes {
     | '/solutions'
     | '/account/bookings'
     | '/account/reviews'
+    | '/account/security'
     | '/admin/db-health'
     | '/admin/experiments'
     | '/admin/experiments-config'
@@ -1305,6 +1317,7 @@ export interface FileRouteTypes {
     | '/solutions/'
     | '/_authenticated/account/bookings'
     | '/_authenticated/account/reviews'
+    | '/_authenticated/account/security'
     | '/_authenticated/admin/db-health'
     | '/_authenticated/admin/experiments'
     | '/_authenticated/admin/experiments-config'
@@ -1693,6 +1706,13 @@ declare module '@tanstack/react-router' {
       path: '/account/reviews'
       fullPath: '/account/reviews'
       preLoaderRoute: typeof AuthenticatedAccountReviewsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/account/security': {
+      id: '/_authenticated/account/security'
+      path: '/account/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AuthenticatedAccountSecurityRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/db-health': {
@@ -2338,6 +2358,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
   AuthenticatedAccountBookingsRoute: typeof AuthenticatedAccountBookingsRoute
   AuthenticatedAccountReviewsRoute: typeof AuthenticatedAccountReviewsRoute
+  AuthenticatedAccountSecurityRoute: typeof AuthenticatedAccountSecurityRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -2347,6 +2368,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
   AuthenticatedAccountBookingsRoute: AuthenticatedAccountBookingsRoute,
   AuthenticatedAccountReviewsRoute: AuthenticatedAccountReviewsRoute,
+  AuthenticatedAccountSecurityRoute: AuthenticatedAccountSecurityRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
