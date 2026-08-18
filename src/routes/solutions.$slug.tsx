@@ -4,7 +4,10 @@ import { MarketingPageView } from "@/components/marketing-page";
 import { QueStudiosPage } from "@/components/que-studios-page";
 import { QueClinicsPage } from "@/components/que-clinics-page";
 import { QueMultilocationPage } from "@/components/que-multilocation-page";
+import { FAQ as MultilocationFaqs } from "@/components/que-multilocation-page";
 import { keywordsFor } from "@/lib/seo-keywords";
+import { FAQS as ClinicsFaqs } from "@/components/que-clinics-page";
+import { FAQS as StudiosFaqs } from "@/components/que-studios-page";
 
 const SOLUTIONS_ORIGIN = "https://que.qubickle.com";
 
@@ -35,6 +38,97 @@ export const Route = createFileRoute("/solutions/$slug")({
         { name: "twitter:image", content: `${SOLUTIONS_ORIGIN}/og-preview.jpg` },
       ],
       links: [{ rel: "canonical", href: url }],
+      // Breadcrumb + FAQ structured data for solution pages that expose
+      // an on-page FAQ block. Route-level head() items must be keyed
+      // (meta / links / scripts), so the JSON-LD lives inside a scripts
+      // entry, matching how the root emits its Organization schema.
+      // Markup-only — no copy changes.
+      scripts: [
+        ...(params.slug === "clinics-medspas"
+          ? [
+              {
+                type: "application/ld+json" as const,
+                children: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    { "@type": "ListItem", position: 1, name: "Home", item: `${SOLUTIONS_ORIGIN}/` },
+                    { "@type": "ListItem", position: 2, name: "Solutions", item: `${SOLUTIONS_ORIGIN}/solutions` },
+                    { "@type": "ListItem", position: 3, name: "Clinics & MedSpas", item: url },
+                  ],
+                }),
+              },
+              {
+                type: "application/ld+json" as const,
+                children: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: ClinicsFaqs.map((f) => ({
+                    "@type": "Question",
+                    name: f.q,
+                    acceptedAnswer: { "@type": "Answer", text: f.a },
+                  })),
+                }),
+              },
+            ]
+          : []),
+        ...(params.slug === "studios-salons"
+          ? [
+              {
+                type: "application/ld+json" as const,
+                children: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    { "@type": "ListItem", position: 1, name: "Home", item: `${SOLUTIONS_ORIGIN}/` },
+                    { "@type": "ListItem", position: 2, name: "Solutions", item: `${SOLUTIONS_ORIGIN}/solutions` },
+                    { "@type": "ListItem", position: 3, name: "Studios & Salons", item: url },
+                  ],
+                }),
+              },
+              {
+                type: "application/ld+json" as const,
+                children: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: StudiosFaqs.map((f) => ({
+                    "@type": "Question",
+                    name: f.q,
+                    acceptedAnswer: { "@type": "Answer", text: f.a },
+                  })),
+                }),
+              },
+            ]
+          : []),
+        ...(params.slug === "multi-location-teams"
+          ? [
+              {
+                type: "application/ld+json" as const,
+                children: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    { "@type": "ListItem", position: 1, name: "Home", item: `${SOLUTIONS_ORIGIN}/` },
+                    { "@type": "ListItem", position: 2, name: "Solutions", item: `${SOLUTIONS_ORIGIN}/solutions` },
+                    { "@type": "ListItem", position: 3, name: "Multi-Location Teams", item: url },
+                  ],
+                }),
+              },
+              {
+                type: "application/ld+json" as const,
+                children: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: MultilocationFaqs.map((f) => ({
+                    "@type": "Question",
+                    name: f.q,
+                    acceptedAnswer: { "@type": "Answer", text: f.a },
+                  })),
+                }),
+              }
+            ]
+          : []),
+      ],
     };
   },
   notFoundComponent: () => (

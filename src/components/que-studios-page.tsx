@@ -354,7 +354,7 @@ const COMPARE = [
 
 /* ---------------------------------------------------------------- faq */
 
-const FAQS = [
+export const FAQS = [
   {
     q: "Can I run classes and one-to-one appointments together?",
     a: "Yes. Group classes, recurring courses, 1:1 chair services and walk-in queues share one calendar — each with its own capacity, duration, recurrence, waitlist, staffing and resource rules.",
