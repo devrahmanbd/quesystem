@@ -10395,6 +10395,40 @@ mark.doc-mark {
     color: #f6f8f7;
     background: transparent;
   }
+  .que-site-nav__mobile-pricing {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 16px;
+    border: 1px solid rgba(215, 255, 56, 0.40);
+    border-radius: 14px;
+    background: rgba(215, 255, 56, 0.10);
+    color: #f6f8f7;
+    text-decoration: none;
+  }
+  .que-site-nav__mobile-pricing:hover,
+  .que-site-nav__mobile-pricing:focus-visible {
+    color: #d7ff38;
+  }
+  .que-site-nav__mobile-pricing span {
+    display: grid;
+    gap: 3px;
+  }
+  .que-site-nav__mobile-pricing strong {
+    color: #d7ff38;
+    font-size: 0.96rem;
+  }
+  .que-site-nav__mobile-pricing small {
+    color: rgba(246, 248, 247, 0.86);
+    font-size: 0.72rem;
+  }
+  .que-site-nav__mobile-pricing svg {
+    width: 17px;
+    height: 17px;
+    color: #d7ff38;
+    flex: 0 0 auto;
+  }
   .que-site-nav__mobile-group {
     padding: 15px 0;
     border-top: 1px solid rgba(225, 239, 232, 0.11);
@@ -14834,6 +14868,204 @@ mark.doc-mark {
   .que-pricing-page__hero-actions > *,
   .que-pricing-page__closing-actions > * { width: 100%; justify-content: center; }
   .que-pricing-page__impl-step { flex-direction: column; }
+}
+
+/* -- Pricing restructure (operating shapes as hero) ------------------------------ */
+.que-pricing-page__hero-model {
+  margin-top: 30px;
+}
+.que-pricing-page__hero-model-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.que-pricing-page__hero-model-chips span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid rgba(210, 255, 63, 0.28);
+  border-radius: 999px;
+  background: rgba(210, 255, 63, 0.07);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: rgba(246, 248, 247, 0.92);
+}
+.que-pricing-page__hero-model-chips strong {
+  color: #d2ff3f;
+  font-weight: 700;
+}
+.que-pricing-page__hero-model-chips a {
+  color: #d2ff3f;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.que-pricing-page__hero-model-flow {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin-bottom: 26px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.que-pricing-page__hero-model-flow li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border: 1px solid rgba(225, 239, 232, 0.16);
+  border-right: 0;
+  background: rgba(10, 22, 38, 0.62);
+  font-family: var(--qf-mono, monospace);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(246, 248, 247, 0.92);
+}
+.que-pricing-page__hero-model-flow li:first-child {
+  border-radius: 12px 0 0 12px;
+}
+.que-pricing-page__hero-model-flow li:last-child {
+  border-right: 1px solid rgba(225, 239, 232, 0.16);
+  border-radius: 0 12px 12px 0;
+  border-left: 2px solid var(--qf-acid, #d2ff3f);
+  color: #d2ff3f;
+  font-weight: 700;
+}
+.que-pricing-page__hero-model-flow li::after {
+  content: "→";
+  margin-left: auto;
+  color: rgba(210, 255, 63, 0.65);
+}
+.que-pricing-page__hero-model-flow li:last-child::after {
+  content: none;
+}
+.que-pricing-page__cta--primary {
+  padding: 15px 28px !important;
+  background: #d2ff3f !important;
+  color: #07111f !important;
+  font-weight: 800 !important;
+  font-size: 0.92rem !important;
+  box-shadow: 0 14px 40px rgba(210, 255, 63, 0.26);
+}
+.que-pricing-page__cta--primary:hover,
+.que-pricing-page__cta--primary:focus-visible {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 18px 50px rgba(210, 255, 63, 0.38) !important;
+}
+.que-pricing-page__cta--primary svg {
+  margin-left: 4px;
+}
+
+/* -- Shape hierarchy labels -------------------------------------------------- */
+.que-pricing-page__shape-label {
+  font-family: var(--qf-mono, monospace);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--qf-ink, #07111f);
+  opacity: 0.55;
+  margin-bottom: 6px;
+}
+.que-pricing-page__shape-row-label {
+  display: block;
+  font-family: var(--qf-mono, monospace);
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--qf-ink, #07111f) 78%, transparent);
+  margin: 12px 0 5px;
+  line-height: 1.4;
+}
+.que-pricing-page__shape-for {
+  color: var(--qf-ink, #07111f);
+}
+.que-pricing-page__shape-note {
+  color: color-mix(in srgb, var(--qf-ink, #07111f) 84%, transparent);
+}
+
+/* -- Responsive compare ------------------------------------------------------- */
+.que-pricing-page__compare--desktop {
+  display: block;
+}
+.que-pricing-page__compare-mobile {
+  display: none;
+}
+.que-pricing-page__compare-mobile-group {
+  font-family: var(--qf-mono, monospace);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--qf-ink, #07111f) 70%, transparent);
+  padding: 18px 18px 8px;
+  border-bottom: none;
+}
+.que-pricing-page__compare-mobile-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--qf-ink, #07111f) 8%, transparent);
+}
+.que-pricing-page__compare-mobile-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--qf-ink, #07111f);
+}
+.que-pricing-page__compare-mobile-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.que-pricing-page__compare-mobile-marks span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+.que-pricing-page__compare-mobile-shape {
+  font-family: var(--qf-mono, monospace);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--qf-ink, #07111f) 62%, transparent);
+  min-width: 64px;
+}
+
+/* -- Table mark contrast lifts -------------------------------------------------- */
+.que-pricing-page__ok { color: color-mix(in srgb, var(--qf-ink, #07111f) 90%, transparent); }
+.que-pricing-page__na { color: color-mix(in srgb, var(--qf-ink, #07111f) 64%, transparent); }
+.que-pricing-page__compare-group td { color: color-mix(in srgb, var(--qf-ink, #07111f) 74%, transparent); }
+
+/* -- Progressive de-emphasis: later sections shrink -------------------------------- */
+.que-pricing-page__section--light { border-top: 1px solid rgba(210, 255, 63, 0.12); }
+.que-pricing-page__compare-note,
+.que-pricing-page__impl-note,
+.que-pricing-page__stack-coda {
+  color: rgba(246, 248, 247, 0.9);
+}
+.que-pricing-page__shape-for {
+  color: color-mix(in srgb, var(--qf-ink, #07111f) 92%, transparent);
+}
+
+@media (max-width: 1023px) {
+  .que-pricing-page__compare--desktop { display: none; }
+  .que-pricing-page__compare-mobile { display: block; margin-top: clamp(28px, 4vw, 44px); }
+  .que-pricing-page__hero-model-flow li { font-size: 0.66rem; padding: 10px 9px; }
+}
+@media (max-width: 639px) {
+  .que-pricing-page__hero-model-flow {
+    flex-direction: column;
+  }
+  .que-pricing-page__hero-model-flow li {
+    border-right: 1px solid rgba(225, 239, 232, 0.16);
+  }
+  .que-pricing-page__hero-model-flow li:first-child { border-radius: 12px 12px 0 0; }
+  .que-pricing-page__hero-model-flow li:last-child { border-radius: 0 0 12px 12px; }
+  .que-pricing-page__hero-model-chips span { width: 100%; }
 }
 
 /* ============ QUE DOCUMENTATION PAGE (auto-appended) ============ */
