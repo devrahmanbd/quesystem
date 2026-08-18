@@ -15,7 +15,6 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ContactRouteImport } from './routes/contact'
-import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DocumentationRouteImport } from './routes/documentation'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HelpRouteImport } from './routes/help'
@@ -146,11 +145,6 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsRoute = DocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DocumentationRoute = DocumentationRouteImport.update({
   id: '/documentation',
   path: '/documentation',
@@ -247,14 +241,14 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   getParentRoute: () => BlogRoute,
 } as any)
 const DocsIndexRoute = DocsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => DocsRoute,
+  id: '/docs/',
+  path: '/docs/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DocsSlugRoute = DocsSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
-  getParentRoute: () => DocsRoute,
+  id: '/docs/$slug',
+  path: '/docs/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LegalSlugRoute = LegalSlugRouteImport.update({
   id: '/legal/$slug',
@@ -709,7 +703,6 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
   '/contact': typeof ContactRoute
-  '/docs': typeof DocsRouteWithChildren
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
@@ -924,7 +917,6 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
   '/contact': typeof ContactRoute
-  '/docs': typeof DocsRouteWithChildren
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
@@ -1034,7 +1026,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/blog'
     | '/contact'
-    | '/docs'
     | '/documentation'
     | '/features'
     | '/help'
@@ -1248,7 +1239,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/blog'
     | '/contact'
-    | '/docs'
     | '/documentation'
     | '/features'
     | '/help'
@@ -1358,7 +1348,6 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BlogRoute: typeof BlogRouteWithChildren
   ContactRoute: typeof ContactRoute
-  DocsRoute: typeof DocsRouteWithChildren
   DocumentationRoute: typeof DocumentationRoute
   FeaturesRoute: typeof FeaturesRoute
   HelpRoute: typeof HelpRoute
@@ -1373,12 +1362,14 @@ export interface RootRouteChildren {
   StatusRoute: typeof StatusRoute
   SupportRoute: typeof SupportRoute
   WhyQueRoute: typeof WhyQueRoute
+  DocsSlugRoute: typeof DocsSlugRoute
   LegalSlugRoute: typeof LegalSlugRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalTermsRoute: typeof LegalTermsRoute
   PlatformSlugRoute: typeof PlatformSlugRoute
   SolutionsSlugRoute: typeof SolutionsSlugRoute
   USlugRoute: typeof USlugRouteWithChildren
+  DocsIndexRoute: typeof DocsIndexRoute
   SolutionsIndexRoute: typeof SolutionsIndexRoute
   ApiPublicHealthzRoute: typeof ApiPublicHealthzRoute
   ApiPublicMetricsRoute: typeof ApiPublicMetricsRoute
@@ -1446,13 +1437,6 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs': {
-      id: '/docs'
-      path: '/docs'
-      fullPath: '/docs'
-      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/documentation': {
@@ -1590,17 +1574,17 @@ declare module '@tanstack/react-router' {
     }
     '/docs/': {
       id: '/docs/'
-      path: '/'
+      path: '/docs'
       fullPath: '/docs/'
       preLoaderRoute: typeof DocsIndexRouteImport
-      parentRoute: typeof DocsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/docs/$slug': {
       id: '/docs/$slug'
-      path: '/$slug'
+      path: '/docs/$slug'
       fullPath: '/docs/$slug'
       preLoaderRoute: typeof DocsSlugRouteImport
-      parentRoute: typeof DocsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/legal/$slug': {
       id: '/legal/$slug'
@@ -2314,18 +2298,6 @@ const BlogRouteChildren: BlogRouteChildren = {
 
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
-interface DocsRouteChildren {
-  DocsSlugRoute: typeof DocsSlugRoute
-  DocsIndexRoute: typeof DocsIndexRoute
-}
-
-const DocsRouteChildren: DocsRouteChildren = {
-  DocsSlugRoute: DocsSlugRoute,
-  DocsIndexRoute: DocsIndexRoute,
-}
-
-const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
-
 interface USlugRouteChildren {
   USlugPageSlugRoute: typeof USlugPageSlugRoute
   USlugAccountRoute: typeof USlugAccountRoute
@@ -2353,7 +2325,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BlogRoute: BlogRouteWithChildren,
   ContactRoute: ContactRoute,
-  DocsRoute: DocsRouteWithChildren,
   DocumentationRoute: DocumentationRoute,
   FeaturesRoute: FeaturesRoute,
   HelpRoute: HelpRoute,
@@ -2368,12 +2339,14 @@ const rootRouteChildren: RootRouteChildren = {
   StatusRoute: StatusRoute,
   SupportRoute: SupportRoute,
   WhyQueRoute: WhyQueRoute,
+  DocsSlugRoute: DocsSlugRoute,
   LegalSlugRoute: LegalSlugRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalTermsRoute: LegalTermsRoute,
   PlatformSlugRoute: PlatformSlugRoute,
   SolutionsSlugRoute: SolutionsSlugRoute,
   USlugRoute: USlugRouteWithChildren,
+  DocsIndexRoute: DocsIndexRoute,
   SolutionsIndexRoute: SolutionsIndexRoute,
   ApiPublicHealthzRoute: ApiPublicHealthzRoute,
   ApiPublicMetricsRoute: ApiPublicMetricsRoute,

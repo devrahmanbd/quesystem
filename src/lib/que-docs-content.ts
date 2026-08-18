@@ -1201,7 +1201,7 @@ export const DOC_PAGES: DocPage[] = [
     group: "operations",
     slug: "webhooks",
     title: "Webhooks",
-    lede: "Outbound event delivery to eight endpoint kinds with signed headers, and inbound sinks for Stripe and Alertmanager.",
+    lede: "Outbound event delivery to seven endpoint kinds with HMAC-signed headers and retry, and inbound sinks for Stripe and Alertmanager.",
     updated: "August 2026",
     owner: "QUE Product and Engineering",
     seo: {
@@ -1226,7 +1226,73 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "Every delivery carries three signature headers: x-que-delivery, x-que-event, and x-que-signature. Deliveries are capped at 256 KB request and response with a 10-second timeout, and protected headers (authorization, host, user-agent, and the signature headers themselves) cannot be set by webhook configuration. Deliveries are tenant-scoped: the fanout finds enabled webhooks for one company and dispatches only that tenant's events.",
+        text: "Every delivery carries identity headers (x-que-delivery, x-que-event, x-que-timestamp) and a cryptographic signature header, x-que-signature. Deliveries are capped at 256 KB request and response with a 10-second timeout, and protected headers (authorization, host, user-agent, and the signature headers themselves) cannot be set by webhook configuration. Deliveries are tenant-scoped: the fanout finds enabled webhooks for one company and dispatches only that tenant's events.",
+      },
+      {
+        kind: "h3",
+        id: "signature-format",
+        text: "Signature format and verification",
+      },
+      {
+        kind: "p",
+        text: "When a webhook has a secret, every delivery is signed. The header value is a single string with two comma-separated parts: a Unix timestamp in seconds (t=) and a 64-character hex HMAC-SHA-256 over the literal string timestamp.body (v1=). The signature is only computed when the webhook has a secret, and the body it signs is the exact JSON payload that arrives — including envelope shaping for the webhook's kind.",
+      },
+      {
+        kind: "code",
+        title: "x-que-signature",
+        lang: "text",
+        code: `x-que-signature: t=1787011200,v1=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`,
+      },
+      {
+        kind: "p",
+        text: "Verify it on your side before trusting the payload: parse t= and v1=, reject anything whose timestamp is older than five minutes (QUE's own verifier uses a 300-second tolerance), recompute HMAC-SHA-256 of t + \".\" + body with your secret, and compare with a constant-time comparison — a naive string compare leaks timing information that an attacker can exploit.",
+      },
+      {
+        kind: "code",
+        title: "Verification reference (Node.js)",
+        lang: "typescript",
+        code: `import crypto from "node:crypto";
+
+export function verifyQUE(payload: Buffer, header: string, secret: string): boolean {
+  const match = /^t=(\d+),v1=([a-f0-9]{64})$/.exec(header);
+  if (!match) return false;
+  const [, t, v1] = match;
+  const age = Math.abs(Math.floor(Date.now() / 1000) - Number(t));
+  if (age > 300) return false;                    // stale signature
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(t + "." + payload.toString("utf8"))
+    .digest("hex");
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
+}`,
+      },
+      {
+        kind: "h3",
+        id: "delivery-kinds-table",
+        text: "The seven endpoint kinds",
+      },
+      {
+        kind: "table",
+        head: ["Kind", "Payload envelope", "Typical use"],
+        caption: "Webhook kinds and their payload shapes",
+        rows: [
+          ["generic", "Raw QUE event JSON", "Your own receiver, custom tooling"],
+          ["zapier", "Zapier catch-hook shape", "Zapier workflows"],
+          ["make", "Make custom webhook shape", "Make (Integromat) scenarios"],
+          ["n8n", "n8n webhook shape", "n8n workflows"],
+          ["hubspot", "HubSpot create-contact/ticket shape", "HubSpot CRM sync"],
+          ["salesforce", "Salesforce create-record shape", "Salesforce record sync"],
+          ["slack", "Slack formatted message block", "Channel notifications"],
+        ],
+      },
+      {
+        kind: "h3",
+        id: "retry-behavior",
+        text: "Failed deliveries and retry",
+      },
+      {
+        kind: "p",
+        text: "A delivery that fails is not abandoned. The attempt is recorded in webhook_deliveries with a scheduled retry 60 seconds later, and QUE re-dispatches failed deliveries on the next worker cycle until a success lands. Every attempt — the event, the target URL, the response status, and the timestamp — is visible in the delivery log, so an endpoint that fails repeatedly stays visible rather than silently dying.",
       },
       {
         kind: "h3",
@@ -1250,7 +1316,7 @@ export const DOC_PAGES: DocPage[] = [
         kind: "callout",
         tone: "warn",
         title: "Idempotency is your responsibility",
-        text: "QUE signs deliveries and records attempts, but networks duplicate. Design consumers to be idempotent on x-que-delivery — treat a repeated delivery identifier as already handled, not as a new event.",
+        text: "Two guarantees to build on, but not assume: QUE signs every delivery with a timestamp and will retry failures at 60-second intervals, while delivery history records every attempt. Signatures older than five minutes are rejected at verification time, and duplicate deliveries can happen — design consumers to be idempotent on x-que-delivery.",
       },
     ],
     related: [
@@ -1912,6 +1978,9 @@ POST rescheduleByToken   → customer-side reschedule via token`,
           ["VITE_SENTRY_DSN", "Optional", "Client error reporting (build-time public by design)", "https://…@sentry/2", "Public DSN"],
           ["PROJECT_NAME", "Yes", "Service identity in logs and reports", "que", "Non-secret"],
           ["NODE_ENV", "Yes", "Runtime profile", "production", "Non-secret"],
+          ["REDIS_REST_URL", "If Redis cache", "REST cache endpoint (ratelimit, domain verification, ACME storage)", "https://redis.example.com", "Server only"],
+          ["REDIS_REST_TOKEN", "If Redis cache", "Bearer token for the REST endpoint", "(in .env.local)", "Critical secret"],
+          ["REDIS_REST_FLAVOR", "If Redis cache", "Adapter flavor: upstash or webdis (self-hosted Webdis)", "webdis", "Non-secret"],
           ["WILDCARD_BASE_DOMAIN", "If wildcard URLs", "Wildcard subdomain base", "example.com", "Public"],
         ],
       },
@@ -2132,6 +2201,23 @@ sudo docker compose \\
         text: "Start with the observed state: time, tenant, role, the affected object, the expected result, the actual result, and the recent change. Then classify the issue as configuration, permission, provider, application, data, or infrastructure, and choose the smallest reversible action. Retry only when the operation is safe and idempotent; if a record may have duplicated, reconcile before retrying; if the system is rate-limited, respect the retry signal.",
       },
       {
+        kind: "code",
+        lang: "json",
+        title: "healthz — the first diagnostic call",
+        code: `$ curl -s https://your-deployment.example.com/api/public/healthz
+{
+  "status": "ok",
+  "db": "ok",
+  "db_ms": 4,
+  "uptime_ms": 2147841029,
+  "ts": 1787011200000
+}`,
+      },
+      {
+        kind: "p",
+        text: "A healthy healthz answers with its own state — platform status, a live database check with latency, and uptime. If db is not ok, the problem is below the application; if the endpoint itself does not respond, the problem is at the edge or the process. From there the ladders below move outward from the symptom.",
+      },
+      {
         kind: "h3",
         id: "slot-not-offered",
         text: "Slot not offered",
@@ -2194,7 +2280,7 @@ sudo docker compose \\
       {
         kind: "steps",
         steps: [
-          { goal: "Events are not reaching an endpoint.", action: "Check the webhook is enabled, its event subscription includes the event (or *), and the delivery history for the target URL's response codes. Re-test the endpoint from the webhook record.", result: "Delivery history shows each attempt's response; a repeatedly failing endpoint stays visible rather than silently dying." },
+          { goal: "Events are not reaching an endpoint.", action: "Walk the chain in order: (1) webhook enabled and subscribed to the event (or *); (2) delivery history for response codes; (3) if a secret is set, re-test with signature verification — a receiver that rejects an invalid signature is actually working correctly; (4) re-test the endpoint from the webhook record.", result: "Delivery history shows each attempt's response, including the 60-second retry cadence; a repeatedly failing endpoint stays visible rather than silently dying." },
         ],
       },
       {
