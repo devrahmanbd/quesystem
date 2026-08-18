@@ -1,11 +1,11 @@
 /**
  * Single source of truth for "may this caller act on this company?".
- *
- * RLS is the hard boundary, but every server fn that accepts a client-supplied
- * `companyId` must ALSO check membership in application code. Without this,
- * loosening (or forgetting) one policy — or swapping a handler to
- * `supabaseAdmin` — turns instantly into a cross-tenant read/write.
  */
+import {
+  logSecurityEvent,
+  SECURITY_EVENTS,
+  SECURITY_SEVERITY,
+} from "./security-events.server";
 
 export class ForbiddenError extends Error {
   status = 403;
@@ -56,7 +56,17 @@ export async function requireCompanyAccess(
   userId: string,
   companyId: string,
 ): Promise<void> {
-  if (!(await isCompanyMember(supabase, userId, companyId))) throw new ForbiddenError();
+  if (!(await isCompanyMember(supabase, userId, companyId))) {
+    // Phase 13: Audit cross-tenant access attempts.
+    void logSecurityEvent(supabase, {
+      tenantId: companyId,
+      event: SECURITY_EVENTS.CROSS_TENANT_READ_ATTEMPT,
+      severity: SECURITY_SEVERITY.HIGH,
+      actor: { user_id: userId },
+      payload: { targetCompanyId: companyId },
+    });
+    throw new ForbiddenError();
+  }
 }
 
 /**
