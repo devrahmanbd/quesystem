@@ -1,10 +1,16 @@
-import reducingSchedulingContextSwitching from "../../docs/marketing-content/blog/reducing-scheduling-context-switching.md?raw";
-import reliableBookingOperations from "../../docs/marketing-content/blog/reliable-booking-operations.md?raw";
-import selfHostingASeriousSaas from "../../docs/marketing-content/blog/self-hosting-a-serious-saas.md?raw";
-import tenantIsolationAndOperationalTrust from "../../docs/marketing-content/blog/tenant-isolation-and-operational-trust.md?raw";
+import appointmentManagementProductivity from "../../docs/marketing-content/blog/appointment-management-productivity.md?raw";
+import manualSchedulingProductivityCost from "../../docs/marketing-content/blog/manual-scheduling-productivity-cost.md?raw";
+import appointmentManagementSalonsStudios from "../../docs/marketing-content/blog/appointment-management-salons-studios.md?raw";
+import appointmentManagementClinicsMedspas from "../../docs/marketing-content/blog/appointment-management-clinics-medspas.md?raw";
+import multiLocationAppointmentControl from "../../docs/marketing-content/blog/multi-location-appointment-control.md?raw";
+import tenMinuteWeeklyReview from "../../docs/marketing-content/blog/ten-minute-weekly-review.md?raw";
 
 export type EditorialPillar =
-  "booking-operations" | "availability-capacity" | "self-hosted-operations" | "operational-trust";
+  | "productivity-systems"
+  | "appointment-management-practice"
+  | "studios-salons"
+  | "clinics-medspas"
+  | "multi-location";
 
 export type EditorialArticle = {
   slug: string;
@@ -21,85 +27,194 @@ export type EditorialArticle = {
   markdown: string;
   relatedSlugs: string[];
   primaryIntent: string;
+  keywords: string[];
 };
 
 export const editorialArticles: readonly EditorialArticle[] = [
   {
-    slug: "reducing-scheduling-context-switching",
-    title: "Reducing scheduling context switching without hiding the work",
+    slug: "appointment-management-productivity",
+    title: "How appointment management quietly decides your productivity",
     excerpt:
-      "A practical operating model for keeping the promise around a booking visible from request through resolution.",
-    pillar: "booking-operations",
-    label: "Booking operations",
+      "The silent failures inside a booking system and the weekly loop that turns appointment management into a productivity engine. From QUE, a product of QUBICKLE.",
+    pillar: "productivity-systems",
+    label: "Productivity systems",
     author: "QUE Product Editorial",
-    reviewer: "QUE Product and Engineering",
-    publishedAt: "2026-08-17",
-    updatedAt: "2026-08-17",
-    readingMinutes: 18,
+    reviewer: "QUE Product and Operations",
+    publishedAt: "2026-08-18",
+    updatedAt: "2026-08-18",
+    readingMinutes: 19,
     featured: true,
-    markdown: reducingSchedulingContextSwitching,
-    relatedSlugs: ["reliable-booking-operations", "tenant-isolation-and-operational-trust"],
-    primaryIntent: "Understand and map scheduling context switching.",
+    markdown: appointmentManagementProductivity,
+    relatedSlugs: [
+      "manual-scheduling-productivity-cost",
+      "ten-minute-weekly-review",
+      "appointment-management-salons-studios",
+    ],
+    primaryIntent:
+      "Understand how appointment management shapes team productivity.",
+    keywords: [
+      "appointment management",
+      "productivity",
+      "scheduling productivity",
+      "booking system productivity",
+      "QUE",
+      "QUBICKLE",
+    ],
   },
   {
-    slug: "reliable-booking-operations",
-    title: "Designing reliable booking operations beyond the calendar",
+    slug: "manual-scheduling-productivity-cost",
+    title: "The productivity cost of manual scheduling, and how to remove it",
     excerpt:
-      "Why states, ownership, availability policy, and recovery matter more than a green grid alone.",
-    pillar: "availability-capacity",
-    label: "Availability and capacity",
+      "A toll ledger for the hours manual scheduling leaks — and the removal path that closes them. From QUE, a product of QUBICKLE.",
+    pillar: "productivity-systems",
+    label: "Productivity systems",
     author: "QUE Product Editorial",
-    reviewer: "QUE Product and Engineering",
-    publishedAt: "2026-08-17",
-    updatedAt: "2026-08-17",
-    readingMinutes: 28,
-    featured: true,
-    markdown: reliableBookingOperations,
-    relatedSlugs: ["reducing-scheduling-context-switching", "self-hosting-a-serious-saas"],
-    primaryIntent: "Evaluate the reliability of a booking operating model.",
+    reviewer: "QUE Product and Operations",
+    publishedAt: "2026-08-18",
+    updatedAt: "2026-08-18",
+    readingMinutes: 17,
+    markdown: manualSchedulingProductivityCost,
+    relatedSlugs: [
+      "appointment-management-productivity",
+      "ten-minute-weekly-review",
+      "appointment-management-clinics-medspas",
+    ],
+    primaryIntent:
+      "Quantify and remove the cost of running scheduling manually.",
+    keywords: [
+      "manual scheduling",
+      "paper diary",
+      "scheduling cost",
+      "booking workflow",
+      "QUE",
+      "QUBICKLE",
+    ],
   },
   {
-    slug: "self-hosting-a-serious-saas",
-    title: "What it means to self-host a serious booking SaaS",
+    slug: "appointment-management-salons-studios",
+    title: "Appointment management for salons and studios: a productivity playbook",
     excerpt:
-      "A responsibility-led guide to deployment control, backups, upgrades, observability, secrets, and recovery.",
-    pillar: "self-hosted-operations",
-    label: "Self-hosted operations",
+      "Availability, buffers and turnovers, group bookings, and the no-show question — for the chair-and-room business. From QUE, a product of QUBICKLE.",
+    pillar: "studios-salons",
+    label: "Studios & salons",
     author: "QUE Product Editorial",
-    reviewer: "QUE Engineering and Operations",
-    publishedAt: "2026-08-17",
-    updatedAt: "2026-08-17",
-    readingMinutes: 31,
-    featured: true,
-    markdown: selfHostingASeriousSaas,
-    relatedSlugs: ["tenant-isolation-and-operational-trust", "reliable-booking-operations"],
-    primaryIntent: "Assess self-hosting responsibilities before implementation.",
+    reviewer: "QUE Product and Operations",
+    publishedAt: "2026-08-18",
+    updatedAt: "2026-08-18",
+    readingMinutes: 16,
+    markdown: appointmentManagementSalonsStudios,
+    relatedSlugs: [
+      "appointment-management-clinics-medspas",
+      "multi-location-appointment-control",
+      "appointment-management-productivity",
+    ],
+    primaryIntent:
+      "Fit appointment management to a salon or studio operating model.",
+    keywords: [
+      "salon appointment management",
+      "studio booking system",
+      "salon scheduling",
+      "salon no-shows",
+      "QUE",
+      "QUBICKLE",
+    ],
   },
   {
-    slug: "tenant-isolation-and-operational-trust",
-    title: "Tenant isolation is an operating practice, not a slogan",
+    slug: "appointment-management-clinics-medspas",
+    title: "Appointment management for clinics and med spas: less admin, more care",
     excerpt:
-      "How to evaluate tenant binding, authorization, redaction, recovery evidence, and failure containment.",
-    pillar: "operational-trust",
-    label: "Operational trust",
+      "Eligibility, room and equipment constraints, prep chains, and multi-step programs — scheduling as part of the care. From QUE, a product of QUBICKLE.",
+    pillar: "clinics-medspas",
+    label: "Clinics & med spas",
     author: "QUE Product Editorial",
-    reviewer: "QUE Engineering and Security",
-    publishedAt: "2026-08-17",
-    updatedAt: "2026-08-17",
-    readingMinutes: 34,
+    reviewer: "QUE Product and Operations",
+    publishedAt: "2026-08-18",
+    updatedAt: "2026-08-18",
+    readingMinutes: 16,
+    markdown: appointmentManagementClinicsMedspas,
+    relatedSlugs: [
+      "appointment-management-salons-studios",
+      "multi-location-appointment-control",
+      "appointment-management-productivity",
+    ],
+    primaryIntent:
+      "Fit appointment management to a clinic or med spa workflow.",
+    keywords: [
+      "clinic appointment management",
+      "med spa scheduling",
+      "clinic booking system",
+      "med spa booking",
+      "QUE",
+      "QUBICKLE",
+    ],
+  },
+  {
+    slug: "multi-location-appointment-control",
+    title: "Multi-location appointment control: one standard, many fronts",
+    excerpt:
+      "Availability, policy versus exception, mobile staff, and the rollout sequence that keeps one standard alive. From QUE, a product of QUBICKLE.",
+    pillar: "multi-location",
+    label: "Multi-location teams",
+    author: "QUE Product Editorial",
+    reviewer: "QUE Product and Operations",
+    publishedAt: "2026-08-18",
+    updatedAt: "2026-08-18",
+    readingMinutes: 15,
+    markdown: multiLocationAppointmentControl,
+    relatedSlugs: [
+      "appointment-management-salons-studios",
+      "appointment-management-clinics-medspas",
+      "appointment-management-productivity",
+    ],
+    primaryIntent:
+      "Control appointments consistently across multiple business locations.",
+    keywords: [
+      "multi-location scheduling",
+      "multi-location booking system",
+      "centralized appointments",
+      "location management",
+      "QUE",
+      "QUBICKLE",
+    ],
+  },
+  {
+    slug: "ten-minute-weekly-review",
+    title: "The ten-minute weekly review: the smallest ritual that compounds",
+    excerpt:
+      "Five reads of the record, one written change, thirteen weeks. The smallest ritual a time-based business can run. From QUE, a product of QUBICKLE.",
+    pillar: "productivity-systems",
+    label: "Productivity systems",
+    author: "QUE Product Editorial",
+    reviewer: "QUE Product and Operations",
+    publishedAt: "2026-08-18",
+    updatedAt: "2026-08-18",
+    readingMinutes: 14,
     featured: true,
-    markdown: tenantIsolationAndOperationalTrust,
-    relatedSlugs: ["self-hosting-a-serious-saas", "reducing-scheduling-context-switching"],
-    primaryIntent: "Prepare a tenant-isolation and operational-trust review.",
+    markdown: tenMinuteWeeklyReview,
+    relatedSlugs: [
+      "appointment-management-productivity",
+      "manual-scheduling-productivity-cost",
+      "multi-location-appointment-control",
+    ],
+    primaryIntent:
+      "Run a small weekly ritual that turns appointment evidence into decisions.",
+    keywords: [
+      "weekly review",
+      "business owner ritual",
+      "appointment reporting",
+      "operating rhythm",
+      "QUE",
+      "QUBICKLE",
+    ],
   },
 ];
 
 export const editorialPillars = [
   { value: "all", label: "All perspectives" },
-  { value: "booking-operations", label: "Booking operations" },
-  { value: "availability-capacity", label: "Availability and capacity" },
-  { value: "self-hosted-operations", label: "Self-hosted operations" },
-  { value: "operational-trust", label: "Operational trust" },
+  { value: "productivity-systems", label: "Productivity systems" },
+  { value: "studios-salons", label: "Studios & salons" },
+  { value: "clinics-medspas", label: "Clinics & med spas" },
+  { value: "multi-location", label: "Multi-location teams" },
 ] as const;
 
 const requiredRoutes = [

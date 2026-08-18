@@ -36,6 +36,7 @@ type ArticleRecord = {
   reviewer: string;
   readingMinutes: number;
   relatedSlugs: string[];
+  keywords: string[];
   source: "editorial" | "cms";
 };
 
@@ -61,14 +62,18 @@ export const Route = createFileRoute("/blog/$slug")({
     const title = loaderData.seoTitle;
     const description = loaderData.seoDescription;
     const url = `/blog/${params.slug}`;
+    const fullUrl = `https://que.qubickle.com${url}`;
     return {
       meta: [
-        ...publicMetaFor(url, { title, description }),
+        ...publicMetaFor(url, { title, description, ogImage: `/marketing/og-${params.slug}.png` }),
         { property: "og:type", content: "article" },
         { property: "article:published_time", content: loaderData.publishedAt },
         { property: "article:modified_time", content: loaderData.updatedAt },
         ...(loaderData.coverUrl
           ? [{ property: "og:image" as const, content: loaderData.coverUrl }]
+          : []),
+        ...(loaderData.keywords.length
+          ? [{ name: "keywords", content: loaderData.keywords.join(", ") }]
           : []),
       ],
       scripts: [
@@ -82,15 +87,38 @@ export const Route = createFileRoute("/blog/$slug")({
             datePublished: loaderData.publishedAt,
             dateModified: loaderData.updatedAt,
             image: loaderData.coverUrl ?? undefined,
+            keywords: loaderData.keywords.length ? loaderData.keywords.join(", ") : undefined,
             wordCount: meaningfulEditorialWordCount(loaderData.body),
-            mainEntityOfPage: { "@type": "WebPage", "@id": url },
-            author: { "@type": "Person", name: loaderData.author },
+            mainEntityOfPage: { "@type": "WebPage", "@id": fullUrl },
+            author: { "@type": "Organization", name: "QUE — a product of QUBICKLE" },
             reviewer: { "@type": "Organization", name: loaderData.reviewer },
             publisher: {
               "@type": "Organization",
-              name: "QUE",
+              name: "QUBICKLE",
+              url: "https://que.qubickle.com/",
               logo: { "@type": "ImageObject", url: "/que-logo.svg" },
             },
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "Blog",
+                item: "https://que.qubickle.com/blog",
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: loaderData.title,
+                item: fullUrl,
+              },
+            ],
           }),
         },
       ],
@@ -243,6 +271,7 @@ function toArticleRecord(article: EditorialArticle): ArticleRecord {
     reviewer: article.reviewer,
     readingMinutes: article.readingMinutes,
     relatedSlugs: article.relatedSlugs,
+    keywords: article.keywords,
     source: "editorial",
   };
 }
@@ -262,6 +291,7 @@ function toCmsRecord(post: CmsArticle): ArticleRecord {
     reviewer: "QUE Editorial Team",
     readingMinutes: Math.max(5, Math.ceil(meaningfulEditorialWordCount(post.body_md) / 220)),
     relatedSlugs: [],
+    keywords: [],
     source: "cms",
   };
 }
