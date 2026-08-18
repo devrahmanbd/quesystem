@@ -72,6 +72,12 @@ export const SECURITY_EVENTS = {
   WAL_GAP_ALERT: "dr.wal_gap_alert",
   // Embedding — Phase 19
   EMBED_ORIGIN_BLOCKED: "embed.origin_blocked",
+  // Custom domains — Phase 20
+  DOMAIN_REVOKED: "domains.revoked",
+  DOMAIN_REVOCATION_DRIFT: "domains.revocation_drift",
+  DOMAIN_REVERIFICATION_FAILED: "domains.reverification_failed",
+  DOMAIN_REQUEST_RATE_LIMITED: "domains.request_rate_limited",
+  DOMAIN_SERVE_CROSS_TENANT_BLOCKED: "domains.serve_cross_tenant_blocked",
 } as const;
 
 export type SecurityEventName = (typeof SECURITY_EVENTS)[keyof typeof SECURITY_EVENTS];
