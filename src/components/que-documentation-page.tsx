@@ -707,9 +707,6 @@ export function QueDocumentationPage() {
       data-que-page="documentation"
       aria-label="QUE documentation"
     >
-      <a className="que-flagship__skip" href="#docs-content">
-        Skip to documentation
-      </a>
       <PublicSiteNav />
 
       <SearchOverlay

@@ -1127,9 +1127,6 @@ export function QueDocsPage({
       data-que-page="docs"
       aria-label="QUE documentation"
     >
-      <a className="que-flagship__skip" href="#docs-content">
-        Skip to documentation
-      </a>
 
       <DocsSearchOverlay
         open={searchOpen}

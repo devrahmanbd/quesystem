@@ -340,9 +340,6 @@ export function QuePricingPage() {
       data-que-page="pricing"
       aria-label="QUE pricing"
     >
-      <a className="que-flagship__skip" href="#pricing-content">
-        Skip to pricing
-      </a>
       <PublicSiteNav />
 
       {/* 1 — HERO */}
