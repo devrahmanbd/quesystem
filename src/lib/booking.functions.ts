@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
+import {
+  logSecurityEvent,
+  SECURITY_EVENTS,
+  SECURITY_SEVERITY,
+} from "./security-events.server";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -533,7 +538,18 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
       _customer_email: data.customerEmail,
       _reason: data.reason ?? null,
     });
-    if (error) throw error;
+    if (error) {
+      // Phase 13: audit cross-tenant probing or email-mismatch attempts.
+      // We don't have companyId here yet (the RPC failed), so we log what we have.
+      const isMismatch = error.message?.includes("Email does not match");
+      void logSecurityEvent(sb, {
+        tenantId: "00000000-0000-0000-0000-000000000000", // system-level audit
+        event: isMismatch ? SECURITY_EVENTS.BOOKING_EMAIL_MISMATCH : SECURITY_EVENTS.BOOKING_FOREIGN_UUID,
+        severity: SECURITY_SEVERITY.WARNING,
+        payload: { bookingId: data.bookingId, error: error.message },
+      });
+      throw error;
+    }
     const { dispatchBookingNotification } = await import("./notifications.functions");
     await dispatchBookingNotification(result?.booking_id ?? data.bookingId, "booking_cancelled");
     const { removeBookingFromCalendar } = await import("./calendar.functions");
@@ -550,7 +566,15 @@ export const getBookingByToken = createServerFn({ method: "GET" })
     const { data: b, error } = await (sb as any).rpc("booking_by_management_token", {
       _token: data.token,
     });
-    if (error) throw error;
+    if (error) {
+      void logSecurityEvent(sb, {
+        tenantId: "00000000-0000-0000-0000-000000000000",
+        event: SECURITY_EVENTS.BOOKING_FOREIGN_UUID,
+        severity: SECURITY_SEVERITY.INFO,
+        payload: { token: data.token, error: error.message },
+      });
+      throw error;
+    }
     return b ?? null;
   });
 
