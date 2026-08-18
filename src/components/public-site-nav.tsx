@@ -62,10 +62,16 @@ const MENU_GROUPS: MenuGroup[] = [
         description: "Read the implementation and adoption guide.",
         badge: "Guide",
       },
+    ],
+  },
+  {
+    label: "Pricing",
+    description: "The commercial path: operating shapes, scope, and terms.",
+    items: [
       {
         label: "Pricing",
         to: "/pricing",
-        description: "Review plans, terms, and the commercial path.",
+        description: "The three operating shapes and how the commercial model works.",
       },
     ],
   },
@@ -176,8 +182,15 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
         <Link to="/" className="que-site-nav__brand" aria-label="QUE home" onClick={close}>
           <QueLogo contextual className="h-8 w-8" />
         </Link>
+        <div className="que-site-nav__desktop-links">
+          {MENU_GROUPS.filter((group) => group.label === "Pricing").map((group) => (
+            <Link key={group.label} to="/pricing" className="que-site-nav__top-link" onClick={close}>
+              Pricing
+            </Link>
+          ))}
+        </div>
         <div className="que-site-nav__desktop-groups">
-          {MENU_GROUPS.map((group) => {
+          {MENU_GROUPS.filter((group) => group.label !== "Pricing").map((group) => {
             const expanded = activeGroup === group.label;
             return (
               <div className="que-site-nav__group" key={group.label}>
@@ -275,7 +288,18 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
               <X aria-hidden="true" />
             </button>
           </div>
-          {MENU_GROUPS.map((group) => (
+          <Link
+            to="/pricing"
+            className="que-site-nav__mobile-pricing"
+            onClick={close}
+          >
+            <span>
+              <strong>Pricing</strong>
+              <small>Operating shapes and the commercial path.</small>
+            </span>
+            <ArrowUpRight aria-hidden="true" />
+          </Link>
+          {MENU_GROUPS.filter((group) => group.label !== "Pricing").map((group) => (
             <section
               key={group.label}
               className="que-site-nav__mobile-group"

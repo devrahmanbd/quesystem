@@ -361,26 +361,40 @@ export function QuePricingPage() {
               shape that matches your work, see what every shape includes, and talk to QUE with
               your specifics in hand.
             </p>
-            <div className="que-pricing-page__hero-actions">
-              <Link
-                className="que-flagship__primary-button"
-                to="/contact"
-                onClick={() => track("cta_click", { name: "talk_to_que", page: "pricing_hero" })}
-              >
-                Tell us about your operation <ArrowRight size={16} strokeWidth={2.6} />
-              </Link>
-              <Link
-                className="que-flagship__secondary-button"
-                to="/features"
-                onClick={() => track("cta_click", { name: "explore_features", page: "pricing_hero" })}
-              >
-                See what's included
-              </Link>
+            <div className="que-pricing-page__hero-model">
+              <div className="que-pricing-page__hero-model-chips">
+                <span><strong>What is QUE?</strong> The operating layer for booking-led work.</span>
+                <span><strong>How do I choose?</strong> <Link to="#shapes">Start / Grow / Complex</Link> — three operating shapes.</span>
+                <span><strong>What do I do next?</strong> Talk to QUE.</span>
+              </div>
+              <ol className="que-pricing-page__hero-model-flow" aria-label="How QUE's commercial terms are formed">
+                <li>Operation</li>
+                <li>Scope</li>
+                <li>Deployment</li>
+                <li>Support</li>
+                <li>Commercial terms</li>
+              </ol>
+              <div className="que-pricing-page__hero-actions">
+                <Link
+                  className="que-flagship__primary-button que-pricing-page__cta--primary"
+                  to="/contact"
+                  onClick={() => track("cta_click", { name: "talk_to_que", page: "pricing_hero" })}
+                >
+                  Tell us about your operation <ArrowRight size={18} strokeWidth={2.6} />
+                </Link>
+                <Link
+                  className="que-flagship__secondary-button"
+                  to="/features"
+                  onClick={() => track("cta_click", { name: "explore_features", page: "pricing_hero" })}
+                >
+                  See what's included
+                </Link>
+              </div>
+              <p className="que-flagship__hero-caption">
+                No fixed price sheet — QUE is scoped around the complexity of the operation. No
+                pressure, no countdown, no invented savings.
+              </p>
             </div>
-            <p className="que-flagship__hero-caption">
-              No pressure, no countdown, no invented savings. The conversation is about fit —
-              commercial terms follow from it.
-            </p>
           </div>
           <div className="que-pricing-page__hero-visual" aria-hidden="true">
             <div className="que-pricing-page__visual-frame">
@@ -418,16 +432,24 @@ export function QuePricingPage() {
                     <span aria-hidden="true">·</span> MOST COMMON FIT
                   </p>
                 )}
+                <p className="que-pricing-page__shape-label" aria-hidden="true">
+                  Operating shape {i + 1}
+                </p>
                 <h3>{shape.name}</h3>
                 <p className="que-pricing-page__shape-tagline">{shape.tagline}</p>
-                <p className="que-pricing-page__shape-for">{shape.for}</p>
+                <p className="que-pricing-page__shape-for">
+                  <span className="que-pricing-page__shape-row-label">Who it is for</span>
+                  {shape.for}
+                </p>
                 <div className="que-pricing-page__shape-needs">
+                  <p className="que-pricing-page__shape-row-label">What changes</p>
                   {shape.needs.map((n) => (
                     <p key={n}>
                       <Check size={15} strokeWidth={2.8} aria-hidden="true" />
                       {n}
                     </p>
                   ))}
+                  <p className="que-pricing-page__shape-row-label">Next action</p>
                 </div>
                 <p className="que-pricing-page__shape-note">{shape.note}</p>
                 <Link
@@ -550,7 +572,7 @@ export function QuePricingPage() {
             title="What each shape includes."
             lead="Grouped by what actually matters to an operation, not by feature-table theater. ✓ means included. Where a capability depends on engagement scope, the honest mark is Custom — and the conversation defines it."
           />
-          <div className="que-pricing-page__compare-wrap" role="region" aria-label="Capability comparison across operating shapes" tabIndex={0}>
+          <div className="que-pricing-page__compare-wrap que-pricing-page__compare--desktop" role="region" aria-label="Capability comparison across operating shapes" tabIndex={0}>
             <table className="que-pricing-page__compare">
               <thead>
                 <tr>
@@ -585,6 +607,47 @@ export function QuePricingPage() {
               </tbody>
             </table>
           </div>
+          <dl className="que-pricing-page__compare-wrap que-pricing-page__compare-mobile">
+            {COMPARISON.map((group) => (
+              <React.Fragment key={group.group}>
+                <dt className="que-pricing-page__compare-mobile-group">{group.group}</dt>
+                {group.items.map((item) => (
+                  <div key={item.name} className="que-pricing-page__compare-mobile-row">
+                    <div className="que-pricing-page__compare-mobile-name">{item.name}</div>
+                    <div className="que-pricing-page__compare-mobile-marks">
+                      {[
+                        { shape: "Start", mark: item.start },
+                        { shape: "Grow", mark: item.grow },
+                        { shape: "Complex", mark: item.complex },
+                      ].map(({ shape, mark }) => (
+                        <span
+                          key={shape}
+                          className={
+                            mark === "✓"
+                              ? "que-pricing-page__ok"
+                              : mark === "—"
+                                ? "que-pricing-page__na"
+                                : "que-pricing-page__custom"
+                          }
+                        >
+                          <span className="que-pricing-page__compare-mobile-shape">{shape}</span>
+                          {mark === "✓" ? (
+                            <>
+                              <Check size={14} strokeWidth={2.8} aria-hidden="true" /> Yes
+                            </>
+                          ) : mark === "—" ? (
+                            "Not included"
+                          ) : (
+                            "Custom"
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </React.Fragment>
+            ))}
+          </dl>
           <p className="que-pricing-page__compare-note que-pricing-page__reveal">
             The marks above describe capability scope, not price. What each shape costs is agreed
             in the commercial conversation — and what it does not include is shown here rather
