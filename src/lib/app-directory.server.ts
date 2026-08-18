@@ -44,48 +44,38 @@ export interface AppDirectorySummary {
 export async function listAppDirectoryEntries(
   supabase: unknown,
 ): Promise<AppDirectoryEntry[]> {
-  const { data: apps, error: appError } = await (supabase as any)
+  // Single join query — avoids N+1 by fetching partner info in one request
+  const { data: rows, error } = await (supabase as any)
     .from("partner_apps" as never)
-    .select("*")
+    .select("*, partners(name, slug, tier, status)")
     .order("created_at", { ascending: false });
 
-  if (appError || !apps) return [];
+  if (error || !rows) return [];
 
-  const entries: AppDirectoryEntry[] = [];
-
-  for (const app of apps as PartnerAppRow[]) {
-    // Fetch partner info
-    const { data: partner } = await (supabase as any)
-      .from("partners" as never)
-      .select("name, slug, tier, status")
-      .eq("id", app.partner_id)
-      .limit(1)
-      .maybeSingle();
-
-    const quotaPercentUsed = app.daily_quota > 0
-      ? Math.round((app.daily_requests_used / app.daily_quota) * 100)
+  return (rows as any[]).map((row) => {
+    const partner = row.partners as { name?: string; slug?: string; tier?: string; status?: string } | null;
+    const quotaPercentUsed = row.daily_quota > 0
+      ? Math.round((row.daily_requests_used / row.daily_quota) * 100)
       : 0;
 
-    entries.push({
-      appId: app.id,
+    return {
+      appId: row.id,
       partnerName: partner?.name ?? "Unknown",
       partnerSlug: partner?.slug ?? "",
       partnerTier: partner?.tier ?? "standard",
       partnerStatus: partner?.status ?? "unknown",
-      appName: app.name,
-      clientId: app.client_id,
-      scopes: app.scopes,
-      status: app.status,
-      dailyQuota: app.daily_quota,
-      dailyUsed: app.daily_requests_used,
+      appName: row.name,
+      clientId: row.client_id,
+      scopes: row.scopes,
+      status: row.status,
+      dailyQuota: row.daily_quota,
+      dailyUsed: row.daily_requests_used,
       quotaPercentUsed,
-      webhookUrl: app.webhook_url,
-      createdAt: app.created_at,
-      updatedAt: app.updated_at,
-    });
-  }
-
-  return entries;
+      webhookUrl: row.webhook_url,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  });
 }
 
 /**
