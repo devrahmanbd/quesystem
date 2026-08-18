@@ -200,10 +200,7 @@ export const Route = createFileRoute("/blog")({
         description:
           "QUE Journal, from QUE — a product of QUBICKLE: how appointment management decides productivity, with playbooks for salons, clinics and multi-location teams.",
       }),
-      links: [
-        { rel: "canonical", href: "https://que.qubickle.com/blog" },
-        { rel: "alternate", type: "application/rss+xml", href: "/rss.xml" },
-      ],
+      links: [{ rel: "alternate", type: "application/rss+xml", href: "/rss.xml" }],
       scripts: [
         {
           type: "application/ld+json",
@@ -414,7 +411,9 @@ function BlogIndex() {
               >
                 <span className="que-journal__topic-label">{option.label}</span>
                 <span className="que-journal__topic-count">
-                  {articles.filter((a) => a.pillar === option.value).length}
+                  {option.value === "all"
+                    ? articles.length
+                    : articles.filter((a) => a.pillar === option.value).length}
                 </span>
               </button>
             );
