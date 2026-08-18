@@ -21811,3 +21811,190 @@ mark.doc-mark {
   flex-direction: column;
   align-items: flex-start;
 }
+
+/* =========================================================
+   que-docs-app — new classes for the governed docs product
+   ========================================================= */
+
+/* Featured grid (DocsHome section 03) */
+.que-docs-page__featured {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.que-docs-page__featured-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--qf-paper, #f8f7f4);
+  border: 1px solid var(--qf-line, #e3e0d8);
+  border-radius: 12px;
+  padding: 1.2rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+.que-docs-page__featured-card:hover {
+  border-color: var(--qf-line-strong, #101826);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(16, 24, 38, 0.08);
+}
+.que-docs-page__featured-group {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--qf-muted);
+  margin-bottom: 0.4rem;
+}
+.que-docs-page__featured-title {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--qf-ink);
+  margin: 0 0 0.35rem;
+}
+.que-docs-page__featured-note {
+  font-size: 0.8rem;
+  color: var(--qf-muted);
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* Not-found note on the docs home (unknown slugs) */
+.que-docs-page__notfound {
+  margin: 1.5rem auto 0;
+  max-width: 760px;
+}
+.que-docs-page__notfound-msg {
+  font-size: 0.88rem;
+  color: var(--qf-muted);
+  line-height: 1.6;
+  background: rgba(210, 255, 63, 0.12);
+  border: 1px dashed var(--qf-line-strong);
+  border-radius: 10px;
+  padding: 0.85rem 1.1rem;
+  margin: 0;
+}
+.que-docs-page__notfound-slug {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.82rem;
+  color: var(--qf-ink);
+}
+
+/* Article actions: copy page, prev/next */
+.que-docs-page__article-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--qf-line, #e3e0d8);
+}
+.que-docs-page__copy-page {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "Manrope", sans-serif;
+  font-size: 0.82rem;
+  color: var(--qf-muted);
+  background: none;
+  border: 1px solid var(--qf-line, #e3e0d8);
+  border-radius: 7px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.que-docs-page__copy-page:hover {
+  color: var(--qf-ink);
+  border-color: var(--qf-muted);
+}
+.que-docs-page__copy-page[data-copied="true"] {
+  color: #14532d;
+  border-color: #bbf7d0;
+}
+
+/* H2 anchor headings inside governed articles */
+.que-docs-page__h2 {
+  scroll-margin-top: 7rem;
+}
+
+/* Dark theme overrides for the new docs classes */
+.que-docs--dark .que-docs-page__featured-card {
+  background: #0d1a2c;
+  border-color: #1d2a3f;
+}
+.que-docs--dark .que-docs-page__featured-card:hover {
+  border-color: var(--qf-acid, #d2ff3f);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.que-docs--dark .que-docs-page__featured-title {
+  color: #f4f4f0;
+}
+.que-docs--dark .que-docs-page__notfound-msg {
+  background: rgba(210, 255, 63, 0.07);
+  border-color: #2a3a52;
+  color: #9fb0c7;
+}
+.que-docs--dark .que-docs-page__notfound-slug {
+  color: #e9ecf2;
+}
+.que-docs--dark .que-docs-page__article-actions {
+  border-top-color: #1d2a3f;
+}
+.que-docs--dark .que-docs-page__copy-page {
+  color: #8a98ac;
+  border-color: #1d2a3f;
+}
+.que-docs--dark .que-docs-page__copy-page:hover {
+  color: #f4f4f0;
+  border-color: #3a4a62;
+}
+.que-docs--dark .que-docs-page__copy-page[data-copied="true"] {
+  color: #86efac;
+  border-color: #1f4a33;
+}
+
+/* Featured grid collapses on tablets/phones */
+@media (max-width: 1024px) {
+  .que-docs-page__featured {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 768px) {
+  .que-docs-page__featured {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Docs search overlay closed state — backdrop must never cover the page */
+.que-docs-page__overlay--closed .que-docs-page__overlay-backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.que-docs-page__overlay--closed .que-docs-page__overlay-panel {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transform: translate(calc(-50% + 0px), calc(-10% + 12px)) scale(0.98);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+.que-docs-page__overlay:not(.que-docs-page__overlay--closed) .que-docs-page__overlay-backdrop {
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+.que-docs-page__overlay:not(.que-docs-page__overlay--closed) .que-docs-page__overlay-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+}
+.que-docs-page__overlay:not(.que-docs-page__overlay--closed) {
+  pointer-events: auto;
+}
