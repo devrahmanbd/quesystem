@@ -59,6 +59,7 @@ import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
 import { Route as AuthenticatedAdminRetentionRouteImport } from './routes/_authenticated/admin.retention'
 import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authenticated/admin.security'
+import { Route as AuthenticatedAdminSecurityOverviewRouteImport } from './routes/_authenticated/admin.security-overview'
 import { Route as AuthenticatedAdminSsoRouteImport } from './routes/_authenticated/admin.sso'
 import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
 import { Route as AuthenticatedAdminWebhooksRouteImport } from './routes/_authenticated/admin.webhooks'
@@ -395,6 +396,12 @@ const AuthenticatedAdminSecurityRoute =
   AuthenticatedAdminSecurityRouteImport.update({
     id: '/security',
     path: '/security',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminSecurityOverviewRoute =
+  AuthenticatedAdminSecurityOverviewRouteImport.update({
+    id: '/security-overview',
+    path: '/security-overview',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminSsoRoute = AuthenticatedAdminSsoRouteImport.update({
@@ -875,6 +882,7 @@ export interface FileRoutesByFullPath {
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
+  '/admin/security-overview': typeof AuthenticatedAdminSecurityOverviewRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
@@ -1000,6 +1008,7 @@ export interface FileRoutesByTo {
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
+  '/admin/security-overview': typeof AuthenticatedAdminSecurityOverviewRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
@@ -1129,6 +1138,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/_authenticated/admin/security': typeof AuthenticatedAdminSecurityRoute
+  '/_authenticated/admin/security-overview': typeof AuthenticatedAdminSecurityOverviewRoute
   '/_authenticated/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
   '/_authenticated/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
@@ -1258,6 +1268,7 @@ export interface FileRouteTypes {
     | '/admin/permissions'
     | '/admin/retention'
     | '/admin/security'
+    | '/admin/security-overview'
     | '/admin/sso'
     | '/admin/system'
     | '/admin/webhooks'
@@ -1383,6 +1394,7 @@ export interface FileRouteTypes {
     | '/admin/permissions'
     | '/admin/retention'
     | '/admin/security'
+    | '/admin/security-overview'
     | '/admin/sso'
     | '/admin/system'
     | '/admin/webhooks'
@@ -1511,6 +1523,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/permissions'
     | '/_authenticated/admin/retention'
     | '/_authenticated/admin/security'
+    | '/_authenticated/admin/security-overview'
     | '/_authenticated/admin/sso'
     | '/_authenticated/admin/system'
     | '/_authenticated/admin/webhooks'
@@ -2004,6 +2017,13 @@ declare module '@tanstack/react-router' {
       path: '/security'
       fullPath: '/admin/security'
       preLoaderRoute: typeof AuthenticatedAdminSecurityRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/security-overview': {
+      id: '/_authenticated/admin/security-overview'
+      path: '/security-overview'
+      fullPath: '/admin/security-overview'
+      preLoaderRoute: typeof AuthenticatedAdminSecurityOverviewRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/sso': {
@@ -2552,6 +2572,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedAdminRetentionRoute: typeof AuthenticatedAdminRetentionRoute
   AuthenticatedAdminSecurityRoute: typeof AuthenticatedAdminSecurityRoute
+  AuthenticatedAdminSecurityOverviewRoute: typeof AuthenticatedAdminSecurityOverviewRoute
   AuthenticatedAdminSsoRoute: typeof AuthenticatedAdminSsoRoute
   AuthenticatedAdminSystemRoute: typeof AuthenticatedAdminSystemRoute
   AuthenticatedAdminWebhooksRoute: typeof AuthenticatedAdminWebhooksRoute
@@ -2569,6 +2590,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedAdminRetentionRoute: AuthenticatedAdminRetentionRoute,
   AuthenticatedAdminSecurityRoute: AuthenticatedAdminSecurityRoute,
+  AuthenticatedAdminSecurityOverviewRoute:
+    AuthenticatedAdminSecurityOverviewRoute,
   AuthenticatedAdminSsoRoute: AuthenticatedAdminSsoRoute,
   AuthenticatedAdminSystemRoute: AuthenticatedAdminSystemRoute,
   AuthenticatedAdminWebhooksRoute: AuthenticatedAdminWebhooksRoute,

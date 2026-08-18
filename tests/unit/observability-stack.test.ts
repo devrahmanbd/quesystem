@@ -135,8 +135,8 @@ describe("metric contract", () => {
 });
 
 describe("alert contract", () => {
-  it("pins the eleven-member closed alert set", () => {
-    expect(ALERTMANAGER_RULES.length).toBe(11);
+  it("pins the closed alert set (20 alerts: 11 core + 9 Phase-28 secops)", () => {
+    expect(ALERTMANAGER_RULES.length).toBe(20);
     expect(ALERTMANAGER_RULES.every((r) => r.name.startsWith("Que"))).toBe(true);
   });
   it("types every severity as critical or warning", () => {

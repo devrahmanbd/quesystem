@@ -254,3 +254,111 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $value }} tenant domains stuck in verifying"
+
+  - name: que-secops
+    rules:
+      # Fail-closed rate-limit events: when the rate-limit store fails, every
+      # decision must fail closed (reject). A burst of these means the Redis
+      # layer is down or the circuit breaker is tripped — a platform-wide
+      # availability and abuse-risk signal.
+      - alert: QueRateLimitFailClosed
+        expr: increase(que_rate_limit_fail_closed_total[10m]) > 5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Rate-limit store failing closed ({{ $value }} events in 10m)"
+          description: "Every request is being rejected because the rate-limit store is unreachable. Check Redis and the fail-closed circuit."
+
+      # Stripe dispute rate: a rising dispute-to-booking ratio signals carding
+      # or a compromised merchant flow. Trips at 10% of disputes vs confirmed
+      # bookings within the window.
+      - alert: QueDisputeRateHigh
+        expr: que_dispute_rate_ratio > 0.10
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Stripe dispute ratio {{ $value | humanize }} exceeds 10%"
+          description: "Check payment_attempts for velocity spikes; consider gating bookings behind CAPTCHA."
+
+      # Cross-tenant attempt cluster: any cross-tenant read/write attempt is
+      # a tenant-isolation violation. More than 3 in 5 minutes means an
+      # active enumeration or misconfigured integration.
+      - alert: QueCrossTenantAttemptCluster
+        expr: increase(que_cross_tenant_attempts_total[5m]) > 3
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cross-tenant attempt cluster ({{ $value }} in 5m)"
+          description: "Tenant-isolation boundary is being probed. Correlate with audit chain and blocklist pipeline."
+
+      # Invite/account-takeover pattern cluster: brute-force bursts, password
+      # reset probes, and lock-trigger events in a short window indicate an
+      # active ATO campaign.
+      - alert: QueInviteATOCluster
+        expr: increase(que_invite_ato_attempts_total[30m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Account-takeover pattern cluster ({{ $value }} in 30m)"
+          description: "Sign-in bursts / password-reset probes / lock triggers rising. Check MFA enforcement toggle."
+
+      # Backup age vs RPO: the most recent backup must not exceed the
+      # platform RPO target (24h). Aging past 36h means the DR posture has
+      # slipped below the recovery objective.
+      - alert: QueBackupAgeVsRPO
+        expr: que_backup_age_seconds > 86400
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Backup age ({{ $value | humanizeDuration }}) exceeds 24h RPO"
+          description: "Run backup_health check and verify pg_dump cron. See disaster-recovery-runbook.md."
+
+      # Restore-drill overdue: quarterly restore drills are mandatory. An age
+      # above 90 days means the DR posture is not being exercised.
+      - alert: QueRestoreDrillOverdue
+        expr: que_last_drill_age_seconds > 7776000
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Last restore drill is >90 days old"
+          description: "Schedule the next quarterly drill per disaster-recovery-runbook.md."
+
+      # Customer webhook delivery failure cluster: >100 failures in an hour
+      # means a downstream endpoint is down, a signature mismatch is
+      # misconfigured, or the dead-letter queue is filling.
+      - alert: QueWebhookDeliveryFailureCluster
+        expr: increase(que_webhook_delivery_failures_total[1h]) > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Webhook delivery failures ({{ $value }} in 1h)"
+          description: "Check dead-letter queue growth and endpoint health. Auto-disable threshold may engage."
+
+      # Audit chain tamper candidate: any security event whose chain hash
+      # does not recompute from its predecessor.
+      - alert: QueAuditChainBroken
+        expr: que_chain_hash_broken_total > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} audit chain hash mismatch(es) detected"
+          description: "Potential tampering of security_events. Run the quarterly audit pass and preserve evidence."
+
+      # Chain rebuild overdue: pre-chain events older than 7 days indicate
+      # the chain-backfill job has not run since the Phase 28 rollout.
+      - alert: QueAuditChainBackfillStale
+        expr: que_prechain_events_total > 100
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} security events still pre-chain"
+          description: "Run the chain-backfill pass to close the audit trail. See incident-playbooks.md."

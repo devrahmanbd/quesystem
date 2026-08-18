@@ -103,6 +103,16 @@ ALERT_NAMES = [
     "QueDiskLow",
     "QueContainerRestartLoop",
     "QueHostMemoryPressure",
+    # Phase 28 secops family (ops/prometheus/alerts.yml que-secops group)
+    "QueRateLimitFailClosed",
+    "QueDisputeRateHigh",
+    "QueCrossTenantAttemptCluster",
+    "QueInviteATOCluster",
+    "QueBackupAgeVsRPO",
+    "QueRestoreDrillOverdue",
+    "QueWebhookDeliveryFailureCluster",
+    "QueAuditChainBroken",
+    "QueAuditChainBackfillStale",
 ]
 
 FORBIDDEN_EXPORT_KEYS = [

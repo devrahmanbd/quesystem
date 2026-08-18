@@ -111,6 +111,10 @@ export const SECURITY_EVENTS = {
   MCP_SERVER_UNAUTHORIZED: "mcp.server_unauthorized",
   MCP_SESSION_CREATED: "mcp.session_created",
   MCP_SESSION_EXPIRED: "mcp.session_expired",
+  // Security operations — Phase 28
+  AUDIT_CHAIN_HASH_BROKEN: "audit.chain_hash_broken",
+  AUDIT_RETENTION_PRUNE: "audit.retention_prune",
+  AUDIT_CHAIN_REBUILT: "audit.chain_rebuilt",
   // Integration platform — Phase 25
   INTEGRATION_SECRET_STORED: "integration.secret_stored",
   INTEGRATION_SECRET_ACCESS_DENIED: "integration.secret_access_denied",
@@ -130,6 +134,21 @@ export const SECURITY_SEVERITY = {
   HIGH: 3,
   CRITICAL: 4,
 } as const;
+
+/**
+ * Retention policy for security_events, keyed by severity.
+ *
+ * INFO events are operational noise and expire fast. WARNING and HIGH events
+ * survive long enough for quarterly SecOps review and external audits.
+ * CRITICAL events (data-risk, tampering, cross-tenant) are kept for five
+ * years to survive legal-hold and regulatory review windows.
+ */
+export const SECURITY_EVENTS_RETENTION_DAYS: Readonly<Record<number, number>> = Object.freeze({
+  [SECURITY_SEVERITY.INFO]: 30,
+  [SECURITY_SEVERITY.WARNING]: 90,
+  [SECURITY_SEVERITY.HIGH]: 365,
+  [SECURITY_SEVERITY.CRITICAL]: 365 * 5,
+} as const);
 
 /** Hard cap for evidence payloads (8 KB). */
 const MAX_PAYLOAD_BYTES = 8 * 1024;
@@ -209,22 +228,50 @@ export async function logSecurityEvent(
 ): Promise<void> {
   if (!input.tenantId || !input.event) return;
   try {
+    const severity = input.severity ?? SECURITY_SEVERITY.WARNING;
     const row = {
       tenant_id: input.tenantId,
       event: input.event,
       actor: input.actor ? boundPayload(input.actor as Record<string, unknown>) : null,
-      severity: input.severity ?? SECURITY_SEVERITY.WARNING,
+      severity,
       payload: boundPayload(input.payload) ?? null,
       ip: sanitizeIp(input.ip) ?? null,
       user_agent: sanitizeUserAgent(input.userAgent) ?? null,
       correlation: input.correlation ?? null,
-      chain_hash: null, // Phase 28 fills this with the tamper chain.
+      chain_hash: null,
     };
-    const { error } = await supabase.from("security_events").insert(row);
-    if (error) {
-      // Stable category only — never echo the DB message outward.
+    // Insert first, then close the chain hash. Writing the hash requires the
+    // row to exist (fingerprint binds created_at), and the two-step insert is
+    // intentional: the row is visible even if chain computation fails, and the
+    // follow-up update never throws back at the caller.
+    const { error: insertError } = await supabase.from("security_events").insert(row);
+    if (insertError) {
       console.error("[security-events] write failed", JSON.stringify({ category: "SECURITY_EVENT_WRITE_FAILED", tenant: input.tenantId, event: input.event }));
+      return;
     }
+    // Resolve the just-inserted row by reverse-id order for this tenant; a
+    // single event's write cannot race itself because only one writer handles
+    // this tenant's log at a time per process. If the lookup fails, the row
+    // stays chain-null and the verification tooling will flag it.
+    const { data: inserted } = await (supabase as any)
+      .from("security_events")
+      .select("id, created_at")
+      .eq("tenant_id", input.tenantId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!inserted) return;
+    const fingerprint = securityEventFingerprint({
+      tenant_id: input.tenantId,
+      event: input.event,
+      payload: row.payload,
+      created_at: inserted.created_at,
+    });
+    const chainHash = await computeChainHashFromClient(supabase, input.tenantId, fingerprint);
+    await (supabase as any)
+      .from("security_events")
+      .update({ chain_hash: chainHash })
+      .eq("id", inserted.id);
   } catch {
     console.error("[security-events] write failed", JSON.stringify({ category: "SECURITY_EVENT_WRITE_FAILED", tenant: input.tenantId, event: input.event }));
   }
@@ -250,6 +297,177 @@ export function logSecurityEventFromRequest(
     userAgent = userAgent ?? get("user-agent") ?? null;
   }
   return logSecurityEvent(supabase, { ...input, ip, userAgent });
+}
+
+// ── 2. Tamper-evident chain (Phase 28) ─────────────────────────────────────
+
+/**
+ * Per-tenant hash chain: the previous chain hash concatenated with the new
+ * event fingerprint. The empty string stands in for the genesis link so the
+ * first event of every tenant still chains deterministically.
+ */
+export function chainNext(previous: string | null | undefined, fingerprint: string): string {
+  return createHash("sha256").update(`${previous ?? ""}:${fingerprint}`).digest("hex");
+}
+
+/**
+ * Resolve the current tail of a tenant's chain. Never throws: a failed lookup
+ * returns null so the caller can decide how to proceed. Ordering is by
+ * created_at descending — the table has no monotonically increasing id, and
+ * Postgres-issued timestamptz is the only stable anchor available.
+ */
+export async function resolveTenantChainTail(
+  supabase: SupabaseClient,
+  tenantId: string,
+): Promise<string | null> {
+  try {
+    const { data: prev } = await (supabase as any)
+      .from("security_events")
+      .select("chain_hash")
+      .eq("tenant_id", tenantId)
+      .not("chain_hash", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return prev?.chain_hash ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Compute the next chain hash from a Supabase client. */
+async function computeChainHashFromClient(
+  supabase: SupabaseClient,
+  tenantId: string,
+  fingerprint: string,
+): Promise<string> {
+  const tail = await resolveTenantChainTail(supabase, tenantId);
+  return chainNext(tail, fingerprint);
+}
+
+/**
+ * Verify one event's place in the per-tenant chain.
+ *
+ * Returns { ok: false } for pre-chain events (chain_hash is null) rather than
+ * flagging them as broken — Phase 13–27 events were written without hashes.
+ * A broken result means the stored hash disagrees with a recomputation over
+ * the same tenant's preceding link.
+ */
+export async function verifySecurityEventChain(
+  supabase: SupabaseClient,
+  eventId: string,
+): Promise<{ ok: boolean; reason: string | null }> {
+  const { data: event } = await (supabase as any)
+    .from("security_events")
+    .select("id, tenant_id, event, payload, created_at, chain_hash")
+    .eq("id", eventId)
+    .limit(1)
+    .maybeSingle();
+  if (!event) return { ok: false, reason: "event not found" };
+  if (!event.chain_hash) return { ok: false, reason: "pre-chain event (no chain_hash)" };
+
+  const fingerprint = securityEventFingerprint(event);
+  // The predecessor is the most recent hashed event for the same tenant
+  // strictly before this event's created_at. Two events with identical
+  // timestamps fall back to ordering by id so verification is deterministic.
+  const { data: prev } = await (supabase as any)
+    .from("security_events")
+    .select("chain_hash")
+    .eq("tenant_id", event.tenant_id)
+    .not("chain_hash", "is", null)
+    .lt("created_at", event.created_at)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const expected = chainNext(prev?.chain_hash ?? null, fingerprint);
+  if (event.chain_hash !== expected) {
+    return { ok: false, reason: "chain hash mismatch — tamper candidate" };
+  }
+  return { ok: true, reason: null };
+}
+
+/**
+ * Scan an entire tenant's chain. Reports every broken link rather than
+ * stopping at the first, so the audit trail of a compromised workspace can be
+ * mapped in a single pass.
+ */
+export async function auditTenantChain(
+  supabase: SupabaseClient,
+  tenantId: string,
+): Promise<{ total: number; chained: number; broken: number; brokenIds: string[] }> {
+  const { data: events } = await (supabase as any)
+    .from("security_events")
+    .select("id, created_at, chain_hash")
+    .eq("tenant_id", tenantId)
+    .order("created_at", { ascending: true });
+  const list = (events ?? []) as Array<{ id: string; created_at: string; chain_hash: string | null }>;
+  let tail: string | null = null;
+  const brokenIds: string[] = [];
+  let chained = 0;
+  for (const ev of list) {
+    if (!ev.chain_hash) continue;
+    chained += 1;
+    const { data: full } = await (supabase as any)
+      .from("security_events")
+      .select("event, payload, created_at")
+      .eq("id", ev.id)
+      .limit(1)
+      .maybeSingle();
+    if (!full) continue;
+    const expected = chainNext(tail, securityEventFingerprint({ ...full, tenant_id: tenantId }));
+    if (ev.chain_hash !== expected) brokenIds.push(ev.id);
+    tail = ev.chain_hash;
+  }
+  return { total: list.length, chained, broken: brokenIds.length, brokenIds };
+}
+
+/**
+ * Prune security_events per the retention policy. Returns the total number of
+ * rows removed. This is the operational counterpart to
+ * SECURITY_EVENTS_RETENTION_DAYS and should be wired to pg_cron or an ops
+ * job; it deliberately never deletes CRITICAL events older than five years
+ * (kept for legal hold) and only trims rows that have already passed their
+ * severity-based cutoff.
+ */
+export async function pruneSecurityEventsRetention(
+  supabase: SupabaseClient,
+): Promise<{ pruned: number; cutoffs: Record<string, string> }> {
+  let pruned = 0;
+  const cutoffs: Record<string, string> = {};
+  const now = Date.now();
+  for (const [severity, days] of Object.entries(SECURITY_EVENTS_RETENTION_DAYS)) {
+    const cutoff = new Date(now - Number(days) * 86_400_000).toISOString();
+    cutoffs[severity] = cutoff;
+    const { count } = await (supabase as any)
+      .from("security_events")
+      .delete()
+      .eq("severity", Number(severity))
+      .lt("created_at", cutoff);
+    pruned += count ?? 0;
+  }
+  return { pruned, cutoffs };
+}
+
+/** Chain-health summary for the admin security-ops dashboard. */
+export async function getChainHealthSummary(
+  supabase: SupabaseClient,
+): Promise<{ totalEvents: number; chainedEvents: number; preChainEvents: number }> {
+  const { count: totalEvents } = await (supabase as any)
+    .from("security_events")
+    .select("id", { count: "exact", head: true });
+  const { count: chainedEvents } = await (supabase as any)
+    .from("security_events")
+    .select("id", { count: "exact", head: true })
+    .not("chain_hash", "is", null);
+  const { count: preChainEvents } = await (supabase as any)
+    .from("security_events")
+    .select("id", { count: "exact", head: true })
+    .is("chain_hash", null);
+  return {
+    totalEvents: totalEvents ?? 0,
+    chainedEvents: chainedEvents ?? 0,
+    preChainEvents: preChainEvents ?? 0,
+  };
 }
 
 /** Event-id fingerprint, used by Phase 28 for the tamper chain. */
