@@ -3,6 +3,7 @@ import { solutionPages } from "@/lib/marketing-content";
 import { MarketingPageView } from "@/components/marketing-page";
 import { QueStudiosPage } from "@/components/que-studios-page";
 import { QueClinicsPage } from "@/components/que-clinics-page";
+import { QueMultilocationPage } from "@/components/que-multilocation-page";
 
 export const Route = createFileRoute("/solutions/$slug")({
   loader: ({ params }) => {
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/solutions/$slug")({
     const url = `/solutions/${params.slug}`;
     const isStudios = params.slug === "studios-salons";
     const isClinics = params.slug === "clinics-medspas";
+    const isMulti = params.slug === "multi-location-teams";
     return {
       meta: [
         { title: `${loaderData.title} — QUE` },
@@ -40,6 +42,15 @@ export const Route = createFileRoute("/solutions/$slug")({
               },
             ]
           : []),
+        ...(isMulti
+          ? [
+              {
+                name: "keywords",
+                content:
+                  "multi-location booking software, chain location management, franchise scheduling, location templates, staff roles across locations, bulk updates booking, audit log scheduling, centralized reporting",
+              },
+            ]
+          : []),
       ],
       links: [{ rel: "canonical", href: url }],
     };
@@ -61,6 +72,9 @@ export const Route = createFileRoute("/solutions/$slug")({
     }
     if (params.slug === "clinics-medspas") {
       return <QueClinicsPage />;
+    }
+    if (params.slug === "multi-location-teams") {
+      return <QueMultilocationPage />;
     }
     return <MarketingPageView page={Route.useLoaderData()} />;
   },
