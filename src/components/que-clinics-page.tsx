@@ -425,6 +425,7 @@ const FAQS = [
 function HeroBookingScene() {
   return (
     <div className="que-clinics-page__hero-visual-frame que-clinics-page__reveal" aria-hidden="true">
+      {/* product-UI visual: hero-day — generated when image quota resets */}
       <div className="que-clinics-page__hero-flow">
         {HERO_FLOW.map((f, i, arr) => (
           <React.Fragment key={f.head}>
