@@ -51,6 +51,7 @@ const links: NavLink[] = [
   { to: "/admin", label: "Admin", roles: ["super_admin"] },
   { to: "/admin/security-overview", label: "Security Ops", roles: ["super_admin"] },
   { to: "/admin/erasure", label: "Erasure", roles: ["super_admin"] },
+  { to: "/admin/hardening-gate", label: "Hardening Gate", roles: ["super_admin"] },
   { to: "/admin/permissions", label: "Permissions", roles: ["super_admin"] },
   { to: "/admin/retention", label: "Retention", roles: ["super_admin"] },
   { to: "/admin/experiments", label: "Experiments", roles: ["super_admin"] },

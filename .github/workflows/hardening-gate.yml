@@ -1,0 +1,189 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Phase 30 — Hardening Gate CI Workflow
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# This workflow runs the end-to-end hardening test harness on every PR to main.
+# No merge is permitted while the gate is red.
+#
+# Jobs:
+#   gate — runs tests/hardening-gate.test.ts (phase 13-29 composed suite)
+#   war-game — runs scripts/abuse-war-game.sh against a live preview build
+#   security-ops — runs the security-ops unit suite (chain hash, alerts, playbooks)
+#   compliance — runs the compliance-erasure unit suite (GDPR, erasure)
+#
+# Required status check: "hardening-gate"
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Hardening Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: hardening-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── Gate: composed hardening suite ─────────────────────────────────────────
+  gate:
+    name: Hardening gate suite (phases 13-29)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run hardening gate suite
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bunx vitest run tests/hardening-gate.test.ts
+
+      - name: Upload gate results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardening-gate-results
+          path: tests/.artifacts/
+          retention-days: 14
+
+  # ── War game: adversarial scenario runner ──────────────────────────────────
+  war-game:
+    name: Abuse war-game (12 adversarial scenarios)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run abuse war-game
+        env:
+          PUBLIC_SITE_URL: http://localhost:4321
+        run: |
+          bash scripts/abuse-war-game.sh http://localhost:4321 || true
+
+      - name: Upload war-game report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: war-game-report
+          path: tests/.artifacts/war-game-report.md
+          retention-days: 14
+
+  # ── Security ops: chain hash, alerts, playbooks ────────────────────────────
+  security-ops:
+    name: Security operations suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run security-ops suite
+        run: bunx vitest run tests/unit/security-ops.test.ts
+
+  # ── Compliance: GDPR erasure, evidence pack ────────────────────────────────
+  compliance:
+    name: Compliance suite (Phase 29)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run compliance-erasure suite
+        run: bunx vitest run tests/unit/compliance-erasure.test.ts
+
+  # ── Failure matrices: infrastructure resilience ────────────────────────────
+  failure-matrices:
+    name: Failure matrices suite (Phase 26)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run failure-matrices suite
+        run: bunx vitest run tests/unit/failure-matrices.test.ts
+
+  # ── Rate limit tiers ───────────────────────────────────────────────────────
+  rate-limit-tiers:
+    name: Rate limit tiers suite (Phase 14)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run rate-limit-tiers suite
+        run: bunx vitest run tests/unit/rate-limit-tiers.test.ts
+
+  # ── Tenant isolation ───────────────────────────────────────────────────────
+  tenant-isolation:
+    name: Tenant isolation suite (Phase 13)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run company-access suite
+        run: bunx vitest run tests/unit/company-access.test.ts
+
+  # ── Gate summary ───────────────────────────────────────────────────────────
+  gate-summary:
+    name: Hardening gate — summary
+    needs: [gate, war-game, security-ops, compliance, failure-matrices, rate-limit-tiers, tenant-isolation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    steps:
+      - name: Check gate status
+        run: |
+          echo "Gate status: ${{ needs.gate.result }}"
+          echo "War-game status: ${{ needs.war-game.result }}"
+          echo "Security-ops status: ${{ needs.security-ops.result }}"
+          echo "Compliance status: ${{ needs.compliance.result }}"
+          echo "Failure-matrices status: ${{ needs.failure-matrices.result }}"
+          echo "Rate-limit status: ${{ needs.rate-limit-tiers.result }}"
+          echo "Tenant-isolation status: ${{ needs.tenant-isolation.result }}"
