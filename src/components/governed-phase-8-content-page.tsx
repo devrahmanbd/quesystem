@@ -35,7 +35,10 @@ export function GovernedPhase8ContentPage({
   secondaryLabel,
 }: Phase8Props) {
   const [query, setQuery] = useState("");
-  const qa = useMemo(() => validatePhase8Page(page), [page]);
+  // Validation runs on the inlined markdown string — never on the file
+  // system — so the contract module stays free of fs/process in the
+  // client bundle (see phase-8-content-contract.ts).
+  const qa = useMemo(() => validatePhase8Page(page, markdown), [page, markdown]);
   const html = useMemo(() => renderMarkdown(markdown), [markdown]);
   const headings = useMemo(
     () => extractHeadings(markdown).filter((heading) => heading.depth === 2),
