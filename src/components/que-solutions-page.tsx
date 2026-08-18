@@ -441,9 +441,6 @@ export function QueSolutionsPage() {
       data-que-page="solutions"
       aria-label="QUE solutions"
     >
-      <a className="que-flagship__skip" href="#solutions-content">
-        Skip to solutions
-      </a>
       <PublicSiteNav />
 
       {/* 1 — HERO */}

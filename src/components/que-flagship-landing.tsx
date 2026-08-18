@@ -264,9 +264,6 @@ export function QueFlagshipLanding() {
 
   return (
     <div ref={pageRef} className="que-flagship" data-scrolled="false">
-      <a className="que-flagship__skip" href="#flagship-main">
-        Skip to content
-      </a>
       <div className="que-flagship__grain" aria-hidden="true" />
       <PublicSiteNav className="que-flagship__global-nav" />
 

@@ -676,9 +676,6 @@ export function QueBookingEnginePage() {
       data-que-page="booking-engine"
       aria-label="QUE booking engine"
     >
-      <a className="que-flagship__skip" href="#booking-content">
-        Skip to booking engine
-      </a>
       <PublicSiteNav />
 
       {/* 1 — HERO */}

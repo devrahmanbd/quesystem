@@ -93,13 +93,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     } catch {
       canonicalBase = "";
     }
-    const structuredDataContext = { baseUrl: canonicalBase };
-    const scripts: Array<Record<string, unknown>> = [
-      {
+    // Client-side head re-runs during hydration and would otherwise append a
+    // second, degraded copy of every structured-data block (empty baseUrl
+    // yields relative logo/URL values). Emit JSON-LD only in SSR with a real
+    // base, matching what TanStack Start already rendered into the HTML.
+    const ssr = typeof window === "undefined";
+    const scripts: Array<Record<string, unknown>> = [];
+    if (ssr && canonicalBase) {
+      scripts.push({
         type: "application/ld+json",
-        children: JSON.stringify(buildOrganizationJsonLd(structuredDataContext)),
-      },
-    ];
+        children: JSON.stringify(
+          buildOrganizationJsonLd({ baseUrl: canonicalBase }),
+        ),
+      });
+    }
     if (gtmId) {
       scripts.unshift({
         children: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`,
@@ -170,6 +177,23 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        {/* Global skip link — every shell-bearing page renders the shared
+            header, so one skip link in the root covers the whole public site.
+            On focus it targets the page's content main landmark. */}
+        <a
+          href="#que-main-content"
+          className="que-site-shell__skip"
+          onClick={() => {
+            const main = (document.getElementById("que-main-content") ??
+              document.querySelector("main")) as HTMLElement | null;
+            if (!main) return;
+            if (!main.id) main.id = "que-main-content";
+            main.tabIndex = -1;
+            main.focus({ preventScroll: true });
+          }}
+        >
+          Skip to content
+        </a>
         {gtmId && (
           <noscript>
             <iframe

@@ -10601,8 +10601,9 @@ mark.doc-mark {
   text-decoration: none;
   transition: inset-block-start 0.16s ease;
 }
+.que-site-shell__skip:focus,
 .que-site-shell__skip:focus-visible {
-  inset-block-start: 0.75rem;
+  inset-block-start: 0.75rem !important;
 }
 
 /* --- Canonical footer ----------------------------------------------- */

@@ -626,9 +626,6 @@ export function QueFeaturesPage() {
       data-que-page="features"
       aria-label="QUE features"
     >
-      <a className="que-flagship__skip" href="#features-content">
-        Skip to features
-      </a>
       <PublicSiteNav />
 
       {/* 1 — HERO */}
