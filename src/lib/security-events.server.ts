@@ -86,6 +86,16 @@ export const SECURITY_EVENTS = {
   APIV1_KEY_RATE_LIMITED: "api.key_rate_limited",
   WEBHOOK_DELIVERY_FAILED: "webhook.delivery_failed",
   WEBHOOK_DEAD_LETTERED: "webhook.dead_lettered",
+  // Developer abuse pipeline — Phase 22
+  APIV1_KEY_ABUSE_REVIEW: "api.key_abuse_review",
+  APIV1_KEY_ABUSE_SUSPENDED: "api.key_abuse_suspended",
+  APIV1_KEY_ABUSE_BANNED: "api.key_abuse_banned",
+  APIV1_KEY_REACTIVATED: "api.key_reactivated",
+  // Customer webhooks — Phase 23
+  CUSTOMER_WEBHOOK_DELIVERY_FAILED: "webhook.customer_delivery_failed",
+  CUSTOMER_WEBHOOK_DEAD_LETTERED: "webhook.customer_dead_lettered",
+  CUSTOMER_WEBHOOK_AUTO_DISABLED: "webhook.customer_auto_disabled",
+  CUSTOMER_WEBHOOK_REACTIVATED: "webhook.customer_reactivated",
 } as const;
 
 export type SecurityEventName = (typeof SECURITY_EVENTS)[keyof typeof SECURITY_EVENTS];
@@ -104,6 +114,11 @@ export interface SecurityEventActor {
   user_id?: string | null;
   email?: string | null;
   role?: string | null;
+  webhook_id?: string | null;
+  api_key_id?: string | null;
+  endpoint?: string | null;
+  ip?: string | null;
+  [key: string]: string | null | undefined;
 }
 
 export interface SecurityEventInput {
