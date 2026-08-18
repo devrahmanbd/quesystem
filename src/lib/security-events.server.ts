@@ -78,6 +78,14 @@ export const SECURITY_EVENTS = {
   DOMAIN_REVERIFICATION_FAILED: "domains.reverification_failed",
   DOMAIN_REQUEST_RATE_LIMITED: "domains.request_rate_limited",
   DOMAIN_SERVE_CROSS_TENANT_BLOCKED: "domains.serve_cross_tenant_blocked",
+  // Public API v1 — Phase 21
+  APIV1_KEY_CREATED: "api.key_created",
+  APIV1_KEY_REVOKED: "api.key_revoked",
+  APIV1_KEY_FOREIGN_TENANT_ACCESS: "api.key_foreign_tenant_access",
+  APIV1_KEY_SCOPE_DENIED: "api.key_scope_denied",
+  APIV1_KEY_RATE_LIMITED: "api.key_rate_limited",
+  WEBHOOK_DELIVERY_FAILED: "webhook.delivery_failed",
+  WEBHOOK_DEAD_LETTERED: "webhook.dead_lettered",
 } as const;
 
 export type SecurityEventName = (typeof SECURITY_EVENTS)[keyof typeof SECURITY_EVENTS];
