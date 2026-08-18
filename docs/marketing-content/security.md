@@ -119,6 +119,26 @@ When something goes wrong, the response should be faster than the investigation.
 
 Recovery follows the same evidence discipline as backup: restoration is verified, verification is recorded, and the record survives the incident. The incident record — timeline, decisions, affected scope, remediation, and communication — is retained as part of the operational history, because post-incident learning depends on a record that was written while the event was still legible. An incident without a record is an incident that can happen again without anyone being able to see why.
 
+## Audit trail integrity
+
+Every meaningful security event in QUE is recorded in a tamper-evident chain. The `security_events` table stores operational security events — authentication failures, rate-limit denials, abuse reports, payment disputes, MFA enrollment changes, disaster-recovery drill results, erasure requests — and each row carries a `chain_hash` computed as SHA-256 of the previous row's chain hash concatenated with a fingerprint of the current event. The chain is per-tenant, so each tenant's audit trail is independently verifiable.
+
+Tampering with a historical record breaks the chain and is detected by the verification function, which surfaces an alert through the existing Alertmanager pipeline (the `QueAuditChainBroken` rule). Retention periods are set by severity: informational events are retained for 30 days, warnings for 90 days, and high-severity or critical events for 365 days to five years depending on the record class. The retention schedule is a documented constant, not an operator preference, so an auditor can verify that the platform has not silently shortened its own retention.
+
+## Data erasure and GDPR alignment
+
+QUE supports GDPR Article 17 (right to erasure) through a confirmed, audited pipeline. An erasure request is created with a confirmation token; the request must be confirmed with that token before execution proceeds. Tier 1 tables — bookings, customers, staff members, and event types — are directly affected: customer records are deleted and related booking records have their PII fields masked with SHA-256 pseudonymization. Tier 2 audit tables — security events and webhook delivery attempts — are preserved but stripped of identifiable content, because audit integrity and privacy obligations are both real and neither may silently defeat the other.
+
+Retention policy is applied automatically: booking records older than 365 days are pruned by the retention job, and customers with no activity for 180 days are flagged as eligible for erasure. Every erasure is logged to the tamper-evident audit trail with the request identifier, the tables touched, and the row count affected. The erasure pipeline is documented in the compliance evidence pack, and the admin dashboard exposes erasure request status, pending counts, and completion records for operator review.
+
+## Signed webhooks and API integrity
+
+Webhooks delivered to customer endpoints are signed with HMAC-SHA256 over the payload body, using a per-endpoint secret that the customer configures. The signature header is verified before any delivery side effect is applied; a failed verification is a delivery failure, not a best-effort attempt. The public API uses scoped keys (`que_live_` / `que_test_` prefixes) with explicit scope enforcement, and key anomalies — unusual usage patterns, geographic spikes, or scope violations — are reviewed through the developer abuse pipeline, which can suspend or ban a key without affecting other keys on the same account.
+
+## Dispute handling and payment integrity
+
+Payment disputes received from Stripe are recorded with a timestamp, the dispute reason, and the associated booking. The platform tracks dispute rate as a first-class metric and surfaces it on the admin security dashboard; a dispute rate above 10% triggers an alert through the existing pipeline. Card decline velocity is monitored per payment method fingerprint, and repeated rapid declines from a single source trigger a CAPTCHA gate before further payment attempts are accepted. The dispute rate, velocity configuration, and carding thresholds are all documented in the compliance evidence pack.
+
 ## Responsible disclosure
 
 QUE maintains a responsible disclosure process for security researchers and operators who find problems first. The process is designed around one principle: the fastest safe path from discovery to fix must be obvious to the person who found the issue, because an unclear reporting path is how many severe vulnerabilities become public incidents.
