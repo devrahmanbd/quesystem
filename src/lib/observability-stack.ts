@@ -155,6 +155,16 @@ export const OBSERVABILITY_METRIC_NAMES: ReadonlyArray<string> = Object.freeze([
   "que_supabase_rpc_duration_seconds",
   "que_alertmanager_webhooks_total",
   "que_alertmanager_webhook_rejections_total",
+  // Phase 28 secops family
+  "que_rate_limit_fail_closed_total",
+  "que_dispute_rate_ratio",
+  "que_cross_tenant_attempts_total",
+  "que_invite_ato_attempts_total",
+  "que_backup_age_seconds",
+  "que_last_drill_age_seconds",
+  "que_webhook_delivery_failures_total",
+  "que_chain_hash_broken_total",
+  "que_prechain_events_total",
   // §9.1 legacy family (pinned for continuity)
   "app_errors_total",
   "app_bookings_total",
@@ -246,6 +256,61 @@ export const ALERTMANAGER_RULES: ReadonlyArray<AlertRule> = Object.freeze([
     severity: "warning",
     duration: "5m",
     summary: "Host memory pressure",
+  },
+  // Phase 28 secops family — see ops/prometheus/alerts.yml que-secops group.
+  {
+    name: "QueRateLimitFailClosed",
+    severity: "critical",
+    duration: "2m",
+    summary: "Rate-limit store failing closed",
+  },
+  {
+    name: "QueDisputeRateHigh",
+    severity: "warning",
+    duration: "15m",
+    summary: "Stripe dispute ratio exceeds 10%",
+  },
+  {
+    name: "QueCrossTenantAttemptCluster",
+    severity: "critical",
+    duration: "2m",
+    summary: "Cross-tenant attempt cluster",
+  },
+  {
+    name: "QueInviteATOCluster",
+    severity: "warning",
+    duration: "5m",
+    summary: "Account-takeover pattern cluster",
+  },
+  {
+    name: "QueBackupAgeVsRPO",
+    severity: "warning",
+    duration: "15m",
+    summary: "Backup age exceeds 24h RPO",
+  },
+  {
+    name: "QueRestoreDrillOverdue",
+    severity: "warning",
+    duration: "1h",
+    summary: "Last restore drill is >90 days old",
+  },
+  {
+    name: "QueWebhookDeliveryFailureCluster",
+    severity: "warning",
+    duration: "10m",
+    summary: "Webhook delivery failures exceed threshold",
+  },
+  {
+    name: "QueAuditChainBroken",
+    severity: "critical",
+    duration: "5m",
+    summary: "Audit chain hash mismatch detected",
+  },
+  {
+    name: "QueAuditChainBackfillStale",
+    severity: "warning",
+    duration: "1h",
+    summary: "Pre-chain security events not backfilled",
   },
 ] as const);
 

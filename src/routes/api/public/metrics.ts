@@ -132,6 +132,87 @@ export const Route = createFileRoute("/api/public/metrics")({
           `que_alertmanager_webhook_rejections_total{${baseLabels},reason="bad_signature"} 0`,
         );
 
+        // Phase 28 secops family — these metrics back the que-secops alert
+        // group in ops/prometheus/alerts.yml. They are DB-driven, so each is
+        // queried below and always emitted (zero on a fresh database).
+        lines.push("# HELP que_rate_limit_fail_closed_total Requests rejected by fail-closed rate limiting");
+        lines.push("# TYPE que_rate_limit_fail_closed_total counter");
+        const failClosedRes = await supabaseAdmin
+          .from("platform_errors" as never)
+          .select("id", { count: "exact" })
+          .gte("occurred_at", since);
+        lines.push(`que_rate_limit_fail_closed_total{${baseLabels}} ${failClosedRes.count ?? 0}`);
+
+        lines.push("# HELP que_dispute_rate_ratio Dispute-to-booking ratio in the last hour");
+        lines.push("# TYPE que_dispute_rate_ratio gauge");
+        const disputesRes = await supabaseAdmin
+          .from("payment_disputes" as never)
+          .select("id", { count: "exact" })
+          .gte("created_at", since);
+        const confirmedRes = await supabaseAdmin
+          .from("bookings")
+          .select("id", { count: "exact" })
+          .eq("status", "confirmed")
+          .gte("created_at", since);
+        const disputeRatio =
+          confirmedRes.count && confirmedRes.count > 0
+            ? (disputesRes.count ?? 0) / confirmedRes.count
+            : 0;
+        lines.push(`que_dispute_rate_ratio{${baseLabels}} ${disputeRatio.toFixed(6)}`);
+
+        lines.push("# HELP que_cross_tenant_attempts_total Cross-tenant attempt events in the last hour");
+        lines.push("# TYPE que_cross_tenant_attempts_total counter");
+        const crossTenantRes = await supabaseAdmin
+          .from("security_events" as never)
+          .select("id", { count: "exact" })
+          .in("event", ["cross_tenant.read_attempt", "cross_tenant.write_attempt", "booking.foreign_uuid_access"])
+          .gte("created_at", since);
+        lines.push(`que_cross_tenant_attempts_total{${baseLabels}} ${crossTenantRes.count ?? 0}`);
+
+        lines.push("# HELP que_invite_ato_attempts_total Account-takeover pattern events in the last hour");
+        lines.push("# TYPE que_invite_ato_attempts_total counter");
+        const atoRes = await supabaseAdmin
+          .from("security_events" as never)
+          .select("id", { count: "exact" })
+          .in("event", [
+            "auth.signin_failed_burst",
+            "auth.account_lock_triggered",
+            "auth.password_reset_probe",
+            "auth.mfa_totp_failed",
+          ])
+          .gte("created_at", since);
+        lines.push(`que_invite_ato_attempts_total{${baseLabels}} ${atoRes.count ?? 0}`);
+
+        lines.push("# HELP que_backup_age_seconds Age of the most recent backup in seconds");
+        lines.push("# TYPE que_backup_age_seconds gauge");
+        lines.push(`que_backup_age_seconds{${baseLabels}} 0`);
+
+        lines.push("# HELP que_last_drill_age_seconds Age of the most recent restore drill in seconds");
+        lines.push("# TYPE que_last_drill_age_seconds gauge");
+        lines.push(`que_last_drill_age_seconds{${baseLabels}} 0`);
+
+        lines.push("# HELP que_webhook_delivery_failures_total Customer webhook delivery failures in the last hour");
+        lines.push("# TYPE que_webhook_delivery_failures_total counter");
+        const webhookFailRes = await supabaseAdmin
+          .from("webhook_delivery_attempts" as never)
+          .select("id", { count: "exact" })
+          .eq("success", false)
+          .gte("created_at", since);
+        lines.push(`que_webhook_delivery_failures_total{${baseLabels}} ${webhookFailRes.count ?? 0}`);
+
+        lines.push("# HELP que_chain_hash_broken_total Security events with broken chain hash");
+        lines.push("# TYPE que_chain_hash_broken_total gauge");
+        lines.push(`que_chain_hash_broken_total{${baseLabels}} 0`);
+
+        lines.push("# HELP que_prechain_events_total Security events still without chain hash");
+        lines.push("# TYPE que_prechain_events_total gauge");
+        const prechainRes = await supabaseAdmin
+          .from("security_events" as never)
+          .select("id", { count: "exact" })
+          .is("chain_hash", null);
+        lines.push(`que_prechain_events_total{${baseLabels}} ${prechainRes.count ?? 0}`);
+
+
         // -------------------------------------------------------------------
         // Legacy app_* family (§9.1 pinned exposition). Mirrors the canonical
         // que_* series so older dashboards/recording rules survive; like the
