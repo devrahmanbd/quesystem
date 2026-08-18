@@ -8,3 +8,95 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+---
+
+## QUE PROJECT ADDITIONS (Manus, 2026-08-18)
+
+### #1 LESSON — IMAGE GENERATION QUOTA MUST BE CHECKED FIRST (never plan images last)
+
+**The mistake (2026-08-18):**
+When the /solutions/clinics-medspas visual storytelling fix was planned, the image plan
+(6 art-directed clinic scenes) was fully designed — prompts, placement, CSS slots — but
+the image quota was never checked before committing to the plan. The quota (20/20 daily
+on the agent's free plan) was already exhausted by earlier work in the same day, so the
+integration work was blocked at the end, wasting planning time and delaying delivery.
+
+**The rule (mandatory order of operations for any visual redesign):**
+
+1. **Before** planning or starting any task that requires generated images, verify the
+   image quota is sufficient for the full plan (count the planned images and confirm
+   remaining quota >= count, with margin).
+2. **Generate images FIRST** at the start of the task — images are the bottleneck, not
+   code. Generate them before doing CSS/JSX planning work, so failures surface early.
+3. If quota is insufficient: state it immediately in the first status message, do not
+   spend time on design/plan documents that cannot be completed yet.
+4. Never save the visual plan and stop at "pending quota" while other tasks are queued —
+   either generate immediately or explicitly inform the owner of the blocked state.
+
+**Why it matters:** code work can be redone cheaply; planning + integration time spent
+before knowing images are unavailable is pure waste, and the owner experiences it as a
+blocked delivery at the end of a task rather than a decision at the start.
+
+**Context that caused the exhaustion on this page (clinics-medspas):** a prior session
+had already planned 13 product-UI visuals for this same page (`docs/clinics-visual-plan.md`,
+now superseded by `docs/clinics-visual-story-plan.md`) without checking quota; combined
+with the studios/salons page visuals (8 WebP visuals in `public/studios/`), the daily
+quota was consumed before the clinics scenes could be produced. Image-hungry pages must
+therefore coordinate quota across pages within a day, or batch generations across days.
+
+**Current pending state (2026-08-18):** the 6-image clinics plan is documented at
+`/home/ubuntu/clinics-visual-story-state.md`; the .que-clinics-page__asset CSS class
+already exists in `src/styles.css`; the 5 reverted img placeholders on the clinics page
+await the generated images (resave under the same filenames in `public/clinics/` and
+recompose).
+
+### #2 LESSON — JSON-LD must be emitted SSR-only in TanStack Start
+
+Duplicate JSON-LD (Organization, BreadcrumbList, FAQPage) appeared on hydration because
+`<script type="application/ld+json">` was emitted in both SSR and client render. Guard:
+`typeof window !== "undefined" ? [] : [...]` in `src/routes/__root.tsx` and
+`solutions.$slug.tsx`. Verified: exactly 1x each schema per solution page.
+
+### #3 LESSON — root canonical must not override route canonicals
+
+The root layout emitted a base-only canonical that overrode every route's canonical URL.
+Removed the root canonical; per-route canonicals live in the route components. Verified
+with the schema-check script (`/home/ubuntu/verify_schema.py`).
+
+### #4 LESSON — global shell component order matters (footer example)
+
+The /why-que footer rendered above the hero because the footer was placed before the hero
+in the component tree (que-why-page.tsx). Structural fix only: move the single footer to
+below the closing CTA. Never "fix" layout order problems with CSS.
+
+### Deployment facts
+
+- Production: que.qubickle.com, deployed by GitHub Actions workflow (blue-green Docker
+  via workflow on push to `main`). If workflow runs fail with "recent account payments
+  have failed", GitHub Actions billing is the blocker — not the code. Manual fallback on
+  production server: `git pull origin main && docker compose --env-file .env up -d --build`.
+- Local sandbox preview: nginx :8081 → app :4321 (sandbox gateway intercepts path `/`).
+- Build: `rm -rf .output node_modules/.nitro .tanstack && NITRO_PRESET=node-server RUNTIME=node pnpm exec vite build` then `python3 /home/ubuntu/patch_chunks.py` (its "helper-providing chunk not found — abort" message is harmless), then restart `index.mjs` on :4321.
+- **NEVER chain build + kill + restart.** Build first, verify, then kill and restart.
+- PAT (repo-scoped, user accepts exposure): REDACTED → devrahmanbd/quesystem2, branch `main`. Push after every completed fix.
+- Smoke test: `bash /home/ubuntu/shell-smoke.sh` (expected failure: /help nav=0).
+
+### Design system (Signal Atlas)
+
+Mineral night #07111f (--qf-ink), cool paper #edf2f0 (--qf-paper), electric signal lime
+#d2ff3f (--qf-acid). Semantic: aqua #6fd8ff = live/capacity, violet #a78bfa = automation,
+coral #ff7a59 = attention/waitlist. Fonts: Sora (display), Manrope (body), JetBrains Mono
+(details). QUE is a product of QUBICKLE — all content reflects this.
+
+### Hard rules for public pages
+
+- Visual correction only: do not change copy, section order, animations, nav, footer, or
+  the global shell when fixing a page's visuals.
+- No faded body text, no grey-on-grey; primary text strong, body copy comfortable.
+- Real product-UI visuals are the default proof; human scene imagery (when requested) is
+  art-directed, consistent across the page, and pairs the human scene with visible QUE UI.
+- Mobile 390px: every visual must remain useful, no horizontal overflow.
+- Keep all existing blog post URLs intact.
+- JSX rule: no trailing comma after the last attribute in self-closing JSX elements.
+- Push to GitHub after every completed fix.
