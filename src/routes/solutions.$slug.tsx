@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { solutionPages } from "@/lib/marketing-content";
 import { MarketingPageView } from "@/components/marketing-page";
+import { QueStudiosPage } from "@/components/que-studios-page";
 
 export const Route = createFileRoute("/solutions/$slug")({
   loader: ({ params }) => {
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/solutions/$slug")({
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found — QUE" }] };
     const url = `/solutions/${params.slug}`;
+    const isStudios = params.slug === "studios-salons";
     return {
       meta: [
         { title: `${loaderData.title} — QUE` },
@@ -18,6 +20,15 @@ export const Route = createFileRoute("/solutions/$slug")({
         { property: "og:title", content: `${loaderData.title} — QUE` },
         { property: "og:description", content: loaderData.description },
         { property: "og:url", content: url },
+        ...(isStudios
+          ? [
+              {
+                name: "keywords",
+                content:
+                  "QUE booking, salon software, spa management, studio scheduling, class booking, membership management, walk-in queue, service business software",
+              },
+            ]
+          : []),
       ],
       links: [{ rel: "canonical", href: url }],
     };
@@ -32,5 +43,11 @@ export const Route = createFileRoute("/solutions/$slug")({
       {error.message}
     </main>
   ),
-  component: () => <MarketingPageView page={Route.useLoaderData()} />,
+  component: () => {
+    const params = Route.useParams();
+    if (params.slug === "studios-salons") {
+      return <QueStudiosPage />;
+    }
+    return <MarketingPageView page={Route.useLoaderData()} />;
+  },
 });
