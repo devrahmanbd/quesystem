@@ -55,6 +55,7 @@ import { Route as AuthenticatedAdminEmbedRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminErasureRouteImport } from './routes/_authenticated/admin.erasure'
 import { Route as AuthenticatedAdminExperimentsRouteImport } from './routes/_authenticated/admin.experiments'
 import { Route as AuthenticatedAdminExperimentsConfigRouteImport } from './routes/_authenticated/admin.experiments-config'
+import { Route as AuthenticatedAdminHardeningGateRouteImport } from './routes/_authenticated/admin.hardening-gate'
 import { Route as AuthenticatedAdminIntegrationsRouteImport } from './routes/_authenticated/admin.integrations'
 import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
 import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
@@ -373,6 +374,12 @@ const AuthenticatedAdminExperimentsConfigRoute =
   AuthenticatedAdminExperimentsConfigRouteImport.update({
     id: '/experiments-config',
     path: '/experiments-config',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminHardeningGateRoute =
+  AuthenticatedAdminHardeningGateRouteImport.update({
+    id: '/hardening-gate',
+    path: '/hardening-gate',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminIntegrationsRoute =
@@ -885,6 +892,7 @@ export interface FileRoutesByFullPath {
   '/admin/erasure': typeof AuthenticatedAdminErasureRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
+  '/admin/hardening-gate': typeof AuthenticatedAdminHardeningGateRoute
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
@@ -1012,6 +1020,7 @@ export interface FileRoutesByTo {
   '/admin/erasure': typeof AuthenticatedAdminErasureRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
+  '/admin/hardening-gate': typeof AuthenticatedAdminHardeningGateRoute
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
@@ -1143,6 +1152,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/erasure': typeof AuthenticatedAdminErasureRoute
   '/_authenticated/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/_authenticated/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
+  '/_authenticated/admin/hardening-gate': typeof AuthenticatedAdminHardeningGateRoute
   '/_authenticated/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
@@ -1274,6 +1284,7 @@ export interface FileRouteTypes {
     | '/admin/erasure'
     | '/admin/experiments'
     | '/admin/experiments-config'
+    | '/admin/hardening-gate'
     | '/admin/integrations'
     | '/admin/moderation'
     | '/admin/permissions'
@@ -1401,6 +1412,7 @@ export interface FileRouteTypes {
     | '/admin/erasure'
     | '/admin/experiments'
     | '/admin/experiments-config'
+    | '/admin/hardening-gate'
     | '/admin/integrations'
     | '/admin/moderation'
     | '/admin/permissions'
@@ -1531,6 +1543,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/erasure'
     | '/_authenticated/admin/experiments'
     | '/_authenticated/admin/experiments-config'
+    | '/_authenticated/admin/hardening-gate'
     | '/_authenticated/admin/integrations'
     | '/_authenticated/admin/moderation'
     | '/_authenticated/admin/permissions'
@@ -2002,6 +2015,13 @@ declare module '@tanstack/react-router' {
       path: '/experiments-config'
       fullPath: '/admin/experiments-config'
       preLoaderRoute: typeof AuthenticatedAdminExperimentsConfigRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/hardening-gate': {
+      id: '/_authenticated/admin/hardening-gate'
+      path: '/hardening-gate'
+      fullPath: '/admin/hardening-gate'
+      preLoaderRoute: typeof AuthenticatedAdminHardeningGateRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/integrations': {
@@ -2588,6 +2608,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminErasureRoute: typeof AuthenticatedAdminErasureRoute
   AuthenticatedAdminExperimentsRoute: typeof AuthenticatedAdminExperimentsRoute
   AuthenticatedAdminExperimentsConfigRoute: typeof AuthenticatedAdminExperimentsConfigRoute
+  AuthenticatedAdminHardeningGateRoute: typeof AuthenticatedAdminHardeningGateRoute
   AuthenticatedAdminIntegrationsRoute: typeof AuthenticatedAdminIntegrationsRoute
   AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
@@ -2607,6 +2628,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminExperimentsRoute: AuthenticatedAdminExperimentsRoute,
   AuthenticatedAdminExperimentsConfigRoute:
     AuthenticatedAdminExperimentsConfigRoute,
+  AuthenticatedAdminHardeningGateRoute: AuthenticatedAdminHardeningGateRoute,
   AuthenticatedAdminIntegrationsRoute: AuthenticatedAdminIntegrationsRoute,
   AuthenticatedAdminModerationRoute: AuthenticatedAdminModerationRoute,
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
