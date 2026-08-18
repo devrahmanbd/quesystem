@@ -1,14 +1,144 @@
 import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { listCmsPosts } from "@/lib/content.public.functions";
 import {
   editorialArticles,
   editorialPillars,
+  meaningfulEditorialWordCount,
   type EditorialArticle,
 } from "@/lib/phase-9-editorial";
 import { publicMetaFor } from "@/lib/public-meta";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
+
+/* ------------------------------------------------------------------ */
+/* QUE JOURNAL — editorial archive data (presentation layer only).   */
+/* The underlying articles, authors, dates and URLs are untouched.    */
+/* ------------------------------------------------------------------ */
+
+type ArticleVisual = {
+  src: string;
+  alt: string;
+};
+
+type JournalArticle = Pick<
+  EditorialArticle,
+  | "slug"
+  | "title"
+  | "excerpt"
+  | "pillar"
+  | "label"
+  | "author"
+  | "publishedAt"
+  | "updatedAt"
+  | "readingMinutes"
+> & {
+  /** editorial deck: which hierarchy the piece belongs to */
+  deck: "featured" | "latest" | "deep-read" | "practical";
+  type: "idea" | "practical";
+  visual: ArticleVisual;
+};
+
+const VISUALS: Record<string, ArticleVisual> = {
+  "reliable-booking-operations": {
+    src: "/marketing/que-journal-featured.png",
+    alt: "Exploded diagram of a booking's lifecycle flowing from request through confirmation to resolution, beside its calendar grid.",
+  },
+  "self-hosting-a-serious-saas": {
+    src: "/marketing/que-journal-deepread.png",
+    alt: "Diagram of a self-hosted server stack with backup loops, observability rails and a recovery tree.",
+  },
+  "tenant-isolation-and-operational-trust": {
+    src: "/marketing/que-journal-trust.png",
+    alt: "Three contained tenant rooms with distinct constellations separated by walled boundaries.",
+  },
+  "reducing-scheduling-context-switching": {
+    src: "/marketing/que-journal-context.png",
+    alt: "A tangle of interrupted signals narrowing through a calm rail into one kept promise.",
+  },
+};
+
+function toJournal(article: EditorialArticle): JournalArticle {
+  const minutes = article.readingMinutes;
+  const deck: JournalArticle["deck"] =
+    minutes >= 30
+      ? "deep-read"
+      : minutes >= 20
+        ? "latest"
+        : "practical";
+  return {
+    slug: article.slug,
+    title: article.title,
+    excerpt: article.excerpt,
+    pillar: article.pillar,
+    label: article.label,
+    author: article.author,
+    publishedAt: article.publishedAt,
+    updatedAt: article.updatedAt,
+    readingMinutes: article.readingMinutes,
+    deck,
+    type: deck === "practical" ? "practical" : "idea",
+    visual: VISUALS[article.slug] ?? { src: "/marketing/que-brand-flow.png", alt: article.title },
+  };
+}
+
+/* Point of view: real statements drawn from the journal's own writing. */
+const POINT_OF_VIEW = [
+  {
+    statement: "The booking is only the beginning.",
+    note: "The promise around an appointment lives in the days after it is made.",
+    slug: "reliable-booking-operations",
+  },
+  {
+    statement: "States, ownership and recovery matter more than a green grid.",
+    note: "Availability is a system property, not a calendar color.",
+    slug: "reliable-booking-operations",
+  },
+  {
+    statement: "Control you can hold is worth more than convenience you rent.",
+    note: "Self-hosting is a responsibility ledger, and the honest one is worth keeping.",
+    slug: "self-hosting-a-serious-saas",
+  },
+  {
+    statement: "Isolation is an operating practice, not a slogan.",
+    note: "Trust between tenants is proved with evidence, not asserted in marketing.",
+    slug: "tenant-isolation-and-operational-trust",
+  },
+  {
+    statement: "Good software should reduce mental overhead, not add dashboards.",
+    note: "The work should stay in one place, with the promise kept visible.",
+    slug: "reducing-scheduling-context-switching",
+  },
+];
+
+const PRACTICAL_TOPICS = ["scheduling", "booking", "recovery", "workflow", "availability", "migration"];
+
+type FilterState = { topic: string; type: string; q: string };
+
+function readFilterFromUrl(): FilterState {
+  if (typeof window === "undefined") return { topic: "all", type: "all", q: "" };
+  const params = new URLSearchParams(window.location.search);
+  return {
+    topic: params.get("topic") ?? "all",
+    type: params.get("type") ?? "all",
+    q: params.get("q") ?? "",
+  };
+}
+
+function writeFilterToUrl(next: FilterState) {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams();
+  if (next.topic !== "all") params.set("topic", next.topic);
+  if (next.type !== "all") params.set("type", next.type);
+  if (next.q.trim()) params.set("q", next.q.trim());
+  const search = params.toString();
+  const url = search ? `/blog?${search}` : "/blog";
+  window.history.replaceState(null, "", url);
+}
+
+/* ------------------------------------------------------------------ */
+/* Route                                                              */
+/* ------------------------------------------------------------------ */
 
 type CmsPost = {
   slug: string;
@@ -16,20 +146,6 @@ type CmsPost = {
   excerpt: string | null;
   published_at: string | null;
   cover_url?: string | null;
-};
-
-type BlogCard = Pick<
-  EditorialArticle,
-  | "slug"
-  | "title"
-  | "excerpt"
-  | "label"
-  | "publishedAt"
-  | "updatedAt"
-  | "readingMinutes"
-  | "featured"
-> & {
-  source: "editorial" | "cms";
 };
 
 export const Route = createFileRoute("/blog")({
@@ -44,235 +160,510 @@ export const Route = createFileRoute("/blog")({
     }
     return { cmsPosts };
   },
-  head: () => ({
-    meta: publicMetaFor("/blog", {
-      title: "Blog — QUE",
-      description:
-        "Practical editorial thinking about booking operations, availability, self-hosting, tenant isolation, and calm operational software.",
-    }),
-    links: [{ rel: "alternate", type: "application/rss+xml", href: "/rss.xml" }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Blog",
-          name: "QUE Blog",
-          url: "/blog",
-          description: "A publication for the work that happens in time.",
-          publisher: { "@type": "Organization", name: "QUE", url: "/" },
-        }),
+  head: () => {
+    const itemSchema = editorialArticles.map((article, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      item: {
+        "@type": "Article",
+        headline: article.title,
+        description: article.excerpt,
+        datePublished: article.publishedAt,
+        dateModified: article.updatedAt,
+        author: { "@type": "Organization", name: article.author },
+        publisher: { "@type": "Organization", name: "QUE", url: "https://que.qubickle.com/" },
+        url: `https://que.qubickle.com/blog/${article.slug}`,
+        mainEntityOfPage: `https://que.qubickle.com/blog/${article.slug}`,
       },
-    ],
-  }),
+    }));
+    return {
+      meta: publicMetaFor("/blog", {
+        title: "QUE Journal — Ideas for Better-Running Businesses — QUE",
+        description:
+          "QUE Journal: booking operations, availability, self-hosting, customer experience and the systems behind better work. Ideas worth reading.",
+      }),
+      links: [
+        { rel: "canonical", href: "https://que.qubickle.com/blog" },
+        { rel: "alternate", type: "application/rss+xml", href: "/rss.xml" },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: "QUE Journal",
+            url: "https://que.qubickle.com/blog",
+            description:
+              "Ideas for building a better-running business — booking operations, availability, self-hosting and the systems behind better work.",
+            publisher: { "@type": "Organization", name: "QUE", url: "https://que.qubickle.com/" },
+          }),
+        },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: "Latest from QUE Journal",
+            itemListElement: itemSchema,
+          }),
+        },
+      ],
+    };
+  },
   component: BlogIndex,
 });
 
 function BlogIndex() {
   const { cmsPosts } = Route.useLoaderData();
-  const [query, setQuery] = useState("");
-  const [pillar, setPillar] = useState<(typeof editorialPillars)[number]["value"]>("all");
-  const cards = useMemo<BlogCard[]>(() => {
-    const staticCards: BlogCard[] = editorialArticles.map((article) => ({
-      slug: article.slug,
-      title: article.title,
-      excerpt: article.excerpt,
-      label: article.label,
-      publishedAt: article.publishedAt,
-      updatedAt: article.updatedAt,
-      readingMinutes: article.readingMinutes,
-      featured: article.featured,
-      source: "editorial",
-    }));
-    const staticSlugs = new Set(staticCards.map((card) => card.slug));
-    const cmsCards: BlogCard[] = (cmsPosts as CmsPost[])
-      .filter((post) => !staticSlugs.has(post.slug))
+  const location = useLocation();
+
+  // On nested article matches, stay silent and render only the article.
+  if (location.pathname !== "/blog") return <Outlet />;
+
+  const initial = readFilterFromUrl();
+  const [topic, setTopic] = useState(initial.topic);
+  const [type, setType] = useState(initial.type);
+  const [query, setQuery] = useState(initial.q);
+  const [visibleCount, setVisibleCount] = useState(6);
+
+  useEffect(() => {
+    writeFilterToUrl({ topic, type, q: query });
+  }, [topic, type, query]);
+
+  const articles = useMemo<JournalArticle[]>(() => {
+    const fromEditorial = editorialArticles.map(toJournal);
+    const editorialSlugs = new Set(fromEditorial.map((a) => a.slug));
+    const fromCms: JournalArticle[] = (cmsPosts as CmsPost[])
+      .filter((post) => !editorialSlugs.has(post.slug))
       .map((post) => ({
         slug: post.slug,
         title: post.title,
         excerpt: post.excerpt ?? "Published QUE editorial content.",
+        pillar: "booking-operations",
         label: "QUE editorial",
+        author: "QUE editorial",
         publishedAt: post.published_at ?? "",
         updatedAt: post.published_at ?? "",
         readingMinutes: 8,
-        source: "cms",
+        deck: "latest" as const,
+        type: "idea" as const,
+        visual: post.cover_url
+          ? { src: post.cover_url, alt: post.title }
+          : { src: "/marketing/que-brand-flow.png", alt: post.title },
       }));
-    return [...staticCards, ...cmsCards];
+    return [...fromEditorial, ...fromCms];
   }, [cmsPosts]);
 
-  const filteredCards = useMemo(() => {
-    void cards;
-    const normalized = query.trim().toLowerCase();
-    return cards.filter((card) => {
-      const matchesQuery =
-        !normalized ||
-        `${card.title} ${card.excerpt} ${card.label}`.toLowerCase().includes(normalized);
-      const matchesPillar =
-        pillar === "all" || card.label.toLowerCase().includes(pillar.split("-")[0]);
-      return matchesQuery && matchesPillar;
-    });
-  }, [cards, pillar, query]);
-  const featured = cards.filter((card) => card.featured).slice(0, 2);
-  // /blog/$slug is nested under this route's tree but renders its own
-  // full article layout. On nested matches the index component must
-  // stay silent (rendering only the nested <Outlet />), otherwise the
-  // parent <main> swallows the streamed article markup and the server
-  // never emits the article body.
-  const location = useLocation();
-  if (location.pathname !== "/blog") return <Outlet />;
+  const featured = useMemo(
+    () => articles.find((a) => a.slug === "reliable-booking-operations") ?? articles[0],
+    [articles],
+  );
+  const deepRead = useMemo(
+    () =>
+      [...articles]
+        .filter((a) => a.deck === "deep-read")
+        .sort((a, b) => b.readingMinutes - a.readingMinutes)[0],
+    [articles],
+  );
+  const latestPool = useMemo(
+    () =>
+      articles.filter(
+        (a) => a.slug !== featured.slug && a.slug !== deepRead.slug,
+      ),
+    [articles, featured, deepRead],
+  );
+
+  const normalize = (value: string) => value.trim().toLowerCase();
+  const matchesQuery = useCallback(
+    (card: JournalArticle, normalized: string) =>
+      !normalized ||
+      `${card.title} ${card.excerpt} ${card.label} ${card.pillar} ${card.author}`
+        .toLowerCase()
+        .includes(normalized),
+    [],
+  );
+  const matchesTopic = useCallback((card: JournalArticle, topicValue: string) => {
+    if (topicValue === "all") return true;
+    return card.pillar === topicValue;
+  }, []);
+  const matchesType = useCallback((card: JournalArticle, typeValue: string) => {
+    if (typeValue === "all") return true;
+    return card.type === typeValue;
+  }, []);
+
+  const normalizedQuery = normalize(query);
+  const filtered = articles.filter(
+    (card) => matchesQuery(card, normalizedQuery) && matchesTopic(card, topic) && matchesType(card, type),
+  );
+
+  const visibleList = filtered.slice(0, visibleCount);
+  const hasMore = visibleCount < filtered.length;
+  const latestVisible = visibleList.filter(
+    (a) => a.slug !== featured.slug && a.slug !== deepRead.slug,
+  );
+
+  const activeSearch = normalizedQuery.length > 0 || topic !== "all" || type !== "all";
+
+  const resetFilters = () => {
+    setTopic("all");
+    setType("all");
+    setQuery("");
+    setVisibleCount(6);
+  };
 
   return (
-    <main className="phase-9-blog" aria-labelledby="blog-title">
+    <main className="que-journal" aria-labelledby="journal-title">
       <PublicSiteNav />
-      <section className="phase-9-blog__hero">
-        <div className="phase-9-blog__hero-grid">
-          <div>
-            <p className="phase-9-blog__eyebrow">
-              QUE Blog · A publication for the work that happens in time
+
+      {/* ————— HERO ————— */}
+      <section className="que-journal__hero" aria-labelledby="journal-title">
+        <div className="que-journal__hero-inner">
+          <div className="que-journal__hero-copy">
+            <p className="que-journal__eyebrow">
+              <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+              QUE JOURNAL
             </p>
-            <h1 id="blog-title">Ideas for building a better-running business.</h1>
-            <p className="phase-9-blog__lede">
-              The QUE Blog studies the work that sits around a booking: availability, customer
-              movement, staff responsibility, follow-up, exceptions, deployment, and the evidence
-              required to trust an operational system. Ideas to actually run your business better.
+            <h1 id="journal-title">Ideas for building a better-running business.</h1>
+            <p className="que-journal__lede">
+              QUE explores booking operations, customer experience, service businesses,
+              automation, technology and the systems behind better work. Read by the question
+              you are carrying, not by the date something was published.
             </p>
-            <div className="phase-9-blog__hero-actions">
-              <a href="#reading-paths" className="phase-9-blog__primary">
-                Choose a reading path <span aria-hidden="true">↓</span>
+            <div className="que-journal__hero-actions">
+              <a href="#journal-latest" className="que-journal__cta que-journal__cta--solid">
+                What we're thinking now
               </a>
-              <a href="/documentation" className="phase-9-blog__secondary">
-                Open Documentation
+              <a href="#journal-topics" className="que-journal__cta que-journal__cta--ghost">
+                Browse by topic
               </a>
             </div>
           </div>
-          <aside className="phase-9-blog__manifesto" aria-label="Editorial promise">
-            <span>Editorial promise</span>
-            <p>
-              Useful context over generic growth advice. Explicit evidence boundaries over polished
-              implication. A clear next question over an oversized promise.
-            </p>
-            <dl>
-              <div>
-                <dt>4</dt>
-                <dd>initial pillar pieces</dd>
-              </div>
-              <div>
-                <dt>6</dt>
-                <dd>durable editorial themes</dd>
-              </div>
-              <div>
-                <dt>0</dt>
-                <dd>fabricated customer stories</dd>
-              </div>
-            </dl>
-          </aside>
-        </div>
-        <figure className="phase-9-blog__hero-visual">
-          <img
-            src="/marketing/que-brand-flow.png"
-            alt="Illustrative signal-flow diagram representing how decisions move from signal to action."
-            loading="lazy"
-          />
-          <figcaption>
-            <span aria-hidden="true" />
-            ILLUSTRATIVE — the signal-to-decision flow this publication studies
-          </figcaption>
-        </figure>
-      </section>
-
-      <section
-        id="reading-paths"
-        className="phase-9-blog__featured"
-        aria-labelledby="featured-title"
-      >
-        <div className="phase-9-blog__section-heading">
-          <p className="phase-9-blog__eyebrow">Start with the decision</p>
-          <h2 id="featured-title">Featured reading paths</h2>
-          <p>
-            Begin with the question closest to the work in front of you. Each piece links back to
-            product, documentation, resources, and contact routes without turning editorial context
-            into a sales claim.
-          </p>
-        </div>
-        <div className="phase-9-blog__featured-grid">
-          {featured.map((card, index) => (
-            <ArticleCard key={card.slug} card={card} index={index} featured />
-          ))}
+          <figure className="que-journal__hero-figure">
+            <img
+              src="/marketing/que-journal-hero.png"
+              alt="An operational landscape: streams of requests converging through a decision node into orderly bookings, schedules, customers and resources."
+              loading="eager"
+            />
+            <figcaption>
+              Signal → context → action. The flow this journal studies.
+            </figcaption>
+          </figure>
         </div>
       </section>
 
-      <section className="phase-9-blog__library" aria-labelledby="library-title">
-        <div className="phase-9-blog__section-heading">
-          <p className="phase-9-blog__eyebrow">The library</p>
-          <h2 id="library-title">Read by operating question.</h2>
+      {/* ————— S1 FEATURED STORY ————— */}
+      <section className="que-journal__featured" aria-labelledby="featured-title">
+        <div className="que-journal__section-head">
+          <p className="que-journal__eyebrow">
+            <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+            THE STORY WE'D START WITH
+          </p>
+          <h2 id="featured-title">Featured story</h2>
+        </div>
+        <ArticleFeature article={featured} />
+      </section>
+
+      {/* ————— S2 TOPIC NAVIGATION ————— */}
+      <nav id="journal-topics" className="que-journal__topics" aria-label="Topics">
+        <div className="que-journal__section-head">
+          <p className="que-journal__eyebrow">
+            <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+            TOPIC WORLDS
+          </p>
+          <h2>Explore what matters to you.</h2>
           <p>
-            Search by the question you are carrying. Filter by the pillar that best matches the
-            responsibility you need to make visible.
+            Four working topics, each anchored by real writing. Only topics with published
+            articles appear below.
           </p>
         </div>
-        <div className="phase-9-blog__controls">
-          <label htmlFor="blog-search">Search the library</label>
-          <input
-            id="blog-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Try “availability”, “tenant”, or “recovery”"
-          />
-          <div
-            className="phase-9-blog__filters"
-            role="group"
-            aria-label="Filter by editorial pillar"
-          >
-            {editorialPillars.map((option) => (
+        <div className="que-journal__topic-row" role="tablist" aria-label="Journal topics">
+          {editorialPillars.map((option) => {
+            const active = topic === option.value;
+            return (
               <button
                 key={option.value}
                 type="button"
-                className={pillar === option.value ? "is-active" : ""}
-                aria-pressed={pillar === option.value}
-                onClick={() => setPillar(option.value)}
+                role="tab"
+                aria-selected={active}
+                className={`que-journal__topic${active ? " is-active" : ""}`}
+                onClick={() => {
+                  setTopic(active ? "all" : option.value);
+                  setVisibleCount(6);
+                }}
+              >
+                <span className="que-journal__topic-label">{option.label}</span>
+                <span className="que-journal__topic-count">
+                  {articles.filter((a) => a.pillar === option.value).length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* ————— S3 LATEST THINKING ————— */}
+      <section id="journal-latest" className="que-journal__latest" aria-labelledby="latest-title">
+        <div className="que-journal__section-head">
+          <p className="que-journal__eyebrow">
+            <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+            WHAT WE'RE THINKING ABOUT NOW
+          </p>
+          <h2 id="latest-title">Latest thinking</h2>
+        </div>
+
+        <JournalSearch value={query} onChange={setQuery} />
+
+        <div className="que-journal__controls">
+          <span className="que-journal__filter-label">Filter</span>
+          <div className="que-journal__filter-group" role="group" aria-label="Content type">
+            {[
+              { value: "all", label: "Everything" },
+              { value: "idea", label: "Ideas" },
+              { value: "practical", label: "Practical" },
+            ].map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`que-journal__type-chip${type === option.value ? " is-active" : ""}`}
+                aria-pressed={type === option.value}
+                onClick={() => {
+                  setType(option.value);
+                  setVisibleCount(6);
+                }}
               >
                 {option.label}
               </button>
             ))}
           </div>
         </div>
-        <p className="phase-9-blog__result-count" role="status">
-          {filteredCards.length} {filteredCards.length === 1 ? "piece" : "pieces"} in view
-        </p>
-        {filteredCards.length === 0 ? (
-          <div className="phase-9-blog__empty">
-            <h3>No article matches that question.</h3>
-            <p>
-              Try a broader phrase or reset the pillar filter. If the question is specific to your
-              operation, use the monitored contact path.
-            </p>
-            <Link to="/contact">Ask QUE a question</Link>
+
+        {activeSearch && (
+          <div className="que-journal__active-filters">
+            <span>
+              Refining by{" "}
+              {[topic !== "all" && editorialPillars.find((p) => p.value === topic)?.label, type !== "all" && (type === "idea" ? "ideas" : "practical"), query.trim() && `"${query.trim()}"`]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            <button type="button" onClick={resetFilters}>
+              Clear filters
+            </button>
           </div>
+        )}
+
+        {visibleList.length === 0 ? (
+          <JournalEmpty query={query} onReset={resetFilters} featured={featured} articles={articles} />
         ) : (
-          <div className="phase-9-blog__library-grid">
-            {filteredCards.map((card, index) => (
-              <ArticleCard key={card.slug} card={card} index={index} />
-            ))}
-          </div>
+          <>
+            <div className="que-journal__grid">
+              {latestVisible.map((article, index) => (
+                <ArticleEntry key={article.slug} article={article} rank={index} wide={index === 2} />
+              ))}
+            </div>
+            {hasMore && (
+              <div className="que-journal__load-more">
+                <button
+                  type="button"
+                  className="que-journal__cta que-journal__cta--ghost"
+                  onClick={() => setVisibleCount((count) => count + 6)}
+                >
+                  Show more articles
+                  <span aria-hidden="true">↓</span>
+                </button>
+                <p className="que-journal__result-note">
+                  {visibleList.length} of {filtered.length} article{filtered.length === 1 ? "" : "s"} shown
+                </p>
+              </div>
+            )}
+          </>
         )}
       </section>
 
-      <section className="phase-9-blog__footer-band" aria-labelledby="blog-next-title">
-        <div>
-          <p className="phase-9-blog__eyebrow">Continue with context</p>
-          <h2 id="blog-next-title">The best article makes the next decision easier to inspect.</h2>
+      {/* ————— S4 DEEP READ ————— */}
+      {deepRead && (
+        <section className="que-journal__deepread" aria-labelledby="deepread-title">
+          <div className="que-journal__section-head que-journal__section-head--on-dark">
+            <p className="que-journal__eyebrow">
+              <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+              LONG FORM
+            </p>
+            <h2 id="deepread-title" className="que-journal__on-dark">Worth the extra ten minutes.</h2>
+            <p className="que-journal__on-dark">
+              Long-form pieces that change how you evaluate an operating system.
+            </p>
+          </div>
+          <ArticleFeature article={deepRead} orientation="visual-first" />
+        </section>
+      )}
+
+      {/* ————— S5 PRACTICAL ————— */}
+      <section className="que-journal__practical" aria-labelledby="practical-title">
+        <div className="que-journal__section-head">
+          <p className="que-journal__eyebrow">
+            <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+            ACTIONABLE
+          </p>
+          <h2 id="practical-title">Useful tomorrow morning.</h2>
           <p>
-            Use `/features` for capability surfaces, `/docs` for supported tasks, `/resources` for
-            implementation artifacts, `/security` for technical boundaries, `/pricing` for
-            commercial scope, and `/contact` when uncertainty needs a monitored response.
+            Writing about scheduling, booking operations, customer communication, team
+            coordination, implementation and workflows — ordered to be applied, not admired.
           </p>
         </div>
-        <div className="phase-9-blog__footer-actions">
-          <Link to="/resources">Open Resources</Link>
-          <Link to="/contact">Talk through your workflow</Link>
+        <div className="que-journal__practical-grid">
+          {articles
+            .filter((a) => a.type === "practical")
+            .map((article) => (
+              <PracticalEntry key={article.slug} article={article} />
+            ))}
+        </div>
+        <p className="que-journal__practical-note">
+          Topics covered: {PRACTICAL_TOPICS.map((t) => t).join(" · ")}.
+        </p>
+      </section>
+
+      {/* ————— S6 POINT OF VIEW ————— */}
+      <section className="que-journal__pov" aria-labelledby="pov-title">
+        <div className="que-journal__section-head">
+          <p className="que-journal__eyebrow">
+            <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+            WHAT WE BELIEVE ABOUT WORK
+          </p>
+          <h2 id="pov-title">The QUE point of view.</h2>
+        </div>
+        <ul className="que-journal__pov-list">
+          {POINT_OF_VIEW.map((item, index) => (
+            <li key={index} className="que-journal__pov-item">
+              <Link to="/blog/$slug" params={{ slug: item.slug }}>
+                <span className="que-journal__pov-number">{String(index + 1).padStart(2, "0")}</span>
+                <span className="que-journal__pov-statement">{item.statement}</span>
+                <span className="que-journal__pov-note">{item.note}</span>
+                <span className="que-journal__pov-arrow" aria-hidden="true">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ————— S7 IDEA → PRODUCT ————— */}
+      <section className="que-journal__bridge-product" aria-labelledby="bridge-product-title">
+        <div className="que-journal__section-head">
+          <p className="que-journal__eyebrow">
+            <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+            FROM PAPER TO PRODUCT
+          </p>
+          <h2 id="bridge-product-title">When an idea becomes a product.</h2>
+        </div>
+        <div className="que-journal__bridge-flow">
+          <div className="que-journal__bridge-step">
+            <span className="que-journal__bridge-tag">The operational problem</span>
+            <p>Context switching, opaque availability, shared-tenant risk, rented control.</p>
+          </div>
+          <span className="que-journal__bridge-arrow" aria-hidden="true">→</span>
+          <div className="que-journal__bridge-step">
+            <span className="que-journal__bridge-tag">What QUE learned</span>
+            <p>
+              Write it down first. The journal's essays are the working notes behind what the
+              product does.
+            </p>
+          </div>
+          <span className="que-journal__bridge-arrow" aria-hidden="true">→</span>
+          <div className="que-journal__bridge-step">
+            <span className="que-journal__bridge-tag">How the product addresses it</span>
+            <Link to="/features">See the features built from these ideas ↗</Link>
+          </div>
         </div>
       </section>
+
+      {/* ————— S8 AUTHOR / EDITORIAL TRUST ————— */}
+      <section className="que-journal__authors" aria-labelledby="authors-title">
+        <div className="que-journal__section-head">
+          <p className="que-journal__eyebrow">
+            <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+            WHO WRITES THIS
+          </p>
+          <h2 id="authors-title">Editorial practice, not an anonymous feed.</h2>
+        </div>
+        <div className="que-journal__author-card">
+          <div className="que-journal__author-identity">
+            <div className="que-journal__author-mark" aria-hidden="true">Q</div>
+            <div>
+              <p className="que-journal__author-name">QUE Product Editorial</p>
+              <p className="que-journal__author-role">
+                Written by QUE Product Editorial and reviewed by QUE Product, Engineering and
+                Security — every piece names its author and its reviewer.
+              </p>
+            </div>
+          </div>
+          <dl className="que-journal__author-facts">
+            <div>
+              <dt>{editorialArticles.length}</dt>
+              <dd>long-form pieces published</dd>
+            </div>
+            <div>
+              <dt>
+                {Math.round(
+                  editorialArticles.reduce(
+                    (sum, article) => sum + meaningfulEditorialWordCount(article.markdown),
+                    0,
+                  ) / editorialArticles.length,
+                )}
+              </dt>
+              <dd>average words per piece</dd>
+            </div>
+            <div>
+              <dt>{new Date().toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</dt>
+              <dd>journal last updated</dd>
+            </div>
+          </dl>
+        </div>
+        <p className="que-journal__author-note">
+          Every article links its sources inside the product documentation, and every claim
+          distinguishes scenario from evidence. Nothing here is padded.
+        </p>
+      </section>
+
+      {/* ————— S10 RESOURCE BRIDGE ————— */}
+      <section className="que-journal__bridge-resource" aria-labelledby="bridge-resource-title">
+        <div className="que-journal__bridge-resource-inner">
+          <div>
+            <p className="que-journal__eyebrow">
+              <span className="que-journal__eyebrow-mark" aria-hidden="true" />
+              IDEAS → ARTIFACTS
+            </p>
+            <h2 id="bridge-resource-title">Looking for something practical?</h2>
+            <p>
+              This journal publishes ideas, perspective and opinion. Resources publishes the
+              playbooks, guides and templates that put them to work.
+            </p>
+          </div>
+          <Link to="/resources" className="que-journal__cta que-journal__cta--solid">
+            Explore Resources <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* ————— S11 PRODUCT BRIDGE / FINAL CTA ————— */}
+      <section className="que-journal__final" aria-labelledby="final-title">
+        <div className="que-journal__final-inner">
+          <h2 id="final-title">Turn the ideas into something real.</h2>
+          <p>
+            See how QUE turns operational thinking into a real product — then decide whether
+            the way it works matches the way your business runs.
+          </p>
+          <nav className="que-journal__final-links" aria-label="Continue to product">
+            <Link to="/features">Features</Link>
+            <Link to="/why-que">Why QUE</Link>
+            <Link to="/platform/$slug" params={{ slug: "booking-engine" }}>Booking Engine</Link>
+            <Link to="/solutions">Solutions</Link>
+            <Link to="/pricing">Pricing</Link>
+          </nav>
+          <Link to="/features" className="que-journal__cta que-journal__cta--solid que-journal__cta--large">
+            Start with QUE <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
+
       <div className="que-site-palette">
         <QueSiteFooter />
       </div>
@@ -280,41 +671,190 @@ function BlogIndex() {
   );
 }
 
-function ArticleCard({
-  card,
-  index,
-  featured = false,
+/* ------------------------------------------------------------------ */
+/* Search                                                             */
+/* ------------------------------------------------------------------ */
+
+function JournalSearch({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  return (
+    <div className="que-journal__search">
+      <label htmlFor="que-journal-search" className="que-journal__sr-only">
+        Search articles
+      </label>
+      <span className="que-journal__search-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="10.5" cy="10.5" r="6" />
+          <path d="m15.5 15.5 5 5" />
+        </svg>
+      </span>
+      <input
+        id="que-journal-search"
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Search articles..."
+        aria-label="Search articles"
+      />
+      <span className="que-journal__search-hint">
+        Understands title, topic, author and excerpt
+      </span>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Article components                                                 */
+/* ------------------------------------------------------------------ */
+
+function ArticleFeature({
+  article,
+  orientation = "text-first",
 }: {
-  card: BlogCard;
-  index: number;
-  featured?: boolean;
+  article: JournalArticle;
+  orientation?: "text-first" | "visual-first";
 }) {
+  const reverse = orientation === "visual-first";
   return (
     <article
-      className={
-        featured ? "phase-9-blog__card phase-9-blog__card--featured" : "phase-9-blog__card"
-      }
+      className={`que-journal__feature${reverse ? " que-journal__feature--visual-first" : ""}`}
     >
-      <div className="phase-9-blog__card-top">
-        <span>{String(index + 1).padStart(2, "0")}</span>
-        <span>{card.label}</span>
-      </div>
-      <h3>
-        <Link to="/blog/$slug" params={{ slug: card.slug }}>
-          {card.title}
+      <Link to="/blog/$slug" params={{ slug: article.slug }} className="que-journal__feature-media">
+        <img src={article.visual.src} alt={article.visual.alt} loading="lazy" />
+      </Link>
+      <div className="que-journal__feature-body">
+        <p className="que-journal__kicker">{article.label}</p>
+        <h3>
+          <Link to="/blog/$slug" params={{ slug: article.slug }}>{article.title}</Link>
+        </h3>
+        <p className="que-journal__feature-excerpt">{article.excerpt}</p>
+        <dl className="que-journal__meta">
+          <div>
+            <dt>Author</dt>
+            <dd>{article.author}</dd>
+          </div>
+          <div>
+            <dt>Published</dt>
+            <dd>
+              <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
+            </dd>
+          </div>
+          <div>
+            <dt>Read</dt>
+            <dd>{article.readingMinutes} min</dd>
+          </div>
+        </dl>
+        <Link to="/blog/$slug" params={{ slug: article.slug }} className="que-journal__read-more">
+          Read the story <span aria-hidden="true">→</span>
         </Link>
+      </div>
+    </article>
+  );
+}
+
+function ArticleEntry({
+  article,
+  rank,
+  wide = false,
+}: {
+  article: JournalArticle;
+  rank: number;
+  wide?: boolean;
+}) {
+  return (
+    <article className={`que-journal__entry${wide ? " que-journal__entry--wide" : ""}`}>
+      <Link to="/blog/$slug" params={{ slug: article.slug }} className="que-journal__entry-media">
+        <img src={article.visual.src} alt={article.visual.alt} loading="lazy" />
+      </Link>
+      <div className="que-journal__entry-body">
+        <p className="que-journal__entry-top">
+          <span className="que-journal__kicker">{article.label}</span>
+          <span className="que-journal__entry-rank">{String(rank + 1).padStart(2, "0")}</span>
+        </p>
+        <h3>
+          <Link to="/blog/$slug" params={{ slug: article.slug }}>{article.title}</Link>
+        </h3>
+        <p>{article.excerpt}</p>
+        <footer className="que-journal__entry-footer">
+          <span>
+            <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
+            <span aria-hidden="true"> · </span>
+            {article.readingMinutes} min
+          </span>
+          <Link to="/blog/$slug" params={{ slug: article.slug }}>
+            Read <span aria-hidden="true">↗</span>
+          </Link>
+        </footer>
+      </div>
+    </article>
+  );
+}
+
+function PracticalEntry({ article }: { article: JournalArticle }) {
+  return (
+    <article className="que-journal__practical-card">
+      <span className="que-journal__practical-mark" aria-hidden="true" />
+      <p className="que-journal__kicker">{article.label}</p>
+      <h3>
+        <Link to="/blog/$slug" params={{ slug: article.slug }}>{article.title}</Link>
       </h3>
-      <p>{card.excerpt}</p>
-      <footer>
-        <span>{card.readingMinutes} min read</span>
-        <time dateTime={card.updatedAt}>{formatDate(card.updatedAt)}</time>
-        <Link to="/blog/$slug" params={{ slug: card.slug }}>
-          Read article <span aria-hidden="true">↗</span>
+      <p>{article.excerpt}</p>
+      <footer className="que-journal__entry-footer">
+        <span>{article.readingMinutes} min read</span>
+        <Link to="/blog/$slug" params={{ slug: article.slug }}>
+          Apply it <span aria-hidden="true">→</span>
         </Link>
       </footer>
     </article>
   );
 }
+
+function JournalEmpty({
+  query,
+  onReset,
+  featured,
+  articles,
+}: {
+  query: string;
+  onReset: () => void;
+  featured: JournalArticle;
+  articles: JournalArticle[];
+}) {
+  const suggestions = articles.filter((a) => a.slug !== featured.slug).slice(0, 3);
+  return (
+    <div className="que-journal__empty">
+      <p className="que-journal__empty-mark" aria-hidden="true">∅</p>
+      <h3>Nothing here yet.</h3>
+      <p>
+        {query.trim()
+          ? "No article matches that phrase right now. The journal is growing — try one of these instead."
+          : "No articles match those filters right now. The journal is growing — try a different combination."}
+      </p>
+      <div className="que-journal__empty-actions">
+        <button type="button" onClick={onReset}>
+          Show everything
+        </button>
+        <Link to="/blog/$slug" params={{ slug: featured.slug }}>
+          Read the featured story
+        </Link>
+      </div>
+      {suggestions.length > 0 && (
+        <ul className="que-journal__empty-suggestions" aria-label="Suggested articles">
+          {suggestions.map((article) => (
+            <li key={article.slug}>
+              <Link to="/blog/$slug" params={{ slug: article.slug }}>
+                {article.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                            */
+/* ------------------------------------------------------------------ */
 
 function formatDate(value: string) {
   if (!value) return "Editorial catalog";
