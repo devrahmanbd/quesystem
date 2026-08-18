@@ -1,22 +1,35 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
+import { keywordsFor } from "@/lib/seo-keywords";
+
+const STATUS_ORIGIN = "https://que.qubickle.com";
 
 export const Route = createFileRoute("/status")({
-  head: () => ({
-    meta: [
-      { title: "System status — QUE" },
-      {
-        name: "description",
-        content:
-          "Live status of the QUE platform: API, dashboard, bookings, payments and notifications.",
-      },
-      { property: "og:title", content: "System status — QUE" },
-      { property: "og:description", content: "Live platform status and incident history." },
-      { property: "og:url", content: "/status" },
-    ],
-    links: [{ rel: "canonical", href: "/status" }],
-  }),
+  head: () => {
+    const keywords = keywordsFor("/status").join(", ");
+    const url = `${STATUS_ORIGIN}/status`;
+    return {
+      meta: [
+        { title: "QUE Platform Status — Live health of every subsystem" },
+        {
+          name: "description",
+          content:
+            "Live status of the QUE platform: API, dashboard, bookings, payments and notifications.",
+        },
+        ...(keywords ? [{ name: "keywords", content: keywords }] : []),
+        { property: "og:title", content: "System status — QUE" },
+        { property: "og:description", content: "Live platform status and incident history." },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "QUE" },
+        { property: "og:url", content: url },
+        { name: "twitter:card", content: "summary" },
+        { name: "twitter:title", content: "QUE Platform Status — Live health of every subsystem" },
+        { name: "twitter:description", content: "Live platform status and incident history." },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: StatusPage,
 });
 

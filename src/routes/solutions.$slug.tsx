@@ -4,6 +4,9 @@ import { MarketingPageView } from "@/components/marketing-page";
 import { QueStudiosPage } from "@/components/que-studios-page";
 import { QueClinicsPage } from "@/components/que-clinics-page";
 import { QueMultilocationPage } from "@/components/que-multilocation-page";
+import { keywordsFor } from "@/lib/seo-keywords";
+
+const SOLUTIONS_ORIGIN = "https://que.qubickle.com";
 
 export const Route = createFileRoute("/solutions/$slug")({
   loader: ({ params }) => {
@@ -13,44 +16,23 @@ export const Route = createFileRoute("/solutions/$slug")({
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found — QUE" }] };
-    const url = `/solutions/${params.slug}`;
-    const isStudios = params.slug === "studios-salons";
-    const isClinics = params.slug === "clinics-medspas";
-    const isMulti = params.slug === "multi-location-teams";
+    const url = `${SOLUTIONS_ORIGIN}/solutions/${params.slug}`;
+    const keywords = keywordsFor(`/solutions/${params.slug}`).join(", ");
     return {
       meta: [
         { title: `${loaderData.title} — QUE` },
         { name: "description", content: loaderData.description },
+        ...(keywords ? [{ name: "keywords", content: keywords }] : []),
         { property: "og:title", content: `${loaderData.title} — QUE` },
         { property: "og:description", content: loaderData.description },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "QUE" },
+        { property: "og:image", content: `${SOLUTIONS_ORIGIN}/og-preview.jpg` },
         { property: "og:url", content: url },
-        ...(isStudios
-          ? [
-              {
-                name: "keywords",
-                content:
-                  "QUE booking, salon software, spa management, studio scheduling, class booking, membership management, walk-in queue, service business software",
-              },
-            ]
-          : []),
-        ...(isClinics
-          ? [
-              {
-                name: "keywords",
-                content:
-                  "booking system for clinics, medspa software, medical practice scheduling, appointment intake forms, treatment room booking, practitioner scheduling, appointment deposits, patient follow-up",
-              },
-            ]
-          : []),
-        ...(isMulti
-          ? [
-              {
-                name: "keywords",
-                content:
-                  "multi-location booking software, chain location management, franchise scheduling, location templates, staff roles across locations, bulk updates booking, audit log scheduling, centralized reporting",
-              },
-            ]
-          : []),
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: `${loaderData.title} — QUE` },
+        { name: "twitter:description", content: loaderData.description },
+        { name: "twitter:image", content: `${SOLUTIONS_ORIGIN}/og-preview.jpg` },
       ],
       links: [{ rel: "canonical", href: url }],
     };

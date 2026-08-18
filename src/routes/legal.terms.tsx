@@ -2,10 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import termsMarkdown from "../../docs/marketing-content/terms.md?raw";
 import { GovernedPhase10TrustPage } from "@/components/governed-phase-10-trust-page";
 import { publicMetaFor } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 
 export const Route = createFileRoute("/legal/terms")({
   head: () => ({
     meta: publicMetaFor("/legal/terms", {
+        keywords: keywordsFor("/legal/terms"),
       title: "Terms of Service — QUE",
       description:
         "Review QUE service scope, accounts, tenant responsibility, acceptable use, availability, support, intellectual property, suspension, and change process.",

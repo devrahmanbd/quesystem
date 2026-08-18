@@ -2,10 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import securityMarkdown from "../../docs/marketing-content/security.md?raw";
 import { GovernedPhase10TrustPage } from "@/components/governed-phase-10-trust-page";
 import { publicMetaFor } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 
 export const Route = createFileRoute("/security")({
   head: () => ({
     meta: publicMetaFor("/security", {
+        keywords: keywordsFor("/security"),
       title: "Security Trust Surface — QUE",
       description:
         "QUE’s security boundaries: disclosure route, tenant isolation, credential handling, self-hosting duties, incident process.",

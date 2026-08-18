@@ -18,6 +18,10 @@ export interface PublicMetaOverrides {
   title?: string;
   description?: string;
   ogImage?: string;
+  /** Optional keyword list. Emitted as a single `keywords` meta tag, joined
+   *  with ", ". Pages that do not declare keywords render none — see the
+   *  site-wide keyword map in `src/lib/seo-keywords.ts`. */
+  keywords?: string[];
 }
 
 export interface PublicMetaHeadMeta {
@@ -25,6 +29,8 @@ export interface PublicMetaHeadMeta {
   name?: string;
   property?: string;
   content?: string;
+  rel?: string;
+  href?: string;
 }
 
 /** Build the TanStack head meta array for a public route. Over-length
@@ -52,9 +58,11 @@ export function publicMetaFor(
     },
     base,
   );
+  const keywords = overrides.keywords?.filter(Boolean).join(", ") ?? "";
   const out: PublicMetaHeadMeta[] = [
     { title: meta.title },
     { name: "description", content: meta.description },
+    ...(keywords ? [{ name: "keywords", content: keywords }] : []),
     { name: "robots", content: meta.robots },
     { property: "og:title", content: meta.ogTitle },
     { property: "og:description", content: meta.ogDescription },
@@ -62,6 +70,7 @@ export function publicMetaFor(
     { property: "og:site_name", content: meta.ogSiteName },
     { property: "og:image", content: meta.ogImage },
     { property: "og:url", content: meta.canonical },
+    ...(meta.canonical ? [{ rel: "canonical", href: meta.canonical }] : []),
     { name: "twitter:card", content: meta.twitterCard },
     { name: "twitter:image", content: meta.twitterImage },
   ];

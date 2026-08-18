@@ -2,10 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import privacyMarkdown from "../../docs/marketing-content/privacy.md?raw";
 import { GovernedPhase10TrustPage } from "@/components/governed-phase-10-trust-page";
 import { publicMetaFor } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 
 export const Route = createFileRoute("/legal/privacy")({
   head: () => ({
     meta: publicMetaFor("/legal/privacy", {
+        keywords: keywordsFor("/legal/privacy"),
       title: "Privacy Notice — QUE",
       description:
         "Read how QUE approaches data categories, purposes, retention, providers, self-hosting responsibility, rights requests, cookies, and security questions.",
