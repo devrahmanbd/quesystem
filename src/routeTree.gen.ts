@@ -58,6 +58,7 @@ import { Route as AuthenticatedAdminExperimentsConfigRouteImport } from './route
 import { Route as AuthenticatedAdminHardeningGateRouteImport } from './routes/_authenticated/admin.hardening-gate'
 import { Route as AuthenticatedAdminIntegrationsRouteImport } from './routes/_authenticated/admin.integrations'
 import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
+import { Route as AuthenticatedAdminPartnerEcosystemRouteImport } from './routes/_authenticated/admin.partner-ecosystem'
 import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
 import { Route as AuthenticatedAdminRetentionRouteImport } from './routes/_authenticated/admin.retention'
 import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authenticated/admin.security'
@@ -392,6 +393,12 @@ const AuthenticatedAdminModerationRoute =
   AuthenticatedAdminModerationRouteImport.update({
     id: '/moderation',
     path: '/moderation',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPartnerEcosystemRoute =
+  AuthenticatedAdminPartnerEcosystemRouteImport.update({
+    id: '/partner-ecosystem',
+    path: '/partner-ecosystem',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminPermissionsRoute =
@@ -895,6 +902,7 @@ export interface FileRoutesByFullPath {
   '/admin/hardening-gate': typeof AuthenticatedAdminHardeningGateRoute
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
+  '/admin/partner-ecosystem': typeof AuthenticatedAdminPartnerEcosystemRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
@@ -1023,6 +1031,7 @@ export interface FileRoutesByTo {
   '/admin/hardening-gate': typeof AuthenticatedAdminHardeningGateRoute
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
+  '/admin/partner-ecosystem': typeof AuthenticatedAdminPartnerEcosystemRoute
   '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
@@ -1155,6 +1164,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/hardening-gate': typeof AuthenticatedAdminHardeningGateRoute
   '/_authenticated/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
+  '/_authenticated/admin/partner-ecosystem': typeof AuthenticatedAdminPartnerEcosystemRoute
   '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/_authenticated/admin/security': typeof AuthenticatedAdminSecurityRoute
@@ -1287,6 +1297,7 @@ export interface FileRouteTypes {
     | '/admin/hardening-gate'
     | '/admin/integrations'
     | '/admin/moderation'
+    | '/admin/partner-ecosystem'
     | '/admin/permissions'
     | '/admin/retention'
     | '/admin/security'
@@ -1415,6 +1426,7 @@ export interface FileRouteTypes {
     | '/admin/hardening-gate'
     | '/admin/integrations'
     | '/admin/moderation'
+    | '/admin/partner-ecosystem'
     | '/admin/permissions'
     | '/admin/retention'
     | '/admin/security'
@@ -1546,6 +1558,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/hardening-gate'
     | '/_authenticated/admin/integrations'
     | '/_authenticated/admin/moderation'
+    | '/_authenticated/admin/partner-ecosystem'
     | '/_authenticated/admin/permissions'
     | '/_authenticated/admin/retention'
     | '/_authenticated/admin/security'
@@ -2036,6 +2049,13 @@ declare module '@tanstack/react-router' {
       path: '/moderation'
       fullPath: '/admin/moderation'
       preLoaderRoute: typeof AuthenticatedAdminModerationRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/partner-ecosystem': {
+      id: '/_authenticated/admin/partner-ecosystem'
+      path: '/partner-ecosystem'
+      fullPath: '/admin/partner-ecosystem'
+      preLoaderRoute: typeof AuthenticatedAdminPartnerEcosystemRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/permissions': {
@@ -2611,6 +2631,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminHardeningGateRoute: typeof AuthenticatedAdminHardeningGateRoute
   AuthenticatedAdminIntegrationsRoute: typeof AuthenticatedAdminIntegrationsRoute
   AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
+  AuthenticatedAdminPartnerEcosystemRoute: typeof AuthenticatedAdminPartnerEcosystemRoute
   AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedAdminRetentionRoute: typeof AuthenticatedAdminRetentionRoute
   AuthenticatedAdminSecurityRoute: typeof AuthenticatedAdminSecurityRoute
@@ -2631,6 +2652,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminHardeningGateRoute: AuthenticatedAdminHardeningGateRoute,
   AuthenticatedAdminIntegrationsRoute: AuthenticatedAdminIntegrationsRoute,
   AuthenticatedAdminModerationRoute: AuthenticatedAdminModerationRoute,
+  AuthenticatedAdminPartnerEcosystemRoute:
+    AuthenticatedAdminPartnerEcosystemRoute,
   AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedAdminRetentionRoute: AuthenticatedAdminRetentionRoute,
   AuthenticatedAdminSecurityRoute: AuthenticatedAdminSecurityRoute,
