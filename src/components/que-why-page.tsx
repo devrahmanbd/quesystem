@@ -810,10 +810,6 @@ export function QueWhyPage() {
       aria-label="Why QUE"
     >
       <PublicSiteNav />
-      <div className="que-site-palette">
-        <QueSiteFooter />
-      </div>
-
       {/* 1 — HERO */}
       <header className="que-flagship__hero que-why-page__hero" aria-label="Why QUE">
         <div className="que-flagship__container que-why-page__container">
@@ -1636,5 +1632,4 @@ export function QueWhyPage() {
     </section>
   );
 }
-
 export default QueWhyPage;
