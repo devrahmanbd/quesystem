@@ -1,0 +1,22 @@
+{
+  "name": "@que/sdk",
+  "version": "1.0.0",
+  "description": "Official QUE API v1 TypeScript client",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./embed": "./dist/embed.js",
+    "./webhook": "./dist/webhook.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "files": ["dist"],
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.0"
+  }
+}
