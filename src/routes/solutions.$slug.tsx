@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { solutionPages } from "@/lib/marketing-content";
 import { MarketingPageView } from "@/components/marketing-page";
 import { QueStudiosPage } from "@/components/que-studios-page";
+import { QueClinicsPage } from "@/components/que-clinics-page";
 
 export const Route = createFileRoute("/solutions/$slug")({
   loader: ({ params }) => {
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/solutions/$slug")({
     if (!loaderData) return { meta: [{ title: "Not found — QUE" }] };
     const url = `/solutions/${params.slug}`;
     const isStudios = params.slug === "studios-salons";
+    const isClinics = params.slug === "clinics-medspas";
     return {
       meta: [
         { title: `${loaderData.title} — QUE` },
@@ -26,6 +28,15 @@ export const Route = createFileRoute("/solutions/$slug")({
                 name: "keywords",
                 content:
                   "QUE booking, salon software, spa management, studio scheduling, class booking, membership management, walk-in queue, service business software",
+              },
+            ]
+          : []),
+        ...(isClinics
+          ? [
+              {
+                name: "keywords",
+                content:
+                  "booking system for clinics, medspa software, medical practice scheduling, appointment intake forms, treatment room booking, practitioner scheduling, appointment deposits, patient follow-up",
               },
             ]
           : []),
@@ -47,6 +58,9 @@ export const Route = createFileRoute("/solutions/$slug")({
     const params = Route.useParams();
     if (params.slug === "studios-salons") {
       return <QueStudiosPage />;
+    }
+    if (params.slug === "clinics-medspas") {
+      return <QueClinicsPage />;
     }
     return <MarketingPageView page={Route.useLoaderData()} />;
   },

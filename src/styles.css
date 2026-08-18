@@ -18785,3 +18785,1469 @@ mark.doc-mark {
     padding: 18px 16px;
   }
 }
+/* ================================================================
+   QUE — Clinics & MedSpas solution page
+   Signal Atlas design system · scoped under .que-clinics-page
+   ================================================================ */
+
+/* ---------- root ---------- */
+.que-clinics-page {
+  font-family: var(--qf-body-font, "Manrope", ui-sans-serif, system-ui, sans-serif);
+}
+.que-clinics-page__section {
+  padding-top: 5.5rem;
+  padding-bottom: 5.5rem;
+}
+.que-clinics-page__section--dark {
+  background: var(--qf-ink);
+  color: var(--qf-paper);
+}
+.que-clinics-page__section--light {
+  background: var(--qf-paper);
+  color: var(--qf-ink);
+}
+.que-clinics-page__container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.que-clinics-page__reveal {
+  will-change: transform, opacity;
+}
+
+/* ---------- hero ---------- */
+.que-clinics-page__hero {
+  padding-top: 2.5rem;
+}
+.que-clinics-page__eyebrow {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--qf-muted);
+  margin-bottom: 1.25rem;
+}
+.que-clinics-page__hero-headline {
+  font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(2.4rem, 5.4vw, 4rem);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--qf-paper);
+  max-width: 24ch;
+  margin-bottom: 1.5rem;
+}
+.que-clinics-page__hero-accent {
+  color: var(--qf-acid);
+}
+.que-clinics-page__hero-lede {
+  font-size: 1.1rem;
+  line-height: 1.7;
+  color: var(--qf-muted);
+  max-width: 58ch;
+  margin-bottom: 2.25rem;
+}
+.que-clinics-page__hero-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 2.5rem;
+}
+.que-clinics-page__hero-visual-frame {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--qf-line);
+  border-radius: 14px;
+  padding: 1.75rem;
+  width: 100%;
+}
+.que-clinics-page__hero-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.que-clinics-page__flow-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--qf-line);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  transition: border-color 0.3s ease;
+}
+.que-clinics-page__flow-card--first {
+  border-color: color-mix(in srgb, var(--qf-acid) 55%, transparent);
+}
+.que-clinics-page__flow-card--end {
+  background: rgba(210, 255, 63, 0.08);
+  border-color: color-mix(in srgb, var(--qf-acid) 45%, transparent);
+}
+.que-clinics-page__flow-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.35rem;
+}
+.que-clinics-page__flow-card-head svg {
+  color: var(--qf-acid);
+}
+.que-clinics-page__flow-card-body {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: var(--qf-muted);
+  padding-left: 1.85rem;
+}
+.que-clinics-page__hero-flow-caption {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: var(--qf-muted);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--qf-line);
+}
+
+/* ---------- scene ---------- */
+.que-clinics-page__scene {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 14px;
+  padding: 1.75rem;
+}
+.que-clinics-page__scene-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.que-clinics-page__scene-head h3 {
+  font-family: "Sora", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+}
+.que-clinics-page__scene-tags {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.que-clinics-page__chip {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+  color: var(--qf-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--qf-line);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+}
+.que-clinics-page__chip--dark {
+  color: var(--qf-paper);
+  background: rgba(255, 255, 255, 0.08);
+}
+.que-clinics-page__chip--acid {
+  color: var(--qf-ink);
+  background: var(--qf-acid);
+  border-color: var(--qf-acid);
+  font-weight: 700;
+}
+.que-clinics-page__scene-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+.que-clinics-page__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--qf-acid);
+  flex: none;
+}
+.que-clinics-page__scene-note {
+  font-size: 0.85rem;
+  color: var(--qf-muted);
+  margin-top: 1rem;
+  font-style: italic;
+}
+
+/* ---------- decision chain ---------- */
+.que-clinics-page__quote-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: rgba(210, 255, 63, 0.07);
+  border: 1px solid color-mix(in srgb, var(--qf-acid) 40%, transparent);
+  border-radius: 12px;
+  padding: 0.85rem 1.1rem;
+  font-size: 1rem;
+  color: var(--qf-paper);
+  margin-bottom: 1.75rem;
+}
+.que-clinics-page__quote-bubble svg {
+  color: var(--qf-acid);
+  flex: none;
+}
+.que-clinics-page__chain {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 1.5rem;
+}
+.que-clinics-page__chain-item {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 0.6rem 1rem;
+  align-items: baseline;
+  padding: 0.7rem 0.9rem;
+  border-left: 1px solid var(--qf-line);
+  position: relative;
+}
+.que-clinics-page__chain-index {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: var(--qf-acid);
+  grid-row: 1;
+}
+.que-clinics-page__chain-item strong {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: 0.95rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__chain-detail {
+  grid-column: 2;
+  font-size: 0.83rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__chain-arrow {
+  position: absolute;
+  right: 0.9rem;
+  bottom: -2px;
+  color: var(--qf-muted);
+}
+
+/* ---------- timeline (reality) ---------- */
+.que-clinics-page__timeline {
+  margin-top: 2.5rem;
+  display: grid;
+  gap: 1px;
+  background: var(--qf-line);
+  border: 1px solid var(--qf-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.que-clinics-page__timeline-item {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--qf-ink);
+}
+.que-clinics-page__timeline-time {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  color: var(--qf-acid);
+  padding-top: 0.2rem;
+}
+.que-clinics-page__timeline-body h3 {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.35rem;
+}
+.que-clinics-page__timeline-body p {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--qf-muted);
+}
+
+/* ---------- human ---------- */
+.que-clinics-page__human {
+  text-align: center;
+  font-size: 1.05rem;
+  font-style: italic;
+  color: var(--qf-muted);
+  margin-top: 2.5rem;
+  max-width: 62ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------- two-column ---------- */
+.que-clinics-page__two-col {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 3rem;
+  align-items: start;
+  margin-top: 2.5rem;
+}
+.que-clinics-page__two-col--reverse {
+  grid-template-columns: 1fr 1.1fr;
+}
+.que-clinics-page__two-col--reverse .que-clinics-page__two-col-copy {
+  order: 2;
+}
+.que-clinics-page__two-col-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.que-clinics-page__coexist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.que-clinics-page__coexist-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid var(--qf-acid);
+}
+.que-clinics-page__coexist-item b {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--qf-paper);
+  margin-bottom: 0.2rem;
+}
+.que-clinics-page__coexist-item span {
+  font-size: 0.85rem;
+  color: var(--qf-muted);
+  line-height: 1.55;
+}
+
+/* ---------- practitioners scene ---------- */
+.que-clinics-page__practitioners {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.que-clinics-page__practitioner-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--qf-line);
+  border-radius: 10px;
+  padding: 0.85rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.que-clinics-page__practitioner-card--offered {
+  border-color: color-mix(in srgb, var(--qf-acid) 45%, transparent);
+}
+.que-clinics-page__practitioner-card--conditional {
+  border-style: dashed;
+  opacity: 0.75;
+}
+.que-clinics-page__practitioner-card b {
+  font-size: 0.92rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__practitioner-card span {
+  font-size: 0.8rem;
+  color: var(--qf-muted);
+}
+
+/* ---------- before / after systems ---------- */
+.que-clinics-page__two-systems {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+.que-clinics-page__system {
+  border-radius: 14px;
+  padding: 1.75rem;
+  border: 1px solid var(--qf-line);
+}
+.que-clinics-page__system--before {
+  background: rgba(255, 255, 255, 0.03);
+}
+.que-clinics-page__system--after {
+  background: rgba(210, 255, 63, 0.05);
+  border-color: color-mix(in srgb, var(--qf-acid) 40%, transparent);
+}
+.que-clinics-page__system-head {
+  margin-bottom: 1.25rem;
+}
+.que-clinics-page__system-head h3 {
+  font-family: "Sora", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.3rem;
+}
+.que-clinics-page__system-head span {
+  font-size: 0.82rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__system-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.que-clinics-page__system-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.85rem;
+  padding: 0.55rem 0.8rem;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--qf-line);
+  border-radius: 8px;
+  color: var(--qf-muted);
+}
+.que-clinics-page__system-item b {
+  color: var(--qf-paper);
+  font-weight: 600;
+}
+.que-clinics-page__system-sum {
+  margin-top: 1.25rem;
+  font-size: 0.85rem;
+  color: var(--qf-muted);
+  font-style: italic;
+  text-align: center;
+}
+.que-clinics-page__system-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0.5rem;
+}
+.que-clinics-page__system-core {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--qf-acid);
+  color: var(--qf-ink);
+  border-radius: 10px;
+  padding: 0.7rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.que-clinics-page__system-rings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.que-clinics-page__system-ring-item {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: var(--qf-paper);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--qf-line);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+}
+
+/* ---------- intake ---------- */
+.que-clinics-page__intake-wrap {
+  margin-top: 2.5rem;
+}
+.que-clinics-page__intake-cols {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 1rem;
+  align-items: stretch;
+}
+.que-clinics-page__intake-col {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 12px;
+  padding: 1.1rem;
+}
+.que-clinics-page__intake-col b {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--qf-paper);
+  margin-bottom: 0.8rem;
+}
+.que-clinics-page__intake-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.que-clinics-page__intake-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--qf-muted);
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--qf-line);
+  border-radius: 8px;
+}
+.que-clinics-page__intake-field--conditional {
+  border-style: dashed;
+}
+.que-clinics-page__check {
+  color: var(--qf-acid);
+  flex: none;
+}
+.que-clinics-page__intake-field--conditional .que-clinics-page__check {
+  color: var(--qf-muted);
+}
+.que-clinics-page__intake-arrow {
+  display: flex;
+  align-items: center;
+  color: var(--qf-acid);
+}
+.que-clinics-page__intake-flow {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.9rem;
+  margin-top: 2rem;
+}
+
+/* ---------- steps ---------- */
+.que-clinics-page__step {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 12px;
+  padding: 1.1rem;
+}
+.que-clinics-page__step-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: var(--qf-acid);
+  margin-bottom: 0.45rem;
+}
+.que-clinics-page__step h3 {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.35rem;
+}
+.que-clinics-page__step p {
+  font-size: 0.83rem;
+  line-height: 1.6;
+  color: var(--qf-muted);
+}
+
+/* ---------- journey ---------- */
+.que-clinics-page__journey {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.9rem;
+  margin-top: 2.5rem;
+}
+.que-clinics-page__journey-step {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-top: 2px solid var(--qf-acid);
+  border-radius: 10px;
+  padding: 1rem;
+}
+.que-clinics-page__journey-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+  color: var(--qf-acid);
+  margin-bottom: 0.5rem;
+}
+.que-clinics-page__journey-step h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.4rem;
+}
+.que-clinics-page__journey-step p {
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--qf-muted);
+}
+
+/* ---------- staff view ---------- */
+.que-clinics-page__staff-tabs {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 2.5rem;
+  margin-bottom: 1.25rem;
+}
+.que-clinics-page__staff-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--qf-line);
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.88rem;
+  color: var(--qf-muted);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.que-clinics-page__staff-tab:hover {
+  color: var(--qf-paper);
+  border-color: var(--qf-muted);
+}
+.que-clinics-page__staff-tab--active {
+  background: var(--qf-acid);
+  color: var(--qf-ink);
+  border-color: var(--qf-acid);
+  font-weight: 600;
+}
+.que-clinics-page__appointments {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.8rem;
+}
+.que-clinics-page__appointment-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--qf-line);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.que-clinics-page__appointment-card b {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--qf-acid);
+}
+.que-clinics-page__appointment-card span {
+  font-size: 0.9rem;
+  color: var(--qf-paper);
+  font-weight: 600;
+}
+.que-clinics-page__appointment-card small {
+  font-size: 0.78rem;
+  color: var(--qf-muted);
+}
+
+/* ---------- rooms ---------- */
+.que-clinics-page__rooms-wrap {
+  margin-top: 2.5rem;
+}
+.que-clinics-page__rooms {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem;
+}
+.que-clinics-page__room {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 10px;
+  padding: 0.95rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.que-clinics-page__room--available {
+  border-color: var(--qf-line);
+}
+.que-clinics-page__room--booked {
+  border-color: color-mix(in srgb, var(--qf-acid) 45%, transparent);
+  background: rgba(210, 255, 63, 0.05);
+}
+.que-clinics-page__room b {
+  font-size: 0.9rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__room-state {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--qf-acid);
+}
+.que-clinics-page__room small {
+  font-size: 0.78rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__rooms-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 1rem 0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  color: var(--qf-acid);
+}
+
+/* ---------- reschedule ---------- */
+.que-clinics-page__reschedule {
+  margin-top: 2.5rem;
+}
+.que-clinics-page__reschedule-head {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+.que-clinics-page__reschedule-state {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 240px;
+}
+.que-clinics-page__reschedule-state b {
+  font-family: "Sora", sans-serif;
+  font-size: 1.15rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__reschedule-state span {
+  font-size: 0.8rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__reschedule-switch {
+  color: var(--qf-acid);
+  flex: none;
+}
+.que-clinics-page__reschedule-progress {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+.que-clinics-page__reschedule-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--qf-line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--qf-muted);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s ease;
+}
+.que-clinics-page__reschedule-dot--done {
+  border-color: color-mix(in srgb, var(--qf-acid) 55%, transparent);
+  color: var(--qf-acid);
+}
+.que-clinics-page__reschedule-dot--active {
+  background: var(--qf-acid);
+  color: var(--qf-ink);
+  border-color: var(--qf-acid);
+}
+.que-clinics-page__reschedule-body {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-left: 3px solid var(--qf-acid);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+}
+.que-clinics-page__reschedule-body h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.4rem;
+}
+.que-clinics-page__reschedule-body p {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--qf-muted);
+}
+
+/* ---------- reminders ---------- */
+.que-clinics-page__reminders-wrap {
+  margin-top: 2.5rem;
+}
+.que-clinics-page__reminders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.que-clinics-page__reminder-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--qf-line);
+  border-radius: 10px;
+  padding: 0.8rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.que-clinics-page__reminder-card--first {
+  border-color: color-mix(in srgb, var(--qf-acid) 45%, transparent);
+}
+.que-clinics-page__reminder-card b {
+  font-size: 0.88rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__reminder-card span {
+  font-size: 0.8rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__reminder-arrow {
+  color: var(--qf-acid);
+  margin-left: 1rem;
+}
+
+/* ---------- deposits ---------- */
+.que-clinics-page__deposit-wrap {
+  margin-top: 2.5rem;
+}
+.que-clinics-page__deposit-cols {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 1rem;
+  align-items: stretch;
+  margin-bottom: 1.5rem;
+}
+.que-clinics-page__deposit-col {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 12px;
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.que-clinics-page__deposit-col b {
+  font-size: 0.88rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__deposit-col span {
+  font-size: 0.8rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__deposit-arrow {
+  display: flex;
+  align-items: center;
+  color: var(--qf-acid);
+}
+.que-clinics-page__deposit-states {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.7rem;
+}
+.que-clinics-page__deposit-state {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--qf-line);
+  border-radius: 10px;
+  padding: 0.8rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.que-clinics-page__deposit-state b {
+  font-size: 0.85rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__deposit-state span {
+  font-size: 0.75rem;
+  color: var(--qf-muted);
+}
+
+/* ---------- follow-up ---------- */
+.que-clinics-page__followup-wrap {
+  margin-top: 2.5rem;
+}
+.que-clinics-page__followup {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.que-clinics-page__followup-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--qf-line);
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 180px;
+}
+.que-clinics-page__followup-card b {
+  font-size: 0.88rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__followup-card span {
+  font-size: 0.8rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__followup-arrow {
+  color: var(--qf-acid);
+  display: flex;
+  align-items: center;
+}
+
+/* ---------- day ---------- */
+.que-clinics-page__day {
+  margin-top: 2.5rem;
+  display: grid;
+  gap: 1px;
+  background: var(--qf-line);
+  border: 1px solid var(--qf-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.que-clinics-page__day-item {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--qf-paper);
+}
+.que-clinics-page__day-time {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  color: var(--qf-acid);
+  padding-top: 0.2rem;
+}
+.que-clinics-page__day-body h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--qf-ink);
+  margin-bottom: 0.35rem;
+}
+.que-clinics-page__day-body p {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--qf-muted-2, #5a6472);
+}
+
+/* ---------- transformation ---------- */
+.que-clinics-page__transformation {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+  align-items: stretch;
+}
+.que-clinics-page__transformation-col {
+  border-radius: 14px;
+  padding: 1.75rem;
+  border: 1px solid var(--qf-line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.que-clinics-page__transformation-col--before {
+  background: rgba(255, 255, 255, 0.03);
+}
+.que-clinics-page__transformation-col--after {
+  background: rgba(210, 255, 63, 0.05);
+  border-color: color-mix(in srgb, var(--qf-acid) 40%, transparent);
+}
+.que-clinics-page__transformation-head {
+  margin-bottom: 0.5rem;
+}
+.que-clinics-page__transformation-head h3 {
+  font-family: "Sora", sans-serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.25rem;
+}
+.que-clinics-page__transformation-head span {
+  font-size: 0.82rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__transformation-chain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.que-clinics-page__transformation-item {
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--qf-line);
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.83rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__transformation-col--after .que-clinics-page__transformation-item {
+  background: rgba(210, 255, 63, 0.08);
+  border-color: color-mix(in srgb, var(--qf-acid) 35%, transparent);
+}
+.que-clinics-page__transformation-arrow {
+  color: var(--qf-muted);
+  margin-left: 1rem;
+}
+.que-clinics-page__transformation-divider {
+  display: flex;
+  align-items: center;
+  color: var(--qf-acid);
+}
+
+/* ---------- clinic models ---------- */
+.que-clinics-page__models {
+  margin-top: 2.5rem;
+}
+.que-clinics-page__model-tabs {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.que-clinics-page__model-tab {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--qf-line);
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.85rem;
+  color: var(--qf-muted);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.que-clinics-page__model-tab:hover {
+  color: var(--qf-paper);
+  border-color: var(--qf-muted);
+}
+.que-clinics-page__model-tab--active {
+  background: var(--qf-acid);
+  color: var(--qf-ink);
+  border-color: var(--qf-acid);
+  font-weight: 600;
+}
+.que-clinics-page__model-panel {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 14px;
+  padding: 1.75rem;
+}
+.que-clinics-page__model-head {
+  margin-bottom: 1.5rem;
+}
+.que-clinics-page__model-head h3 {
+  font-family: "Sora", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.4rem;
+}
+.que-clinics-page__model-promise {
+  font-size: 0.9rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__model-scene {
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px dashed var(--qf-line);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+.que-clinics-page__model-cols {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.8rem;
+}
+.que-clinics-page__model-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.que-clinics-page__model-col b {
+  font-size: 0.85rem;
+  color: var(--qf-acid);
+}
+.que-clinics-page__model-col span {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--qf-muted);
+}
+.que-clinics-page__model-caption {
+  font-size: 0.83rem;
+  color: var(--qf-muted);
+  font-style: italic;
+  text-align: center;
+}
+
+/* ---------- core system ---------- */
+.que-clinics-page__core-section {
+  background: linear-gradient(180deg, var(--qf-ink), color-mix(in srgb, var(--qf-ink) 88%, #0a1a2f));
+}
+.que-clinics-page__core {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 14px;
+  padding: 2rem;
+  margin-top: 2.5rem;
+}
+.que-clinics-page__core-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 2rem;
+  align-items: center;
+}
+.que-clinics-page__core-left {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.que-clinics-page__core-node {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--qf-line);
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.85rem;
+  color: var(--qf-paper);
+  text-align: center;
+}
+.que-clinics-page__core-node--center {
+  background: var(--qf-acid);
+  color: var(--qf-ink);
+  border-color: var(--qf-acid);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 600;
+}
+.que-clinics-page__core-nodes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.7rem;
+}
+.que-clinics-page__core-nodes .que-clinics-page__core-node {
+  font-size: 0.8rem;
+}
+.que-clinics-page__core-line {
+  width: 2px;
+  height: 220px;
+  background: linear-gradient(180deg, var(--qf-acid), transparent);
+  opacity: 0.6;
+  margin: 0 auto;
+}
+.que-clinics-page__core-right p {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--qf-muted);
+  max-width: 44ch;
+}
+
+/* ---------- outcomes ---------- */
+.que-clinics-page__outcomes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.9rem;
+  margin-top: 2.5rem;
+}
+.que-clinics-page__outcome {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+.que-clinics-page__outcome-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: var(--qf-acid);
+  margin-bottom: 0.5rem;
+}
+.que-clinics-page__outcome h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.45rem;
+}
+.que-clinics-page__outcome p {
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--qf-muted);
+}
+
+/* ---------- trust ---------- */
+.que-clinics-page__trust-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+}
+.que-clinics-page__trust-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+.que-clinics-page__trust-item svg {
+  color: var(--qf-acid);
+  margin-bottom: 0.9rem;
+}
+.que-clinics-page__trust-item h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.5rem;
+}
+.que-clinics-page__trust-item p {
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: var(--qf-muted);
+}
+.que-clinics-page__trust-links {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  flex-wrap: wrap;
+}
+.que-clinics-page__trust-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--qf-acid);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: gap 0.25s ease;
+}
+.que-clinics-page__trust-link:hover {
+  gap: 0.75rem;
+}
+
+/* ---------- why ---------- */
+.que-clinics-page__why-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.9rem;
+  margin-top: 2.5rem;
+}
+.que-clinics-page__why-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+.que-clinics-page__why-item--que {
+  background: rgba(210, 255, 63, 0.08);
+  border-color: color-mix(in srgb, var(--qf-acid) 45%, transparent);
+}
+.que-clinics-page__why-item h3 {
+  font-family: "Sora", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+  margin-bottom: 0.45rem;
+}
+.que-clinics-page__why-item--que h3 {
+  color: var(--qf-acid);
+}
+.que-clinics-page__why-item p {
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--qf-muted);
+}
+
+/* ---------- honest ---------- */
+.que-clinics-page__honest {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-top: 2.5rem;
+  max-width: 72ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+.que-clinics-page__honest-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed var(--qf-line);
+  border-radius: 10px;
+  padding: 0.8rem 1.1rem;
+  font-size: 0.9rem;
+  color: var(--qf-muted);
+}
+.que-clinics-page__honest-item svg {
+  color: var(--qf-muted);
+  flex: none;
+}
+
+/* ---------- faq ---------- */
+.que-clinics-page__faq {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+.que-clinics-page__faq-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--qf-line);
+  border-radius: 12px;
+  padding: 1.25rem 1.4rem;
+}
+.que-clinics-page__faq-item summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--qf-paper);
+}
+.que-clinics-page__faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.que-clinics-page__faq-item summary span:last-child {
+  color: var(--qf-acid);
+  font-size: 1.15rem;
+  flex: none;
+  transition: transform 0.25s ease;
+}
+.que-clinics-page__faq-item[open] summary span:last-child {
+  transform: rotate(45deg);
+}
+.que-clinics-page__faq-item p {
+  margin-top: 0.8rem;
+  font-size: 0.87rem;
+  line-height: 1.65;
+  color: var(--qf-muted);
+}
+
+/* ---------- closing ---------- */
+.que-clinics-page__closing {
+  background: var(--qf-ink);
+  padding-top: 6rem;
+  padding-bottom: 0;
+}
+.que-flagship__closing-visual-frame {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--qf-line);
+  border-radius: 14px;
+  padding: 1.75rem;
+}
+.que-clinics-page__closing-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+.que-clinics-page__closing-row {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.que-clinics-page__closing-chip {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: var(--qf-paper);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--qf-line);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+}
+.que-clinics-page__closing-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.que-clinics-page__closing-rail div {
+  background: rgba(210, 255, 63, 0.08);
+  border: 1px solid color-mix(in srgb, var(--qf-acid) 35%, transparent);
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.78rem;
+  color: var(--qf-paper);
+}
+.que-clinics-page__closing-scene > p {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--qf-muted);
+  margin-top: 0.5rem;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1280px) {
+  .que-clinics-page__intake-cols,
+  .que-clinics-page__deposit-cols {
+    grid-template-columns: 1fr;
+  }
+  .que-clinics-page__intake-arrow,
+  .que-clinics-page__deposit-arrow {
+    justify-content: center;
+  }
+  .que-clinics-page__intake-arrow {
+    transform: rotate(90deg);
+  }
+  .que-clinics-page__model-cols,
+  .que-clinics-page__outcomes,
+  .que-clinics-page__why-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .que-clinics-page__intake-flow {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .que-clinics-page__journey {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .que-clinics-page__deposit-states {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 768px) {
+  .que-clinics-page__section {
+    padding-top: 3.5rem;
+    padding-bottom: 3.5rem;
+  }
+  .que-clinics-page__hero-headline {
+    font-size: 2.1rem;
+  }
+  .que-clinics-page__timeline-item,
+  .que-clinics-page__day-item {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+  .que-clinics-page__timeline-time,
+  .que-clinics-page__day-time {
+    padding-top: 0;
+  }
+  .que-clinics-page__two-col,
+  .que-clinics-page__two-col--reverse,
+  .que-clinics-page__two-systems,
+  .que-clinics-page__transformation,
+  .que-clinics-page__core-grid,
+  .que-clinics-page__trust-grid,
+  .que-clinics-page__faq,
+  .que-clinics-page__reschedule-head {
+    grid-template-columns: 1fr;
+  }
+  .que-clinics-page__two-col--reverse .que-clinics-page__two-col-copy {
+    order: 0;
+  }
+  .que-clinics-page__transformation-divider {
+    transform: rotate(90deg);
+    align-self: center;
+  }
+  .que-clinics-page__rooms,
+  .que-clinics-page__appointments {
+    grid-template-columns: 1fr;
+  }
+  .que-clinics-page__journey,
+  .que-clinics-page__intake-flow,
+  .que-clinics-page__model-cols,
+  .que-clinics-page__outcomes,
+  .que-clinics-page__why-grid,
+  .que-clinics-page__deposit-states,
+  .que-clinics-page__followup {
+    grid-template-columns: 1fr;
+  }
+  .que-clinics-page__model-cols {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .que-clinics-page__core-nodes {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .que-clinics-page__core-line {
+    height: 60px;
+    width: auto;
+    background: linear-gradient(90deg, var(--qf-acid), transparent);
+  }
+}
+/* Clinics mobile core overflow fix */
+@media (max-width: 768px) {
+  .que-clinics-page__core-nodes {
+    grid-template-columns: 1fr;
+  }
+  .que-clinics-page__core-node {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    min-width: 0;
+  }
+}
