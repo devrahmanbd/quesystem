@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GovernedMarketingContentPage } from "@/components/governed-marketing-content-page";
+import { QuePricingPage } from "@/components/que-pricing-page";
 import pricingMarkdown from "../../docs/marketing-content/pricing.md?raw";
 import { publicMetaFor } from "@/lib/public-meta";
 
@@ -17,18 +17,9 @@ export const Route = createFileRoute("/pricing")({
 });
 
 function PricingPage() {
-  return (
-    <GovernedMarketingContentPage
-      page="features"
-      eyebrow="Commercial clarity"
-      title="Choose the right operating shape before you choose a number."
-      description="QUE publishes commercial context honestly: what is supported, what depends on implementation, what self-hosting requires, and how to ask for terms when your operation needs a considered plan."
-      markdown={pricingMarkdown}
-      guideTitle="Pricing decision guide"
-      primaryLink="/contact"
-      primaryLabel="Contact QUE"
-      secondaryLink="/docs"
-      secondaryLabel="Read Documentation"
-    />
-  );
+  return <QuePricingPage />;
 }
+
+// The governed markdown record remains the canonical commercial source of
+// truth; the dedicated page renders it in the flagship commercial room.
+void pricingMarkdown;
