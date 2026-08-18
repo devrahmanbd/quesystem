@@ -7,6 +7,7 @@ import {
   apiError,
   apiSuccess,
 } from "@/lib/api-v1-auth.server";
+import { resolveApiV1RateLimit, rateLimit } from "@/lib/rate-limit.server";
 
 export const Route = createFileRoute("/api/v1/schedules/$id")({
   server: {
@@ -22,6 +23,21 @@ export const Route = createFileRoute("/api/v1/schedules/$id")({
           requiredScopes: ["schedules:read"],
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
+
+        // Per-endpoint rate limiting
+        const rlConfig = resolveApiV1RateLimit("/api/v1/schedules", 120, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.schedules.detail",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
 
         const { data, error } = await supabaseAdmin
           .from("schedules" as never)
@@ -49,6 +65,21 @@ export const Route = createFileRoute("/api/v1/schedules/$id")({
           requiredScopes: ["schedules:write"],
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
+
+        // Per-endpoint rate limiting (write ops)
+        const rlConfig = resolveApiV1RateLimit("/api/v1/schedules", 60, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.schedules.write",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
 
         // Verify ownership
         const { data: existing, error: lookupError } = await supabaseAdmin
@@ -111,6 +142,21 @@ export const Route = createFileRoute("/api/v1/schedules/$id")({
           requiredScopes: ["schedules:write"],
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
+
+        // Per-endpoint rate limiting (delete ops)
+        const rlConfig = resolveApiV1RateLimit("/api/v1/schedules", 30, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.schedules.delete",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
 
         // Verify ownership
         const { data: existing, error: lookupError } = await supabaseAdmin

@@ -6,6 +6,7 @@ import {
   apiError,
   apiSuccess,
 } from "@/lib/api-v1-auth.server";
+import { resolveApiV1RateLimit, rateLimit } from "@/lib/rate-limit.server";
 
 export const Route = createFileRoute("/api/v1/me")({
   server: {
@@ -22,6 +23,21 @@ export const Route = createFileRoute("/api/v1/me")({
           requiredScopes: [],
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
+
+        // Per-endpoint rate limiting
+        const rlConfig = resolveApiV1RateLimit("/api/v1/me", 300, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.me",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
 
         // Get company details
         const { data: company, error: companyError } = await supabaseAdmin
@@ -59,6 +75,21 @@ export const Route = createFileRoute("/api/v1/me")({
           requiredScopes: [],
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
+
+        // Per-endpoint rate limiting (write ops are more restricted)
+        const rlConfig = resolveApiV1RateLimit("/api/v1/me", 60, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.me.write",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
 
         const body = await request.json().catch(() => null);
         if (!body) return apiError(400, "Invalid JSON body");
