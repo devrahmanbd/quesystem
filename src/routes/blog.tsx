@@ -313,7 +313,7 @@ function BlogIndex() {
   };
 
   return (
-    <main className="que-journal" aria-labelledby="journal-title">
+    <main className="que-journal que-site-palette" aria-labelledby="journal-title">
       <PublicSiteNav />
 
       {/* ————— HERO ————— */}
