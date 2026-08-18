@@ -1153,9 +1153,9 @@ export function QueBookingEnginePage() {
         <p className="que-booking-page__reliability-note que-booking-page__reveal">
           The full operational picture — queue behavior, retries, observability and failure
           handling — is documented in the{" "}
-          <Link className="que-booking-page__link" to="/documentation">
+          <a href="/documentation" className="que-booking-page__link">
             QUE documentation
-          </Link>
+          </a>
           .
         </p>
       </Section>
@@ -1325,15 +1325,11 @@ export function QueBookingEnginePage() {
             >
               Get started <ArrowRight size={16} strokeWidth={2.6} />
             </Link>
-            <Link
-              className="que-flagship__secondary-button"
-              to="/documentation"
-              onClick={() =>
-                track("cta_click", { name: "explore_documentation", page: "booking_engine_closing" })
-              }
-            >
+            <a href="/documentation" className="que-flagship__secondary-button" onClick={() =>
+              track("cta_click", { name: "explore_documentation", page: "booking_engine_closing" })
+            }>
               Explore the documentation <ArrowUpRight size={16} strokeWidth={2.6} />
-            </Link>
+            </a>
           </div>
         </div>
       </section>

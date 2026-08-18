@@ -218,7 +218,7 @@ function BlogPost() {
           </p>
         </div>
         <div className="phase-9-blog__footer-actions">
-          <Link to="/documentation">Read Documentation</Link>
+          <a href="/documentation">Read Documentation</a>
           <Link to="/contact">Talk to QUE</Link>
         </div>
       </section>

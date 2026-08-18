@@ -1444,13 +1444,10 @@ export function QueHeadlessCmsPage() {
         />
         <TechnicalTrust />
         <div className="que-hcms-page__trust-cta">
-          <Link
-            className="que-flagship__secondary-button"
-            to="/documentation"
-            onClick={() => track("cta_click", { name: "read_technical_docs", page: "headless_cms" })}
+          <a href="/documentation" className="que-flagship__secondary-button" onClick={() => track("cta_click", { name: "read_technical_docs", page: "headless_cms" })}
           >
             Read the technical documentation <ArrowUpRight size={16} strokeWidth={2.6} />
-          </Link>
+          </a>
         </div>
       </Section>
 
@@ -1475,13 +1472,10 @@ export function QueHeadlessCmsPage() {
           this page asks you to believe what you cannot check.
         </p>
         <div className="que-hcms-page__reliability-cta">
-          <Link
-            className="que-flagship__secondary-button"
-            to="/documentation"
-            onClick={() => track("cta_click", { name: "explore_architecture_docs", page: "headless_cms" })}
+          <a href="/documentation" className="que-flagship__secondary-button" onClick={() => track("cta_click", { name: "explore_architecture_docs", page: "headless_cms" })}
           >
             Explore the architecture <ArrowUpRight size={16} strokeWidth={2.6} />
-          </Link>
+          </a>
         </div>
       </Section>
 
