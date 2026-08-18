@@ -124,6 +124,12 @@ export const SECURITY_EVENTS = {
   INTEGRATION_CIRCUIT_HALF_OPEN: "integration.circuit_half_open",
   INTEGRATION_CIRCUIT_CLOSED: "integration.circuit_closed",
   INTEGRATION_WEBHOOK_REPLAY_REJECTED: "integration.webhook_replay_rejected",
+  // Trust and compliance — Phase 29
+  COMPLIANCE_ERASURE_REQUESTED: "compliance.erasure_requested",
+  COMPLIANCE_ERASURE_CONFIRMED: "compliance.erasure_confirmed",
+  COMPLIANCE_ERASURE_COMPLETED: "compliance.erasure_completed",
+  COMPLIANCE_ERASURE_FAILED: "compliance.erasure_failed",
+  COMPLIANCE_ERASURE_EXPIRED: "compliance.erasure_expired",
 } as const;
 
 export type SecurityEventName = (typeof SECURITY_EVENTS)[keyof typeof SECURITY_EVENTS];

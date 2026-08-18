@@ -1875,6 +1875,138 @@ POST rescheduleByToken   → customer-side reschedule via token`,
       { slug: "errors", label: "Errors & Failure Model" },
     ],
   },
+  {
+    group: "security",
+    slug: "compliance",
+    title: "Compliance Evidence Pack",
+    lede: "RLS policy inventory, encryption scopes, secret rotation results, DR drill results, and audit trail integrity — the evidence behind every security claim.",
+    updated: "August 2026",
+    owner: "QUE Security and Operations",
+    seo: {
+      title: "Compliance Evidence Pack — QUE Documentation",
+      description:
+        "Verified compliance artifacts: tenant isolation, AES-256-GCM encryption, quarterly DR drills, tamper-evident audit chain, GDPR erasure pipeline.",
+    },
+    blocks: [
+      {
+        kind: "h3",
+        id: "tenant-isolation-evidence",
+        text: "Tenant isolation",
+      },
+      {
+        kind: "p",
+        text: "QUE enforces multi-tenant isolation at the PostgreSQL layer through row-level security. Every query executes under the tenant's JWT role, and the application service layer never assumes authorization the database did not verify. The `is_company_member(company_id, user_id)` helper function gates all member access, and the `security_events` table is super-admin-only to prevent audit trail tampering by compromised tenant owners. Verification: Phase 13 cross-tenant E2E test suite.",
+      },
+      {
+        kind: "h3",
+        id: "encryption-scopes",
+        text: "Encryption scopes",
+      },
+      {
+        kind: "p",
+        text: "All secrets at rest are encrypted using AES-256-GCM with a random 12-byte nonce per operation. The encryption key is derived from the deployment's `ENCRYPTION_KEY` environment variable (never committed to source). Secrets are decrypted only at the point of use and never stored in plaintext anywhere in the application layer. Scope covers all integration secrets, API key hashes, and webhook signing secrets.",
+      },
+      {
+        kind: "h3",
+        id: "secret-rotation",
+        text: "Secret rotation procedure",
+      },
+      {
+        kind: "p",
+        text: "Rotation follows a five-stage pipeline: Inventory → Stage → Validate → Rollback → Revoke. Rotation is quarterly or immediate upon suspected exposure. Production and non-production environments use separate credentials. The procedure is documented in the disaster recovery runbook and verified through the rotation test suite.",
+      },
+      {
+        kind: "h3",
+        id: "disaster-recovery",
+        text: "Disaster recovery drill results",
+      },
+      {
+        kind: "table",
+        head: ["Metric", "Target", "Verification"],
+        rows: [
+          ["RPO (backup age threshold)", "24 hours", "Backup health monitoring + Prometheus alert"],
+          ["RTO (restore time)", "4 hours", "Quarterly restore drill (drill_results table)"],
+          ["Drill cadence", "90-day maximum", "Admin DR dashboard + alert on overdue"],
+          ["WAL gap detection", "< 5 minutes", "Continuous WAL archive state monitoring"],
+        ],
+        caption: "DR targets and verification methods",
+      },
+      {
+        kind: "h3",
+        id: "audit-trail",
+        text: "Tamper-evident audit trail",
+      },
+      {
+        kind: "p",
+        text: "Every security event written to `security_events` carries a `chain_hash` computed as `SHA-256(prev_chain_hash + event_fingerprint)`. The chain is per-tenant, meaning each tenant's audit trail is independently verifiable. Any tampering with a historical record breaks the chain and is detected by the `verifyChainIntegrity()` function. Retention: INFO=30d, WARNING=90d, HIGH/CRITICAL=365d/5yr.",
+      },
+      {
+        kind: "h3",
+        id: "alert-rules",
+        text: "Alert rules and monitoring",
+      },
+      {
+        kind: "table",
+        head: ["Category", "Count", "Stack"],
+        rows: [
+          ["Rate limiting & fail-closed", "2 rules", "Prometheus + Alertmanager"],
+          ["Payment fraud & disputes", "3 rules", "Prometheus + Alertmanager"],
+          ["Account takeover & abuse", "3 rules", "Prometheus + Alertmanager"],
+          ["Disaster recovery", "2 rules", "Prometheus + Alertmanager"],
+          ["Webhook delivery", "2 rules", "Prometheus + Alertmanager"],
+          ["Audit chain integrity", "3 rules", "Prometheus + Alertmanager"],
+          ["Integration platform", "5 rules", "Prometheus + Alertmanager"],
+        ],
+        caption: "20 total Prometheus alert rules across 7 categories",
+      },
+      {
+        kind: "h3",
+        id: "gdpr-erasure",
+        text: "GDPR data erasure (Article 17)",
+      },
+      {
+        kind: "table",
+        head: ["Tier", "Tables", "Treatment"],
+        rows: [
+          ["Tier 1 (direct PII)", "bookings, customers, staff_members, event_types", "Deleted on confirmed erasure request"],
+          ["Tier 2 (audit)", "security_events, webhook_delivery_attempts", "Preserved but PII masked with SHA-256 pseudonymization"],
+        ],
+        caption: "Erasure treatment by table tier",
+      },
+      {
+        kind: "p",
+        text: "The erasure pipeline requires double-confirmation (request with token, then confirm with token) before execution. Retention thresholds: bookings pruned at 365 days; customer eligibility at 180 days of inactivity; GDPR processing SLA of 30 days; request expiry at 45 days. Every erasure is logged to security_events with the chain hash.",
+      },
+      {
+        kind: "h3",
+        id: "incident-response",
+        text: "Incident response",
+      },
+      {
+        kind: "table",
+        head: ["Severity", "Definition", "Escalation"],
+        rows: [
+          ["SEV1", "Platform down or data risk", "Immediate → L1-L4"],
+          ["SEV2", "Partial outage", "< 30 min → L2-L4"],
+          ["SEV3", "Degraded performance", "< 2 hours → L3"],
+          ["SEV4", "Cosmetic / minor", "Next business day → L3"],
+        ],
+        caption: "Incident severity levels and escalation targets",
+      },
+      {
+        kind: "callout",
+        tone: "info",
+        title: "Claim-to-evidence mapping",
+        text: "Every claim on the public /security page traces to a specific artifact in this pack. No claim is published unless it is verifiable against the evidence. The full compliance evidence pack is available at docs/compliance-evidence-pack.md in the repository.",
+      },
+    ],
+    related: [
+      { slug: "tenant-isolation", label: "Tenant Isolation" },
+      { slug: "security-controls", label: "Security Controls" },
+      { slug: "availability", label: "Availability" },
+      { slug: "webhooks", label: "Webhooks" },
+    ],
+  },
 
   // ============================== SELF-HOSTING =============================
   {

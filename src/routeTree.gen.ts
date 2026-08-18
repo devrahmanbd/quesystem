@@ -52,6 +52,7 @@ import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminDbHealthRouteImport } from './routes/_authenticated/admin.db-health'
 import { Route as AuthenticatedAdminDrRouteImport } from './routes/_authenticated/admin.dr'
 import { Route as AuthenticatedAdminEmbedRouteImport } from './routes/_authenticated/admin.embed'
+import { Route as AuthenticatedAdminErasureRouteImport } from './routes/_authenticated/admin.erasure'
 import { Route as AuthenticatedAdminExperimentsRouteImport } from './routes/_authenticated/admin.experiments'
 import { Route as AuthenticatedAdminExperimentsConfigRouteImport } from './routes/_authenticated/admin.experiments-config'
 import { Route as AuthenticatedAdminIntegrationsRouteImport } from './routes/_authenticated/admin.integrations'
@@ -356,6 +357,12 @@ const AuthenticatedAdminEmbedRoute = AuthenticatedAdminEmbedRouteImport.update({
   path: '/embed',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminErasureRoute =
+  AuthenticatedAdminErasureRouteImport.update({
+    id: '/erasure',
+    path: '/erasure',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminExperimentsRoute =
   AuthenticatedAdminExperimentsRouteImport.update({
     id: '/experiments',
@@ -875,6 +882,7 @@ export interface FileRoutesByFullPath {
   '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/admin/dr': typeof AuthenticatedAdminDrRoute
   '/admin/embed': typeof AuthenticatedAdminEmbedRoute
+  '/admin/erasure': typeof AuthenticatedAdminErasureRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
@@ -1001,6 +1009,7 @@ export interface FileRoutesByTo {
   '/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/admin/dr': typeof AuthenticatedAdminDrRoute
   '/admin/embed': typeof AuthenticatedAdminEmbedRoute
+  '/admin/erasure': typeof AuthenticatedAdminErasureRoute
   '/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
@@ -1131,6 +1140,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/db-health': typeof AuthenticatedAdminDbHealthRoute
   '/_authenticated/admin/dr': typeof AuthenticatedAdminDrRoute
   '/_authenticated/admin/embed': typeof AuthenticatedAdminEmbedRoute
+  '/_authenticated/admin/erasure': typeof AuthenticatedAdminErasureRoute
   '/_authenticated/admin/experiments': typeof AuthenticatedAdminExperimentsRoute
   '/_authenticated/admin/experiments-config': typeof AuthenticatedAdminExperimentsConfigRoute
   '/_authenticated/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
@@ -1261,6 +1271,7 @@ export interface FileRouteTypes {
     | '/admin/db-health'
     | '/admin/dr'
     | '/admin/embed'
+    | '/admin/erasure'
     | '/admin/experiments'
     | '/admin/experiments-config'
     | '/admin/integrations'
@@ -1387,6 +1398,7 @@ export interface FileRouteTypes {
     | '/admin/db-health'
     | '/admin/dr'
     | '/admin/embed'
+    | '/admin/erasure'
     | '/admin/experiments'
     | '/admin/experiments-config'
     | '/admin/integrations'
@@ -1516,6 +1528,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/db-health'
     | '/_authenticated/admin/dr'
     | '/_authenticated/admin/embed'
+    | '/_authenticated/admin/erasure'
     | '/_authenticated/admin/experiments'
     | '/_authenticated/admin/experiments-config'
     | '/_authenticated/admin/integrations'
@@ -1968,6 +1981,13 @@ declare module '@tanstack/react-router' {
       path: '/embed'
       fullPath: '/admin/embed'
       preLoaderRoute: typeof AuthenticatedAdminEmbedRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/erasure': {
+      id: '/_authenticated/admin/erasure'
+      path: '/erasure'
+      fullPath: '/admin/erasure'
+      preLoaderRoute: typeof AuthenticatedAdminErasureRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/experiments': {
@@ -2565,6 +2585,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminDbHealthRoute: typeof AuthenticatedAdminDbHealthRoute
   AuthenticatedAdminDrRoute: typeof AuthenticatedAdminDrRoute
   AuthenticatedAdminEmbedRoute: typeof AuthenticatedAdminEmbedRoute
+  AuthenticatedAdminErasureRoute: typeof AuthenticatedAdminErasureRoute
   AuthenticatedAdminExperimentsRoute: typeof AuthenticatedAdminExperimentsRoute
   AuthenticatedAdminExperimentsConfigRoute: typeof AuthenticatedAdminExperimentsConfigRoute
   AuthenticatedAdminIntegrationsRoute: typeof AuthenticatedAdminIntegrationsRoute
@@ -2582,6 +2603,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminDbHealthRoute: AuthenticatedAdminDbHealthRoute,
   AuthenticatedAdminDrRoute: AuthenticatedAdminDrRoute,
   AuthenticatedAdminEmbedRoute: AuthenticatedAdminEmbedRoute,
+  AuthenticatedAdminErasureRoute: AuthenticatedAdminErasureRoute,
   AuthenticatedAdminExperimentsRoute: AuthenticatedAdminExperimentsRoute,
   AuthenticatedAdminExperimentsConfigRoute:
     AuthenticatedAdminExperimentsConfigRoute,
