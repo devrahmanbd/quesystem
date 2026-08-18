@@ -1,4 +1,4 @@
-import { MarketingPageView } from "@/components/marketing-page";
+import { QueSolutionsPage } from "@/components/que-solutions-page";
 import { solutionsOverviewPage } from "@/lib/marketing-overviews";
 import { publicMetaFor } from "@/lib/public-meta";
 import { createFileRoute } from "@tanstack/react-router";
@@ -10,5 +10,5 @@ export const Route = createFileRoute("/solutions/")({
       description: solutionsOverviewPage.description,
     }),
   }),
-  component: () => <MarketingPageView page={solutionsOverviewPage} />,
+  component: () => <QueSolutionsPage />,
 });
