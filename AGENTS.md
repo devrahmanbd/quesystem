@@ -223,3 +223,15 @@ has no such key until a build regenerates it. Always place admin routes under
 - **Verified fact:** Calling a POST server fn with inputValidator requires `{ data: {...} }` shape, not just the object.
 - **Verified fact:** Supabase `update()` chain is `from().update().eq().eq()...` — the last `.eq()` returns the promise. Cannot reassign and chain further.
 - **Verified fact:** `revoked` count returned by `update()` includes all matched rows; `(data ?? []).length` is the correct count.
+
+## Phase 18 (Disaster Recovery) — 2026-08-18
+- `WORKLOAD_TIERS`: tier_0 critical (RPO 900s, RTO 3600s, 12 tables), tier_1 core (RPO 3600s, RTO 14400s), tier_2 operational (RPO 86400s, RTO 86400s)
+- `disaster-recovery.server.ts`: getLastBackupAgeSeconds, getWalGapSeconds, checkTierCompliance, startDrill, completeDrill, listDrillResults, isDrCompliant
+- `backup_health` table: backup status tracking, WAL gap detection
+- `drill_results` table: drill records with RPO/RTO compliance flags
+- SECURITY_EVENTS: DRILL_FAILURE, BACKUP_RPO_BREACH, WAL_GAP_ALERT
+- Admin page: /_authenticated/admin/dr — DR dashboard with tier compliance, drill history, backup health
+- Migration: 20260818000004_phase18_disaster_recovery.sql
+- 21 unit tests green
+- Fixed: `const { data: drill } = await ...maybeSingle()` — must destructure data from maybeSingle result
+- Fixed: remove `max_backup_age_alert_seconds` from tier config (not in type) — use `config.rpo_seconds * 2` directly
