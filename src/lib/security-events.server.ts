@@ -35,7 +35,17 @@ export const SECURITY_EVENTS = {
   CROSS_TENANT_WRITE_ATTEMPT: "cross_tenant.write_attempt",
   BOOKING_FOREIGN_UUID: "booking.foreign_uuid_access",
   BOOKING_EMAIL_MISMATCH: "booking.email_mismatch",
-  // Account takeover
+  // Account takeover — Phase 17
+  STEP_UP_REQUIRED: "auth.step_up_required",
+  INVITE_TOKEN_ISSUED: "invite.token_issued",
+  INVITE_TOKEN_REVOKED: "invite.token_revoked",
+  INVITE_ACCEPTED: "invite.accepted",
+  INVITE_EMAIL_MISMATCH: "invite.email_mismatch",
+  SESSION_REVOKED: "auth.session_revoked",
+  MFA_ENFORCEMENT_CHANGED: "auth.mfa_enforcement_changed",
+  PASSWORD_RESET_ON_ACTIVE_SESSION: "auth.password_reset_active_session",
+  ORG_MEMBERSHIP_CHANGED: "org.membership_changed",
+  API_KEY_CREATED: "org.api_key_created",
   INVITE_EMAIL_GLOBALLY_REGISTERED: "invite.email_globally_registered",
   SIGNIN_FAILED_BURST: "auth.signin_failed_burst",
   OTP_REPLAY_ATTEMPT: "auth.otp_replay_attempt",
