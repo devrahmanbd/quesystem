@@ -140,9 +140,9 @@ function BlogIndex() {
               <a href="#reading-paths" className="phase-9-blog__primary">
                 Choose a reading path <span aria-hidden="true">↓</span>
               </a>
-              <Link to="/documentation" className="phase-9-blog__secondary">
+              <a href="/documentation" className="phase-9-blog__secondary">
                 Open Documentation
-              </Link>
+              </a>
             </div>
           </div>
           <aside className="phase-9-blog__manifesto" aria-label="Editorial promise">

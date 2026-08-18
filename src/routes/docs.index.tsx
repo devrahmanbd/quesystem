@@ -71,9 +71,9 @@ function DocsIndex() {
         {docs.length === 0 && (
           <p className="text-sm text-muted-foreground">
             Published doc posts arrive here from the CMS. In the meantime, the{" "}
-            <Link to="/documentation" className="underline hover:text-foreground">
+            <a href="/documentation" className="underline hover:text-foreground">
               task-oriented Documentation guide
-            </Link>{" "}
+            </a>{" "}
             covers bookings, scheduling, customers, teams, forms, integrations, embeds, API,
             webhooks, security, and self-hosting.
           </p>

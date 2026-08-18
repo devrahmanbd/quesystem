@@ -715,7 +715,7 @@ export function QuePricingPage() {
               </p>
               <p className="que-pricing-page__deploy-links">
                 <Link to="/security">Security & deployment model <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></Link>
-                <Link to="/documentation">Documentation <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></Link>
+                <a href="/documentation">Documentation <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></a>
               </p>
             </div>
           </div>
@@ -737,7 +737,7 @@ export function QuePricingPage() {
             <div className="que-pricing-page__support-item">
               <FileText size={20} strokeWidth={2} aria-hidden="true" />
               <h3>Documentation</h3>
-              <p>The operational documentation covers configuration, deployment and the interfaces between your operation and the platform — <Link to="/documentation">read it directly</Link>.</p>
+              <p>The operational documentation covers configuration, deployment and the interfaces between your operation and the platform — <a href="/documentation">read it directly</a>.</p>
             </div>
             <div className="que-pricing-page__support-item">
               <CalendarDays size={20} strokeWidth={2} aria-hidden="true" />
@@ -813,7 +813,7 @@ export function QuePricingPage() {
               <FileText size={20} strokeWidth={2} aria-hidden="true" />
               <h3>Documentation</h3>
               <p>How the platform actually works — booking, availability, deployment, interfaces — written for the technical evaluator, not the pitch deck.</p>
-              <Link to="/documentation">Documentation <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></Link>
+              <a href="/documentation">Documentation <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></a>
             </div>
             <div className="que-pricing-page__trust-item">
               <Layers size={20} strokeWidth={2} aria-hidden="true" />

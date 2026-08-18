@@ -55,9 +55,9 @@ function DocsLayout() {
       {docs.length === 0 && (
         <p className="px-3 py-2 text-sm text-muted-foreground">
           Published doc posts arrive here from the CMS. Until then, open{" "}
-          <Link to="/documentation" className="underline hover:text-foreground">
+          <a href="/documentation" className="underline hover:text-foreground">
             Documentation
-          </Link>{" "}
+          </a>{" "}
           for the task-oriented operating guide.
         </p>
       )}

@@ -1367,9 +1367,9 @@ export function QueWhyPage() {
               <Link className="que-why-page__control-link" to="/security">
                 <ShieldCheck size={15} strokeWidth={2.4} /> The security model <ArrowRight size={14} strokeWidth={2.6} />
               </Link>
-              <Link className="que-why-page__control-link" to="/documentation">
+              <a href="/documentation" className="que-why-page__control-link">
                 <BookOpen size={15} strokeWidth={2.4} /> The documentation <ArrowRight size={14} strokeWidth={2.6} />
-              </Link>
+              </a>
             </div>
           </div>
           <div className="que-why-page__split-visual que-why-page__reveal">

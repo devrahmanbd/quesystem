@@ -93,9 +93,9 @@ function DocPage() {
         <h1 className="font-display mt-3 text-3xl tracking-tight">Doc content unavailable</h1>
         <p className="mt-4 max-w-2xl text-muted-foreground">
           The content store could not be reached while rendering this page. The task-oriented{" "}
-          <Link to="/documentation" className="underline hover:text-foreground">
+          <a href="/documentation" className="underline hover:text-foreground">
             Documentation guide
-          </Link>{" "}
+          </a>{" "}
           carries the same material in another format. If this persists, report it on{" "}
           <Link to="/contact" className="underline hover:text-foreground">
             the contact page
