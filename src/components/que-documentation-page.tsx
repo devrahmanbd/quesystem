@@ -887,7 +887,7 @@ export function QueDocumentationPage() {
                   </Link>
                   <Link
                     className="que-flagship__secondary-button"
-                    to="/auth"
+                    to="/auth" search={{ mode: "signup" }}
                     onClick={() => track("cta_click", { name: "open_app", page: "documentation_closing" })}
                   >
                     Open the app
@@ -1115,7 +1115,7 @@ export function QueDocumentationPage() {
                 <div className="que-docs-page__closing-actions">
                   <Link
                     className="que-flagship__primary-button"
-                    to="/auth"
+                    to="/auth" search={{ mode: "signup" }}
                     onClick={() => track("cta_click", { name: "open_app", page: "docs_landing_closing" })}
                   >
                     Open the app

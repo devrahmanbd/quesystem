@@ -506,7 +506,7 @@ function PublicNav() {
             Sign in
           </Link>
           <Link
-            to="/auth"
+            to="/auth" search={{ mode: "signup" }}
             onClick={() => track("public_cta_clicked", { location: "nav", action: "start" })}
             className="que-public-button que-public-button--small"
           >
@@ -564,7 +564,7 @@ function PublicNav() {
             <a href="#faq" onClick={onNavigate}>
               FAQ <ArrowRight aria-hidden="true" />
             </a>
-            <Link to="/auth" onClick={onNavigate} className="que-public-button">
+            <Link to="/auth" search={{ mode: "signup" }} onClick={onNavigate} className="que-public-button">
               Start with QUE <ArrowRight aria-hidden="true" />
             </Link>
           </div>
@@ -592,7 +592,7 @@ function Hero() {
           </p>
           <div className="que-public-hero__actions">
             <Link
-              to="/auth"
+              to="/auth" search={{ mode: "signup" }}
               onClick={() => track("public_cta_clicked", { location: "hero", action: "start" })}
               className="que-public-button"
             >
@@ -902,7 +902,7 @@ function Pricing({ plans }: { plans: MarketingPlan[] }) {
                   current options.
                 </p>
               </div>
-              <Link to="/auth" className="que-public-button que-public-button--secondary">
+              <Link to="/auth" search={{ mode: "signup" }} className="que-public-button que-public-button--secondary">
                 Start with QUE <ArrowRight aria-hidden="true" />
               </Link>
             </div>
@@ -938,7 +938,7 @@ function PlanCard({ plan }: { plan: MarketingPlan }) {
         ))}
       </ul>
       <Link
-        to="/auth"
+        to="/auth" search={{ mode: "signup" }}
         onClick={() =>
           track("public_cta_clicked", { location: "pricing", action: "start", plan: plan.code })
         }

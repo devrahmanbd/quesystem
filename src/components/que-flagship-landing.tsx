@@ -289,7 +289,7 @@ export function QueFlagshipLanding() {
               </p>
               <div className="que-flagship__hero-actions" data-que-reveal>
                 <Link
-                  to="/auth"
+                  to="/auth" search={{ mode: "signup" }}
                   className="que-flagship__primary-button"
                   onClick={() =>
                     track("public_cta_clicked", { location: "flagship_hero", action: "start" })
@@ -472,7 +472,7 @@ export function QueFlagshipLanding() {
             </div>
             <div className="que-flagship__closing-actions">
               <Link
-                to="/auth"
+                to="/auth" search={{ mode: "signup" }}
                 className="que-flagship__primary-button"
                 onClick={() =>
                   track("public_cta_clicked", { location: "flagship_closing", action: "start" })

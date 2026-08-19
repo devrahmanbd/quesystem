@@ -941,7 +941,7 @@ export function QuePricingPage() {
               </Link>
               <Link
                 className="que-flagship__secondary-button"
-                to="/auth"
+                to="/auth" search={{ mode: "signup" }}
                 onClick={() => track("cta_click", { name: "get_started", page: "pricing_closing" })}
               >
                 Get started
