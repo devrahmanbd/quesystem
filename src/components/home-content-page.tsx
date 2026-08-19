@@ -59,7 +59,7 @@ export function HomeContentPage() {
               <h3>See how the operating model fits your team.</h3>
             </div>
             <div className="home-content-page__footer-actions">
-              <Link className="home-content-page__primary" to="/auth">
+              <Link className="home-content-page__primary" to="/auth" search={{ mode: "signup" }}>
                 Start with QUE <span aria-hidden="true">↗</span>
               </Link>
               <Link className="home-content-page__secondary" to="/pricing">

@@ -249,6 +249,7 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
           </Link>
           <Link
             to="/auth"
+            search={{ mode: "signup" }}
             className="que-site-nav__cta"
             onClick={() => {
               track("public_cta_clicked", { location: "global_nav", action: "start" });
@@ -317,7 +318,7 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
               ))}
             </section>
           ))}
-          <Link to="/auth" className="que-site-nav__mobile-cta" onClick={close}>
+          <Link to="/auth" search={{ mode: "signup" }} className="que-site-nav__mobile-cta" onClick={close}>
             Start with QUE <ArrowUpRight aria-hidden="true" />
           </Link>
         </div>

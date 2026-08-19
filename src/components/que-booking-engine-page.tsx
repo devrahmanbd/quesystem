@@ -698,7 +698,7 @@ export function QueBookingEnginePage() {
             <div className="que-booking-page__hero-actions">
               <Link
                 className="que-flagship__primary-button"
-                to="/auth"
+                to="/auth" search={{ mode: "signup" }}
                 onClick={() => track("cta_click", { name: "get_started", page: "booking_engine" })}
               >
                 Get started <ArrowRight size={16} strokeWidth={2.6} />
@@ -1317,7 +1317,7 @@ export function QueBookingEnginePage() {
           <div className="que-booking-page__closing-actions">
             <Link
               className="que-flagship__primary-button"
-              to="/auth"
+              to="/auth" search={{ mode: "signup" }}
               onClick={() => track("cta_click", { name: "get_started", page: "booking_engine_closing" })}
             >
               Get started <ArrowRight size={16} strokeWidth={2.6} />

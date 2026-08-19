@@ -28,15 +28,15 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Sign in — Que" },
-      { name: "description", content: "Sign in or create a Que account." },
+      { title: "Sign in or create account — Que" },
+      { name: "description", content: "Sign in to your Que dashboard or create a new account to start managing bookings." },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
   component: AuthPage,
 });
 
-type View = "main" | "forgot" | "otp" | "emaillogin";
+type View = "landing" | "main" | "forgot" | "otp" | "emaillogin";
 
 async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
@@ -46,8 +46,8 @@ async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> 
 function AuthPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
-  const [mode, setMode] = useState<"signin" | "signup">(search.mode ?? "signin");
-  const [view, setView] = useState<View>("main");
+  const [mode, setMode] = useState<"signin" | "signup">(search.mode ?? "signup");
+  const [view, setView] = useState<View>("landing");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
@@ -242,6 +242,60 @@ function AuthPage() {
     }
   }
 
+  // Landing view - clear choice between Sign in and Create account
+  if (view === "landing") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/40 px-4 py-12">
+        <div className="w-full max-w-md text-center">
+          <Link to="/" className="inline-flex items-center justify-center gap-2" aria-label="Que home">
+            <QueLogo contextual className="h-10 w-10 text-foreground" />
+          </Link>
+          <h1 className="mt-6 font-display text-4xl font-semibold tracking-tight text-foreground">
+            Welcome to Que
+          </h1>
+          <p className="mt-3 text-base text-muted-foreground">
+            The operating system for booking-led teams.
+          </p>
+          <div className="mt-8 space-y-4">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signup");
+                setView("main");
+              }}
+              className="w-full rounded-lg bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground shadow-lg hover:opacity-90 transition-opacity"
+            >
+              Create your account
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signin");
+                setView("main");
+              }}
+              className="w-full rounded-lg border-2 border-border bg-background px-6 py-3.5 text-base font-semibold text-foreground hover:border-primary hover:text-primary transition-colors"
+            >
+              Sign in
+            </button>
+          </div>
+          <p className="mt-6 text-xs text-muted-foreground">
+            Already have an account?{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signin");
+                setView("main");
+              }}
+              className="font-medium text-primary underline hover:no-underline"
+            >
+              Sign in here
+            </button>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const heading =
     view === "forgot"
       ? "Reset password"
@@ -261,7 +315,7 @@ function AuthPage() {
         : view === "emaillogin"
           ? "Enter your email, then choose how you want to sign in."
           : mode === "signup"
-            ? "Claim your editorial profile in under a minute."
+            ? "Start managing your bookings in under a minute."
             : "Sign in to your dashboard.";
 
   return (
@@ -271,7 +325,17 @@ function AuthPage() {
           <QueLogo contextual className="h-9 w-9 text-foreground" />
         </Link>
         <div className="mt-6 rounded-2xl border border-border bg-card p-7 shadow-sm sm:p-8">
-          <h1 className="font-display text-3xl tracking-tight">{heading}</h1>
+          <div className="flex items-center justify-between mb-2">
+            <h1 className="font-display text-2xl tracking-tight">{heading}</h1>
+            <button
+              type="button"
+              onClick={() => setView("landing")}
+              className="text-xs text-muted-foreground hover:text-foreground underline"
+              aria-label="Go back to options"
+            >
+              ← Options
+            </button>
+          </div>
           <p className="mt-2 text-sm text-muted-foreground">{subheading}</p>
 
           {view === "main" && (
@@ -283,7 +347,7 @@ function AuthPage() {
                 </div>
               )}
 
-              <form onSubmit={handlePassword} className="space-y-3">
+              <form onSubmit={handlePassword} className="space-y-3 mt-4">
                 <input
                   type="email"
                   aria-label="Email"

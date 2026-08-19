@@ -647,7 +647,7 @@ export function QueFeaturesPage() {
             <div className="que-features-page__hero-actions">
               <Link
                 className="que-flagship__primary-button"
-                to="/auth"
+                to="/auth" search={{ mode: "signup" }}
                 onClick={() => track("cta_click", { name: "get_started", page: "features" })}
               >
                 Get started <ArrowRight size={16} strokeWidth={2.6} />
@@ -882,7 +882,7 @@ export function QueFeaturesPage() {
           <div className="que-features-page__closing-actions">
             <Link
               className="que-flagship__primary-button"
-              to="/auth"
+              to="/auth" search={{ mode: "signup" }}
               onClick={() => track("cta_click", { name: "get_started", page: "features_closing" })}
             >
               Get started <ArrowRight size={16} strokeWidth={2.6} />

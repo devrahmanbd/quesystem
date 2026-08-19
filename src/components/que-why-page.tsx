@@ -1638,7 +1638,7 @@ export function QueWhyPage() {
           <div className="que-why-page__closing-actions">
             <Link
               className="que-flagship__primary-button"
-              to="/auth"
+              to="/auth" search={{ mode: "signup" }}
               onClick={() => track("cta_click", { name: "start_with_que", page: "why_que_closing" })}
             >
               Start with QUE <ArrowRight size={16} strokeWidth={2.6} />
