@@ -263,7 +263,7 @@ export function QueFlagshipLanding() {
   }, []);
 
   return (
-    <div ref={pageRef} className="que-flagship" data-scrolled="false">
+    <div ref={pageRef} className="que-flagship" data-scrolled="false" data-que-page="landing">
       <div className="que-flagship__grain" aria-hidden="true" />
       <PublicSiteNav className="que-flagship__global-nav" />
 

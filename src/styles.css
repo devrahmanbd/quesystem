@@ -24299,3 +24299,185 @@ mark.doc-mark {
     max-width: none;
   }
 }
+
+/* ── Hero background visuals (Signal Atlas) ── */
+.que-flagship__hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center 20%;
+  background-repeat: no-repeat;
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+/* Per-page hero backgrounds — subtle, behind content */
+.que-features-page .que-flagship__hero::before {
+  background-image: url("/images/hero-features.png");
+  opacity: 0.12;
+}
+.que-why-page .que-flagship__hero::before {
+  background-image: url("/images/hero-why-que.png");
+  opacity: 0.12;
+}
+.que-pricing-page .que-flagship__hero::before {
+  background-image: url("/images/hero-pricing.png");
+  opacity: 0.12;
+}
+.que-solutions-page .que-flagship__hero::before {
+  background-image: url("/images/hero-solutions.png");
+  opacity: 0.12;
+}
+.que-resources .que-flagship__hero::before {
+  background-image: url("/images/hero-resources.png");
+  opacity: 0.12;
+}
+.que-flagship[data-que-page="landing"] .que-flagship__hero::before {
+  background-image: url("/images/hero-home.png");
+  opacity: 0.12;
+}
+.que-flagship__grain + * + main .que-flagship__hero::before {
+  background-image: url("/images/hero-home.png");
+  opacity: 0.12;
+}
+
+/* ── Additional page hero backgrounds ── */
+
+/* Contact page — que-marketing-page pattern */
+.que-marketing-page--contact > section:first-of-type {
+  position: relative;
+  overflow: hidden;
+}
+.que-marketing-page--contact > section:first-of-type::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/images/hero-contact.png");
+  background-size: cover;
+  background-position: center 30%;
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+/* Blog page — que-journal pattern */
+.que-journal__hero {
+  position: relative;
+}
+.que-journal__hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("/images/hero-blog.png");
+  background-size: cover;
+  background-position: center 20%;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+/* Legal pages — que-marketing-page pattern */
+.phase-10-trust-page > section:first-of-type {
+  position: relative;
+  overflow: hidden;
+}
+.phase-10-trust-page > section:first-of-type::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/images/hero-legal.png");
+  background-size: cover;
+  background-position: center 30%;
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+/* Docs page — que-docs-shell pattern */
+.que-docs-shell .que-docs-page__hero {
+  position: relative;
+}
+.que-docs-shell .que-docs-page__hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("/images/hero-docs.png");
+  background-size: cover;
+  background-position: center 20%;
+  opacity: 0.10;
+  pointer-events: none;
+}
+
+/* Booking engine page */
+.que-booking-engine-page .que-flagship__hero::before {
+  background-image: url("/images/hero-home.png");
+  opacity: 0.12;
+}
+
+/* Clinics page */
+.que-clinics-page .que-flagship__hero::before {
+  background-image: url("/images/hero-solutions.png");
+  opacity: 0.12;
+}
+
+/* Studios page */
+.que-studios-page .que-flagship__hero::before {
+  background-image: url("/images/hero-solutions.png");
+  opacity: 0.12;
+}
+
+/* Multi-location page */
+.que-multilocation-page .que-flagship__hero::before {
+  background-image: url("/images/hero-why-que.png");
+  opacity: 0.12;
+}
+
+/* Feature illustrations — used in section cards */
+.que-feature-illustration {
+  width: 100%;
+  max-width: 16rem;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 0 24px rgba(210, 255, 63, 0.15));
+}
+
+/* ── Feature illustration cards ── */
+.que-feature-illustration-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+.que-feature-illustration-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border: 1px solid var(--qf-line, rgba(218, 231, 232, 0.13));
+  border-radius: var(--qf-radius, 1.25rem);
+  background: rgba(11, 23, 39, 0.6);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.que-feature-illustration-card:hover {
+  border-color: rgba(210, 255, 63, 0.3);
+  box-shadow: 0 0 32px rgba(210, 255, 63, 0.08);
+}
+.que-feature-illustration-card img {
+  width: 100%;
+  max-width: 120px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.que-feature-illustration-card span {
+  font-family: var(--que-font-mono, "JetBrains Mono", monospace);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--qf-muted, #91a0ad);
+  text-align: center;
+}

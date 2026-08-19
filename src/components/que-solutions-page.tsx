@@ -1027,6 +1027,41 @@ export function QueSolutionsPage() {
           </div>
         </Section>
 
+        {/* Feature capability illustrations */}
+        <Section id="capabilities">
+          <SectionIntro
+            label="13 — PLATFORM CAPABILITIES"
+            title="Every industry, one engine."
+            lead="The same security, automation, analytics, and integration layer underneath every industry surface."
+          />
+          <div className="que-feature-illustration-grid que-solutions-page__reveal" aria-label="QUE platform capabilities">
+            <div className="que-feature-illustration-card">
+              <img src="/images/feature-security.png" alt="Security" loading="lazy" />
+              <span>Security & Isolation</span>
+            </div>
+            <div className="que-feature-illustration-card">
+              <img src="/images/feature-automation.png" alt="Automation" loading="lazy" />
+              <span>Automation</span>
+            </div>
+            <div className="que-feature-illustration-card">
+              <img src="/images/feature-analytics.png" alt="Analytics" loading="lazy" />
+              <span>Analytics</span>
+            </div>
+            <div className="que-feature-illustration-card">
+              <img src="/images/feature-embed.png" alt="Embed" loading="lazy" />
+              <span>Embed Widget</span>
+            </div>
+            <div className="que-feature-illustration-card">
+              <img src="/images/feature-multi-location.png" alt="Multi-location" loading="lazy" />
+              <span>Multi-Location</span>
+            </div>
+            <div className="que-feature-illustration-card">
+              <img src="/images/feature-partners.png" alt="Partners" loading="lazy" />
+              <span>Partners</span>
+            </div>
+          </div>
+        </Section>
+
         {/* 14 — FINAL CTA */}
         <section
           className="que-flagship__closing que-solutions-page__closing"
