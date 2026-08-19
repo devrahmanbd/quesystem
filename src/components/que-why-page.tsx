@@ -1562,6 +1562,33 @@ export function QueWhyPage() {
             signal, moving further and faster, with the context already attached.
           </p>
         </div>
+        {/* Feature capability illustrations */}
+        <div className="que-feature-illustration-grid que-why-page__reveal" aria-label="QUE capability illustrations">
+          <div className="que-feature-illustration-card">
+            <img src="/images/feature-security.png" alt="Security" loading="lazy" />
+            <span>Security</span>
+          </div>
+          <div className="que-feature-illustration-card">
+            <img src="/images/feature-automation.png" alt="Automation" loading="lazy" />
+            <span>Automation</span>
+          </div>
+          <div className="que-feature-illustration-card">
+            <img src="/images/feature-analytics.png" alt="Analytics" loading="lazy" />
+            <span>Analytics</span>
+          </div>
+          <div className="que-feature-illustration-card">
+            <img src="/images/feature-integration.png" alt="Integrations" loading="lazy" />
+            <span>Integrations</span>
+          </div>
+          <div className="que-feature-illustration-card">
+            <img src="/images/feature-reminders.png" alt="Reminders" loading="lazy" />
+            <span>Reminders</span>
+          </div>
+          <div className="que-feature-illustration-card">
+            <img src="/images/feature-queue.png" alt="Queue" loading="lazy" />
+            <span>Work Queue</span>
+          </div>
+        </div>
         <VisionChain />
         <p className="que-why-page__insight que-why-page__reveal">
           Signal becomes context. Context becomes decision. Decision becomes action. And the
