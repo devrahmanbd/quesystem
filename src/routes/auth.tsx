@@ -38,9 +38,27 @@ export const Route = createFileRoute("/auth")({
 
 type View = "landing" | "main" | "forgot" | "otp" | "emaillogin";
 
+/**
+ * Security: Only whitelisted admin emails can be routed to /admin.
+ * Even if the DB incorrectly assigns super_admin to a user,
+ * they won't reach the admin panel without a whitelisted email.
+ */
+const ADMIN_EMAIL_WHITELIST = new Set([
+  "admin@qubickle.com",
+  "devrahmanbd@gmail.com",
+]);
+
 async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> {
-  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
-  return data ? "/admin" : "/dashboard";
+  // DB-level check
+  const { data: roleData } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
+  if (!roleData) return "/dashboard";
+
+  // Code-level defense-in-depth: verify email is whitelisted
+  const { data: userData } = await supabase.auth.getUser();
+  const userEmail = userData?.user?.email?.toLowerCase();
+  const emailWhitelisted = userEmail ? ADMIN_EMAIL_WHITELIST.has(userEmail) : false;
+
+  return (roleData && emailWhitelisted) ? "/admin" : "/dashboard";
 }
 
 function AuthPage() {

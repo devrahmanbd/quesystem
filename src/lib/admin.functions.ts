@@ -2,22 +2,63 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+/**
+ * CRITICAL SECURITY: Email whitelist for super_admin access.
+ * Even if has_role() returns true (due to a DB misconfiguration),
+ * the user's email must also be in this whitelist to access admin.
+ * This is a defense-in-depth safeguard.
+ */
+const ADMIN_EMAIL_WHITELIST = new Set([
+  "admin@qubickle.com",
+  "devrahmanbd@gmail.com",
+]);
+
+/**
+ * Double-check admin access:
+ * 1. DB-level: has_role(userId, 'super_admin') must return true
+ * 2. Code-level: user's email must be in the admin whitelist
+ *
+ * Both conditions must be met. This prevents accidental or malicious
+ * super_admin assignments from granting admin access.
+ */
 async function assertAdmin(context: { supabase: any; userId: string }) {
-  const { data } = await context.supabase.rpc("has_role", {
+  const { data: roleData } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",
   });
-  if (!data) throw new Response("Forbidden", { status: 403 });
+
+  if (!roleData) throw new Response("Forbidden", { status: 403 });
+
+  // Code-level email whitelist check (defense in depth)
+  const { data: userData } = await context.supabase.auth.getUser();
+  const userEmail = userData?.user?.email?.toLowerCase();
+
+  if (!userEmail || !ADMIN_EMAIL_WHITELIST.has(userEmail)) {
+    // Log the attempted admin access for security monitoring
+    console.error(
+      `[SECURITY] Non-whitelisted user attempted admin access. userId=${context.userId} email=${userEmail ?? "unknown"}`,
+    );
+    throw new Response("Forbidden — not in admin whitelist", { status: 403 });
+  }
 }
 
 export const checkIsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data } = await context.supabase.rpc("has_role", {
+    const { data: roleData } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "super_admin",
     });
-    return { isAdmin: !!data };
+
+    if (!roleData) return { isAdmin: false };
+
+    // Defense-in-depth: also verify email is in the admin whitelist
+    const { data: userData } = await context.supabase.auth.getUser();
+    const userEmail = userData?.user?.email?.toLowerCase();
+    const emailWhitelisted = userEmail ? ADMIN_EMAIL_WHITELIST.has(userEmail) : false;
+
+    // Admin access requires BOTH: has_role=true AND email in whitelist
+    return { isAdmin: !!roleData && emailWhitelisted };
   });
 
 export const listTenants = createServerFn({ method: "GET" })
