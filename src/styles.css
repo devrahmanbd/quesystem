@@ -837,10 +837,10 @@
   font-weight: 600;
 }
 .que-compare-head--legacy {
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.52);
 }
 .que-compare-cell--legacy {
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.52);
 }
 .que-stat-band {
   display: flex;
@@ -6351,7 +6351,7 @@ mark.doc-mark {
 }
 .que-public-signal__footer {
   margin-top: 1rem;
-  color: rgba(219, 232, 255, 0.48);
+  color: rgba(219, 232, 255, 0.55);
   font-family: var(--ws-font-mono);
   font-size: 0.5625rem;
   font-weight: 700;
@@ -8102,7 +8102,7 @@ mark.doc-mark {
   --qf-ink-2: #0b1727;
   --qf-paper: #edf2f0;
   --qf-muted: #91a0ad;
-  --qf-muted-2: #5d6e7c;
+  --qf-muted-2: #7f92a8;
   --qf-line: rgba(218, 231, 232, 0.13);
   --qf-line-strong: rgba(218, 231, 232, 0.24);
   --qf-acid: #d2ff3f;
@@ -10769,7 +10769,7 @@ mark.doc-mark {
   --qf-ink-2: #0b1727;
   --qf-paper: #edf2f0;
   --qf-muted: #91a0ad;
-  --qf-muted-2: #5d6e7c;
+  --qf-muted-2: #7f92a8;
   --qf-line: rgba(218, 231, 232, 0.13);
   --qf-line-strong: rgba(218, 231, 232, 0.24);
   --qf-acid: #d2ff3f;
@@ -11178,7 +11178,7 @@ mark.doc-mark {
   color: var(--qf-ink);
 }
 .que-features-page__section--light .que-features-page__problem-detail {
-  color: #5d6e7c;
+  color: #7f92a8;
 }
 .que-features-page__section--light .que-features-page__hero-accent {
   color: #4f8f1f;
@@ -12654,7 +12654,7 @@ mark.doc-mark {
   border-bottom: 1px solid rgba(7, 17, 31, 0.08);
 }
 .que-booking-page__section--light .que-flagship__section-label {
-  color: #5d6e7c;
+  color: #7f92a8;
 }
 .que-booking-page__section--light .que-booking-page__reveal > h2,
 .que-booking-page__section--light .que-booking-page__split h2,
@@ -22836,7 +22836,7 @@ mark.doc-mark {
 .que-journal__topic-count {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.7rem;
-  color: var(--qf-muted-2, #5d6e7c);
+  color: var(--qf-muted-2, #7f92a8);
 }
 .que-journal__topic.is-active .que-journal__topic-count {
   color: #d2ff3f;
@@ -23855,7 +23855,7 @@ mark.doc-mark {
   margin-left: auto;
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.68rem;
-  color: var(--qf-muted-2, #5d6e7c);
+  color: var(--qf-muted-2, #7f92a8);
 }
 .que-resources__card-body h3 {
   font-size: 1.13rem;
@@ -23935,7 +23935,7 @@ mark.doc-mark {
   max-width: 320px;
 }
 .que-resources__search svg {
-  color: var(--qf-muted-2, #5d6e7c);
+  color: var(--qf-muted-2, #7f92a8);
   flex: none;
 }
 .que-resources__search input {
@@ -23956,7 +23956,7 @@ mark.doc-mark {
   gap: 0.4rem;
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.72rem;
-  color: var(--qf-muted-2, #5d6e7c);
+  color: var(--qf-muted-2, #7f92a8);
 }
 
 /* empty state */
