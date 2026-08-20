@@ -28,10 +28,10 @@ function timeAgo(iso: string | null) {
 function StatusBadge({ status, error }: { status?: string | null; error?: string | null }) {
   const ok = !error && (status === "idle" || status === "ok" || status === "success");
   const cls = error
-    ? "bg-red-50 text-red-700 ring-red-200"
+    ? "bg-red-500/15 text-red-300 ring-red-500/30"
     : ok
-      ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-      : "bg-amber-50 text-amber-700 ring-amber-200";
+      ? "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30"
+      : "bg-amber-500/15 text-amber-300 ring-amber-500/30";
   return (
     <span
       className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ring-1 ${cls}`}
@@ -230,8 +230,8 @@ function StatusPage() {
                   {data.calendars.flatMap((c: any) =>
                     c.last_sync_error
                       ? [
-                          <tr key={`${c.id}-err`} className="border-t border-border bg-red-50/40">
-                            <td colSpan={6} className="p-3 text-xs text-red-700">
+                          <tr key={`${c.id}-err`} className="border-t border-border bg-red-500/10">
+                            <td colSpan={6} className="p-3 text-xs text-red-300">
                               ⚠ {c.last_sync_error} — try reconnecting from Calendar settings.
                             </td>
                           </tr>,

@@ -95,7 +95,7 @@ function OnboardingWizard() {
         {STEPS.map((s, i) => (
           <li
             key={s}
-            className={`flex-1 rounded border px-3 py-2 text-center ${i === step ? "border-primary bg-primary/5 font-medium" : i < step ? "border-emerald-500/40 text-emerald-700" : "text-muted-foreground"}`}
+            className={`flex-1 rounded border px-3 py-2 text-center ${i === step ? "border-primary bg-primary/5 font-medium" : i < step ? "border-emerald-500/40 text-emerald-300" : "text-muted-foreground"}`}
           >
             {i + 1}. {s}
           </li>

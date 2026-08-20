@@ -203,7 +203,7 @@ function SystemUpdatesPage() {
                 Pull releases
               </Button>
             </div>
-            <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
+            <div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300 space-y-1">
               <p className="font-semibold">⚠ Production deploy — preflight</p>
               <ul className="list-disc pl-4 space-y-0.5">
                 <li>
@@ -227,7 +227,7 @@ function SystemUpdatesPage() {
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Release tag</label>
               {releases.data?.error ? (
-                <p className="text-xs text-amber-700">{releases.data.error}</p>
+                <p className="text-xs text-amber-300">{releases.data.error}</p>
               ) : null}
               {releases.data?.releases?.length ? (
                 <select
@@ -284,7 +284,7 @@ function SystemUpdatesPage() {
                       {new Date(latestBackup.created_at).toLocaleString()}
                     </span>
                   ) : (
-                    <span className="ml-1 text-amber-700">No backup recorded yet.</span>
+                    <span className="ml-1 text-amber-300">No backup recorded yet.</span>
                   )}
                 </span>
               </label>

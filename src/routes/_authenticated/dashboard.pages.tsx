@@ -114,7 +114,7 @@ function PagesInner({ companyId }: { companyId: string }) {
                     <span className="ml-2 text-xs text-muted-foreground">/{p.slug}</span>
                   </span>
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${p.status === "published" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}
+                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${p.status === "published" ? "bg-emerald-500/15 text-emerald-300" : "bg-muted text-muted-foreground"}`}
                   >
                     {p.status}
                   </span>
@@ -322,7 +322,7 @@ function PageEditor({
           className="flex-1 min-w-[14rem] rounded border border-border bg-background px-3 py-2 font-display text-xl"
         />
         <span
-          className={`rounded px-2 py-1 text-xs ${status === "published" ? "bg-emerald-100 text-emerald-700" : status === "scheduled" ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"}`}
+          className={`rounded px-2 py-1 text-xs ${status === "published" ? "bg-emerald-500/15 text-emerald-300" : status === "scheduled" ? "bg-amber-500/15 text-amber-300" : "bg-muted text-muted-foreground"}`}
         >
           {status === "scheduled" && scheduledFor
             ? `Scheduled · ${new Date(scheduledFor).toLocaleString()}`

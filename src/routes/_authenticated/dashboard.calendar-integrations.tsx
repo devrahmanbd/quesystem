@@ -37,9 +37,9 @@ import { toast } from "sonner";
 
 function StatusBadge({ status, error }: { status?: string | null; error?: string | null }) {
   const map: Record<string, string> = {
-    ok: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
-    syncing: "bg-blue-500/15 text-blue-700 border-blue-500/30",
-    error: "bg-red-500/15 text-red-700 border-red-500/30",
+    ok: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+    syncing: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+    error: "bg-red-500/15 text-red-300 border-red-500/30",
     idle: "bg-muted text-muted-foreground border-border",
   };
   const s = status ?? "idle";
@@ -253,7 +253,7 @@ export function CalendarIntegrations() {
           conflict-free booking.
         </p>
         {search.connected === "1" && (
-          <div className="mt-3 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">
+          <div className="mt-3 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
             Calendar connected.
           </div>
         )}

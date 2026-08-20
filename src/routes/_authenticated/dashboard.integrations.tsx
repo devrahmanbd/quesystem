@@ -198,9 +198,9 @@ const CATEGORIES = [
 ] as const;
 
 const STATUS_STYLE: Record<Integration["status"], string> = {
-  live: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  beta: "bg-amber-50 text-amber-700 ring-amber-200",
-  "byo-keys": "bg-slate-50 text-slate-700 ring-slate-200",
+  live: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30",
+  beta: "bg-amber-500/15 text-amber-300 ring-amber-500/30",
+  "byo-keys": "bg-slate-500/15 text-slate-300 ring-slate-500/30",
 };
 
 function IntegrationsPage() {

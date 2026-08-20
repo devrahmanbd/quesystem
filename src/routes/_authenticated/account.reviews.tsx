@@ -36,16 +36,16 @@ function AccountReviewsPage() {
     <CustomerShell>
       <section className="max-w-3xl space-y-8">
         <header>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
             Share your experience
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Leave a review</h1>
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="mt-3 text-sm text-muted-foreground">
             Reviews are available after completed appointments.
           </p>
         </header>
         {bookings.length === 0 && (
-          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-sm text-slate-600">
+          <div className="rounded-xl border border-dashed border-border bg-card p-8 text-sm text-muted-foreground">
             No appointments are awaiting a review.
           </div>
         )}

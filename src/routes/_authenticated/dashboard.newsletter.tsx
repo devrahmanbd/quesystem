@@ -160,10 +160,10 @@ function NewsletterPage() {
                         <span
                           className={`inline-block rounded px-2 py-0.5 text-xs ${
                             r.status === "subscribed"
-                              ? "bg-green-100 text-green-800"
+                              ? "bg-green-500/15 text-green-300"
                               : r.status === "unsubscribed"
-                                ? "bg-red-100 text-red-800"
-                                : "bg-yellow-100 text-yellow-800"
+                                ? "bg-red-500/15 text-red-300"
+                                : "bg-yellow-500/15 text-yellow-300"
                           }`}
                         >
                           {r.status}
