@@ -8,6 +8,7 @@ import {
   apiError,
   apiSuccess,
 } from "@/lib/api-v1-auth.server";
+import { resolveApiV1RateLimit, rateLimit } from "@/lib/rate-limit.server";
 
 const WEBHOOK_KINDS = [
   "generic",
@@ -47,6 +48,21 @@ export const Route = createFileRoute("/api/v1/webhooks")({
           requiredScopes: ["webhooks:manage"],
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
+
+        // Per-endpoint rate limiting
+        const rlConfig = resolveApiV1RateLimit("/api/v1/webhooks", 120, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.webhooks.read",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
 
         const { data, error } = await supabaseAdmin
           .from("outbound_webhooks" as never)
@@ -92,6 +108,21 @@ export const Route = createFileRoute("/api/v1/webhooks")({
           requiredScopes: ["webhooks:manage"],
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
+
+        // Per-endpoint rate limiting (stricter for writes)
+        const rlConfig = resolveApiV1RateLimit("/api/v1/webhooks", 30, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.webhooks.write",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
 
         const body = await request.json().catch(() => null);
         if (!body) return apiError(400, "Invalid JSON body");

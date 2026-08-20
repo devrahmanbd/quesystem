@@ -6,6 +6,7 @@ import {
   apiError,
   apiSuccess,
 } from "@/lib/api-v1-auth.server";
+import { resolveApiV1RateLimit, rateLimit } from "@/lib/rate-limit.server";
 
 export const Route = createFileRoute("/api/v1/availability")({
   server: {
@@ -22,6 +23,21 @@ export const Route = createFileRoute("/api/v1/availability")({
           requiredScopes: ["availability:read"],
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
+
+        // Per-endpoint rate limiting
+        const rlConfig = resolveApiV1RateLimit("/api/v1/availability", 120, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.availability",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
 
         const url = new URL(request.url);
         const serviceId = url.searchParams.get("service_id");
