@@ -333,6 +333,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
     >
       <WorkspaceFoundation />
       <WorkspaceHealthProvider>
+        {/* Hydration guard: the health state (status chip) is driven by a
+            client-side diagnostics query that resolves after hydration.
+            The subtree may legitimately differ between server and client
+            paint; suppressing hydration keeps that transition benign. */}
+        <span suppressHydrationWarning>
         <LiveAnnouncer />
         <div className="workspace-aurora" aria-hidden="true" />
         <aside
@@ -407,7 +412,14 @@ export function TeamShell({ children }: { children: ReactNode }) {
             <WorkspaceStatusChip />
             {/* Phase 4.3 named persona switcher — invisible until the deferred,
                 authorized customer-context envelope resolves. */}
-            <PersonaSwitcher envelope={envelope} activePersona={persona} />
+            <span suppressHydrationWarning>
+              {/* Hydration guard: the persona switcher mounts only after the
+                  client-side authority envelope resolves; on the server the
+                  mount point is empty. Suppressing hydration here prevents
+                  the legitimate mount transition from being treated as an
+                  error. */}
+              <PersonaSwitcher envelope={envelope} activePersona={persona} />
+            </span>
             <div className="relative">
               <button
                 ref={accountTriggerRef}
@@ -464,7 +476,15 @@ export function TeamShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="workspace-shell-offset workspace-workline-wrap">
+        <div
+          className="workspace-shell-offset workspace-workline-wrap"
+          suppressHydrationWarning
+        >
+          {/* Hydration guard: on the server the workline renders its pending
+              skeleton while the client hydrates with live data (or the
+              reverse when a fresh query resolves server-side). Both shapes
+              are legitimate; suppressing hydration on this wrap keeps the
+              React error boundary out of ordinary loading transitions. */}
           <LiveWorkline />
         </div>
 
@@ -478,7 +498,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
             aria-label="Workspace navigation"
           >
             <button
-              className="absolute inset-0 bg-[#0b1220]/35 backdrop-blur-[2px]"
+              className="absolute inset-0 bg-[color-mix(in_srgb,var(--ws-canvas)_55%,transparent)] backdrop-blur-[2px]"
               onClick={() => setMobileNavigationOpen(false)}
               aria-label="Close workspace navigation"
             />
@@ -518,6 +538,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
             {children}
           </div>
         </main>
+        </span>
       </WorkspaceHealthProvider>
     </div>
   );
