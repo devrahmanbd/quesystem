@@ -23,6 +23,16 @@ export const trackEventSchema = z
       "form_error",
       "form_failure",
       "document_discovery",
+      // Workspace UX diagnostics emitted by the dashboard shell (hydration
+      // motion/contrast/transparency observers and rail-preference helpers).
+      // These are non-identifying capability signals, never marketing events.
+      "workspace_foundation_ready",
+      "workspace_capability_sync",
+      "workspace_capability_fallback",
+      "workspace_preference_read_failed",
+      "workspace_preference_write_failed",
+      "workspace_invalid_preference",
+      "workspace_preference_changed",
     ]),
     path: z.string().max(512).regex(/^\//).optional(),
     referrer: z.string().max(512).optional(),
