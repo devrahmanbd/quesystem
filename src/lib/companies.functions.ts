@@ -121,6 +121,7 @@ export const createMyCompany = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
+    // 1. Create the company for the authenticated caller (RLS-gated).
     const { data: created, error } = await context.supabase
       .from("companies")
       .insert({
@@ -132,6 +133,25 @@ export const createMyCompany = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw error;
+
+    // 2. Bootstrap the caller's authority: a company owner must hold the
+    //    `owner` role so the workspace shell surfaces the owner dashboard
+    //    instead of the dead-end "workspace not ready" surface. Written
+    //    through the service-role client so RLS (deny-write on user_roles)
+    //    cannot block the legitimate owner grant; the caller is still the
+    //    authenticated owner of the just-created company, so this cannot be
+    //    abused to elevate anyone else.
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await (supabaseAdmin as any)
+        .from("user_roles")
+        .upsert({ user_id: context.userId, role: "owner" }, { onConflict: "user_id,role" });
+    } catch (roleError) {
+      // Non-fatal: the company exists and the owner can retry via the role
+      // repair path; log for observability without failing the creation.
+      console.error("[companies] owner role grant failed", (roleError as Error).message);
+    }
+
     return created;
   });
 

@@ -18,7 +18,28 @@ export function useRoles() {
       if (!uid) return [];
       const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", uid);
       if (error) return [];
-      return (data ?? []).map((r) => r.role as AppRole);
+      let roles = (data ?? []).map((r) => r.role as AppRole);
+      // Derivation fallback: a user with no `user_roles` rows yet (fresh
+      // signup) but who owns a company or belongs to one should still see
+      // the matching dashboard surface instead of the dead-end "workspace
+      // not ready" card. `user_roles` remains the authority source for
+      // anything privileged; this only covers the bootstrap window until
+      // the role grant lands. Server functions re-check authority through
+      // `has_role` and explicit table ownership, so nothing elevated is
+      // granted here.
+      if (roles.length === 0) {
+        const [{ data: owned }, { data: member }] = await Promise.all([
+          supabase.from("companies").select("id").eq("owner_id", uid).maybeSingle(),
+          supabase
+            .from("company_members")
+            .select("company_id")
+            .eq("user_id", uid)
+            .maybeSingle(),
+        ]);
+        if (owned?.id) roles = ["owner"];
+        else if (member?.company_id) roles = ["staff"];
+      }
+      return roles;
     },
   });
 
