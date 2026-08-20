@@ -1,31 +1,24 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCompanyAccess } from "./company-access";
 
 /**
  * Admin functions for managing embed origin allowlist.
  * Only accessible to company members (admin/owner roles).
+ *
+ * SECURITY: All functions now use requireSupabaseAuth middleware to enforce
+ * authentication at the server function level (not just the route level).
  */
 
 export const listEmbedAllowlist = createServerFn({ method: "GET" })
-  .middleware([])
+  .middleware([requireSupabaseAuth])
   .validator(z.object({ companyId: z.string().uuid() }))
-  .handler(async ({ data }) => {
-    const sb = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
+  .handler(async ({ context, data }) => {
+    // Verify company access (tenant isolation)
+    await requireCompanyAccess(context.supabase, data.companyId, context.userId);
 
-    // Get authenticated user
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) throw new Error("Unauthorized");
-
-    // Verify company access
-    await requireCompanyAccess(sb, data.companyId, user.id);
-
-    const { data: entries, error } = await sb
+    const { data: entries, error } = await context.supabase
       .from("embed_allowlist")
       .select("*")
       .eq("company_id", data.companyId)
@@ -36,7 +29,7 @@ export const listEmbedAllowlist = createServerFn({ method: "GET" })
   });
 
 export const addEmbedOrigin = createServerFn({ method: "POST" })
-  .middleware([])
+  .middleware([requireSupabaseAuth])
   .validator(
     z.object({
       companyId: z.string().uuid(),
@@ -44,17 +37,9 @@ export const addEmbedOrigin = createServerFn({ method: "POST" })
       bookingSlug: z.string().optional().nullable(),
     }),
   )
-  .handler(async ({ data }) => {
-    const sb = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
-
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) throw new Error("Unauthorized");
-
-    await requireCompanyAccess(sb, data.companyId, user.id);
+  .handler(async ({ context, data }) => {
+    // Verify company access (tenant isolation)
+    await requireCompanyAccess(context.supabase, data.companyId, context.userId);
 
     // Validate origin format
     const origin = data.origin.trim();
@@ -62,7 +47,7 @@ export const addEmbedOrigin = createServerFn({ method: "POST" })
       throw new Error("Invalid origin format. Must be a valid URL origin (e.g., https://example.com) or * for all.");
     }
 
-    const { error } = await sb.from("embed_allowlist").insert({
+    const { error } = await context.supabase.from("embed_allowlist").insert({
       company_id: data.companyId,
       allowed_origin: origin,
       booking_slug: data.bookingSlug || null,
@@ -74,26 +59,18 @@ export const addEmbedOrigin = createServerFn({ method: "POST" })
   });
 
 export const removeEmbedOrigin = createServerFn({ method: "POST" })
-  .middleware([])
+  .middleware([requireSupabaseAuth])
   .validator(
     z.object({
       companyId: z.string().uuid(),
       entryId: z.string().uuid(),
     }),
   )
-  .handler(async ({ data }) => {
-    const sb = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
+  .handler(async ({ context, data }) => {
+    // Verify company access (tenant isolation)
+    await requireCompanyAccess(context.supabase, data.companyId, context.userId);
 
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) throw new Error("Unauthorized");
-
-    await requireCompanyAccess(sb, data.companyId, user.id);
-
-    const { error } = await sb
+    const { error } = await context.supabase
       .from("embed_allowlist")
       .delete()
       .eq("id", data.entryId)
@@ -104,7 +81,7 @@ export const removeEmbedOrigin = createServerFn({ method: "POST" })
   });
 
 export const getEmbedAnalytics = createServerFn({ method: "GET" })
-  .middleware([])
+  .middleware([requireSupabaseAuth])
   .validator(
     z.object({
       companyId: z.string().uuid(),
@@ -112,21 +89,13 @@ export const getEmbedAnalytics = createServerFn({ method: "GET" })
       days: z.number().min(1).max(90).default(7),
     }),
   )
-  .handler(async ({ data }) => {
-    const sb = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
-
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) throw new Error("Unauthorized");
-
-    await requireCompanyAccess(sb, data.companyId, user.id);
+  .handler(async ({ context, data }) => {
+    // Verify company access (tenant isolation)
+    await requireCompanyAccess(context.supabase, data.companyId, context.userId);
 
     const since = new Date(Date.now() - data.days * 24 * 60 * 60 * 1000).toISOString();
 
-    let query = sb
+    let query = context.supabase
       .from("embed_analytics")
       .select("embedder_origin, event_type, count", { count: "exact" })
       .eq("company_id", data.companyId)

@@ -7,6 +7,7 @@ import {
   apiError,
   apiSuccess,
 } from "@/lib/api-v1-auth.server";
+import { resolveApiV1RateLimit, rateLimit, API_V1_MAX_PAGE_SIZE } from "@/lib/rate-limit.server";
 
 export const Route = createFileRoute("/api/v1/bookings")({
   server: {
@@ -23,12 +24,27 @@ export const Route = createFileRoute("/api/v1/bookings")({
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
 
+        // Per-endpoint rate limiting
+        const rlConfig = resolveApiV1RateLimit("/api/v1/bookings", 120, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.bookings.read",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
+
         const url = new URL(request.url);
         const status = url.searchParams.get("status");
         const from = url.searchParams.get("from");
         const to = url.searchParams.get("to");
         const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1") || 1);
-        const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit") ?? "50") || 50));
+        const limit = Math.min(API_V1_MAX_PAGE_SIZE, Math.max(1, parseInt(url.searchParams.get("limit") ?? "50") || 50));
         const offset = (page - 1) * limit;
 
         let query = supabaseAdmin
@@ -69,6 +85,21 @@ export const Route = createFileRoute("/api/v1/bookings")({
           requiredScopes: ["bookings:write"],
         });
         if (!auth.ok) return apiError(auth.status, auth.error, "AUTH_FAILED");
+
+        // Per-endpoint rate limiting (stricter for writes)
+        const rlConfig = resolveApiV1RateLimit("/api/v1/bookings", 30, 60);
+        const rl = await rateLimit({
+          bucket: "api.v1.bookings.write",
+          key: auth.context.keyId,
+          limit: rlConfig.limit,
+          windowSec: rlConfig.windowSec,
+          tier: "API",
+          tenantId: auth.context.companyId,
+          failureMode: "closed",
+        });
+        if (!rl.ok) {
+          return apiError(429, "Rate limit exceeded", "RATE_LIMITED");
+        }
 
         const body = await request.json().catch(() => null);
         if (!body) return apiError(400, "Invalid JSON body");
