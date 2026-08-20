@@ -329,6 +329,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
       className="que-workspace workspace-shell"
       data-rail-expanded={railExpanded}
       data-motion={motion}
+      suppressHydrationWarning
     >
       <WorkspaceFoundation />
       <WorkspaceHealthProvider>
