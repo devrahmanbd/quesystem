@@ -40,7 +40,50 @@ export const trackEventSchema = z
     utm_medium: z.string().max(120).optional(),
     utm_campaign: z.string().max(120).optional(),
   })
-  .strict();
+  // The client-side analytics emitter sometimes attaches an internal
+  // `props` key (component metadata used by the emitter, not telemetry).
+  // Strip it rather than rejecting the whole event — a noisy console 400
+  // on every page view helps nobody, and the payload otherwise validates.
+  .transform((input, ctx) => {
+    const { props: _props, ...rest } = input as Record<string, unknown>;
+    try {
+      return rest;
+    } finally {
+      void ctx; // keep type inference intact
+    }
+  })
+  .pipe(
+    z.object({
+      session_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+      event_type: z.enum([
+        "page_view",
+        "cta_view",
+        "cta_click",
+        "cta_impression",
+        "cta_activation",
+        "form_start",
+        "form_submit",
+        "form_submit_attempt",
+        "form_validation_error",
+        "form_success",
+        "form_error",
+        "form_failure",
+        "document_discovery",
+        "workspace_foundation_ready",
+        "workspace_capability_sync",
+        "workspace_capability_fallback",
+        "workspace_preference_read_failed",
+        "workspace_preference_write_failed",
+        "workspace_invalid_preference",
+        "workspace_preference_changed",
+      ]),
+      path: z.string().max(512).regex(/^\//).optional(),
+      referrer: z.string().max(512).optional(),
+      utm_source: z.string().max(120).optional(),
+      utm_medium: z.string().max(120).optional(),
+      utm_campaign: z.string().max(120).optional(),
+    }),
+  );
 
 export type SafeTrackEvent = z.infer<typeof trackEventSchema>;
 
