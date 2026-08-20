@@ -3,7 +3,7 @@
 **Target server:** 88.99.250.99 (que.qubickle.com)  
 **Stack:** Self-hosted Ubuntu, Node.js 22, pnpm, Supabase (separate host)  
 **Date:** August 20, 2026  
-**Commit to deploy:** `b02c699` (or latest `main`)
+**Commit to deploy:** `13c2733` (or later on `main`)
 
 ---
 
@@ -17,6 +17,8 @@
 | Missing auth on admin functions | Unauthorized access to admin features | Added `requireSupabaseAuth` middleware |
 | Missing rate limits on API v1 | 4 endpoints unprotected | Added per-endpoint rate limiting |
 | WCAG contrast failures | Text too dim to read | Improved contrast ratios |
+| Fresh account stuck on workspace access | New owner remains on “workspace not ready” after company creation | Owner-role bootstrap + role derivation fallback |
+| Analytics console spam | Repeated `/api/public/track` 400 responses | Safely strips the analytics emitter’s internal `props` metadata |
 
 ---
 
@@ -120,11 +122,13 @@ pm2 restart que
 pm2 restart all
 ```
 
-### Option B: Systemd
+### Option B: Systemd (**recommended for permanent hosting**)
 
 ```bash
 systemctl restart que
 ```
+
+For a reboot-safe, automatically supervised installation, use the full procedure in [`PERMANENT-HOSTING-RUNBOOK.md`](./PERMANENT-HOSTING-RUNBOOK.md) and install `deploy/que.service.example` as `/etc/systemd/system/que.service`.
 
 ### Option C: Manual restart (kill + start)
 
