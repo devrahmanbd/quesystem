@@ -164,7 +164,7 @@ function RetentionPage() {
                   <span className="text-muted-foreground">({ago(sec.ran_at)})</span>
                 </p>
                 <p className="mt-1 text-xs">
-                  <span className="text-emerald-700">{sec.passed ?? 0} passed</span>
+                  <span className="text-emerald-300">{sec.passed ?? 0} passed</span>
                   {" · "}
                   <span className={sec.failed ? "text-destructive" : "text-muted-foreground"}>
                     {sec.failed ?? 0} failed

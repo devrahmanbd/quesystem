@@ -303,7 +303,7 @@ function DomainsPage() {
 function StatusBadge({ status }: { status: string }) {
   const color =
     status === "verified" || status === "active"
-      ? "bg-green-500/15 text-green-600 dark:text-green-400"
+      ? "bg-green-500/15 text-green-300"
       : status === "failed"
         ? "bg-destructive/15 text-destructive"
         : "bg-muted text-muted-foreground";

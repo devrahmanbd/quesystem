@@ -1400,47 +1400,52 @@ mark.doc-mark {
    ============================================================ */
 .que-workspace {
   /* Prism Control: semantic tokens belong to the subscriber domain only. */
-  /* Prism Control surface aliases inherit the canonical §2.1 meanings. The
-     --ws-* names remain compatibility aliases for existing subscribers, but
-     no longer own an independent hue palette. */
-  --ws-canvas: var(--que-canvas);
-  --ws-surface: var(--que-surface-opaque);
-  --ws-surface-muted: var(--que-surface-muted);
-  --ws-surface-raised: var(--que-surface-opaque);
-  --ws-ink: var(--que-ink);
-  --ws-muted: var(--que-ink-muted);
-  --ws-subtle: #7d8ba0;
-  --ws-border: var(--que-border);
-  --ws-border-strong: var(--que-border-strong);
-  --ws-action: var(--que-action);
-  --ws-action-strong: var(--que-action-hover);
-  --ws-action-soft: var(--que-action-soft);
-  --ws-violet: var(--que-energy);
-  --ws-violet-soft: var(--que-energy-soft);
-  --ws-coral: var(--que-attention);
-  --ws-coral-soft: var(--que-attention-soft);
-  --ws-live: var(--que-live);
-  --ws-live-soft: var(--que-live-soft);
-  --ws-success: var(--que-completion);
-  --ws-success-soft: var(--que-completion-soft);
-  --ws-warning: var(--que-risk);
-  --ws-warning-soft: var(--que-risk-soft);
-  --ws-danger: var(--que-failure);
-  --ws-danger-soft: var(--que-failure-soft);
-  --ws-focus: rgba(47, 107, 255, 0.38);
+  /* ============================================================
+     Signal Atlas — Workspace Premium Palette (2026-08-21)
+     The marketing pages use --qf-* tokens (navy #07111f, lime #d2ff3f).
+     This maps the same premium palette onto the workspace so the
+     dashboard feels like the same product as the marketing site.
+     ============================================================ */
+  --ws-canvas: #07111f;
+  --ws-surface: #0b1727;
+  --ws-surface-muted: #142133;
+  --ws-surface-raised: #0d1b2e;
+  --ws-ink: #edf2f0;
+  --ws-muted: #91a0ad;
+  --ws-subtle: #7f92a8;
+  --ws-border: rgba(218, 231, 232, 0.13);
+  --ws-border-strong: rgba(218, 231, 232, 0.24);
+  --ws-action: #d2ff3f;
+  --ws-action-strong: #b8e635;
+  --ws-action-soft: rgba(210, 255, 63, 0.12);
+  --ws-action-pressed: #a5d62e;
+  --ws-action-disabled: rgba(210, 255, 63, 0.3);
+  --ws-violet: #a78bfa;
+  --ws-violet-soft: rgba(167, 139, 250, 0.12);
+  --ws-coral: #ff8767;
+  --ws-coral-soft: rgba(255, 135, 103, 0.12);
+  --ws-live: #6fd8ff;
+  --ws-live-soft: rgba(111, 216, 255, 0.12);
+  --ws-success: #34d399;
+  --ws-success-soft: rgba(52, 211, 153, 0.12);
+  --ws-warning: #fbbf24;
+  --ws-warning-soft: rgba(251, 191, 36, 0.12);
+  --ws-danger: #f87171;
+  --ws-danger-soft: rgba(248, 113, 113, 0.12);
+  --ws-focus: rgba(210, 255, 63, 0.38);
   /* Progressive enhancement only: the opaque/rgba fallback above is the
      first-paint contract for engines without color-mix support. */
   @supports (color: color-mix(in srgb, black 50%, transparent)) {
-    --ws-focus: color-mix(in srgb, var(--que-focus) 38%, transparent);
+    --ws-focus: color-mix(in srgb, var(--ws-action) 38%, transparent);
   }
-  --ws-aura-blue: rgba(47, 107, 255, 0.14);
-  --ws-aura-violet: rgba(124, 77, 255, 0.1);
-  --ws-aura-aqua: rgba(0, 191, 198, 0.1);
+  --ws-aura-blue: rgba(92, 140, 255, 0.1);
+  --ws-aura-violet: rgba(167, 139, 250, 0.08);
+  --ws-aura-aqua: rgba(111, 216, 255, 0.08);
   --ws-radius-control: 0.75rem;
   --ws-radius-panel: 1.125rem;
   --ws-shadow-float:
-    0 22px 54px -30px rgba(18, 42, 82, 0.28), 0 8px 20px -16px rgba(18, 42, 82, 0.18);
-  --ws-shadow-active: 0 14px 30px -20px rgba(47, 107, 255, 0.58);
+    0 22px 54px -30px rgba(0, 0, 0, 0.5), 0 8px 20px -16px rgba(0, 0, 0, 0.3);
+  --ws-shadow-active: 0 14px 30px -20px rgba(210, 255, 63, 0.3);
   --ws-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ws-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ws-duration-press: 90ms;
@@ -1653,6 +1658,17 @@ mark.doc-mark {
   position: relative;
   min-height: 100dvh;
   background: var(--ws-canvas);
+}
+.workspace-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(60rem 40rem at 8% 12%, rgba(210, 255, 63, 0.015), transparent 60%),
+    radial-gradient(50rem 35rem at 88% 8%, rgba(167, 139, 250, 0.01), transparent 55%),
+    radial-gradient(45rem 30rem at 72% 88%, rgba(111, 216, 255, 0.008), transparent 55%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 /*
@@ -1989,8 +2005,8 @@ mark.doc-mark {
 
 .workspace-rail,
 .workspace-topbar {
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+  background: rgba(7, 17, 31, 0.92);
+  box-shadow: 0 1px 0 rgba(218, 231, 232, 0.06) inset;
 }
 
 .workspace-rail {
@@ -2009,12 +2025,12 @@ mark.doc-mark {
 }
 
 .workspace-brand-mark {
-  border: 1px solid color-mix(in srgb, var(--ws-border) 78%, white);
+  border: 1px solid color-mix(in srgb, var(--ws-action) 40%, var(--ws-border));
   border-radius: 0.875rem;
-  background: linear-gradient(145deg, #ffffff, #eef3fb);
+  background: linear-gradient(145deg, #0d1b2e, #142133);
   box-shadow:
-    0 8px 18px -14px rgba(47, 107, 255, 0.52),
-    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+    0 8px 18px -14px rgba(210, 255, 63, 0.2),
+    0 1px 0 rgba(218, 231, 232, 0.08) inset;
 }
 
 .workspace-nav-group-label,
@@ -2032,6 +2048,7 @@ mark.doc-mark {
   border: 1px solid transparent;
   border-radius: var(--ws-radius-control);
   color: var(--ws-muted);
+  font-weight: 600;
   transition:
     color var(--ws-duration-control) var(--ws-ease-out),
     background-color var(--ws-duration-control) var(--ws-ease-out),
@@ -2043,6 +2060,7 @@ mark.doc-mark {
 .workspace-nav-link:hover {
   background: var(--ws-surface-muted);
   color: var(--ws-ink);
+  box-shadow: 0 0 20px rgba(210, 255, 63, 0.04);
 }
 
 .workspace-nav-link:active,
@@ -2051,10 +2069,10 @@ mark.doc-mark {
 }
 
 .workspace-nav-link.is-active {
-  border-color: color-mix(in srgb, var(--ws-action) 18%, transparent);
-  background: linear-gradient(105deg, var(--ws-action-soft), var(--ws-violet-soft));
-  box-shadow: inset 3px 0 0 var(--ws-action);
-  color: var(--ws-action-strong);
+  border-color: color-mix(in srgb, var(--ws-action) 30%, transparent);
+  background: linear-gradient(105deg, var(--ws-action-soft), rgba(167, 139, 250, 0.06));
+  box-shadow: inset 3px 0 0 var(--ws-action), 0 0 16px rgba(210, 255, 63, 0.06);
+  color: var(--ws-action);
 }
 
 .workspace-nav-link:focus-visible,
@@ -2107,13 +2125,23 @@ mark.doc-mark {
 }
 
 .workspace-button--primary {
-  background: linear-gradient(125deg, var(--ws-action), var(--ws-action-strong));
-  color: #fff;
-  box-shadow: var(--ws-shadow-active);
+  background: linear-gradient(125deg, var(--ws-action), color-mix(in srgb, var(--ws-action) 88%, var(--ws-violet) 18%));
+  color: #07111f;
+  box-shadow: var(--ws-shadow-active), 0 0 24px -10px rgba(210, 255, 63, 0.5);
 }
 
 .workspace-button--primary:hover:not(:disabled) {
-  background: linear-gradient(125deg, var(--ws-action-strong), var(--ws-violet));
+  background: linear-gradient(125deg, color-mix(in srgb, var(--ws-action) 110%, transparent), var(--ws-action));
+  box-shadow: var(--ws-shadow-active), 0 0 32px -10px rgba(210, 255, 63, 0.7);
+  transform: translateY(-1px);
+}
+.workspace-button--primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.workspace-button--secondary:hover {
+  border-color: color-mix(in srgb, var(--ws-action) 22%, var(--ws-border));
+  background: color-mix(in srgb, var(--ws-action-soft) 45%, var(--ws-surface));
 }
 
 .workspace-button--secondary {
@@ -2161,10 +2189,9 @@ mark.doc-mark {
   margin-inline: auto;
   place-items: center;
   border-radius: 0.875rem;
-  background: #fff4ed;
+  background: color-mix(in srgb, var(--ws-warning) 14%, var(--ws-surface));
   color: var(--ws-warning);
 }
-
 .workspace-recovery h1 {
   margin-top: 1rem;
   color: var(--ws-ink);
@@ -2346,7 +2373,20 @@ mark.doc-mark {
   border: 1px solid var(--ws-border);
   border-radius: var(--ws-radius-panel);
   background: var(--ws-surface-raised);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+  box-shadow:
+    0 1px 0 rgba(237, 242, 240, 0.07) inset,
+    0 12px 32px -16px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+.workspace-panel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 1.5rem;
+  right: 1.5rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(210, 255, 63, 0.14), transparent);
+  pointer-events: none;
 }
 
 .workspace-panel--schedule {
@@ -2380,7 +2420,9 @@ mark.doc-mark {
   border: 1px solid var(--ws-border);
   border-radius: var(--ws-radius-panel);
   background: var(--ws-surface-raised);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+  box-shadow:
+    0 1px 0 rgba(237, 242, 240, 0.07) inset,
+    0 12px 32px -16px rgba(0, 0, 0, 0.45);
 }
 .workspace-mineral-panel__rule {
   border-top: 1px solid var(--ws-border);
@@ -2411,6 +2453,7 @@ mark.doc-mark {
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  text-shadow: 0 1px 0 rgba(237, 242, 240, 0.04);
   line-height: 1.45rem;
 }
 
@@ -2444,6 +2487,19 @@ mark.doc-mark {
   border: 1px solid color-mix(in srgb, var(--ws-action) 18%, var(--ws-border));
   border-radius: 0.875rem;
   background: linear-gradient(125deg, var(--ws-action-soft), var(--ws-violet-soft));
+  box-shadow: 0 1px 0 rgba(237, 242, 240, 0.07) inset, 0 20px 40px -24px rgba(210, 255, 63, 0.14);
+  position: relative;
+  overflow: hidden;
+}
+.workspace-next-booking::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(210, 255, 63, 0.55), transparent);
+  pointer-events: none;
 }
 
 .workspace-next-booking__icon,
@@ -2456,7 +2512,11 @@ mark.doc-mark {
   border-radius: 0.75rem;
   background: var(--ws-surface);
   color: var(--ws-action);
-  box-shadow: 0 4px 16px -10px rgba(21, 94, 239, 0.35);
+  border: 1px solid rgba(218, 231, 232, 0.08);
+  box-shadow: 0 4px 16px -10px rgba(210, 255, 63, 0.18);
+}
+.workspace-empty-state__icon--success {
+  box-shadow: 0 4px 16px -10px rgba(34, 197, 94, 0.22);
 }
 
 .workspace-schedule-row {
@@ -2504,7 +2564,7 @@ mark.doc-mark {
 }
 .workspace-status--live {
   background: var(--ws-live-soft);
-  color: #087a80;
+  color: var(--ws-live);
 }
 .workspace-status--success {
   background: var(--ws-success-soft);
@@ -2517,12 +2577,13 @@ mark.doc-mark {
   height: 2rem;
   place-items: center;
   border-radius: 999px;
-  background: #fff4ed;
+  background: color-mix(in srgb, var(--ws-warning) 12%, var(--ws-surface));
   color: var(--ws-warning);
   font-family: var(--ws-font-mono);
   font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(251, 191, 36, 0.2);
 }
 
 .workspace-attention-row {
@@ -2530,10 +2591,11 @@ mark.doc-mark {
   align-items: center;
   gap: 0.625rem;
   padding: 0.75rem;
-  border: 1px solid var(--ws-border);
+  border: 1px solid color-mix(in srgb, var(--ws-warning) 28%, var(--ws-border));
   border-radius: 0.75rem;
-  background: var(--ws-surface);
+  background: color-mix(in srgb, var(--ws-warning) 6%, var(--ws-surface));
   color: var(--ws-warning);
+  box-shadow: 0 10px 28px -18px rgba(255, 135, 103, 0.35);
 }
 
 .workspace-attention-row p:last-child {
@@ -2568,6 +2630,7 @@ mark.doc-mark {
   color: var(--ws-muted);
   font-size: 0.875rem;
   line-height: 1.35rem;
+  background: rgba(210, 255, 63, 0.015);
 }
 
 .workspace-empty-state--compact {
@@ -2913,11 +2976,11 @@ mark.doc-mark {
 }
 
 .workspace-workline__icon--attention {
-  background: #fff4ed;
+  background: color-mix(in srgb, var(--ws-warning) 14%, var(--ws-surface));
   color: var(--ws-warning);
 }
 .workspace-workline__icon--clear {
-  background: #ecfdf3;
+  background: color-mix(in srgb, var(--ws-success) 12%, var(--ws-surface));
   color: var(--ws-success);
 }
 
@@ -3245,6 +3308,22 @@ mark.doc-mark {
   flex-direction: column;
   gap: 0.5rem;
 }
+/* Phase 4: ambient signal sweep behind the decision lead — one soft
+ * lime glow that shifts the whole deck into the product's light. */
+.workspace-deck-root > .workspace-decision:first-of-type,
+.workspace-deck-root > div:has(> .workspace-decision:first-of-type) {
+  position: relative;
+}
+.workspace-deck-root > .workspace-decision:first-of-type::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  left: 30%;
+  width: 40%;
+  height: 70%;
+  background: radial-gradient(ellipse at center, rgba(210, 255, 63, 0.06), transparent 70%);
+  pointer-events: none;
+}
 .workspace-deck__heading {
   padding: 0.25rem 0;
 }
@@ -3265,8 +3344,19 @@ mark.doc-mark {
   border-radius: 0.875rem;
   background: var(--ws-surface);
   box-shadow: var(--ws-shadow-soft);
+  position: relative;
+  overflow: hidden;
+}
+.workspace-decision::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(210, 255, 63, 0.03), transparent 50%, rgba(167, 139, 250, 0.02));
+  pointer-events: none;
 }
 .workspace-decision__icon {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 2rem;
@@ -3275,6 +3365,7 @@ mark.doc-mark {
   background: var(--ws-surface-muted);
   color: var(--ws-muted);
   flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(218, 231, 232, 0.08), 0 6px 16px -6px rgba(210, 255, 63, 0.12);
 }
 
 /* Governed palette — decision tones render through the closed tone set only. */
@@ -3351,6 +3442,11 @@ mark.doc-mark {
   color: var(--ws-muted);
   font-size: 0.75rem;
   font-weight: 600;
+  box-shadow: 0 2px 8px -3px rgba(210, 255, 63, 0.08);
+}
+.workspace-momentum-signal:hover {
+  border-color: color-mix(in srgb, var(--ws-action) 45%, transparent);
+  color: var(--ws-ink);
 }
 .workspace-momentum-signal.workspace-workline__segment--blue {
   color: var(--ws-action-strong);
@@ -3368,6 +3464,11 @@ mark.doc-mark {
   align-items: center;
   gap: 0.75rem;
   padding: 0.5625rem 0;
+  border-radius: 0.5rem;
+  transition: background-color 140ms var(--ws-ease-out);
+}
+.workspace-run-sheet-row:hover {
+  background: rgba(210, 255, 63, 0.02);
 }
 .workspace-run-sheet-row__time {
   width: 3.5rem;
@@ -3895,14 +3996,14 @@ mark.doc-mark {
 }
 
 .workspace-pulse-metric--attention .workspace-pulse-metric__icon {
-  background: #fff4ed;
+  background: color-mix(in srgb, var(--ws-warning) 14%, var(--ws-surface));
   color: var(--ws-warning);
 }
 .workspace-pulse-metric--attention strong {
   color: var(--ws-warning);
 }
 .workspace-pulse-metric--clear .workspace-pulse-metric__icon {
-  background: #ecfdf3;
+  background: color-mix(in srgb, var(--ws-success) 12%, var(--ws-surface));
   color: var(--ws-success);
 }
 .workspace-pulse-metric--clear strong {
@@ -4378,7 +4479,7 @@ mark.doc-mark {
 }
 .workspace-service-card__state.is-active {
   background: var(--ws-success);
-  box-shadow: 0 0 0 4px #ecfdf3;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ws-success) 20%, transparent);
 }
 .workspace-service-card__summary strong,
 .workspace-service-card__summary > span:nth-child(2) > span {
@@ -4905,7 +5006,7 @@ mark.doc-mark {
   font-weight: 800;
 }
 .workspace-staff-card__access.is-linked {
-  background: #ecfdf3;
+  background: color-mix(in srgb, var(--ws-success) 12%, var(--ws-surface));
   color: var(--ws-success);
 }
 .workspace-staff-card__chevron {

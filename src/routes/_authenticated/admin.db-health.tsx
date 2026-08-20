@@ -61,9 +61,9 @@ function DbHealth() {
         </div>
 
         {hottest && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
-            <p className="font-medium text-amber-900">Hottest query (mean {hottest.mean_ms} ms)</p>
-            <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap text-xs text-amber-950">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+            <p className="font-medium text-amber-300">Hottest query (mean {hottest.mean_ms} ms)</p>
+            <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap text-xs text-amber-200">
               {hottest.query_preview}
             </pre>
           </div>
@@ -85,7 +85,7 @@ function DbHealth() {
               {rows.map((r) => {
                 const flag = Number(r.mean_ms) > 100 || Number(r.disk_reads) > Number(r.cache_hits);
                 return (
-                  <tr key={r.query_hash} className={flag ? "bg-red-50/60" : ""}>
+                  <tr key={r.query_hash} className={flag ? "bg-red-500/10" : ""}>
                     <td className="max-w-[420px] p-2 font-mono text-[11px]">
                       <div className="truncate" title={r.query_preview}>
                         {r.query_preview}

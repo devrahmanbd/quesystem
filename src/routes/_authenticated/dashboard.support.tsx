@@ -166,7 +166,7 @@ function AdminSupportPage() {
               </div>
 
               {selected.category === "account_recovery" && (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3">
+                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
                   <div className="text-sm font-medium">Account recovery</div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Sends a password-reset email to {selected.contact_email}.

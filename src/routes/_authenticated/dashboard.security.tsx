@@ -104,12 +104,14 @@ function SecurityPage() {
         {enrolling && (
           <div className="mt-4 space-y-3 rounded-lg border border-border p-4">
             <p className="text-sm">Scan this QR code, then enter the 6-digit code:</p>
-            <img
-              src={enrolling.qr}
-              alt="MFA QR"
-              loading="lazy"
-              className="h-44 w-44 rounded-md border border-border bg-white p-2"
-            />
+            <div className="inline-flex rounded-lg border border-border bg-white/95 p-2 shadow-[0_10px_32px_-14px_rgba(210,255,63,0.35)]">
+              <img
+                src={enrolling.qr}
+                alt="MFA QR"
+                loading="lazy"
+                className="h-44 w-44 rounded-md"
+              />
+            </div>
             <p className="text-xs text-muted-foreground">
               Or enter the secret manually: <code className="font-mono">{enrolling.secret}</code>
             </p>

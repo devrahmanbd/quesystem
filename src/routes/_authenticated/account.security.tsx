@@ -330,12 +330,12 @@ export default function AccountSecurityPage() {
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">
+          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
             {error}
           </div>
         )}
         {success && (
-          <div className="mb-4 p-3 rounded-lg bg-green-50 border border-green-200 text-green-800 text-sm">
+          <div className="mb-4 p-3 rounded-lg bg-green-500/10 border border-green-500/30 text-green-300 text-sm">
             {success}
           </div>
         )}
@@ -380,7 +380,7 @@ export default function AccountSecurityPage() {
                   className={`p-4 rounded-lg border ${
                     session.is_current
                       ? "border-[var(--qf-acid)] bg-[var(--qf-acid)]/5"
-                      : "border-[var(--qf-ink)]/10 bg-white"
+                      : "border-[var(--qf-ink)]/15 bg-card"
                   }`}
                 >
                   <div className="flex items-start justify-between">
@@ -409,7 +409,7 @@ export default function AccountSecurityPage() {
                     {!session.is_current && (
                       <button
                         onClick={() => handleRevokeSession(session.id)}
-                        className="text-xs px-3 py-1.5 rounded-md border border-red-200 text-red-700 hover:bg-red-50 transition-colors"
+                        className="text-xs px-3 py-1.5 rounded-md border border-red-500/30 text-red-300 hover:bg-red-500/10 transition-colors"
                       >
                         Revoke
                       </button>
@@ -426,7 +426,7 @@ export default function AccountSecurityPage() {
           <h2 className="text-lg font-semibold text-[var(--qf-ink)] mb-4">
             Multi-Factor Authentication
           </h2>
-          <div className="p-4 rounded-lg border border-[var(--qf-ink)]/10 bg-white">
+          <div className="p-4 rounded-lg border border-[var(--qf-ink)]/15 bg-card">
             <p className="text-sm text-[var(--qf-ink)]/70 mb-3">
               Require all workspace members to use multi-factor authentication.
               This protects against account takeover even if a member's password
@@ -442,7 +442,7 @@ export default function AccountSecurityPage() {
                   }
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:ring-2 peer-focus:ring-[var(--qf-acid)]/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--qf-acid)]"></div>
+                <div className="w-11 h-6 bg-[var(--qf-ink)]/60 peer-focus:ring-2 peer-focus:ring-[var(--qf-acid)]/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[var(--qf-ink)]/40 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--qf-acid)]"></div>
               </label>
               <span className="text-sm font-medium text-[var(--qf-ink)]">
                 {mfaEnforced ? "Enforced" : "Not enforced"}
@@ -460,7 +460,7 @@ export default function AccountSecurityPage() {
           <h2 className="text-lg font-semibold text-[var(--qf-ink)] mb-4">
             Two-Factor Authentication (2FA)
           </h2>
-          <div className="p-4 rounded-lg border border-[var(--qf-ink)]/10 bg-white">
+          <div className="p-4 rounded-lg border border-[var(--qf-ink)]/15 bg-card">
             <p className="text-sm text-[var(--qf-ink)]/70 mb-4">
               Protect your account with a time-based one-time password (TOTP).
               After enabling, you'll need to enter a 6-digit code from your
@@ -472,7 +472,7 @@ export default function AccountSecurityPage() {
               /* MFA is active */
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-500/15 text-green-300">
                     Active
                   </span>
                   <span className="text-sm text-[var(--qf-ink)]/60">
@@ -481,7 +481,7 @@ export default function AccountSecurityPage() {
                 </div>
                 <button
                   onClick={handleDisableMfa}
-                  className="text-sm px-4 py-2 rounded-md border border-red-200 text-red-700 hover:bg-red-50 transition-colors"
+                  className="text-sm px-4 py-2 rounded-md border border-red-500/30 text-red-300 hover:bg-red-500/10 transition-colors"
                 >
                   Disable 2FA
                 </button>
@@ -497,24 +497,24 @@ export default function AccountSecurityPage() {
                   <p className="text-sm font-medium text-[var(--qf-ink)] mb-2">
                     Step 1: Scan this QR code with your authenticator app
                   </p>
-                  <div className="p-4 bg-white border border-[var(--qf-ink)]/10 rounded-lg inline-block">
+                  <div className="p-4 bg-card border border-[var(--qf-ink)]/15 rounded-lg inline-block">
                     <p className="text-xs font-mono text-[var(--qf-ink)]/60 break-all max-w-[300px]">
                       {enrollmentUri}
                     </p>
                     <p className="text-xs text-[var(--qf-ink)]/40 mt-2">
-                      Or manually enter: <code className="font-mono bg-gray-100 px-1 rounded">{enrollmentSecret}</code>
+                      Or manually enter: <code className="font-mono bg-muted px-1 rounded">{enrollmentSecret}</code>
                     </p>
                   </div>
                 </div>
 
                 {recoveryCodes && (
-                  <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200">
-                    <p className="text-sm font-medium text-amber-800 mb-2">
+                  <div className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                    <p className="text-sm font-medium text-amber-300 mb-2">
                       ⚠️ Save these recovery codes — they're shown once only:
                     </p>
                     <div className="grid grid-cols-2 gap-1">
                       {recoveryCodes.map((code) => (
-                        <code key={code} className="text-xs font-mono bg-white px-2 py-1 rounded border border-amber-100">
+                        <code key={code} className="text-xs font-mono bg-card px-2 py-1 rounded border border-amber-500/25">
                           {code}
                         </code>
                       ))}

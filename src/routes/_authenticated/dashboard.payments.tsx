@@ -93,7 +93,7 @@ function PaymentsPage() {
                     </p>
                   </div>
                   {acc?.charges_enabled && (
-                    <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">
+                    <span className="rounded-full bg-green-500/15 px-2 py-0.5 text-xs text-green-300">
                       Active
                     </span>
                   )}
@@ -230,13 +230,13 @@ function ByoForm({
 function KycBanner({ company }: { company: any }) {
   if (company.payments_enabled) {
     return (
-      <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-sm text-green-900">
+      <div className="rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-sm text-green-300">
         ✓ Payments are enabled. Customers can pay you through the booking flow.
       </div>
     );
   }
   return (
-    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
       <strong>Payments are not yet enabled.</strong> Complete onboarding with at least one provider
       above. The platform admin will activate your account once KYC review passes (status:{" "}
       <span className="font-mono">{company.kyc_status}</span>).
