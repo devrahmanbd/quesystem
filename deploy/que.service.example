@@ -1,0 +1,31 @@
+[Unit]
+Description=QUE booking workspace web application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=que
+Group=que
+WorkingDirectory=/opt/quesystem2
+EnvironmentFile=/etc/que/que.env
+Environment=RUNTIME=node
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=4321
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env node /opt/quesystem2/.output/server/index.mjs
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=/opt/quesystem2 /var/log/que
+StandardOutput=append:/var/log/que/application.log
+StandardError=append:/var/log/que/application-error.log
+
+[Install]
+WantedBy=multi-user.target
