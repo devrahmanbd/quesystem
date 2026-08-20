@@ -229,8 +229,8 @@ export function useWorkspaceMotion(rootRef: React.RefObject<HTMLElement | null>)
       setMotion(nextMotion);
       setTransparency(nextTransparency);
       if (root) {
-        root.dataset[WORKSPACE_MOTION_ATTR] = nextMotion;
-        root.dataset["transparency"] = nextTransparency;
+        root.dataset.motion = nextMotion;
+        root.dataset.transparency = nextTransparency;
       }
     };
     sync();
@@ -242,8 +242,8 @@ export function useWorkspaceMotion(rootRef: React.RefObject<HTMLElement | null>)
     return () => {
       for (const [query, fn] of listeners) query?.removeEventListener?.("change", fn);
       if (root) {
-        delete root.dataset[WORKSPACE_MOTION_ATTR];
-        delete root.dataset["transparency"];
+        delete root.dataset.motion;
+        delete root.dataset.transparency;
       }
     };
   }, [rootRef]);
