@@ -48,12 +48,14 @@ import {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const MANIFEST_PATH = resolve(ROOT, "tests/.artifacts/evidence-manifest.json");
+const BUNDLED_MANIFEST_PATH = resolve(ROOT, "src/lib/evidence-manifest.bundle.json");
 const manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8")) as {
   version: string;
   generatedAt: string;
   seedRevision: string;
   entries: EvidenceCapture[];
 };
+const bundledManifest = JSON.parse(readFileSync(BUNDLED_MANIFEST_PATH, "utf8")) as typeof manifest;
 const SEED_SOURCE = readFileSync(resolve(ROOT, "tests/scripts/seed-test-data.ts"), "utf8");
 
 function readMarketingSources(): { path: string; source: string }[] {
@@ -383,6 +385,10 @@ describe("EvidenceBadge classification policy", () => {
     expect(entry).not.toBeNull();
     expect(entry!.route).toBe("/dashboard");
     expect(entry!.persona).toBe("owner");
+  });
+
+  it("keeps the deployment-safe bundle synchronized with the capture artifact", () => {
+    expect(bundledManifest).toEqual(manifest);
   });
 
   it("returns null for an unknown route/persona pair", () => {

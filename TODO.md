@@ -70,6 +70,8 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Document server-local time as `Europe/Berlin` and operating/log-review time as `Asia/Dhaka`, including ISO-8601 timestamps with numeric offsets.
 - [x] Update `BUGS.md` from open blockers to verified fixes only after a clean build and runtime validation succeeds.
 - [ ] On the Germany host, execute `docker compose build --no-cache`, start the configured container with real Supabase variables, and record the first `healthz` response before closing DPL-001 and DPL-002 completely.
+- [x] Reproduce the reported deployment failure through an actual clean local container build and first HTTP request; preserve the exact failure output.
+- [x] Fix the verified container failure and rerun a clean container build, container start, and first-request check before reporting the deployment path as working.
 
 ### Non-negotiable constraints
 

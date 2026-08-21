@@ -13,6 +13,8 @@
  *   2. capture — `tests/scripts/capture-evidence.ts` (Playwright) records each
  *                route x persona combination into `tests/.artifacts/screenshots/`
  *                and writes `tests/.artifacts/evidence-manifest.json`.
+ *                It also synchronizes `src/lib/evidence-manifest.bundle.json`,
+ *                the redacted metadata bundle the production client may import.
  *   3. approve — a human (owner, marketing lead, or privacy owner) signs each entry
  *                with `approvedBy` / `approvedAt`. Unapproved entries are treated
  *                as `needs_review`.
@@ -21,8 +23,9 @@
  *                render anything that fails the gate.
  *
  * This module is the typed contract plus the validation machinery. The manifest
- * file itself is written by the capture pipeline and consumed by both the UI
- * (`EvidenceBadge`) and the static audit (`tests/unit/evidence-manifest.test.ts`).
+ * file itself is written by the capture pipeline and consumed by the static
+ * audit (`tests/unit/evidence-manifest.test.ts`). The UI reads only the synced
+ * source bundle, so a clean production container never depends on test output.
  *
  * Contract version: 3.2.0
  */

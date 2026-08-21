@@ -12,7 +12,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "build:dev": "vite build --mode development",
-    "build:production": "NITRO_PRESET=node-server RUNTIME=node vite build && (python3 patch_chunks.py || node scripts/verify-nitro-ssr.mjs) && node scripts/verify-nitro-ssr.mjs",
+    "build:production": "node scripts/verify-production-build-env.mjs && NITRO_PRESET=node-server RUNTIME=node vite build && (python3 patch_chunks.py || node scripts/verify-nitro-ssr.mjs) && node scripts/verify-nitro-ssr.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
