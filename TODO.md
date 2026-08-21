@@ -57,6 +57,20 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Remediate confirmed defects, rerun affected checks, and publish a traceable accessibility report before deployment.
 - [ ] Run the workspace semantic and keyboard audit using a disposable owner storage state whose origin matches the production-candidate URL; complete the manual VoiceOver/NVDA release matrix before claiming full assistive-technology validation.
 
+### Repository verification
+
+- [x] Synchronize the working tree with `origin/main` and confirm the resulting revision.
+- [x] Inspect `BUGS.md` for a recorded timestamp and timezone, then report whether its metadata is sufficiently traceable.
+
+### Deployment blocker remediation
+
+- [x] Replace the Bun 1.1 Docker build path with a pinned Node.js and pnpm build chain compatible with the repository lockfile and production runtime.
+- [x] Eliminate or safely bypass the Rolldown/Nitro SSR circular-chunk failure on clean Docker builds, without relying on a stale Docker cache.
+- [x] Add a clean, cache-free Docker build and container-start validation path that fails clearly if the first SSR request cannot complete.
+- [x] Document server-local time as `Europe/Berlin` and operating/log-review time as `Asia/Dhaka`, including ISO-8601 timestamps with numeric offsets.
+- [x] Update `BUGS.md` from open blockers to verified fixes only after a clean build and runtime validation succeeds.
+- [ ] On the Germany host, execute `docker compose build --no-cache`, start the configured container with real Supabase variables, and record the first `healthz` response before closing DPL-001 and DPL-002 completely.
+
 ### Non-negotiable constraints
 
 | Constraint       | Rule                                                                                                                                                                              |

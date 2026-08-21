@@ -18,8 +18,10 @@ This runbook turns the existing QUE application into a **durable service** on th
 | Application process | `systemd` unit named `que.service` |
 | Internal bind address | `127.0.0.1:4321`; Nginx remains the public TLS entry point |
 | Runtime configuration | Root-owned `/etc/que/que.env`, never committed to Git |
-| Deployment | Fast-forward pull, locked dependency install, clean build, service restart |
+| Deployment | Fast-forward pull, locked pnpm dependency install, clean Node build, SSR-cycle verification, service restart |
 | Recovery | `systemctl restart que`, journal inspection, then Git rollback only if required |
+| Server-local time | `Europe/Berlin` (Germany); use for systemd, Docker, Nginx, and host incident timing |
+| Operator/log-review time | `Asia/Dhaka` (Bangladesh); use for human incident summaries and business coordination |
 
 ## One-time permanent-service setup
 
@@ -41,7 +43,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable que.service
 ```
 
-The supplied unit resolves `node` through `/usr/local/bin:/usr/bin:/bin`, which supports the usual package-manager and Node-version-manager placements. Confirm the production service account can resolve the expected Node 22 executable before the first start:
+The supplied unit resolves `node` through `/usr/local/bin:/usr/bin:/bin`, which supports the usual package-manager and Node-version-manager placements. QUE runs a pinned **Node 22 + pnpm 9** production chain; Bun is not a supported production build or runtime dependency. Confirm the production service account can resolve the expected Node 22 executable before the first start:
 
 ```bash
 sudo -u que env PATH=/usr/local/bin:/usr/bin:/bin node --version
@@ -88,7 +90,17 @@ cd /opt/quesystem2
 sudo APP_DIR=/opt/quesystem2 SERVICE_NAME=que ./scripts/deploy-production.sh
 ```
 
-The helper refuses a dirty checkout, uses `git pull --ff-only`, installs the lockfile exactly, rebuilds the Node server, applies the safe optional chunk patch, and refuses to report success unless the `que` systemd service is active.
+The helper refuses a dirty checkout, uses `git pull --ff-only`, installs the lockfile exactly, performs a clean Node build, conditionally repairs any vulnerable Rolldown SSR cycle, verifies that no cycle remains in generated chunks, and refuses to report success unless the `que` systemd service is active.
+
+### Timezone convention
+
+The server is in Germany and the operating team is in Bangladesh. Keep the **host** timezone at `Europe/Berlin`; do not change it to match an operator’s local time. Systemd, Docker, Nginx, TLS, database jobs, and host-level observability should use the server’s local time or, preferably, UTC. Write incident notes and release summaries with ISO 8601 timestamps and numeric offsets. For example, `2026-08-21T16:36:57+06:00` (Dhaka) and `2026-08-21T12:36:57+02:00` (Berlin) describe the same instant.
+
+The deployment helper emits Berlin timestamps. Operators may translate a log range for Bangladesh review with:
+
+```bash
+TZ=Asia/Dhaka journalctl -u que.service --since '2026-08-21 16:00:00' --until '2026-08-21 17:00:00'
+```
 
 For the current dashboard fixes, the deployed revision must include commit **`13c2733` or later**. This includes the hydration correction, sidebar resilience work, fresh-user owner bootstrap fix, and analytics track-schema correction.
 

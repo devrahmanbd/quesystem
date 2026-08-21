@@ -4,9 +4,9 @@
 # Example: sudo bash scripts/deploy/deploy-ubuntu.sh app.example.com ops@example.com
 #
 # What it does:
-#   1. Installs system deps (Node 20 via NodeSource, bun, nginx, certbot, ufw, postgres-client, git, jq).
+#   1. Installs Node 22 and pnpm via Corepack, then nginx, certbot, UFW, PostgreSQL client, Git, and jq.
 #   2. Creates the `que` service user + /opt/que release layout (releases/, shared/, current symlink).
-#   3. Clones (or updates) the repo, runs `bun install --production=false` and `bun run build`.
+#   3. Clones (or updates) the repo, runs a locked pnpm install and the verified Node SSR build.
 #   4. Installs a systemd unit (`que.service`) that runs the SSR bundle on port 8080.
 #   5. Installs the atomic deploy worker (`que-deploy-worker.service`) that polls `system_updates`.
 #   6. Configures nginx as a TLS reverse proxy and provisions a Let's Encrypt cert.
@@ -42,17 +42,15 @@ apt-get update -y
 apt-get install -y curl ca-certificates gnupg git jq ufw fail2ban nginx \
   postgresql-client unzip build-essential python3 acl
 
-if ! command -v node >/dev/null 2>&1 || [[ "$(node -v)" != v20.* ]]; then
-  log "Installing Node.js 20 (NodeSource)"
-  curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+if ! command -v node >/dev/null 2>&1 || [[ "$(node -v)" != v22.* ]]; then
+  log "Installing Node.js 22 (NodeSource)"
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
   apt-get install -y nodejs
 fi
-
-if ! command -v bun >/dev/null 2>&1; then
-  log "Installing bun"
-  curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash
-  ln -sf /usr/local/bin/bun /usr/bin/bun
-fi
+command -v corepack >/dev/null 2>&1 || fail "Node.js Corepack is required for pinned pnpm"
+corepack enable
+corepack prepare pnpm@9.15.5 --activate
+command -v pnpm >/dev/null 2>&1 || fail "pnpm activation failed"
 
 if ! command -v certbot >/dev/null 2>&1; then
   log "Installing certbot"
@@ -110,8 +108,8 @@ sudo -u "$APP_USER" git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$RELEASE
 ln -sfn "$ENV_FILE" "$RELEASE_DIR/.env"
 
 pushd "$RELEASE_DIR" >/dev/null
-sudo -u "$APP_USER" bun install --frozen-lockfile
-sudo -u "$APP_USER" bun run build
+sudo -u "$APP_USER" pnpm install --frozen-lockfile
+sudo -u "$APP_USER" pnpm run build:production
 popd >/dev/null
 
 # Atomic swap
@@ -135,7 +133,9 @@ Type=simple
 User=$APP_USER
 WorkingDirectory=$APP_ROOT/current
 EnvironmentFile=$ENV_FILE
-ExecStart=/usr/local/bin/bun run start
+Environment=RUNTIME=node
+Environment=HOST=127.0.0.1
+ExecStart=/usr/bin/node .output/server/index.mjs
 Restart=always
 RestartSec=3
 StandardOutput=append:$APP_ROOT/logs/app.log

@@ -63,8 +63,8 @@ for f in sorted(glob.glob(f"{SSR}/server-*.mjs")):
         chunk_a = f
         break
 if not chunk_a:
-    print("helper-providing chunk not found — abort")
-    raise SystemExit(1)
+    print("helper-providing chunk not found — no patch required; run verify-nitro-ssr")
+    raise SystemExit(0)
 aname = chunk_a.split("/")[-1]
 
 # 2. Find chunk B: the consumer that imports from chunk A.
@@ -77,16 +77,16 @@ for f in sorted(glob.glob(f"{SSR}/server-*.mjs")):
         chunk_b = (f, src)
         break
 if not chunk_b:
-    print("consumer chunk not found — abort")
-    raise SystemExit(1)
+    print("consumer chunk not found — no patch required; run verify-nitro-ssr")
+    raise SystemExit(0)
 bf, src = chunk_b
 print(f"provider: {aname}, consumer: {bf.split('/')[-1]}")
 
 # 3. Remove every import from the sibling chunk.
 src, n = re.subn(r'import \{[^}]*\} from "\./' + re.escape(aname) + r'";\n', "", src)
 if n == 0:
-    print(bf, "no sibling import found — abort")
-    raise SystemExit(1)
+    print(bf, "no sibling import found — no patch required; run verify-nitro-ssr")
+    raise SystemExit(0)
 
 # 4. Inline helpers right after the final import line.
 last_import = max(
