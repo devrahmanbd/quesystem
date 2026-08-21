@@ -2,7 +2,7 @@
 
 **Audit date:** 21 August 2026  
 **Scope:** 21 public routes at mobile and desktop breakpoints; workspace design tokens and source-level editor controls.  
-**Standard used:** WCAG 2.x contrast thresholds for normal-size text: **AA 4.5:1** and **AAA 7:1**.
+**Standard used:** WCAG 2.x contrast thresholds for normal-size text: **AA 4.5:1** and **AAA 7:1**.[1]
 
 ## Executive summary
 
@@ -138,3 +138,7 @@ Record announced names, roles, state changes, error messages, and focus location
 ## Release recommendation
 
 The public interface is ready to proceed through the browser release gate from an automated keyboard, semantics, and measured-action-contrast perspective. The workspace’s token system has no measured AA normal-text or placeholder failures, and confirmed page-builder naming gaps have been repaired. Final release approval remains conditional on a real authenticated browser run with an origin-matched disposable owner session and the manual assistive-technology matrix above.
+
+## References
+
+[1]: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html "W3C WCAG 2.2: Contrast (Minimum)"
