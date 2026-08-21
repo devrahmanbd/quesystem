@@ -246,8 +246,9 @@ export function metadataForRoute(input: PerRouteMetaInput, base: string): Public
 }
 
 // ---------------------------------------------------------------------------
-// R3 — First-viewport preload policy. Closed set: the logo and only the
-//      font weights the first viewport renders.
+// R3 — First-viewport preload policy. Closed set: only the font weights the
+//      first viewport renders. The QUE mark is rendered inline, so preloading
+//      the standalone SVG causes a false unused-resource warning.
 // ---------------------------------------------------------------------------
 
 export interface PreloadEntry {
@@ -274,8 +275,6 @@ export const FIRST_VIEWPORT_FONTS: FirstViewportFonts = {
   mono: { family: "JetBrains Mono", weight: 500 },
 };
 
-export const FIRST_VIEWPORT_LOGO = "/que-logo.svg";
-
 /** Sanitize a font family name into its public asset stem. The audit pins
  *  the exact stems that may enter the preload set. */
 export function fontFileStem(family: string, weight: number): string {
@@ -291,7 +290,6 @@ export function fontFileStem(family: string, weight: number): string {
  *  output is a memoized constant set, not a per-request computation. */
 export function computePreloadLinks(): PreloadEntry[] {
   const links: PreloadEntry[] = [
-    { rel: "preload", href: FIRST_VIEWPORT_LOGO, as: "image", type: "image/svg+xml" },
     {
       rel: "preload",
       href: fontFileStem(FIRST_VIEWPORT_FONTS.display.family, FIRST_VIEWPORT_FONTS.display.weight),

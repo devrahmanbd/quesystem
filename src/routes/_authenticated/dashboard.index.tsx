@@ -28,12 +28,38 @@ export const Route = createFileRoute("/_authenticated/dashboard/")({
 });
 
 function Dashboard() {
-  const { isOwner, isSuperAdmin, isStaff, loading } = useRoles();
+  const { isOwner, isSuperAdmin, isStaff, loading, error, retry } = useRoles();
 
   if (loading) return <DashboardLoading />;
+  if (error) return <WorkspaceAccessResolutionError onRetry={() => void retry()} />;
   if (isOwner || isSuperAdmin) return <OwnerDashboard />;
   if (isStaff) return <StaffDashboard />;
   return <WorkspaceAccessEmpty />;
+}
+
+function WorkspaceAccessResolutionError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <section className="workspace-home workspace-home--error" role="alert" aria-live="assertive">
+      <div className="workspace-deck workspace-deck--error">
+        <CircleAlert size={20} strokeWidth={1.8} aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="workspace-decision__title">Workspace access could not be verified</p>
+          <p className="workspace-decision__why">
+            QUE could not confirm your workspace assignment right now. No workspace data has been
+            shown. Try again in a moment; if the problem continues, contact your account owner.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="workspace-button workspace-button--secondary whitespace-nowrap"
+        >
+          <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+          Try again
+        </button>
+      </div>
+    </section>
+  );
 }
 
 /**
@@ -82,8 +108,8 @@ function OwnerPulseError({ onRetry }: { onRetry: () => void }) {
         <div className="min-w-0 flex-1">
           <p className="workspace-decision__title">Your workspace overview could not load</p>
           <p className="workspace-decision__why">
-            Today&apos;s decision surface is temporarily unavailable. No unverified workspace data is
-            shown.
+            Today&apos;s decision surface is temporarily unavailable. No unverified workspace data
+            is shown.
           </p>
         </div>
         <button

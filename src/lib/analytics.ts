@@ -8,6 +8,7 @@ const VISITOR_KEY = "que_visitor_id";
 const VARIANT_KEY = "que_ab_variant";
 const CONSENT_KEY = "que_cookie_consent_v1";
 const ENDPOINT = "/api/public/track";
+import { isTrackEventType } from "@/lib/analytics-events";
 
 type ConsentShape = { necessary: true; analytics: boolean; marketing: boolean; ts: number };
 type QueuedEvent = {
@@ -148,6 +149,10 @@ if (typeof window !== "undefined") {
 
 export function track(event_type: string, props: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
+  if (!isTrackEventType(event_type)) {
+    if (import.meta.env.DEV) console.warn("[analytics] ignored unsupported event", event_type);
+    return;
+  }
   const evt: QueuedEvent = {
     event_type,
     props,

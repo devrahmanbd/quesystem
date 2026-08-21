@@ -4,36 +4,13 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit.server";
 import { checkOrigin, corsHeaders, forbidden } from "@/lib/csrf.server";
+import { TRACK_EVENT_TYPES } from "@/lib/analytics-events";
 
 const MAX_BODY_BYTES = 32 * 1024;
 export const trackEventSchema = z
   .object({
     session_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
-    event_type: z.enum([
-      "page_view",
-      "cta_view",
-      "cta_click",
-      "cta_impression",
-      "cta_activation",
-      "form_start",
-      "form_submit",
-      "form_submit_attempt",
-      "form_validation_error",
-      "form_success",
-      "form_error",
-      "form_failure",
-      "document_discovery",
-      // Workspace UX diagnostics emitted by the dashboard shell (hydration
-      // motion/contrast/transparency observers and rail-preference helpers).
-      // These are non-identifying capability signals, never marketing events.
-      "workspace_foundation_ready",
-      "workspace_capability_sync",
-      "workspace_capability_fallback",
-      "workspace_preference_read_failed",
-      "workspace_preference_write_failed",
-      "workspace_invalid_preference",
-      "workspace_preference_changed",
-    ]),
+    event_type: z.enum(TRACK_EVENT_TYPES),
     path: z.string().max(512).regex(/^\//).optional(),
     referrer: z.string().max(512).optional(),
     utm_source: z.string().max(120).optional(),
@@ -55,28 +32,7 @@ export const trackEventSchema = z
   .pipe(
     z.object({
       session_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
-      event_type: z.enum([
-        "page_view",
-        "cta_view",
-        "cta_click",
-        "cta_impression",
-        "cta_activation",
-        "form_start",
-        "form_submit",
-        "form_submit_attempt",
-        "form_validation_error",
-        "form_success",
-        "form_error",
-        "form_failure",
-        "document_discovery",
-        "workspace_foundation_ready",
-        "workspace_capability_sync",
-        "workspace_capability_fallback",
-        "workspace_preference_read_failed",
-        "workspace_preference_write_failed",
-        "workspace_invalid_preference",
-        "workspace_preference_changed",
-      ]),
+      event_type: z.enum(TRACK_EVENT_TYPES),
       path: z.string().max(512).regex(/^\//).optional(),
       referrer: z.string().max(512).optional(),
       utm_source: z.string().max(120).optional(),

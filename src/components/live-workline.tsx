@@ -211,7 +211,7 @@ export function LiveWorkline() {
   // It deliberately does not rethrow — the error boundary for the whole
   // dashboard is the right place for catastrophic failures, and a workline
   // outage is never catastrophic.
-  if (error || !data) {
+  if (error) {
     const failureMessage = messageForClient(
       error instanceof WorkspaceError ? error.klass : classifySupabaseError(error),
     );
@@ -246,6 +246,25 @@ export function LiveWorkline() {
           <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
           {isFetching || refreshing ? "Retrying…" : "Retry"}
         </button>
+      </section>
+    );
+  }
+
+  // `null` is an explicit, non-error server response for an authenticated
+  // account that has no currently linked workspace. Do not present it as an
+  // operational outage or feed it into the health-failure taxonomy.
+  if (!data) {
+    return (
+      <section className="workspace-workline" aria-label="Workspace access pending">
+        <span className="workspace-workline__icon" aria-hidden="true">
+          <AlertCircle size={16} strokeWidth={1.9} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="workspace-workline__label">Workspace access pending</span>
+          <span className="workspace-workline__value">
+            Your account has not been linked to a workspace yet.
+          </span>
+        </span>
       </section>
     );
   }
