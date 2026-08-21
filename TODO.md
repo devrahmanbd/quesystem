@@ -73,6 +73,12 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Reproduce the reported deployment failure through an actual clean local container build and first HTTP request; preserve the exact failure output.
 - [x] Fix the verified container failure and rerun a clean container build, container start, and first-request check before reporting the deployment path as working.
 
+### Dashboard workspace resolution follow-up
+
+- [ ] Reproduce the authenticated dashboard workspace-resolution failure with a disposable account and capture the failing API/data-contract path without accessing customer workspace data.
+- [x] Repair the root cause so a valid member resolves its assigned workspace and an unassigned account receives a truthful, recoverable state without masking backend faults.
+- [ ] Eliminate actionable dashboard console failures, including invalid analytics tracking responses and unnecessary logo preloads, then rerun the authenticated responsive browser gate.
+
 ### Non-negotiable constraints
 
 | Constraint       | Rule                                                                                                                                                                              |
