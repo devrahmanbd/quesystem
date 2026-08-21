@@ -127,6 +127,7 @@ const CAPTURE_BUCKET = makeBucket(2, 3000); // ~1 capture per 1.5s sustained
 const ARTIFACTS_DIR = resolve("tests/.artifacts");
 const SCREENSHOTS_DIR = resolve(ARTIFACTS_DIR, "screenshots");
 const MANIFEST_PATH = resolve(ARTIFACTS_DIR, "evidence-manifest.json");
+const BUNDLED_MANIFEST_PATH = resolve("src/lib/evidence-manifest.bundle.json");
 const SEED_PATH = resolve(ARTIFACTS_DIR, "seed.json");
 
 function readSeedRevision(): string {
@@ -269,8 +270,13 @@ function readManifest(): ManifestFile {
 }
 
 function writeManifest(manifest: ManifestFile): void {
+  const serialized = JSON.stringify(manifest, null, 2);
   mkdirSync(dirname(MANIFEST_PATH), { recursive: true });
-  writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
+  writeFileSync(MANIFEST_PATH, serialized);
+  // The browser is allowed to see redacted capture metadata, never the test
+  // directory itself. Keeping this tracked bundle synchronized also makes
+  // `docker build --no-cache` independent of ignored test artifacts.
+  writeFileSync(BUNDLED_MANIFEST_PATH, serialized);
 }
 
 /* ---------------------------------------------------------------------------

@@ -5,7 +5,10 @@
  *
  * Phase 3.2: the render policy a marketing visual must honor.
  */
-import manifestJson from "../../tests/.artifacts/evidence-manifest.json";
+// Deployment must never import test-output paths: `.dockerignore` intentionally
+// removes tests/ from clean production build contexts. The capture pipeline
+// synchronizes this tracked, redacted bundle with its audit artifact.
+import manifestJson from "./evidence-manifest.bundle.json";
 import {
   EVIDENCE_MANIFEST_VERSION,
   isApprovedForPublishing,
