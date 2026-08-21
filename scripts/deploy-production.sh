@@ -8,7 +8,7 @@ SERVICE_NAME="${SERVICE_NAME:-que}"
 BRANCH="${BRANCH:-main}"
 
 log() {
-  printf '[que-deploy] %s\n' "$*"
+  printf '[que-deploy] %s %s\n' "$(TZ=Europe/Berlin date --iso-8601=seconds)" "$*"
 }
 
 fail() {
@@ -37,12 +37,7 @@ pnpm install --frozen-lockfile
 
 log "Building the production application"
 rm -rf .output node_modules/.nitro .tanstack
-NITRO_PRESET=node-server RUNTIME=node pnpm exec vite build
-
-if [[ -f patch_chunks.py ]]; then
-  log "Applying the optional chunk compatibility patch"
-  python3 patch_chunks.py || log "Chunk patch was not applicable; continuing"
-fi
+pnpm run build:production
 
 [[ -f .output/server/index.mjs ]] || fail "production build did not produce .output/server/index.mjs"
 

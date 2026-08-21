@@ -21,7 +21,7 @@ ROOT="${APP_ROOT:-/srv/que}"
 SERVICE="${SERVICE:-que}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:8080/api/public/healthz}"
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
-LOG="$ROOT/shared/log/deploy-$(date +%Y%m%d-%H%M%S).log"
+LOG="$ROOT/shared/log/deploy-$(TZ=Europe/Berlin date +%Y%m%d-%H%M%S%z).log"
 mkdir -p "$ROOT/releases" "$ROOT/shared/log"
 exec > >(tee -a "$LOG") 2>&1
 
@@ -67,8 +67,10 @@ git -C "$ROOT/repo" worktree add --force "$REL" "tags/$TAG"
 ln -s "$ROOT/shared/.env"    "$REL/.env"
 ln -s "$ROOT/shared/uploads" "$REL/uploads" 2>/dev/null || true
 cd "$REL"
-bun install --frozen-lockfile
-bun run build
+command -v node >/dev/null || { echo "Node.js 22 is required"; exit 1; }
+command -v pnpm >/dev/null || { echo "Pinned pnpm is required"; exit 1; }
+pnpm install --frozen-lockfile
+pnpm run build:production
 stage build ok
 
 # 3. Migrations (must be backward-compatible)
@@ -79,7 +81,7 @@ stage migrate ok
 # 4. Warm new build on side port and health-check BEFORE flipping
 stage health running
 WARM_PORT="${WARM_PORT:-8090}"
-PORT=$WARM_PORT bun run start &
+PORT=$WARM_PORT RUNTIME=node node .output/server/index.mjs &
 WARM_PID=$!
 trap 'kill $WARM_PID 2>/dev/null; cleanup_fail' ERR
 for i in $(seq 1 20); do
@@ -115,4 +117,3 @@ ls -1dt "$ROOT"/releases/*/ | tail -n +"$((KEEP_RELEASES+1))" | xargs -r rm -rf
 trap - ERR
 notify ":white_check_mark: Deployed $TAG (prev $(basename "${PREV:-none}"))"
 echo "==> Done."
-

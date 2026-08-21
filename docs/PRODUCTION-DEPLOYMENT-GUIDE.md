@@ -2,8 +2,8 @@
 
 **Target server:** 88.99.250.99 (que.qubickle.com)  
 **Stack:** Self-hosted Ubuntu, Node.js 22, pnpm, Supabase (separate host)  
-**Date:** August 20, 2026  
-**Commit to deploy:** `13c2733` (or later on `main`)
+**Date:** August 21, 2026
+**Commit to deploy:** latest verified `main` revision
 
 ---
 
@@ -19,6 +19,7 @@
 | WCAG contrast failures | Text too dim to read | Improved contrast ratios |
 | Fresh account stuck on workspace access | New owner remains on “workspace not ready” after company creation | Owner-role bootstrap + role derivation fallback |
 | Analytics console spam | Repeated `/api/public/track` 400 responses | Safely strips the analytics emitter’s internal `props` metadata |
+| Fresh Docker build fails or returns SSR 500 | Bun 1.1 lockfile incompatibility or Rolldown/Nitro SSR cycle | Pinned Node 22 + pnpm 9 image, conditional cycle patch, and generated-output verifier |
 
 ---
 
@@ -38,8 +39,8 @@ git --version  # Must have access to devrahmanbd/quesystem2
 # Navigate to your app directory (adjust path as needed)
 cd /opt/quesystem2  # or /home/que/quesystem2, wherever it's deployed
 
-# Pull the latest changes
-git pull origin main
+# Pull the latest changes without creating an unintended merge commit
+git pull --ff-only origin main
 
 # Verify we got the right commit
 git log --oneline -3
@@ -51,7 +52,7 @@ git log --oneline -3
 ## Step 2: Install Dependencies
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
 ---
@@ -82,35 +83,21 @@ rm -rf .tanstack
 
 ---
 
-## Step 5: Build
+## Step 5: Clean, verified Node build
 
 ```bash
-NITRO_PRESET=node-server RUNTIME=node pnpm exec vite build
+pnpm run build:production
 ```
 
-**Expected output:** `✓ built in XXXms` (should complete without errors)
+**Expected output:** Vite build output followed by `[verify-nitro-ssr] verified ...`. A no-op patch message is normal when current generated chunks do not contain the vulnerable pattern.
 
 ---
 
-## Step 6: Apply Chunk Patch (if the file exists in repo)
-
-```bash
-# The patch_chunks.py script fixes a Nitro circular dependency issue
-# If it's in the repo root:
-python3 patch_chunks.py
-
-# If it's NOT in the repo (it may not have been committed), check:
-ls patch_chunks.py
-```
-
-**If `patch_chunks.py` is not in the repo**, the build should still work. The patch is only needed if you see runtime errors like:
-```
-TypeError: Cannot read properties of undefined (reading 'createMiddleware')
-```
+The production build includes both the conditional `patch_chunks.py` compatibility repair and `scripts/verify-nitro-ssr.mjs`; do **not** run an unverified ad-hoc patch after the build.
 
 ---
 
-## Step 7: Restart the Server
+## Step 6: Restart the Server
 
 The exact command depends on how your production server manages the process. Choose ONE of the following:
 
@@ -165,7 +152,7 @@ docker compose up -d --build
 
 ---
 
-## Step 8: Apply Database Migration (IMPORTANT)
+## Step 7: Apply Database Migration (IMPORTANT)
 
 **This is critical for the super-admin security fix.** Run this SQL against your Supabase database:
 
@@ -249,7 +236,7 @@ CREATE POLICY "deny_all_authenticated_write" ON public.user_roles
 
 ---
 
-## Step 9: Verify Other Services Are Unaffected
+## Step 8: Verify Other Services Are Unaffected
 
 Since your server hosts other services, verify they're still running:
 
@@ -268,7 +255,7 @@ nginx -t   # if nginx is the reverse proxy
 
 ---
 
-## Step 10: Verification Tests
+## Step 9: Verification Tests
 
 Run these from ANY machine (not necessarily the production server):
 
@@ -334,9 +321,9 @@ pm2 restart que --update-env
 
 # If using git (revert to previous commit)
 git checkout <previous-commit-hash>
-pnpm install
+pnpm install --frozen-lockfile
 rm -rf .output node_modules/.nitro .tanstack
-NITRO_PRESET=node-server RUNTIME=node pnpm exec vite build
+pnpm run build:production
 # Then restart the server
 ```
 
@@ -353,3 +340,5 @@ NITRO_PRESET=node-server RUNTIME=node pnpm exec vite build
 - [ ] `/api/v1/me` returns 401 without auth token
 - [ ] Database migration applied (super_admin whitelist active)
 - [ ] Other services on the server are unaffected
+- [ ] Deployment build logged `[verify-nitro-ssr] verified ...`
+- [ ] Host remains configured for `Europe/Berlin`; incident and release notes use ISO-8601 timestamps with numeric offsets

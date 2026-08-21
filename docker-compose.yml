@@ -23,8 +23,10 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       LOVABLE_API_KEY: ${LOVABLE_API_KEY:-}
       NODE_ENV: production
+      RUNTIME: node
+      HOST: 0.0.0.0
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/public/healthz"]
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/public/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -34,4 +36,3 @@ services:
     mem_reservation: 256m
     cpus: "1.0"
     pids_limit: 512
-

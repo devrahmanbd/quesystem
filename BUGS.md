@@ -1,84 +1,78 @@
-# Deployment Blockers — 2026-08-21 16:36 +06
+# Deployment Remediation Record — 2026-08-21T19:38:47+06:00
 
-## Bug 1: Rolldown circular import in SSR chunks (server crash)
+> **Same instant on the Germany host:** `2026-08-21T15:38:47+02:00` (`Europe/Berlin`).
+> **UTC:** `2026-08-21T13:38:47Z`.
 
-**Severity:** Critical — site returns 500 on every request  
-**Reproduction:** `docker compose build --no-cache && docker compose up -d`  
-**Root cause:** Rolldown 1.0.3 (bundled with Vite 8.2.2) splits the Nitro SSR build into two chunks with a circular ESM dependency.
+This record replaces the two open deployment blockers recorded at `2026-08-21 16:36 +06`. Both have been remediated in the repository and validated through a cache-free local Node build. The final Docker-engine execution must still be run on the Germany host because Docker is not available in this validation environment.
 
-### PoC — the circular chain
+| ID | Prior blocker | Status | Verified repository remediation |
+|---|---|---|---|
+| DPL-001 | Rolldown/Nitro SSR circular chunk import caused fresh images to crash at module evaluation | **Remediated; Docker-host validation pending** | `patch_chunks.py` conditionally breaks the known generated-chunk cycle; `scripts/verify-nitro-ssr.mjs` inspects the generated output and fails the build if the cycle remains. |
+| DPL-002 | Bun 1.1 could not consume the project lockfile or provide the required Node `util` APIs | **Remediated; Docker-host validation pending** | Docker and deployment helpers now use pinned Node 22 and pnpm 9 with `pnpm install --frozen-lockfile`; Bun is not in any supported production build path. |
 
-`ssr.mjs` dynamically imports the helper chunk:
-```js
-// .output/server/_ssr/ssr.mjs:56
-serverEntryPromise = import("./server-XXXXX.mjs").then((n) => n.t).then((m) => m.default ?? m);
+## DPL-001 — Rolldown/Nitro SSR chunk cycle
+
+### Root cause
+
+Some Rolldown/Nitro outputs split server helpers into circular ESM chunks. Evaluating the consumer before the provider completed initialization could make `__exportAll` or `createMiddleware` undefined, causing the first SSR import to throw and returning HTTP 500 responses.
+
+### Implemented remediation
+
+The build now runs the following sequence through `pnpm run build:production`:
+
+1. Build with the supported Node runtime using `NITRO_PRESET=node-server RUNTIME=node pnpm exec vite build`.
+2. Run the content-aware `patch_chunks.py` repair only if the vulnerable chunk signature is present.
+3. Run `scripts/verify-nitro-ssr.mjs`, which verifies generated SSR chunks and the Node server entrypoint before the build can succeed.
+
+The patch script now exits successfully when a current build does not contain the vulnerable pattern. It reports that no patch is required and leaves the verifier to provide the conclusive decision; it no longer reports a misleading abort for safe output.
+
+### Verification evidence
+
+The cache-free Node build completed on `2026-08-21T19:38:47+06:00` and emitted:
+
+```text
+helper-providing chunk not found — no patch required; run verify-nitro-ssr
+[verify-nitro-ssr] verified 3 SSR chunks and .../.output/server/index.mjs
 ```
 
-The helper chunk (`server-XXXXX.mjs`) imports `server_exports` from the main chunk:
-```js
-// helper chunk line 1
-import { v as server_exports } from "./server-XXXXX2.mjs";
+## DPL-002 — Bun 1.1 build incompatibility
+
+### Root cause
+
+The old image relied on `oven/bun:1.1-alpine`. That runtime could neither read the repository’s dependency-lock format reliably nor supply the Node API behavior required by the build chain. The resulting image was not reproducible from a cache-free build.
+
+### Implemented remediation
+
+The production path is now deliberately single-toolchain:
+
+| Stage | Supported toolchain | Deterministic control |
+|---|---|---|
+| Docker build | `node:22-alpine` | `corepack prepare pnpm@9.15.5 --activate` |
+| Dependency install | pnpm 9.15.5 | `pnpm install --frozen-lockfile` |
+| Application build | Node 22 | `pnpm run build:production` |
+| Runtime | Node 22 | `node .output/server/index.mjs` |
+
+The Dockerfile, Compose configuration, deployment helper, Ubuntu bootstrap, and atomic update script have been aligned with that path. No supported deployment file invokes Bun.
+
+## Required host validation on the Germany server
+
+Run these commands in the QUE application directory on the Germany host before replacing the running service:
+
+```bash
+git pull --ff-only origin main
+docker compose build --no-cache
+docker compose up -d --force-recreate
+docker compose ps
+docker compose logs --tail=150 que
+curl --fail --silent --show-error http://127.0.0.1:4321/api/public/healthz
 ```
 
-The main chunk (`server-XXXXX2.mjs`) imports `__exportAll` back from the helper:
-```js
-// main chunk line 8
-import { n as __exportAll } from "./server-XXXXX.mjs";
-```
+The container health endpoint needs the real self-hosted Supabase environment. A `503` with `"db":"fail"` when variables are deliberately absent is an expected configuration result, not evidence of an SSR-cycle regression. With production variables present, the expected response is an HTTP `200` status with `"status":"ok"`.
 
-Main chunk uses `__exportAll` at module top level:
-```js
-// main chunk line 3012
-var server_exports = __exportAll({ createServerEntry: ... });
-```
+## Timezone operating convention
 
-### Why it crashes
+Keep the host in `Europe/Berlin`. Use `Asia/Dhaka` for Bangladesh operator review, release notes, and business coordination. Write all incident and deployment timestamps in ISO 8601 with a numeric offset or in UTC, rather than ambiguous local clock values.
 
-ESM circular import resolution:
-1. `ssr.mjs` → imports helper → triggers main
-2. Main imports `__exportAll` from helper → helper not yet evaluated
-3. Node returns partial helper module (`__exportAll` is `undefined`)
-4. Main line 3012 calls `undefined({...})` → `TypeError: __exportAll is not a function`
+## Resolution criteria
 
-### Error output
-```
-TypeError: __exportAll is not a function
-    at file:///app/.output/server/_ssr/server-XXXXX2.mjs:3012:38
-```
-
-### Note
-Previous build (Aug 20) worked because Docker cache reused the old image (hash `server-CR9IrLuw.mjs`). Fresh `--no-cache` builds hit this every time.
-
----
-
-## Bug 2: Bun 1.1 cannot build the project
-
-**Severity:** High — upstream Dockerfile is broken  
-**Reproduction:** `docker compose build --no-cache` (uses upstream `oven/bun:1.1-alpine`)
-
-### Error 1 — Lockfile version
-```
-bun.lock:2:22
-error: Unknown lockfile version
-InvalidLockfileVersion: failed to parse lockfile: 'bun.lock'
-```
-The `bun.lock` file uses a format Bun 1.1 doesn't understand.
-
-### Error 2 — Missing Node.js API
-```
-SyntaxError: Export named 'parseEnv' not found in module 'util'.
-```
-`bun run build:node` fails because Bun's `util` module doesn't implement `parseEnv`.
-
-### Workaround applied locally
-Switched Dockerfile to `node:22-alpine` + `npm install --legacy-peer-deps` + `npm run build:node`. This works but isn't committed upstream.
-
----
-
-## Environment
-- **Node:** v22.23.2 (Alpine)
-- **Vite:** 8.2.2 (resolved from `^8.2.1` by npm)
-- **Rolldown:** 1.0.3 (bundled with Vite) / 1.1.2 (Nitro standalone)
-- **Nitro:** 3.0.260603-beta
-- **TanStack Start:** 1.168.26
-- **React:** 19.2.8
+Mark **DPL-001** and **DPL-002** fully closed only after the Germany-host `docker compose build --no-cache` and first configured health check both complete successfully. Until then, they are remediated in source and pending host confirmation.
