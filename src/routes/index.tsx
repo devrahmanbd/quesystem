@@ -426,9 +426,6 @@ export function Landing() {
   const config = marketing ?? { plans: [], social: emptySocial, trustLogos: [] };
   return (
     <div ref={rootRef} className="que-public" data-motion="reduced" data-transparency="reduced">
-      <a className="que-public-skip" href="#main">
-        Skip to main content
-      </a>
       <QueFlagshipLanding />
     </div>
   );

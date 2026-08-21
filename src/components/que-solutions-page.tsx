@@ -543,7 +543,7 @@ export function QueSolutionsPage() {
         </div>
       </header>
 
-      <main id="solutions-content">
+      <main id="que-main-content" tabIndex={-1}>
         {/* 2 — THE COMMON PROBLEM */}
         <Section id="problem">
           <SectionIntro

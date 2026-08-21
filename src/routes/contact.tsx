@@ -196,7 +196,7 @@ function ContactPage() {
   }
 
   return (
-    <main className="que-marketing-page que-marketing-page--contact">
+    <main id="que-main-content" tabIndex={-1} className="que-marketing-page que-marketing-page--contact">
       <PublicSiteNav />
       <section className="border-b border-hairline bg-surface-1">
         <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8 lg:py-20">

@@ -17,7 +17,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
   return (
     <SitePaletteScope>
       <SiteHeader />
-      <main className="que-marketing-page bg-background" data-page-kind="longform">
+      <main id="que-main-content" tabIndex={-1} className="que-marketing-page bg-background" data-page-kind="longform">
         {/* HERO */}
         <section className="que-marketing-page__section que-marketing-page__hero border-b border-hairline">
           <div className="que-marketing-page__container mx-auto max-w-7xl px-6 pt-20 pb-16 lg:px-10 lg:pt-28 lg:pb-24">

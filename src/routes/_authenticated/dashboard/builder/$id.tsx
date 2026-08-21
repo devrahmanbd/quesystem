@@ -662,6 +662,7 @@ function BlockEditor({
             <div key={idx} className="grid grid-cols-2 gap-2">
               <input
                 className={input}
+                aria-label={`FAQ question ${idx + 1}`}
                 placeholder="Question"
                 value={it.q}
                 onChange={(e) => {
@@ -672,6 +673,7 @@ function BlockEditor({
               />
               <input
                 className={input}
+                aria-label={`FAQ answer ${idx + 1}`}
                 placeholder="Answer"
                 value={it.a}
                 onChange={(e) => {
@@ -697,18 +699,21 @@ function BlockEditor({
             className={input}
             rows={2}
             placeholder="Quote"
+            aria-label="Testimonial quote"
             value={block.quote}
             onChange={(e) => set({ quote: e.target.value })}
           />
           <div className="grid grid-cols-3 gap-2">
             <input
               className={input}
+              aria-label="Testimonial author"
               placeholder="Author"
               value={block.author}
               onChange={(e) => set({ author: e.target.value })}
             />
             <input
               className={input}
+              aria-label="Testimonial author role"
               placeholder="Role"
               value={block.role ?? ""}
               onChange={(e) => set({ role: e.target.value })}
@@ -718,6 +723,7 @@ function BlockEditor({
               type="number"
               min={1}
               max={5}
+              aria-label="Testimonial rating"
               value={block.rating ?? 5}
               onChange={(e) => set({ rating: Number(e.target.value) })}
             />
@@ -729,6 +735,7 @@ function BlockEditor({
         <div className="space-y-2">
           <select
             className={input}
+            aria-label="Review provider"
             value={block.provider}
             onChange={(e) => set({ provider: e.target.value as "google" | "trustpilot" | "yelp" })}
           >
@@ -738,6 +745,7 @@ function BlockEditor({
           </select>
           <input
             className={input}
+            aria-label="Review URL"
             placeholder="Review URL"
             value={block.url}
             onChange={(e) => set({ url: e.target.value })}
@@ -746,18 +754,21 @@ function BlockEditor({
             className={input}
             rows={2}
             placeholder="Review text"
+            aria-label="Review text"
             value={block.text ?? ""}
             onChange={(e) => set({ text: e.target.value })}
           />
           <div className="grid grid-cols-2 gap-2">
             <input
               className={input}
+              aria-label="Review author"
               placeholder="Author"
               value={block.author ?? ""}
               onChange={(e) => set({ author: e.target.value })}
             />
             <input
               className={input}
+              aria-label="Review rating"
               type="number"
               min={1}
               max={5}
@@ -772,6 +783,7 @@ function BlockEditor({
         <div className="space-y-2">
           <input
             className={input}
+            aria-label="Archive title"
             placeholder="Title"
             value={block.title ?? ""}
             onChange={(e) => set({ title: e.target.value })}
@@ -779,6 +791,7 @@ function BlockEditor({
           <div className="grid grid-cols-2 gap-2">
             <select
               className={input}
+              aria-label="Archive source"
               value={block.source}
               onChange={(e) => set({ source: e.target.value as "blog" | "services" | "events" })}
             >
@@ -788,6 +801,7 @@ function BlockEditor({
             </select>
             <input
               className={input}
+              aria-label="Archive item limit"
               type="number"
               min={1}
               max={24}
@@ -804,6 +818,7 @@ function BlockEditor({
             <div key={idx} className="grid grid-cols-2 gap-2">
               <input
                 className={input}
+                aria-label={`Branch ${idx + 1} label`}
                 placeholder="Branch label"
                 value={br.label}
                 onChange={(e) => {
@@ -814,6 +829,7 @@ function BlockEditor({
               />
               <input
                 className={input}
+                aria-label={`Branch ${idx + 1} address`}
                 placeholder="Address"
                 value={br.address}
                 onChange={(e) => {
@@ -842,6 +858,7 @@ function BlockEditor({
             <div key={idx} className="grid grid-cols-2 gap-2">
               <input
                 className={input}
+                aria-label={`Social link ${idx + 1} network`}
                 placeholder="Network"
                 value={l.network}
                 onChange={(e) => {
@@ -852,6 +869,7 @@ function BlockEditor({
               />
               <input
                 className={input}
+                aria-label={`Social link ${idx + 1} URL`}
                 placeholder="URL"
                 value={l.url}
                 onChange={(e) => {
@@ -877,6 +895,7 @@ function BlockEditor({
             <div key={idx} className="rounded border border-border p-2 space-y-2">
               <input
                 className={input}
+                aria-label={`Footer column ${idx + 1} heading`}
                 placeholder="Column heading"
                 value={col.heading}
                 onChange={(e) => {
@@ -889,6 +908,7 @@ function BlockEditor({
                 <div key={lidx} className="grid grid-cols-2 gap-2">
                   <input
                     className={input}
+                    aria-label={`Footer column ${idx + 1}, link ${lidx + 1} label`}
                     placeholder="Label"
                     value={lnk.label}
                     onChange={(e) => {
@@ -901,6 +921,7 @@ function BlockEditor({
                   />
                   <input
                     className={input}
+                    aria-label={`Footer column ${idx + 1}, link ${lidx + 1} URL`}
                     placeholder="href"
                     value={lnk.href}
                     onChange={(e) => {
@@ -940,6 +961,7 @@ function BlockEditor({
       return (
         <input
           className={input}
+          aria-label="Copyright text"
           value={block.text}
           onChange={(e) => set({ text: e.target.value })}
         />
@@ -950,6 +972,7 @@ function BlockEditor({
           className={`${input} font-mono`}
           rows={6}
           value={block.css}
+          aria-label="Custom CSS"
           onChange={(e) => set({ css: e.target.value })}
           placeholder="/* CSS scoped to this page */"
         />
@@ -972,6 +995,7 @@ function BlockEditor({
             className={`${input} font-mono`}
             rows={4}
             value={block.code}
+            aria-label="Shortcode content"
             onChange={(e) => set({ code: e.target.value })}
             placeholder='[booking]&#10;[services title="Our menu"]&#10;[faq]'
           />

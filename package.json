@@ -20,6 +20,9 @@
     "test:e2e:public-quality": "playwright test tests/e2e/public-quality.spec.ts --project=chromium",
     "test:e2e:browser-release": "playwright test tests/e2e/browser-release-gate.spec.ts --project=chromium",
     "test:qa:contrast": "node scripts/qa-solid-action-contrast.mjs",
+    "test:qa:public-a11y": "node scripts/qa-public-a11y-audit.mjs",
+    "test:qa:workspace-a11y": "node scripts/qa-workspace-a11y-audit.mjs",
+    "test:qa:workspace-contrast": "node scripts/qa-workspace-contrast-audit.mjs",
     "test:release:gate": "pnpm run test:release:contracts && pnpm run build && git diff --check"
   },
   "dependencies": {

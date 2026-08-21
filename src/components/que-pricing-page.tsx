@@ -410,7 +410,7 @@ export function QuePricingPage() {
         </div>
       </header>
 
-      <main id="pricing-content">
+      <main id="que-main-content" tabIndex={-1}>
         {/* 2 — THREE OPERATING SHAPES (the most important section) */}
         <Section id="shapes">
           <SectionIntro
