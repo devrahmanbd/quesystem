@@ -41,6 +41,13 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [ ] Run the authenticated owner, staff, and customer flows using disposable verified test accounts in a non-production tenant; record any gaps that cannot be exercised without approved credentials.
 - [ ] Fix every reproducible failure, rerun the full browser suite, and attach the final machine-readable report before deployment.
 
+### Public-interface contrast remediation
+
+- [x] Audit all public-page foreground/background, icon, focus, hover, disabled, and button combinations against WCAG AA contrast requirements at every responsive breakpoint.
+- [x] Correct the global navigation “Start with QUE” call to action so its text, icon, and keyboard-focus treatment remain clearly legible on the lime action surface.
+- [x] Consolidate approved contrast-safe action tokens and replace lower-contrast public-page usages without weakening the Signal Atlas visual system.
+- [ ] Re-run contrast repairs in the browser against the production candidate after the operational Supabase environment is supplied, then include the result in the deployment release gate.
+
 ### Non-negotiable constraints
 
 | Constraint       | Rule                                                                                                                                                                              |
