@@ -555,7 +555,7 @@ export function DocsHome({
     window.scrollTo({ top: 0 });
   };
   return (
-    <main>
+    <main id="que-main-content" tabIndex={-1}>
       <header className="que-docs-page__hero">
         <div className="que-flagship__container que-docs-page__hero-grid">
           <div>
@@ -829,7 +829,7 @@ export function DocsArticle({
     );
   }
   return (
-    <main className="que-docs-page__doc">
+    <main id="que-main-content" tabIndex={-1} className="que-docs-page__doc">
       <div className="que-docs-page__container que-flagship__container">
         <div className="que-docs-page__doc-top">
           <div className="que-docs-page__doc-top-left">
@@ -1039,6 +1039,10 @@ export function DocsDrawer({
         ref={drawerRef}
         className={`que-docs-page__drawer${open ? " que-docs-page__drawer--open" : ""}`}
         aria-hidden={!open}
+        inert={!open}
+        role="dialog"
+        aria-modal={open || undefined}
+        aria-label="Documentation navigation"
       >
         <div className="que-docs-page__drawer-head">
           <span className="que-docs-page__drawer-title">Documentation</span>
@@ -1127,7 +1131,6 @@ export function QueDocsPage({
       data-que-page="docs"
       aria-label="QUE documentation"
     >
-
       <DocsSearchOverlay
         open={searchOpen}
         onClose={() => setSearchOpen(false)}

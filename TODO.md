@@ -48,6 +48,15 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Consolidate approved contrast-safe action tokens and replace lower-contrast public-page usages without weakening the Signal Atlas visual system.
 - [ ] Re-run contrast repairs in the browser against the production candidate after the operational Supabase environment is supplied, then include the result in the deployment release gate.
 
+### Comprehensive accessibility release audit
+
+- [x] Exercise keyboard-only navigation, skip links, focus order, menu disclosure behavior, modal dismissal, and CTA routing across all 21 public routes at mobile and desktop breakpoints.
+- [x] Audit public-route screen-reader semantics: landmarks, headings, accessible names, form instructions, control state, errors, live regions, and page titles.
+- [x] Produce a detailed contrast inventory for repaired public actions, identifying measured ratios and whether each meets WCAG AA or AAA normal-text criteria.
+- [x] Audit dashboard and logged-in workspace components for low-contrast text, placeholder, focus, semantic, and keyboard-accessibility defects without accessing real customer data.
+- [x] Remediate confirmed defects, rerun affected checks, and publish a traceable accessibility report before deployment.
+- [ ] Run the workspace semantic and keyboard audit using a disposable owner storage state whose origin matches the production-candidate URL; complete the manual VoiceOver/NVDA release matrix before claiming full assistive-technology validation.
+
 ### Non-negotiable constraints
 
 | Constraint       | Rule                                                                                                                                                                              |

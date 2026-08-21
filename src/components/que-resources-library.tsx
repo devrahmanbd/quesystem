@@ -406,7 +406,7 @@ export function QueResourcesLibrary() {
   return (
     <div ref={rootRef} className="que-flagship que-resources">
       <PublicSiteNav />
-      <main>
+      <main id="que-main-content" tabIndex={-1}>
 
       {/* ============ 01 HERO ============ */}
       <header className="que-flagship__hero que-resources__hero">

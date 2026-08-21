@@ -267,7 +267,7 @@ export function QueFlagshipLanding() {
       <div className="que-flagship__grain" aria-hidden="true" />
       <PublicSiteNav className="que-flagship__global-nav" />
 
-      <main id="flagship-main" tabIndex={-1}>
+      <main id="que-main-content" tabIndex={-1}>
         {/* 1. HERO */}
         <section className="que-flagship__hero">
           <div className="que-flagship__container que-flagship__hero-grid">

@@ -6038,6 +6038,16 @@ mark.doc-mark {
   outline-offset: 3px;
 }
 
+/* Signal Atlas accessibility: public controls always retain a visible
+ * keyboard position even when a page-specific component resets outlines. */
+.que-public :is(a, button, input, select, textarea, summary):focus-visible,
+.que-marketing-page :is(a, button, input, select, textarea, summary):focus-visible,
+.que-docs-page :is(a, button, input, select, textarea, summary):focus-visible,
+.que-journal :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #6fd8ff;
+  outline-offset: 3px;
+}
+
 .que-public-nav-links,
 .que-public-nav-actions {
   display: flex;

@@ -784,7 +784,7 @@ export function QueMultilocationPage() {
         </div>
       </header>
 
-      <main>
+      <main id="que-main-content" tabIndex={-1}>
         {/* ============ 02 THE GROWTH PROBLEM ============ */}
         <Section id="growth" accent="light">
           <SectionIntro
@@ -926,7 +926,7 @@ export function QueMultilocationPage() {
             lead="An owner needs everything. A regional manager needs their region. A location manager needs their site. Staff need their work. The same organization contains all four views, and the system's job is to hand each person precisely the slice they are responsible for — no less, so nothing is missed; no more, so nothing is noise."
           />
           <div className="que-multilocation-page__roles que-multilocation-page__reveal">
-            <div className="que-multilocation-page__roles-hierarchy" aria-hidden="true">
+            <div className="que-multilocation-page__roles-hierarchy" aria-label="Choose a workspace role to preview its scoped view">
               {ROLE_HIERARCHY.map((r, i) => (
                 <React.Fragment key={r.id}>
                   <button

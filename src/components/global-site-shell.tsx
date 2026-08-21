@@ -22,11 +22,8 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 export function GlobalSiteShell({ children }: { children: ReactNode }) {
   return (
     <div className="que-site-shell">
-      <a href="#que-main-content" className="que-site-shell__skip">
-        Skip to content
-      </a>
       <PublicSiteNav />
-      <main id="que-main-content">{children}</main>
+      <main id="que-main-content" tabIndex={-1}>{children}</main>
       <QueSiteFooter />
     </div>
   );
@@ -40,12 +37,7 @@ export function GlobalSiteShell({ children }: { children: ReactNode }) {
  */
 export function SiteHeader() {
   return (
-    <>
-      <a href="#que-main-content" className="que-site-shell__skip">
-        Skip to content
-      </a>
-      <PublicSiteNav />
-    </>
+    <PublicSiteNav />
   );
 }
 

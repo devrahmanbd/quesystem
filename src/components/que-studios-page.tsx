@@ -880,7 +880,7 @@ export function QueStudiosPage() {
         </div>
       </header>
 
-      <main>
+      <main id="que-main-content" tabIndex={-1}>
         {/* ============ 02 THE REALITY ============ */}
         <Section id="reality">
           <SectionIntro

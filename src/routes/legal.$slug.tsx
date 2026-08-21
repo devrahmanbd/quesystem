@@ -47,7 +47,7 @@ export const Route = createFileRoute("/legal/$slug")({
 function LegalPage() {
   const post = Route.useLoaderData();
   return (
-    <main className="que-marketing-page">
+    <main id="que-main-content" tabIndex={-1} className="que-marketing-page">
       <PublicSiteNav />
       <div className="mx-auto max-w-2xl px-6 py-24">
         <h1 className="font-display text-4xl tracking-tight">{post.title}</h1>
