@@ -20,9 +20,18 @@ export function deriveWorkspaceRoles(input: {
   return appRoles.filter((role) => roles.has(role));
 }
 
-const workspaceAccessSchema = z.object({
-  roles: z.array(z.enum(appRoles)),
-});
+const workspaceAccessSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("ready"),
+    roles: z.array(z.enum(appRoles)),
+  }),
+  z.object({
+    status: z.literal("unavailable"),
+    roles: z.array(z.enum(appRoles)).length(0),
+  }),
+]);
+
+export type WorkspaceAccessResult = z.infer<typeof workspaceAccessSchema>;
 
 /**
  * Resolve dashboard presentation access on the server using the authenticated
@@ -55,10 +64,11 @@ export const getMyWorkspaceAccess = createServerFn({ method: "GET" })
         userId,
         queriesFailed: failures.length,
       });
-      throw new Error("Workspace access lookup is temporarily unavailable.");
+      return workspaceAccessSchema.parse({ status: "unavailable", roles: [] });
     }
 
     return workspaceAccessSchema.parse({
+      status: "ready",
       roles: deriveWorkspaceRoles({
         persistedRoles: (roleResult.data ?? []).map((record) => record.role),
         membershipRoles: (membershipResult.data ?? []).map((record) => record.role),

@@ -75,9 +75,16 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 
 ### Dashboard workspace resolution follow-up
 
-- [ ] Reproduce the authenticated dashboard workspace-resolution failure with a disposable account and capture the failing API/data-contract path without accessing customer workspace data.
+- [x] Reproduce the authenticated dashboard workspace-resolution failure with a disposable account and capture the failing API/data-contract path without accessing customer workspace data.
 - [x] Repair the root cause so a valid member resolves its assigned workspace and an unassigned account receives a truthful, recoverable state without masking backend faults.
-- [ ] Eliminate actionable dashboard console failures, including invalid analytics tracking responses and unnecessary logo preloads, then rerun the authenticated responsive browser gate.
+- [x] Eliminate actionable dashboard console failures, including invalid analytics tracking responses and unnecessary logo preloads, then rerun the authenticated responsive browser gate.
+
+### Dashboard system rebuild
+
+- [x] Audit existing authenticated routes, navigation, role boundaries, and high-frequency workflows before changing the dashboard shell.
+- [x] Rebuild the dashboard information architecture around work queue, schedule, customers, configuration, and account contexts with a coherent responsive navigation model.
+- [x] Implement the redesigned dashboard shell and priority workspace screens while preserving role enforcement, tenant isolation, loading, empty, and recovery states.
+- [x] Run responsive browser validation at mobile, tablet, desktop, and wide-desktop breakpoints, including keyboard navigation and authenticated role flows where a disposable test account is available.
 
 ### Non-negotiable constraints
 
