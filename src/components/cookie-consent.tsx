@@ -23,6 +23,10 @@ function write(c: Consent) {
 }
 
 export function CookieConsent() {
+  // Signal Atlas hydration invariant: SSR and the browser must start from the
+  // same closed surface. Reading localStorage in the initial render would make
+  // a returning browser hide this dialog while SSR still emitted it, causing
+  // React hydration error #418 across every public route.
   const [open, setOpen] = useState(false);
   const [show, setShow] = useState(false);
   const [analytics, setAnalytics] = useState(true);

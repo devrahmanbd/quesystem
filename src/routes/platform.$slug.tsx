@@ -16,6 +16,17 @@ export const Route = createFileRoute("/platform/$slug")({
     if (!loaderData) return { meta: [{ title: "Not found — QUE" }] };
     const url = `${PLATFORM_ORIGIN}/platform/${params.slug}`;
     const keywords = keywordsFor(`/platform/${params.slug}`).join(", ");
+    const faqJsonLd = loaderData.faqs?.length
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: loaderData.faqs.map((faq) => ({
+            "@type": "Question",
+            name: faq.q,
+            acceptedAnswer: { "@type": "Answer", text: faq.a },
+          })),
+        }
+      : null;
     return {
       meta: [
         { title: `${loaderData.title} — QUE` },
@@ -33,6 +44,10 @@ export const Route = createFileRoute("/platform/$slug")({
         { name: "twitter:image", content: `${PLATFORM_ORIGIN}/og-preview.jpg` },
       ],
       links: [{ rel: "canonical", href: url }],
+      scripts:
+        typeof window === "undefined" && faqJsonLd
+          ? [{ type: "application/ld+json", children: JSON.stringify(faqJsonLd) }]
+          : [],
     };
   },
   notFoundComponent: () => (

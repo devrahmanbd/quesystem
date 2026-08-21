@@ -670,13 +670,14 @@ export function QueBookingEnginePage() {
   }, []);
 
   return (
-    <section
+    <div
       ref={rootRef}
       className="que-flagship que-booking-page"
       data-que-page="booking-engine"
       aria-label="QUE booking engine"
     >
       <PublicSiteNav />
+      <main id="que-main-content" tabIndex={-1}>
 
       {/* 1 — HERO */}
       <header className="que-flagship__hero que-booking-page__hero">
@@ -1331,9 +1332,10 @@ export function QueBookingEnginePage() {
         </div>
       </section>
 
+      </main>
       <div className="que-site-palette">
         <QueSiteFooter />
       </div>
-    </section>
+    </div>
   );
 }

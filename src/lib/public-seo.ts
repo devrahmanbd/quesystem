@@ -251,6 +251,7 @@ export function metadataForRoute(input: PerRouteMetaInput, base: string): Public
 // ---------------------------------------------------------------------------
 
 export interface PreloadEntry {
+  rel: "preload";
   href: string;
   as: "font" | "image" | "fetch";
   type?: string;
@@ -290,8 +291,9 @@ export function fontFileStem(family: string, weight: number): string {
  *  output is a memoized constant set, not a per-request computation. */
 export function computePreloadLinks(): PreloadEntry[] {
   const links: PreloadEntry[] = [
-    { href: FIRST_VIEWPORT_LOGO, as: "image", type: "image/svg+xml" },
+    { rel: "preload", href: FIRST_VIEWPORT_LOGO, as: "image", type: "image/svg+xml" },
     {
+      rel: "preload",
       href: fontFileStem(FIRST_VIEWPORT_FONTS.display.family, FIRST_VIEWPORT_FONTS.display.weight),
       as: "font",
       type: "font/ttf",
@@ -300,6 +302,7 @@ export function computePreloadLinks(): PreloadEntry[] {
   ];
   for (const w of FIRST_VIEWPORT_FONTS.reading.weights) {
     links.push({
+      rel: "preload",
       href: fontFileStem(FIRST_VIEWPORT_FONTS.reading.family, w),
       as: "font",
       type: "font/ttf",
@@ -307,6 +310,7 @@ export function computePreloadLinks(): PreloadEntry[] {
     });
   }
   links.push({
+    rel: "preload",
     href: fontFileStem(FIRST_VIEWPORT_FONTS.mono.family, FIRST_VIEWPORT_FONTS.mono.weight),
     as: "font",
     type: "font/ttf",

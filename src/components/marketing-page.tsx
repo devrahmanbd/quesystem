@@ -469,15 +469,6 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
 
 function FaqBlock({ faqs }: { faqs: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number | null>(0);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map((f) => ({
-      "@type": "Question",
-      name: f.q,
-      acceptedAnswer: { "@type": "Answer", text: f.a },
-    })),
-  };
   return (
     <section className="que-marketing-page__section que-marketing-page__faq border-b border-hairline">
       <div className="que-marketing-page__container mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
@@ -526,10 +517,6 @@ function FaqBlock({ faqs }: { faqs: { q: string; a: string }[] }) {
           </ul>
         </div>
       </div>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
     </section>
   );
 }

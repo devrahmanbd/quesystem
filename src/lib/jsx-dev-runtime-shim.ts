@@ -4,11 +4,21 @@
  * The upstream vite config pins NODE_ENV=development for every build, so the
  * SSR bundle emits `jsxDEV` call sites. React 19's production
  * `react/jsx-dev-runtime` stub exports `jsxDEV = void 0`, crashing SSR.
- * This shim re-exports the production `jsx` function under the `jsxDEV` name
- * with the identical (type, props, key) shape, so bundled call sites resolve
- * to a working function. Development-only metadata arguments that `jsxDEV`
- * nominally accepts are ignored, which is safe in production.
+ * This shim retains React's `jsxDEV` call signature while dispatching static
+ * sibling collections through `jsxs`. The previous bare alias to `jsx`
+ * discarded the fourth `isStaticChildren` argument. In a development-pinned
+ * build, that made React interpret ordinary static JSX siblings as an
+ * unkeyed dynamic array and emit false-positive key warnings on every route.
  */
-import { jsx } from "react/jsx-runtime";
-export { jsx as jsxDEV };
+import { jsx, jsxs } from "react/jsx-runtime";
+
+export function jsxDEV(
+  type: Parameters<typeof jsx>[0],
+  props: Parameters<typeof jsx>[1],
+  key: Parameters<typeof jsx>[2],
+  isStaticChildren?: boolean,
+) {
+  return (isStaticChildren ? jsxs : jsx)(type, props, key);
+}
+
 export { Fragment } from "react";

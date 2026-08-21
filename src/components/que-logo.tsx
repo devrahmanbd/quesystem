@@ -28,6 +28,7 @@ import {
   LOGO_CORAL,
   LOGO_CORAL_LIGHT,
 } from "@/lib/asset-policy";
+import { useId } from "react";
 
 type QueLogoProps = {
   /** Size classes, e.g. "h-9 w-9". Defaults to the standard 9-unit mark. */
@@ -49,22 +50,12 @@ type QueLogoProps = {
 };
 
 /**
- * The dark-mode-aware ink rule applied to the stripes, carried inside the
- * SVG exactly like `public/que-logo.svg` — monochrome in light mode, white
- * in dark mode, with no dependency on any external stylesheet.
- */
-const STRIPE_STYLE =
-  ".que-mark-stripe{fill:#0A0A0A}@media(prefers-color-scheme:dark){.que-mark-stripe{fill:#FFF}}";
-
-/**
  * Build the radial-gradient id deterministically so multiple mounted
  * instances never collide (each instance gets its own defs scope).
  */
 function gradientId(instance: string): string {
   return `que-logo-dot-${instance}`;
 }
-
-let instanceCounter = 0;
 
 /**
  * Render the canonical QUE mark inline. The geometry is frozen to the
@@ -93,7 +84,10 @@ export function QueLogo({
     }
   }
 
-  const id = gradientId(String(++instanceCounter));
+  // `useId` has matching server/client semantics. A module-level incrementer
+  // drifts across SSR requests and creates a different SVG fragment target
+  // during hydration, so it must never be used for markup identity.
+  const id = gradientId(useId().replace(/[^a-zA-Z0-9_-]/g, ""));
   const ariaHidden = isContextual;
   const ariaLabel = isContextual ? undefined : resolvedTitle;
 
@@ -108,7 +102,6 @@ export function QueLogo({
       {...svgProps}
     >
       <defs>
-        <style>{STRIPE_STYLE}</style>
         <radialGradient id={id} cx="35%" cy="35%" r="75%">
           <stop offset="0%" stopColor={LOGO_CORAL_LIGHT} />
           <stop offset="100%" stopColor={LOGO_CORAL} />
@@ -116,9 +109,9 @@ export function QueLogo({
       </defs>
       <g transform="rotate(45 100 100)">
         {/* Three angled stripes — the mark's skeleton. */}
-        <rect className="que-mark-stripe" x="58" y="59" width="84" height="14" rx="7" />
-        <rect className="que-mark-stripe" x="58" y="127" width="84" height="14" rx="7" />
-        <rect className="que-mark-stripe" x="36" y="93" width="128" height="14" rx="7" />
+        <rect fill="currentColor" x="58" y="59" width="84" height="14" rx="7" />
+        <rect fill="currentColor" x="58" y="127" width="84" height="14" rx="7" />
+        <rect fill="currentColor" x="36" y="93" width="128" height="14" rx="7" />
         {/* Coral signal dots — fixed identity accent, never recolored. */}
         <circle cx="157" cy="66" r="14" fill={LOGO_CORAL} opacity="0.16" />
         <circle cx="157" cy="66" r="7.5" fill={`url(#${id})`} />
