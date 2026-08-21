@@ -1,4 +1,9 @@
 /**
+ * QUE daily workspace — Signal Atlas operational dashboard.
+ * Design reminder: create a calm command center, not a metrics wall. The
+ * operator should orient once, choose an explicit next action, act on the
+ * single highest-priority decision, and then work chronologically.
+ *
  * QUE Phase 5.1 — Decision Deck.
  *
  * The owner's home page leads with ONE decision composition instead of an
@@ -37,9 +42,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import {
   ArrowRight,
+  CalendarPlus,
   CalendarClock,
   CalendarDays,
   CheckCircle2,
+  ClipboardList,
   CircleAlert,
   ListChecks,
   ListTodo,
@@ -64,7 +71,6 @@ import {
   type DecisionTone,
 } from "@/lib/decision-deck";
 import { getOwnerDecisionDeck, DECISION_DECK_ENDPOINT } from "@/lib/decision-deck.functions";
-import { LiveWorkline } from "@/components/live-workline";
 import { useWorkspaceHealth } from "@/components/workspace-health";
 
 const timeFormatter = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
@@ -284,6 +290,70 @@ function MomentumLine({
   );
 }
 
+/**
+ * Quick actions deliberately sit between orientation and decision. They are
+ * route-level work starters—not mutations—so every action remains guarded by
+ * the destination route's existing authorization and tenant checks.
+ */
+function DailyActions() {
+  const actions = [
+    {
+      to: "/dashboard/calendar" as const,
+      label: "Plan availability",
+      detail: "Shape the time you can offer next.",
+      icon: CalendarPlus,
+    },
+    {
+      to: "/dashboard/bookings" as const,
+      label: "Review bookings",
+      detail: "Confirm, adjust, and follow through.",
+      icon: ClipboardList,
+    },
+    {
+      to: "/dashboard/services" as const,
+      label: "Refine services",
+      detail: "Keep what customers can book current.",
+      icon: ListChecks,
+    },
+  ];
+
+  return (
+    <section className="workspace-daily-actions" aria-labelledby="daily-actions-title">
+      <div className="workspace-daily-actions__intro">
+        <p className="workspace-eyebrow">Start here</p>
+        <h2 id="daily-actions-title">Choose the work that moves today</h2>
+      </div>
+      <div className="workspace-daily-actions__list">
+        {actions.map((action) => {
+          const Icon = action.icon;
+          return (
+            <Link
+              key={action.to}
+              to={action.to}
+              preload="intent"
+              className="workspace-daily-action"
+            >
+              <span className="workspace-daily-action__icon" aria-hidden="true">
+                <Icon size={18} strokeWidth={1.9} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="workspace-daily-action__label">{action.label}</span>
+                <span className="workspace-daily-action__detail">{action.detail}</span>
+              </span>
+              <ArrowRight
+                className="workspace-daily-action__arrow"
+                size={16}
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 /** Connection-error surface with one retry action. */
 function DeckErrorSurface({ onRetry }: { onRetry: () => void }) {
   return (
@@ -359,16 +429,13 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     <div className="workspace-deck-root">
       <header className="workspace-deck__heading">
         <div>
-          <p className="workspace-eyebrow">Today's decision</p>
-          <h1 className="workspace-display">Good morning, {companyName || "there"}</h1>
-          <p>{today}. One thing first, then the run sheet.</p>
+          <p className="workspace-eyebrow">Daily workspace</p>
+          <h1 className="workspace-display">{companyName || "Your workspace"}</h1>
+          <p>{today}. Prioritize the next decision, then move through the schedule.</p>
         </div>
       </header>
 
-      {/* Workline as operational context — the status strip, not a widget. */}
-      <div className="workspace-deck__workline-context">
-        <LiveWorkline />
-      </div>
+      <DailyActions />
 
       {isLoading && <DeckSkeleton />}
 

@@ -28,10 +28,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/")({
 });
 
 function Dashboard() {
-  const { isOwner, isSuperAdmin, isStaff, loading, error, retry } = useRoles();
+  const { isOwner, isSuperAdmin, isStaff, loading, error, accessUnavailable, retry } = useRoles();
 
   if (loading) return <DashboardLoading />;
-  if (error) return <WorkspaceAccessResolutionError onRetry={() => void retry()} />;
+  if (error || accessUnavailable) return <WorkspaceAccessResolutionError onRetry={() => void retry()} />;
   if (isOwner || isSuperAdmin) return <OwnerDashboard />;
   if (isStaff) return <StaffDashboard />;
   return <WorkspaceAccessEmpty />;

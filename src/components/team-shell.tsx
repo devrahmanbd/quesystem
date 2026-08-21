@@ -1,3 +1,8 @@
+/*
+ * Signal Atlas workspace shell: persistent, task-first navigation with a
+ * quiet material frame. Desktop uses an explicit accessible rail; mobile keeps
+ * the full focus-trapped sheet and adds a visible daily-work dock.
+ */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -111,8 +116,14 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { isOwner, isSuperAdmin, isStaff, loading } = useRoles();
+  const { isOwner, isSuperAdmin, isStaff, loading, error: accessError, accessUnavailable } = useRoles();
   const isManager = isOwner || isSuperAdmin;
+  // The top-level health chip and live workline describe an authorized
+  // workspace, not account linkage. Rendering either before access resolves—or
+  // beside the dashboard's explicit unlinked/recovery surface—creates two
+  // contradictory answers for the same person. Keep those operational signals
+  // exclusive to a verified manager or staff workspace.
+  const hasVerifiedWorkspaceAccess = !loading && !accessError && !accessUnavailable && (isManager || isStaff);
   const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
   // Keep the server and first client render identical. The persisted preference
@@ -150,6 +161,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // the opaque fallback keeps the shell truthful while authority is pending.
   const companyIdentityLabel = envelope?.companyName?.trim() || "QUE workspace";
   const visibleLinks = teamLinksOrdered.filter((link) => !link.ownerOnly || isManager);
+  const mobileDockLinks = visibleLinks.filter((link) => link.group === "Work");
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
   // drift between contract and component is visible in the module graph.
@@ -409,7 +421,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <WorkspaceStatusChip />
+            {hasVerifiedWorkspaceAccess && <WorkspaceStatusChip />}
             {/* Phase 4.3 named persona switcher — invisible until the deferred,
                 authorized customer-context envelope resolves. */}
             <span suppressHydrationWarning>
@@ -476,17 +488,19 @@ export function TeamShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div
-          className="workspace-shell-offset workspace-workline-wrap"
-          suppressHydrationWarning
-        >
-          {/* Hydration guard: on the server the workline renders its pending
-              skeleton while the client hydrates with live data (or the
-              reverse when a fresh query resolves server-side). Both shapes
-              are legitimate; suppressing hydration on this wrap keeps the
-              React error boundary out of ordinary loading transitions. */}
-          <LiveWorkline />
-        </div>
+        {hasVerifiedWorkspaceAccess && (
+          <div
+            className="workspace-shell-offset workspace-workline-wrap"
+            suppressHydrationWarning
+          >
+            {/* Hydration guard: on the server the workline renders its pending
+                skeleton while the client hydrates with live data (or the
+                reverse when a fresh query resolves server-side). Both shapes
+                are legitimate; suppressing hydration on this wrap keeps the
+                React error boundary out of ordinary loading transitions. */}
+            <LiveWorkline />
+          </div>
+        )}
 
         {mobileNavigationOpen && (
           <div
@@ -537,6 +551,29 @@ export function TeamShell({ children }: { children: ReactNode }) {
           <div key={pathname} className="workspace-route-content">
             {children}
           </div>
+          <nav
+            className="workspace-mobile-dock lg:hidden"
+            aria-label="Daily workspace navigation"
+          >
+            {mobileDockLinks.map((link) => {
+              const Icon = link.icon;
+              const active =
+                pathname === link.to ||
+                (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to as "/dashboard"}
+                  preload="intent"
+                  aria-current={active ? "page" : undefined}
+                  className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
         </main>
         </span>
       </WorkspaceHealthProvider>
