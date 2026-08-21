@@ -5934,6 +5934,29 @@ mark.doc-mark {
 .que-public a {
   color: inherit;
 }
+
+/* Public action contrast guardrail: the general anchor reset above has greater
+   specificity than single-class CTA rules. Keep action text and icons in dark
+   ink on lime surfaces across every page and interaction state. */
+.que-public .que-site-nav__cta,
+.que-public .que-site-nav__mobile-cta {
+  color: #07111f;
+}
+.que-public .que-site-nav__cta svg,
+.que-public .que-site-nav__mobile-cta svg {
+  color: currentColor;
+}
+.que-public .que-site-nav__cta:focus-visible,
+.que-public .que-site-nav__mobile-cta:focus-visible {
+  outline: 3px solid #f6f8f7;
+  outline-offset: 3px;
+}
+.que-public .que-flagship__primary-button {
+  color: #101800;
+}
+.que-public .que-flagship__primary-button svg {
+  color: currentColor;
+}
 .que-public button,
 .que-public input {
   font: inherit;
@@ -5963,6 +5986,9 @@ mark.doc-mark {
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   font-weight: 700;
+}
+.que-public .que-public-skip {
+  color: #fff;
 }
 
 .que-public-skip:focus {
@@ -10261,8 +10287,10 @@ mark.doc-mark {
   padding: 10px 12px 10px 14px;
   border: 1px solid rgba(225, 239, 232, 0.14);
   border-radius: 18px;
-  background: rgba(7, 17, 31, 0.62);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.24);
+  /* Preserve readable navigation on light legal, security, contact, and
+     platform routes as well as over dark hero artwork. */
+  background: rgba(7, 17, 31, 0.94);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.34);
   backdrop-filter: blur(20px) saturate(140%);
 }
 .que-site-nav__brand {
@@ -10286,7 +10314,7 @@ mark.doc-mark {
   gap: 7px;
   padding: 11px 12px;
   border: 0;
-  color: rgba(246, 248, 247, 0.76);
+  color: #f6f8f7;
   background: transparent;
   font: inherit;
   font-size: 0.8rem;
@@ -10302,6 +10330,11 @@ mark.doc-mark {
   color: #d7ff38;
   background: rgba(215, 255, 56, 0.08);
   border-radius: 10px;
+}
+.que-site-nav__trigger:focus-visible,
+.que-site-nav__signin:focus-visible {
+  outline: 2px solid #f6f8f7;
+  outline-offset: 2px;
 }
 .que-site-nav__trigger svg {
   width: 14px;
@@ -12515,10 +12548,15 @@ mark.doc-mark {
   font-size: 0.9rem;
 }
 .que-booking-page__link {
-  color: #4f8f1f;
+  /* Dark green remains legible against the booking page's light paper panels. */
+  color: #2d6516;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.que-booking-page__link:focus-visible {
+  outline: 2px solid #07111f;
+  outline-offset: 3px;
 }
 
 /* ---------- ARCHITECTURE (section 13) ---------- */
@@ -13655,10 +13693,15 @@ mark.doc-mark {
   font-family: "Manrope", sans-serif;
   font-weight: 600;
   font-size: 0.88rem;
-  color: #0a5c3f;
+  /* This link is rendered on the mineral-night self-hosting surface. */
+  color: #d2ff3f;
   text-decoration: none;
-  border-bottom: 1px solid rgba(10, 92, 63, 0.3);
+  border-bottom: 1px solid rgba(210, 255, 63, 0.58);
   padding-bottom: 0.1rem;
+}
+.que-why-page__control-link:focus-visible {
+  outline: 2px solid #f8f7f4;
+  outline-offset: 3px;
 }
 .que-why-page__control-card {
   border: 1px solid rgba(248, 247, 244, 0.16);
@@ -15638,6 +15681,7 @@ mark.doc-mark {
   border-radius: 14px;
   padding: 22px 20px;
   background: var(--qf-paper);
+  color: #07111f;
   text-align: left;
   cursor: pointer;
   display: flex;
@@ -15652,7 +15696,7 @@ mark.doc-mark {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: 0.1em;
-  color: var(--qf-acid);
+  color: #2d6516;
   text-transform: uppercase;
   margin-bottom: 10px;
 }
@@ -15666,7 +15710,7 @@ mark.doc-mark {
 }
 .que-docs-page__card-lede {
   font-size: 13px;
-  color: var(--qf-muted);
+  color: #46596a;
   line-height: 1.6;
   flex: 1;
 }
@@ -15674,7 +15718,7 @@ mark.doc-mark {
   margin-top: 16px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--qf-acid);
+  color: #2d6516;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -16730,7 +16774,7 @@ mark.doc-mark {
   border-radius: 12px;
   padding: 26px 26px 24px;
   text-decoration: none;
-  color: inherit;
+  color: #07111f;
   transition: border-color 0.2s ease, transform 0.22s ease, box-shadow 0.22s ease;
 }
 
@@ -17565,6 +17609,7 @@ mark.doc-mark {
   border: 1px solid var(--qf-line-strong);
   border-radius: 10px;
   padding: 16px 20px;
+  color: #07111f;
   text-decoration: none;
   transition: border-color 0.18s ease, transform 0.18s ease;
 }
@@ -22450,6 +22495,7 @@ mark.doc-mark {
   border: 1px solid var(--qf-line, #e3e0d8);
   border-radius: 12px;
   padding: 1.2rem;
+  color: #07111f;
   text-align: left;
   cursor: pointer;
   transition:
@@ -22466,7 +22512,7 @@ mark.doc-mark {
   font-family: "JetBrains Mono", monospace;
   font-size: 0.7rem;
   letter-spacing: 0.06em;
-  color: var(--qf-muted);
+  color: #46596a;
   margin-bottom: 0.4rem;
 }
 .que-docs-page__featured-title {
@@ -22478,7 +22524,7 @@ mark.doc-mark {
 }
 .que-docs-page__featured-note {
   font-size: 0.8rem;
-  color: var(--qf-muted);
+  color: #46596a;
   line-height: 1.55;
   margin: 0;
 }
@@ -22888,7 +22934,7 @@ mark.doc-mark {
   font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
   font-weight: 700;
   font-size: 0.95rem;
-  color: var(--qf-acid, #d2ff3f);
+  color: #2d6516;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -22896,6 +22942,10 @@ mark.doc-mark {
 }
 .que-journal__read-more:hover {
   gap: 0.8rem;
+}
+.que-journal__read-more:focus-visible {
+  outline: 2px solid #07111f;
+  outline-offset: 3px;
 }
 
 /* ---------- TOPICS ---------- */

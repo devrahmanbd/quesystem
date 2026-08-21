@@ -19,6 +19,7 @@
     "test:release:contracts": "vitest run tests/unit/phase-11-foundations.test.ts tests/unit/phase-12-release-gate.test.ts tests/unit/public-seo.test.ts tests/unit/public-track.security.test.ts",
     "test:e2e:public-quality": "playwright test tests/e2e/public-quality.spec.ts --project=chromium",
     "test:e2e:browser-release": "playwright test tests/e2e/browser-release-gate.spec.ts --project=chromium",
+    "test:qa:contrast": "node scripts/qa-solid-action-contrast.mjs",
     "test:release:gate": "pnpm run test:release:contracts && pnpm run build && git diff --check"
   },
   "dependencies": {
