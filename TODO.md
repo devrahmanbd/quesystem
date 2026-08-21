@@ -34,6 +34,13 @@ The repository contains a substantial frontend and backend foundation, typed SEO
 
 Local security-contract suites pass for CSRF, anonymous tracking, and webhook signing. SCIM and webhook hardening are in progress. RLS, cross-tenant isolation, Redis failure behavior, SSRF canaries, authenticated E2E, restore rehearsal, and production observability still require a disposable self-hosted environment. These are release gates, not optional follow-up work.
 
+### Browser QA release gate — Playwright
+
+- [ ] Run Playwright browser tests against the current production candidate at desktop, tablet, and mobile viewports; capture navigation, interaction, responsive-layout, console, and network evidence.
+- [ ] Fail the release gate for uncaught browser exceptions, React hydration failures, failed first-party requests, inaccessible keyboard flows, horizontal overflow, or broken interactive controls.
+- [ ] Run the authenticated owner, staff, and customer flows using disposable verified test accounts in a non-production tenant; record any gaps that cannot be exercised without approved credentials.
+- [ ] Fix every reproducible failure, rerun the full browser suite, and attach the final machine-readable report before deployment.
+
 ### Non-negotiable constraints
 
 | Constraint       | Rule                                                                                                                                                                              |

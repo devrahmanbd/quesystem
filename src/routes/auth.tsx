@@ -263,7 +263,7 @@ function AuthPage() {
   // Landing view - clear choice between Sign in and Create account
   if (view === "landing") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/40 px-4 py-12">
+      <main id="que-main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/40 px-4 py-12">
         <div className="w-full max-w-md text-center">
           <Link to="/" className="inline-flex items-center justify-center gap-2" aria-label="Que home">
             <QueLogo contextual className="h-10 w-10 text-foreground" />
@@ -310,7 +310,7 @@ function AuthPage() {
             </button>
           </p>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -337,7 +337,7 @@ function AuthPage() {
             : "Sign in to your dashboard.";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/40 px-4 py-12">
+    <main id="que-main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/40 px-4 py-12">
       <div className="w-full max-w-md">
         <Link to="/" className="inline-flex items-center gap-2" aria-label="Que home">
           <QueLogo contextual className="h-9 w-9 text-foreground" />
@@ -512,6 +512,7 @@ function AuthPage() {
               )}
               <input
                 inputMode="numeric"
+                aria-label="Six-digit verification code"
                 maxLength={6}
                 required
                 placeholder="123456"
@@ -604,6 +605,6 @@ function AuthPage() {
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

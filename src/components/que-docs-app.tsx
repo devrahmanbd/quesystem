@@ -555,7 +555,7 @@ export function DocsHome({
     window.scrollTo({ top: 0 });
   };
   return (
-    <div>
+    <main>
       <header className="que-docs-page__hero">
         <div className="que-flagship__container que-docs-page__hero-grid">
           <div>
@@ -771,7 +771,7 @@ export function DocsHome({
           </div>
         </div>
       </section>
-    </div>
+    </main>
   );
 }
 

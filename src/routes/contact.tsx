@@ -282,6 +282,7 @@ function ContactPage() {
                         type="radio"
                         name="route"
                         value={item.id}
+                        aria-label={`Contact route: ${item.label}`}
                         checked={values.route === item.id}
                         onChange={() => update("route", item.id)}
                       />
@@ -364,6 +365,7 @@ function ContactPage() {
                 <input
                   type="checkbox"
                   className="mt-1"
+                  aria-label="Receive occasional relevant QUE updates"
                   checked={values.optionalUpdates}
                   onChange={(event) => update("optionalUpdates", event.target.checked)}
                 />{" "}

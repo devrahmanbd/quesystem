@@ -804,12 +804,13 @@ export function QueWhyPage() {
   }, []);
 
   return (
-    <section
+    <div
       ref={rootRef}
       className="que-flagship que-why-page"
       aria-label="Why QUE"
     >
       <PublicSiteNav />
+      <main id="que-main-content" tabIndex={-1}>
       {/* 1 — HERO */}
       <header className="que-flagship__hero que-why-page__hero" aria-label="Why QUE">
         <div className="que-flagship__container que-why-page__container">
@@ -1653,10 +1654,11 @@ export function QueWhyPage() {
           </div>
         </div>
       </section>
+      </main>
       <div className="que-site-palette">
         <QueSiteFooter />
       </div>
-    </section>
+    </div>
   );
 }
 export default QueWhyPage;

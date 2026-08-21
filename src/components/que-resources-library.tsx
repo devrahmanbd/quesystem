@@ -404,8 +404,9 @@ export function QueResourcesLibrary() {
   const pathClick = (id: string) => CTA_CHILD(`resources_path_${id}`);
 
   return (
-    <section ref={rootRef} className="que-flagship que-resources">
+    <div ref={rootRef} className="que-flagship que-resources">
       <PublicSiteNav />
+      <main>
 
       {/* ============ 01 HERO ============ */}
       <header className="que-flagship__hero que-resources__hero">
@@ -541,9 +542,10 @@ export function QueResourcesLibrary() {
           </div>
           <label className="que-resources__search" aria-label="Search guides">
             <Search size={15} aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Search guides, playbooks, checklists…"
+          <input
+            type="search"
+            aria-label="Search resources"
+            placeholder="Search guides, playbooks, checklists…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -725,7 +727,8 @@ export function QueResourcesLibrary() {
         </div>
       </section>
 
+      </main>
       <QueSiteFooter />
-    </section>
+    </div>
   );
 }

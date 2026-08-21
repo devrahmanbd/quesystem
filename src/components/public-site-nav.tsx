@@ -201,7 +201,7 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
                   className="que-site-nav__trigger"
                   type="button"
                   aria-expanded={expanded}
-                  aria-controls={`que-mega-${group.label.toLowerCase()}`}
+                  aria-controls={expanded ? `que-mega-${group.label.toLowerCase()}` : undefined}
                   onClick={() => setActiveGroup(expanded ? null : group.label)}
                 >
                   {group.label} <ChevronDown aria-hidden="true" data-open={expanded} />
@@ -263,7 +263,7 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
             className="que-site-nav__mobile-trigger"
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
-            aria-controls="que-site-nav-mobile"
+            aria-controls={mobileOpen ? "que-site-nav-mobile" : undefined}
             onClick={() => setMobileOpen((value) => !value)}
           >
             {mobileOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}

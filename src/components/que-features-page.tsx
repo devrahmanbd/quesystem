@@ -620,13 +620,14 @@ export function QueFeaturesPage() {
   }, []);
 
   return (
-    <section
+    <div
       ref={rootRef}
       className="que-flagship que-features-page"
       data-que-page="features"
       aria-label="QUE features"
     >
       <PublicSiteNav />
+      <main id="que-main-content" tabIndex={-1}>
 
       {/* 1 — HERO */}
       <header className="que-flagship__hero que-features-page__hero">
@@ -898,9 +899,10 @@ export function QueFeaturesPage() {
         </div>
       </section>
 
+      </main>
       <div className="que-site-palette">
         <QueSiteFooter />
       </div>
-    </section>
+    </div>
   );
 }
