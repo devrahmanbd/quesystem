@@ -11,7 +11,7 @@ services:
     image: que-saas:latest
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3100:3000"
     environment:
       # Server-side (runtime) — must mirror your self-hosted Supabase
       SUPABASE_URL: ${SUPABASE_URL:?SUPABASE_URL must be set before starting QUE}
