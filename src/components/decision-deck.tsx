@@ -72,6 +72,10 @@ import {
 } from "@/lib/decision-deck";
 import { getOwnerDecisionDeck, DECISION_DECK_ENDPOINT } from "@/lib/decision-deck.functions";
 import { useWorkspaceHealth } from "@/components/workspace-health";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_DECISION_DECK,
+} from "@/lib/local-visual-dashboard-fixture";
 
 const timeFormatter = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -393,12 +397,15 @@ function DeckSkeleton() {
 export function DecisionDeck({ companyName }: { companyName: string | null }) {
   const getDeck = useServerFn(getOwnerDecisionDeck);
   const { observeFailure } = useWorkspaceHealth();
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: [DECISION_QUERY_KEY],
+    enabled: !isLocalVisualFixture,
     queryFn: () => getDeck(),
     staleTime: DECISION_REFRESH_MIN_INTERVAL_MS,
     retry: 1,
   });
+  const deck = isLocalVisualFixture ? LOCAL_VISUAL_DECISION_DECK : data;
 
   // Contract sanity at module use: the forbidden metric list pins the
   // component's vocabulary; adding a vanity-metric label to JSX trips the
@@ -412,17 +419,17 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     // Deck failures feed the shared workspace-health taxonomy so a flaky
     // decision service shows on the owner's status view instead of silently
     // degrading the home page.
-    if (error) observeFailure(DECISION_DECK_ENDPOINT, error);
-  }, [error, observeFailure]);
+    if (error && !isLocalVisualFixture) observeFailure(DECISION_DECK_ENDPOINT, error);
+  }, [error, isLocalVisualFixture, observeFailure]);
 
   const today = useMemo(() => dateFormatter.format(new Date()), []);
   const signals = useMemo(
     () =>
       momentumFrom({
-        upcomingCount: data?.upcomingCount ?? 0,
-        nextConfirmedAt: data?.nextConfirmedAt ?? null,
+        upcomingCount: deck?.upcomingCount ?? 0,
+        nextConfirmedAt: deck?.nextConfirmedAt ?? null,
       }).map((signal) => ({ kind: signal.kind, caption: signal.caption, tone: signal.tone })),
-    [data?.upcomingCount, data?.nextConfirmedAt],
+    [deck?.upcomingCount, deck?.nextConfirmedAt],
   );
 
   return (
@@ -431,7 +438,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
         <div>
           <p className="workspace-eyebrow">Daily workspace</p>
           <h1 className="workspace-display">
-            {data?.companyName || companyName || "Your workspace"}
+            {deck?.companyName || companyName || "Your workspace"}
           </h1>
           <p>{today}. Prioritize the next decision, then move through the schedule.</p>
         </div>
@@ -439,13 +446,13 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
 
       <DailyActions />
 
-      {isLoading && <DeckSkeleton />}
+      {!isLocalVisualFixture && isLoading && <DeckSkeleton />}
 
-      {!isLoading && error && <DeckErrorSurface onRetry={refetch} />}
+      {!isLocalVisualFixture && !isLoading && error && <DeckErrorSurface onRetry={refetch} />}
 
-      {!isLoading && !error && data && (
+      {(!isLoading || isLocalVisualFixture) && !error && deck && (
         <>
-          {data.partial && (
+          {deck.partial && (
             <p
               className="workspace-surface--partial mb-3 flex items-center gap-2 text-xs font-medium text-[var(--ws-muted)]"
               role="status"
@@ -456,12 +463,12 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
             </p>
           )}
           <DecisionLead
-            priority={data.priority}
+            priority={deck.priority}
             counts={{
-              isEmpty: data.isEmpty,
-              hasUpcoming: data.upcomingCount > 0,
-              awaitingCount: data.awaitingCount,
-              hasConflict: data.hasConflict,
+              isEmpty: deck.isEmpty,
+              hasUpcoming: deck.upcomingCount > 0,
+              awaitingCount: deck.awaitingCount,
+              hasConflict: deck.hasConflict,
             }}
           />
           <MomentumLine signals={signals.map((signal) => ({ ...signal }))} />
@@ -469,7 +476,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
       )}
 
       <div className="mt-5">
-        <RunSheet rows={data?.runSheet ?? []} />
+        <RunSheet rows={deck?.runSheet ?? []} />
       </div>
 
       {/* Contract guard reference: the audit pins these strings' absence

@@ -13,7 +13,7 @@ describe("owner dashboard recovery", () => {
     expect(dashboard).not.toContain("getOwnerWorkspacePulse");
     expect(dashboard).not.toContain("OwnerPulseError");
     expect(dashboard).toContain("<DecisionDeck");
-    expect(deck).toContain('data?.companyName || companyName || "Your workspace"');
+    expect(deck).toContain('deck?.companyName || companyName || "Your workspace"');
   });
 
   it("keeps head-only pulse counts array-safe when the shared pulse is used elsewhere", () => {

@@ -25492,6 +25492,13 @@ mark.doc-mark {
   border-radius: 999px;
   background: linear-gradient(90deg, var(--ws-live) 0 18%, var(--ws-border) 18% 100%);
 }
+/* Route changes deliberately focus the destination heading for assistive
+ * technology. Keep that focus perceptible without leaving a browser-default
+ * rectangle around a full-width heading after client-side navigation. */
+.workspace-main-grid h1[tabindex="-1"]:focus {
+  outline: none;
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ws-live) 76%, var(--ws-border));
+}
 .workspace-daily-actions {
   position: relative;
   overflow: hidden;
@@ -25995,15 +26002,38 @@ mark.doc-mark {
     border-right-color: color-mix(in srgb, var(--ws-live) 18%, var(--ws-border));
   }
 
+  /* Signal QUE navigation: the sheet shares the desktop link component, but
+   * touch use needs a consistent 48 px target and clear active footprint. */
+  .workspace-rail--mobile .workspace-nav-link {
+    min-height: 3rem;
+  }
+
   .workspace-mobile-dock {
     overflow: hidden;
     border-color: color-mix(in srgb, var(--ws-border) 78%, var(--ws-live) 22%);
-    background: linear-gradient(115deg, color-mix(in srgb, var(--ws-surface) 94%, var(--ws-live-soft)), var(--ws-surface));
+    background: linear-gradient(115deg, color-mix(in srgb, var(--ws-surface) 94%, var(--ws-live-soft)), color-mix(in srgb, var(--ws-surface) 98%, var(--ws-canvas)));
     box-shadow: 0 1rem 2.5rem -1.35rem rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(237, 242, 240, 0.07);
   }
 
   .workspace-mobile-dock__link {
     position: relative;
+    min-width: 3rem;
+    min-height: 3.25rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.75rem;
+    transition:
+      background-color 160ms var(--ws-ease-out),
+      color 160ms var(--ws-ease-out),
+      transform 160ms var(--ws-ease-out);
+  }
+
+  .workspace-mobile-dock__link:active {
+    transform: scale(0.97);
+  }
+
+  .workspace-mobile-dock__link:focus-visible {
+    outline: 3px solid var(--ws-focus);
+    outline-offset: 2px;
   }
 
   .workspace-mobile-dock__link.is-active {

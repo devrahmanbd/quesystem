@@ -44,6 +44,10 @@ import {
   type PersonaScope,
 } from "@/lib/persona-context";
 import { getPersonaContextCheck } from "@/lib/persona-context.functions";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_PERSONA_CONTEXT,
+} from "@/lib/local-visual-dashboard-fixture";
 import { classifySupabaseError } from "@/lib/workspace-error.server";
 
 /** The stable query key for the persona authority check. Declared here so
@@ -97,12 +101,13 @@ export interface PersonaScopeResult {
 export function usePersonaScope(): PersonaScopeResult {
   const queryClient = useQueryClient();
   const getCheck = useServerFn(getPersonaContextCheck);
+  const localVisualFixture = isLocalVisualDashboardFixture();
   const [renderReady, setRenderReady] = useState(false);
   const [preferred, setPreferred] = useState<PersonaScope>(DEFAULT_PERSONA);
   const envelopeRef = useRef<PersonaContextEnvelope | null>(null);
 
   const {
-    data: rawEnvelope,
+    data: queriedEnvelope,
     isFetching,
     refetch,
   } = useQuery({
@@ -120,7 +125,9 @@ export function usePersonaScope(): PersonaScopeResult {
     },
     staleTime: 5 * 60_000,
     retry: 0,
+    enabled: !localVisualFixture,
   });
+  const rawEnvelope = localVisualFixture ? LOCAL_VISUAL_PERSONA_CONTEXT : queriedEnvelope;
 
   // Hydration-safe preference restore: the stored preference is applied
   // only after the first client render so the server and client agree on

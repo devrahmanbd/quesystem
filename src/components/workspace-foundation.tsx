@@ -65,8 +65,11 @@ export function readWorkspaceRailPreference(): boolean {
   if (typeof window === "undefined") return false;
   try {
     const value = window.localStorage.getItem(RAIL_PREFERENCE_KEY);
-    if (value === null || value === "compact") return false;
-    if (value === "expanded") return true;
+    // Signal QUE desktop navigation prioritizes first-use orientation. Existing
+    // explicit compact preferences remain respected; only a missing preference
+    // defaults to labels plus icons so the rail is usable without discovery.
+    if (value === null || value === "expanded") return true;
+    if (value === "compact") return false;
     trackWorkspaceDiagnostic("invalid_preference", { preference: value });
     return false;
   } catch {
@@ -152,7 +155,6 @@ export function WorkspaceFoundation() {
       return () => {
         cleanups.forEach((cleanup) => cleanup());
         delete workspace.dataset.foundation;
-
       };
     } catch {
       // The guarded motion hook owns the conservative reduced fallback. Keep
@@ -162,7 +164,6 @@ export function WorkspaceFoundation() {
 
       return () => {
         delete workspace.dataset.foundation;
-
       };
     }
   }, []);
