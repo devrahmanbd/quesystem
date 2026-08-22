@@ -123,3 +123,19 @@ then failed closed, leaving the expected shell skeleton before `#workspace-main`
 could resolve. This is recorded as a local environment/fixture limitation, not
 as a dashboard visual failure or a successful end-to-end dashboard validation.
 No production tenant data, customer data, or onboarding creation action was used.
+
+## Expanded authenticated component polish — 2026-08-22
+
+After the rail, topbar, account menu, mobile sheet/dock, booking workbench, and
+owner-first form were brought into the shared Signal Atlas component contract,
+the local server was restarted cleanly and the established authenticated
+`dashboard-responsive` Playwright suite passed **5 of 5** checks. It exercised
+the ready owner fixture across 375, 768, 1280, and 1536 pixel viewports without
+creating data or invoking a booking status mutation.
+
+The companion unauthenticated boundary suite passed **4 of 4** viewport checks.
+It confirmed that the daily workspace dock remains absent before authentication
+and that the responsive auth boundary has no horizontal overflow. These results
+replace the earlier local-fixture limitation for this clean boot only; the
+separate live Supabase token-request observation remains unverified and is not
+claimed resolved or deployed.

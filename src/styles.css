@@ -25615,3 +25615,420 @@ mark.doc-mark {
     animation-iteration-count: 1 !important;
   }
 }
+
+/*
+ * Signal Atlas — authenticated component-system extension.
+ * Mineral surfaces establish calm; electric lime marks decisive commitment;
+ * aqua provides live orientation. The layer styles existing semantic hooks
+ * only, so access gates, form behavior, booking mutations, and recovery states
+ * remain owned by their components.
+ */
+.que-workspace .workspace-rail--atlas,
+.que-workspace .workspace-rail--mobile {
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ws-surface) 97%, #06111d) 0%, var(--ws-surface) 46%, color-mix(in srgb, var(--ws-canvas) 76%, var(--ws-surface)) 100%);
+}
+
+.que-workspace .workspace-rail--atlas::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 7.25rem;
+  right: 0;
+  left: 0;
+  height: 11rem;
+  background: radial-gradient(9rem 7rem at 28% 0%, color-mix(in srgb, var(--ws-live) 10%, transparent), transparent 72%);
+  pointer-events: none;
+}
+
+.workspace-navigation > section {
+  position: relative;
+}
+
+.workspace-navigation > section + section {
+  padding-top: 0.2rem;
+}
+
+.workspace-navigation > section + section::before {
+  content: "";
+  position: absolute;
+  top: -0.55rem;
+  right: 0.4rem;
+  left: 0.75rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ws-border) 74%, transparent), transparent);
+}
+
+.workspace-nav-link {
+  position: relative;
+  overflow: hidden;
+  letter-spacing: -0.01em;
+}
+
+.workspace-nav-link::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.35rem;
+  width: 0.2rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--ws-live), var(--ws-action));
+  opacity: 0;
+  transform: translateY(-50%) scaleY(0.55);
+  transition: opacity 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out);
+}
+
+.workspace-nav-link:hover {
+  border-color: color-mix(in srgb, var(--ws-live) 16%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ws-live-soft) 34%, transparent), transparent 72%);
+}
+
+.workspace-nav-link.is-active {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--ws-action-soft) 92%, transparent), color-mix(in srgb, var(--ws-live-soft) 32%, transparent));
+  color: var(--ws-action);
+}
+
+.workspace-nav-link.is-active::after {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
+}
+
+.workspace-topbar--atlas {
+  position: relative;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ws-surface) 96%, var(--ws-live-soft)), color-mix(in srgb, var(--ws-surface) 95%, var(--ws-canvas)) 46%, color-mix(in srgb, var(--ws-surface) 97%, var(--ws-action-soft)));
+}
+
+.workspace-brand-mark {
+  position: relative;
+  overflow: hidden;
+}
+
+.workspace-brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: auto -0.25rem -0.25rem auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ws-live) 26%, transparent);
+  filter: blur(0.2rem);
+}
+
+.workspace-rail-toggle,
+.workspace-icon-button,
+.workspace-menu-button {
+  border-color: color-mix(in srgb, var(--ws-border) 86%, var(--ws-live) 14%);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ws-surface-raised) 96%, transparent), var(--ws-surface));
+}
+
+.workspace-rail-toggle:hover,
+.workspace-icon-button:hover,
+.workspace-menu-button:hover {
+  border-color: color-mix(in srgb, var(--ws-live) 38%, var(--ws-border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ws-live-soft) 74%, var(--ws-surface)), var(--ws-surface));
+  color: var(--ws-ink);
+}
+
+.workspace-menu-button[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--ws-action) 42%, var(--ws-border));
+  background: color-mix(in srgb, var(--ws-action-soft) 70%, var(--ws-surface));
+  color: var(--ws-action);
+}
+
+.workspace-account-menu {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--ws-live) 18%, var(--ws-border)) !important;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--ws-surface-raised) 98%, transparent), var(--ws-surface)) !important;
+  transform-origin: top right;
+  animation: workspace-menu-enter 180ms var(--ws-ease-out) both;
+}
+
+.workspace-account-menu__item {
+  position: relative;
+  transition: background-color 160ms var(--ws-ease-out), color 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out);
+}
+
+.workspace-account-menu__item:hover,
+.workspace-account-menu__item:focus-visible {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ws-live-soft) 62%, transparent), transparent) !important;
+  transform: translateX(0.1rem);
+}
+
+.workspace-account-menu__item--quiet:hover,
+.workspace-account-menu__item--quiet:focus-visible {
+  color: var(--ws-danger) !important;
+}
+
+@keyframes workspace-menu-enter {
+  from { opacity: 0; transform: translateY(-0.3rem) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.workspace-control-bar {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--ws-live) 16%, var(--ws-border));
+  background: linear-gradient(105deg, color-mix(in srgb, var(--ws-live-soft) 32%, transparent), transparent 38%), var(--ws-surface);
+  box-shadow: inset 0 1px 0 rgba(237, 242, 240, 0.05);
+}
+
+.workspace-control-bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 1.1rem;
+  width: 3.25rem;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ws-live), var(--ws-action));
+  opacity: 0.8;
+}
+
+.workspace-view-switcher {
+  border-color: color-mix(in srgb, var(--ws-border) 82%, var(--ws-live) 18%);
+  background: color-mix(in srgb, var(--ws-canvas) 46%, var(--ws-surface));
+  box-shadow: inset 0 1px 0 rgba(237, 242, 240, 0.04);
+}
+
+.workspace-view-switcher__button {
+  position: relative;
+}
+
+.workspace-view-switcher__button.is-active {
+  background: linear-gradient(130deg, var(--ws-action), color-mix(in srgb, var(--ws-action) 86%, var(--ws-live) 14%));
+  color: #07111f;
+  box-shadow: 0 0.5rem 1.2rem -0.9rem color-mix(in srgb, var(--ws-action) 86%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+.workspace-booking-search {
+  border-color: color-mix(in srgb, var(--ws-border) 86%, var(--ws-live) 14%);
+  background: color-mix(in srgb, var(--ws-canvas) 27%, var(--ws-surface));
+  box-shadow: inset 0 1px 0 rgba(237, 242, 240, 0.04);
+}
+
+.workspace-booking-search:focus-within {
+  border-color: var(--ws-live);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ws-live) 18%, transparent), inset 0 1px 0 rgba(237, 242, 240, 0.05);
+}
+
+.workspace-filter-chip {
+  border-color: color-mix(in srgb, var(--ws-border) 88%, var(--ws-live) 12%);
+  background: color-mix(in srgb, var(--ws-surface) 76%, transparent);
+}
+
+.workspace-filter-chip.is-active {
+  border-color: color-mix(in srgb, var(--ws-action) 76%, var(--ws-border));
+  background: linear-gradient(110deg, var(--ws-action-soft), color-mix(in srgb, var(--ws-live-soft) 34%, transparent));
+  color: var(--ws-action);
+}
+
+.workspace-table,
+.workspace-data-grid {
+  border-color: color-mix(in srgb, var(--ws-border) 87%, var(--ws-live) 13%) !important;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ws-surface-raised) 96%, transparent), var(--ws-surface)) !important;
+  box-shadow: inset 0 1px 0 rgba(237, 242, 240, 0.05), 0 1rem 2.25rem -2rem rgba(0, 0, 0, 0.9);
+}
+
+.workspace-booking-table {
+  overflow-x: auto;
+}
+
+.workspace-booking-table table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.workspace-booking-table thead {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ws-live-soft) 50%, var(--ws-surface-muted)), var(--ws-surface-muted));
+  color: var(--ws-muted);
+}
+
+.workspace-booking-table th {
+  border-bottom: 1px solid color-mix(in srgb, var(--ws-border) 78%, var(--ws-live) 22%);
+  font-family: var(--ws-font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+}
+
+.workspace-booking-table tbody tr {
+  transition: background-color 160ms var(--ws-ease-out), box-shadow 160ms var(--ws-ease-out);
+}
+
+.workspace-booking-table tbody tr + tr td {
+  border-top: 1px solid color-mix(in srgb, var(--ws-border) 72%, transparent);
+}
+
+.workspace-booking-table tbody tr:hover {
+  background: color-mix(in srgb, var(--ws-live-soft) 34%, transparent);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--ws-live) 74%, transparent);
+}
+
+.workspace-status-select {
+  appearance: auto;
+  border: 1px solid color-mix(in srgb, var(--ws-border) 84%, transparent) !important;
+  border-radius: 0.625rem !important;
+  background: var(--ws-surface-muted) !important;
+  color: var(--ws-ink) !important;
+  font-family: var(--ws-font-mono);
+  letter-spacing: -0.02em;
+  outline: none;
+  transition: border-color 160ms var(--ws-ease-out), background-color 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out);
+}
+
+.workspace-status-select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ws-live) 38%, var(--ws-border)) !important;
+  transform: translateY(-1px);
+}
+
+.workspace-status-select:focus-visible {
+  outline: 3px solid var(--ws-focus);
+  outline-offset: 2px;
+}
+
+.workspace-status-select--pending { border-left: 3px solid var(--sig-attention) !important; }
+.workspace-status-select--confirmed { border-left: 3px solid var(--ws-live) !important; }
+.workspace-status-select--completed { border-left: 3px solid var(--sig-handled) !important; }
+.workspace-status-select--cancelled { border-left: 3px solid var(--sig-fault) !important; }
+.workspace-status-select--no-show { border-left: 3px solid var(--sig-risk) !important; }
+
+.workspace-runway__form.workspace-form,
+.workspace-runway__path,
+.workspace-empty-state,
+.workspace-bookings-empty,
+.workspace-recovery__panel {
+  border-color: color-mix(in srgb, var(--ws-border) 84%, var(--ws-live) 16%);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ws-surface-raised) 96%, transparent), var(--ws-surface));
+  box-shadow: inset 0 1px 0 rgba(237, 242, 240, 0.06), 0 1.2rem 2.7rem -2.4rem rgba(0, 0, 0, 0.92);
+}
+
+.workspace-runway__form.workspace-form {
+  position: relative;
+  overflow: hidden;
+}
+
+.workspace-runway__form.workspace-form::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: clamp(1rem, 5vw, 2rem);
+  width: 4rem;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ws-live), var(--ws-action));
+}
+
+.workspace-runway__field > span:first-child {
+  color: color-mix(in srgb, var(--ws-muted) 80%, var(--ws-live));
+  font-family: var(--ws-font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+}
+
+.workspace-runway__field > input,
+.workspace-runway__slug-input {
+  border-color: color-mix(in srgb, var(--ws-border) 86%, var(--ws-live) 14%);
+  background: color-mix(in srgb, var(--ws-canvas) 25%, var(--ws-surface));
+  box-shadow: inset 0 1px 0 rgba(237, 242, 240, 0.04);
+}
+
+.workspace-runway__field > input:focus,
+.workspace-runway__slug-input:focus-within {
+  border-color: var(--ws-live);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ws-live) 17%, transparent), inset 0 1px 0 rgba(237, 242, 240, 0.05);
+}
+
+.workspace-runway__mode {
+  border-color: color-mix(in srgb, var(--ws-border) 88%, var(--ws-live) 12%);
+  background: color-mix(in srgb, var(--ws-surface) 87%, transparent);
+  transition: border-color 180ms var(--ws-ease-out), background-color 180ms var(--ws-ease-out), transform 180ms var(--ws-ease-out), box-shadow 180ms var(--ws-ease-out);
+}
+
+.workspace-runway__mode:hover {
+  border-color: color-mix(in srgb, var(--ws-live) 38%, var(--ws-border));
+  background: color-mix(in srgb, var(--ws-live-soft) 46%, var(--ws-surface));
+  transform: translateY(-1px);
+}
+
+.workspace-runway__mode.is-selected {
+  border-color: color-mix(in srgb, var(--ws-action) 58%, var(--ws-border));
+  background: linear-gradient(115deg, color-mix(in srgb, var(--ws-action-soft) 88%, transparent), color-mix(in srgb, var(--ws-live-soft) 28%, transparent));
+  box-shadow: inset 2px 0 0 var(--ws-action), 0 0.8rem 1.6rem -1.6rem rgba(210, 255, 63, 0.82);
+}
+
+.workspace-day-schedule__header,
+.workspace-day-group__header {
+  border-color: color-mix(in srgb, var(--ws-border) 82%, var(--ws-live) 18%);
+}
+
+.workspace-day-booking {
+  transition: background-color 160ms var(--ws-ease-out), box-shadow 160ms var(--ws-ease-out);
+}
+
+.workspace-day-booking:hover {
+  background: color-mix(in srgb, var(--ws-live-soft) 34%, transparent);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--ws-live) 74%, transparent);
+}
+
+@media (max-width: 1023px) {
+  .workspace-mobile-navigation > button {
+    background: color-mix(in srgb, var(--ws-canvas) 70%, transparent) !important;
+    backdrop-filter: blur(5px);
+  }
+
+  .workspace-rail--mobile {
+    border-right-color: color-mix(in srgb, var(--ws-live) 18%, var(--ws-border));
+  }
+
+  .workspace-mobile-dock {
+    overflow: hidden;
+    border-color: color-mix(in srgb, var(--ws-border) 78%, var(--ws-live) 22%);
+    background: linear-gradient(115deg, color-mix(in srgb, var(--ws-surface) 94%, var(--ws-live-soft)), var(--ws-surface));
+    box-shadow: 0 1rem 2.5rem -1.35rem rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(237, 242, 240, 0.07);
+  }
+
+  .workspace-mobile-dock__link {
+    position: relative;
+  }
+
+  .workspace-mobile-dock__link.is-active {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--ws-action-soft) 92%, transparent), color-mix(in srgb, var(--ws-live-soft) 38%, transparent));
+    color: var(--ws-action);
+  }
+
+  .workspace-mobile-dock__link.is-active::before {
+    content: "";
+    position: absolute;
+    top: 0.35rem;
+    width: 1.1rem;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ws-live), var(--ws-action));
+  }
+}
+
+@media (max-width: 767px) {
+  .workspace-bookings-header--atlas .workspace-view-switcher {
+    width: 100%;
+  }
+
+  .workspace-bookings-header--atlas .workspace-view-switcher__button {
+    flex: 1 1 50%;
+    justify-content: center;
+  }
+
+  .workspace-control-bar {
+    padding-top: 0.9rem;
+  }
+
+  .workspace-booking-table {
+    border-radius: calc(var(--ws-radius-panel) - 0.15rem) !important;
+  }
+
+  .workspace-bookings-empty .workspace-button {
+    margin-left: 0;
+  }
+}

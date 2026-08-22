@@ -1,4 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+/*
+ * Signal Atlas bookings workbench: dense operations retain semantic controls,
+ * visible status states, and safe mobile containment without changing updates.
+ */
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
@@ -16,11 +20,11 @@ const STATUSES = ["pending", "confirmed", "completed", "cancelled", "no_show"] a
 type Status = (typeof STATUSES)[number];
 
 const statusStyle: Record<Status, string> = {
-  pending: "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30",
-  confirmed: "bg-blue-500/15 text-blue-300 ring-1 ring-blue-500/30",
-  completed: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30",
-  cancelled: "bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/30",
-  no_show: "bg-zinc-500/15 text-zinc-300 ring-1 ring-zinc-500/30",
+  pending: "workspace-status-select workspace-status-select--pending",
+  confirmed: "workspace-status-select workspace-status-select--confirmed",
+  completed: "workspace-status-select workspace-status-select--completed",
+  cancelled: "workspace-status-select workspace-status-select--cancelled",
+  no_show: "workspace-status-select workspace-status-select--no-show",
 };
 
 function BookingsSkeleton() {
@@ -141,7 +145,7 @@ function Bookings() {
 
   return (
     <div className="space-y-6">
-      <header className="workspace-bookings-header">
+      <header className="workspace-bookings-header workspace-bookings-header--atlas">
         <div>
           <p className="workspace-eyebrow">Operations</p>
           <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">
@@ -154,7 +158,12 @@ function Bookings() {
             Search, review, and update your upcoming booking workload.
           </p>
         </div>
-        <div className="workspace-view-switcher" role="group" aria-label="Booking view">
+        <div
+          className="workspace-view-switcher"
+          role="group"
+          aria-label="Booking view"
+          data-prism-zone="action-stack"
+        >
           <button
             type="button"
             onClick={() => setView("list")}
@@ -186,7 +195,11 @@ function Bookings() {
         />
       </div>
 
-      <section className="workspace-booking-controls" aria-label="Filter bookings">
+      <section
+        className="workspace-booking-controls workspace-control-bar"
+        aria-label="Filter bookings"
+        data-prism-zone="action-stack"
+      >
         <label className="workspace-booking-search">
           <Search size={17} strokeWidth={1.9} aria-hidden="true" />
           <span className="sr-only">Search bookings</span>
@@ -252,9 +265,12 @@ function Bookings() {
       )}
 
       {view === "list" && filteredRows.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          className="workspace-table workspace-booking-table overflow-hidden rounded-xl border border-border bg-card"
+          data-prism-aura="true"
+        >
           <table className="min-w-[48rem] w-full text-sm">
-            <thead className="bg-muted text-xs uppercase tracking-widest text-muted-foreground">
+            <thead>
               <tr>
                 <th className="px-4 py-3 text-left">When</th>
                 <th className="px-4 py-3 text-left">Customer</th>
@@ -265,7 +281,7 @@ function Bookings() {
             </thead>
             <tbody>
               {filteredRows.map((r) => (
-                <tr key={r.id} className="border-t border-border">
+                <tr key={r.id}>
                   <td className="px-4 py-3 whitespace-nowrap">
                     {new Date(r.scheduled_at).toLocaleString()}
                   </td>
@@ -303,7 +319,11 @@ function Bookings() {
       )}
 
       {view === "calendar" && filteredRows.length > 0 && (
-        <section className="workspace-day-schedule" aria-labelledby="day-schedule-title">
+        <section
+          className="workspace-day-schedule workspace-data-grid"
+          aria-labelledby="day-schedule-title"
+          data-prism-aura="true"
+        >
           <header className="workspace-day-schedule__header">
             <div>
               <p className="workspace-eyebrow">Schedule timeline</p>
