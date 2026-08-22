@@ -112,6 +112,14 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Add focused regression coverage for shared visual hooks and non-destructive keyboard/responsive behavior on authenticated routes where a disposable fixture can resolve.
 - [x] Validate all affected surfaces at mobile, tablet, desktop, and wide-desktop widths; the established authenticated responsive suite passed after a clean local boot, with no tenant data creation or mutation.
 
+### Dashboard visual regression and Signal QUE inspection
+
+- [x] Inspect the active dashboard shell, high-frequency workbench markup, and shared Signal QUE token layer for component-system consistency and responsive risk.
+- [x] Execute the authenticated dashboard visual-regression suite at mobile, tablet, desktop, and wide-desktop viewports without creating or mutating workspace data.
+- [x] Review keyboard, focus, overflow, loading/recovery, and no-access boundaries alongside the visual checks.
+- [x] Record verified visual-regression findings, any design-token inconsistencies, and environment limitations in the dashboard QA notes.
+- [x] Correct the verified 375 px recovery-state message-measure defect by stacking its retry action below the explanatory copy at narrow widths, then recapture the affected viewport.
+
 ### Non-negotiable constraints
 
 | Constraint       | Rule                                                                                                                                                                              |
