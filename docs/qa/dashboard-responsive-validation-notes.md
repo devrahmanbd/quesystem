@@ -100,3 +100,26 @@ marketing-site fallback. This confirms route matching for the new canonical
 platform booking path without querying a real tenant or creating any data. The
 live sign-in request remains an independent infrastructure observation and was
 not treated as proof that the repaired dashboard code has been deployed.
+
+## Shared polish validation — 2026-08-22
+
+The Signal Atlas polish retained the existing dashboard access, recovery, and
+canonical-path boundaries. Focused unit coverage passed all 68 assertions across
+query timeout, workspace access, canonical owner dashboard, and execution-route
+contracts. The guarded production build completed using non-routable placeholder
+public values, and SSR output verification passed.
+
+The new public home regression suite passed at 375, 768, 1280, and 1536 pixel
+viewports. It verified the readable hero, visible primary commitment action,
+rendered product preview, keyboard reachability of the skip link, absence of
+horizontal overflow, and absence of uncaught page errors. Public solid-action
+contrast passed; the workspace contrast audit checked 44 color pairs with zero
+failing normal-text pairs.
+
+The pre-existing authenticated dashboard suite signed in with its isolated
+fixture, but on subsequent responsive context reuse the local server logged that
+`SUPABASE_SERVICE_ROLE_KEY` was unavailable. The persona rate-limit dependency
+then failed closed, leaving the expected shell skeleton before `#workspace-main`
+could resolve. This is recorded as a local environment/fixture limitation, not
+as a dashboard visual failure or a successful end-to-end dashboard validation.
+No production tenant data, customer data, or onboarding creation action was used.

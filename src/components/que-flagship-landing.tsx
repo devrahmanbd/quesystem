@@ -1,3 +1,7 @@
+/**
+ * Signal Atlas public landing surface: mineral-night storytelling where Lime
+ * signals commitment, Aqua signals live context, and motion confirms intent.
+ */
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { gsap } from "gsap";
@@ -191,64 +195,48 @@ export function QueFlagshipLanding() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ctx = gsap.context(() => {
       if (reduce) {
-        gsap.set("[data-que-reveal]", { opacity: 1, y: 0, clipPath: "inset(0 0 0 0)" });
+        gsap.set("[data-que-reveal]", { opacity: 1, y: 0 });
         return;
       }
       gsap.fromTo(
         "[data-que-hero-line]",
-        { opacity: 0, y: 28, clipPath: "inset(0 0 100% 0)" },
+        { opacity: 0, y: 14 },
         {
           opacity: 1,
           y: 0,
-          clipPath: "inset(0 0 0% 0)",
-          duration: 0.9,
-          stagger: 0.11,
+          duration: 0.32,
+          stagger: 0.06,
           ease: "power3.out",
-          delay: 0.12,
+          delay: 0.04,
+          clearProps: "transform",
         },
       );
       gsap.fromTo(
         "[data-que-reveal]",
-        { opacity: 0, y: 22 },
+        { opacity: 0, y: 10 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.75,
-          stagger: 0.08,
+          duration: 0.24,
+          stagger: 0.05,
           ease: "power2.out",
-          delay: 0.28,
+          delay: 0.14,
           clearProps: "transform",
         },
       );
       gsap.fromTo(
         ".que-flagship__chain-step",
-        { opacity: 0, x: -8 },
+        { opacity: 0, x: -6 },
         {
           opacity: 1,
           x: 0,
-          duration: 0.5,
-          stagger: 0.09,
+          duration: 0.28,
+          stagger: 0.05,
           ease: "power2.out",
           scrollTrigger: { trigger: ".que-flagship__chain", start: "top 82%", once: true },
           clearProps: "transform",
         },
       );
-      gsap.to(".que-flagship__chain-step .que-flagship__chain-dot", {
-        scale: 1.15,
-        duration: 1.6,
-        ease: "sine.inOut",
-        repeat: -1,
-        yoyo: true,
-        stagger: { each: 0.7, repeat: -1 },
-        delay: 1.2,
-      });
-      gsap.to("[data-que-pulse]", {
-        x: "+=10",
-        duration: 1.8,
-        ease: "sine.inOut",
-        repeat: -1,
-        yoyo: true,
-      });
     }, root);
     return () => ctx.revert();
   }, []);
@@ -276,8 +264,8 @@ export function QueFlagshipLanding() {
                 <span className="que-flagship__status-dot" /> OPERATING SYSTEM FOR BOOKING-LED TEAMS
               </div>
               <h1>
-                <span data-que-hero-line>Run the work</span>
-                <span data-que-hero-line className="que-flagship__hero-accent">
+                <span data-que-hero-line className="que-flagship__hero-line">Run the work</span>
+                <span data-que-hero-line className="que-flagship__hero-line que-flagship__hero-accent">
                   behind every booking.
                 </span>
               </h1>
@@ -300,6 +288,10 @@ export function QueFlagshipLanding() {
                 <a href="#system" className="que-flagship__secondary-button">
                   <CirclePlay size={16} /> See how it works
                 </a>
+              </div>
+              <div className="que-flagship__signal-seam" data-que-reveal aria-hidden="true">
+                <span />
+                <span />
               </div>
               <div className="que-flagship__hero-meta" data-que-reveal>
                 <span>

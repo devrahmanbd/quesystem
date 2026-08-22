@@ -95,6 +95,15 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Implement the redesigned dashboard shell and priority workspace screens while preserving role enforcement, tenant isolation, loading, empty, and recovery states.
 - [x] Run responsive browser validation at mobile, tablet, desktop, and wide-desktop breakpoints, including keyboard navigation and authenticated role flows where a disposable test account is available.
 
+### Shared home and dashboard polish
+
+- [x] Establish a documented shared visual and interaction direction informed by the approved external reference principles without copying third-party brand assets or code.
+- [x] Audit the home page and authenticated dashboard for hierarchy, control-state, responsiveness, keyboard affordance, and visual-consistency gaps.
+- [x] Implement the selected shared polish system across the home page and dashboard while preserving workspace access and booking-path behavior.
+- [ ] Complete the authenticated dashboard portion of responsive browser validation with a local service-role configuration or disposable production-candidate fixture; public responsive, keyboard, focused regression, and contrast coverage is complete.
+
+> **Validation boundary (2026-08-22):** the public home polish passed four viewport checks (375, 768, 1280, and 1536 pixels), keyboard skip-link focus, overflow assertions, public-control contrast, and workspace color-pair contrast. The existing owner dashboard fixture could sign in but then encountered the local server’s intentional fail-closed persona path because `SUPABASE_SERVICE_ROLE_KEY` was unavailable; no customer or tenant data was accessed and the dashboard result is not claimed as a completed local browser pass.
+
 ### Non-negotiable constraints
 
 | Constraint       | Rule                                                                                                                                                                              |
