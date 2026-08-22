@@ -320,7 +320,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   }
 
   const navigation = hasVerifiedWorkspaceAccess ? (
-    <nav className="space-y-6" aria-label="Workspace navigation">
+    <nav className="workspace-navigation space-y-6" aria-label="Workspace navigation">
       {groups.map((group) => {
         const links = visibleLinks.filter((link) => link.group === group);
         if (!links.length) return null;
@@ -346,6 +346,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     aria-label={!railExpanded ? link.label : undefined}
                     preload="intent"
                     className={`workspace-nav-link flex items-center gap-3 px-3 text-sm font-semibold focus-visible:outline-none ${active ? "is-active" : ""}`}
+                    data-prism-signal={active ? "action" : "neutral"}
+                    data-prism-priority={active ? "selected" : undefined}
                   >
                     <Icon className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
                     <span className="workspace-rail-label">{link.label}</span>
@@ -379,9 +381,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
         <aside
           ref={railRef}
           data-expand-modes="preference,focus,mobile-sheet"
-          className={`workspace-rail ${
+          className={`workspace-rail workspace-rail--atlas ${
             hasVerifiedWorkspaceAccess ? "" : "workspace-rail--onboarding"
           } fixed inset-y-0 left-0 z-30 hidden overflow-x-hidden p-3 lg:block`}
+          data-prism-zone="navigation"
         >
           <div className="flex items-center justify-between gap-2">
             <Link
@@ -423,7 +426,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
           <div className="mt-8">{navigation}</div>
         </aside>
 
-        <header className="workspace-topbar workspace-shell-offset sticky top-0 z-20 flex h-16 items-center justify-between px-4 backdrop-blur-xl lg:px-8">
+        <header
+          className="workspace-topbar workspace-topbar--atlas workspace-shell-offset sticky top-0 z-20 flex h-16 items-center justify-between px-4 backdrop-blur-xl lg:px-8"
+          data-prism-zone="navigation"
+        >
           <div className="flex min-w-0 items-center gap-3">
             {hasVerifiedWorkspaceAccess && (
               <button
@@ -486,7 +492,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   ref={accountMenuRef}
                   role="group"
                   aria-label="Account actions"
-                  className="absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
+                  className="workspace-account-menu absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
                 >
                   {/* Phase 4.3: the account menu's customer entry is now
                       governed by the persona authority envelope — the legacy
@@ -495,7 +501,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     <Link
                       to="/account/bookings"
                       preload="intent"
-                      className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                      className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
                     >
                       <CalendarDays
                         className="h-4 w-4 text-[var(--ws-action)]"
@@ -508,7 +514,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     onClick={() => void signOut()}
-                    className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--ws-muted)] hover:bg-[var(--ws-surface-muted)] hover:text-[var(--ws-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                    className="workspace-account-menu__item workspace-account-menu__item--quiet flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--ws-muted)] hover:bg-[var(--ws-surface-muted)] hover:text-[var(--ws-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
                   >
                     Sign out
                   </button>
@@ -537,13 +543,14 @@ export function TeamShell({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Workspace navigation"
+            data-prism-zone="navigation"
           >
             <button
               className="absolute inset-0 bg-[color-mix(in_srgb,var(--ws-canvas)_55%,transparent)] backdrop-blur-[2px]"
               onClick={() => setMobileNavigationOpen(false)}
               aria-label="Close workspace navigation"
             />
-            <aside className="workspace-rail relative flex h-full w-[min(18rem,calc(100vw-2.5rem))] flex-col overflow-y-auto p-4 shadow-[var(--ws-shadow-float)]">
+            <aside className="workspace-rail workspace-rail--mobile relative flex h-full w-[min(18rem,calc(100vw-2.5rem))] flex-col overflow-y-auto p-4 shadow-[var(--ws-shadow-float)]">
               <div className="flex items-center justify-between">
                 {/* The home link owns the accessible name for the contextual mark. */}
                 <Link
@@ -584,6 +591,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
             <nav
               className="workspace-mobile-dock lg:hidden"
               aria-label="Daily workspace navigation"
+              data-prism-zone="navigation"
             >
               {mobileDockLinks.map((link) => {
                 const Icon = link.icon;
@@ -597,6 +605,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     preload="intent"
                     aria-current={active ? "page" : undefined}
                     className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
+                    data-prism-signal={active ? "action" : "neutral"}
+                    data-prism-priority={active ? "selected" : undefined}
                   >
                     <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
                     <span>{link.label}</span>

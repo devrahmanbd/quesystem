@@ -1,5 +1,5 @@
 /**
- * Dashboard system: Workspace Ladder.
+ * Signal Atlas onboarding: Workspace Ladder.
  * A personal owner starts with one decisive workspace-creation action; team
  * and enterprise capability is introduced as progressive expansion, never as
  * a blocker or a faux billing choice during first run.
@@ -149,7 +149,8 @@ export function OwnerWorkspaceRunway({ onCreated }: { onCreated: () => void }) {
 
       <div className="workspace-runway__grid">
         <form
-          className="workspace-runway__form"
+          className="workspace-runway__form workspace-form"
+          data-prism-aura="true"
           onSubmit={(event) => {
             event.preventDefault();
             creation.mutate();
@@ -166,7 +167,7 @@ export function OwnerWorkspaceRunway({ onCreated }: { onCreated: () => void }) {
             </div>
           </div>
 
-          <div className="workspace-runway__fields">
+          <div className="workspace-runway__fields" data-prism-zone="content">
             <label className="workspace-runway__field" htmlFor="workspace-business-name">
               <span>Workspace name</span>
               <input
@@ -248,7 +249,7 @@ export function OwnerWorkspaceRunway({ onCreated }: { onCreated: () => void }) {
             </div>
           </div>
 
-          <fieldset className="workspace-runway__mode-list">
+          <fieldset className="workspace-runway__mode-list" data-prism-zone="action-stack">
             <legend className="sr-only">How will you use QUE?</legend>
             {startModes.map((option) => {
               const Icon = option.icon;
