@@ -25604,6 +25604,18 @@ mark.doc-mark {
   .workspace-daily-actions::after { right: 0.85rem; }
   .workspace-decision { flex-wrap: wrap; }
   .workspace-decision .workspace-button--secondary { width: 100%; }
+  /* Signal QUE recovery: reserve the second row for the retry action so the
+   * fail-closed explanation retains a usable reading measure at 375 px. */
+  .workspace-home--error .workspace-deck--error {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    align-items: start;
+  }
+  .workspace-home--error .workspace-deck--error > .workspace-button {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 0.125rem;
+  }
   .workspace-run-sheet-row { align-items: flex-start; flex-wrap: wrap; }
   .workspace-run-sheet-row > div:last-child { width: calc(100% - 4.25rem); margin-left: 3.5rem; justify-content: space-between; }
 }
