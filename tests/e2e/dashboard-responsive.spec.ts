@@ -21,14 +21,22 @@ test.describe.serial("dashboard responsive workspace", () => {
     await page.goto("/auth");
     await page.getByRole("button", { name: /^sign in$/i }).click();
     await page.getByLabel(/email/i).first().fill(OWNER.email);
-    await page.getByLabel(/password/i).first().fill(OWNER.password);
-    await page.getByRole("button", { name: /^sign in$/i }).first().click();
+    await page
+      .getByLabel(/password/i)
+      .first()
+      .fill(OWNER.password);
+    await page
+      .getByRole("button", { name: /^sign in$/i })
+      .first()
+      .click();
     await page.waitForURL(/\/(dashboard|admin)/, { timeout: 30_000 });
     await context.storageState({ path: ownerStatePath });
   });
 
   for (const viewport of viewports) {
-    test(`${viewport.name} preserves a usable daily workspace`, async ({ browser }) => {
+    test(`${viewport.name} keeps workspace navigation truthful during setup`, async ({
+      browser,
+    }) => {
       const context = await browser.newContext({
         viewport: { width: viewport.width, height: viewport.height },
         isMobile: viewport.mobile,
@@ -41,36 +49,49 @@ test.describe.serial("dashboard responsive workspace", () => {
       await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
       await expect(page).not.toHaveURL(/\/auth(\?|$)/);
       await expect(page.locator("#workspace-main")).toBeVisible({ timeout: 20_000 });
-      await expect(
-        page.getByText(
-          /choose the work that moves today|workspace access could not be verified|your account has not been linked to a workspace yet/i,
-        ),
-      ).toBeVisible({ timeout: 20_000 });
-
+      const decisionDeck = page.getByText(/choose the work that moves today/i);
+      const runway = page.getByRole("heading", { name: /build the workspace that runs your day/i });
+      const unlinked = page.getByRole("heading", { name: /your workspace is not ready yet/i });
       const recoveryState = page.getByRole("button", { name: /try again/i });
-      const dailyAction = page.getByRole("link", { name: /plan availability/i });
-      const unlinkedState = page.getByText(/your account has not been linked to a workspace yet/i);
-      await expect(recoveryState.or(dailyAction).or(unlinkedState)).toBeVisible();
+      const renderedState = decisionDeck.or(runway).or(unlinked).or(recoveryState);
+      await expect(renderedState).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText(/workspace access pending/i)).toHaveCount(0);
-
-      if (viewport.name === "mobile") {
-        await expect(page.locator(".workspace-mobile-dock")).toBeVisible();
-      }
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth + 1,
       );
       expect(overflow, `${viewport.name} viewport must not horizontally overflow`).toBe(true);
 
-      if (viewport.mobile) {
+      const isFirstRun = await runway.isVisible();
+      const isUnlinked = await unlinked.isVisible();
+      const hasVerifiedWorkspace = !isFirstRun && !isUnlinked && !(await recoveryState.isVisible());
+
+      if (isFirstRun) {
+        const workspaceName = page.getByLabel(/workspace name/i);
+        await expect(workspaceName).toBeVisible();
+        await expect(page.getByLabel(/your booking address/i)).toBeVisible();
+        await workspaceName.fill("Northstar Studio");
+        await expect(page.getByLabel(/your booking address/i)).toHaveValue(/northstar-studio/);
+        await page.getByText("A small team", { exact: true }).click();
+        await expect(page.getByRole("radio", { name: /a small team/i })).toBeChecked();
+        await expect(page.getByRole("button", { name: /create my workspace/i })).toBeVisible();
+      }
+
+      if (viewport.mobile && hasVerifiedWorkspace) {
         const dock = page.getByRole("navigation", { name: /daily workspace navigation/i });
         await expect(dock).toBeVisible();
         await expect(dock.getByRole("link", { name: "Bookings" })).toBeVisible();
         await dock.getByRole("link", { name: "Bookings" }).click();
         await expect(page).toHaveURL(/\/dashboard\/bookings/);
+      } else if (viewport.mobile) {
+        await expect(
+          page.getByRole("navigation", { name: /daily workspace navigation/i }),
+        ).toHaveCount(0);
       } else {
         await expect(page.locator(".workspace-rail").first()).toBeVisible();
-        await expect(page.getByRole("navigation", { name: /daily workspace navigation/i })).toBeHidden();
+        await expect(
+          page.getByRole("navigation", { name: /daily workspace navigation/i }),
+        ).toBeHidden();
       }
 
       expect(pageErrors, `${viewport.name} dashboard browser errors`).toEqual([]);

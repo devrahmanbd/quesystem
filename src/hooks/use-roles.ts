@@ -1,9 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  getMyWorkspaceAccess,
-  type WorkspaceAccessResult,
-} from "@/lib/workspace-access.functions";
+import { getMyWorkspaceAccess, type WorkspaceAccessResult } from "@/lib/workspace-access.functions";
 
 export type AppRole = "super_admin" | "owner" | "staff";
 
@@ -21,8 +18,11 @@ export function useRoles() {
     queryFn: async (): Promise<WorkspaceAccessResult> => await getWorkspaceAccess(),
   });
 
-  const accessUnavailable = query.data?.status === "unavailable";
-  const roles = query.data?.status === "ready" ? (query.data.roles as AppRole[]) : [];
+  const accessStatus = query.data?.status;
+  const accessUnavailable = accessStatus === "unavailable";
+  const accessFirstRun = accessStatus === "first_run";
+  const accessUnlinked = accessStatus === "unlinked";
+  const roles = accessStatus === "ready" ? (query.data.roles as AppRole[]) : [];
   const hasRole = (r: AppRole) => roles.includes(r);
   const hasAnyRole = (rs: AppRole[]) => rs.some((r) => roles.includes(r));
 
@@ -30,7 +30,10 @@ export function useRoles() {
     roles,
     loading: query.isLoading,
     error: query.error,
+    accessStatus,
     accessUnavailable,
+    accessFirstRun,
+    accessUnlinked,
     retry: query.refetch,
     hasRole,
     hasAnyRole,

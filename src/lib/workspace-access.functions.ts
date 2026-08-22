@@ -20,10 +20,18 @@ export function deriveWorkspaceRoles(input: {
   return appRoles.filter((role) => roles.has(role));
 }
 
-const workspaceAccessSchema = z.discriminatedUnion("status", [
+export const workspaceAccessSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("ready"),
     roles: z.array(z.enum(appRoles)),
+  }),
+  z.object({
+    status: z.literal("first_run"),
+    roles: z.array(z.enum(appRoles)).length(0),
+  }),
+  z.object({
+    status: z.literal("unlinked"),
+    roles: z.array(z.enum(appRoles)).length(0),
   }),
   z.object({
     status: z.literal("unavailable"),
@@ -32,6 +40,33 @@ const workspaceAccessSchema = z.discriminatedUnion("status", [
 ]);
 
 export type WorkspaceAccessResult = z.infer<typeof workspaceAccessSchema>;
+
+/**
+ * Classify presentation access without promoting persisted intent into
+ * workspace authority. There is no invitation table in the current schema,
+ * so a persisted owner/staff role without a company, membership, or staff
+ * record is deliberately treated as unresolved rather than first-run.
+ */
+export function classifyWorkspaceAccess(input: {
+  persistedRoles: readonly string[];
+  membershipRoles: readonly string[];
+  ownsWorkspace: boolean;
+  isStaffMember: boolean;
+}): WorkspaceAccessResult {
+  const roles = deriveWorkspaceRoles(input);
+  const hasWorkspaceRelationship =
+    input.ownsWorkspace || input.isStaffMember || input.membershipRoles.length > 0;
+
+  if (hasWorkspaceRelationship || roles.includes("super_admin")) {
+    return workspaceAccessSchema.parse({ status: "ready", roles });
+  }
+
+  if (roles.includes("owner") || roles.includes("staff")) {
+    return workspaceAccessSchema.parse({ status: "unlinked", roles: [] });
+  }
+
+  return workspaceAccessSchema.parse({ status: "first_run", roles: [] });
+}
 
 /**
  * Resolve dashboard presentation access on the server using the authenticated
@@ -67,13 +102,10 @@ export const getMyWorkspaceAccess = createServerFn({ method: "GET" })
       return workspaceAccessSchema.parse({ status: "unavailable", roles: [] });
     }
 
-    return workspaceAccessSchema.parse({
-      status: "ready",
-      roles: deriveWorkspaceRoles({
-        persistedRoles: (roleResult.data ?? []).map((record) => record.role),
-        membershipRoles: (membershipResult.data ?? []).map((record) => record.role),
-        ownsWorkspace: (ownedResult.data?.length ?? 0) > 0,
-        isStaffMember: (staffResult.data?.length ?? 0) > 0,
-      }),
+    return classifyWorkspaceAccess({
+      persistedRoles: (roleResult.data ?? []).map((record) => record.role),
+      membershipRoles: (membershipResult.data ?? []).map((record) => record.role),
+      ownsWorkspace: (ownedResult.data?.length ?? 0) > 0,
+      isStaffMember: (staffResult.data?.length ?? 0) > 0,
     });
   });

@@ -134,22 +134,31 @@ export const createMyCompany = createServerFn({ method: "POST" })
       .single();
     if (error) throw error;
 
-    // 2. Bootstrap the caller's authority: a company owner must hold the
-    //    `owner` role so the workspace shell surfaces the owner dashboard
-    //    instead of the dead-end "workspace not ready" surface. Written
-    //    through the service-role client so RLS (deny-write on user_roles)
-    //    cannot block the legitimate owner grant; the caller is still the
-    //    authenticated owner of the just-created company, so this cannot be
-    //    abused to elevate anyone else.
+    // 2. Bootstrap the caller's authority and company relationship. A personal
+    //    owner is both the company owner and a durable owner member: the
+    //    latter keeps future team/RLS queries coherent as the workspace grows.
+    //    These writes are strictly scoped to the authenticated owner of the
+    //    company just created above.
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      await (supabaseAdmin as any)
-        .from("user_roles")
-        .upsert({ user_id: context.userId, role: "owner" }, { onConflict: "user_id,role" });
+      const [roleGrant, membershipGrant] = await Promise.all([
+        (supabaseAdmin as any)
+          .from("user_roles")
+          .upsert({ user_id: context.userId, role: "owner" }, { onConflict: "user_id,role" }),
+        (supabaseAdmin as any)
+          .from("company_members")
+          .upsert(
+            { company_id: created.id, user_id: context.userId, role: "owner" },
+            { onConflict: "company_id,user_id" },
+          ),
+      ]);
+      if (roleGrant.error || membershipGrant.error) {
+        throw roleGrant.error ?? membershipGrant.error;
+      }
     } catch (roleError) {
-      // Non-fatal: the company exists and the owner can retry via the role
-      // repair path; log for observability without failing the creation.
-      console.error("[companies] owner role grant failed", (roleError as Error).message);
+      // Non-fatal: ownership of the created company remains authoritative for
+      // dashboard access. Log the repairable secondary write for operations.
+      console.error("[companies] owner access bootstrap failed", (roleError as Error).message);
     }
 
     return created;
