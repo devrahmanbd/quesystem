@@ -42,6 +42,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getWorkspaceHealth, reportWorkspaceHealth } from "@/lib/workspace-health.functions";
+import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 
 /**
  * Re-export the pinned invalidation key list from the diagnostics module,
@@ -167,6 +168,7 @@ export function WorkspaceHealthProvider({ children }: { children: React.ReactNod
   const queryClient = useQueryClient();
   const getHealth = useServerFn(getWorkspaceHealth);
   const reportHealth = useServerFn(reportWorkspaceHealth);
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const reducedMotion = useReducedMotionPreference();
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
   const [observedFailures, setObservedFailures] = useState<
@@ -176,6 +178,7 @@ export function WorkspaceHealthProvider({ children }: { children: React.ReactNod
 
   const { data: aggregate, error: healthError } = useQuery({
     queryKey: ["workspace-health"],
+    enabled: !isLocalVisualFixture,
     queryFn: () => getHealth(),
     staleTime: REFRESH_INTERVAL_MS,
     refetchInterval: REFRESH_INTERVAL_MS,
@@ -217,6 +220,7 @@ export function WorkspaceHealthProvider({ children }: { children: React.ReactNod
   }, [refreshMutation]);
 
   const state = useMemo<WorkspaceHealthState>(() => {
+    if (isLocalVisualFixture) return { kind: "healthy" };
     if (healthError) return { kind: "failing", detail: messageForClient("transient") };
 
     const recentFailures = observedFailures.filter((f) => Date.now() - f.at < FAILURE_STALE_MS);
@@ -232,7 +236,7 @@ export function WorkspaceHealthProvider({ children }: { children: React.ReactNod
       return { kind: "unknown" };
     }
     return { kind: "healthy" };
-  }, [healthError, observedFailures, aggregate]);
+  }, [isLocalVisualFixture, healthError, observedFailures, aggregate]);
 
   return (
     <WorkspaceHealthContext.Provider

@@ -28,6 +28,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/hooks/use-roles";
 import { hasMyCustomerAppointmentContext } from "@/lib/customer.functions";
 import { usePersonaScope } from "@/hooks/use-persona";
+import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 import { PersonaSwitcher } from "@/components/persona-switcher";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
@@ -114,6 +115,7 @@ const groups = ["Work", "Business", "Growth", "System"] as const;
 
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const localVisualFixture = isLocalVisualDashboardFixture();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const {
@@ -159,7 +161,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const { data: hasCustomerContext = false } = useQuery({
     queryKey: ["customer-appointment-context"],
     queryFn: () => getCustomerContext(),
-    enabled: contextCheckEnabled && !loading && (isManager || isStaff),
+    enabled: contextCheckEnabled && !loading && (isManager || isStaff) && !localVisualFixture,
     staleTime: 10 * 60_000,
     retry: 0,
   });
@@ -524,7 +526,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        {hasVerifiedWorkspaceAccess && (
+        {hasVerifiedWorkspaceAccess && !localVisualFixture && (
           <div className="workspace-shell-offset workspace-workline-wrap" suppressHydrationWarning>
             {/* Hydration guard: on the server the workline renders its pending
                 skeleton while the client hydrates with live data (or the

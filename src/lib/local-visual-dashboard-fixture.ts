@@ -1,0 +1,104 @@
+/**
+ * Local visual-regression fixture.
+ *
+ * This module is intentionally inert in production. It is activated only by
+ * Vite development mode plus the `?queVisualFixture=populated` query parameter.
+ * The authenticated route only admits this query in development; Vite compiles
+ * `import.meta.env.DEV` to false in production. The fixture never calls a server
+ * function, exposes a production route, or supplies mutable IDs.
+ */
+import type { DecisionRunSheetRow } from "@/lib/decision-deck";
+import type { PersonaContextEnvelope } from "@/lib/persona-context";
+import type { WorkspaceAccessResult } from "@/lib/workspace-access.functions";
+
+export const LOCAL_VISUAL_FIXTURE_QUERY = "queVisualFixture";
+export const LOCAL_VISUAL_FIXTURE_VALUE = "populated";
+
+export function isLocalVisualDashboardFixture() {
+  if (!import.meta.env.DEV || typeof window === "undefined") return false;
+  return (
+    new URLSearchParams(window.location.search).get(LOCAL_VISUAL_FIXTURE_QUERY) ===
+    LOCAL_VISUAL_FIXTURE_VALUE
+  );
+}
+
+export const LOCAL_VISUAL_WORKSPACE_ACCESS: WorkspaceAccessResult = {
+  status: "ready",
+  roles: ["owner"],
+};
+
+/**
+ * Local-only authority-shaped envelope for the populated visual fixture. It is
+ * deliberately non-customer-authorized, has no production identity, and exists
+ * only to prevent an irrelevant deferred authority read during local captures.
+ */
+export const LOCAL_VISUAL_PERSONA_CONTEXT: PersonaContextEnvelope = {
+  persona: "manage",
+  companyId: "00000000-0000-4000-8000-000000000000",
+  companyName: "Atlas Preview Workspace",
+  customerEmail: null,
+  appointmentCount: 0,
+  authorized: false,
+  partial: false,
+  checkedAt: "2026-08-22T00:00:00.000Z",
+};
+
+function inHours(hours: number) {
+  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+}
+
+const runSheet: DecisionRunSheetRow[] = [
+  {
+    id: "00000000-0000-4000-8000-000000000001",
+    customerLabel: "Customer booking",
+    scheduledAt: inHours(2),
+    status: "pending",
+    serviceName: "Strategy session",
+    durationMinutes: 45,
+    staffDisplayName: "Scheduling team",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000002",
+    customerLabel: "Customer booking",
+    scheduledAt: inHours(4),
+    status: "confirmed",
+    serviceName: "Product consult",
+    durationMinutes: 30,
+    staffDisplayName: "Scheduling team",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000003",
+    customerLabel: "Customer booking",
+    scheduledAt: inHours(6),
+    status: "confirmed",
+    serviceName: "Implementation review",
+    durationMinutes: 60,
+    staffDisplayName: "Scheduling team",
+  },
+];
+
+export const LOCAL_VISUAL_DECISION_DECK = {
+  companyName: "Atlas Preview Workspace",
+  priority: "awaiting-confirmation" as const,
+  awaitingCount: 1,
+  hasConflict: false,
+  isEmpty: false,
+  upcomingCount: 3,
+  nextConfirmedAt: runSheet[1].scheduledAt,
+  runSheet,
+  partial: false,
+  fetchedAt: new Date().toISOString(),
+};
+
+export const LOCAL_VISUAL_BOOKINGS = runSheet.map((row, index) => ({
+  id: row.id,
+  scheduled_at: row.scheduledAt,
+  status: row.status,
+  customer_name: `Preview customer ${String.fromCharCode(65 + index)}`,
+  customer_email: `preview-${index + 1}@example.test`,
+  customer_phone: null,
+  service: row.serviceName
+    ? { name: row.serviceName, duration_minutes: row.durationMinutes }
+    : null,
+  staff: row.staffDisplayName ? { display_name: row.staffDisplayName } : null,
+}));

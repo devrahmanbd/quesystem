@@ -11,6 +11,10 @@ import { Calendar, List } from "@/components/icons";
 import { CalendarClock, Search, X } from "../../components/icons";
 import { listMyBookings, updateBookingStatus } from "@/lib/bookings.functions";
 import { ActionAck, useTactileFeedback } from "@/components/workspace-feedback";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_BOOKINGS,
+} from "@/lib/local-visual-dashboard-fixture";
 
 export const Route = createFileRoute("/_authenticated/dashboard/bookings")({
   component: Bookings,
@@ -49,6 +53,7 @@ function Bookings() {
   const list = useServerFn(listMyBookings);
   const update = useServerFn(updateBookingStatus);
   const qc = useQueryClient();
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const {
     data: rows = [],
     error,
@@ -56,9 +61,11 @@ function Bookings() {
   } = useQuery({
     queryKey: ["my-bookings"],
     queryFn: () => list(),
+    enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
   });
+  const visibleRows = isLocalVisualFixture ? LOCAL_VISUAL_BOOKINGS : rows;
   const [view, setView] = useState<"list" | "calendar">(() => {
     if (typeof window === "undefined") return "list";
     return window.sessionStorage.getItem("que.booking-view") === "calendar" ? "calendar" : "list";
@@ -110,7 +117,7 @@ function Bookings() {
     Awaited<ReturnType<typeof listMyBookings>> extends ReadonlyArray<infer R> ? R : never;
 
   const filteredRows = useMemo(() => {
-    return (rows as BookingRow[]).filter((booking) => {
+    return (visibleRows as BookingRow[]).filter((booking) => {
       if (statusFilter !== "all" && booking.status !== statusFilter) return false;
       if (!deferredSearchQuery) return true;
       const searchable = [
@@ -125,7 +132,7 @@ function Bookings() {
         .toLowerCase();
       return searchable.includes(deferredSearchQuery);
     });
-  }, [rows, statusFilter, deferredSearchQuery]);
+  }, [visibleRows, statusFilter, deferredSearchQuery]);
 
   const byDay = useMemo(() => {
     const m = new Map<string, BookingRow[]>();
@@ -140,8 +147,8 @@ function Bookings() {
   const todayKey = new Date().toISOString().slice(0, 10);
   const visibleDayGroups = showPastDays ? byDay : byDay.filter(([day]) => day >= todayKey);
 
-  if (error) throw error;
-  if (isLoading) return <BookingsSkeleton />;
+  if (!isLocalVisualFixture && error) throw error;
+  if (!isLocalVisualFixture && isLoading) return <BookingsSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -234,7 +241,7 @@ function Bookings() {
         </div>
       </section>
 
-      {rows.length === 0 && (
+      {visibleRows.length === 0 && (
         <section className="workspace-bookings-empty" aria-labelledby="booking-empty-title">
           <Calendar className="h-5 w-5" aria-hidden="true" />
           <div>
@@ -244,7 +251,7 @@ function Bookings() {
         </section>
       )}
 
-      {rows.length > 0 && filteredRows.length === 0 && (
+      {visibleRows.length > 0 && filteredRows.length === 0 && (
         <section className="workspace-bookings-empty" aria-labelledby="booking-filter-empty-title">
           <Search className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           <div>
@@ -299,9 +306,11 @@ function Bookings() {
                       onChange={(e) =>
                         change.mutate({ id: r.id, status: e.target.value as Status })
                       }
-                      disabled={change.isPending && change.variables?.id === r.id}
+                      disabled={
+                        isLocalVisualFixture || (change.isPending && change.variables?.id === r.id)
+                      }
                       aria-busy={(change.isPending && change.variables?.id === r.id) || undefined}
-                      aria-label={`Update status for ${r.customer_name || "booking"}`}
+                      aria-label={`${isLocalVisualFixture ? "Preview status for" : "Update status for"} ${r.customer_name || "booking"}`}
                       className={`min-h-9 rounded-md border-0 px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60 ${statusStyle[r.status as Status]}`}
                     >
                       {STATUSES.map((s) => (

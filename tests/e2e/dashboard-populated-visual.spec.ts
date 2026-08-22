@@ -1,0 +1,101 @@
+import { expect, test } from "@playwright/test";
+
+const fixtureQuery = "queVisualFixture=populated";
+const viewports = [
+  { name: "mobile", width: 375, height: 812, mobile: true },
+  { name: "tablet", width: 768, height: 1024, mobile: true },
+  { name: "desktop", width: 1280, height: 900, mobile: false },
+  { name: "wide", width: 1536, height: 960, mobile: false },
+] as const;
+
+test.describe("local populated dashboard visual fixture", () => {
+  for (const viewport of viewports) {
+    test(`${viewport.name} renders the populated deck and bookings table without mutations`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width: viewport.width, height: viewport.height },
+        isMobile: viewport.mobile,
+      });
+      await context.addInitScript(() => {
+        window.localStorage.setItem(
+          "que_cookie_consent_v1",
+          JSON.stringify({
+            necessary: true,
+            analytics: false,
+            marketing: false,
+            ts: Date.now(),
+          }),
+        );
+      });
+      const page = await context.newPage();
+      const pageErrors: string[] = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+
+      await page.goto(`/dashboard?${fixtureQuery}`, { waitUntil: "domcontentloaded" });
+      await expect(page).not.toHaveURL(/\/auth(\?|$)/);
+      await expect(page.locator("#workspace-main")).toBeVisible({ timeout: 20_000 });
+      await expect(
+        page.getByRole("heading", { name: "Atlas Preview Workspace", exact: true }),
+      ).toBeVisible();
+      const workspaceHeading = page.getByRole("heading", {
+        name: "Atlas Preview Workspace",
+        exact: true,
+      });
+      await expect(workspaceHeading).toHaveCSS("outline-style", "none");
+      await expect(workspaceHeading).toHaveCSS("box-shadow", /rgb/);
+      await expect(page.getByRole("heading", { name: /today's schedule/i })).toBeVisible();
+      await expect(page.getByText("Strategy session")).toBeVisible();
+      await page.screenshot({
+        path: `tests/.artifacts/visual-regression/populated-${viewport.name}-decision-deck.png`,
+        fullPage: true,
+      });
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+      );
+      expect(overflow, `${viewport.name} populated dashboard must not overflow`).toBe(true);
+
+      if (viewport.mobile) {
+        const menuTrigger = page.getByRole("button", { name: "Open workspace navigation" });
+        const menuBox = await menuTrigger.boundingBox();
+        expect(
+          Math.min(menuBox?.width ?? 0, menuBox?.height ?? 0),
+          `${viewport.name} navigation trigger must be at least 44 px in each dimension`,
+        ).toBeGreaterThanOrEqual(44);
+        const dock = page.getByRole("navigation", { name: /daily workspace navigation/i });
+        await expect(dock).toBeVisible();
+        const bookingsLink = dock.getByRole("link", { name: "Bookings" });
+        const dockBox = await bookingsLink.boundingBox();
+        expect(
+          dockBox?.height,
+          `${viewport.name} dock target must be at least 48 px high`,
+        ).toBeGreaterThanOrEqual(48);
+        await expect(bookingsLink).toHaveAttribute("href", "/dashboard/bookings");
+      } else {
+        const rail = page.locator(".workspace-rail").first();
+        await expect(rail).toBeVisible();
+        const bookingsLink = rail.getByRole("link", { name: "Bookings" });
+        const railBox = await bookingsLink.boundingBox();
+        expect(
+          railBox?.height,
+          `${viewport.name} rail destination must be at least 44 px high`,
+        ).toBeGreaterThanOrEqual(44);
+        await expect(bookingsLink).toHaveAttribute("href", "/dashboard/bookings");
+      }
+
+      await page.goto(`/dashboard/bookings?${fixtureQuery}`, { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".workspace-bookings-header h1")).toBeVisible();
+      await expect(page.locator(".workspace-booking-table tbody tr")).toHaveCount(3);
+      await expect(page.getByLabel(/preview status for preview customer a/i)).toBeDisabled();
+      await expect(page.getByText("Preview customer A")).toBeVisible();
+      await page.screenshot({
+        path: `tests/.artifacts/visual-regression/populated-${viewport.name}.png`,
+        fullPage: true,
+      });
+
+      expect(pageErrors, `${viewport.name} populated dashboard browser errors`).toEqual([]);
+      await context.close();
+    });
+  }
+});

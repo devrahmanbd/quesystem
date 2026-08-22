@@ -2,6 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyWorkspaceAccess, type WorkspaceAccessResult } from "@/lib/workspace-access.functions";
 import { withQueryTimeout } from "@/lib/query-timeout";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_WORKSPACE_ACCESS,
+} from "@/lib/local-visual-dashboard-fixture";
 
 export type AppRole = "super_admin" | "owner" | "staff";
 
@@ -13,26 +17,29 @@ export type AppRole = "super_admin" | "owner" | "staff";
  */
 export function useRoles() {
   const getWorkspaceAccess = useServerFn(getMyWorkspaceAccess);
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const query = useQuery({
     queryKey: ["auth", "roles"],
+    enabled: !isLocalVisualFixture,
     staleTime: 60_000,
     retry: false,
     queryFn: (): Promise<WorkspaceAccessResult> =>
       withQueryTimeout(getWorkspaceAccess(), "Workspace access", 12_000),
   });
 
-  const accessStatus = query.data?.status;
+  const access = isLocalVisualFixture ? LOCAL_VISUAL_WORKSPACE_ACCESS : query.data;
+  const accessStatus = access?.status;
   const accessUnavailable = accessStatus === "unavailable";
   const accessFirstRun = accessStatus === "first_run";
   const accessUnlinked = accessStatus === "unlinked";
-  const roles = accessStatus === "ready" ? (query.data.roles as AppRole[]) : [];
+  const roles = accessStatus === "ready" ? (access.roles as AppRole[]) : [];
   const hasRole = (r: AppRole) => roles.includes(r);
   const hasAnyRole = (rs: AppRole[]) => rs.some((r) => roles.includes(r));
 
   return {
     roles,
-    loading: query.isLoading,
-    error: query.error,
+    loading: !isLocalVisualFixture && query.isLoading,
+    error: isLocalVisualFixture ? null : query.error,
     accessStatus,
     accessUnavailable,
     accessFirstRun,

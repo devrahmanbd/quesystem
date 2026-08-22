@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/use-permissions";
 import { permissionForPath } from "@/lib/route-permissions";
 import { authenticatedRobotsDirectives } from "@/lib/public-seo";
+import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 
 export const Route = createFileRoute("/_authenticated")({
   // Phase 3.4: one inherited head policy — every authenticated surface
@@ -20,6 +21,13 @@ export const Route = createFileRoute("/_authenticated")({
   },
   ssr: false,
   beforeLoad: async () => {
+    // Signal QUE test seam: Vite replaces DEV with false in production, so this
+    // can only admit the explicit local visual fixture on a development server.
+    // It intentionally supplies no server identity and every fixture mutation
+    // control stays disabled at its consuming component.
+    if (isLocalVisualDashboardFixture()) {
+      return { user: { id: "local-visual-fixture" } };
+    }
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/auth" });
     return { user: data.user };

@@ -3,18 +3,20 @@ import { useQuery } from "@tanstack/react-query";
 import { getMyPermissions } from "@/lib/permissions.functions";
 import { withQueryTimeout } from "@/lib/query-timeout";
 import { useCallback } from "react";
+import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 
 export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
   const fn = useServerFn(getMyPermissions);
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["my-permissions"],
-    enabled,
+    enabled: enabled && !isLocalVisualFixture,
     queryFn: () => withQueryTimeout(fn(), "Workspace permissions", 12_000),
     staleTime: 60_000,
     retry: false,
   });
-  const perms = data?.permissions ?? [];
-  const isSuperAdmin = data?.isSuperAdmin ?? false;
+  const perms = isLocalVisualFixture ? ["bookings.view"] : (data?.permissions ?? []);
+  const isSuperAdmin = false;
   const has = useCallback(
     (key: string) => isSuperAdmin || perms.includes(key),
     [isSuperAdmin, perms],
@@ -27,8 +29,8 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
     has,
     hasAny,
     hasAll,
-    loading: enabled && isLoading,
-    error,
+    loading: enabled && !isLocalVisualFixture && isLoading,
+    error: isLocalVisualFixture ? null : error,
     retry: refetch,
   };
 }

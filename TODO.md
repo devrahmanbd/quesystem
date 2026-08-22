@@ -120,6 +120,16 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Record verified visual-regression findings, any design-token inconsistencies, and environment limitations in the dashboard QA notes.
 - [x] Correct the verified 375 px recovery-state message-measure defect by stacking its retry action below the explanatory copy at narrow widths, then recapture the affected viewport.
 
+### Populated dashboard visual regression and navigation repair
+
+- [x] Define an isolated, local-only mock workspace fixture that renders the Decision Deck and booking data views without reading, creating, or mutating tenant data.
+- [x] Audit the desktop rail, mobile sheet, and mobile dock against the Signal QUE control contract, including no-access rendering, touch-target size, focus treatment, active state, scroll containment, and reduced-motion behavior.
+- [x] Repair the sidebar and mobile-dock structure or styling where the audit confirms broken responsive behavior; reuse QUE’s existing access-aware shell rather than copying external library code.
+- [x] Capture populated Decision Deck and booking-table visual regression evidence at mobile, tablet, desktop, and wide-desktop widths.
+- [x] Add focused regression coverage for the local-only mock fixture and navigation interaction contracts, then document results and remaining scope limits.
+- [x] Replace the browser-default route-heading focus rectangle with an intentional Signal QUE focus treatment while preserving programmatic route focus for assistive technology.
+- [x] Increase the populated mobile dock’s opaque mineral backing so scrolling decision content does not visually compete with dock labels or selected-state feedback.
+
 ### Non-negotiable constraints
 
 | Constraint       | Rule                                                                                                                                                                              |
