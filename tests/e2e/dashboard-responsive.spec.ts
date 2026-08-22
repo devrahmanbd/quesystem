@@ -87,11 +87,17 @@ test.describe.serial("dashboard responsive workspace", () => {
         await expect(
           page.getByRole("navigation", { name: /daily workspace navigation/i }),
         ).toHaveCount(0);
-      } else {
+      } else if (hasVerifiedWorkspace) {
         await expect(page.locator(".workspace-rail").first()).toBeVisible();
         await expect(
           page.getByRole("navigation", { name: /daily workspace navigation/i }),
         ).toBeHidden();
+      } else {
+        await expect(page.locator(".workspace-rail").first()).toBeVisible();
+        await expect(page.getByRole("navigation", { name: "Workspace navigation" })).toHaveCount(0);
+        await expect(
+          page.getByRole("navigation", { name: /daily workspace navigation/i }),
+        ).toHaveCount(0);
       }
 
       expect(pageErrors, `${viewport.name} dashboard browser errors`).toEqual([]);

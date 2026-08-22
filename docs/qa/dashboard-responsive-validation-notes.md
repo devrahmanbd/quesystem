@@ -63,3 +63,40 @@ keeps its runway interaction non-destructive and conditionally exercises its
 fields whenever an isolated first-run fixture is supplied. A production
 deployment and a disposable first-run account remain required to validate the
 complete submitted onboarding flow end-to-end.
+
+## Live investigation — 2026-08-22
+
+The first live Playwright collection did not reach the dashboard. The isolated
+owner fixture submitted the sign-in form, then remained on `/auth` with the
+submit control disabled and labelled “Working…” until the 30-second navigation
+timeout. The retained trace confirms a request to the public Supabase token
+endpoint, but this initial evidence does not establish whether the pending
+condition is network, Supabase, or application-side session handling.
+
+The direct live browser inspection of `/auth` was also incomplete at collection
+time: the page title and skip-link rendered while the visual document remained
+blank. No production workspace or customer data was accessed. The next step is
+to inspect the relevant application authentication and workspace-pulse paths,
+then collect targeted request status and console evidence with a non-destructive
+Playwright diagnostic test.
+
+The direct browser console contained no client-side exception at the time of
+collection. This makes the pending sign-in request or an upstream response path
+the more immediate investigation target than a synchronous client render crash.
+
+## Recovery and canonical-path validation — 2026-08-22
+
+The local authenticated browser suite was first rerun after the owner-pulse
+removal and exposed a separately pending workspace-access or permissions
+server-function request. The application now bounds those requests and turns a
+stalled dependency into a retryable recovery state rather than leaving a
+dashboard skeleton indefinitely visible. A clean restart of the isolated server
+followed by the responsive Playwright suite passed all five checks across 375,
+768, 1280, and 1536 pixel viewports.
+
+The local browser also opened a non-existent profile at the canonical root path,
+`/<slug>`, and received the tenant route's unavailable state rather than the
+marketing-site fallback. This confirms route matching for the new canonical
+platform booking path without querying a real tenant or creating any data. The
+live sign-in request remains an independent infrastructure observation and was
+not treated as proof that the repaired dashboard code has been deployed.

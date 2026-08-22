@@ -1,14 +1,17 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getMyPermissions } from "@/lib/permissions.functions";
+import { withQueryTimeout } from "@/lib/query-timeout";
 import { useCallback } from "react";
 
-export function usePermissions() {
+export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
   const fn = useServerFn(getMyPermissions);
-  const { data, isLoading } = useQuery({
+  const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["my-permissions"],
-    queryFn: () => fn(),
+    enabled,
+    queryFn: () => withQueryTimeout(fn(), "Workspace permissions", 12_000),
     staleTime: 60_000,
+    retry: false,
   });
   const perms = data?.permissions ?? [];
   const isSuperAdmin = data?.isSuperAdmin ?? false;
@@ -18,7 +21,16 @@ export function usePermissions() {
   );
   const hasAny = useCallback((keys: string[]) => keys.some(has), [has]);
   const hasAll = useCallback((keys: string[]) => keys.every(has), [has]);
-  return { permissions: perms, isSuperAdmin, has, hasAny, hasAll, loading: isLoading };
+  return {
+    permissions: perms,
+    isSuperAdmin,
+    has,
+    hasAny,
+    hasAll,
+    loading: enabled && isLoading,
+    error,
+    retry: refetch,
+  };
 }
 
 export function Gate({

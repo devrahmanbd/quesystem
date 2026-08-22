@@ -103,7 +103,7 @@ export function OwnerWorkspaceRunway({ onCreated }: { onCreated: () => void }) {
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["auth", "roles"] }),
-        queryClient.invalidateQueries({ queryKey: ["owner-workspace-pulse"] }),
+        queryClient.invalidateQueries({ queryKey: ["decision-deck"] }),
       ]);
       onCreated();
     },
@@ -194,7 +194,7 @@ export function OwnerWorkspaceRunway({ onCreated }: { onCreated: () => void }) {
               <span>Your booking address</span>
               <span className="workspace-runway__slug-input">
                 <Globe size={17} strokeWidth={1.9} aria-hidden="true" />
-                <span aria-hidden="true">que.page/</span>
+                <span aria-hidden="true">que.qubickle.com/</span>
                 <input
                   id="workspace-public-slug"
                   required

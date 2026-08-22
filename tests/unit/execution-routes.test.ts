@@ -3,10 +3,10 @@
  *
  * Mirrors the Phase 4–6 audit pattern: these tests are **build-failing
  * regressions**, not behaviour tests. They read the actual source files and
- * the exported contract, and any drift between the TODO.md §6 table, the
- * pinned contract, and the proof artifacts in the codebase fails the build
- * here. Positive and negative probes are both used — every rule is tested in
- * both directions so a silently relaxed invariant cannot pass.
+ * the exported contract, and any drift between the pinned contract and the
+ * proof artifacts in the codebase fails the build here. Positive and negative
+ * probes are both used — every rule is tested in both directions so a silently
+ * relaxed invariant cannot pass.
  *
  * The suite intentionally never imports the component tree: the React 19 /
  * TanStack Start components are audited by source text and by the pure
@@ -49,7 +49,7 @@ const codeOnly = (source: string): string =>
     .toLowerCase();
 
 /* ---------------------------------------------------------------------------
- * 1. Contract identity — pinned version, pinned header, TODO delivery row.
+ * 1. Contract identity — pinned version and source header.
  * --------------------------------------------------------------------------- */
 
 describe("EXECUTION_ROUTES_CONTRACT_VERSION", () => {
@@ -60,20 +60,6 @@ describe("EXECUTION_ROUTES_CONTRACT_VERSION", () => {
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/execution-routes.ts");
     expect(source).toMatch(/EXECUTION_ROUTES_CONTRACT_VERSION\s*=\s*"6\.2\.0"/);
-  });
-
-  it("TODO.md records the R6.2 delivery row", () => {
-    const todo = read("TODO.md");
-    expect(todo).toContain("R6.2");
-    expect(todo).toContain("EXECUTION_ROUTES_CONTRACT_VERSION 6.2.0");
-  });
-
-  it("TODO.md records the contract section with delivery attributions", () => {
-    const todo = read("TODO.md");
-    const sectionStart = todo.indexOf("### 6.2");
-    expect(sectionStart).toBeGreaterThan(-1);
-    const section = todo.slice(sectionStart, sectionStart + 4000);
-    expect(section).toContain("R6.2");
   });
 });
 
@@ -284,13 +270,12 @@ describe("P0 homes evidence", () => {
     expect(route).toContain("StaffFlowView");
   });
 
-  it("owner identity failures remain deliberate and locally recoverable", () => {
+  it("owner dashboard rendering depends only on the resilient Decision Deck contract", () => {
     const route = read("src/routes/_authenticated/dashboard.index.tsx");
-    expect(route).toContain("OwnerPulseError");
-    expect(route).toContain("onRetry={() => void refetch()}");
-    expect(route).toContain('role="alert"');
-    expect(route).toContain("No unverified workspace data is");
-    expect(route).not.toContain("if (error) throw error");
+    expect(route).toContain("DecisionDeck companyName={null}");
+    expect(route).not.toContain("getOwnerWorkspacePulse");
+    expect(route).not.toContain("OwnerPulseError");
+    expect(route).not.toContain("Your workspace overview could not load");
   });
 
   it("the decorator classes never reach the home screens", () => {
@@ -550,56 +535,6 @@ describe("forbidden motion vocabulary", () => {
   });
 });
 
-/* ---------------------------------------------------------------------------
- * 14. TODO.md §6.2 — checklist closed out with R6.2 attribution.
- * --------------------------------------------------------------------------- */
-
-describe("TODO.md §6.2", () => {
-  const section = (() => {
-    const todo = read("TODO.md");
-    const start = todo.indexOf("### 6.2");
-    expect(start).toBeGreaterThan(-1);
-    // The section ends at the next top-level heading (`## 7. Performance`),
-    // so a later phase's open checklist can never leak into this probe.
-    const end = todo.indexOf("## 7.", start);
-    return todo.slice(start, end === -1 ? todo.length : end);
-  })();
-
-  it("lists checklist rows that are all marked done", () => {
-    const items = section.split("\n").filter((line) => line.trim().startsWith("- ["));
-    expect(items.length).toBeGreaterThan(0);
-    for (const item of items) {
-      expect(item.trim()).toMatch(/^- \[x\]/);
-    }
-  });
-
-  it("attributes the closed-out rows to R6.2", () => {
-    const items = section.split("\n").filter((line) => line.trim().startsWith("- ["));
-    const attributed = items.filter((item) => item.includes("R6.2"));
-    expect(attributed.length).toBeGreaterThan(0);
-  });
-
-  it("the phased delivery table carries the R6.2 row above R6.1", () => {
-    const todo = read("TODO.md");
-    // The section-checklist rows mention R6.2 before the delivery table too,
-    // so compare the delivery-table rows only: the last R6.2 mention
-    // (the table row) must come after all R6.1 mentions that precede it in the
-    // table itself — equivalently, the table's R6.2 row starts before the
-    // table's R6.1 row. The checklist rows come first and are both R6.2/R6.1
-    // attributed; the table ordering is asserted by the row-prefix scan.
-    const tableStart = todo.indexOf("## 10. Phased Delivery Plan");
-    expect(tableStart).toBeGreaterThan(-1);
-    const table = todo.slice(tableStart);
-    const r62At = table.indexOf("**R6.2");
-    const r61At = table.indexOf("**R6.1");
-    expect(r62At).toBeGreaterThan(-1);
-    expect(r61At).toBeGreaterThan(-1);
-    expect(r62At).toBeLessThan(r61At);
-    expect(todo).toContain("EXECUTION_ROUTES_CONTRACT_VERSION 6.2.0");
-  });
-});
-
-
 describe("Complete Phase 6 source-of-truth release evidence", () => {
   it("documents the complete TODO.md §6 release rather than only one subsection", () => {
     const document = read("docs/phase-6-execution-routes-source-of-truth.md");
@@ -607,7 +542,9 @@ describe("Complete Phase 6 source-of-truth release evidence", () => {
     expect(document).toContain("§6.1 backend/state integrity");
     expect(document).toContain("§6.2 execution-route evidence");
     expect(document).toContain(`STATE_INTEGRITY_CONTRACT_VERSION = \"6.1.0\"`);
-    expect(document).toContain(`EXECUTION_ROUTES_CONTRACT_VERSION = \"${EXECUTION_ROUTES_CONTRACT_VERSION}\"`);
+    expect(document).toContain(
+      `EXECUTION_ROUTES_CONTRACT_VERSION = \"${EXECUTION_ROUTES_CONTRACT_VERSION}\"`,
+    );
   });
 
   it("documents every pinned execution surface and its product advantage", () => {

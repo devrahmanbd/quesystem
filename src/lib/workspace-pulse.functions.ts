@@ -267,14 +267,12 @@ export const getOwnerWorkspacePulse = createServerFn({ method: "GET" })
           .select("id", { count: "exact", head: true })
           .eq("company_id", company.id)
           .gte("scheduled_at", now)
-          .in("status", ACTIVE_BOOKING_STATUSES)
-          .single<{ count: number }>(),
+          .in("status", ACTIVE_BOOKING_STATUSES),
         context.supabase
           .from("bookings")
           .select("id", { count: "exact", head: true })
           .eq("company_id", company.id)
-          .eq("status", "pending")
-          .single<{ count: number }>(),
+          .eq("status", "pending"),
       ]);
 
     type OwnerResults = [
@@ -660,9 +658,7 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
                   : null,
             }
           : null,
-        nextItem: next
-          ? { scheduledAtMs: new Date(next.scheduled_at).getTime() }
-          : null,
+        nextItem: next ? { scheduledAtMs: new Date(next.scheduled_at).getTime() } : null,
         pendingOverdueCount: pendingOverdue,
         capacityConflict,
         pendingOverdueMs: pendingOverdueWindowMs,
@@ -775,9 +771,7 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
                 : null,
           }
         : null,
-        nextItem: next
-          ? { scheduledAtMs: new Date(next.scheduled_at).getTime() }
-          : null,
+      nextItem: next ? { scheduledAtMs: new Date(next.scheduled_at).getTime() } : null,
       // Staff at-risk: a queue larger than one upcoming item means the day
       // is already overcommitted relative to the single-item strip's framing
       // — one item is a schedule, two or more is pressure a person should

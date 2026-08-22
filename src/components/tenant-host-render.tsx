@@ -15,7 +15,13 @@ type Fetcher = (args: { data: { slug: string } }) => Promise<TenantPageData | nu
  * under that path; on host-based `/` the caller is responsible for
  * wrapping with `<BrandStyle …>`.
  */
-export function TenantHomeInline({ slug }: { slug: string }) {
+export function TenantHomeInline({
+  slug,
+  profilePath = `/u/${slug}`,
+}: {
+  slug: string;
+  profilePath?: string;
+}) {
   const fetcher = useServerFn(getTenantPage) as Fetcher;
   const { data } = useSuspenseQuery(
     queryOptions({
@@ -31,13 +37,9 @@ export function TenantHomeInline({ slug }: { slug: string }) {
     <div className="que-brand min-h-screen bg-background">
       <header className="border-b border-border bg-background">
         <nav className="container-editorial flex h-20 items-center justify-between">
-          <Link
-            to="/u/$slug"
-            params={{ slug }}
-            className="font-display text-2xl font-bold tracking-tight"
-          >
+          <a href={profilePath} className="font-display text-2xl font-bold tracking-tight">
             {company.name}
-          </Link>
+          </a>
           <Link
             to="/u/$slug/book"
             params={{ slug }}
