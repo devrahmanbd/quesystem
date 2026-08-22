@@ -54,9 +54,12 @@ function DashboardError({ error }: { error: Error }) {
 function GuardedOutlet() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const required = permissionForPath(pathname);
-  const { has, hasAny, loading, isSuperAdmin } = usePermissions();
+  const { has, hasAny, loading, error, isSuperAdmin, retry } = usePermissions({
+    enabled: Boolean(required),
+  });
 
-  if (!required || isSuperAdmin) return <Outlet />;
+  if (!required) return <Outlet />;
+  if (isSuperAdmin) return <Outlet />;
   if (loading) {
     return (
       <div
@@ -69,6 +72,7 @@ function GuardedOutlet() {
       </div>
     );
   }
+  if (error) return <PermissionsResolutionError onRetry={() => void retry()} />;
   const ok = Array.isArray(required) ? hasAny(required) : has(required);
   if (ok) return <Outlet />;
 
@@ -90,6 +94,38 @@ function GuardedOutlet() {
         >
           Back to dashboard
         </Link>
+      </div>
+    </div>
+  );
+}
+
+function PermissionsResolutionError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
+      <div className="max-w-md">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
+          Workspace permissions unavailable
+        </p>
+        <h1 className="mt-4 font-display text-3xl">We couldn't verify this workspace page</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          No workspace data has been shown. Try again in a moment; if the problem continues, return
+          to your dashboard or contact your account owner.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            Try again
+          </button>
+          <Link
+            to="/dashboard"
+            className="inline-flex rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            Back to dashboard
+          </Link>
+        </div>
       </div>
     </div>
   );

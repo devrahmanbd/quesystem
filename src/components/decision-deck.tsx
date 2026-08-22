@@ -430,7 +430,9 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
       <header className="workspace-deck__heading">
         <div>
           <p className="workspace-eyebrow">Daily workspace</p>
-          <h1 className="workspace-display">{companyName || "Your workspace"}</h1>
+          <h1 className="workspace-display">
+            {data?.companyName || companyName || "Your workspace"}
+          </h1>
           <p>{today}. Prioritize the next decision, then move through the schedule.</p>
         </div>
       </header>

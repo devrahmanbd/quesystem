@@ -83,6 +83,10 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Write and approve an owner-first dashboard UX brainstorm covering individual, team, and enterprise workspace models before implementation.
 - [x] Implement first-run owner workspace creation so a newly registered account can create and manage its own booking workspace without an external account-owner assignment.
 - [ ] Rebuild the role-aware dashboard and responsive navigation around distinct individual, team, and enterprise operating contexts, with tested empty, loading, recovery, and management states.
+- [ ] Capture the authenticated owner dashboard overview failure with Playwright, preserving failing request and browser-error evidence without exposing tenant data.
+- [x] Trace and repair the owner workspace-pulse query or dependency that produces the “Your workspace overview could not load” recovery state.
+- [x] Ensure workspace booking addresses render as the canonical `https://que.qubickle.com/<username>` path unless an approved custom domain is configured.
+- [x] Bound authenticated workspace access and permissions queries so an unavailable upstream dependency resolves to an accessible retry state rather than an indefinite dashboard skeleton.
 
 ### Dashboard system rebuild
 

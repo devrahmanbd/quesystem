@@ -64,6 +64,8 @@ export const { OVERLAP_WINDOW_MS: DECISION_OVERLAP_WINDOW_MS } = {
 
 /** The wire payload — counts, resolved priority, identity-free rows, stamps. */
 export interface OwnerDecisionDeck {
+  /** Owner workspace name resolved in the same authorized request. */
+  companyName: string | null;
   /** The governed lead priority, resolved server-side from real counts. */
   priority: DecisionPriority;
   /** Exact count of pending bookings awaiting owner confirmation. */
@@ -131,18 +133,20 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     // 2. Resolve the owner's company (owner only — the deck is an owner
     //    surface; staff arrive through the Flow View path).
     let companyId: string | null = null;
+    let companyName: string | null = null;
     try {
       await resilientWorkspaceCall(
         DECISION_DECK_ENDPOINT,
         async () => {
           const { data: owned, error } = await context.supabase
             .from("companies")
-            .select("id")
+            .select("id, name")
             .eq("owner_id", userId)
             .maybeSingle();
           if (error) throw error;
           if (!owned) return null;
           companyId = owned.id;
+          companyName = owned.name;
           return owned.id;
         },
         { maxAttempts: 2 },
@@ -164,6 +168,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       // Without a company there is no deck: an empty surface beats a
       // fabricated one, and the health layer gets the failure class.
       return {
+        companyName: null,
         priority: "calm" as DecisionPriority,
         awaitingCount: 0,
         pendingOverdueCount: 0,
@@ -179,6 +184,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
 
     if (!companyId) {
       return {
+        companyName: null,
         priority: "calm" as DecisionPriority,
         awaitingCount: 0,
         pendingOverdueCount: 0,
@@ -371,6 +377,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     if (nextRow) nextConfirmedAt = nextRow.scheduledAt;
 
     const deck = {
+      companyName,
       priority,
       awaitingCount,
       pendingOverdueCount,

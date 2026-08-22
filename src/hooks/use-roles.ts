@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyWorkspaceAccess, type WorkspaceAccessResult } from "@/lib/workspace-access.functions";
+import { withQueryTimeout } from "@/lib/query-timeout";
 
 export type AppRole = "super_admin" | "owner" | "staff";
 
@@ -15,7 +16,9 @@ export function useRoles() {
   const query = useQuery({
     queryKey: ["auth", "roles"],
     staleTime: 60_000,
-    queryFn: async (): Promise<WorkspaceAccessResult> => await getWorkspaceAccess(),
+    retry: false,
+    queryFn: (): Promise<WorkspaceAccessResult> =>
+      withQueryTimeout(getWorkspaceAccess(), "Workspace access", 12_000),
   });
 
   const accessStatus = query.data?.status;
