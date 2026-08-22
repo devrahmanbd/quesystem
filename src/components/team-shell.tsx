@@ -116,14 +116,27 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { isOwner, isSuperAdmin, isStaff, loading, error: accessError, accessUnavailable } = useRoles();
+  const {
+    isOwner,
+    isSuperAdmin,
+    isStaff,
+    loading,
+    error: accessError,
+    accessStatus,
+    accessUnavailable,
+  } = useRoles();
   const isManager = isOwner || isSuperAdmin;
   // The top-level health chip and live workline describe an authorized
   // workspace, not account linkage. Rendering either before access resolves—or
   // beside the dashboard's explicit unlinked/recovery surface—creates two
   // contradictory answers for the same person. Keep those operational signals
   // exclusive to a verified manager or staff workspace.
-  const hasVerifiedWorkspaceAccess = !loading && !accessError && !accessUnavailable && (isManager || isStaff);
+  const hasVerifiedWorkspaceAccess =
+    !loading &&
+    !accessError &&
+    !accessUnavailable &&
+    accessStatus === "ready" &&
+    (isManager || isStaff);
   const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
   // Keep the server and first client render identical. The persisted preference
@@ -155,12 +168,23 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // a legacy guard for the account menu link until the persona envelope is
   // the sole source of authority (Phase 4.3 deprecation).
   const { persona, envelope } = usePersonaScope();
-  const modeLabel = isManager ? "Manage workspace" : isStaff ? "My operations" : "Workspace";
+  const modeLabel =
+    accessStatus === "first_run"
+      ? "Set up workspace"
+      : accessStatus === "unlinked"
+        ? "Workspace access"
+        : isManager
+          ? "Manage workspace"
+          : isStaff
+            ? "My operations"
+            : "Workspace";
   // Company identity is server-authorized metadata from the deferred persona
   // envelope. Never let a persisted persona preference invent or replace it;
   // the opaque fallback keeps the shell truthful while authority is pending.
   const companyIdentityLabel = envelope?.companyName?.trim() || "QUE workspace";
-  const visibleLinks = teamLinksOrdered.filter((link) => !link.ownerOnly || isManager);
+  const visibleLinks = hasVerifiedWorkspaceAccess
+    ? teamLinksOrdered.filter((link) => !link.ownerOnly || isManager)
+    : [];
   const mobileDockLinks = visibleLinks.filter((link) => link.group === "Work");
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
@@ -249,7 +273,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
       const isTextEntry =
         active instanceof HTMLInputElement ||
         active instanceof HTMLTextAreaElement ||
-        active instanceof HTMLElement && active.isContentEditable;
+        (active instanceof HTMLElement && active.isContentEditable);
       // Route changes and unmounts must not steal focus from an operator who is
       // actively typing. Otherwise return to the exact trigger without moving
       // the viewport, even when the mobile sheet closed during a transition.
@@ -295,7 +319,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     }
   }
 
-  const navigation = (
+  const navigation = hasVerifiedWorkspaceAccess ? (
     <nav className="space-y-6" aria-label="Workspace navigation">
       {groups.map((group) => {
         const links = visibleLinks.filter((link) => link.group === group);
@@ -333,13 +357,14 @@ export function TeamShell({ children }: { children: ReactNode }) {
         );
       })}
     </nav>
-  );
+  ) : null;
 
   return (
     <div
       ref={workspaceRootRef}
       className="que-workspace workspace-shell"
-      data-rail-expanded={railExpanded}
+      data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
+      data-rail-expanded={hasVerifiedWorkspaceAccess && railExpanded}
       data-motion={motion}
       suppressHydrationWarning
     >
@@ -349,13 +374,14 @@ export function TeamShell({ children }: { children: ReactNode }) {
             client-side diagnostics query that resolves after hydration.
             The subtree may legitimately differ between server and client
             paint; suppressing hydration keeps that transition benign. */}
-        <span suppressHydrationWarning>
         <LiveAnnouncer />
         <div className="workspace-aurora" aria-hidden="true" />
         <aside
           ref={railRef}
           data-expand-modes="preference,focus,mobile-sheet"
-          className="workspace-rail fixed inset-y-0 left-0 z-30 hidden overflow-x-hidden p-3 lg:block"
+          className={`workspace-rail ${
+            hasVerifiedWorkspaceAccess ? "" : "workspace-rail--onboarding"
+          } fixed inset-y-0 left-0 z-30 hidden overflow-x-hidden p-3 lg:block`}
         >
           <div className="flex items-center justify-between gap-2">
             <Link
@@ -376,38 +402,42 @@ export function TeamShell({ children }: { children: ReactNode }) {
                 </span>
               </span>
             </Link>
-            <button
-              type="button"
-              onClick={() => setRailExpanded((expanded) => !expanded)}
-              className="workspace-rail-toggle"
-              aria-label={
-                railExpanded ? "Collapse workspace navigation" : "Expand workspace navigation"
-              }
-              aria-pressed={railExpanded}
-            >
-              {railExpanded ? (
-                <PanelLeftClose size={16} strokeWidth={1.9} aria-hidden="true" />
-              ) : (
-                <PanelLeftOpen size={16} strokeWidth={1.9} aria-hidden="true" />
-              )}
-            </button>
+            {hasVerifiedWorkspaceAccess && (
+              <button
+                type="button"
+                onClick={() => setRailExpanded((expanded) => !expanded)}
+                className="workspace-rail-toggle"
+                aria-label={
+                  railExpanded ? "Collapse workspace navigation" : "Expand workspace navigation"
+                }
+                aria-pressed={railExpanded}
+              >
+                {railExpanded ? (
+                  <PanelLeftClose size={16} strokeWidth={1.9} aria-hidden="true" />
+                ) : (
+                  <PanelLeftOpen size={16} strokeWidth={1.9} aria-hidden="true" />
+                )}
+              </button>
+            )}
           </div>
           <div className="mt-8">{navigation}</div>
         </aside>
 
         <header className="workspace-topbar workspace-shell-offset sticky top-0 z-20 flex h-16 items-center justify-between px-4 backdrop-blur-xl lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              ref={mobileTriggerRef}
-              onClick={() => setMobileNavigationOpen(true)}
-              className="workspace-icon-button grid place-items-center lg:hidden focus-visible:outline-none"
-              aria-label="Open workspace navigation"
-              aria-controls="workspace-mobile-navigation"
-              aria-expanded={mobileNavigationOpen}
-            >
-              <Menu className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-            </button>
+            {hasVerifiedWorkspaceAccess && (
+              <button
+                type="button"
+                ref={mobileTriggerRef}
+                onClick={() => setMobileNavigationOpen(true)}
+                className="workspace-icon-button grid place-items-center lg:hidden focus-visible:outline-none"
+                aria-label="Open workspace navigation"
+                aria-controls="workspace-mobile-navigation"
+                aria-expanded={mobileNavigationOpen}
+              >
+                <Menu className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+              </button>
+            )}
             <div className="min-w-0" data-cluster-member="company-identity">
               <p className="truncate text-sm font-bold text-[var(--ws-ink)]">
                 {companyIdentityLabel}
@@ -489,10 +519,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
         </header>
 
         {hasVerifiedWorkspaceAccess && (
-          <div
-            className="workspace-shell-offset workspace-workline-wrap"
-            suppressHydrationWarning
-          >
+          <div className="workspace-shell-offset workspace-workline-wrap" suppressHydrationWarning>
             {/* Hydration guard: on the server the workline renders its pending
                 skeleton while the client hydrates with live data (or the
                 reverse when a fresh query resolves server-side). Both shapes
@@ -502,7 +529,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        {mobileNavigationOpen && (
+        {hasVerifiedWorkspaceAccess && mobileNavigationOpen && (
           <div
             id="workspace-mobile-navigation"
             ref={mobileDialogRef}
@@ -545,37 +572,40 @@ export function TeamShell({ children }: { children: ReactNode }) {
           id="workspace-main"
           data-shell="team"
           data-cluster="company-identity,active-role,account-profile-control,contextual-live-signal"
-          className="workspace-shell-offset relative min-h-[calc(100dvh-4rem)] workspace-main-grid"
+          className={`workspace-shell-offset relative min-h-[calc(100dvh-4rem)] workspace-main-grid ${
+            hasVerifiedWorkspaceAccess ? "" : "workspace-main-grid--onboarding"
+          }`}
         >
           <WorkspaceRouteAnnouncer pathname={pathname} />
           <div key={pathname} className="workspace-route-content">
             {children}
           </div>
-          <nav
-            className="workspace-mobile-dock lg:hidden"
-            aria-label="Daily workspace navigation"
-          >
-            {mobileDockLinks.map((link) => {
-              const Icon = link.icon;
-              const active =
-                pathname === link.to ||
-                (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
-              return (
-                <Link
-                  key={link.to}
-                  to={link.to as "/dashboard"}
-                  preload="intent"
-                  aria-current={active ? "page" : undefined}
-                  className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
-                >
-                  <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-                  <span>{link.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          {hasVerifiedWorkspaceAccess && (
+            <nav
+              className="workspace-mobile-dock lg:hidden"
+              aria-label="Daily workspace navigation"
+            >
+              {mobileDockLinks.map((link) => {
+                const Icon = link.icon;
+                const active =
+                  pathname === link.to ||
+                  (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+                return (
+                  <Link
+                    key={link.to}
+                    to={link.to as "/dashboard"}
+                    preload="intent"
+                    aria-current={active ? "page" : undefined}
+                    className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                    <span>{link.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
         </main>
-        </span>
       </WorkspaceHealthProvider>
     </div>
   );

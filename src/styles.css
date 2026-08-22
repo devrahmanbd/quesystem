@@ -3,7 +3,9 @@
 
 /* Signal Atlas workspace system: the authenticated product is a calm command
  * center. Material navigation frames opaque mineral work surfaces; daily work
- * remains visible at every breakpoint through an accessible rail or task dock. */
+ * remains visible at every breakpoint through an accessible rail or task dock.
+ * Workspace Ladder adds an owner-first runway: decisive, editorially structured,
+ * and progressively expansive without generic onboarding-card aesthetics. */
 
 /* Self-hosted, cacheable product type. These are the only approved shared
    families for the Prism Control foundation; public and workspace routes can
@@ -24821,4 +24823,453 @@ mark.doc-mark {
   text-transform: uppercase;
   color: var(--qf-muted, #91a0ad);
   text-align: center;
+}
+
+/* Workspace Ladder — owner-first launch runway. */
+.workspace-runway {
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 3.25rem) clamp(0.85rem, 2.4vw, 2.25rem) 5.75rem;
+}
+
+.workspace-runway__lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(17rem, 0.62fr);
+  align-items: end;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  padding: clamp(1.65rem, 4vw, 3.75rem) 0 clamp(2rem, 4vw, 3.5rem);
+  border-bottom: 1px solid var(--ws-border);
+}
+
+.workspace-runway__lead-copy {
+  max-width: 47rem;
+}
+
+.workspace-runway__title {
+  max-width: 13ch;
+  margin: 0.65rem 0 0;
+  color: var(--ws-ink);
+  font-size: clamp(2.35rem, 5vw, 4.85rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.065em;
+}
+
+.workspace-runway__lede {
+  max-width: 40rem;
+  margin: 1.35rem 0 0;
+  color: var(--ws-muted);
+  font-size: clamp(0.98rem, 1.35vw, 1.12rem);
+  line-height: 1.7;
+}
+
+.workspace-runway__proof {
+  position: relative;
+  padding: 1.45rem 1.35rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--ws-surface) 89%, var(--ws-action));
+  box-shadow: var(--ws-shadow-float);
+}
+
+.workspace-runway__proof::before {
+  position: absolute;
+  top: 0;
+  left: 1.35rem;
+  width: 3rem;
+  height: 3px;
+  border-radius: 0 0 1rem 1rem;
+  background: var(--ws-action);
+  content: "";
+}
+
+.workspace-runway__proof-kicker,
+.workspace-runway__step {
+  display: block;
+  color: var(--ws-muted);
+  font-family: var(--ws-mono, "JetBrains Mono", monospace);
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.workspace-runway__proof-list {
+  display: grid;
+  gap: 0.78rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace-runway__proof-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--ws-ink);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.workspace-runway__proof-list svg {
+  flex: 0 0 auto;
+  color: var(--ws-success);
+}
+
+.workspace-runway__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.65fr);
+  gap: clamp(1rem, 3.4vw, 2.75rem);
+  padding-top: clamp(1.5rem, 4vw, 3rem);
+}
+
+.workspace-runway__form,
+.workspace-runway__path {
+  min-width: 0;
+  border: 1px solid var(--ws-border);
+  border-radius: 1.5rem;
+  background: var(--ws-surface);
+  box-shadow: var(--ws-shadow-float);
+}
+
+.workspace-runway__form {
+  padding: clamp(1.2rem, 3vw, 2rem);
+}
+
+.workspace-runway__path {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.2rem, 2.5vw, 1.8rem);
+  background: color-mix(in srgb, var(--ws-surface) 94%, var(--ws-surface-muted));
+}
+
+.workspace-runway__form-heading,
+.workspace-runway__path-heading {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.65rem;
+}
+
+.workspace-runway__form-heading h2,
+.workspace-runway__path-heading h2 {
+  margin: 0;
+  color: var(--ws-ink);
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+}
+
+.workspace-runway__form-heading p,
+.workspace-runway__path-heading p {
+  margin: 0.35rem 0 0;
+  color: var(--ws-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.workspace-runway__fields {
+  display: grid;
+  gap: 1.15rem;
+  margin-top: 1.7rem;
+}
+
+.workspace-runway__field {
+  display: grid;
+  gap: 0.48rem;
+  color: var(--ws-ink);
+  font-size: 0.79rem;
+  font-weight: 700;
+}
+
+.workspace-runway__field > input,
+.workspace-runway__slug-input {
+  min-width: 0;
+  min-height: 3rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--ws-surface) 91%, var(--ws-surface-muted));
+  color: var(--ws-ink);
+  font: inherit;
+  outline: none;
+  transition:
+    border-color 160ms var(--ws-ease, ease),
+    box-shadow 160ms var(--ws-ease, ease);
+}
+
+.workspace-runway__field > input {
+  padding: 0.75rem 0.85rem;
+}
+
+.workspace-runway__field > input:focus,
+.workspace-runway__slug-input:focus-within {
+  border-color: var(--ws-action);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ws-action) 21%, transparent);
+}
+
+.workspace-runway__slug-input {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0 0.8rem;
+  color: var(--ws-muted);
+  font-family: var(--ws-mono, "JetBrains Mono", monospace);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.workspace-runway__slug-input svg {
+  flex: 0 0 auto;
+  color: var(--ws-action);
+}
+
+.workspace-runway__slug-input input {
+  min-width: 3rem;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--ws-ink);
+  font: inherit;
+  outline: 0;
+}
+
+.workspace-runway__slug-status {
+  min-height: 1rem;
+  color: var(--ws-muted);
+  font-size: 0.72rem;
+  font-weight: 550;
+}
+
+.workspace-runway__slug-status.is-available {
+  color: var(--ws-success);
+}
+
+.workspace-runway__slug-status.is-taken {
+  color: var(--ws-danger);
+}
+
+.workspace-runway__form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.8rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--ws-border);
+}
+
+.workspace-runway__form-footer p {
+  max-width: 25rem;
+  margin: 0;
+  color: var(--ws-muted);
+  font-size: 0.73rem;
+  line-height: 1.5;
+}
+
+.workspace-runway__submit {
+  flex: 0 0 auto;
+  min-height: 2.85rem;
+  padding: 0.7rem 1rem;
+}
+
+.workspace-runway__mode-list {
+  display: grid;
+  gap: 0.62rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.workspace-runway__mode {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 0.72rem;
+  min-height: 5.15rem;
+  padding: 0.72rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 1rem;
+  background: var(--ws-surface);
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ws-ease, ease),
+    background-color 160ms var(--ws-ease, ease),
+    transform 160ms var(--ws-ease, ease);
+}
+
+.workspace-runway__mode:hover {
+  border-color: color-mix(in srgb, var(--ws-action) 52%, var(--ws-border));
+  transform: translateY(-1px);
+}
+
+.workspace-runway__mode:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--ws-action) 28%, transparent);
+  outline-offset: 2px;
+}
+
+.workspace-runway__mode.is-selected {
+  border-color: var(--ws-action);
+  background: color-mix(in srgb, var(--ws-action) 11%, var(--ws-surface));
+}
+
+.workspace-runway__mode input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.workspace-runway__mode-icon {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  place-items: center;
+  border-radius: 0.7rem;
+  background: var(--ws-surface-muted);
+  color: var(--ws-action);
+}
+
+.workspace-runway__mode-copy {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.workspace-runway__mode-copy > span {
+  color: var(--ws-muted);
+  font-family: var(--ws-mono, "JetBrains Mono", monospace);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.workspace-runway__mode-copy strong {
+  color: var(--ws-ink);
+  font-size: 0.84rem;
+}
+
+.workspace-runway__mode-copy small {
+  overflow: hidden;
+  color: var(--ws-muted);
+  font-size: 0.7rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.workspace-runway__mode-dot {
+  width: 0.83rem;
+  height: 0.83rem;
+  border: 1px solid var(--ws-muted);
+  border-radius: 999px;
+}
+
+.workspace-runway__mode.is-selected .workspace-runway__mode-dot {
+  border: 3px solid var(--ws-action);
+  background: var(--ws-surface);
+}
+
+.workspace-runway__path-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding-top: 1.25rem;
+  color: var(--ws-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.workspace-runway__path-note svg {
+  flex: 0 0 auto;
+  margin-top: 0.13rem;
+  color: var(--ws-action);
+}
+
+.workspace-runway__path-note p {
+  margin: 0;
+}
+
+.workspace-runway__path-note strong {
+  color: var(--ws-ink);
+}
+
+@media (max-width: 900px) {
+  .workspace-runway__lead,
+  .workspace-runway__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-runway__proof {
+    max-width: 38rem;
+  }
+
+  .workspace-runway__path-note {
+    margin-top: 1.25rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .workspace-runway {
+    padding-bottom: 7rem;
+  }
+
+  .workspace-runway__lead {
+    gap: 1.25rem;
+    padding-top: 0.5rem;
+  }
+
+  .workspace-runway__title {
+    font-size: clamp(2.4rem, 12vw, 3.3rem);
+  }
+
+  .workspace-runway__proof,
+  .workspace-runway__form,
+  .workspace-runway__path {
+    border-radius: 1.1rem;
+  }
+
+  .workspace-runway__form-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .workspace-runway__submit {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .workspace-runway__mode {
+    min-height: 4.65rem;
+  }
+
+  .workspace-runway__mode-copy small {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-runway__mode {
+    transition: none;
+  }
+}
+
+/* First-run and unlinked accounts keep a small identity rail but no links that
+   require a verified workspace. The mobile work dock is absent in these modes. */
+.workspace-rail--onboarding {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .workspace-rail--onboarding {
+    display: block;
+  }
+}
+
+@media (max-width: 1023px) {
+  .workspace-main-grid--onboarding {
+    padding-bottom: 1.5rem;
+  }
 }

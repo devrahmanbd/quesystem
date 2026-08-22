@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { deriveWorkspaceRoles } from "../../src/lib/workspace-access.functions";
+import {
+  classifyWorkspaceAccess,
+  deriveWorkspaceRoles,
+  workspaceAccessSchema,
+} from "../../src/lib/workspace-access.functions";
 
 describe("workspace dashboard access policy", () => {
   it("recovers an owner workspace when the asynchronous user_roles grant has not landed yet", () => {
@@ -33,5 +37,42 @@ describe("workspace dashboard access policy", () => {
         isStaffMember: false,
       }),
     ).toEqual([]);
+  });
+
+  it("offers an explicit first run only when no persisted workspace intent exists", () => {
+    expect(
+      classifyWorkspaceAccess({
+        persistedRoles: [],
+        membershipRoles: [],
+        ownsWorkspace: false,
+        isStaffMember: false,
+      }),
+    ).toEqual({ status: "first_run", roles: [] });
+  });
+
+  it("keeps a persisted role without a workspace relationship in the unlinked state", () => {
+    expect(
+      classifyWorkspaceAccess({
+        persistedRoles: ["staff"],
+        membershipRoles: [],
+        ownsWorkspace: false,
+        isStaffMember: false,
+      }),
+    ).toEqual({ status: "unlinked", roles: [] });
+  });
+
+  it("treats owned and platform workspaces as ready while preserving server failure recovery", () => {
+    expect(
+      classifyWorkspaceAccess({
+        persistedRoles: [],
+        membershipRoles: [],
+        ownsWorkspace: true,
+        isStaffMember: false,
+      }),
+    ).toEqual({ status: "ready", roles: ["owner"] });
+    expect(workspaceAccessSchema.parse({ status: "unavailable", roles: [] })).toEqual({
+      status: "unavailable",
+      roles: [],
+    });
   });
 });

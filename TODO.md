@@ -78,6 +78,11 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Reproduce the authenticated dashboard workspace-resolution failure with a disposable account and capture the failing API/data-contract path without accessing customer workspace data.
 - [x] Repair the root cause so a valid member resolves its assigned workspace and an unassigned account receives a truthful, recoverable state without masking backend faults.
 - [x] Eliminate actionable dashboard console failures, including invalid analytics tracking responses and unnecessary logo preloads, then rerun the authenticated responsive browser gate.
+- [ ] Trace the reported production signed-in account’s unlinked-workspace state and repair the verified data-link or authorization-resolution defect without exposing tenant records.
+- [ ] Restore the signed-in live dashboard’s sidebar navigation and booking/management workflows after capturing the exact authenticated production failure and its access-state cause.
+- [x] Write and approve an owner-first dashboard UX brainstorm covering individual, team, and enterprise workspace models before implementation.
+- [x] Implement first-run owner workspace creation so a newly registered account can create and manage its own booking workspace without an external account-owner assignment.
+- [ ] Rebuild the role-aware dashboard and responsive navigation around distinct individual, team, and enterprise operating contexts, with tested empty, loading, recovery, and management states.
 
 ### Dashboard system rebuild
 
