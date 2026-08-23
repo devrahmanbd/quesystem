@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-const OWNER = { email: "owner-a@test.lovable.dev", password: "Test1234!" };
+const OWNER = {
+  email: process.env.E2E_OWNER_EMAIL ?? "owner-a@test.lovable.dev",
+  password: process.env.E2E_OWNER_PASSWORD ?? "Test1234!",
+};
 const ownerStatePath = "tests/.artifacts/dashboard-responsive-owner.json";
 
 const viewports = [
@@ -88,12 +91,12 @@ test.describe.serial("dashboard responsive workspace", () => {
           page.getByRole("navigation", { name: /daily workspace navigation/i }),
         ).toHaveCount(0);
       } else if (hasVerifiedWorkspace) {
-        await expect(page.locator(".workspace-rail").first()).toBeVisible();
+        await expect(page.locator(".workspace-sidebar-v2").first()).toBeVisible();
         await expect(
           page.getByRole("navigation", { name: /daily workspace navigation/i }),
         ).toBeHidden();
       } else {
-        await expect(page.locator(".workspace-rail").first()).toBeVisible();
+        await expect(page.locator(".workspace-sidebar-v2")).toHaveCount(0);
         await expect(page.getByRole("navigation", { name: "Workspace navigation" })).toHaveCount(0);
         await expect(
           page.getByRole("navigation", { name: /daily workspace navigation/i }),
