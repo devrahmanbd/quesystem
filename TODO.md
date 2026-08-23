@@ -204,6 +204,17 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 
 > Corrective local-browser evidence: at desktop width, `WorkspaceSidebarV2` renders as a separate fixed left column, the dashboard main canvas starts to its right, all authorized routes are contained in grouped sections, and no route-atlas text overlaps the page cards. The original Command Bridge selector is explicitly disabled so it cannot render in normal document flow.
 
+### Live dashboard route and visual-system audit — 2026-08-23
+
+- [x] Run a non-destructive authenticated route matrix across the available `/dashboard/*` navigation surface. The audit was read-only: no production forms, writes, billing, integration, security, or account mutation controls were activated.
+- [x] Classify access-denied pages separately from rendering defects. Live evidence: `/dashboard`, `/dashboard/bookings`, `/dashboard/services`, `/dashboard/staff`, `/dashboard/locations`, `/dashboard/profile`, `/dashboard/leads`, `/dashboard/forms`, and `/dashboard/analytics` rendered; `/dashboard/calendar`, `/dashboard/inbox`, `/dashboard/meetings`, `/dashboard/newsletter`, `/dashboard/billing`, and `/dashboard/integrations` returned `403` despite prior sidebar visibility.
+- [x] Trace the navigation mismatch to a coarse owner/staff link filter in `TeamShell` versus fine-grained enforcement in `route-permissions.ts` and `usePermissions`. The sidebar now waits for the same permission envelope used by the route guard and displays only routable destinations.
+- [x] Trace the profile, leads, and analytics contrast breach to generic semantic utilities (`bg-card`, `bg-background`, inherited foreground) retaining marketing-light tokens inside `que-workspace`. The workspace now scopes those semantic tokens to the dark mineral product palette, including native-control `color-scheme: dark`.
+- [x] Correct two confirmed accessibility regressions from the browser contract: desktop sidebar destinations and the mobile open-navigation control now explicitly meet the 44px minimum target.
+- [x] Verify locally: focused unit contracts passed (17 tests), contained-sidebar Playwright suite passed (4 scenarios), populated dashboard visual Playwright suite passed (4 breakpoints), workspace contrast audit reported 44 pairs with 0 normal-text failures, focused lint and `git diff --check` passed, and the production Node/SSR build verifier passed using inert local build arguments.
+- [ ] Replace the dashboard icon and color combinations that fail visual coherence, readability, or interaction hierarchy with a consistent accessible system; do not alter public marketing colors unless separately requested.
+- [ ] Re-run local component, browser, contrast, and production-build checks, then provide a route-by-route deployment verification handoff.
+
 ### Dashboard system rebuild
 
 - [x] Audit existing authenticated routes, navigation, role boundaries, and high-frequency workflows before changing the dashboard shell.

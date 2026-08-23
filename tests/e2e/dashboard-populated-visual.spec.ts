@@ -73,13 +73,13 @@ test.describe("local populated dashboard visual fixture", () => {
         ).toBeGreaterThanOrEqual(48);
         await expect(bookingsLink).toHaveAttribute("href", "/dashboard/bookings");
       } else {
-        const rail = page.locator(".workspace-rail").first();
-        await expect(rail).toBeVisible();
-        const bookingsLink = rail.getByRole("link", { name: "Bookings" });
-        const railBox = await bookingsLink.boundingBox();
+        const sidebar = page.locator(".workspace-sidebar-v2").first();
+        await expect(sidebar).toBeVisible();
+        const bookingsLink = sidebar.getByRole("link", { name: "Bookings" });
+        const sidebarBox = await bookingsLink.boundingBox();
         expect(
-          railBox?.height,
-          `${viewport.name} rail destination must be at least 44 px high`,
+          sidebarBox?.height,
+          `${viewport.name} sidebar destination must be at least 44 px high`,
         ).toBeGreaterThanOrEqual(44);
         await expect(bookingsLink).toHaveAttribute("href", "/dashboard/bookings");
       }

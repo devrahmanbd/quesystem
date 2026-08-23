@@ -23,9 +23,11 @@ import {
 } from "./icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/hooks/use-roles";
+import { usePermissions } from "@/hooks/use-permissions";
 import { hasMyCustomerAppointmentContext } from "@/lib/customer.functions";
 import { usePersonaScope } from "@/hooks/use-persona";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
+import { permissionForPath } from "@/lib/route-permissions";
 import { PersonaSwitcher } from "@/components/persona-switcher";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
@@ -133,6 +135,12 @@ export function TeamShell({ children }: { children: ReactNode }) {
     !accessUnavailable &&
     accessStatus === "ready" &&
     (isManager || isStaff);
+  const {
+    has: hasPermission,
+    hasAny: hasAnyPermission,
+    loading: permissionsLoading,
+    error: permissionsError,
+  } = usePermissions({ enabled: hasVerifiedWorkspaceAccess });
   const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
@@ -174,9 +182,19 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // envelope. Never let a persisted persona preference invent or replace it;
   // the opaque fallback keeps the shell truthful while authority is pending.
   const companyIdentityLabel = envelope?.companyName?.trim() || "QUE workspace";
-  const visibleLinks = hasVerifiedWorkspaceAccess
-    ? teamLinksOrdered.filter((link) => !link.ownerOnly || isManager)
-    : [];
+  const canNavigateTo = (to: string) => {
+    if (localVisualFixture || isSuperAdmin) return true;
+    const required = permissionForPath(to);
+    if (!required) return true;
+    return Array.isArray(required) ? hasAnyPermission(required) : hasPermission(required);
+  };
+  // The rail is an access promise, not a role-shaped approximation. Hold it
+  // until the same server-authorized permission envelope used by the route
+  // guard resolves, then show only destinations this session can actually open.
+  const visibleLinks =
+    hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
+      ? teamLinksOrdered.filter((link) => (!link.ownerOnly || isManager) && canNavigateTo(link.to))
+      : [];
   const mobileDockLinks = visibleLinks.filter((link) => link.group === "Work");
   const activeRouteLabel =
     visibleLinks.find(
