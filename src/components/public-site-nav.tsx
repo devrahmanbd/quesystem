@@ -1,6 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
+/**
+ * Signal Atlas public navigation: a mineral-night command bar with restrained
+ * lime/aqua orientation cues. Disclosures must feel immediate, deliberate, and
+ * accessible at every breakpoint without turning marketing navigation into a
+ * generic app shell.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown, ExternalLink as ArrowUpRight, Menu, X } from "@/components/icons";
 import { QueLogo } from "@/components/que-logo";
 import { track } from "@/lib/analytics";
 
@@ -147,21 +153,80 @@ const MENU_GROUPS: MenuGroup[] = [
 export function PublicSiteNav({ className = "" }: { className?: string }) {
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [navigationReady, setNavigationReady] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  const mobilePanelRef = useRef<HTMLDivElement>(null);
+
+  const returnFocus = useCallback((element: HTMLElement | null) => {
+    window.requestAnimationFrame(() => element?.focus());
+  }, []);
+
+  const closeDesktop = useCallback(
+    (returnToTrigger = false) => {
+      const trigger = activeGroup ? triggerRefs.current[activeGroup] : null;
+      setActiveGroup(null);
+      if (returnToTrigger) returnFocus(trigger);
+    },
+    [activeGroup, returnFocus],
+  );
+
+  const closeMobile = useCallback(
+    (returnToTrigger = false) => {
+      setMobileOpen(false);
+      if (returnToTrigger) returnFocus(mobileTriggerRef.current);
+    },
+    [returnFocus],
+  );
+
+  const close = useCallback(() => {
+    setActiveGroup(null);
+    setMobileOpen(false);
+  }, []);
+
+  const openDesktop = useCallback((groupLabel: string, moveFocusToPanel = false) => {
+    setMobileOpen(false);
+    setActiveGroup(groupLabel);
+    if (moveFocusToPanel) {
+      window.requestAnimationFrame(() => {
+        const panel = document.getElementById(`que-mega-${groupLabel.toLowerCase()}`);
+        panel?.querySelector<HTMLElement>("a[href]")?.focus();
+      });
+    }
+  }, []);
+
+  const toggleDesktop = useCallback(
+    (groupLabel: string) => {
+      if (activeGroup === groupLabel) {
+        closeDesktop();
+        return;
+      }
+      openDesktop(groupLabel);
+    },
+    [activeGroup, closeDesktop, openDesktop],
+  );
+
+  const openMobile = useCallback(() => {
+    setActiveGroup(null);
+    setMobileOpen(true);
+  }, []);
 
   useEffect(() => {
-    if (!activeGroup && !mobileOpen) return;
+    setNavigationReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!activeGroup) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setActiveGroup(null);
-        setMobileOpen(false);
-        const trigger = activeGroup ? triggerRefs.current[activeGroup] : null;
-        trigger?.focus();
+        event.preventDefault();
+        closeDesktop(true);
       }
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (!navRef.current?.contains(event.target as Node)) setActiveGroup(null);
+      if (!navRef.current?.contains(event.target as Node)) closeDesktop();
     };
     window.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown);
@@ -169,22 +234,74 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [activeGroup, mobileOpen]);
+  }, [activeGroup, closeDesktop]);
 
-  const close = () => {
-    setActiveGroup(null);
-    setMobileOpen(false);
-  };
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusInitialControl = window.requestAnimationFrame(() => mobileCloseRef.current?.focus());
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMobile(true);
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const focusable = Array.from(
+        mobilePanelRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((element) => !element.hasAttribute("disabled"));
+      if (!focusable.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusInitialControl);
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [closeMobile, mobileOpen]);
+
+  useEffect(() => {
+    const breakpoint = window.matchMedia("(max-width: 900px)");
+    const closeIncompatibleDisclosure = () => close();
+    breakpoint.addEventListener("change", closeIncompatibleDisclosure);
+    return () => breakpoint.removeEventListener("change", closeIncompatibleDisclosure);
+  }, [close]);
 
   return (
-    <header ref={navRef} className={`que-site-nav ${className}`}>
+    <header
+      ref={navRef}
+      className={`que-site-nav ${className}`}
+      data-navigation-ready={navigationReady ? "true" : "false"}
+    >
       <nav className="que-site-nav__inner" aria-label="Primary navigation">
         <Link to="/" className="que-site-nav__brand" aria-label="QUE home" onClick={close}>
           <QueLogo contextual className="h-8 w-8" />
         </Link>
         <div className="que-site-nav__desktop-links">
           {MENU_GROUPS.filter((group) => group.label === "Pricing").map((group) => (
-            <Link key={group.label} to="/pricing" className="que-site-nav__top-link" onClick={close}>
+            <Link
+              key={group.label}
+              to="/pricing"
+              className="que-site-nav__top-link"
+              onClick={close}
+            >
               Pricing
             </Link>
           ))}
@@ -201,44 +318,47 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
                   className="que-site-nav__trigger"
                   type="button"
                   aria-expanded={expanded}
-                  aria-controls={expanded ? `que-mega-${group.label.toLowerCase()}` : undefined}
-                  onClick={() => setActiveGroup(expanded ? null : group.label)}
+                  aria-controls={`que-mega-${group.label.toLowerCase()}`}
+                  onClick={() => toggleDesktop(group.label)}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowDown") {
+                      event.preventDefault();
+                      openDesktop(group.label, true);
+                    }
+                  }}
                 >
                   {group.label} <ChevronDown aria-hidden="true" data-open={expanded} />
                 </button>
-                {expanded && (
-                  <div
-                    id={`que-mega-${group.label.toLowerCase()}`}
-                    className="que-site-nav__mega"
-                    role="region"
-                    aria-label={`${group.label} menu`}
-                  >
-                    <div className="que-site-nav__mega-intro">
-                      <span className="que-site-nav__eyebrow">
-                        QUE / {group.label.toUpperCase()}
-                      </span>
-                      <strong>{group.description}</strong>
-                    </div>
-                    <div className="que-site-nav__mega-grid">
-                      {group.items.map((item) => (
-                        <Link
-                          key={item.label}
-                          to={item.to}
-                          params={item.params}
-                          className="que-site-nav__mega-item"
-                          onClick={close}
-                        >
-                          <span>
-                            <strong>{item.label}</strong>
-                            {item.badge && <em>{item.badge}</em>}
-                          </span>
-                          <small>{item.description}</small>
-                          <ArrowUpRight aria-hidden="true" />
-                        </Link>
-                      ))}
-                    </div>
+                <div
+                  id={`que-mega-${group.label.toLowerCase()}`}
+                  className="que-site-nav__mega"
+                  role="region"
+                  aria-label={`${group.label} menu`}
+                  hidden={!expanded}
+                >
+                  <div className="que-site-nav__mega-intro">
+                    <span className="que-site-nav__eyebrow">QUE / {group.label.toUpperCase()}</span>
+                    <strong>{group.description}</strong>
                   </div>
-                )}
+                  <div className="que-site-nav__mega-grid">
+                    {group.items.map((item) => (
+                      <Link
+                        key={item.label}
+                        to={item.to}
+                        params={item.params}
+                        className="que-site-nav__mega-item"
+                        onClick={close}
+                      >
+                        <span>
+                          <strong>{item.label}</strong>
+                          {item.badge && <em>{item.badge}</em>}
+                        </span>
+                        <small>{item.description}</small>
+                        <ArrowUpRight aria-hidden="true" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               </div>
             );
           })}
@@ -259,70 +379,82 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
             Start with QUE <ArrowUpRight aria-hidden="true" />
           </Link>
           <button
+            ref={mobileTriggerRef}
             type="button"
             className="que-site-nav__mobile-trigger"
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
-            aria-controls={mobileOpen ? "que-site-nav-mobile" : undefined}
-            onClick={() => setMobileOpen((value) => !value)}
+            aria-controls="que-site-nav-mobile"
+            aria-haspopup="dialog"
+            onClick={() => (mobileOpen ? closeMobile(true) : openMobile())}
           >
             {mobileOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           </button>
         </div>
       </nav>
-      {mobileOpen && (
-        <div
-          id="que-site-nav-mobile"
-          className="que-site-nav__mobile"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Site navigation"
-        >
-          <div className="que-site-nav__mobile-head">
-            <span className="que-site-nav__eyebrow">EXPLORE QUE</span>
-            <button
-              type="button"
-              className="que-site-nav__mobile-close"
-              onClick={close}
-              aria-label="Close navigation menu"
-            >
-              <X aria-hidden="true" />
-            </button>
-          </div>
-          <Link
-            to="/pricing"
-            className="que-site-nav__mobile-pricing"
-            onClick={close}
+      <button
+        type="button"
+        className="que-site-nav__mobile-backdrop"
+        aria-label="Close navigation menu"
+        tabIndex={-1}
+        hidden={!mobileOpen}
+        onClick={() => closeMobile(true)}
+      />
+      <div
+        ref={mobilePanelRef}
+        id="que-site-nav-mobile"
+        className="que-site-nav__mobile"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Site navigation"
+        hidden={!mobileOpen}
+      >
+        <div className="que-site-nav__mobile-head">
+          <h2 className="que-site-nav__eyebrow">EXPLORE QUE</h2>
+          <button
+            ref={mobileCloseRef}
+            type="button"
+            className="que-site-nav__mobile-close"
+            onClick={() => closeMobile(true)}
+            aria-label="Close navigation menu"
           >
-            <span>
-              <strong>Pricing</strong>
-              <small>Operating shapes and the commercial path.</small>
-            </span>
-            <ArrowUpRight aria-hidden="true" />
-          </Link>
-          {MENU_GROUPS.filter((group) => group.label !== "Pricing").map((group) => (
-            <section
-              key={group.label}
-              className="que-site-nav__mobile-group"
-              aria-labelledby={`mobile-${group.label}`}
-            >
-              <h2 id={`mobile-${group.label}`}>{group.label}</h2>
-              {group.items.map((item) => (
-                <Link key={item.label} to={item.to} params={item.params} onClick={close}>
-                  <span>
-                    <strong>{item.label}</strong>
-                    <small>{item.description}</small>
-                  </span>
-                  <ArrowUpRight aria-hidden="true" />
-                </Link>
-              ))}
-            </section>
-          ))}
-          <Link to="/auth" search={{ mode: "signup" }} className="que-site-nav__mobile-cta" onClick={close}>
-            Start with QUE <ArrowUpRight aria-hidden="true" />
-          </Link>
+            <X aria-hidden="true" />
+          </button>
         </div>
-      )}
+        <Link to="/pricing" className="que-site-nav__mobile-pricing" onClick={close}>
+          <span>
+            <strong>Pricing</strong>
+            <small>Operating shapes and the commercial path.</small>
+          </span>
+          <ArrowUpRight aria-hidden="true" />
+        </Link>
+        {MENU_GROUPS.filter((group) => group.label !== "Pricing").map((group) => (
+          <section
+            key={group.label}
+            className="que-site-nav__mobile-group"
+            aria-labelledby={`mobile-${group.label}`}
+          >
+            <h2 id={`mobile-${group.label}`}>{group.label}</h2>
+            {group.items.map((item) => (
+              <Link key={item.label} to={item.to} params={item.params} onClick={close}>
+                <span>
+                  <strong>{item.label}</strong>
+                  <small>{item.description}</small>
+                </span>
+                <ArrowUpRight aria-hidden="true" />
+              </Link>
+            ))}
+          </section>
+        ))}
+        <Link
+          to="/auth"
+          search={{ mode: "signup" }}
+          className="que-site-nav__mobile-cta"
+          onClick={close}
+        >
+          Start with QUE <ArrowUpRight aria-hidden="true" />
+        </Link>
+      </div>
     </header>
   );
 }

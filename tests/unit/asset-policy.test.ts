@@ -316,14 +316,14 @@ describe("identity usage audit across surfaces", () => {
     expect(og).toContain("LOGO_CORAL_LIGHT");
     expect(og).toContain("LOGO_INK_DARK");
     expect(og).toContain("rotate(45");
-    expect(og).toContain("font-family=\"Sora");
-    expect(og).toContain("font-family=\"Manrope");
+    expect(og).toContain('font-family="Sora');
+    expect(og).toContain('font-family="Manrope');
     expect(og).not.toContain("Inter Tight");
     expect(og).not.toContain("Inter,");
   });
 
   it("keeps mobile shell identity owned by accessible home links", () => {
-    const workspace = readFileSync(join(SRC_DIR, "components/team-shell.tsx"), "utf8");
+    const workspace = readFileSync(join(SRC_DIR, "components/workspace-sidebar-v2.tsx"), "utf8");
     const root = readFileSync(join(SRC_DIR, "components/root-shell.tsx"), "utf8");
     expect(workspace).toContain('aria-label="QUE workspace home"');
     expect(workspace).toContain('to="/dashboard"');

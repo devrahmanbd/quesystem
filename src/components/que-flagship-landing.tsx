@@ -1,6 +1,7 @@
 /**
- * Signal Atlas public landing surface: mineral-night storytelling where Lime
- * signals commitment, Aqua signals live context, and motion confirms intent.
+ * Signal Meridian public landing surface: editorial mineral-night storytelling
+ * where Meridian Blue signals decisive action, Signal Coral marks momentum,
+ * generated product art carries the product story, and motion clarifies state.
  */
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
@@ -13,12 +14,9 @@ import {
   CalendarDays,
   Check,
   CirclePlay,
-  Clock3,
   Command,
-  Inbox,
   MapPin,
   ShieldCheck,
-  Sparkles,
   Users,
   Zap,
 } from "lucide-react";
@@ -28,18 +26,18 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 
 const CHAPTER_EVIDENCE: Record<string, { src: string; alt: string; label: string }> = {
   bookings: {
-    src: "/marketing/que-product-booking.png",
-    alt: "Real QUE booking surface: today's schedule, team capacity, and incoming bookings in one view.",
+    src: "/manus-storage/que-booking-meridian_18ee091a.jpg",
+    alt: "Illustrated QUE booking view showing a scheduled visit and the connected work around it.",
     label: "BOOKINGS",
   },
   schedule: {
-    src: "/marketing/que-product-schedule.png",
-    alt: "Real QUE schedule surface: the week ahead with availability rules applied.",
+    src: "/manus-storage/que-capacity-orbit_88554ad2.jpg",
+    alt: "Illustrated QUE capacity view showing availability decisions connected across the workday.",
     label: "SCHEDULE",
   },
   team: {
-    src: "/marketing/que-product-team.png",
-    alt: "Real QUE team surface: role-aware assignments across staff in one view.",
+    src: "/manus-storage/que-followup-signal_2078811f.jpg",
+    alt: "Illustrated QUE follow-up view showing the next action flowing to the responsible team member.",
     label: "TEAM",
   },
   customers: {
@@ -56,16 +54,16 @@ const CHAPTER_EVIDENCE: Record<string, { src: string; alt: string; label: string
 
 const PRODUCT_IMAGE_MAP: Record<"owner" | "staff" | "customer", { src: string; alt: string }> = {
   owner: {
-    src: "/marketing/que-product-booking.png",
-    alt: "Owner view on QUE: the operational overview before the day gets busy.",
+    src: "/manus-storage/que-booking-meridian_18ee091a.jpg",
+    alt: "Illustrated owner view on QUE: the operational overview before the day gets busy.",
   },
   staff: {
-    src: "/marketing/que-product-team.png",
-    alt: "Staff view on QUE: when something changes, the right people see it.",
+    src: "/manus-storage/que-capacity-orbit_88554ad2.jpg",
+    alt: "Illustrated staff view on QUE: when capacity changes, the right people see it.",
   },
   customer: {
-    src: "/marketing/que-product-customer.png",
-    alt: "End-of-day state on QUE: follow-up is already prepared, not remembered.",
+    src: "/manus-storage/que-followup-signal_2078811f.jpg",
+    alt: "Illustrated end-of-day state on QUE: follow-up is already prepared, not remembered.",
   },
 };
 
@@ -154,11 +152,27 @@ const depth = [
 ];
 
 const capabilities = [
-  { icon: CalendarDays, label: "Booking engine", copy: "Real availability, real capacity, one record." },
-  { icon: CalendarCheck, label: "Schedule rules", copy: "Rules enforce the day instead of memory." },
-  { icon: Users, label: "Role-aware surfaces", copy: "Owners, staff, and customers each get theirs." },
+  {
+    icon: CalendarDays,
+    label: "Booking engine",
+    copy: "Real availability, real capacity, one record.",
+  },
+  {
+    icon: CalendarCheck,
+    label: "Schedule rules",
+    copy: "Rules enforce the day instead of memory.",
+  },
+  {
+    icon: Users,
+    label: "Role-aware surfaces",
+    copy: "Owners, staff, and customers each get theirs.",
+  },
   { icon: MapPin, label: "Resource tracking", copy: "Rooms, equipment, and capacity stay honest." },
-  { icon: BellRing, label: "Built-in communication", copy: "Reminders and updates travel with the booking." },
+  {
+    icon: BellRing,
+    label: "Built-in communication",
+    copy: "Reminders and updates travel with the booking.",
+  },
   { icon: Zap, label: "Follow-up states", copy: "The next visit starts before this one ends." },
 ];
 
@@ -264,8 +278,13 @@ export function QueFlagshipLanding() {
                 <span className="que-flagship__status-dot" /> OPERATING SYSTEM FOR BOOKING-LED TEAMS
               </div>
               <h1>
-                <span data-que-hero-line className="que-flagship__hero-line">Run the work</span>
-                <span data-que-hero-line className="que-flagship__hero-line que-flagship__hero-accent">
+                <span data-que-hero-line className="que-flagship__hero-line">
+                  Run the work
+                </span>
+                <span
+                  data-que-hero-line
+                  className="que-flagship__hero-line que-flagship__hero-accent"
+                >
                   behind every booking.
                 </span>
               </h1>
@@ -277,13 +296,14 @@ export function QueFlagshipLanding() {
               </p>
               <div className="que-flagship__hero-actions" data-que-reveal>
                 <Link
-                  to="/auth" search={{ mode: "signup" }}
+                  to="/auth"
+                  search={{ mode: "signup" }}
                   className="que-flagship__primary-button"
                   onClick={() =>
                     track("public_cta_clicked", { location: "flagship_hero", action: "start" })
                   }
                 >
-                  Get started <ArrowUpRight size={16} />
+                  Start with QUE <ArrowUpRight size={16} />
                 </Link>
                 <a href="#system" className="que-flagship__secondary-button">
                   <CirclePlay size={16} /> See how it works
@@ -330,10 +350,16 @@ export function QueFlagshipLanding() {
                 always pays for it.
               </p>
             </div>
-            <ol className="que-flagship__chain" data-que-reveal aria-label="The work chain behind every booking">
+            <ol
+              className="que-flagship__chain"
+              data-que-reveal
+              aria-label="The work chain behind every booking"
+            >
               {chain.map((step, index) => (
                 <li key={step.label} className="que-flagship__chain-step">
-                  <span className="que-flagship__chain-index">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="que-flagship__chain-index">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                   <span className="que-flagship__chain-dot" aria-hidden="true" />
                   <strong>{step.label}</strong>
                   <span>{step.detail}</span>
@@ -351,7 +377,11 @@ export function QueFlagshipLanding() {
         <BeforeAfterScene />
 
         {/* 4. PRODUCT EXPLORATION */}
-        <section id="system" className="que-flagship__system que-flagship__section" aria-labelledby="system-title">
+        <section
+          id="system"
+          className="que-flagship__system que-flagship__section"
+          aria-labelledby="system-title"
+        >
           <div className="que-flagship__container">
             <div className="que-flagship__section-intro" data-que-reveal>
               <p className="que-flagship__section-label">SEE THE SYSTEM MOVE</p>
@@ -400,7 +430,11 @@ export function QueFlagshipLanding() {
         </section>
 
         {/* 5. HUMAN IMPACT */}
-        <section id="impact" className="que-flagship__moments que-flagship__section" aria-labelledby="moments-title">
+        <section
+          id="impact"
+          className="que-flagship__moments que-flagship__section"
+          aria-labelledby="moments-title"
+        >
           <div className="que-flagship__container que-flagship__moments-grid">
             <div className="que-flagship__section-intro" data-que-reveal>
               <p className="que-flagship__section-label">WHAT THE DAY FEELS LIKE</p>
@@ -409,7 +443,11 @@ export function QueFlagshipLanding() {
                 The quiet value of an operating system is not speed. It is that the work stops
                 living in people's heads. Morning, midday, and closing each have one place to look.
               </p>
-              <div className="que-flagship__moment-switcher" role="tablist" aria-label="Moments of the working day">
+              <div
+                className="que-flagship__moment-switcher"
+                role="tablist"
+                aria-label="Moments of the working day"
+              >
                 {moments.map((item) => (
                   <button
                     key={item.id}
@@ -425,20 +463,22 @@ export function QueFlagshipLanding() {
               </div>
             </div>
             <div className="que-flagship__moment-detail" key={moment}>
-              {moments.filter((m) => m.id === moment).map((item) => (
-                <React.Fragment key={item.id}>
-                  <p className="que-flagship__section-label">{item.tab.toUpperCase()}</p>
-                  <h3>{item.headline}</h3>
-                  <p>{item.copy}</p>
-                  <div className="que-flagship__moment-evidence">
-                    <img
-                      src={PRODUCT_IMAGE_MAP[item.id as keyof typeof PRODUCT_IMAGE_MAP].src}
-                      alt={PRODUCT_IMAGE_MAP[item.id as keyof typeof PRODUCT_IMAGE_MAP].alt}
-                    />
-                    <span>Real QUE surface, illustrative.</span>
-                  </div>
-                </React.Fragment>
-              ))}
+              {moments
+                .filter((m) => m.id === moment)
+                .map((item) => (
+                  <React.Fragment key={item.id}>
+                    <p className="que-flagship__section-label">{item.tab.toUpperCase()}</p>
+                    <h3>{item.headline}</h3>
+                    <p>{item.copy}</p>
+                    <div className="que-flagship__moment-evidence">
+                      <img
+                        src={PRODUCT_IMAGE_MAP[item.id as keyof typeof PRODUCT_IMAGE_MAP].src}
+                        alt={PRODUCT_IMAGE_MAP[item.id as keyof typeof PRODUCT_IMAGE_MAP].alt}
+                      />
+                      <span>Real QUE surface, illustrative.</span>
+                    </div>
+                  </React.Fragment>
+                ))}
             </div>
           </div>
         </section>
@@ -464,13 +504,14 @@ export function QueFlagshipLanding() {
             </div>
             <div className="que-flagship__closing-actions">
               <Link
-                to="/auth" search={{ mode: "signup" }}
+                to="/auth"
+                search={{ mode: "signup" }}
                 className="que-flagship__primary-button"
                 onClick={() =>
                   track("public_cta_clicked", { location: "flagship_closing", action: "start" })
                 }
               >
-                Get started <ArrowUpRight size={17} />
+                Start with QUE <ArrowUpRight size={17} />
               </Link>
               <Link
                 to="/contact"
@@ -479,7 +520,7 @@ export function QueFlagshipLanding() {
                   track("public_cta_clicked", { location: "flagship_closing", action: "contact" })
                 }
               >
-                Talk to QUE <ArrowRight size={16} />
+                Talk to sales <ArrowRight size={16} />
               </Link>
             </div>
           </div>
@@ -495,9 +536,7 @@ export function QueFlagshipLanding() {
 function EvidencePanel({ chapter }: { chapter: string }) {
   const panelRef = React.useRef<HTMLDivElement>(null);
   const imageRef = React.useRef<HTMLImageElement>(null);
-  const evidence =
-    CHAPTER_EVIDENCE[chapter] ??
-    Object.values(CHAPTER_EVIDENCE)[0];
+  const evidence = CHAPTER_EVIDENCE[chapter] ?? Object.values(CHAPTER_EVIDENCE)[0];
 
   React.useLayoutEffect(() => {
     const root = panelRef.current;
@@ -534,79 +573,36 @@ function EvidencePanel({ chapter }: { chapter: string }) {
 
 function ProductSurface({ caption }: { caption: string }) {
   return (
-    <div className="que-product-surface">
-      <div className="que-product-surface__top">
-        <span className="que-product-surface__brand">
-          <span className="que-product-surface__mark" /> QUE
+    <figure className="que-product-surface que-product-surface--meridian">
+      <img
+        src="/manus-storage/que-hero-workline_330881e0.jpg"
+        alt="Illustrated QUE Workline workspace showing live booking status, team ownership, capacity resolution, and connected follow-up."
+      />
+      <figcaption>
+        <span className="que-product-surface__live">
+          <i /> LIVE SYSTEM VIEW
         </span>
-        <span className="que-product-surface__top-tools">
-          <span />
-          <span />
-          <span />
-        </span>
-      </div>
-      <div className="que-product-surface__body">
-        <aside>
-          <span className="is-current">
-            <CalendarDays size={14} /> Workline
-          </span>
-          <span>
-            <Inbox size={14} /> Inbox
-          </span>
-          <span>
-            <Users size={14} /> Team
-          </span>
-        </aside>
-        <div className="que-product-surface__main">
-          <div className="que-product-surface__heading">
-            <div>
-              <small>MONDAY / 09:42</small>
-              <strong>{caption}</strong>
-            </div>
-            <span className="que-product-surface__live">
-              <i /> LIVE
-            </span>
-          </div>
-          <div className="que-product-surface__timeline">
-            <span className="que-product-surface__line" />
-            <span className="que-product-surface__block is-done">
-              09:00 <b>Morning intake</b>
-              <em>Complete</em>
-            </span>
-            <span className="que-product-surface__block is-active" data-que-pulse>
-              10:30 <b>Team capacity review</b>
-              <em>Needs attention</em>
-            </span>
-            <span className="que-product-surface__block">
-              13:00 <b>Client session</b>
-              <em>Next</em>
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="que-product-surface__footer">
-        <span>
-          <Clock3 size={13} /> Updated just now
-        </span>
-        <span>
-          <Sparkles size={13} /> Deliberate by design
-        </span>
-      </div>
-    </div>
+        <strong>{caption}</strong>
+        <span>One booking record. Every next action in view.</span>
+      </figcaption>
+    </figure>
   );
 }
 
 function BeforeAfterScene() {
   return (
-    <section className="que-flagship__transformation que-flagship__section" aria-labelledby="transformation-title">
+    <section
+      className="que-flagship__transformation que-flagship__section"
+      aria-labelledby="transformation-title"
+    >
       <div className="que-flagship__container que-flagship__transformation-grid">
         <div className="que-flagship__section-intro" data-que-reveal>
           <p className="que-flagship__section-label">THE SAME WORK, TWO WAYS TO RUN IT</p>
           <h2 id="transformation-title">Fragmented work becomes coordinated work.</h2>
           <p>
-            Your team already does all of this — the difference is where the information lives.
-            In the first model it is scattered across four tools and nobody's memory. In the
-            second, it is one connected record with a clear next action.
+            Your team already does all of this — the difference is where the information lives. In
+            the first model it is scattered across four tools and nobody's memory. In the second, it
+            is one connected record with a clear next action.
           </p>
           <div className="que-flagship__transformation-fragments" data-que-reveal>
             {fragments.map((fragment) => (
@@ -713,7 +709,11 @@ function DepthScene() {
   }, []);
 
   return (
-    <section className="que-flagship__depth que-flagship__section" aria-labelledby="depth-title" ref={rowsRef}>
+    <section
+      className="que-flagship__depth que-flagship__section"
+      aria-labelledby="depth-title"
+      ref={rowsRef}
+    >
       <div className="que-flagship__container">
         <div className="que-flagship__section-intro" data-que-reveal>
           <p className="que-flagship__section-label">WHAT THIS ACTUALLY DOES</p>
@@ -758,9 +758,21 @@ function DepthScene() {
 
 function VisionScene() {
   const signals = [
-    { index: "01", label: "Signal", detail: "The booking and everything around it enters as one record." },
-    { index: "02", label: "Context", detail: "The system knows the service, the people, and the capacity." },
-    { index: "03", label: "Decision", detail: "Availability and ownership are decided by rules, not memory." },
+    {
+      index: "01",
+      label: "Signal",
+      detail: "The booking and everything around it enters as one record.",
+    },
+    {
+      index: "02",
+      label: "Context",
+      detail: "The system knows the service, the people, and the capacity.",
+    },
+    {
+      index: "03",
+      label: "Decision",
+      detail: "Availability and ownership are decided by rules, not memory.",
+    },
     { index: "04", label: "Action", detail: "Each role gets exactly the next step it owns." },
     { index: "05", label: "Momentum", detail: "The next visit starts before this one ends." },
   ];
@@ -771,12 +783,16 @@ function VisionScene() {
           <p className="que-flagship__section-label">WHERE THIS IS GOING</p>
           <h2 id="vision-title">The future isn't more tools. It's better coordination.</h2>
           <p>
-            Every queue of new software promises a solution; most of it just moves the
-            coordination problem into another tab. QUE is built around a different idea — one
-            record, five signals, a day that moves itself.
+            Every queue of new software promises a solution; most of it just moves the coordination
+            problem into another tab. QUE is built around a different idea — one record, five
+            signals, a day that moves itself.
           </p>
         </div>
-        <ol className="que-flagship__vision-chain" data-que-reveal aria-label="The coordination path from signal to momentum">
+        <ol
+          className="que-flagship__vision-chain"
+          data-que-reveal
+          aria-label="The coordination path from signal to momentum"
+        >
           {signals.map((signal) => (
             <li key={signal.label}>
               <span className="que-flagship__vision-index">{signal.index}</span>
@@ -874,7 +890,10 @@ function ProofScene() {
     ],
   ];
   return (
-    <section className="que-flagship__proof-scene que-flagship__section" aria-labelledby="proof-scene-title">
+    <section
+      className="que-flagship__proof-scene que-flagship__section"
+      aria-labelledby="proof-scene-title"
+    >
       <div className="que-flagship__container">
         <div className="que-flagship__section-intro" data-que-reveal>
           <p className="que-flagship__section-label">PROOF, NOT PERFORMANCE THEATER</p>
