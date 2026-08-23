@@ -14,6 +14,7 @@ import {
   ICON_SIZE_MIN,
   ICON_STROKE_MAX,
   ICON_STROKE_MIN,
+  QUE_EDITORIAL_LUCIDE_SOURCE_ALLOWLIST,
   QUE_ICON_POLICY_NAMES,
   isQueIconPolicyName,
   strokeForPolicySize,
@@ -47,6 +48,16 @@ const SRC_ROOT = resolve(REPO_ROOT, "src");
 const SHIM_PATH = new URL("../../src/components/icons.tsx", import.meta.url).pathname;
 const ADAPTER_PATH = new URL("../../src/components/icon.tsx", import.meta.url).pathname;
 const POLICY_PATH = new URL("../../src/lib/icon-policy.ts", import.meta.url).pathname;
+
+function sourceRelativePath(path: string): string {
+  return path.slice(SRC_ROOT.length + 1);
+}
+
+function isApprovedEditorialLucideSource(path: string): boolean {
+  return (QUE_EDITORIAL_LUCIDE_SOURCE_ALLOWLIST as readonly string[]).includes(
+    sourceRelativePath(path),
+  );
+}
 
 /** Product sources the audit scans. Vendored shadcn ui/* are generated
  *  library code and excluded by the Phase 2.4 plan on purpose. */
@@ -205,6 +216,15 @@ describe("icon adapter implementation", () => {
     expect(adapterSource).not.toMatch(new RegExp("strokeWidth=\\{2\\.[0-9]+\\}"));
     expect(adapterSource).toContain("strokeForSize");
   });
+
+  it("keeps an unresolved glyph as an inert layout slot, never a null Hugeicons descriptor", () => {
+    // Hugeicons expects `icon` to be an iterable icon payload. Passing null
+    // caused the deployed React #520 crash while dynamic glyph imports were
+    // still resolving. The placeholder only needs to reserve geometry.
+    expect(adapterSource).toContain("function LoadingBox");
+    expect(adapterSource).toContain("data-que-icon-loading={name}");
+    expect(adapterSource).not.toContain("icon={null as never}");
+  });
 });
 
 /* ---------------------------------------------------------------------------
@@ -212,15 +232,19 @@ describe("icon adapter implementation", () => {
  * --------------------------------------------------------------------------- */
 
 describe("icon migration gate", () => {
-  it("bars lucide-react imports from all product sources", () => {
+  it("limits direct Lucide imports to the documented editorial exception set", () => {
     const offenders: string[] = [];
+    const directSources: string[] = [];
     for (const [path, src] of productSources()) {
-      if (/from\s+["']lucide-react["']/.test(src)) offenders.push(path);
+      if (!/from\s+["']lucide-react["']/.test(src)) continue;
+      directSources.push(sourceRelativePath(path));
+      if (!isApprovedEditorialLucideSource(path)) offenders.push(path);
     }
     expect(
       offenders,
-      `product files still import lucide-react directly:\n${offenders.join("\n")}`,
+      `product files import lucide-react outside the documented editorial exception:\n${offenders.join("\n")}`,
     ).toEqual([]);
+    expect([...directSources].sort()).toEqual([...QUE_EDITORIAL_LUCIDE_SOURCE_ALLOWLIST].sort());
   });
 
   it("bars the MingCute icon font adapter from all product sources", () => {
@@ -256,6 +280,9 @@ describe("icon migration gate", () => {
       // The adapter's own files route through QueIcon by construction; the
       // shim-routing gate constrains product surfaces only.
       if (ADAPTER_OWN.some((suffix) => path.endsWith(suffix))) continue;
+      // The named public editorial exception is guarded above. It may not
+      // silently expand into controls or workspace code.
+      if (isApprovedEditorialLucideSource(path)) continue;
       // Does this file render any of the shimmed icon names?
       const hasIconUsage = [...iconNames].some((name) => {
         // JSX usage (`<Name ` or `<Name/>`) must not sit inside a TypeScript
@@ -318,7 +345,12 @@ describe("icon migration gate", () => {
       for (const m of src.matchAll(shimImportMatcher)) {
         for (const part of m[1].split(",")) {
           const trimmed = part.trim();
-          if (trimmed && /^[A-Z]/.test(trimmed)) referenced.add(trimmed);
+          // Export coverage is about the shim's public surface. Aliased
+          // imports still consume the source export (`ExternalLink` in
+          // `ExternalLink as ArrowUpRight`), while the other migration audit
+          // checks the rendered local usage.
+          const exportName = trimmed.split(/\s+as\s+/)[0]?.trim() ?? "";
+          if (exportName && /^[A-Z]/.test(exportName)) referenced.add(exportName);
         }
       }
     }

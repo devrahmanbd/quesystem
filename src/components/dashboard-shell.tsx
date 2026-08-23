@@ -8,6 +8,13 @@ import { TrialBanner } from "@/components/trial-banner";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { QueLogo } from "@/components/que-logo";
+import { useWorkspaceShell } from "@/components/workspace-shell-context";
+
+/*
+ * Legacy dashboard compatibility — standalone administrative surfaces retain
+ * their full chrome. Children of TeamShell render only their task content,
+ * keeping the Signal Atlas workspace rail and top bar single-instance.
+ */
 
 type NavLink = { to: string; label: string; roles?: AppRole[]; staffAllowed?: boolean };
 
@@ -59,6 +66,21 @@ const links: NavLink[] = [
 ];
 
 export function DashboardShell({ children }: { children: ReactNode }) {
+  const insideWorkspaceShell = useWorkspaceShell();
+
+  if (insideWorkspaceShell) {
+    return (
+      <>
+        <TrialBanner />
+        <section className="container-editorial py-6 sm:py-8 lg:py-10">{children}</section>
+      </>
+    );
+  }
+
+  return <LegacyDashboardShell>{children}</LegacyDashboardShell>;
+}
+
+function LegacyDashboardShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });

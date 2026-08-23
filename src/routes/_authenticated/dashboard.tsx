@@ -2,6 +2,7 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { TeamShell } from "@/components/team-shell";
 import { WorkspaceErrorState } from "@/components/workspace-error-state";
 import { IntentPrefetcher } from "@/components/intent-prefetcher";
+import { WorkspaceShellProvider } from "@/components/workspace-shell-context";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
@@ -23,39 +24,43 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function DashboardLayout() {
   return (
-    <TeamShell>
-      <Outlet />
-      {/*
-       * Phase 7.1: the intent prefetcher renders the closed set of
-       * likely-next-route anchors so the router's `defaultPreload: "intent"`
-       * can warm their chunks on hover/focus. It mounts after the outlet so
-       * it never delays first paint or shifts layout (sr-only).
-       */}
-      <IntentPrefetcher />
-    </TeamShell>
+    <WorkspaceShellProvider>
+      <TeamShell>
+        <Outlet />
+        {/*
+         * Phase 7.1: the intent prefetcher renders the closed set of
+         * likely-next-route anchors so the router's `defaultPreload: "intent"`
+         * can warm their chunks on hover/focus. It mounts after the outlet so
+         * it never delays first paint or shifts layout (sr-only).
+         */}
+        <IntentPrefetcher />
+      </TeamShell>
+    </WorkspaceShellProvider>
   );
 }
 
 function DashboardPending() {
   return (
-    <TeamShell>
-      <section
-        className="grid gap-6"
-        role="status"
-        aria-busy="true"
-        aria-live="polite"
-        aria-label="Loading workspace"
-      >
-        <div className="space-y-3">
-          <div className="workspace-skeleton h-4 w-24" />
-          <div className="workspace-skeleton h-9 w-[min(20rem,72vw)]" />
-          <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
-        </div>
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="workspace-skeleton h-64 lg:col-span-2" />
-          <div className="workspace-skeleton h-64" />
-        </div>
-      </section>
-    </TeamShell>
+    <WorkspaceShellProvider>
+      <TeamShell>
+        <section
+          className="grid gap-6"
+          role="status"
+          aria-busy="true"
+          aria-live="polite"
+          aria-label="Loading workspace"
+        >
+          <div className="space-y-3">
+            <div className="workspace-skeleton h-4 w-24" />
+            <div className="workspace-skeleton h-9 w-[min(20rem,72vw)]" />
+            <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="workspace-skeleton h-64 lg:col-span-2" />
+            <div className="workspace-skeleton h-64" />
+          </div>
+        </section>
+      </TeamShell>
+    </WorkspaceShellProvider>
   );
 }

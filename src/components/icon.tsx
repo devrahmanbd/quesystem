@@ -323,9 +323,7 @@ function LoadingBox({ name, size }: { name: string; size: number }) {
       aria-hidden="true"
       data-que-icon-loading={name}
       style={{ display: "inline-block", width: size, height: size, visibility: "hidden" }}
-    >
-      <HugeiconsIcon icon={null as never} size={size} strokeWidth={strokeForSize(size)} />
-    </span>
+    />
   );
 }
 
