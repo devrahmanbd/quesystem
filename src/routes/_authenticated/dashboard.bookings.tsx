@@ -1,14 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 /*
- * Signal Atlas bookings workbench: dense operations retain semantic controls,
- * visible status states, and safe mobile containment without changing updates.
+ * Signal Meridian bookings workbench: dense operations retain semantic controls,
+ * readable status states, and safe mobile containment without changing updates.
+ * One shared icon facade keeps schedule, search, status, and view-switcher
+ * signals visually coherent across the workspace.
  */
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Calendar, List } from "@/components/icons";
-import { CalendarClock, Search, X } from "../../components/icons";
+import { Calendar, CalendarClock, List, Search, X } from "@/components/icons";
 import { listMyBookings, updateBookingStatus } from "@/lib/bookings.functions";
 import { ActionAck, useTactileFeedback } from "@/components/workspace-feedback";
 import {
@@ -272,59 +273,96 @@ function Bookings() {
       )}
 
       {view === "list" && filteredRows.length > 0 && (
-        <div
-          className="workspace-table workspace-booking-table overflow-hidden rounded-xl border border-border bg-card"
-          data-prism-aura="true"
-        >
-          <table className="min-w-[48rem] w-full text-sm">
-            <thead>
-              <tr>
-                <th className="px-4 py-3 text-left">When</th>
-                <th className="px-4 py-3 text-left">Customer</th>
-                <th className="px-4 py-3 text-left">Service</th>
-                <th className="px-4 py-3 text-left">Staff</th>
-                <th className="px-4 py-3 text-left">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredRows.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {new Date(r.scheduled_at).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div>{r.customer_name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {r.customer_email || r.customer_phone || ""}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">{r.service?.name ?? "—"}</td>
-                  <td className="px-4 py-3">{r.staff?.display_name ?? "—"}</td>
-                  <td className="px-4 py-3">
-                    <select
-                      value={r.status}
-                      onChange={(e) =>
-                        change.mutate({ id: r.id, status: e.target.value as Status })
-                      }
-                      disabled={
-                        isLocalVisualFixture || (change.isPending && change.variables?.id === r.id)
-                      }
-                      aria-busy={(change.isPending && change.variables?.id === r.id) || undefined}
-                      aria-label={`${isLocalVisualFixture ? "Preview status for" : "Update status for"} ${r.customer_name || "booking"}`}
-                      className={`min-h-9 rounded-md border-0 px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60 ${statusStyle[r.status as Status]}`}
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
+        <>
+          <div className="workspace-booking-mobile-list md:hidden" aria-label="Booking list">
+            {filteredRows.map((r) => (
+              <article key={r.id} className="workspace-booking-mobile-card">
+                <div className="workspace-booking-mobile-card__time">
+                  <span>When</span>
+                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString()}</time>
+                </div>
+                <div className="workspace-booking-mobile-card__identity">
+                  <p>{r.customer_name || "Customer booking"}</p>
+                  <span>{r.customer_email || r.customer_phone || "Contact unavailable"}</span>
+                  <span>
+                    {r.service?.name || "Booking"}
+                    {r.staff ? ` · ${r.staff.display_name}` : ""}
+                  </span>
+                </div>
+                <select
+                  value={r.status}
+                  onChange={(e) => change.mutate({ id: r.id, status: e.target.value as Status })}
+                  disabled={
+                    isLocalVisualFixture || (change.isPending && change.variables?.id === r.id)
+                  }
+                  aria-busy={(change.isPending && change.variables?.id === r.id) || undefined}
+                  aria-label={`${isLocalVisualFixture ? "Preview status for" : "Update status for"} ${r.customer_name || "booking"}`}
+                  className={`workspace-booking-mobile-card__status ${statusStyle[r.status as Status]}`}
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </article>
+            ))}
+          </div>
+          <div
+            className="workspace-table workspace-booking-table hidden overflow-hidden rounded-xl border border-border bg-card md:block"
+            data-prism-aura="true"
+          >
+            <table className="min-w-[48rem] w-full text-sm">
+              <thead>
+                <tr>
+                  <th className="px-4 py-3 text-left">When</th>
+                  <th className="px-4 py-3 text-left">Customer</th>
+                  <th className="px-4 py-3 text-left">Service</th>
+                  <th className="px-4 py-3 text-left">Staff</th>
+                  <th className="px-4 py-3 text-left">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filteredRows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {new Date(r.scheduled_at).toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div>{r.customer_name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {r.customer_email || r.customer_phone || ""}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">{r.service?.name ?? "—"}</td>
+                    <td className="px-4 py-3">{r.staff?.display_name ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      <select
+                        value={r.status}
+                        onChange={(e) =>
+                          change.mutate({ id: r.id, status: e.target.value as Status })
+                        }
+                        disabled={
+                          isLocalVisualFixture ||
+                          (change.isPending && change.variables?.id === r.id)
+                        }
+                        aria-busy={(change.isPending && change.variables?.id === r.id) || undefined}
+                        aria-label={`${isLocalVisualFixture ? "Preview status for" : "Update status for"} ${r.customer_name || "booking"}`}
+                        className={`min-h-9 rounded-md border-0 px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60 ${statusStyle[r.status as Status]}`}
+                      >
+                        {STATUSES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {view === "calendar" && filteredRows.length > 0 && (

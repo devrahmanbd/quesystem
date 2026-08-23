@@ -1,8 +1,10 @@
 /**
- * QUE daily workspace — Signal Atlas operational dashboard.
- * Design reminder: create a calm command center, not a metrics wall. The
- * operator should orient once, choose an explicit next action, act on the
- * single highest-priority decision, and then work chronologically.
+ * QUE daily workspace — Signal Meridian operating dashboard.
+ * Design reminder: create a composed operational horizon, not a metrics
+ * wall. Mineral surfaces, Meridian Blue action signals, and an image-backed
+ * orientation moment help the operator orient once, choose an explicit next
+ * action, then work chronologically. Motion must remain transform/opacity
+ * only, and visual art must never obscure governed data or a keyboard path.
  *
  * QUE Phase 5.1 — Decision Deck.
  *
@@ -207,6 +209,12 @@ function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
       </div>
       {displayRows.length === 0 ? (
         <div className="workspace-empty-state workspace-empty-state--compact">
+          <img
+            className="workspace-empty-state__art"
+            src="/manus-storage/que-dashboard-capacity-signal_79f37772.png"
+            alt=""
+            aria-hidden="true"
+          />
           <span
             className="workspace-empty-state__icon workspace-empty-state__icon--success"
             aria-hidden="true"
@@ -435,6 +443,9 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
   return (
     <div className="workspace-deck-root">
       <header className="workspace-deck__heading">
+        <div className="workspace-deck__horizon" aria-hidden="true">
+          <img src="/manus-storage/que-dashboard-operations-horizon_0d75f6c5.png" alt="" />
+        </div>
         <div>
           <p className="workspace-eyebrow">Daily workspace</p>
           <h1 className="workspace-display">

@@ -1,11 +1,14 @@
 /**
  * Workspace sidebar v2 — design reminder:
  * a stable, fully labelled desktop navigation surface paired with a portal-based
- * mobile sheet. It intentionally has no intermediate "half collapsed" state.
+ * mobile sheet. Signal Meridian uses the canonical QUE mark, normalized icon
+ * weights, and clear active states; it intentionally has no intermediate
+ * "half collapsed" state.
  */
 import { Link } from "@tanstack/react-router";
 import { type RefObject } from "react";
 import { CalendarDays, Settings2 } from "./icons";
+import { QueLogo } from "./que-logo";
 import {
   Sheet,
   SheetContent,
@@ -131,7 +134,7 @@ export function WorkspaceSidebarV2({
           aria-label="QUE workspace home"
         >
           <span className="workspace-sidebar-v2__mark" aria-hidden="true">
-            Q
+            <QueLogo className="h-7 w-7" contextual />
           </span>
           <div className="min-w-0">
             <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
