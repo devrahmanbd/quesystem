@@ -9,12 +9,14 @@ describe("authenticated Signal Atlas component contract", () => {
   it("keeps navigation chrome semantic and gated by the existing workspace shell", () => {
     const shell = read("src/components/team-shell.tsx");
 
-    expect(shell).toContain('className="workspace-navigation space-y-6"');
-    expect(shell).toContain("workspace-rail--atlas");
-    expect(shell).toContain("workspace-topbar--atlas");
+    expect(shell).toContain("WorkspaceSidebarV2");
+    expect(shell).toContain("workspace-sidebar-v2");
+    expect(shell).toContain("workspace-topbar--sidebar");
     expect(shell).toContain("workspace-mobile-dock");
-    expect(shell).toContain("hasVerifiedWorkspaceAccess && mobileNavigationOpen");
     expect(shell).toContain("hasVerifiedWorkspaceAccess && (");
+    expect(shell).toContain("usePermissions({ enabled: hasVerifiedWorkspaceAccess })");
+    expect(shell).toContain("permissionForPath(to)");
+    expect(shell).toContain("!permissionsLoading && !permissionsError");
   });
 
   it("uses shared status, workbench, and owner-first form hooks rather than route-local color treatments", () => {
@@ -37,5 +39,8 @@ describe("authenticated Signal Atlas component contract", () => {
     expect(styles).toContain(".workspace-status-select");
     expect(styles).toContain(".workspace-mobile-dock__link.is-active::before");
     expect(styles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(styles).toContain("--card: var(--ws-surface-raised)");
+    expect(styles).toContain("--muted-foreground: var(--ws-muted)");
+    expect(styles).toContain("color-scheme: dark");
   });
 });

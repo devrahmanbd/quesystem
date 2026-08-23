@@ -1439,6 +1439,27 @@ mark.doc-mark {
   --ws-danger: #f87171;
   --ws-danger-soft: rgba(248, 113, 113, 0.12);
   --ws-focus: rgba(111, 155, 255, 0.48);
+  /* Dashboard routes still use the shared shadcn semantic utilities
+     (`bg-card`, `bg-background`, `text-muted-foreground`). Bind those
+     utilities to the contained mineral workspace rather than leaking the
+     light marketing defaults into authenticated product screens. */
+  --background: var(--ws-canvas);
+  --foreground: var(--ws-ink);
+  --card: var(--ws-surface-raised);
+  --card-foreground: var(--ws-ink);
+  --popover: var(--ws-surface-raised);
+  --popover-foreground: var(--ws-ink);
+  --primary: var(--ws-action);
+  --primary-foreground: #07111f;
+  --secondary: var(--ws-surface-muted);
+  --secondary-foreground: var(--ws-ink);
+  --muted: var(--ws-surface-muted);
+  --muted-foreground: var(--ws-muted);
+  --accent: var(--ws-action-soft);
+  --accent-foreground: var(--ws-ink);
+  --border: var(--ws-border);
+  --input: var(--ws-border-strong);
+  --ring: var(--ws-focus);
   /* Progressive enhancement only: the opaque/rgba fallback above is the
      first-paint contract for engines without color-mix support. */
   @supports (color: color-mix(in srgb, black 50%, transparent)) {
@@ -8175,7 +8196,7 @@ mark.doc-mark {
   --prism-feedback-duration: 240ms;
   --prism-group-gap: 1.5rem;
   --prism-surface-aura: none;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 .que-workspace [data-prism-zone="workline"] {
@@ -26735,16 +26756,16 @@ mark.doc-mark {
 .workspace-sidebar-v2__group { display: grid; gap: 0.35rem; }
 .workspace-sidebar-v2__group-label { margin: 0 0.38rem; color: color-mix(in srgb, var(--ws-muted) 82%, white 18%); font-family: var(--ws-font-mono); font-size: 0.61rem; font-weight: 800; letter-spacing: 0.105em; text-transform: uppercase; }
 .workspace-sidebar-v2__routes { display: grid; gap: 0.18rem; }
-.workspace-sidebar-v2__route { display: flex; min-height: 2.65rem; align-items: center; gap: 0.7rem; border: 1px solid transparent; border-radius: 0.7rem; padding: 0 0.62rem; color: var(--ws-muted); font-size: 0.82rem; font-weight: 680; text-decoration: none; transition: background-color 150ms var(--ws-ease-out), border-color 150ms var(--ws-ease-out), color 150ms var(--ws-ease-out), transform 150ms var(--ws-ease-out); }
+.workspace-sidebar-v2__route { display: flex; min-height: 2.75rem; align-items: center; gap: 0.7rem; border: 1px solid transparent; border-radius: 0.7rem; padding: 0 0.62rem; color: var(--ws-muted); font-size: 0.82rem; font-weight: 680; text-decoration: none; transition: background-color 150ms var(--ws-ease-out), border-color 150ms var(--ws-ease-out), color 150ms var(--ws-ease-out), transform 150ms var(--ws-ease-out); }
 .workspace-sidebar-v2__route:hover { border-color: color-mix(in srgb, var(--ws-action) 30%, var(--ws-border)); background: color-mix(in srgb, var(--ws-action-soft) 58%, transparent); color: var(--ws-ink); }
 .workspace-sidebar-v2__route:active { transform: scale(0.982); }
 .workspace-sidebar-v2__route.is-active { border-color: color-mix(in srgb, var(--ws-action) 48%, var(--ws-border)); background: linear-gradient(90deg, color-mix(in srgb, var(--ws-action-soft) 94%, transparent), color-mix(in srgb, var(--ws-action-soft) 34%, transparent)); color: var(--ws-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-action) 13%, transparent); }
 .workspace-sidebar-v2__route-icon { display: grid; width: 1.55rem; height: 1.55rem; flex: 0 0 auto; place-items: center; color: var(--ws-action); }
 .workspace-sidebar-v2__route.is-active .workspace-sidebar-v2__route-icon { color: #b9d2ff; }
 .workspace-sidebar-v2__footer { border-top: 1px solid color-mix(in srgb, var(--ws-border) 80%, transparent); padding: 0.8rem 0.72rem max(0.85rem, env(safe-area-inset-bottom)); }
-.workspace-sidebar-v2__utility { display: flex; min-height: 2.6rem; align-items: center; gap: 0.68rem; border: 1px solid color-mix(in srgb, var(--ws-border) 80%, transparent); border-radius: 0.72rem; padding: 0 0.68rem; color: var(--ws-ink); font-size: 0.78rem; font-weight: 720; text-decoration: none; }
+.workspace-sidebar-v2__utility { display: flex; min-height: 2.75rem; align-items: center; gap: 0.68rem; border: 1px solid color-mix(in srgb, var(--ws-border) 80%, transparent); border-radius: 0.72rem; padding: 0 0.68rem; color: var(--ws-ink); font-size: 0.78rem; font-weight: 720; text-decoration: none; }
 .workspace-sidebar-v2__utility:hover { border-color: var(--ws-action); background: var(--ws-action-soft); }
-.workspace-sidebar-v2__mobile-trigger { border: 1px solid color-mix(in srgb, var(--ws-border) 82%, transparent); border-radius: 0.72rem; background: color-mix(in srgb, var(--ws-surface) 84%, transparent); color: var(--ws-ink); }
+.workspace-sidebar-v2__mobile-trigger { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid color-mix(in srgb, var(--ws-border) 82%, transparent); border-radius: 0.72rem; background: color-mix(in srgb, var(--ws-surface) 84%, transparent); color: var(--ws-ink); }
 .workspace-sidebar-v2__mobile-trigger:hover { border-color: var(--ws-action); background: var(--ws-action-soft); }
 .workspace-sidebar-v2__sheet { display: flex; flex-direction: column; overflow: hidden; background: #09172b; color: var(--ws-ink); }
 .workspace-sidebar-v2__sheet-header { flex: 0 0 auto; border-bottom: 1px solid color-mix(in srgb, var(--ws-border) 82%, transparent); padding: 1.35rem 3.6rem 1rem 1.1rem; }
