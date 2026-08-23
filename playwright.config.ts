@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = process.env.PORT ?? "8080";
 const BASE_URL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 const isCI = !!process.env.CI;
+// Local visual runs can direct artifacts outside the watched Vite workspace.
+// CI remains on the repository path for report collection.
+const artifactsRoot = process.env.PLAYWRIGHT_ARTIFACTS_DIR ?? "tests/.artifacts";
 const localChromium =
   process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
   (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : "/chromium-1194/chrome-linux/chrome");
@@ -18,11 +21,11 @@ export default defineConfig({
   reporter: [
     ["list"],
     ["./tests/reporters/retry-diagnostics.ts"],
-    ["html", { outputFolder: "tests/.artifacts/report", open: "never" }],
-    ["junit", { outputFile: "tests/.artifacts/junit.xml" }],
-    ["json", { outputFile: "tests/.artifacts/results.json" }],
+    ["html", { outputFolder: `${artifactsRoot}/report`, open: "never" }],
+    ["junit", { outputFile: `${artifactsRoot}/junit.xml` }],
+    ["json", { outputFile: `${artifactsRoot}/results.json` }],
   ],
-  outputDir: "tests/.artifacts/results",
+  outputDir: `${artifactsRoot}/results`,
   use: {
     baseURL: BASE_URL,
     trace: "retain-on-failure",
@@ -47,8 +50,7 @@ export default defineConfig({
         launchOptions:
           process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
             ? {
-                executablePath:
-                  localChromium,
+                executablePath: localChromium,
               }
             : undefined,
       },

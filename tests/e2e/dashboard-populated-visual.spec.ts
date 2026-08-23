@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const fixtureQuery = "queVisualFixture=populated";
+const visualArtifactsRoot = process.env.PLAYWRIGHT_ARTIFACTS_DIR ?? "tests/.artifacts";
 const viewports = [
   { name: "mobile", width: 375, height: 812, mobile: true },
   { name: "tablet", width: 768, height: 1024, mobile: true },
@@ -47,8 +48,8 @@ test.describe("local populated dashboard visual fixture", () => {
       await expect(page.getByRole("heading", { name: /today's schedule/i })).toBeVisible();
       await expect(page.getByText("Strategy session")).toBeVisible();
       await page.screenshot({
-        path: `tests/.artifacts/visual-regression/populated-${viewport.name}-decision-deck.png`,
-        fullPage: true,
+        path: `${visualArtifactsRoot}/visual-regression/populated-${viewport.name}-decision-deck.png`,
+        fullPage: false,
       });
 
       const overflow = await page.evaluate(
@@ -86,12 +87,24 @@ test.describe("local populated dashboard visual fixture", () => {
 
       await page.goto(`/dashboard/bookings?${fixtureQuery}`, { waitUntil: "domcontentloaded" });
       await expect(page.locator(".workspace-bookings-header h1")).toBeVisible();
-      await expect(page.locator(".workspace-booking-table tbody tr")).toHaveCount(3);
-      await expect(page.getByLabel(/preview status for preview customer a/i)).toBeDisabled();
-      await expect(page.getByText("Preview customer A")).toBeVisible();
+      if (viewport.mobile) {
+        const mobileBookings = page.locator(".workspace-booking-mobile-list");
+        await expect(mobileBookings.locator(".workspace-booking-mobile-card")).toHaveCount(3);
+        await expect(
+          mobileBookings.getByLabel(/preview status for preview customer a/i),
+        ).toBeDisabled();
+        await expect(mobileBookings.getByText("Preview customer A", { exact: true })).toBeVisible();
+      } else {
+        const bookingTable = page.locator(".workspace-booking-table");
+        await expect(bookingTable.locator("tbody tr")).toHaveCount(3);
+        await expect(
+          bookingTable.getByLabel(/preview status for preview customer a/i),
+        ).toBeDisabled();
+        await expect(bookingTable.getByText("Preview customer A", { exact: true })).toBeVisible();
+      }
       await page.screenshot({
-        path: `tests/.artifacts/visual-regression/populated-${viewport.name}.png`,
-        fullPage: true,
+        path: `${visualArtifactsRoot}/visual-regression/populated-${viewport.name}.png`,
+        fullPage: false,
       });
 
       expect(pageErrors, `${viewport.name} populated dashboard browser errors`).toEqual([]);

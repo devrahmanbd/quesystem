@@ -73,41 +73,51 @@ test.describe("contained workspace sidebar populated fixture", () => {
   });
 
   test("uses a focused mobile sidebar sheet alongside a touch-safe daily dock", async ({
-    page,
+    browser,
   }) => {
     for (const viewport of [
       { name: "mobile", width: 375, height: 812 },
       { name: "tablet", width: 768, height: 1024 },
     ]) {
       await test.step(viewport.name, async () => {
-        await page.setViewportSize({ width: viewport.width, height: viewport.height });
-        await openPopulatedWorkspace(page);
+        const context = await browser.newContext({
+          viewport: { width: viewport.width, height: viewport.height },
+          isMobile: true,
+        });
+        const page = await context.newPage();
+        try {
+          await openPopulatedWorkspace(page);
 
-        const dock = page.getByRole("navigation", { name: "Daily workspace navigation" });
-        await expect(dock).toBeVisible();
-        await expect(dock.getByRole("link")).toHaveCount(5);
-        const dockMetrics = await dock.getByRole("link").evaluateAll((links) =>
-          links.map((link) => {
-            const rect = link.getBoundingClientRect();
-            return { width: rect.width, height: rect.height };
-          }),
-        );
-        expect(dockMetrics.every((metric) => metric.width >= 44 && metric.height >= 44)).toBe(true);
+          const dock = page.getByRole("navigation", { name: "Daily workspace navigation" });
+          await expect(dock).toBeVisible();
+          await expect(dock.getByRole("link")).toHaveCount(5);
+          const dockMetrics = await dock.getByRole("link").evaluateAll((links) =>
+            links.map((link) => {
+              const rect = link.getBoundingClientRect();
+              return { width: rect.width, height: rect.height };
+            }),
+          );
+          expect(dockMetrics.every((metric) => metric.width >= 44 && metric.height >= 44)).toBe(
+            true,
+          );
 
-        await expect(page.locator(".workspace-sidebar-v2")).toBeHidden();
-        const mobileTrigger = page.getByRole("button", { name: "Open workspace navigation" });
-        await mobileTrigger.focus();
-        await page.keyboard.press("Enter");
-        const dialog = page.locator(".workspace-sidebar-v2__sheet");
-        await expect(dialog).toBeVisible();
-        await expect(
-          dialog.getByRole("navigation", { name: "Workspace navigation" }),
-        ).toBeVisible();
-        await expect(dialog.getByRole("link", { name: "Locations" })).toBeVisible();
-        await dialog.getByRole("button", { name: "Close" }).focus();
-        await page.keyboard.press("Enter");
-        await expect(dialog).toBeHidden();
-        await expectNoHorizontalOverflow(page);
+          await expect(page.locator(".workspace-sidebar-v2")).toBeHidden();
+          const mobileTrigger = page.getByRole("button", { name: "Open workspace navigation" });
+          await mobileTrigger.focus();
+          await page.keyboard.press("Enter");
+          const dialog = page.locator(".workspace-sidebar-v2__sheet");
+          await expect(dialog).toBeVisible();
+          await expect(
+            dialog.getByRole("navigation", { name: "Workspace navigation" }),
+          ).toBeVisible();
+          await expect(dialog.getByRole("link", { name: "Locations" })).toBeVisible();
+          await dialog.getByRole("button", { name: "Close" }).focus();
+          await page.keyboard.press("Enter");
+          await expect(dialog).toBeHidden();
+          await expectNoHorizontalOverflow(page);
+        } finally {
+          await context.close();
+        }
       });
     }
   });

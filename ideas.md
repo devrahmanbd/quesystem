@@ -82,3 +82,37 @@ Calendly’s product-led sequence informs the choice to explain a booking lifecy
 - Product visuals are original generated assets or truthful UI demonstrations. Do not use competitor screenshots, placeholder stock photos, or generated page screenshots as a substitute for hero and feature imagery.
 - Icons use one outlined geometric family with normalized 1.8–2px stroke weight, 20px default product size, 24px feature size, visible labels where an icon alone would be ambiguous, and a single animated variant only for meaningful status feedback.
 - High-frequency dashboard controls remain under 200ms, all keyboard and touch targets are at least 44px, contrast meets WCAG AA, and all decorative motion has a reduced-motion alternative.
+
+## Dashboard operating-system blueprint
+
+### Product stance
+
+The workspace is **not** a dark marketing page and not a generic admin template. It is a calm, decision-first operating surface where the person responsible for a day can immediately see what needs attention, what is moving, and where capacity requires a choice. The visual language is denser than marketing, but never visually noisy.
+
+### Information hierarchy
+
+1. **Task horizon**: a compact topbar carries current workspace context, date scope, search, and one context-aware primary action.
+2. **Decision deck**: the overview opens with the most consequential next action and a small number of status signals, instead of a wall of equal KPI cards.
+3. **Operational field**: booking tables, schedules, lists, and forms share one high-legibility data density and status vocabulary.
+4. **System layer**: settings, integrations, billing, and team management sit behind persistent grouped navigation and use explanatory state cards, not product promotional patterns.
+
+### Dashboard color model
+
+| Dashboard role | Token | Use |
+| --- | --- | --- |
+| Canvas | Mineral deep — `#0A1B30` | Page field and side navigation. |
+| Raised operational surface | Navy slate — `#102B49` | Decision cards, table wells, and contained panels. |
+| Quiet surface | Blue charcoal — `#0D233D` | Secondary sections and overlays. |
+| Primary action / focus | Meridian Blue — `#356DFF` | One intended action, selected navigation, keyboard focus, and active tabs. |
+| Attention / momentum | Signal Coral — `#FF6B4A` | Escalations, follow-ups, deadlines, and progress moments—not generic buttons. |
+| Healthy state | Evergreen — `#00A77B` | Confirmed bookings and healthy workspace signals. |
+| Operational ink | Porcelain — `#F4F7FB` | Readable primary type on mineral surfaces. |
+| Supporting type | Sky gray — `#A9BCD3` | Metadata, timestamps, and low-priority labels. |
+
+### Icon and motion rules
+
+The dashboard uses normalized outlined icons with a 1.9px stroke, a 20px default size, and a meaningful label unless the control has an accessible name. Active navigation uses blue as a field and icon signal, while status icons retain semantic colors. No unrelated 3D, gradient, or animated icon pack may appear beside these controls. Load and state transitions use a 160–220ms opacity/transform curve; schedule changes, errors, and confirmation retain clear non-animated states under reduced motion.
+
+### Original dashboard asset policy
+
+Original visual assets can appear in onboarding, informed empty states, and a primary overview horizon when they clarify the next operational step. They must never decorate dense tables, hide controls, or compete with real booking data. Dashboard product imagery remains illustrative and abstract—no synthetic screenshots masquerading as live data.
