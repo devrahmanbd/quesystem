@@ -124,7 +124,12 @@ export function WorkspaceSidebarV2({
         aria-label="Workspace sidebar"
         data-prism-zone="navigation"
       >
-        <div className="workspace-sidebar-v2__identity">
+        <Link
+          to="/dashboard"
+          preload="intent"
+          className="workspace-sidebar-v2__identity"
+          aria-label="QUE workspace home"
+        >
           <span className="workspace-sidebar-v2__mark" aria-hidden="true">
             Q
           </span>
@@ -132,7 +137,7 @@ export function WorkspaceSidebarV2({
             <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
             <p className="workspace-sidebar-v2__workspace-mode">{modeLabel}</p>
           </div>
-        </div>
+        </Link>
         <RouteList groups={groups} links={links} pathname={pathname} variant="desktop" />
         <div className="workspace-sidebar-v2__footer">{utility}</div>
       </aside>
