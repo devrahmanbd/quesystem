@@ -1,9 +1,8 @@
 /*
- * Command Bridge workspace shell — design reminder:
- * a full-width operational canvas with a top navigation bridge and a route
- * atlas, not a persistent left rail. Navigation remains truthful to server-
- * authorized access; mobile retains an explicit, keyboard-safe navigator and
- * a separate daily-work dock rather than relying on hover or motion.
+ * Workspace shell — design reminder:
+ * an explicitly contained, fully labelled desktop sidebar and portal-based
+ * mobile sheet. Navigation remains truthful to server-authorized access and
+ * never renders in normal document flow above workspace content.
  */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,7 +31,7 @@ import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { LiveWorkline } from "@/components/live-workline";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
-import { WorkspaceCommandBridge } from "@/components/workspace-command-bridge";
+import { WorkspaceSidebarV2 } from "@/components/workspace-sidebar-v2";
 import { WorkspaceHealthProvider, WorkspaceStatusChip } from "@/components/workspace-health";
 // Phase 8 — the shell hosts the coalesced live region and mirrors OS motion
 // preferences onto the workspace root's data attributes.
@@ -312,7 +311,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           <LiveAnnouncer />
           <div className="workspace-aurora" aria-hidden="true" />
           {hasVerifiedWorkspaceAccess && (
-            <WorkspaceCommandBridge
+            <WorkspaceSidebarV2
               companyIdentityLabel={companyIdentityLabel}
               dialogRef={mobileDialogRef}
               groups={groups}
@@ -326,7 +325,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           )}
 
           <header
-            className="workspace-topbar workspace-topbar--command sticky top-0 z-20 flex h-16 min-w-0 items-center justify-between px-4 backdrop-blur-xl lg:px-8"
+            className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-16 min-w-0 items-center justify-between px-4 backdrop-blur-xl lg:px-8"
             data-prism-zone="navigation"
           >
             <div className="flex min-w-0 items-center gap-3">
@@ -335,13 +334,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   type="button"
                   ref={mobileTriggerRef}
                   onClick={() => setMobileNavigationOpen(true)}
-                  className="workspace-command-trigger inline-flex min-h-10 items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none"
-                  aria-label="Browse workspace routes"
-                  aria-controls="workspace-command-navigator"
+                  className="workspace-sidebar-v2__mobile-trigger inline-flex min-h-10 items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none lg:hidden"
+                  aria-label="Open workspace navigation"
+                  aria-controls="workspace-sidebar-v2-mobile"
                   aria-expanded={mobileNavigationOpen}
                 >
                   <LayoutPanelTop className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-                  <span className="hidden sm:inline">Browse workspace</span>
+                  <span className="hidden sm:inline">Menu</span>
                 </button>
               )}
               <div className="min-w-0" data-cluster-member="company-identity">
@@ -439,7 +438,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
             id="workspace-main"
             data-shell="team"
             data-cluster="company-identity,active-role,account-profile-control,contextual-live-signal"
-            className={`relative min-h-[calc(100dvh-4rem)] min-w-0 w-full max-w-full workspace-main-grid ${
+            className={`relative min-h-[calc(100dvh-4rem)] min-w-0 w-full max-w-full workspace-main-grid workspace-main-grid--sidebar ${
               hasVerifiedWorkspaceAccess ? "" : "workspace-main-grid--onboarding"
             }`}
           >

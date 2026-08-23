@@ -29,50 +29,50 @@ async function expectNoHorizontalOverflow(page: Page) {
     .toBe(true);
 }
 
-async function expectDesktopRouteAtlas(page: Page, viewport: { width: number; height: number }) {
+async function expectContainedDesktopSidebar(
+  page: Page,
+  viewport: { width: number; height: number },
+) {
   await page.setViewportSize(viewport);
   await openPopulatedWorkspace(page);
 
-  const trigger = page.getByRole("button", { name: "Browse workspace routes" });
+  const sidebar = page.locator(".workspace-sidebar-v2");
   const main = page.locator("#workspace-main");
 
-  await expect(trigger).toBeVisible();
-  await expect(page.locator(".workspace-sidebar--desktop")).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "Move the work forward" })).toBeHidden();
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar.getByRole("navigation", { name: "Workspace navigation" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Bookings" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Locations" })).toBeVisible();
+  await expect(page.locator(".workspace-sidebar-v2__sheet")).toHaveCount(0);
   await expect
-    .poll(() => main.evaluate((element) => element.getBoundingClientRect().left))
-    .toBeLessThanOrEqual(2);
-  await expectNoHorizontalOverflow(page);
-
-  await trigger.focus();
-  await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Move the work forward" });
-  const routes = dialog.getByRole("navigation", { name: "Workspace routes" });
-  await expect(dialog).toBeVisible();
-  await expect(routes.getByRole("link", { name: "Bookings" })).toBeVisible();
-  await expect(routes.getByRole("link", { name: "Locations" })).toBeVisible();
-  await expect(routes.getByText("Run the day")).toBeVisible();
-  await expect(routes.getByText("Build the workspace")).toBeVisible();
-  await dialog.getByRole("button", { name: "Close workspace navigator" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(dialog).toBeHidden();
+    .poll(() =>
+      main.evaluate((element) => {
+        const sidebarElement = document.querySelector(".workspace-sidebar-v2");
+        const workspaceHeading = element.querySelector("h1");
+        if (!sidebarElement || !workspaceHeading) return false;
+        const sidebarRect = sidebarElement.getBoundingClientRect();
+        const headingRect = workspaceHeading.getBoundingClientRect();
+        return headingRect.left >= sidebarRect.right - 1;
+      }),
+    )
+    .toBe(true);
   await expectNoHorizontalOverflow(page);
 }
 
-test.describe("workspace command bridge populated fixture", () => {
-  test("keeps the 1280px desktop canvas full-width and opens a grouped route atlas", async ({
+test.describe("contained workspace sidebar populated fixture", () => {
+  test("keeps the 1280px desktop sidebar outside the workspace content canvas", async ({
     page,
   }) => {
-    await expectDesktopRouteAtlas(page, { width: 1280, height: 900 });
+    await expectContainedDesktopSidebar(page, { width: 1280, height: 900 });
   });
 
-  test("keeps the 1536px desktop canvas full-width and opens a grouped route atlas", async ({
+  test("keeps the 1536px desktop sidebar outside the workspace content canvas", async ({
     page,
   }) => {
-    await expectDesktopRouteAtlas(page, { width: 1536, height: 960 });
+    await expectContainedDesktopSidebar(page, { width: 1536, height: 960 });
   });
 
-  test("uses the route atlas as a focused mobile sheet alongside a touch-safe daily dock", async ({
+  test("uses a focused mobile sidebar sheet alongside a touch-safe daily dock", async ({
     page,
   }) => {
     for (const viewport of [
@@ -94,14 +94,17 @@ test.describe("workspace command bridge populated fixture", () => {
         );
         expect(dockMetrics.every((metric) => metric.width >= 44 && metric.height >= 44)).toBe(true);
 
-        const mobileTrigger = page.getByRole("button", { name: "Browse workspace routes" });
+        await expect(page.locator(".workspace-sidebar-v2")).toBeHidden();
+        const mobileTrigger = page.getByRole("button", { name: "Open workspace navigation" });
         await mobileTrigger.focus();
         await page.keyboard.press("Enter");
-        const dialog = page.getByRole("dialog", { name: "Move the work forward" });
+        const dialog = page.locator(".workspace-sidebar-v2__sheet");
         await expect(dialog).toBeVisible();
-        await expect(dialog.getByRole("navigation", { name: "Workspace routes" })).toBeVisible();
+        await expect(
+          dialog.getByRole("navigation", { name: "Workspace navigation" }),
+        ).toBeVisible();
         await expect(dialog.getByRole("link", { name: "Locations" })).toBeVisible();
-        await dialog.getByRole("button", { name: "Close workspace navigator" }).focus();
+        await dialog.getByRole("button", { name: "Close" }).focus();
         await page.keyboard.press("Enter");
         await expect(dialog).toBeHidden();
         await expectNoHorizontalOverflow(page);
@@ -109,13 +112,15 @@ test.describe("workspace command bridge populated fixture", () => {
     }
   });
 
-  test("keeps the command bridge calm when a user requests reduced motion", async ({ page }) => {
+  test("keeps the corrective sidebar calm when a user requests reduced motion", async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 375, height: 812 });
     await openPopulatedWorkspace(page);
 
-    await page.getByRole("button", { name: "Browse workspace routes" }).click();
-    const navigator = page.getByRole("dialog", { name: "Move the work forward" });
+    await page.getByRole("button", { name: "Open workspace navigation" }).click();
+    const navigator = page.locator(".workspace-sidebar-v2__sheet");
     await expect(navigator).toBeVisible();
     await expect
       .poll(() =>
