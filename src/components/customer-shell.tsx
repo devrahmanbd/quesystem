@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode } from "react";
-import { CalendarDays, MessageSquareHeart } from "./icons";
+import { CalendarDays, MessageSquareHeart, Shield } from "./icons";
 import { supabase } from "@/integrations/supabase/client";
 import { QueLogo } from "@/components/que-logo";
 import { useRoles } from "@/hooks/use-roles";
@@ -11,6 +11,7 @@ type AccountLink = { to: string; label: string; icon: typeof CalendarDays };
 const accountLinks: AccountLink[] = [
   { to: "/account/bookings", label: "Appointments", icon: CalendarDays },
   { to: "/account/reviews", label: "Reviews", icon: MessageSquareHeart },
+  { to: "/account/security", label: "Security", icon: Shield },
 ];
 
 export function CustomerShell({ children }: { children: ReactNode }) {
@@ -63,7 +64,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
               return (
                 <Link
                   key={link.to}
-                  to={link.to as "/account/bookings"}
+                  to={link.to as "/account/bookings" | "/account/security"}
                   aria-current={active ? "page" : undefined}
                   className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                     active

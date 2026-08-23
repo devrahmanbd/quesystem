@@ -11,6 +11,7 @@
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { CustomerShell } from "@/components/customer-shell";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checkIsAdmin } from "@/lib/admin.functions";
 import {
@@ -41,9 +42,7 @@ const listSessionsServerFn = createServerFn({ method: "GET" })
 
 const revokeSessionServerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ sessionId: z.string().uuid() }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ sessionId: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     return revokeSession(context.supabase, {
       sessionId: data.sessionId,
@@ -80,9 +79,7 @@ const toggleMfaServerFn = createServerFn({ method: "POST" })
 
 const checkMfaServerFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ companyId: z.string().uuid() }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     return isMfaEnforced(context.supabase, { companyId: data.companyId });
   });
@@ -107,9 +104,7 @@ const startEnrollmentServerFn = createServerFn({ method: "POST" })
 
 const completeEnrollmentServerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ code: z.string().min(6).max(6) }).parse(d),
-  )
+  .inputValidator((d: unknown) => z.object({ code: z.string().min(6).max(6) }).parse(d))
   .handler(async ({ context, data }) => {
     return completeMfaEnrollment(context.supabase, {
       userId: context.userId,
@@ -158,8 +153,7 @@ function formatDateTime(iso: string): string {
 function guessDeviceFromUA(userAgent: string | null): string {
   if (!userAgent) return "Unknown device";
   const ua = userAgent.toLowerCase();
-  if (ua.includes("mobile") || ua.includes("android") || ua.includes("iphone"))
-    return "Mobile";
+  if (ua.includes("mobile") || ua.includes("android") || ua.includes("iphone")) return "Mobile";
   if (ua.includes("tablet") || ua.includes("ipad")) return "Tablet";
   return "Desktop";
 }
@@ -177,6 +171,14 @@ function guessBrowserFromUA(userAgent: string | null): string {
 // ── Component ──
 
 export default function AccountSecurityPage() {
+  return (
+    <CustomerShell>
+      <AccountSecurityContent />
+    </CustomerShell>
+  );
+}
+
+function AccountSecurityContent() {
   const [sessions, setSessions] = useState<ActiveSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -271,7 +273,9 @@ export default function AccountSecurityPage() {
         setEnrollmentSecret(result.totpSecret);
         setEnrollmentUri(result.totpUri);
         setRecoveryCodes(result.recoveryCodes);
-        setSuccess("Scan the QR code with your authenticator app, then enter the 6-digit code below.");
+        setSuccess(
+          "Scan the QR code with your authenticator app, then enter the 6-digit code below.",
+        );
       } else {
         setError(result.reason ?? "Failed to start enrollment.");
       }
@@ -318,24 +322,22 @@ export default function AccountSecurityPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--qf-paper)]">
-      <div className="max-w-4xl mx-auto px-4 py-8">
+    <div className="max-w-4xl">
+      <div>
         <div className="mb-8">
-          <h1 className="text-2xl font-bold font-display text-[var(--qf-ink)]">
-            Account Security
-          </h1>
+          <h1 className="text-2xl font-bold font-display text-[var(--qf-ink)]">Account Security</h1>
           <p className="text-sm text-[var(--qf-ink)]/60 mt-1">
             Manage your sessions, authentication, and security settings.
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
+          <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">
             {error}
           </div>
         )}
         {success && (
-          <div className="mb-4 p-3 rounded-lg bg-green-500/10 border border-green-500/30 text-green-300 text-sm">
+          <div className="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800">
             {success}
           </div>
         )}
@@ -343,9 +345,7 @@ export default function AccountSecurityPage() {
         {/* Active Sessions */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-[var(--qf-ink)]">
-              Active Sessions
-            </h2>
+            <h2 className="text-lg font-semibold text-[var(--qf-ink)]">Active Sessions</h2>
             <div className="flex gap-2">
               <button
                 onClick={loadSessions}
@@ -377,11 +377,7 @@ export default function AccountSecurityPage() {
               {sessions.map((session) => (
                 <div
                   key={session.id}
-                  className={`p-4 rounded-lg border ${
-                    session.is_current
-                      ? "border-[var(--qf-acid)] bg-[var(--qf-acid)]/5"
-                      : "border-[var(--qf-ink)]/15 bg-card"
-                  }`}
+                  className={`p-4 rounded-lg border ${session.is_current ? "border-blue-600 bg-blue-50" : "border-stone-200 bg-white"}`}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -391,7 +387,7 @@ export default function AccountSecurityPage() {
                           {guessBrowserFromUA(session.user_agent)}
                         </span>
                         {session.is_current && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--qf-acid)] text-[var(--qf-ink)] font-medium">
+                          <span className="rounded-full bg-blue-700 px-2 py-0.5 text-xs font-medium text-white">
                             Current
                           </span>
                         )}
@@ -400,16 +396,14 @@ export default function AccountSecurityPage() {
                         <p>IP: {session.ip ?? "Unknown"}</p>
                         <p>Started: {formatDateTime(session.created_at)}</p>
                         {session.last_active_at && (
-                          <p>
-                            Last active: {formatDateTime(session.last_active_at)}
-                          </p>
+                          <p>Last active: {formatDateTime(session.last_active_at)}</p>
                         )}
                       </div>
                     </div>
                     {!session.is_current && (
                       <button
                         onClick={() => handleRevokeSession(session.id)}
-                        className="text-xs px-3 py-1.5 rounded-md border border-red-500/30 text-red-300 hover:bg-red-500/10 transition-colors"
+                        className="rounded-md border border-red-300 px-3 py-1.5 text-xs text-red-700 transition-colors hover:bg-red-50"
                       >
                         Revoke
                       </button>
@@ -428,9 +422,8 @@ export default function AccountSecurityPage() {
           </h2>
           <div className="p-4 rounded-lg border border-[var(--qf-ink)]/15 bg-card">
             <p className="text-sm text-[var(--qf-ink)]/70 mb-3">
-              Require all workspace members to use multi-factor authentication.
-              This protects against account takeover even if a member's password
-              is compromised.
+              Require all workspace members to use multi-factor authentication. This protects
+              against account takeover even if a member's password is compromised.
             </p>
             <div className="flex items-center gap-3">
               <label className="relative inline-flex items-center cursor-pointer">
@@ -449,8 +442,7 @@ export default function AccountSecurityPage() {
               </span>
             </div>
             <p className="text-xs text-[var(--qf-ink)]/40 mt-2">
-              Requires admin access to toggle. Changes are logged to the security
-              audit trail.
+              Requires admin access to toggle. Changes are logged to the security audit trail.
             </p>
           </div>
         </div>
@@ -462,10 +454,9 @@ export default function AccountSecurityPage() {
           </h2>
           <div className="p-4 rounded-lg border border-[var(--qf-ink)]/15 bg-card">
             <p className="text-sm text-[var(--qf-ink)]/70 mb-4">
-              Protect your account with a time-based one-time password (TOTP).
-              After enabling, you'll need to enter a 6-digit code from your
-              authenticator app (Google Authenticator, Authy, 1Password, etc.)
-              each time you sign in.
+              Protect your account with a time-based one-time password (TOTP). After enabling,
+              you'll need to enter a 6-digit code from your authenticator app (Google Authenticator,
+              Authy, 1Password, etc.) each time you sign in.
             </p>
 
             {mfaEnabled ? (
@@ -486,8 +477,8 @@ export default function AccountSecurityPage() {
                   Disable 2FA
                 </button>
                 <p className="text-xs text-[var(--qf-ink)]/40 mt-2">
-                  Disabling 2FA removes your TOTP secret and all recovery codes.
-                  If your organization enforces MFA, you may be unable to re-enable it.
+                  Disabling 2FA removes your TOTP secret and all recovery codes. If your
+                  organization enforces MFA, you may be unable to re-enable it.
                 </p>
               </div>
             ) : enrollmentSecret ? (
@@ -502,7 +493,8 @@ export default function AccountSecurityPage() {
                       {enrollmentUri}
                     </p>
                     <p className="text-xs text-[var(--qf-ink)]/40 mt-2">
-                      Or manually enter: <code className="font-mono bg-muted px-1 rounded">{enrollmentSecret}</code>
+                      Or manually enter:{" "}
+                      <code className="font-mono bg-muted px-1 rounded">{enrollmentSecret}</code>
                     </p>
                   </div>
                 </div>
@@ -514,7 +506,10 @@ export default function AccountSecurityPage() {
                     </p>
                     <div className="grid grid-cols-2 gap-1">
                       {recoveryCodes.map((code) => (
-                        <code key={code} className="text-xs font-mono bg-card px-2 py-1 rounded border border-amber-500/25">
+                        <code
+                          key={code}
+                          className="text-xs font-mono bg-card px-2 py-1 rounded border border-amber-500/25"
+                        >
                           {code}
                         </code>
                       ))}
@@ -572,14 +567,11 @@ export default function AccountSecurityPage() {
 
         {/* Step-up status */}
         <div className="border-t border-[var(--qf-ink)]/10 pt-6 mt-6">
-          <h2 className="text-lg font-semibold text-[var(--qf-ink)] mb-2">
-            Sensitive Actions
-          </h2>
+          <h2 className="text-lg font-semibold text-[var(--qf-ink)] mb-2">Sensitive Actions</h2>
           <p className="text-sm text-[var(--qf-ink)]/60">
-            Changing your password, adding workspace members, disconnecting
-            calendar integrations, and modifying billing require re-authentication
-            within the last 15 minutes. This prevents unauthorized changes from
-            a compromised session.
+            Changing your password, adding workspace members, disconnecting calendar integrations,
+            and modifying billing require re-authentication within the last 15 minutes. This
+            prevents unauthorized changes from a compromised session.
           </p>
         </div>
       </div>

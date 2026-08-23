@@ -139,8 +139,12 @@ function Manager({ companyId }: { companyId: string }) {
         </div>
       </div>
 
-      <div className="rounded-lg border">
-        <table className="w-full text-sm">
+      <div
+        className="min-w-0 overflow-x-auto rounded-lg border"
+        tabIndex={0}
+        aria-label="Locations table"
+      >
+        <table className="w-full min-w-[46rem] text-sm">
           <thead className="bg-muted/40 text-left">
             <tr>
               <th className="p-3">Name</th>
@@ -155,9 +159,11 @@ function Manager({ companyId }: { companyId: string }) {
             {rows.map((r: any) => (
               <tr key={r.id} className="border-t">
                 <td className="p-3 font-medium">{r.name}</td>
-                <td className="p-3 text-muted-foreground">{r.address ?? "—"}</td>
-                <td className="p-3">{r.phone ?? "—"}</td>
-                <td className="p-3">{r.timezone ?? "—"}</td>
+                <td className="max-w-72 break-words p-3 text-muted-foreground">
+                  {r.address ?? "—"}
+                </td>
+                <td className="break-words p-3">{r.phone ?? "—"}</td>
+                <td className="break-words p-3">{r.timezone ?? "—"}</td>
                 <td className="p-3">{r.is_active ? "Yes" : "No"}</td>
                 <td className="p-3 text-right space-x-2">
                   <Button variant="ghost" size="sm" onClick={() => edit(r)}>

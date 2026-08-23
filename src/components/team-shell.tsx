@@ -1,7 +1,9 @@
 /*
- * Signal Atlas workspace shell: persistent, task-first navigation with a
- * quiet material frame. Desktop uses an explicit accessible rail; mobile keeps
- * the full focus-trapped sheet and adds a visible daily-work dock.
+ * Command Bridge workspace shell — design reminder:
+ * a full-width operational canvas with a top navigation bridge and a route
+ * atlas, not a persistent left rail. Navigation remains truthful to server-
+ * authorized access; mobile retains an explicit, keyboard-safe navigator and
+ * a separate daily-work dock rather than relying on hover or motion.
  */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,13 +18,9 @@ import {
   FileText,
   LayoutPanelTop,
   Megaphone,
-  Menu,
   MessageSquareText,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings2,
   UsersRound,
-  X,
 } from "./icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/hooks/use-roles";
@@ -34,15 +32,12 @@ import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { LiveWorkline } from "@/components/live-workline";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
+import { WorkspaceCommandBridge } from "@/components/workspace-command-bridge";
 import { WorkspaceHealthProvider, WorkspaceStatusChip } from "@/components/workspace-health";
 // Phase 8 — the shell hosts the coalesced live region and mirrors OS motion
 // preferences onto the workspace root's data attributes.
 import { LiveAnnouncer, useWorkspaceMotion } from "@/components/accessibility-layer";
-import {
-  persistWorkspaceRailPreference,
-  readWorkspaceRailPreference,
-  WorkspaceFoundation,
-} from "@/components/workspace-foundation";
+import { WorkspaceFoundation } from "@/components/workspace-foundation";
 import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-shell";
 
 /* The contract governs identity, group taxonomy, and order. Phase 4.1. */
@@ -141,10 +136,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
     (isManager || isStaff);
   const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
-  // Keep the server and first client render identical. The persisted preference
-  // is applied after mount, avoiding a hydration mismatch for returning users.
-  const [railExpanded, setRailExpanded] = useState(false);
-  const [railPreferenceReady, setRailPreferenceReady] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   // Phase 8 — Accessibility and trust quality gates: the workspace root
@@ -188,32 +179,14 @@ export function TeamShell({ children }: { children: ReactNode }) {
     ? teamLinksOrdered.filter((link) => !link.ownerOnly || isManager)
     : [];
   const mobileDockLinks = visibleLinks.filter((link) => link.group === "Work");
+  const activeRouteLabel =
+    visibleLinks.find(
+      (link) =>
+        pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`)),
+    )?.label ?? "Workspace";
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
   // drift between contract and component is visible in the module graph.
-
-  useEffect(() => {
-    setRailExpanded(readWorkspaceRailPreference());
-    setRailPreferenceReady(true);
-  }, []);
-
-  // Phase 4.1: keyboard focus expands the rail for focus-driven users.
-  // Focus anywhere inside the rail opens it once per session focus event;
-  // the persisted explicit preference still wins on mount, and the toggle
-  // button remains the deliberate manual control.
-  const railRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    const onFocusIn = () => setRailExpanded(true);
-    rail.addEventListener("focusin", onFocusIn);
-    return () => rail.removeEventListener("focusin", onFocusIn);
-  }, []);
-
-  useEffect(() => {
-    if (!railPreferenceReady) return;
-    persistWorkspaceRailPreference(railExpanded);
-  }, [railExpanded, railPreferenceReady]);
 
   useEffect(() => {
     if (loading || (!isManager && !isStaff)) {
@@ -321,304 +294,190 @@ export function TeamShell({ children }: { children: ReactNode }) {
     }
   }
 
-  const navigation = hasVerifiedWorkspaceAccess ? (
-    <nav className="workspace-navigation space-y-6" aria-label="Workspace navigation">
-      {groups.map((group) => {
-        const links = visibleLinks.filter((link) => link.group === group);
-        if (!links.length) return null;
-        return (
-          <section key={group} aria-labelledby={`workspace-navigation-${group.toLowerCase()}`}>
-            <p
-              id={`workspace-navigation-${group.toLowerCase()}`}
-              className="workspace-nav-group-label workspace-rail-label px-3"
-            >
-              {group}
-            </p>
-            <div className="mt-2 space-y-1">
-              {links.map((link) => {
-                const Icon = link.icon;
-                const active =
-                  pathname === link.to ||
-                  (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
-                return (
-                  <Link
-                    key={link.to}
-                    to={link.to as "/dashboard"}
-                    aria-current={active ? "page" : undefined}
-                    aria-label={!railExpanded ? link.label : undefined}
-                    preload="intent"
-                    className={`workspace-nav-link flex items-center gap-3 px-3 text-sm font-semibold focus-visible:outline-none ${active ? "is-active" : ""}`}
-                    data-prism-signal={active ? "action" : "neutral"}
-                    data-prism-priority={active ? "selected" : undefined}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                    <span className="workspace-rail-label">{link.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
-    </nav>
-  ) : null;
-
   return (
-    <div
-      ref={workspaceRootRef}
-      className="que-workspace workspace-shell"
-      data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
-      data-rail-expanded={hasVerifiedWorkspaceAccess && railExpanded}
-      data-motion={motion}
-      suppressHydrationWarning
-    >
-      <WorkspaceFoundation />
-      <WorkspaceHealthProvider>
-        {/* Hydration guard: the health state (status chip) is driven by a
-            client-side diagnostics query that resolves after hydration.
-            The subtree may legitimately differ between server and client
-            paint; suppressing hydration keeps that transition benign. */}
-        <LiveAnnouncer />
-        <div className="workspace-aurora" aria-hidden="true" />
-        <aside
-          ref={railRef}
-          data-expand-modes="preference,focus,mobile-sheet"
-          className={`workspace-rail workspace-rail--atlas ${
-            hasVerifiedWorkspaceAccess ? "" : "workspace-rail--onboarding"
-          } fixed inset-y-0 left-0 z-30 hidden overflow-x-hidden p-3 lg:block`}
-          data-prism-zone="navigation"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              to="/dashboard"
-              className="flex min-w-0 items-center gap-3 rounded-xl px-1 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
-              aria-label="Que workspace home"
-            >
-              <span
-                className="workspace-brand-mark grid h-9 w-9 shrink-0 place-items-center"
-                aria-hidden="true"
-              >
-                {/* The parent link owns the accessible name. */}
-                <QueLogo contextual className="h-6 w-6" />
-              </span>
-              <span className="workspace-rail-label min-w-0">
-                <span className="block truncate text-xs font-semibold text-[var(--ws-muted)]">
-                  {loading ? "Loading workspace" : modeLabel}
-                </span>
-              </span>
-            </Link>
-            {hasVerifiedWorkspaceAccess && (
-              <button
-                type="button"
-                onClick={() => setRailExpanded((expanded) => !expanded)}
-                className="workspace-rail-toggle"
-                aria-label={
-                  railExpanded ? "Collapse workspace navigation" : "Expand workspace navigation"
-                }
-                aria-pressed={railExpanded}
-              >
-                {railExpanded ? (
-                  <PanelLeftClose size={16} strokeWidth={1.9} aria-hidden="true" />
-                ) : (
-                  <PanelLeftOpen size={16} strokeWidth={1.9} aria-hidden="true" />
-                )}
-              </button>
-            )}
-          </div>
-          <div className="mt-8">{navigation}</div>
-        </aside>
+    <>
+      <div
+        ref={workspaceRootRef}
+        className="que-workspace workspace-shell min-h-screen w-full min-w-0 overflow-x-clip"
+        data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
+        data-motion={motion}
+        suppressHydrationWarning
+      >
+        <WorkspaceFoundation />
+        <WorkspaceHealthProvider>
+          {/* Hydration guard: the health state (status chip) is driven by a
+              client-side diagnostics query that resolves after hydration.
+              The subtree may legitimately differ between server and client
+              paint; suppressing hydration keeps that transition benign. */}
+          <LiveAnnouncer />
+          <div className="workspace-aurora" aria-hidden="true" />
+          {hasVerifiedWorkspaceAccess && (
+            <WorkspaceCommandBridge
+              companyIdentityLabel={companyIdentityLabel}
+              dialogRef={mobileDialogRef}
+              groups={groups}
+              isManager={isManager}
+              links={visibleLinks}
+              modeLabel={modeLabel}
+              navigationOpen={mobileNavigationOpen}
+              onNavigationOpenChange={setMobileNavigationOpen}
+              pathname={pathname}
+            />
+          )}
 
-        <header
-          className="workspace-topbar workspace-topbar--atlas workspace-shell-offset sticky top-0 z-20 flex h-16 items-center justify-between px-4 backdrop-blur-xl lg:px-8"
-          data-prism-zone="navigation"
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            {hasVerifiedWorkspaceAccess && (
-              <button
-                type="button"
-                ref={mobileTriggerRef}
-                onClick={() => setMobileNavigationOpen(true)}
-                className="workspace-icon-button grid place-items-center lg:hidden focus-visible:outline-none"
-                aria-label="Open workspace navigation"
-                aria-controls="workspace-mobile-navigation"
-                aria-expanded={mobileNavigationOpen}
-              >
-                <Menu className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-              </button>
-            )}
-            <div className="min-w-0" data-cluster-member="company-identity">
-              <p className="truncate text-sm font-bold text-[var(--ws-ink)]">
-                {companyIdentityLabel}
-              </p>
-              <p
-                className="hidden truncate text-xs font-semibold text-[var(--ws-muted)] sm:block"
-                data-cluster-member="active-role"
-              >
-                {modeLabel}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {hasVerifiedWorkspaceAccess && <WorkspaceStatusChip />}
-            {/* Phase 4.3 named persona switcher — invisible until the deferred,
-                authorized customer-context envelope resolves. */}
-            <span suppressHydrationWarning>
-              {/* Hydration guard: the persona switcher mounts only after the
-                  client-side authority envelope resolves; on the server the
-                  mount point is empty. Suppressing hydration here prevents
-                  the legitimate mount transition from being treated as an
-                  error. */}
-              <PersonaSwitcher envelope={envelope} activePersona={persona} />
-            </span>
-            <div className="relative">
-              <button
-                ref={accountTriggerRef}
-                type="button"
-                onClick={() => {
-                  setAccountMenuOpen((open) => !open);
-                }}
-                className="workspace-menu-button inline-flex items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none"
-                aria-expanded={accountMenuOpen}
-                aria-controls="workspace-account-menu"
-              >
-                Account{" "}
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${accountMenuOpen ? "rotate-180" : ""}`}
-                  strokeWidth={1.9}
-                  aria-hidden="true"
-                />
-              </button>
-              {accountMenuOpen && (
-                <div
-                  id="workspace-account-menu"
-                  ref={accountMenuRef}
-                  role="group"
-                  aria-label="Account actions"
-                  className="workspace-account-menu absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
-                >
-                  {/* Phase 4.3: the account menu's customer entry is now
-                      governed by the persona authority envelope — the legacy
-                      `hasCustomerContext` read degrades to the same answer. */}
-                  {(envelope?.authorized ?? hasCustomerContext) && (
-                    <Link
-                      to="/account/bookings"
-                      preload="intent"
-                      className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
-                    >
-                      <CalendarDays
-                        className="h-4 w-4 text-[var(--ws-action)]"
-                        strokeWidth={1.9}
-                        aria-hidden="true"
-                      />
-                      My appointments
-                    </Link>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void signOut()}
-                    className="workspace-account-menu__item workspace-account-menu__item--quiet flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--ws-muted)] hover:bg-[var(--ws-surface-muted)] hover:text-[var(--ws-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
-                  >
-                    Sign out
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
-
-        {hasVerifiedWorkspaceAccess && !localVisualFixture && (
-          <div className="workspace-shell-offset workspace-workline-wrap" suppressHydrationWarning>
-            {/* Hydration guard: on the server the workline renders its pending
-                skeleton while the client hydrates with live data (or the
-                reverse when a fresh query resolves server-side). Both shapes
-                are legitimate; suppressing hydration on this wrap keeps the
-                React error boundary out of ordinary loading transitions. */}
-            <LiveWorkline />
-          </div>
-        )}
-
-        {hasVerifiedWorkspaceAccess && mobileNavigationOpen && (
-          <div
-            id="workspace-mobile-navigation"
-            ref={mobileDialogRef}
-            className="workspace-mobile-navigation fixed inset-0 z-50 lg:hidden"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Workspace navigation"
+          <header
+            className="workspace-topbar workspace-topbar--command sticky top-0 z-20 flex h-16 min-w-0 items-center justify-between px-4 backdrop-blur-xl lg:px-8"
             data-prism-zone="navigation"
           >
-            <button
-              className="absolute inset-0 bg-[color-mix(in_srgb,var(--ws-canvas)_55%,transparent)] backdrop-blur-[2px]"
-              onClick={() => setMobileNavigationOpen(false)}
-              aria-label="Close workspace navigation"
-            />
-            <aside className="workspace-rail workspace-rail--mobile relative flex h-full w-[min(18rem,calc(100vw-2.5rem))] flex-col overflow-y-auto p-4 shadow-[var(--ws-shadow-float)]">
-              <div className="flex items-center justify-between">
-                {/* The home link owns the accessible name for the contextual mark. */}
-                <Link
-                  to="/dashboard"
-                  className="workspace-brand-mark grid h-9 w-9 place-items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
-                  aria-label="QUE workspace home"
-                  onClick={() => setMobileNavigationOpen(false)}
-                >
-                  <QueLogo contextual className="h-6 w-6" />
-                </Link>
+            <div className="flex min-w-0 items-center gap-3">
+              {hasVerifiedWorkspaceAccess && (
                 <button
                   type="button"
-                  onClick={() => setMobileNavigationOpen(false)}
-                  className="workspace-icon-button grid place-items-center focus-visible:outline-none"
-                  aria-label="Close workspace navigation"
+                  ref={mobileTriggerRef}
+                  onClick={() => setMobileNavigationOpen(true)}
+                  className="workspace-command-trigger inline-flex min-h-10 items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none"
+                  aria-label="Browse workspace routes"
+                  aria-controls="workspace-command-navigator"
+                  aria-expanded={mobileNavigationOpen}
                 >
-                  <X className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+                  <LayoutPanelTop className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                  <span className="hidden sm:inline">Browse workspace</span>
                 </button>
+              )}
+              <div className="min-w-0" data-cluster-member="company-identity">
+                <p className="truncate text-sm font-bold text-[var(--ws-ink)]">
+                  {companyIdentityLabel}
+                </p>
+                <p
+                  className="hidden truncate text-xs font-semibold text-[var(--ws-muted)] sm:block"
+                  data-cluster-member="active-role"
+                >
+                  {hasVerifiedWorkspaceAccess ? activeRouteLabel : modeLabel}
+                </p>
               </div>
-              <div className="mt-8">{navigation}</div>
-            </aside>
-          </div>
-        )}
-
-        <main
-          id="workspace-main"
-          data-shell="team"
-          data-cluster="company-identity,active-role,account-profile-control,contextual-live-signal"
-          className={`workspace-shell-offset relative min-h-[calc(100dvh-4rem)] workspace-main-grid ${
-            hasVerifiedWorkspaceAccess ? "" : "workspace-main-grid--onboarding"
-          }`}
-        >
-          <WorkspaceRouteAnnouncer pathname={pathname} />
-          <div key={pathname} className="workspace-route-content">
-            {children}
-          </div>
-          {hasVerifiedWorkspaceAccess && (
-            <nav
-              className="workspace-mobile-dock lg:hidden"
-              aria-label="Daily workspace navigation"
-              data-prism-zone="navigation"
-            >
-              {mobileDockLinks.map((link) => {
-                const Icon = link.icon;
-                const active =
-                  pathname === link.to ||
-                  (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
-                return (
-                  <Link
-                    key={link.to}
-                    to={link.to as "/dashboard"}
-                    preload="intent"
-                    aria-current={active ? "page" : undefined}
-                    className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
-                    data-prism-signal={active ? "action" : "neutral"}
-                    data-prism-priority={active ? "selected" : undefined}
+            </div>
+            <div className="flex items-center gap-2">
+              {hasVerifiedWorkspaceAccess && <WorkspaceStatusChip />}
+              {/* Phase 4.3 named persona switcher — invisible until the deferred,
+                  authorized customer-context envelope resolves. */}
+              <span suppressHydrationWarning>
+                {/* Hydration guard: the persona switcher mounts only after the
+                    client-side authority envelope resolves; on the server the
+                    mount point is empty. Suppressing hydration here prevents
+                    the legitimate mount transition from being treated as an
+                    error. */}
+                <PersonaSwitcher envelope={envelope} activePersona={persona} />
+              </span>
+              <div className="relative">
+                <button
+                  ref={accountTriggerRef}
+                  type="button"
+                  onClick={() => {
+                    setAccountMenuOpen((open) => !open);
+                  }}
+                  className="workspace-menu-button inline-flex items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none"
+                  aria-expanded={accountMenuOpen}
+                  aria-controls="workspace-account-menu"
+                >
+                  Account{" "}
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${accountMenuOpen ? "rotate-180" : ""}`}
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                  />
+                </button>
+                {accountMenuOpen && (
+                  <div
+                    id="workspace-account-menu"
+                    ref={accountMenuRef}
+                    role="group"
+                    aria-label="Account actions"
+                    className="workspace-account-menu absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
                   >
-                    <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-                    <span>{link.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
+                    {/* Phase 4.3: the account menu's customer entry is now
+                        governed by the persona authority envelope — the legacy
+                        `hasCustomerContext` read degrades to the same answer. */}
+                    {(envelope?.authorized ?? hasCustomerContext) && (
+                      <Link
+                        to="/account/bookings"
+                        preload="intent"
+                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                      >
+                        <CalendarDays
+                          className="h-4 w-4 text-[var(--ws-action)]"
+                          strokeWidth={1.9}
+                          aria-hidden="true"
+                        />
+                        My appointments
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void signOut()}
+                      className="workspace-account-menu__item workspace-account-menu__item--quiet flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--ws-muted)] hover:bg-[var(--ws-surface-muted)] hover:text-[var(--ws-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {hasVerifiedWorkspaceAccess && !localVisualFixture && (
+            <div className="workspace-workline-wrap min-w-0" suppressHydrationWarning>
+              {/* Hydration guard: on the server the workline renders its pending
+                  skeleton while the client hydrates with live data (or the
+                  reverse when a fresh query resolves server-side). Both shapes
+                  are legitimate; suppressing hydration on this wrap keeps the
+                  React error boundary out of ordinary loading transitions. */}
+              <LiveWorkline />
+            </div>
           )}
-        </main>
-      </WorkspaceHealthProvider>
-    </div>
+
+          <main
+            id="workspace-main"
+            data-shell="team"
+            data-cluster="company-identity,active-role,account-profile-control,contextual-live-signal"
+            className={`relative min-h-[calc(100dvh-4rem)] min-w-0 w-full max-w-full workspace-main-grid ${
+              hasVerifiedWorkspaceAccess ? "" : "workspace-main-grid--onboarding"
+            }`}
+          >
+            <WorkspaceRouteAnnouncer pathname={pathname} />
+            <div key={pathname} className="workspace-route-content min-w-0 max-w-full">
+              {children}
+            </div>
+            {hasVerifiedWorkspaceAccess && (
+              <nav
+                className="workspace-mobile-dock lg:hidden"
+                aria-label="Daily workspace navigation"
+                data-prism-zone="navigation"
+              >
+                {mobileDockLinks.map((link) => {
+                  const Icon = link.icon;
+                  const active =
+                    pathname === link.to ||
+                    (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+                  return (
+                    <Link
+                      key={link.to}
+                      to={link.to as "/dashboard"}
+                      preload="intent"
+                      aria-current={active ? "page" : undefined}
+                      className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
+                      data-prism-signal={active ? "action" : "neutral"}
+                      data-prism-priority={active ? "selected" : undefined}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                      <span>{link.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+          </main>
+        </WorkspaceHealthProvider>
+      </div>
+    </>
   );
 }

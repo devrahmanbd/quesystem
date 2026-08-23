@@ -1,3 +1,4 @@
+// Account shell style: a quiet personal workspace with consistent header, tabs, and resilient recovery states.
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,9 +14,17 @@ import { CustomerShell } from "@/components/customer-shell";
 export const Route = createFileRoute("/_authenticated/account/reviews")({
   component: AccountReviewsPage,
   errorComponent: ({ error }) => (
-    <div className="container-editorial py-12 text-destructive">{error.message}</div>
+    <CustomerShell>
+      <section className="max-w-3xl py-4 text-destructive" role="alert">
+        {error.message}
+      </section>
+    </CustomerShell>
   ),
-  notFoundComponent: () => <div className="container-editorial py-12">Not found.</div>,
+  notFoundComponent: () => (
+    <CustomerShell>
+      <section className="max-w-3xl py-4">Not found.</section>
+    </CustomerShell>
+  ),
 });
 
 function AccountReviewsPage() {
