@@ -191,8 +191,8 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 ### Scoped GitHub delivery — 2026-08-23
 
 - [x] Review the current branch, remote, and large working tree before staging; include only the verified workspace navigation, icon-crash, test, and roadmap changes required for this repair. `main` is aligned with `origin/main` before this delivery; unrelated application, migration, and security work remains intentionally unstaged.
-- [x] Create a descriptive commit after confirming the staged diff and repository integrity checks. Created `45fdbec` with the message `fix(dashboard): repair navigation shell and icon crash`.
-- [ ] Push the scoped commit to the configured upstream branch and record the commit identifier and remote outcome.
+- [x] Create a descriptive commit after confirming the staged diff and repository integrity checks. Created and amended `3494f26` with the message `fix(dashboard): repair navigation shell and icon crash`.
+- [x] Push the scoped commit to the configured upstream branch and record the commit identifier and remote outcome. Pushed `9b11a31..3494f26` to `origin/main` at `https://github.com/devrahmanbd/quesystem2`.
 
 ### Dashboard system rebuild
 
