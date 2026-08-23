@@ -1407,10 +1407,10 @@ mark.doc-mark {
 .que-workspace {
   /* Prism Control: semantic tokens belong to the subscriber domain only. */
   /* ============================================================
-     Signal Atlas — Workspace Premium Palette (2026-08-21)
-     The marketing pages use --qf-* tokens (navy #07111f, lime #d2ff3f).
-     This maps the same premium palette onto the workspace so the
-     dashboard feels like the same product as the marketing site.
+     Signal Atlas — Workspace Premium Palette (2026-08-23)
+     The marketing pages retain their own --qf-* palette. The workspace uses
+     a quieter cobalt action axis so long operational sessions remain focused
+     without the visual agitation of a lime-led primary color.
      ============================================================ */
   --ws-canvas: #07111f;
   --ws-surface: #0b1727;
@@ -1421,11 +1421,11 @@ mark.doc-mark {
   --ws-subtle: #7f92a8;
   --ws-border: rgba(218, 231, 232, 0.13);
   --ws-border-strong: rgba(218, 231, 232, 0.24);
-  --ws-action: #d2ff3f;
-  --ws-action-strong: #b8e635;
-  --ws-action-soft: rgba(210, 255, 63, 0.12);
-  --ws-action-pressed: #a5d62e;
-  --ws-action-disabled: rgba(210, 255, 63, 0.3);
+  --ws-action: #6f9bff;
+  --ws-action-strong: #b9ccff;
+  --ws-action-soft: rgba(111, 155, 255, 0.16);
+  --ws-action-pressed: #4f7fdf;
+  --ws-action-disabled: rgba(111, 155, 255, 0.32);
   --ws-violet: #a78bfa;
   --ws-violet-soft: rgba(167, 139, 250, 0.12);
   --ws-coral: #ff8767;
@@ -1438,7 +1438,7 @@ mark.doc-mark {
   --ws-warning-soft: rgba(251, 191, 36, 0.12);
   --ws-danger: #f87171;
   --ws-danger-soft: rgba(248, 113, 113, 0.12);
-  --ws-focus: rgba(210, 255, 63, 0.38);
+  --ws-focus: rgba(111, 155, 255, 0.48);
   /* Progressive enhancement only: the opaque/rgba fallback above is the
      first-paint contract for engines without color-mix support. */
   @supports (color: color-mix(in srgb, black 50%, transparent)) {
@@ -1451,7 +1451,7 @@ mark.doc-mark {
   --ws-radius-panel: 1.125rem;
   --ws-shadow-float:
     0 22px 54px -30px rgba(0, 0, 0, 0.5), 0 8px 20px -16px rgba(0, 0, 0, 0.3);
-  --ws-shadow-active: 0 14px 30px -20px rgba(210, 255, 63, 0.3);
+  --ws-shadow-active: 0 14px 30px -20px rgba(111, 155, 255, 0.38);
   --ws-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ws-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ws-duration-press: 90ms;
@@ -1670,7 +1670,7 @@ mark.doc-mark {
   position: fixed;
   inset: 0;
   background-image:
-    radial-gradient(60rem 40rem at 8% 12%, rgba(210, 255, 63, 0.015), transparent 60%),
+    radial-gradient(60rem 40rem at 8% 12%, rgba(119, 165, 255, 0.018), transparent 60%),
     radial-gradient(50rem 35rem at 88% 8%, rgba(167, 139, 250, 0.01), transparent 55%),
     radial-gradient(45rem 30rem at 72% 88%, rgba(111, 216, 255, 0.008), transparent 55%);
   pointer-events: none;
@@ -2017,6 +2017,8 @@ mark.doc-mark {
 
 .workspace-rail {
   border-right: 1px solid var(--ws-border);
+  isolation: isolate;
+  overscroll-behavior: contain;
 }
 
 .workspace-topbar {
@@ -2031,12 +2033,24 @@ mark.doc-mark {
 }
 
 .workspace-brand-mark {
+  position: relative;
+  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--ws-action) 40%, var(--ws-border));
   border-radius: 0.875rem;
   background: linear-gradient(145deg, #0d1b2e, #142133);
   box-shadow:
-    0 8px 18px -14px rgba(210, 255, 63, 0.2),
+    0 8px 18px -14px rgba(111, 155, 255, 0.24),
     0 1px 0 rgba(218, 231, 232, 0.08) inset;
+}
+
+.workspace-brand-mark::before {
+  position: absolute;
+  inset: -80%;
+  z-index: -1;
+  background: radial-gradient(circle, rgba(111, 155, 255, 0.42), transparent 62%);
+  content: "";
+  opacity: 0.46;
+  transform: translate3d(-14%, 10%, 0);
 }
 
 .workspace-nav-group-label,
@@ -2050,6 +2064,8 @@ mark.doc-mark {
 }
 
 .workspace-nav-link {
+  position: relative;
+  overflow: hidden;
   min-height: 2.75rem;
   border: 1px solid transparent;
   border-radius: var(--ws-radius-control);
@@ -2066,7 +2082,7 @@ mark.doc-mark {
 .workspace-nav-link:hover {
   background: var(--ws-surface-muted);
   color: var(--ws-ink);
-  box-shadow: 0 0 20px rgba(210, 255, 63, 0.04);
+  box-shadow: 0 0 20px rgba(111, 155, 255, 0.07);
 }
 
 .workspace-nav-link:active,
@@ -2076,9 +2092,19 @@ mark.doc-mark {
 
 .workspace-nav-link.is-active {
   border-color: color-mix(in srgb, var(--ws-action) 30%, transparent);
-  background: linear-gradient(105deg, var(--ws-action-soft), rgba(167, 139, 250, 0.06));
-  box-shadow: inset 3px 0 0 var(--ws-action), 0 0 16px rgba(210, 255, 63, 0.06);
+  background: linear-gradient(105deg, var(--ws-action-soft), color-mix(in srgb, var(--ws-action-soft) 18%, transparent));
+  box-shadow: inset 3px 0 0 var(--ws-action), 0 0 16px rgba(111, 155, 255, 0.12);
   color: var(--ws-action);
+}
+
+.workspace-nav-link.is-active::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(180deg, var(--ws-live), var(--ws-action));
+  content: "";
+  transform: scaleY(0.64);
 }
 
 .workspace-nav-link:focus-visible,
@@ -2133,12 +2159,12 @@ mark.doc-mark {
 .workspace-button--primary {
   background: linear-gradient(125deg, var(--ws-action), color-mix(in srgb, var(--ws-action) 88%, var(--ws-violet) 18%));
   color: #07111f;
-  box-shadow: var(--ws-shadow-active), 0 0 24px -10px rgba(210, 255, 63, 0.5);
+  box-shadow: var(--ws-shadow-active), 0 0 24px -10px rgba(111, 155, 255, 0.5);
 }
 
 .workspace-button--primary:hover:not(:disabled) {
   background: linear-gradient(125deg, color-mix(in srgb, var(--ws-action) 110%, transparent), var(--ws-action));
-  box-shadow: var(--ws-shadow-active), 0 0 32px -10px rgba(210, 255, 63, 0.7);
+  box-shadow: var(--ws-shadow-active), 0 0 32px -10px rgba(111, 155, 255, 0.7);
   transform: translateY(-1px);
 }
 .workspace-button--primary:active:not(:disabled) {
@@ -2391,7 +2417,7 @@ mark.doc-mark {
   left: 1.5rem;
   right: 1.5rem;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(210, 255, 63, 0.14), transparent);
+  background: linear-gradient(90deg, transparent, rgba(111, 155, 255, 0.18), transparent);
   pointer-events: none;
 }
 
@@ -2493,7 +2519,7 @@ mark.doc-mark {
   border: 1px solid color-mix(in srgb, var(--ws-action) 18%, var(--ws-border));
   border-radius: 0.875rem;
   background: linear-gradient(125deg, var(--ws-action-soft), var(--ws-violet-soft));
-  box-shadow: 0 1px 0 rgba(237, 242, 240, 0.07) inset, 0 20px 40px -24px rgba(210, 255, 63, 0.14);
+  box-shadow: 0 1px 0 rgba(237, 242, 240, 0.07) inset, 0 20px 40px -24px rgba(111, 155, 255, 0.18);
   position: relative;
   overflow: hidden;
 }
@@ -2504,7 +2530,7 @@ mark.doc-mark {
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(210, 255, 63, 0.55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(111, 155, 255, 0.58), transparent);
   pointer-events: none;
 }
 
@@ -2519,7 +2545,7 @@ mark.doc-mark {
   background: var(--ws-surface);
   color: var(--ws-action);
   border: 1px solid rgba(218, 231, 232, 0.08);
-  box-shadow: 0 4px 16px -10px rgba(210, 255, 63, 0.18);
+  box-shadow: 0 4px 16px -10px rgba(111, 155, 255, 0.22);
 }
 .workspace-empty-state__icon--success {
   box-shadow: 0 4px 16px -10px rgba(34, 197, 94, 0.22);
@@ -2636,7 +2662,7 @@ mark.doc-mark {
   color: var(--ws-muted);
   font-size: 0.875rem;
   line-height: 1.35rem;
-  background: rgba(210, 255, 63, 0.015);
+  background: rgba(111, 155, 255, 0.025);
 }
 
 .workspace-empty-state--compact {
@@ -2861,6 +2887,51 @@ mark.doc-mark {
   outline-offset: 2px;
 }
 
+.workspace-rail__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.workspace-rail__home {
+  min-width: 0;
+}
+
+@keyframes workspace-cobalt-drift {
+  0%,
+  100% {
+    opacity: 0.34;
+    transform: translate3d(-14%, 10%, 0);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate3d(13%, -10%, 0);
+  }
+}
+
+@keyframes workspace-cobalt-signal {
+  0%,
+  100% {
+    opacity: 0.64;
+    transform: scaleY(0.64);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleY(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-brand-mark::before {
+    animation: workspace-cobalt-drift 6.5s var(--ws-ease-in-out) infinite;
+  }
+
+  .workspace-nav-link.is-active::before {
+    animation: workspace-cobalt-signal 2.8s var(--ws-ease-in-out) infinite;
+  }
+}
+
 @media (min-width: 1024px) {
   .workspace-rail {
     width: 5rem;
@@ -2874,15 +2945,45 @@ mark.doc-mark {
   }
 
   .workspace-rail-label {
+    display: block;
+    max-width: 0;
+    overflow: hidden;
     opacity: 0;
     pointer-events: none;
     white-space: nowrap;
-    transition: opacity 120ms var(--ws-ease-out);
+    transition:
+      max-width 180ms var(--ws-ease-out),
+      opacity 120ms var(--ws-ease-out);
   }
 
   .workspace-rail .workspace-nav-link {
+    width: 2.75rem;
+    min-width: 2.75rem;
     justify-content: center;
     padding-inline: 0.875rem;
+  }
+
+  /* The shared SidebarMenuButton compacts to an icon-sized link when its
+     nearest `.group` exposes `data-collapsible="icon"`. The rail itself is
+     that group: keeping this centering rule here preserves the established
+     5rem geometry while enabling the primitive's tooltips and labels. */
+  .workspace-rail[data-collapsible="icon"] .workspace-nav-link {
+    margin-inline: auto;
+  }
+
+  .workspace-shell:not([data-rail-expanded="true"]) .workspace-rail__head {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0.375rem;
+  }
+
+  .workspace-shell:not([data-rail-expanded="true"]) .workspace-rail__home {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .workspace-shell:not([data-rail-expanded="true"]) .workspace-rail-toggle {
+    justify-self: center;
   }
 
   .workspace-rail .workspace-nav-group-label {
@@ -2898,10 +2999,12 @@ mark.doc-mark {
     margin-left: 15.5rem;
   }
   .workspace-shell[data-rail-expanded="true"] .workspace-rail-label {
+    max-width: 13rem;
     opacity: 1;
     pointer-events: auto;
   }
   .workspace-shell[data-rail-expanded="true"] .workspace-rail .workspace-nav-link {
+    width: 100%;
     justify-content: flex-start;
   }
   .workspace-shell[data-rail-expanded="true"] .workspace-rail .workspace-nav-group-label {
@@ -2910,6 +3013,24 @@ mark.doc-mark {
 }
 
 @media (max-width: 1023px) {
+  /* The mobile workspace is one visual viewport. Route transitions create a
+   * stacking context, so every shell boundary needs an intrinsic-width reset;
+   * otherwise a wide child can shrink the dark canvas while the fixed dock
+   * still spans the viewport and loses pointer priority. */
+  .workspace-shell,
+  .workspace-shell-offset,
+  .workspace-main-grid,
+  .workspace-route-content {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .workspace-shell,
+  .workspace-route-content {
+    overflow-x: clip;
+  }
+
   .workspace-shell-offset {
     margin-left: 0;
   }
@@ -2923,13 +3044,14 @@ mark.doc-mark {
     right: 0.75rem;
     bottom: max(0.75rem, env(safe-area-inset-bottom));
     left: 0.75rem;
-    z-index: 25;
+    z-index: 40;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     border: 1px solid color-mix(in srgb, var(--ws-border) 86%, transparent);
     border-radius: 1rem;
     background: color-mix(in srgb, var(--ws-surface) 96%, var(--ws-canvas));
     box-shadow: var(--ws-shadow-float);
+    pointer-events: auto;
   }
 
   .workspace-mobile-dock__link {
@@ -2970,7 +3092,10 @@ mark.doc-mark {
 @media (prefers-reduced-motion: reduce) {
   .workspace-shell-offset,
   .workspace-rail,
-  .workspace-rail-label {
+  .workspace-rail-label,
+  .workspace-brand-mark::before,
+  .workspace-nav-link.is-active::before {
+    animation: none !important;
     transition: none !important;
   }
 }
@@ -3376,16 +3501,6 @@ mark.doc-mark {
 .workspace-deck-root > .workspace-decision:first-of-type,
 .workspace-deck-root > div:has(> .workspace-decision:first-of-type) {
   position: relative;
-}
-.workspace-deck-root > .workspace-decision:first-of-type::after {
-  content: "";
-  position: absolute;
-  top: -40%;
-  left: 30%;
-  width: 40%;
-  height: 70%;
-  background: radial-gradient(ellipse at center, rgba(210, 255, 63, 0.06), transparent 70%);
-  pointer-events: none;
 }
 .workspace-deck__heading {
   padding: 0.25rem 0;
@@ -8465,17 +8580,18 @@ mark.doc-mark {
 .que-flagship__skip {
   position: absolute;
   left: 1rem;
-  top: -4rem;
+  top: 1rem;
   z-index: 30;
   border-radius: 0.6rem;
   background: var(--qf-acid);
   color: var(--qf-ink);
   padding: 0.75rem 1rem;
   font-weight: 700;
-  transition: top 0.2s;
+  transform: translateY(-5rem);
+  transition: transform 0.2s var(--ws-ease-out);
 }
 .que-flagship__skip:focus {
-  top: 1rem;
+  transform: translateY(0);
 }
 .que-flagship__global-nav {
   width: 100%;
@@ -10584,6 +10700,11 @@ mark.doc-mark {
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.34);
   backdrop-filter: blur(24px) saturate(150%);
 }
+.que-site-nav__mega[hidden],
+.que-site-nav__mobile[hidden],
+.que-site-nav__mobile-backdrop[hidden] {
+  display: none !important;
+}
 .que-site-nav__mega-intro {
   display: flex;
   flex-direction: column;
@@ -10669,6 +10790,9 @@ mark.doc-mark {
 .que-site-nav__mobile {
   display: none;
 }
+.que-site-nav__mobile-backdrop {
+  display: none;
+}
 @media (max-width: 900px) {
   .que-site-nav {
     padding: 12px 14px;
@@ -10685,8 +10809,8 @@ mark.doc-mark {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border-radius: 10px;
     cursor: pointer;
   }
@@ -10696,7 +10820,8 @@ mark.doc-mark {
     background: rgba(215, 255, 56, 0.08);
   }
   .que-site-nav__mobile {
-    position: absolute;
+    position: fixed;
+    z-index: 2;
     top: 76px;
     right: 14px;
     left: 14px;
@@ -10709,6 +10834,16 @@ mark.doc-mark {
     background: rgba(10, 22, 38, 0.98);
     box-shadow: 0 28px 80px rgba(0, 0, 0, 0.38);
   }
+  .que-site-nav__mobile-backdrop {
+    position: fixed;
+    z-index: 1;
+    inset: 0;
+    display: block;
+    width: 100%;
+    border: 0;
+    background: rgba(3, 11, 20, 0.64);
+    cursor: default;
+  }
   .que-site-nav__mobile-head {
     display: flex;
     align-items: center;
@@ -10717,6 +10852,10 @@ mark.doc-mark {
   }
   .que-site-nav__mobile-close {
     display: inline-flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
     border: 0;
     color: #f6f8f7;
     background: transparent;
@@ -13248,6 +13387,11 @@ mark.doc-mark {
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  color: #d2ff3f;
+}
+.que-why-page__frag-center-mark {
+  width: 2.3rem;
+  height: 2.3rem;
   color: #d2ff3f;
 }
 .que-why-page__frag-center span {
@@ -17154,14 +17298,9 @@ mark.doc-mark {
 
 .que-solutions-page__foundation-mark {
   flex: 0 0 auto;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  width: 2rem;
+  height: 2rem;
   color: var(--qf-ink);
-  background: var(--qf-acid);
-  border-radius: 6px;
-  padding: 7px 12px;
 }
 
 .que-solutions-page__foundation-core p {
@@ -21193,14 +21332,9 @@ mark.doc-mark {
   margin-bottom: 1rem;
 }
 .que-multilocation-page__central-mark {
-  font-family: "Sora", sans-serif;
-  font-weight: 800;
-  font-size: 0.95rem;
+  width: 2.15rem;
+  height: 2.15rem;
   color: #07111f;
-  background: var(--qf-acid, #d2ff3f);
-  border-radius: 7px;
-  padding: 0.35rem 0.7rem;
-  letter-spacing: 0.05em;
 }
 .que-multilocation-page__central-label {
   font-weight: 700;
@@ -21368,15 +21502,9 @@ mark.doc-mark {
   align-items: center;
 }
 .que-multilocation-page__split-que-mark {
-  font-family: "Sora", sans-serif;
-  font-weight: 800;
-  font-size: 1rem;
-  background: #07111f;
+  width: 2.5rem;
+  height: 2.5rem;
   color: var(--qf-acid, #d2ff3f);
-  border-radius: 8px;
-  padding: 0.5rem 0.9rem;
-  letter-spacing: 0.08em;
-  text-align: center;
 }
 .que-multilocation-page__split-reveal h3 {
   font-family: "Sora", sans-serif;
@@ -22521,7 +22649,6 @@ mark.doc-mark {
   padding: 0 1.1rem 1rem;
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.3s ease, padding 0.3s ease;
 }
 .que-multilocation-page__faq-item--open .que-multilocation-page__faq-answer {
   max-height: 300px;
@@ -25437,6 +25564,11 @@ mark.doc-mark {
   from { opacity: 0; transform: translateY(-0.25rem) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@media (prefers-reduced-motion: reduce) {
+  .que-site-nav__mega {
+    animation: none;
+  }
+}
 .workspace-rail,
 .workspace-topbar {
   box-shadow: inset 0 1px 0 rgba(237, 242, 240, 0.07), 1px 0 0 color-mix(in srgb, var(--ws-live) 7%, transparent);
@@ -25637,7 +25769,7 @@ mark.doc-mark {
 
 /*
  * Signal Atlas — authenticated component-system extension.
- * Mineral surfaces establish calm; electric lime marks decisive commitment;
+ * Mineral surfaces establish calm; cobalt marks decisive commitment;
  * aqua provides live orientation. The layer styles existing semantic hooks
  * only, so access gates, form behavior, booking mutations, and recovery states
  * remain owned by their components.
@@ -25733,7 +25865,7 @@ mark.doc-mark {
   height: 1.25rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ws-live) 26%, transparent);
-  filter: blur(0.2rem);
+  box-shadow: 0 0 0.45rem color-mix(in srgb, var(--ws-live) 18%, transparent);
 }
 
 .workspace-rail-toggle,
@@ -25975,7 +26107,7 @@ mark.doc-mark {
 .workspace-runway__mode.is-selected {
   border-color: color-mix(in srgb, var(--ws-action) 58%, var(--ws-border));
   background: linear-gradient(115deg, color-mix(in srgb, var(--ws-action-soft) 88%, transparent), color-mix(in srgb, var(--ws-live-soft) 28%, transparent));
-  box-shadow: inset 2px 0 0 var(--ws-action), 0 0.8rem 1.6rem -1.6rem rgba(210, 255, 63, 0.82);
+  box-shadow: inset 2px 0 0 var(--ws-action), 0 0.8rem 1.6rem -1.6rem rgba(111, 155, 255, 0.46);
 }
 
 .workspace-day-schedule__header,
@@ -25994,8 +26126,7 @@ mark.doc-mark {
 
 @media (max-width: 1023px) {
   .workspace-mobile-navigation > button {
-    background: color-mix(in srgb, var(--ws-canvas) 70%, transparent) !important;
-    backdrop-filter: blur(5px);
+    background: var(--ws-canvas) !important;
   }
 
   .workspace-rail--mobile {
@@ -26072,5 +26203,571 @@ mark.doc-mark {
 
   .workspace-bookings-empty .workspace-button {
     margin-left: 0;
+  }
+}
+
+/* Cobalt Workbench navigation replacement: shared groups, responsive sheet,
+ * compact icon rail, and a dock with a single route hierarchy. */
+@media (min-width: 1024px) {
+  .workspace-sidebar--desktop { width: 16.5rem; }
+  .workspace-sidebar--desktop[data-state="collapsed"] { width: 4.75rem; }
+  .workspace-shell[data-rail-expanded="true"] .workspace-shell-offset { margin-left: 16.5rem; }
+  .workspace-shell:not([data-rail-expanded="true"]) .workspace-shell-offset { margin-left: 4.75rem; }
+}
+
+.workspace-sidebar {
+  isolation: isolate;
+  overflow: hidden;
+  border-right: 1px solid color-mix(in srgb, var(--ws-border) 86%, var(--ws-action) 14%);
+  background:
+    radial-gradient(18rem 12rem at 0% 0%, color-mix(in srgb, var(--ws-action-soft) 34%, transparent), transparent 76%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ws-surface) 98%, #071120), var(--ws-surface) 48%, color-mix(in srgb, var(--ws-canvas) 82%, var(--ws-surface)));
+  box-shadow: inset -1px 0 rgba(255, 255, 255, 0.025), 1.25rem 0 3rem -2.5rem rgba(0, 0, 0, 0.92);
+  transition: width 220ms var(--ws-ease-out), box-shadow 220ms var(--ws-ease-out);
+}
+
+.workspace-sidebar::after {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 0.125rem;
+  background: linear-gradient(90deg, transparent, var(--ws-action), var(--ws-live), transparent);
+  content: "";
+  opacity: 0.72;
+}
+
+.workspace-sidebar__header { padding: 0.875rem 0.75rem 0.625rem; }
+
+.workspace-sidebar__workspace-control {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.workspace-sidebar__workspace-link {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.875rem;
+  padding: 0.375rem;
+  color: var(--ws-ink);
+  outline: none;
+  transition: background-color 160ms var(--ws-ease-out), color 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out);
+}
+
+.workspace-sidebar__workspace-link:hover { background: color-mix(in srgb, var(--ws-action-soft) 54%, transparent); }
+.workspace-sidebar__workspace-link:active { transform: scale(0.985); }
+
+.workspace-sidebar__workspace-link:focus-visible,
+.workspace-sidebar__collapse:focus-visible,
+.workspace-sidebar__close:focus-visible,
+.workspace-navigation-sheet__backdrop:focus-visible {
+  outline: 3px solid var(--ws-focus);
+  outline-offset: 2px;
+}
+
+.workspace-sidebar__brand-mark {
+  position: relative;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ws-action) 44%, var(--ws-border));
+  border-radius: 0.75rem;
+  background: linear-gradient(145deg, #10213a, #0b1627);
+  box-shadow: 0 0.75rem 1.4rem -1.05rem rgba(111, 155, 255, 0.64), inset 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.workspace-sidebar__brand-mark::before {
+  position: absolute;
+  inset: -50%;
+  background: radial-gradient(circle, rgba(111, 155, 255, 0.58), transparent 65%);
+  content: "";
+  opacity: 0.62;
+  transform: translate3d(-18%, 16%, 0);
+}
+
+.workspace-sidebar__brand-mark > svg { position: relative; z-index: 1; }
+
+.workspace-sidebar__identity { display: grid; min-width: 0; gap: 0.0625rem; }
+
+.workspace-sidebar__workspace-name {
+  overflow: hidden;
+  color: var(--ws-ink);
+  font-size: 0.8125rem;
+  font-weight: 750;
+  line-height: 1.15rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-sidebar__workspace-meta {
+  overflow: hidden;
+  color: var(--ws-muted);
+  font-family: var(--ws-font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 0.875rem;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.workspace-sidebar__collapse,
+.workspace-sidebar__close {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ws-border) 84%, var(--ws-action) 16%);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--ws-surface-raised) 94%, transparent);
+  color: var(--ws-muted);
+  transition: border-color 160ms var(--ws-ease-out), background-color 160ms var(--ws-ease-out), color 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out);
+}
+
+.workspace-sidebar__collapse:hover,
+.workspace-sidebar__close:hover {
+  border-color: color-mix(in srgb, var(--ws-action) 48%, var(--ws-border));
+  background: var(--ws-action-soft);
+  color: var(--ws-action);
+}
+
+.workspace-sidebar__collapse:active,
+.workspace-sidebar__close:active { transform: scale(0.94); }
+
+.workspace-sidebar__shortcut {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.4rem 0.375rem 0;
+  color: var(--ws-muted);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 0.875rem;
+}
+
+.workspace-sidebar__shortcut kbd {
+  border: 1px solid color-mix(in srgb, var(--ws-border) 84%, transparent);
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--ws-canvas) 48%, transparent);
+  padding: 0.025rem 0.25rem;
+  color: color-mix(in srgb, var(--ws-muted) 82%, var(--ws-ink));
+  font-family: var(--ws-font-mono);
+  font-size: 0.625rem;
+}
+
+.workspace-sidebar__separator { background: color-mix(in srgb, var(--ws-border) 76%, transparent); }
+.workspace-sidebar__content { padding: 0.7rem 0.4rem; }
+.workspace-sidebar__navigation { display: grid; gap: 0.55rem; }
+.workspace-sidebar__group { gap: 0.1875rem; padding: 0.15rem 0.35rem; }
+
+.workspace-sidebar__group-label {
+  height: 1.75rem;
+  padding-inline: 0.55rem;
+  color: var(--ws-muted);
+  font-family: var(--ws-font-mono);
+  font-size: 0.625rem;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.workspace-sidebar__menu { gap: 0.2rem; }
+
+.workspace-sidebar__link,
+.workspace-sidebar__utility {
+  position: relative;
+  min-height: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  color: var(--ws-muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  transition: border-color 160ms var(--ws-ease-out), background-color 160ms var(--ws-ease-out), color 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out), box-shadow 160ms var(--ws-ease-out);
+}
+
+.workspace-sidebar__link:hover,
+.workspace-sidebar__utility:hover {
+  border-color: color-mix(in srgb, var(--ws-action) 20%, transparent);
+  background: color-mix(in srgb, var(--ws-action-soft) 58%, transparent);
+  color: var(--ws-ink);
+}
+
+.workspace-sidebar__link:active,
+.workspace-sidebar__utility:active { transform: scale(0.98); }
+
+.workspace-sidebar__link.is-active,
+.workspace-sidebar__link[data-active="true"] {
+  border-color: color-mix(in srgb, var(--ws-action) 40%, transparent);
+  background: linear-gradient(95deg, color-mix(in srgb, var(--ws-action-soft) 94%, transparent), color-mix(in srgb, var(--ws-live-soft) 26%, transparent));
+  box-shadow: inset 2px 0 var(--ws-action), 0 0.75rem 1.5rem -1.4rem rgba(111, 155, 255, 0.72);
+  color: var(--ws-action);
+}
+
+.workspace-sidebar__link.is-active::after {
+  position: absolute;
+  top: 50%;
+  right: 0.55rem;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 999px;
+  background: var(--ws-live);
+  box-shadow: 0 0 0.5rem color-mix(in srgb, var(--ws-live) 80%, transparent);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.workspace-sidebar__link-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.workspace-sidebar__footer {
+  border-top: 1px solid color-mix(in srgb, var(--ws-border) 76%, transparent);
+  padding: 0.625rem 0.75rem 0.875rem;
+}
+
+.workspace-sidebar__utility-icon {
+  display: grid;
+  width: 1.625rem;
+  height: 1.625rem;
+  place-items: center;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--ws-action-soft) 70%, transparent);
+  color: var(--ws-action);
+}
+
+@media (min-width: 1024px) {
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__workspace-control { display: grid; justify-items: center; }
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__workspace-link { width: 2.75rem; flex: 0 0 auto; justify-content: center; padding: 0.25rem; }
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__identity,
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__shortcut,
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__group-label,
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__link-label { display: none; }
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__group { padding-inline: 0.125rem; }
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__link,
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__utility { width: 2.875rem; min-width: 2.875rem; min-height: 2.875rem; margin-inline: auto; justify-content: center; padding: 0.5rem; }
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__link.is-active::after { right: 0.25rem; width: 0.25rem; height: 0.25rem; }
+  .workspace-sidebar--desktop[data-state="collapsed"] .workspace-sidebar__footer { padding-inline: 0.375rem; }
+}
+
+.workspace-navigation-sheet { background: color-mix(in srgb, #020812 46%, transparent); backdrop-filter: blur(5px); }
+.workspace-navigation-sheet__backdrop { background: linear-gradient(90deg, rgba(2, 8, 18, 0.88), rgba(2, 8, 18, 0.48)); cursor: default; }
+
+.workspace-sidebar--mobile {
+  width: min(20rem, calc(100vw - 1.5rem));
+  border-radius: 0 1.125rem 1.125rem 0;
+  box-shadow: 1.25rem 0 3rem -1.5rem rgba(0, 0, 0, 0.9);
+  animation: workspace-sidebar-sheet-in 220ms var(--ws-ease-out) both;
+}
+
+@keyframes workspace-sidebar-sheet-in {
+  from { opacity: 0; transform: translateX(-1rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (max-width: 1023px) {
+  .workspace-mobile-dock {
+    right: max(0.625rem, env(safe-area-inset-right));
+    bottom: max(0.625rem, env(safe-area-inset-bottom));
+    left: max(0.625rem, env(safe-area-inset-left));
+    border-radius: 1.125rem;
+    background: linear-gradient(110deg, color-mix(in srgb, var(--ws-surface) 96%, var(--ws-action-soft)), color-mix(in srgb, var(--ws-surface) 98%, var(--ws-canvas)));
+    box-shadow: 0 1rem 2.5rem -1.3rem rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  .workspace-mobile-dock__link { min-height: 3.875rem; border-radius: 0.875rem; font-size: 0.625rem; }
+  .workspace-mobile-dock__link.is-active { background: linear-gradient(145deg, color-mix(in srgb, var(--ws-action-soft) 96%, transparent), color-mix(in srgb, var(--ws-live-soft) 42%, transparent)); color: var(--ws-action); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-sidebar__brand-mark::before { animation: workspace-cobalt-drift 6.5s var(--ws-ease-in-out) infinite; }
+  .workspace-sidebar__link.is-active::after { animation: workspace-cobalt-ping 2.4s var(--ws-ease-in-out) infinite; }
+}
+
+@keyframes workspace-cobalt-ping {
+  0%, 100% { opacity: 0.62; transform: translateY(-50%) scale(0.84); }
+  50% { opacity: 1; transform: translateY(-50%) scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-sidebar,
+  .workspace-sidebar *,
+  .workspace-sidebar--mobile { animation: none !important; transition-duration: 0.01ms !important; }
+}
+
+/* Command Bridge navigation reset — a full-width route atlas. This deliberately
+ * supersedes the previous persistent Cobalt Workbench left rail. */
+@media (min-width: 1024px) {
+  .workspace-shell-offset { margin-left: 0 !important; }
+}
+
+.workspace-topbar--command {
+  position: sticky;
+  border-bottom: 1px solid color-mix(in srgb, var(--ws-border) 78%, var(--ws-action) 22%);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, #071326 94%, var(--ws-action-soft)), color-mix(in srgb, var(--ws-surface) 96%, var(--ws-canvas)) 48%, color-mix(in srgb, #071326 94%, var(--ws-live-soft)));
+  box-shadow: inset 0 -1px rgba(255, 255, 255, 0.035), 0 0.85rem 2.2rem -2rem rgba(0, 0, 0, 0.94);
+}
+
+.workspace-topbar--command::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.2rem;
+  background: linear-gradient(var(--ws-action), var(--ws-live), var(--ws-action));
+  content: "";
+  opacity: 0.9;
+}
+
+.workspace-command-trigger {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--ws-action) 36%, var(--ws-border));
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--ws-action-soft) 78%, transparent);
+  color: var(--ws-ink);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
+  transition: background-color 160ms var(--ws-ease-out), border-color 160ms var(--ws-ease-out), color 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out);
+}
+
+.workspace-command-trigger::after {
+  content: "⌘";
+  margin-left: 0.2rem;
+  color: var(--ws-action);
+  font-family: var(--ws-font-mono);
+  font-size: 0.75rem;
+  opacity: 0.86;
+}
+
+.workspace-command-trigger:hover { border-color: var(--ws-action); background: color-mix(in srgb, var(--ws-action-soft) 98%, transparent); }
+.workspace-command-trigger:active { transform: scale(0.975); }
+.workspace-command-trigger:focus-visible,
+.workspace-command-navigator__close:focus-visible,
+.workspace-command-navigator__backdrop:focus-visible,
+.workspace-command-navigator__tile:focus-visible,
+.workspace-command-navigator__utility:focus-visible { outline: 3px solid var(--ws-focus); outline-offset: 3px; }
+
+.workspace-command-navigator {
+  display: grid;
+  place-items: start center;
+  overflow: auto;
+  padding: clamp(4.75rem, 9vh, 7rem) 0.75rem 1rem;
+  background: color-mix(in srgb, #020611 54%, transparent);
+  backdrop-filter: blur(10px) saturate(0.82);
+}
+
+.workspace-command-navigator__backdrop { background: radial-gradient(70% 55% at 50% 0%, rgba(111, 155, 255, 0.15), transparent 72%); cursor: default; }
+
+.workspace-command-navigator__panel {
+  border: 1px solid color-mix(in srgb, var(--ws-action) 31%, var(--ws-border));
+  border-radius: 1.35rem;
+  background:
+    linear-gradient(130deg, color-mix(in srgb, #0a1830 96%, var(--ws-action-soft)), color-mix(in srgb, var(--ws-surface) 98%, var(--ws-canvas)) 52%, color-mix(in srgb, #0a1830 96%, var(--ws-live-soft)));
+  box-shadow: 0 2rem 6rem -2rem rgba(0, 0, 0, 0.96), inset 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.workspace-command-navigator__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.1rem, 2.5vw, 1.65rem) clamp(1.1rem, 3vw, 2rem) 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ws-border) 82%, transparent);
+}
+
+.workspace-command-navigator__eyebrow,
+.workspace-command-navigator__group-name {
+  margin: 0;
+  color: var(--ws-action);
+  font-family: var(--ws-font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.workspace-command-navigator__title { margin: 0.3rem 0 0; color: var(--ws-ink); font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 780; letter-spacing: -0.045em; line-height: 1.08; }
+.workspace-command-navigator__summary { margin: 0.5rem 0 0; color: var(--ws-muted); font-size: 0.8rem; font-weight: 600; }
+
+.workspace-command-navigator__close {
+  display: grid;
+  width: 2.7rem;
+  height: 2.7rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ws-border) 86%, var(--ws-action) 14%);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--ws-canvas) 40%, transparent);
+  color: var(--ws-muted);
+  transition: background-color 150ms var(--ws-ease-out), color 150ms var(--ws-ease-out), transform 150ms var(--ws-ease-out);
+}
+
+.workspace-command-navigator__close:hover { background: var(--ws-action-soft); color: var(--ws-action); }
+.workspace-command-navigator__close:active { transform: scale(0.94); }
+
+.workspace-command-navigator__routes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 0.8rem;
+  overflow: auto;
+  padding: 1rem clamp(1.1rem, 3vw, 2rem);
+}
+
+.workspace-command-navigator__group {
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--ws-border) 84%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--ws-canvas) 28%, transparent);
+  padding: 0.8rem;
+}
+
+.workspace-command-navigator__group:first-child { grid-row: span 2; }
+.workspace-command-navigator__group-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; margin: 0.1rem 0.15rem 0.7rem; }
+.workspace-command-navigator__group-heading > span { color: var(--ws-muted); font-family: var(--ws-font-mono); font-size: 0.63rem; font-weight: 700; }
+.workspace-command-navigator__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+
+.workspace-command-navigator__tile {
+  display: grid;
+  min-height: 5rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  padding: 0.7rem;
+  color: var(--ws-muted);
+  text-decoration: none;
+  transition: background-color 160ms var(--ws-ease-out), border-color 160ms var(--ws-ease-out), color 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out), box-shadow 160ms var(--ws-ease-out);
+}
+
+.workspace-command-navigator__tile:hover { border-color: color-mix(in srgb, var(--ws-action) 36%, var(--ws-border)); background: color-mix(in srgb, var(--ws-action-soft) 61%, transparent); color: var(--ws-ink); transform: translateY(-1px); }
+.workspace-command-navigator__tile:active { transform: scale(0.985); }
+.workspace-command-navigator__tile.is-active { border-color: color-mix(in srgb, var(--ws-action) 64%, var(--ws-border)); background: linear-gradient(138deg, color-mix(in srgb, var(--ws-action-soft) 100%, transparent), color-mix(in srgb, var(--ws-live-soft) 32%, transparent)); color: var(--ws-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-action) 18%, transparent), 0 0.8rem 1.6rem -1.55rem rgba(111, 155, 255, 0.88); }
+
+.workspace-command-navigator__tile-icon { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 0.58rem; background: color-mix(in srgb, var(--ws-surface-raised) 85%, transparent); color: var(--ws-action); box-shadow: inset 0 1px rgba(255, 255, 255, 0.05); }
+.workspace-command-navigator__tile.is-active .workspace-command-navigator__tile-icon { background: var(--ws-action); color: #071326; }
+.workspace-command-navigator__tile-copy { display: grid; min-width: 0; gap: 0.18rem; }
+.workspace-command-navigator__tile-copy strong { overflow: hidden; color: currentColor; font-size: 0.8rem; font-weight: 750; line-height: 1.15rem; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-command-navigator__tile-copy small { overflow: hidden; color: var(--ws-muted); font-size: 0.67rem; font-weight: 600; line-height: 0.9rem; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-command-navigator__tile-arrow { color: var(--ws-action); font-size: 0.9rem; font-weight: 800; opacity: 0; transform: translate(-0.2rem, 0.1rem); transition: opacity 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out); }
+.workspace-command-navigator__tile:hover .workspace-command-navigator__tile-arrow, .workspace-command-navigator__tile.is-active .workspace-command-navigator__tile-arrow { opacity: 1; transform: translate(0, 0.1rem); }
+
+.workspace-command-navigator__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-top: 1px solid color-mix(in srgb, var(--ws-border) 82%, transparent); padding: 0.75rem clamp(1.1rem, 3vw, 2rem); }
+.workspace-command-navigator__footer > p { margin: 0; color: var(--ws-muted); font-family: var(--ws-font-mono); font-size: 0.65rem; font-weight: 700; }
+.workspace-command-navigator__utility { display: inline-flex; min-height: 2.5rem; align-items: center; gap: 0.5rem; border: 1px solid color-mix(in srgb, var(--ws-border) 84%, var(--ws-action) 16%); border-radius: 0.65rem; padding: 0 0.75rem; color: var(--ws-ink); font-size: 0.78rem; font-weight: 720; text-decoration: none; transition: background-color 160ms var(--ws-ease-out), border-color 160ms var(--ws-ease-out), transform 160ms var(--ws-ease-out); }
+.workspace-command-navigator__utility:hover { border-color: var(--ws-action); background: var(--ws-action-soft); }
+.workspace-command-navigator__utility:active { transform: scale(0.98); }
+
+@media (max-width: 767px) {
+  .workspace-command-trigger { min-width: 2.7rem; justify-content: center; padding-inline: 0.65rem; }
+  .workspace-command-trigger::after { display: none; }
+  .workspace-command-navigator { place-items: end center; padding: 2rem 0 0; }
+  .workspace-command-navigator__panel { width: 100%; max-height: min(88dvh, 48rem); border-width: 1px 0 0; border-radius: 1.35rem 1.35rem 0 0; }
+  .workspace-command-navigator__header { padding-top: 1.1rem; }
+  .workspace-command-navigator__routes { grid-template-columns: 1fr; gap: 0.65rem; padding-bottom: 1.2rem; }
+  .workspace-command-navigator__group:first-child { grid-row: auto; }
+  .workspace-command-navigator__tiles { grid-template-columns: 1fr; }
+  .workspace-command-navigator__tile { min-height: 4.25rem; }
+  .workspace-command-navigator__tile-arrow { opacity: 1; transform: translate(0, 0.1rem); }
+  .workspace-command-navigator__footer > p { display: none; }
+  .workspace-command-navigator__footer { justify-content: flex-start; padding-bottom: max(0.8rem, env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-command-navigator,
+  .workspace-command-navigator *,
+  .workspace-command-trigger { animation: none !important; transition-duration: 0.01ms !important; }
+}
+
+/* Workspace sidebar v2 — explicit containment contract. These styles own the
+   desktop rail and never rely on generated utility positioning for safety. */
+.workspace-command-navigator { display: none !important; }
+
+.workspace-sidebar-v2 {
+  position: fixed;
+  z-index: 35;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: none;
+  width: 17.25rem;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid color-mix(in srgb, var(--ws-border) 86%, transparent);
+  background: linear-gradient(180deg, #09172b 0%, #071326 52%, #081326 100%);
+  box-shadow: 1.25rem 0 3.75rem -3.2rem rgba(0, 0, 0, 0.96);
+}
+
+.workspace-sidebar-v2__identity {
+  display: flex;
+  min-height: 5.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ws-border) 80%, transparent);
+  padding: 1.1rem 1rem;
+}
+
+.workspace-sidebar-v2__mark {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ws-action) 48%, transparent);
+  border-radius: 0.75rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ws-action) 55%, #102a52), #0c1c35);
+  color: #eef5ff;
+  font-family: var(--ws-font-mono);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.workspace-sidebar-v2__workspace-name,
+.workspace-sidebar-v2__workspace-mode { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-sidebar-v2__workspace-name { color: var(--ws-ink); font-size: 0.9rem; font-weight: 780; }
+.workspace-sidebar-v2__workspace-mode { margin-top: 0.16rem; color: var(--ws-muted); font-size: 0.68rem; font-weight: 650; }
+
+.workspace-sidebar-v2__nav { display: grid; min-height: 0; flex: 1; align-content: start; gap: 1rem; overflow-y: auto; padding: 1.1rem 0.72rem 1rem; }
+.workspace-sidebar-v2__group { display: grid; gap: 0.35rem; }
+.workspace-sidebar-v2__group-label { margin: 0 0.38rem; color: color-mix(in srgb, var(--ws-muted) 82%, white 18%); font-family: var(--ws-font-mono); font-size: 0.61rem; font-weight: 800; letter-spacing: 0.105em; text-transform: uppercase; }
+.workspace-sidebar-v2__routes { display: grid; gap: 0.18rem; }
+.workspace-sidebar-v2__route { display: flex; min-height: 2.65rem; align-items: center; gap: 0.7rem; border: 1px solid transparent; border-radius: 0.7rem; padding: 0 0.62rem; color: var(--ws-muted); font-size: 0.82rem; font-weight: 680; text-decoration: none; transition: background-color 150ms var(--ws-ease-out), border-color 150ms var(--ws-ease-out), color 150ms var(--ws-ease-out), transform 150ms var(--ws-ease-out); }
+.workspace-sidebar-v2__route:hover { border-color: color-mix(in srgb, var(--ws-action) 30%, var(--ws-border)); background: color-mix(in srgb, var(--ws-action-soft) 58%, transparent); color: var(--ws-ink); }
+.workspace-sidebar-v2__route:active { transform: scale(0.982); }
+.workspace-sidebar-v2__route.is-active { border-color: color-mix(in srgb, var(--ws-action) 48%, var(--ws-border)); background: linear-gradient(90deg, color-mix(in srgb, var(--ws-action-soft) 94%, transparent), color-mix(in srgb, var(--ws-action-soft) 34%, transparent)); color: var(--ws-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-action) 13%, transparent); }
+.workspace-sidebar-v2__route-icon { display: grid; width: 1.55rem; height: 1.55rem; flex: 0 0 auto; place-items: center; color: var(--ws-action); }
+.workspace-sidebar-v2__route.is-active .workspace-sidebar-v2__route-icon { color: #b9d2ff; }
+.workspace-sidebar-v2__footer { border-top: 1px solid color-mix(in srgb, var(--ws-border) 80%, transparent); padding: 0.8rem 0.72rem max(0.85rem, env(safe-area-inset-bottom)); }
+.workspace-sidebar-v2__utility { display: flex; min-height: 2.6rem; align-items: center; gap: 0.68rem; border: 1px solid color-mix(in srgb, var(--ws-border) 80%, transparent); border-radius: 0.72rem; padding: 0 0.68rem; color: var(--ws-ink); font-size: 0.78rem; font-weight: 720; text-decoration: none; }
+.workspace-sidebar-v2__utility:hover { border-color: var(--ws-action); background: var(--ws-action-soft); }
+.workspace-sidebar-v2__mobile-trigger { border: 1px solid color-mix(in srgb, var(--ws-border) 82%, transparent); border-radius: 0.72rem; background: color-mix(in srgb, var(--ws-surface) 84%, transparent); color: var(--ws-ink); }
+.workspace-sidebar-v2__mobile-trigger:hover { border-color: var(--ws-action); background: var(--ws-action-soft); }
+.workspace-sidebar-v2__sheet { display: flex; flex-direction: column; overflow: hidden; background: #09172b; color: var(--ws-ink); }
+.workspace-sidebar-v2__sheet-header { flex: 0 0 auto; border-bottom: 1px solid color-mix(in srgb, var(--ws-border) 82%, transparent); padding: 1.35rem 3.6rem 1rem 1.1rem; }
+.workspace-sidebar-v2__sheet-title { color: var(--ws-ink); }
+.workspace-sidebar-v2__sheet-description { color: var(--ws-muted); }
+.workspace-sidebar-v2__nav--mobile { padding: 1rem 0.9rem; }
+.workspace-sidebar-v2__sheet-footer { flex: 0 0 auto; border-top: 1px solid color-mix(in srgb, var(--ws-border) 82%, transparent); padding: 0.85rem 0.9rem max(0.85rem, env(safe-area-inset-bottom)); }
+
+@media (min-width: 1024px) {
+  .workspace-sidebar-v2 { display: flex; }
+  .workspace-topbar--sidebar { padding-left: calc(17.25rem + 2rem); }
+  .workspace-main-grid--sidebar { padding-left: 17.25rem; }
+}
+
+@media (max-width: 1023px) {
+  .workspace-topbar--sidebar { padding-left: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-sidebar-v2 *,
+  .workspace-sidebar-v2__mobile-trigger,
+  .workspace-sidebar-v2__sheet {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
   }
 }

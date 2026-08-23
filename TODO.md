@@ -194,6 +194,16 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [x] Create a descriptive commit after confirming the staged diff and repository integrity checks. Created and amended `3494f26` with the message `fix(dashboard): repair navigation shell and icon crash`.
 - [x] Push the scoped commit to the configured upstream branch and record the commit identifier and remote outcome. Pushed `9b11a31..3494f26` to `origin/main` at `https://github.com/devrahmanbd/quesystem2`.
 
+### Command Bridge production layout regression — 2026-08-23
+
+- [x] Treat the supplied production screenshot as a blocking regression: the `Workspace atlas` is rendered inline over dashboard content, route labels collide with cards, and the navigation cannot be retained in this form.
+- [x] Trace why the Command Bridge containment styles were absent or overridden in the deployed bundle, including the exact global stylesheet and cascade path shipped to production. The prior scoped commit included the Command Bridge component and shell wiring but not the required `src/styles.css` containment layer, leaving those classes to render in normal document flow.
+- [x] Remove the broken inline atlas behavior and replace it with a contained navigation model whose closed state occupies no dashboard content area. `WorkspaceSidebarV2` is fixed beside the desktop canvas; the unreferenced Command Bridge component is removed and its selector is forcibly disabled during the transition.
+- [x] Add browser geometry assertions that fail when navigation text intersects workspace content or the route panel is rendered in normal document flow. The contract measures sidebar and workspace heading rectangles at 1280 and 1536px, rejects horizontal overflow, and verifies the portal-based sheet at 375 and 768px.
+- [x] Verify the correction in a production-target build and local authenticated fixture before creating any corrective GitHub delivery. Four browser scenarios, focused lint, 44-pair contrast audit with zero normal-text failures, production Node build with SSR verification, and `git diff --check` pass.
+
+> Corrective local-browser evidence: at desktop width, `WorkspaceSidebarV2` renders as a separate fixed left column, the dashboard main canvas starts to its right, all authorized routes are contained in grouped sections, and no route-atlas text overlaps the page cards. The original Command Bridge selector is explicitly disabled so it cannot render in normal document flow.
+
 ### Dashboard system rebuild
 
 - [x] Audit existing authenticated routes, navigation, role boundaries, and high-frequency workflows before changing the dashboard shell.
