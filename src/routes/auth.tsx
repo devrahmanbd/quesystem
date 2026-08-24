@@ -5,6 +5,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { checkAuthRateLimit } from "@/lib/auth-protection.functions";
+import { ArrowLeft, Lock, Mail, Sparkles } from "@/components/icons";
 import { QueLogo } from "@/components/que-logo";
 
 // 2.6: strict allow-list on query params. `error`/`message` are sanitized to
@@ -29,7 +30,11 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in or create account — Que" },
-      { name: "description", content: "Sign in to your Que dashboard or create a new account to start managing bookings." },
+      {
+        name: "description",
+        content:
+          "Sign in to your Que dashboard or create a new account to start managing bookings.",
+      },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
@@ -43,14 +48,14 @@ type View = "landing" | "main" | "forgot" | "otp" | "emaillogin";
  * Even if the DB incorrectly assigns super_admin to a user,
  * they won't reach the admin panel without a whitelisted email.
  */
-const ADMIN_EMAIL_WHITELIST = new Set([
-  "admin@qubickle.com",
-  "devrahmanbd@gmail.com",
-]);
+const ADMIN_EMAIL_WHITELIST = new Set(["admin@qubickle.com", "devrahmanbd@gmail.com"]);
 
 async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> {
   // DB-level check
-  const { data: roleData } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
+  const { data: roleData } = await supabase.rpc("has_role", {
+    _user_id: userId,
+    _role: "super_admin",
+  });
   if (!roleData) return "/dashboard";
 
   // Code-level defense-in-depth: verify email is whitelisted
@@ -58,7 +63,7 @@ async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> 
   const userEmail = userData?.user?.email?.toLowerCase();
   const emailWhitelisted = userEmail ? ADMIN_EMAIL_WHITELIST.has(userEmail) : false;
 
-  return (roleData && emailWhitelisted) ? "/admin" : "/dashboard";
+  return roleData && emailWhitelisted ? "/admin" : "/dashboard";
 }
 
 function AuthPage() {
@@ -263,52 +268,76 @@ function AuthPage() {
   // Landing view - clear choice between Sign in and Create account
   if (view === "landing") {
     return (
-      <main id="que-main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/40 px-4 py-12">
-        <div className="w-full max-w-md text-center">
-          <Link to="/" className="inline-flex items-center justify-center gap-2" aria-label="Que home">
-            <QueLogo contextual className="h-10 w-10 text-foreground" />
-          </Link>
-          <h1 className="mt-6 font-display text-4xl font-semibold tracking-tight text-foreground">
-            Welcome to Que
-          </h1>
-          <p className="mt-3 text-base text-muted-foreground">
-            The operating system for booking-led teams.
-          </p>
-          <div className="mt-8 space-y-4">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("signup");
-                setView("main");
-              }}
-              className="w-full rounded-lg bg-primary px-6 py-3.5 text-base font-semibold text-primary-foreground shadow-lg hover:opacity-90 transition-opacity"
-            >
-              Create your account
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("signin");
-                setView("main");
-              }}
-              className="w-full rounded-lg border-2 border-border bg-background px-6 py-3.5 text-base font-semibold text-foreground hover:border-primary hover:text-primary transition-colors"
-            >
-              Sign in
-            </button>
-          </div>
-          <p className="mt-6 text-xs text-muted-foreground">
-            Already have an account?{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setMode("signin");
-                setView("main");
-              }}
-              className="font-medium text-primary underline hover:no-underline"
-            >
-              Sign in here
-            </button>
-          </p>
+      <main
+        id="que-main-content"
+        tabIndex={-1}
+        className="que-auth flex min-h-screen items-center px-4 py-8 sm:px-6"
+      >
+        <div className="que-auth__ambient" aria-hidden="true" />
+        <div className="que-auth__frame que-auth__frame--landing">
+          <section className="que-auth__landmark" aria-label="QUE booking workspace">
+            <Link to="/" className="que-auth__brand" aria-label="Que home">
+              <span className="que-auth__brand-mark" aria-hidden="true">
+                <QueLogo contextual className="h-8 w-8" />
+              </span>
+              <span>QUE</span>
+            </Link>
+            <p className="que-auth__eyebrow">Booking operations, made deliberate</p>
+            <h1>Make the next booking the clearest move of the day.</h1>
+            <p className="que-auth__landmark-copy">
+              QUE brings availability, booking operations, publishing, and customer follow-up into
+              one focused workspace.
+            </p>
+            <p className="que-auth__trust-note">
+              <Sparkles className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              Use a password, a time-limited code, or a secure email link.
+            </p>
+          </section>
+          <section
+            className="que-auth__panel que-auth__panel--choice"
+            aria-labelledby="auth-choice-heading"
+          >
+            <p className="que-auth__panel-kicker">Your workspace starts here</p>
+            <h2 id="auth-choice-heading">Choose how you want to enter.</h2>
+            <p className="que-auth__panel-copy">
+              Create an account for a new workspace, or continue to the work already in motion.
+            </p>
+            <div className="mt-7 space-y-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("signup");
+                  setView("main");
+                }}
+                className="que-auth__primary w-full px-6 py-3.5 text-base font-semibold"
+              >
+                Create your account
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("signin");
+                  setView("main");
+                }}
+                className="que-auth__secondary w-full px-6 py-3.5 text-base font-semibold"
+              >
+                Sign in
+              </button>
+            </div>
+            <p className="que-auth__footnote mt-6">
+              Already have an account?{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("signin");
+                  setView("main");
+                }}
+                className="font-semibold text-primary underline hover:no-underline"
+              >
+                Sign in here
+              </button>
+            </p>
+          </section>
         </div>
       </main>
     );
@@ -337,21 +366,44 @@ function AuthPage() {
             : "Sign in to your dashboard.";
 
   return (
-    <main id="que-main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center bg-gradient-to-b from-background to-muted/40 px-4 py-12">
-      <div className="w-full max-w-md">
-        <Link to="/" className="inline-flex items-center gap-2" aria-label="Que home">
-          <QueLogo contextual className="h-9 w-9 text-foreground" />
-        </Link>
-        <div className="mt-6 rounded-2xl border border-border bg-card p-7 shadow-sm sm:p-8">
+    <main
+      id="que-main-content"
+      tabIndex={-1}
+      className="que-auth flex min-h-screen items-center px-4 py-8 sm:px-6"
+    >
+      <div className="que-auth__ambient" aria-hidden="true" />
+      <div className="que-auth__frame que-auth__frame--form">
+        <aside
+          className="que-auth__landmark que-auth__landmark--form"
+          aria-label="QUE account access"
+        >
+          <Link to="/" className="que-auth__brand" aria-label="Que home">
+            <span className="que-auth__brand-mark" aria-hidden="true">
+              <QueLogo contextual className="h-8 w-8" />
+            </span>
+            <span>QUE</span>
+          </Link>
+          <p className="que-auth__eyebrow">Account access</p>
+          <h2>Secure sign-in without the operational clutter.</h2>
+          <p className="que-auth__landmark-copy">
+            Choose the route that fits: password, time-limited code, or secure email link.
+          </p>
+        </aside>
+        <section className="que-auth__panel" aria-labelledby="auth-heading">
+          <Link to="/" className="que-auth__compact-brand" aria-label="Que home">
+            <QueLogo contextual className="h-7 w-7" />
+            <span>QUE</span>
+          </Link>
           <div className="flex items-center justify-between mb-2">
             <h1 className="font-display text-2xl tracking-tight">{heading}</h1>
             <button
               type="button"
               onClick={() => setView("landing")}
-              className="text-xs text-muted-foreground hover:text-foreground underline"
+              className="que-auth__back-button"
               aria-label="Go back to options"
             >
-              ← Options
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+              Options
             </button>
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{subheading}</p>
@@ -454,10 +506,10 @@ function AuthPage() {
                     type="button"
                     onClick={sendEmailCode}
                     disabled={busy || !email}
-                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60"
+                    className="que-auth__method flex items-start gap-3 p-3 text-left text-sm disabled:opacity-60"
                   >
-                    <span className="mt-0.5 text-base" aria-hidden>
-                      🔢
+                    <span className="que-auth__method-icon" aria-hidden="true">
+                      <Mail className="h-4 w-4" strokeWidth={1.9} />
                     </span>
                     <span>
                       <span className="block font-medium">6-digit code</span>
@@ -470,10 +522,10 @@ function AuthPage() {
                     type="button"
                     onClick={sendMagicLink}
                     disabled={busy || !email}
-                    className="flex items-start gap-3 rounded-lg border border-input bg-background p-3 text-left text-sm hover:border-primary hover:bg-accent disabled:opacity-60"
+                    className="que-auth__method flex items-start gap-3 p-3 text-left text-sm disabled:opacity-60"
                   >
-                    <span className="mt-0.5 text-base" aria-hidden>
-                      🔗
+                    <span className="que-auth__method-icon" aria-hidden="true">
+                      <Lock className="h-4 w-4" strokeWidth={1.9} />
                     </span>
                     <span>
                       <span className="block font-medium">Magic link</span>
@@ -603,7 +655,7 @@ function AuthPage() {
               </button>
             </div>
           )}
-        </div>
+        </section>
       </div>
     </main>
   );

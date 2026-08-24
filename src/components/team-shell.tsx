@@ -1,8 +1,8 @@
 /*
- * Cloud Ledger design reminder: a calm, fully labelled porcelain navigation
- * rail and portal-based mobile sheet make operational choices clear without
- * spectacle. Navigation remains truthful to server-authorized access and
- * never renders in normal document flow above workspace content.
+ * Daylight Relay design reminder: capability-led navigation uses opaque,
+ * compact materials and semantic icons to orient operational work. It remains
+ * truthful to server-authorized access and never renders in document flow
+ * above workspace content.
  */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +16,10 @@ import {
   ChevronDown,
   ClipboardList,
   FileText,
+  Globe,
   LayoutPanelTop,
+  Layers,
+  Lock,
   Megaphone,
   MessageSquareText,
   Network,
@@ -83,7 +86,10 @@ const teamLinks: TeamLink[] = [
     ownerOnly: true,
   },
   { to: "/dashboard/leads", label: "Leads", icon: User, group: "Growth", ownerOnly: true },
-  { to: "/dashboard/forms", label: "Forms", icon: ScrollText, group: "Growth", ownerOnly: true },
+  { to: "/dashboard/cms", label: "Content", icon: ScrollText, group: "Growth", ownerOnly: true },
+  { to: "/dashboard/pages", label: "Pages", icon: Layers, group: "Growth", ownerOnly: true },
+  { to: "/dashboard/forms", label: "Forms", icon: FileText, group: "Growth", ownerOnly: true },
+  { to: "/dashboard/embed", label: "Booking embed", icon: Globe, group: "Growth", ownerOnly: true },
   {
     to: "/dashboard/newsletter",
     label: "Newsletter",
@@ -350,38 +356,44 @@ export function TeamShell({ children }: { children: ReactNode }) {
             className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-16 min-w-0 items-center justify-between px-4 backdrop-blur-xl lg:px-8"
             data-prism-zone="navigation"
           >
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="workspace-topbar__leading flex min-w-0 items-center gap-3">
               {hasVerifiedWorkspaceAccess && (
                 <button
                   type="button"
                   ref={mobileTriggerRef}
                   onClick={() => setMobileNavigationOpen(true)}
-                  className="workspace-sidebar-v2__mobile-trigger inline-flex min-h-10 items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none lg:hidden"
+                  className="workspace-sidebar-v2__mobile-trigger inline-flex min-h-11 min-w-11 items-center justify-center focus-visible:outline-none lg:hidden"
                   aria-label="Open workspace navigation"
                   aria-controls="workspace-sidebar-v2-mobile"
                   aria-expanded={mobileNavigationOpen}
                 >
                   <LayoutPanelTop className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-                  <span className="hidden sm:inline">Menu</span>
                 </button>
               )}
-              <div className="min-w-0" data-cluster-member="company-identity">
-                <p className="truncate text-sm font-bold text-[var(--ws-ink)]">
-                  {companyIdentityLabel}
-                </p>
-                <p
-                  className="hidden truncate text-xs font-semibold text-[var(--ws-muted)] sm:block"
-                  data-cluster-member="active-role"
-                >
+              <div className="workspace-topbar__context min-w-0">
+                <p className="workspace-topbar__route truncate">
                   {hasVerifiedWorkspaceAccess ? activeRouteLabel : modeLabel}
+                </p>
+                <p className="workspace-topbar__meta truncate">
+                  <span data-cluster-member="company-identity">{companyIdentityLabel}</span>
+                  <span className="workspace-topbar__role" data-cluster-member="active-role">
+                    {modeLabel}
+                  </span>
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              {hasVerifiedWorkspaceAccess && <WorkspaceStatusChip />}
+            <div className="workspace-topbar__controls flex items-center gap-2">
+              {hasVerifiedWorkspaceAccess && (
+                <span
+                  className="workspace-topbar__status"
+                  data-cluster-member="contextual-live-signal"
+                >
+                  <WorkspaceStatusChip />
+                </span>
+              )}
               {/* Phase 4.3 named persona switcher — invisible until the deferred,
                   authorized customer-context envelope resolves. */}
-              <span suppressHydrationWarning>
+              <span className="workspace-topbar__persona" suppressHydrationWarning>
                 {/* Hydration guard: the persona switcher mounts only after the
                     client-side authority envelope resolves; on the server the
                     mount point is empty. Suppressing hydration here prevents
@@ -396,11 +408,16 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   onClick={() => {
                     setAccountMenuOpen((open) => !open);
                   }}
-                  className="workspace-menu-button inline-flex items-center gap-2 px-3 text-sm font-bold focus-visible:outline-none"
+                  className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2.5 text-sm font-bold focus-visible:outline-none"
+                  aria-label="Open account menu"
                   aria-expanded={accountMenuOpen}
                   aria-controls="workspace-account-menu"
+                  data-cluster-member="account-profile-control"
                 >
-                  Account{" "}
+                  <span className="workspace-menu-button__avatar" aria-hidden="true">
+                    <User className="h-4 w-4" strokeWidth={1.9} />
+                  </span>
+                  <span className="hidden xl:inline">Account</span>
                   <ChevronDown
                     className={`h-4 w-4 transition-transform ${accountMenuOpen ? "rotate-180" : ""}`}
                     strokeWidth={1.9}
@@ -430,6 +447,20 @@ export function TeamShell({ children }: { children: ReactNode }) {
                           aria-hidden="true"
                         />
                         My appointments
+                      </Link>
+                    )}
+                    {isManager && (
+                      <Link
+                        to="/account/developers"
+                        preload="intent"
+                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                      >
+                        <Lock
+                          className="h-4 w-4 text-[var(--ws-action)]"
+                          strokeWidth={1.9}
+                          aria-hidden="true"
+                        />
+                        Developer keys
                       </Link>
                     )}
                     <button

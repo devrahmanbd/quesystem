@@ -75,6 +75,20 @@ The repository contains a substantial frontend and backend foundation, typed SEO
 
 Local security-contract suites pass for CSRF, anonymous tracking, and webhook signing. SCIM and webhook hardening are in progress. RLS, cross-tenant isolation, Redis failure behavior, SSRF canaries, authenticated E2E, restore rehearsal, and production observability still require a disposable self-hosted environment. These are release gates, not optional follow-up work.
 
+### Bounded local adversarial security assessment — 2026-08-24
+
+- [x] Inventory current authentication, authorization, tenant-isolation, resource-limit, file-access, dependency, and container-hardening controls together with their existing non-production tests.
+- [x] Run non-destructive local regressions for race-sensitive authorization paths, cross-tenant access denial, resource-limit bypass resistance, upload/file-access boundaries, and unsafe execution-path safeguards using disposable fixtures only.
+- [x] Run dependency and container configuration checks, classify confirmed findings by evidence and exploitability, and avoid claiming coverage for unexecuted live or malware-based attack scenarios.
+- [x] Add or refine reusable `tests/e2e` security regressions for confirmed behavior, document a later non-production integration boundary for approved external security tooling, and rerun the focused suite before delivery.
+- [ ] Revoke or rotate every credential represented by a redacted historical documentation value; approve and coordinate any repository-history cleanup separately from this working-tree remediation.
+
+### Repository-controlled security remediation — 2026-08-24
+
+- [x] Verify the current private-media proxy, edge-image hardening, and credential-redaction fixes against source and deployment configuration without touching the production service.
+- [x] Strengthen the disposable tenant-isolation test path and its environment preflight so cross-tenant proof can run reproducibly only against an explicitly local or self-hosted test stack.
+- [x] Run focused regression, integration-readiness, configuration, and production-build validation; document remaining external credential rotation and historical-repository actions separately.
+
 ### Browser QA release gate — Playwright
 
 - [ ] Run Playwright browser tests against the current production candidate at desktop, tablet, and mobile viewports; capture navigation, interaction, responsive-layout, console, and network evidence.
@@ -280,6 +294,49 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 
 - [ ] Review the validated Daylight Relay files against the large unrelated worktree, stage only the public/workspace visual-system, documentation, and tested authorization repair paths, then inspect the staged diff.
 - [ ] Create and push a scoped commit to `origin/main`; verify the remote SHA and leave unrelated modifications unstaged.
+
+### Daylight Relay responsive polish — 2026-08-24
+
+- [x] Audit the public flagship and populated workspace at desktop, tablet, and mobile widths for readable action contrast, spacing rhythm, overflow, and touch-target issues before changing the established light system.
+- [x] Add a strictly scoped light glass/aurora material layer that preserves opaque text-action contrast, avoids dark-blue visual mass, and falls back cleanly where backdrop filtering is unavailable.
+- [x] Apply only purposeful GSAP/CSS motion to the existing public hero and workspace decision surfaces; respect reduced motion, keyboard immediacy, and the existing booking/auth/data behavior.
+- [x] Re-run visual, contrast, accessibility, responsive, and production-build validation before any scoped handoff.
+
+### Supplied design-reference adoption — 2026-08-24
+
+- [x] Preserve the supplied Cal.com and Notion design-document structure as reference material; extract compatible hierarchy, typography, spacing, elevation, component, and interaction principles without copying branded assets, copy, or proprietary UI.
+- [x] Write a QUE source-of-truth design record that reconciles the supplied references with the existing Daylight Relay constraints: bright light canvas, decisive accessible action color, readable graphite text, original product chrome, and reduced-motion-safe interaction.
+- [x] Map the approved QUE system to its public and workspace ownership roots, then validate representative responsive and accessibility behavior before any scoped handoff.
+
+### Dashboard and auth product-surface rebuild — 2026-08-24
+
+- [x] Map every authenticated dashboard and auth route against existing backend capabilities, permissions, and current navigation exposure; identify governed CMS, page/post/newsletter, advanced booking, API, custom-form, and embedding workflows that have no usable frontend entry point.
+- [x] Replace the crowded desktop/mobile top bar and generic sidebar language with a simpler responsive shell, original expressive icon metaphors, clear route grouping, and preserved touch, focus, role, and authorization behavior.
+- [x] Create minimal, governed capability entry surfaces for the verified hidden backend workflows without inventing data, bypassing permissions, or changing server/database/auth behavior. CMS, pages, forms, booking embed, and newsletter are now manager-gated **Publish** routes; the manager account menu exposes the real scoped API-key screen.
+- [x] Validate local fixture and signed-out route behavior, shell responsiveness, keyboard/a11y, and the production build before a scoped handoff. Evidence: 56 static shell-contract checks, 4 serialized sidebar fixtures, signed-out `/dashboard` redirect, focused lint/diff validation, and SSR production build all passed locally; this is not a live-deployment verification.
+
+### Capability registry and safe custom-form embed — 2026-08-24
+
+- [ ] Introduce one typed capability registry that owns each dashboard/account route’s lifecycle status, authority domain, permission, navigation home, public-claim state, and required acceptance evidence; make the workspace navigation and documentation consume it rather than duplicate route truth.
+- [ ] Add an explicit governed authorization decision for `/dashboard/domains` before exposing it as a Connect destination, including a route-level authorization test and a clear manager-facing failure state.
+- [ ] Specify and implement a standalone custom-form publishing and embed lifecycle: published identity, tenant ownership, form schema freeze/versioning, generated snippet and preview, approved origins, public rate/abuse controls, completion behavior, data retention, and submission handoff to Inbox/Leads.
+- [ ] Keep generic custom-form embedding unavailable in primary navigation and public claims until its standalone lifecycle, threat model, and non-production acceptance tests pass; retain the existing booking embed as a separate verified product capability.
+
+### Legacy roadmap reconciliation — 2026-08-24
+
+- [x] Analyze every reachable `roadmap.md` and `roadmap-*.md` record, including reachable revisions, in `devrahmanbd/que`; distinguish delivered legacy scope from deferred planning and reconcile it with the current typed capability registry before adopting any roadmap item. See `docs/legacy-roadmap-complete-analysis-2026-08-24.md`.
+
+### Advanced booking-management frontend blueprint — 2026-08-24
+
+- [x] Inventory the verified booking-management backend contracts, authorization, lifecycle, automation, operations, and exception paths; map them to a governed dashboard component architecture and staged frontend backlog without exposing planned-only or unsafe controls. See `docs/advanced-booking-management-frontend-blueprint-2026-08-24.md`.
+- [ ] Compose the verified owner/manager booking workbench: attention strip, factual queue filters, explicit existing status transitions, and contextual links to calendar sync and staff availability exceptions; preserve the existing owner, staff, and customer authority lanes.
+- [ ] Define and test bounded, role-filtered read contracts for booking lifecycle history, reminder delivery summaries, and follow-up tasks before designing dashboards that expose those backend records.
+- [ ] Specify any manager reschedule/cancel, bulk mutation, conflict-resolution, or availability-policy control as separate audited server contracts; do not build speculative UI atop customer token flows or the simplified v1 availability endpoint.
+- [ ] Require seeded tenant-isolation, role-denial, redaction, query-bound, time-zone/DST, mutation idempotency, integration-compensation, keyboard, and responsive evidence according to the applicable delivery stage in `docs/advanced-booking-management-frontend-blueprint-2026-08-24.md`.
+
+### Focused dashboard and governance handoff — 2026-08-24
+
+- [ ] Review, commit, and push only the intended dashboard/auth rebuild, capability-governance, and booking-management blueprint paths; preserve all unrelated local modifications and untracked artifacts.
 
 ### Scoped GitHub delivery — 2026-08-23
 

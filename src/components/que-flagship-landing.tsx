@@ -210,6 +210,7 @@ export function QueFlagshipLanding() {
     const ctx = gsap.context(() => {
       if (reduce) {
         gsap.set("[data-que-reveal]", { opacity: 1, y: 0 });
+        gsap.set("[data-que-aurora]", { opacity: 1, xPercent: 0, yPercent: 0 });
         return;
       }
       gsap.fromTo(
@@ -226,7 +227,7 @@ export function QueFlagshipLanding() {
         },
       );
       gsap.fromTo(
-        "[data-que-reveal]",
+        "[data-que-reveal]:not(.que-flagship__hero-product)",
         { opacity: 0, y: 10 },
         {
           opacity: 1,
@@ -235,6 +236,32 @@ export function QueFlagshipLanding() {
           stagger: 0.05,
           ease: "power2.out",
           delay: 0.14,
+          clearProps: "transform",
+        },
+      );
+      gsap.fromTo(
+        ".que-flagship__hero-product",
+        { opacity: 0, y: 18, rotate: 0.25 },
+        {
+          opacity: 1,
+          y: 0,
+          rotate: 0,
+          duration: 0.5,
+          ease: "power3.out",
+          delay: 0.12,
+          clearProps: "transform",
+        },
+      );
+      gsap.fromTo(
+        "[data-que-aurora]",
+        { opacity: 0, xPercent: 5, yPercent: -3 },
+        {
+          opacity: 0.92,
+          xPercent: 0,
+          yPercent: 0,
+          duration: 0.72,
+          ease: "power2.out",
+          delay: 0.06,
           clearProps: "transform",
         },
       );
@@ -272,6 +299,7 @@ export function QueFlagshipLanding() {
       <main id="que-main-content" tabIndex={-1}>
         {/* 1. HERO */}
         <section className="que-flagship__hero">
+          <div className="que-flagship__hero-aurora" data-que-aurora aria-hidden="true" />
           <div className="que-flagship__container que-flagship__hero-grid">
             <div className="que-flagship__hero-copy">
               <div className="que-flagship__eyebrow" data-que-reveal>

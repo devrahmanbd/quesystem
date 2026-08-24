@@ -4,7 +4,7 @@
 
 ## Index method and limits
 
-The repository was indexed locally with **Graphify** in code-only mode. The refreshed run produced **6,144 nodes**, **12,095 edges**, and **384 communities**. It skipped non-code documents and media by design and did not send QUE source code to an external semantic service. The local output lives outside the repository at `/tmp/que-code-impact/graphify-out/`.
+The repository was indexed locally with **Graphify** in code-only mode. The latest complete refresh, performed after the dashboard/auth product-surface batch, produced **6,170 nodes**, **12,156 edges**, and **374 communities**. It skipped non-code documents and media by design and did not send QUE source code to an external semantic service. The current local output lives outside the repository at `/tmp/que-code-impact/graphify-out/`; the prior complete index remains as a temporary timestamped backup beside it.
 
 The graph found no import cycles. It reported 99% extracted and 1% inferred edges. It also reported three partially extracted TypeScript files because of parser syntax recovery: `dashboard.calendar-integrations.tsx`, `dashboard.payments.tsx`, and `_authenticated/root.tsx`. Those extraction warnings are not treated as visual defects or silently changed within this remediation; they remain separate source-health follow-up items.
 
@@ -74,3 +74,7 @@ The current populated dashboard fixture passed all four visual cases after the b
 The paired local visual read also confirms that the homepage now opens as a light, product-first storyboard rather than a dark marketing field: the navigation remains porcelain, the hero has a dedicated proof frame, Relay Blue is reserved for the primary action, and later sections use quiet document planes rather than repeated saturated cards. The dashboard and public captures therefore share a material language while retaining different information structures; this is the intended cross-surface relationship.
 
 After the final homepage source batch, the fresh Graphify code-only rebuild retained the same **6,144-node / 12,095-edge** graph and completed clustering at **384 communities**. The rebuild again isolated the existing parser-recovery warnings in the calendar integrations, payments, and authenticated root routes; no Daylight-owned component joined that warning set. The focused homepage correction replaced four unavailable local storage-image requests with distinct already-owned `/marketing/` product visual paths, after which the 21-route public audit reported **zero blockers** across mobile and desktop.
+
+## Dashboard/auth product-surface index refresh — 2026-08-24
+
+The complete post-rebuild refresh produced **6,170 nodes**, **12,156 edges**, and **374 communities**. It confirms the coupled ownership of `team-shell.tsx`, `workspace-sidebar-v2.tsx`, `prism-shell.ts`, `icons.tsx`, and the responsive/sidebar contracts, while the developer-key route stays on the account route boundary with its guarded server functions. The Graphify parser again recovered only the pre-existing syntax-warning set in calendar integrations, payments, and authenticated root; it did not report a new extraction warning in the dashboard/auth batch files. The `supabase/.temp` permission boundary and unsupported SQL grammar were recorded as index limitations, not bypassed or altered.

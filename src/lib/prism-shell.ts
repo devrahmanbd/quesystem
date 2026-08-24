@@ -4,10 +4,10 @@
  * This module is the single source of truth for the Phase 4.1 "Subscriber
  * Operating System" shell requirements. Every rule below is machine-checked
  * by `tests/unit/prism-shell.test.ts`; editing this file without updating the
- * audit (or vice versa) fails the build. The shell is rebuilt around a compact
- * SVG-icon rail that expands through three explicit, non-hover mechanisms: a
- * persisted explicit preference, keyboard focus, or the mobile sheet
- * interaction. Navigation, header cluster, spacing, and panel surfaces are all
+ * audit (or vice versa) fails the build. The shell is rebuilt around a compact,
+ * fixed desktop rail and a separate labelled mobile sheet; there is no
+ * intermediate or hover-expanded rail state to make the navigation ambiguous.
+ * Navigation, header cluster, spacing, and panel surfaces are all
  * governed here — no page may introduce arbitrary width, padding, or shadow
  * values, and no authenticated shell may borrow `RootShell` components, root
  * tokens, or root navigation.
@@ -54,19 +54,14 @@ export const FORBIDDEN_ROOT_IMPORTS_FROM_TEAM = [
 ] as const;
 
 /* ---------------------------------------------------------------------------
- * 2. Rail expand modes.
+ * 2. Navigation modes.
  *
- * The rail expands only through explicit, keyboard-reachable mechanisms.
- * Hover must never be the sole way to reveal navigation (hover-only is a
- * discoverability and accessibility failure on touch and assistive devices).
+ * The desktop rail stays at one predictable width. Small screens use the
+ * labelled, focus-managed mobile sheet. Hover must never reveal a hidden
+ * navigation state, avoiding the old half-collapsed rail failure mode.
  * --------------------------------------------------------------------------- */
 
-export type RailExpandMode = "preference" | "focus" | "mobile-sheet";
-
-export const RAIL_EXPAND_MODES: readonly RailExpandMode[] = ["preference", "focus", "mobile-sheet"];
-
-/** localStorage key for the persisted rail preference (Phase 1.3 foundation). */
-export const RAIL_PREFERENCE_KEY = "que-workspace-rail";
+export const WORKSPACE_NAVIGATION_MODES = ["fixed-desktop-rail", "mobile-sheet"] as const;
 
 /* ---------------------------------------------------------------------------
  * 3. Header cluster.
