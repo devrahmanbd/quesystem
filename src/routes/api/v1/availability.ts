@@ -1,11 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import {
-  authenticateApiV1,
-  apiError,
-  apiSuccess,
-} from "@/lib/api-v1-auth.server";
+import { authenticateApiV1, apiError, apiSuccess } from "@/lib/api-v1-auth.server";
 import { resolveApiV1RateLimit, rateLimit } from "@/lib/rate-limit.server";
 
 export const Route = createFileRoute("/api/v1/availability")({
@@ -44,8 +40,12 @@ export const Route = createFileRoute("/api/v1/availability")({
         const staffId = url.searchParams.get("staff_id");
         const date = url.searchParams.get("date");
 
-        if (!date) {
-          return apiError(400, "Required query parameter: date (YYYY-MM-DD)", "MISSING_PARAM");
+        if (!date || !serviceId || !staffId) {
+          return apiError(
+            400,
+            "Required query parameters: date (YYYY-MM-DD), service_id, and staff_id",
+            "MISSING_PARAM",
+          );
         }
 
         // Parse date
@@ -54,76 +54,33 @@ export const Route = createFileRoute("/api/v1/availability")({
           return apiError(400, "Invalid date format. Use YYYY-MM-DD", "INVALID_PARAM");
         }
 
-        const startOfDay = targetDate.toISOString();
-        const endOfDay = new Date(targetDate.getTime() + 86_400_000).toISOString();
+        const { data: slots, error: availabilityError } = await (supabaseAdmin as any).rpc(
+          "availability_slots_authoritative",
+          {
+            _company_id: auth.context.companyId,
+            _service_id: serviceId,
+            _staff_id: staffId,
+            _local_date: date,
+            _party_size: 1,
+          },
+        );
+        if (availabilityError) return apiError(500, "Availability is temporarily unavailable");
 
-        // Get existing bookings for the day
-        let bookingQuery = supabaseAdmin
-          .from("bookings" as never)
-          .select("start_time, duration_min, status")
+        const { data: service } = await supabaseAdmin
+          .from("services" as never)
+          .select("duration_minutes")
+          .eq("id" as never, serviceId)
           .eq("company_id" as never, auth.context.companyId)
-          .eq("status" as never, "confirmed")
-          .gte("start_time" as never, startOfDay)
-          .lt("start_time" as never, endOfDay);
-
-        if (serviceId) bookingQuery = bookingQuery.eq("service_id" as never, serviceId);
-        if (staffId) bookingQuery = bookingQuery.eq("staff_id" as never, staffId);
-
-        const { data: bookings, error: bookingError } = await bookingQuery;
-        if (bookingError) return apiError(500, "Internal server error");
-
-        // Get service duration (default 30 min)
-        let duration = 30;
-        if (serviceId) {
-          const { data: service } = await supabaseAdmin
-            .from("services" as never)
-            .select("duration_min")
-            .eq("id" as never, serviceId)
-            .eq("company_id" as never, auth.context.companyId)
-            .maybeSingle();
-          if (service) duration = (service as unknown as { duration_min: number }).duration_min;
-        }
-
-        // Build busy periods
-        const busyPeriods = ((bookings ?? []) as unknown as { start_time: string; duration_min: number }[]).map((b) => ({
-          start: b.start_time,
-          end: new Date(new Date(b.start_time).getTime() + b.duration_min * 60_000).toISOString(),
-        }));
-
-        // Working hours: 9:00 - 17:00 (simplified — real impl would use schedule config)
-        const workingStart = new Date(targetDate);
-        workingStart.setUTCHours(9, 0, 0, 0);
-        const workingEnd = new Date(targetDate);
-        workingEnd.setUTCHours(17, 0, 0, 0);
-
-        // Generate slots using the ACTUAL service duration (not hardcoded 30-min)
-        const slots: string[] = [];
-        const slotDuration = duration * 60_000; // use real service duration in ms
-        const current = new Date(workingStart);
-
-        while (current.getTime() + slotDuration <= workingEnd.getTime()) {
-          const slotStart = current.toISOString();
-          const slotEnd = new Date(current.getTime() + slotDuration).toISOString();
-
-          // Check if slot overlaps any busy period
-          const isBusy = busyPeriods.some(
-            (busy) => slotStart < busy.end && slotEnd > busy.start,
-          );
-
-          if (!isBusy) {
-            slots.push(slotStart);
-          }
-
-          current.setTime(current.getTime() + slotDuration);
-        }
+          .maybeSingle();
 
         return apiSuccess({
           date,
           service_id: serviceId,
           staff_id: staffId,
-          duration_min: duration,
-          available_slots: slots,
-          busy_periods: busyPeriods,
+          duration_minutes:
+            (service as { duration_minutes?: number } | null)?.duration_minutes ?? null,
+          available_slots: (slots ?? []).map((slot: { start_at: string }) => slot.start_at),
+          authority: "p3_authoritative_schedule",
         });
       },
     },

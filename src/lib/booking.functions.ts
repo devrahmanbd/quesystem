@@ -4,11 +4,7 @@ import { z } from "zod";
 import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { checkBookingQuota } from "@/lib/tenant-quotas.server";
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "./security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -50,7 +46,11 @@ export const getBookingConfig = createServerFn({ method: "GET" })
     };
   });
 
-/** Compute available start times (ISO) for a staff member on a given local date. */
+/**
+ * P3 schedule authority: only the database evaluator composes hours, overrides,
+ * buffers, capacity, time off, calendar busy blocks, and booking limits. This
+ * server function intentionally returns its bounded safe slot timestamps only.
+ */
 export const getAvailableSlots = createServerFn({ method: "GET" })
   .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
@@ -67,146 +67,15 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
     const partySize = data.partySize ?? 1;
-
-    const [
-      { data: company },
-      { data: service },
-      { data: avail },
-      { data: bookings },
-      { data: holidays },
-      { data: timeOff },
-    ] = await Promise.all([
-      sb.from("companies").select("timezone").eq("id", data.companyId).maybeSingle(),
-      sb
-        .from("services")
-        .select(
-          "duration_minutes, buffer_before_min, buffer_after_min, capacity, min_notice_minutes, booking_window_days",
-        )
-        .eq("id", data.serviceId)
-        .maybeSingle(),
-      sb
-        .from("staff_availability")
-        .select("weekday, start_time, end_time")
-        .eq("staff_id", data.staffId),
-      (sb as any).rpc("booking_blocks_for_day", {
-        _company_id: data.companyId,
-        _staff_id: data.staffId,
-        _day: data.date,
-      }),
-      sb
-        .from("company_holidays")
-        .select("holiday_date")
-        .eq("company_id", data.companyId)
-        .eq("holiday_date", data.date),
-      sb
-        .from("staff_time_off")
-        .select("starts_at, ends_at")
-        .eq("staff_id", data.staffId)
-        .gte("ends_at", `${data.date}T00:00:00.000Z`)
-        .lt("starts_at", `${data.date}T23:59:59.999Z`),
-    ]);
-    if (!service) return [];
-    if ((holidays ?? []).length > 0) return [];
-
-    const tz = (company?.timezone as string | undefined) || "UTC";
-    const duration = service.duration_minutes;
-    const bufBefore = service.buffer_before_min ?? 0;
-    const bufAfter = service.buffer_after_min ?? 0;
-    const capacity = Math.max(1, service.capacity ?? 1);
-    const minNoticeMs = (service.min_notice_minutes ?? 0) * 60_000;
-    const windowMs = (service.booking_window_days ?? 60) * 86_400_000;
-    const earliest = Date.now() + minNoticeMs;
-    const latest = Date.now() + windowMs;
-    const [y, m, d] = data.date.split("-").map(Number);
-
-    // weekday in the company's timezone for the given local date
-    const weekdayName = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short" }).format(
-      new Date(Date.UTC(y, m - 1, d, 12, 0)),
-    );
-    const weekdayMap: Record<string, number> = {
-      Sun: 0,
-      Mon: 1,
-      Tue: 2,
-      Wed: 3,
-      Thu: 4,
-      Fri: 5,
-      Sat: 6,
-    };
-    const weekday = weekdayMap[weekdayName] ?? new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-
-    const windows = (avail ?? []).filter((w) => w.weekday === weekday);
-    if (windows.length === 0) return [];
-
-    // Wall-clock (y,m,d,hh,mm) in `tz` → UTC epoch ms
-    const tzOffsetMs = (when: Date): number => {
-      const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: tz,
-        hour12: false,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      }).formatToParts(when);
-      const p: Record<string, string> = {};
-      for (const x of parts) if (x.type !== "literal") p[x.type] = x.value;
-      const asUtc = Date.UTC(
-        +p.year,
-        +p.month - 1,
-        +p.day,
-        +p.hour === 24 ? 0 : +p.hour,
-        +p.minute,
-        +p.second,
-      );
-      return asUtc - when.getTime();
-    };
-    const zonedToUtcMs = (hh: number, mm: number): number => {
-      const guess = Date.UTC(y, m - 1, d, hh, mm);
-      const offset = tzOffsetMs(new Date(guess));
-      return guess - offset;
-    };
-
-    // Existing bookings → blocking intervals expanded by their own service buffers.
-    // Track party_size per interval so capacity-based services allow stacking.
-    type Block = { start: number; end: number; party: number };
-    const blocks: Block[] = (bookings ?? []).map((b: any) => {
-      const start = new Date(b.scheduled_at).getTime();
-      const dur = (b.duration_minutes ?? b.service?.duration_minutes ?? 30) * 60_000;
-      const bb = (b.buffer_before_min ?? b.service?.buffer_before_min ?? 0) * 60_000;
-      const ba = (b.buffer_after_min ?? b.service?.buffer_after_min ?? 0) * 60_000;
-      return { start: start - bb, end: start + dur + ba, party: b.party_size ?? 1 };
+    const { data: slots, error } = await (sb as any).rpc("availability_slots_authoritative", {
+      _company_id: data.companyId,
+      _service_id: data.serviceId,
+      _staff_id: data.staffId,
+      _local_date: data.date,
+      _party_size: partySize,
     });
-
-    // Staff time-off intervals fully block (party = capacity to force exclusion)
-    const offBlocks: Block[] = (timeOff ?? []).map((t: any) => ({
-      start: new Date(t.starts_at).getTime(),
-      end: new Date(t.ends_at).getTime(),
-      party: capacity,
-    }));
-
-    const allBlocks = [...blocks, ...offBlocks];
-    const slots: string[] = [];
-    const step = 15;
-    for (const w of windows) {
-      const [sh, sm] = w.start_time.split(":").map(Number);
-      const [eh, em] = w.end_time.split(":").map(Number);
-      const winStart = zonedToUtcMs(sh, sm);
-      const winEnd = zonedToUtcMs(eh, em);
-      for (let t = winStart; t + duration * 60_000 <= winEnd; t += step * 60_000) {
-        const slotStart = t - bufBefore * 60_000;
-        const slotEnd = t + duration * 60_000 + bufAfter * 60_000;
-        // Sum overlapping party sizes; reject if + this party exceeds capacity.
-        const overlappingParty = allBlocks.reduce(
-          (acc, b) => (slotStart < b.end && slotEnd > b.start ? acc + b.party : acc),
-          0,
-        );
-        if (overlappingParty + partySize <= capacity && t >= earliest && t <= latest) {
-          slots.push(new Date(t).toISOString());
-        }
-      }
-    }
-    return slots;
+    if (error) throw error;
+    return (slots ?? []).map((slot: { start_at: string }) => slot.start_at);
   });
 
 export const createPublicBooking = createServerFn({ method: "POST" })
@@ -238,7 +107,11 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     const sb = context.supabase;
 
     // Phase 14: Rate limit booking creation (ANONYMOUS tier, 10 per hour per IP)
-    const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? getRequestHeader("x-real-ip") ?? "unknown";
+    const ip =
+      getRequestHeader("cf-connecting-ip") ??
+      getRequestHeader("x-forwarded-for") ??
+      getRequestHeader("x-real-ip") ??
+      "unknown";
     const rl = await rateLimit({
       bucket: "booking.create",
       key: ip,
@@ -258,7 +131,10 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (data.customerEmail) {
       const { checkBlocklist } = await import("@/lib/blocklist.server");
       const ua = getRequestHeader("user-agent");
-      const blocklistHit = await checkBlocklist(sb, data.companyId, data.customerEmail, { ip, userAgent: ua });
+      const blocklistHit = await checkBlocklist(sb, data.companyId, data.customerEmail, {
+        ip,
+        userAgent: ua,
+      });
       if (blocklistHit.hit) {
         throw new Error("Booking could not be completed. Please try again later.");
       }
@@ -574,7 +450,9 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
       const isMismatch = error.message?.includes("Email does not match");
       void logSecurityEvent(sb, {
         tenantId: "00000000-0000-0000-0000-000000000000", // system-level audit
-        event: isMismatch ? SECURITY_EVENTS.BOOKING_EMAIL_MISMATCH : SECURITY_EVENTS.BOOKING_FOREIGN_UUID,
+        event: isMismatch
+          ? SECURITY_EVENTS.BOOKING_EMAIL_MISMATCH
+          : SECURITY_EVENTS.BOOKING_FOREIGN_UUID,
         severity: SECURITY_SEVERITY.WARNING,
         payload: { bookingId: data.bookingId, error: error.message },
       });

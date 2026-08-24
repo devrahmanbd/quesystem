@@ -30770,3 +30770,416 @@ mark.doc-mark {
     flex: 1;
   }
 }
+
+/* Daylight Relay — P0 booking workbench: factual attention before the governed queue. */
+.que-workspace .workspace-booking-workbench {
+  --booking-signal-border: color-mix(in srgb, var(--ws-border) 78%, white);
+}
+.que-workspace .workspace-booking-attention {
+  display: grid;
+  grid-template-columns: minmax(17rem, 1.45fr) minmax(22rem, 1.05fr);
+  gap: 1rem 1.25rem;
+  padding: 1.15rem 1.2rem 0.85rem;
+  border: 1px solid var(--booking-signal-border);
+  border-radius: 1rem;
+  background: radial-gradient(circle at 8% 4%, rgba(36, 89, 243, 0.07), transparent 34%), #fffefa;
+  box-shadow: 0 0.8rem 2.5rem rgba(29, 42, 68, 0.05);
+}
+.que-workspace .workspace-booking-attention__lead {
+  display: flex;
+  gap: 0.78rem;
+  align-items: flex-start;
+}
+.que-workspace .workspace-booking-attention__glyph,
+.que-workspace .workspace-booking-signal__icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--ws-action);
+}
+.que-workspace .workspace-booking-attention__glyph {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.78rem;
+  background: #eaf0ff;
+}
+.que-workspace .workspace-booking-attention h2 {
+  margin: 0.14rem 0 0;
+  color: var(--ws-ink);
+  font-size: 1.02rem;
+  letter-spacing: -0.025em;
+}
+.que-workspace .workspace-booking-attention p:not(.workspace-eyebrow) {
+  max-width: 39rem;
+  margin: 0.38rem 0 0;
+  color: var(--ws-muted);
+  font-size: 0.8rem;
+  line-height: 1.52;
+}
+.que-workspace .workspace-booking-attention__signals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  align-items: stretch;
+}
+.que-workspace .workspace-booking-signal {
+  display: flex;
+  min-height: 4.9rem;
+  align-items: center;
+  gap: 0.52rem;
+  padding: 0.65rem;
+  border: 1px solid var(--booking-signal-border);
+  border-radius: 0.78rem;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ws-ink);
+  text-align: left;
+  transition:
+    transform 160ms var(--ws-ease, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color 160ms var(--ws-ease, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 160ms var(--ws-ease, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.que-workspace .workspace-booking-signal:hover,
+.que-workspace .workspace-booking-signal[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ws-action) 35%, var(--ws-border));
+  background: #f3f6ff;
+  transform: translateY(-1px);
+}
+.que-workspace .workspace-booking-signal:active {
+  transform: scale(0.98);
+}
+.que-workspace .workspace-booking-signal:focus-visible,
+.que-workspace .workspace-booking-attention__routes a:focus-visible {
+  outline: 3px solid rgba(36, 89, 243, 0.3);
+  outline-offset: 2px;
+}
+.que-workspace .workspace-booking-signal--pending .workspace-booking-signal__icon {
+  color: #b76924;
+}
+.que-workspace .workspace-booking-signal--followup .workspace-booking-signal__icon {
+  color: #8b5d9e;
+}
+.que-workspace .workspace-booking-signal strong,
+.que-workspace .workspace-booking-signal small {
+  display: block;
+}
+.que-workspace .workspace-booking-signal strong {
+  font-size: 1.1rem;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.que-workspace .workspace-booking-signal small {
+  margin-top: 0.2rem;
+  color: var(--ws-muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.que-workspace .workspace-booking-attention__routes {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid color-mix(in srgb, var(--ws-border) 72%, white);
+  color: var(--ws-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.que-workspace .workspace-booking-attention__routes a {
+  display: inline-flex;
+  min-height: 2.15rem;
+  align-items: center;
+  color: #2459f3;
+  text-decoration: none;
+}
+.que-workspace .workspace-booking-attention__routes a:hover {
+  color: #173fae;
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+.que-workspace .workspace-booking-status-guidance {
+  margin: -0.5rem 0 0;
+  color: var(--ws-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+@media (max-width: 960px) {
+  .que-workspace .workspace-booking-attention {
+    grid-template-columns: 1fr;
+  }
+  .que-workspace .workspace-booking-attention__signals {
+    max-width: 38rem;
+  }
+}
+@media (max-width: 620px) {
+  .que-workspace .workspace-booking-attention {
+    gap: 0.9rem;
+    padding: 1rem;
+    border-radius: 0.85rem;
+  }
+  .que-workspace .workspace-booking-attention__signals {
+    grid-template-columns: 1fr;
+  }
+  .que-workspace .workspace-booking-signal {
+    min-height: 3.35rem;
+  }
+  .que-workspace .workspace-booking-signal small {
+    font-size: 0.71rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .que-workspace .workspace-booking-signal {
+    transition: none;
+  }
+  .que-workspace .workspace-booking-signal:hover,
+  .que-workspace .workspace-booking-signal:active {
+    transform: none;
+  }
+}
+
+/* Daylight Relay — P1 booking operations: bounded, read-only aggregate signals. */
+.que-workspace .workspace-booking-operations {
+  display: grid;
+  gap: 1rem;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid var(--booking-signal-border);
+  border-radius: 1rem;
+  background:
+    radial-gradient(circle at 93% 7%, rgba(64, 167, 142, 0.1), transparent 31%),
+    linear-gradient(135deg, #fffefa 0%, #f8fcfa 100%);
+  box-shadow: 0 0.8rem 2.5rem rgba(29, 42, 68, 0.045);
+}
+.que-workspace .workspace-booking-operations__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.que-workspace .workspace-booking-operations__header h2 {
+  margin: 0.14rem 0 0;
+  color: var(--ws-ink);
+  font-size: 1.02rem;
+  letter-spacing: -0.025em;
+}
+.que-workspace .workspace-booking-operations__header p:not(.workspace-eyebrow) {
+  max-width: 43rem;
+  margin: 0.38rem 0 0;
+  color: var(--ws-muted);
+  font-size: 0.8rem;
+  line-height: 1.52;
+}
+.que-workspace .workspace-booking-operations__header .workspace-button {
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+}
+.que-workspace .workspace-booking-operations__notice {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-inline-start: 3px solid #b76924;
+  color: #70430f;
+  background: rgba(255, 246, 223, 0.78);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+.que-workspace .workspace-booking-operations__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.que-workspace .workspace-booking-operations__card {
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--ws-border) 78%, white);
+  border-radius: 0.82rem;
+  background: rgba(255, 255, 255, 0.76);
+}
+.que-workspace .workspace-booking-operations__card > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+.que-workspace .workspace-booking-operations__glyph {
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.6rem;
+  color: #246456;
+  background: #e8f6f0;
+}
+.que-workspace .workspace-booking-operations__card h3 {
+  margin: 0.05rem 0 0;
+  color: var(--ws-ink);
+  font-size: 0.82rem;
+  letter-spacing: -0.015em;
+}
+.que-workspace .workspace-booking-operations__card header p {
+  margin: 0.18rem 0 0;
+  color: var(--ws-muted);
+  font-size: 0.69rem;
+  line-height: 1.42;
+}
+.que-workspace .workspace-booking-operations__timeline {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.que-workspace .workspace-booking-operations__timeline li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  color: var(--ws-muted);
+  font-size: 0.7rem;
+}
+.que-workspace .workspace-booking-operations__timeline time {
+  flex: 0 0 auto;
+  text-align: right;
+}
+.que-workspace .workspace-booking-operations__status {
+  overflow: hidden;
+  max-width: 10rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1d594c;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  text-transform: capitalize;
+}
+.que-workspace .workspace-booking-operations__status.is-pending,
+.que-workspace .workspace-booking-operations__status.is-no_show {
+  color: #8a4e17;
+}
+.que-workspace .workspace-booking-operations__status.is-cancelled {
+  color: #8c3e50;
+}
+.que-workspace .workspace-booking-operations__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.58rem;
+  margin: 0.85rem 0 0;
+}
+.que-workspace .workspace-booking-operations__metrics--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.que-workspace .workspace-booking-operations__metrics div {
+  min-width: 0;
+  padding: 0.48rem;
+  border-radius: 0.6rem;
+  background: #f4f8f5;
+}
+.que-workspace .workspace-booking-operations__metrics dt {
+  color: var(--ws-muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.que-workspace .workspace-booking-operations__metrics dd {
+  margin: 0.16rem 0 0;
+  color: var(--ws-ink);
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.que-workspace .workspace-booking-operations__queue-note,
+.que-workspace .workspace-booking-operations__empty {
+  margin: 0.75rem 0 0;
+  color: var(--ws-muted);
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+.que-workspace .workspace-booking-operations__unavailable {
+  display: grid;
+  gap: 0.16rem;
+  min-height: 5.9rem;
+  margin-top: 0.82rem;
+  padding: 0.65rem;
+  border-radius: 0.6rem;
+  color: #7a3445;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+.que-workspace .workspace-booking-operations__unavailable span {
+  color: var(--ws-muted);
+}
+.que-workspace .workspace-booking-operations--loading {
+  min-height: 13rem;
+}
+.que-workspace .workspace-booking-operations__skeleton-heading,
+.que-workspace .workspace-booking-operations__skeleton-card {
+  animation: workspace-booking-operation-pulse 1.4s ease-in-out infinite;
+  border-radius: 0.72rem;
+  background: color-mix(in srgb, var(--ws-border) 38%, white);
+}
+.que-workspace .workspace-booking-operations__skeleton-heading {
+  width: min(23rem, 55%);
+  height: 1.8rem;
+}
+.que-workspace .workspace-booking-operations__skeleton-card {
+  min-height: 8.6rem;
+}
+.que-workspace .workspace-booking-operations--error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.que-workspace .workspace-booking-operations--error h2 {
+  margin: 0.14rem 0 0;
+  color: var(--ws-ink);
+  font-size: 1.02rem;
+}
+.que-workspace .workspace-booking-operations--error p:not(.workspace-eyebrow) {
+  max-width: 43rem;
+  margin: 0.38rem 0 0;
+  color: var(--ws-muted);
+  font-size: 0.8rem;
+  line-height: 1.52;
+}
+.que-workspace .workspace-booking-operations button:focus-visible {
+  outline: 3px solid rgba(36, 89, 243, 0.3);
+  outline-offset: 2px;
+}
+@keyframes workspace-booking-operation-pulse {
+  0%,
+  100% {
+    opacity: 0.56;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (max-width: 960px) {
+  .que-workspace .workspace-booking-operations__grid {
+    grid-template-columns: 1fr;
+  }
+  .que-workspace .workspace-booking-operations__card {
+    padding: 0.9rem;
+  }
+}
+@media (max-width: 620px) {
+  .que-workspace .workspace-booking-operations,
+  .que-workspace .workspace-booking-operations--error {
+    padding: 1rem;
+  }
+  .que-workspace .workspace-booking-operations__header,
+  .que-workspace .workspace-booking-operations--error {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .que-workspace .workspace-booking-operations__header .workspace-button,
+  .que-workspace .workspace-booking-operations--error .workspace-button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .que-workspace .workspace-booking-operations__skeleton-heading,
+  .que-workspace .workspace-booking-operations__skeleton-card {
+    animation: none;
+  }
+}

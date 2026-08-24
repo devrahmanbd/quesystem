@@ -129,6 +129,17 @@ export const WORKSPACE_BUCKETS: Record<string, WorkspaceBucket> = {
     windowSec: 60,
     sensitive: false,
   },
+  /**
+   * Booking operations visibility is an aggregate-only, read-only surface.
+   * It fans out across three bounded sources, so it has an isolated allowance
+   * rather than borrowing the booking queue or owner-home buckets.
+   */
+  "workspace.booking-operations": {
+    bucket: "workspace.booking-operations",
+    limit: 10,
+    windowSec: 60,
+    sensitive: false,
+  },
 } as const;
 
 /**
