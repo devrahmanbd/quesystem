@@ -1,8 +1,7 @@
 /**
- * Workspace sidebar v2 — design reminder:
- * a stable, fully labelled desktop navigation surface paired with a portal-based
- * mobile sheet. Signal Meridian uses the canonical QUE mark, normalized icon
- * weights, and clear active states; it intentionally has no intermediate
+ * Daylight Relay design reminder: a stable capability-led navigation surface
+ * pairs quiet porcelain material with semantic icon wells. The desktop rail
+ * and portal-based mobile sheet intentionally have no intermediate
  * "half collapsed" state.
  */
 import { Link } from "@tanstack/react-router";
@@ -31,16 +30,16 @@ type WorkspaceSidebarV2Props = {
   pathname: string;
 };
 
-function groupLabel(group: NavGroupId) {
+function groupDetails(group: NavGroupId) {
   switch (group) {
     case "Work":
-      return "Daily work";
+      return { label: "Run today", description: "Schedule, follow up, and move work." };
     case "Business":
-      return "Workspace";
+      return { label: "Build", description: "Shape availability, people, and places." };
     case "Growth":
-      return "Grow";
+      return { label: "Publish", description: "Manage content, forms, and booking touchpoints." };
     default:
-      return "System";
+      return { label: "Connect", description: "Control billing and integrations." };
   }
 }
 
@@ -58,13 +57,20 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
       {groups.map((group) => {
         const groupLinks = links.filter((link) => link.group === group);
         if (!groupLinks.length) return null;
+        const details = groupDetails(group);
         return (
           <section
             className="workspace-sidebar-v2__group"
             key={group}
-            aria-label={groupLabel(group)}
+            aria-label={details.label}
+            data-group={group.toLowerCase()}
           >
-            <p className="workspace-sidebar-v2__group-label">{groupLabel(group)}</p>
+            <div className="workspace-sidebar-v2__group-heading">
+              <p className="workspace-sidebar-v2__group-label">{details.label}</p>
+              {variant === "mobile" && (
+                <p className="workspace-sidebar-v2__group-description">{details.description}</p>
+              )}
+            </div>
             <div className="workspace-sidebar-v2__routes">
               {groupLinks.map((link) => {
                 const Icon = link.icon;
@@ -77,7 +83,7 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
                     to={link.to as "/dashboard"}
                     preload="intent"
                     aria-current={active ? "page" : undefined}
-                    className={`workspace-sidebar-v2__route ${active ? "is-active" : ""}`}
+                    className={`workspace-sidebar-v2__route workspace-nav-link ${active ? "is-active" : ""}`}
                     onClick={onRouteChange}
                   >
                     <span className="workspace-sidebar-v2__route-icon" aria-hidden="true">

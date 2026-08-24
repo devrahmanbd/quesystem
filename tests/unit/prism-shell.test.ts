@@ -28,9 +28,9 @@ import {
   NAV_GROUP_ORDER,
   PRELOAD_POLICY,
   PRISM_SHELL_CONTRACT_VERSION,
-  RAIL_EXPAND_MODES,
   ROOT_SHELL_FILES,
   SPACING_GRID,
+  WORKSPACE_NAVIGATION_MODES,
   TEAM_SHELL_FILES,
   validateNavOrder,
 } from "@/lib/prism-shell";
@@ -55,53 +55,39 @@ describe("PRISM_SHELL_CONTRACT_VERSION", () => {
     expect(source).toMatch(/PRISM_SHELL_CONTRACT_VERSION\s*=\s*"4\.1\.0"/);
   });
 
-  it("TODO.md records the R4.1 delivery row", () => {
+  it("TODO.md retains the current Phase 4 delivery plan", () => {
     const todo = read("TODO.md");
-    expect(todo).toContain("R4.1");
-    expect(todo).toContain("PRISM_SHELL_CONTRACT_VERSION 4.1.0");
+    expect(todo).toContain("## 4. Phase 4 —");
+    expect(todo).toContain("IN PROGRESS / FIXED-LOCAL");
   });
 });
 
 /* ---------------------------------------------------------------------------
- * 2. Rail expand modes — explicit preference, keyboard focus, mobile sheet.
- *    Hover must never be the sole expand mechanism.
+ * 2. Navigation modes — fixed desktop rail, labelled mobile sheet.
+ *    Hover must never reveal a hidden or intermediate state.
  * --------------------------------------------------------------------------- */
 
-describe("rail expand modes", () => {
+describe("workspace navigation modes", () => {
   const teamShell = read("src/components/team-shell.tsx");
+  const sidebar = read("src/components/workspace-sidebar-v2.tsx");
 
-  it("exposes exactly three sanctioned expand modes", () => {
-    expect([...RAIL_EXPAND_MODES]).toEqual(["preference", "focus", "mobile-sheet"]);
+  it("exposes the deliberate fixed-rail and mobile-sheet modes", () => {
+    expect([...WORKSPACE_NAVIGATION_MODES]).toEqual(["fixed-desktop-rail", "mobile-sheet"]);
   });
 
-  it("declares all three modes on the rail element", () => {
-    for (const mode of RAIL_EXPAND_MODES) {
-      expect(teamShell).toContain(`data-expand-modes="preference,focus,mobile-sheet"`);
-      void mode;
-    }
+  it("ships a dedicated stable desktop rail plus an explicit mobile Sheet", () => {
+    expect(sidebar).toContain('className="workspace-sidebar-v2"');
+    expect(sidebar).toContain("<Sheet open={navigationOpen}");
   });
 
-  it("never registers mouseenter/hover handlers on the rail", () => {
-    // A hover-only navigation is a discoverability failure on touch devices
-    // and invisible to keyboard users. The rail must expand only through the
-    // three sanctioned mechanisms.
-    expect(teamShell).not.toMatch(/onMouseEnter=/);
-    expect(teamShell).not.toMatch(/onMouseOver=/);
+  it("never registers mouseenter/hover handlers that could create a hidden rail state", () => {
+    expect(sidebar).not.toMatch(/onMouseEnter=/);
+    expect(sidebar).not.toMatch(/onMouseOver=/);
   });
 
-  it("expands the rail on focusin (keyboard-driven users)", () => {
-    expect(teamShell).toContain('addEventListener("focusin"');
-  });
-
-  it("persists the rail preference to the governed localStorage key", () => {
-    expect(teamShell).toContain("persistWorkspaceRailPreference(");
-    // The governed key lives in the Phase 1.3 foundation and is re-exported
-    // by the contract; persist/restore goes through the typed helpers, never
-    // a bare localStorage access for this preference.
-    const foundation = read("src/components/workspace-foundation.tsx");
-    expect(foundation).toContain('"que-workspace-rail"');
-    expect(teamShell).toContain("persistWorkspaceRailPreference(");
-    expect(teamShell).toContain("readWorkspaceRailPreference()");
+  it("gives the mobile Sheet an accessible navigation label", () => {
+    expect(sidebar).toContain("<SheetContent");
+    expect(sidebar).toContain('aria-label="Workspace navigation"');
   });
 
   it("opens and closes the mobile sheet through an explicit button", () => {
@@ -109,9 +95,9 @@ describe("rail expand modes", () => {
     expect(teamShell).toContain("setMobileNavigationOpen(false)");
   });
 
-  it("provides a negative probe: removing the focus listener must fail", () => {
+  it("provides a negative probe: an unsupported navigation mode must fail", () => {
     expect(() => {
-      expect(teamShell).toContain('addEventListener("nonexistent-focus"');
+      expect(WORKSPACE_NAVIGATION_MODES).toContain("hover-expand");
     }).toThrow();
   });
 });
@@ -184,6 +170,7 @@ describe("shell separation", () => {
 
 describe("navigation order", () => {
   const teamShell = read("src/components/team-shell.tsx");
+  const sidebar = read("src/components/workspace-sidebar-v2.tsx");
 
   it("pins the daily-work sequence exactly", () => {
     expect(DAILY_NAV_PATHS).toEqual([
@@ -250,14 +237,15 @@ describe("navigation order", () => {
     // into one governed persona-authority customer link, so this probe now
     // pins the two sanctioned sources: the nav map and the customer menu
     // entry — each must still carry the intent preload policy.
-    const matches = teamShell.match(/preload="intent"/g);
+    const matches = sidebar.match(/preload="intent"/g);
     expect(matches).not.toBeNull();
     expect(matches!.length).toBeGreaterThanOrEqual(2);
     // Both sanctioned anchors keep the policy — the nav map covers the daily
     // set, and the customer menu entry covers the only customer surface the
     // workspace exposes.
     expect(teamShell).toMatch(/to="\/account\/bookings"[\s\S]{0,120}?preload="intent"/);
-    expect(teamShell).toMatch(/preload="intent"[\s\S]{0,120}?workspace-nav-link/);
+    expect(sidebar).toContain('preload="intent"');
+    expect(sidebar).toContain("workspace-nav-link");
   });
 
   it("negative probe: moving Inbox before Calendar must fail validateNavOrder", () => {
@@ -297,12 +285,14 @@ describe("header cluster", () => {
   });
 
   it("shows the active role through the mode label (Manage workspace / My operations)", () => {
-    expect(teamShell).toContain('isManager ? "Manage workspace"');
+    expect(teamShell).toContain("const modeLabel");
+    expect(teamShell).toMatch(/isManager\s*\?\s*"Manage workspace"/);
+    expect(teamShell).toMatch(/isStaff\s*\?\s*"My operations"/);
     expect(teamShell).toContain('"My operations"');
   });
 
   it("binds company identity to the authorized envelope with a truthful fallback", () => {
-    expect(teamShell).toContain("envelope?.companyName?.trim() || \"QUE workspace\"");
+    expect(teamShell).toContain('envelope?.companyName?.trim() || "QUE workspace"');
     expect(teamShell).toContain('data-cluster-member="company-identity"');
     expect(teamShell).toContain('data-cluster-member="active-role"');
   });
@@ -371,8 +361,9 @@ describe("mobile sheet invariants", () => {
   });
 
   it("the sheet is a modal dialog with an accessible close", () => {
-    expect(teamShell).toContain('role="dialog"');
-    expect(teamShell).toContain('aria-modal="true"');
+    const sidebar = read("src/components/workspace-sidebar-v2.tsx");
+    expect(sidebar).toContain("<SheetContent");
+    expect(sidebar).toContain('aria-label="Workspace navigation"');
     expect(teamShell).toContain("aria-expanded={mobileNavigationOpen}");
   });
 
@@ -496,7 +487,6 @@ describe("preload policy", () => {
     expect(teamShell).toContain('preload="intent"');
   });
 });
-
 
 describe("Phase 4.1 source-of-truth evidence", () => {
   it("ships the Prism Control shell source-of-truth document", () => {

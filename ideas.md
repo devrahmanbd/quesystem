@@ -316,3 +316,7 @@ The existing forward-folded Q becomes a **Relay turn**: a cobalt, open-loop dire
 #### Current visual implementation note
 
 The implementation now resolves the workspace as a **near-white relay canvas** with porcelain navigation, cloud/lilac context planes, a warm coral decision note, and a restrained violet primary action. This is intentionally lighter and more dimensional than the retired Cloud Ledger and Ledger Atlas proposals while preserving their useful decision-first information hierarchy. Public flagship work remains a separate luminous storyboard scope; neither surface may fall back to a deep-blue page field or an unstructured pastel card grid.
+
+#### Governing source-of-truth update — 2026-08-24
+
+`DESIGN.md` is now the implementation source of truth for the shared system. It translates the supplied Notion and Cal.com reference documents into QUE-owned decisions: an opaque-first light canvas, a single accessible relay-blue action, compact spacing and hierarchy, limited glass material, original control chrome, and short reduced-motion-safe interaction. The supplied documents remain reference material only; QUE must not reproduce their branded assets, copy, layouts, or product-specific behavior.
