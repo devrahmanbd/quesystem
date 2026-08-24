@@ -1,7 +1,7 @@
 /**
- * Signal Meridian public landing surface: editorial mineral-night storytelling
- * where Meridian Blue signals decisive action, Signal Coral marks momentum,
- * generated product art carries the product story, and motion clarifies state.
+ * Signal Meridian public landing surface: editorial light-mineral storytelling
+ * where sky action, coral momentum, porcelain surfaces, and restrained motion
+ * clarify the booking product without creating a dark-blue visual field.
  */
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
@@ -572,11 +572,54 @@ function EvidencePanel({ chapter }: { chapter: string }) {
 }
 
 function ProductSurface({ caption }: { caption: string }) {
+  const [assetReady, setAssetReady] = React.useState(false);
+
   return (
-    <figure className="que-product-surface que-product-surface--meridian">
+    <figure
+      className="que-product-surface que-product-surface--meridian"
+      data-asset-ready={assetReady}
+    >
+      <div className="que-product-surface__fallback" aria-hidden="true">
+        <div className="que-product-surface__fallback-bar">
+          <span>WORKLINE</span>
+          <i />
+          <small>LIVE</small>
+        </div>
+        <div className="que-product-surface__fallback-summary">
+          <span>Today</span>
+          <strong>Booking signal is clear</strong>
+        </div>
+        <div className="que-product-surface__fallback-grid">
+          <div>
+            <span>09:30</span>
+            <b />
+            <em>Confirmed</em>
+          </div>
+          <div>
+            <span>11:00</span>
+            <b />
+            <em>Capacity held</em>
+          </div>
+          <div>
+            <span>14:15</span>
+            <b />
+            <em>Follow-up ready</em>
+          </div>
+        </div>
+      </div>
       <img
+        className="que-product-surface__art"
         src="/manus-storage/que-hero-workline_330881e0.jpg"
-        alt="Illustrated QUE Workline workspace showing live booking status, team ownership, capacity resolution, and connected follow-up."
+        alt=""
+        aria-hidden="true"
+        onError={(event) => {
+          event.currentTarget.hidden = true;
+        }}
+        onLoad={(event) => {
+          if (event.currentTarget.naturalWidth > 0) {
+            setAssetReady(true);
+          }
+        }}
       />
       <figcaption>
         <span className="que-product-surface__live">

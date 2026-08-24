@@ -205,6 +205,49 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 
 > **Dashboard redesign local evidence — 2026-08-23:** the overview now uses a decorative, aria-hidden operational horizon; the schedule empty state uses a decorative capacity signal; the contained sidebar uses the canonical QUE mark; and the bookings workbench uses one shared icon facade. At 375px the dense desktop table is replaced by readable booking cards with exposed customer, contact, service, staff, time, and status controls; tablet and larger retain the dense table. The populated fixture passed at 375, 768, 1280, and 1536 pixels; the sidebar fixture passed desktop, mobile, tablet, and reduced-motion paths; the workspace contrast audit found 44 pairs with 0 normal-text failures; focused lint and `git diff --check` passed; and the production Node/SSR build completed with inert local validation variables. Local Vite can reload if Playwright writes artifacts inside the watched repository, so the Playwright configuration now supports an external `PLAYWRIGHT_ARTIFACTS_DIR` for reliable local visual runs. Pre-existing Vite/deprecation warnings remain outside this scoped dashboard change.
 
+### Public WCAG and contrast audit — 2026-08-24
+
+- [x] Establish the canonical public route inventory and distinguish public content checks from authenticated or transactional workflows.
+- [x] Run read-only automated checks for structural semantics, accessible names, landmarks, keyboard focus, page language, media alternatives, and contrast-related rules across the public routes.
+- [x] Inspect representative public routes at mobile and desktop widths to validate rendered foreground/background contrast, visible focus, overflow containment, and motion preferences beyond static source checks.
+- [x] Triage findings by WCAG impact, reproduce contrast-critical failures against their rendered styles, and document route-specific remediation priorities without changing production data.
+- [x] Deliver a concise audit report that separates verified failures, manual-review items, passing coverage, and audit limitations.
+
+> **Audit evidence:** `docs/public-wcag-contrast-audit-2026-08-24.md` records 21 canonical public routes, 42 mobile/desktop rendered checks, no structural or initial-keyboard blockers under the implemented probes, and verified normal-text contrast failures in shared CTA/selected-control tokens. The document also records two local-candidate `/manus-storage/` 404s as deployment risks, not a claim about the current live site.
+
+### Public contrast and motion repair — 2026-08-24
+
+- [x] Define accessible medium-tone action and selected-control tokens that preserve the Signal Meridian palette while clearing normal-text AA contrast with an unrounded safety margin.
+- [x] Replace the shared public CTA, navigation CTA, home action-chip, pricing CTA, and solution-detail selected-control contrast exceptions without altering routes, data, or transactional behavior.
+- [x] Add restrained transform/opacity/color-surface motion for the repaired action system, gated by `prefers-reduced-motion` and leaving keyboard interactions immediate.
+- [x] Re-run the 21-route mobile and desktop structural/contrast matrix, verify the repaired pairings, and update the audit evidence with the remaining limitations.
+
+> **Repair evidence:** the final solid-surface control scan passed all 21 public routes at 375 × 812 and 1440 × 900 with 0 findings. The 42 route/viewport structural and initial-keyboard checks found no semantic or keyboard problems; five remaining local runtime entries are the known home-route `/manus-storage/` 404 advisories. The production Node/SSR build and SSR verifier passed with inert local validation variables. See `docs/public-wcag-contrast-audit-2026-08-24.md`.
+
+### Public palette, gradients, and motion enhancement — 2026-08-24
+
+- [x] Define a visible Signal Meridian color-world expansion that distinguishes canvas, elevated surface, action, focus, attention, and decorative gradients while preserving measured foreground/background contrast.
+- [x] Implement shared, reusable gradient and color-motion layers for high-value public surfaces and interactive controls without applying decoration to dense reading or form areas.
+- [x] Gate all non-essential color and transform motion with `prefers-reduced-motion`, preserve visible focus and immediate keyboard feedback, and avoid animated properties that trigger layout.
+- [x] Validate the enhanced visual system at mobile and desktop widths, then rerun the full 21-route public control-contrast matrix and structural/keyboard checks.
+
+> **Enhancement evidence:** desktop visual review confirmed a visible deep-horizon/sky/coral palette beyond the button layer. The final 21-route solid-control contrast scan passed at 375 × 812 and 1440 × 900 with 0 findings. The route-aware accessibility audit retained 0 structural and initial-keyboard problems; its 9 counted local advisories were the known home-route image 404 console entries, not semantic, focus, or contrast failures. The production Node/SSR build and SSR verifier passed with inert validation variables.
+
+### Light-mineral public visual rebalance — 2026-08-24
+
+- [x] Define a lighter mineral and porcelain base palette that removes the near-black/deep-blue dominance while retaining a calm, premium operational character and measured text contrast.
+- [x] Recompose shared public hero, surface, product-frame, and call-to-action layers around sky-blue, off-white, and controlled coral accents instead of a dark-blue field.
+- [x] Preserve the existing reduced-motion, keyboard-focus, and action-state rules while adapting gradients and foregrounds for the brighter rendering context.
+- [x] Verify the rebalanced desktop and mobile visual hierarchy, then rerun full public-route rendered-control contrast and structural/keyboard validation.
+
+> **Rebalance evidence:** desktop 1440 × 900 and mobile 390 × 844 review confirmed that the near-black/deep-blue dominance has been replaced by a porcelain/mineral/sky/coral hierarchy, including readable navigation and a graceful product-art fallback. A documentation-card token defect found during revalidation was corrected; the final solid-control contrast matrix returned 0 findings across all 21 public routes at 375 × 812 and 1440 × 900. The route-aware audit retained 0 semantic/initial-keyboard findings in 42 checks, and the production Node/SSR build plus SSR verifier passed with inert validation variables. The 9 local home-route 404 console advisories remain an asset-path deployment follow-up.
+
+### Public light-mineral delivery — 2026-08-24
+
+- [x] Review the exact scoped visual, fallback, audit-helper, roadmap, and report diff while excluding unrelated working-tree changes. Focused Prettier, ESLint, and `git diff --check` gates passed.
+- [ ] Create a focused commit for the validated public light-mineral visual and accessibility update.
+- [ ] Push the focused commit to `origin/main` and verify the remote reference resolves to the delivered commit.
+
 > Evidence preserved: the supplied live DOM renders the legacy `workspace-rail workspace-rail--atlas` with `aria-pressed="true"` while its labels remain present, confirming a half-collapsed state. The live dashboard references `/assets/index-DPrHh_x-.js` (1,579,079 bytes); its public source-map URL returns HTTP 404, so the minified error must be mapped through bundle-offset and source comparison rather than a hosted map.
 >
 > Local follow-up evidence: after replacing the null glyph descriptor, the populated dashboard fixture completed its initial render and exposed the Command Bridge without React #520. Development console output still contains a separate hydration-attribute warning and pre-existing Vite externalized-module warnings; neither may be described as clean console output until individually resolved or classified.
