@@ -27033,6 +27033,162 @@ mark.doc-mark {
   object-position: 61% center;
 }
 
+.que-product-surface--meridian img[hidden] {
+  display: none !important;
+}
+
+.que-product-surface--meridian .que-product-surface__art {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 180ms var(--que-ease-out);
+}
+
+.que-product-surface--meridian[data-asset-ready="true"] .que-product-surface__art {
+  opacity: 1;
+}
+
+.que-product-surface__fallback {
+  position: absolute;
+  z-index: 0;
+  inset: 1.15rem;
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+  padding: 1.1rem;
+  overflow: hidden;
+  border: 1px solid rgba(72, 124, 145, 0.18);
+  border-radius: 1.1rem;
+  background:
+    radial-gradient(circle at 92% 0%, rgba(112, 190, 220, 0.22), transparent 30%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(234, 246, 247, 0.88));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86);
+  color: #263d4b;
+  transition: opacity 180ms var(--que-ease-out);
+}
+
+.que-product-surface--meridian[data-asset-ready="true"] .que-product-surface__fallback {
+  opacity: 0;
+}
+
+.que-product-surface--meridian:not([data-asset-ready="true"]) figcaption {
+  max-width: 17rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgba(72, 124, 145, 0.15);
+  border-radius: 0.85rem;
+  background: rgba(255, 253, 248, 0.86);
+  box-shadow: 0 0.75rem 1.6rem -1.2rem rgba(47, 78, 87, 0.38);
+  color: #263d4b;
+}
+
+.que-product-surface--meridian:not([data-asset-ready="true"]) .que-product-surface__live,
+.que-product-surface--meridian:not([data-asset-ready="true"]) figcaption > span {
+  color: #4f6b78;
+}
+
+.que-product-surface--meridian:not([data-asset-ready="true"]) figcaption strong {
+  color: #263d4b;
+}
+
+.que-product-surface__fallback-bar,
+.que-product-surface__fallback-grid > div {
+  display: flex;
+  align-items: center;
+}
+
+.que-product-surface__fallback-bar {
+  gap: 0.45rem;
+  color: #4f6b78;
+  font-family: var(--que-font-mono);
+  font-size: 0.57rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.que-product-surface__fallback-bar i,
+.que-product-surface__fallback-grid b {
+  flex: 0 0 auto;
+  border-radius: 99px;
+  background: #ef806b;
+}
+
+.que-product-surface__fallback-bar i {
+  width: 0.38rem;
+  height: 0.38rem;
+  box-shadow: 0 0 0 0.2rem rgba(239, 128, 107, 0.14);
+}
+
+.que-product-surface__fallback-bar small {
+  color: #31799e;
+  font: inherit;
+}
+
+.que-product-surface__fallback-summary {
+  display: grid;
+  gap: 0.22rem;
+  padding: 0.95rem;
+  border-radius: 0.9rem;
+  background: linear-gradient(110deg, rgba(207, 235, 244, 0.72), rgba(255, 250, 246, 0.76));
+}
+
+.que-product-surface__fallback-summary span {
+  color: #4f6b78;
+  font-family: var(--que-font-mono);
+  font-size: 0.57rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.que-product-surface__fallback-summary strong {
+  color: #263d4b;
+  font-size: clamp(1rem, 1.8vw, 1.4rem);
+  line-height: 1.08;
+}
+
+.que-product-surface__fallback-grid {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.que-product-surface__fallback-grid > div {
+  gap: 0.55rem;
+  padding: 0.58rem 0.7rem;
+  border: 1px solid rgba(72, 124, 145, 0.12);
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.64);
+}
+
+.que-product-surface__fallback-grid span,
+.que-product-surface__fallback-grid em {
+  font-family: var(--que-font-mono);
+  font-size: 0.58rem;
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+
+.que-product-surface__fallback-grid span {
+  color: #4f6b78;
+}
+
+.que-product-surface__fallback-grid b {
+  width: 0.28rem;
+  height: 0.28rem;
+  background: #4cae8d;
+}
+
+.que-product-surface__fallback-grid em {
+  color: #263d4b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .que-product-surface--meridian .que-product-surface__art,
+  .que-product-surface__fallback {
+    transition: none;
+  }
+}
+
 .que-product-surface--meridian figcaption {
   position: absolute;
   z-index: 1;
@@ -27209,4 +27365,768 @@ mark.doc-mark {
 @keyframes que-meridian-menu-in {
   from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.985); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/*
+ * Signal Meridian public action system
+ * Medium naval-blue surfaces, porcelain text, and interaction-only color
+ * motion preserve the editorial brand without harsh lime/neon contrast.
+ */
+:root {
+  --qm-action-surface: #2d5bba;
+  --qm-action-surface-hover: #365bc2;
+  --qm-action-surface-pressed: #244d9f;
+  --qm-action-text: #f7f9ff;
+  --qm-action-focus: #bcd0ff;
+  --qm-action-glint: rgba(169, 198, 255, 0.42);
+  --qm-selected-surface: #264a8b;
+  --qm-selected-surface-hover: #2f57a0;
+  --qm-selected-text: #f7f9ff;
+}
+
+.que-flagship__primary-button,
+.que-site-nav__cta,
+.que-site-nav__mobile-cta,
+.que-pricing-page__cta--primary,
+.que-solutions-page__switch-btn--active,
+.que-clinics-page__staff-tab--active,
+.que-clinics-page__model-tab--active,
+.que-clinics-page__reschedule-dot--active,
+.que-studios-page__type-tab--active,
+.que-flagship__chapter-list button.is-active,
+.que-flagship__moment-switcher button.is-active {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--qm-action-text) !important;
+  border-color: transparent !important;
+  background: var(--qm-action-surface) !important;
+  text-shadow: none;
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.que-solutions-page__switch-btn--active,
+.que-clinics-page__staff-tab--active,
+.que-clinics-page__model-tab--active,
+.que-clinics-page__reschedule-dot--active,
+.que-studios-page__type-tab--active,
+.que-flagship__chapter-list button.is-active,
+.que-flagship__moment-switcher button.is-active {
+  color: var(--qm-selected-text) !important;
+  border-color: color-mix(in srgb, var(--qm-selected-surface) 72%, var(--qm-action-focus)) !important;
+  background: var(--qm-selected-surface) !important;
+}
+
+.que-flagship__primary-button::before,
+.que-site-nav__cta::before,
+.que-site-nav__mobile-cta::before,
+.que-pricing-page__cta--primary::before,
+.que-solutions-page__switch-btn--active::before,
+.que-clinics-page__staff-tab--active::before,
+.que-clinics-page__model-tab--active::before,
+.que-clinics-page__reschedule-dot--active::before,
+.que-studios-page__type-tab--active::before,
+.que-flagship__chapter-list button.is-active::before,
+.que-flagship__moment-switcher button.is-active::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  opacity: 0.2;
+  background: linear-gradient(112deg, transparent 18%, var(--qm-action-glint) 48%, transparent 76%);
+  transform: translate3d(-54%, 0, 0);
+}
+
+.que-flagship__primary-button:hover,
+.que-flagship__primary-button:focus-visible,
+.que-site-nav__cta:hover,
+.que-site-nav__cta:focus-visible,
+.que-site-nav__mobile-cta:hover,
+.que-site-nav__mobile-cta:focus-visible,
+.que-pricing-page__cta--primary:hover,
+.que-pricing-page__cta--primary:focus-visible {
+  color: var(--qm-action-text) !important;
+  border-color: transparent !important;
+  background: var(--qm-action-surface-hover) !important;
+  box-shadow: 0 16px 30px -20px rgba(45, 91, 186, 0.92);
+}
+
+.que-solutions-page__switch-btn--active:hover,
+.que-solutions-page__switch-btn--active:focus-visible,
+.que-clinics-page__staff-tab--active:hover,
+.que-clinics-page__staff-tab--active:focus-visible,
+.que-clinics-page__model-tab--active:hover,
+.que-clinics-page__model-tab--active:focus-visible,
+.que-clinics-page__reschedule-dot--active:hover,
+.que-clinics-page__reschedule-dot--active:focus-visible,
+.que-studios-page__type-tab--active:hover,
+.que-studios-page__type-tab--active:focus-visible,
+.que-flagship__chapter-list button.is-active:hover,
+.que-flagship__chapter-list button.is-active:focus-visible,
+.que-flagship__moment-switcher button.is-active:hover,
+.que-flagship__moment-switcher button.is-active:focus-visible {
+  color: var(--qm-selected-text) !important;
+  border-color: color-mix(in srgb, var(--qm-selected-surface-hover) 68%, var(--qm-action-focus)) !important;
+  background: var(--qm-selected-surface-hover) !important;
+}
+
+.que-flagship__primary-button:focus-visible,
+.que-site-nav__cta:focus-visible,
+.que-site-nav__mobile-cta:focus-visible,
+.que-pricing-page__cta--primary:focus-visible,
+.que-solutions-page__switch-btn--active:focus-visible,
+.que-clinics-page__staff-tab--active:focus-visible,
+.que-clinics-page__model-tab--active:focus-visible,
+.que-clinics-page__reschedule-dot--active:focus-visible,
+.que-studios-page__type-tab--active:focus-visible,
+.que-flagship__chapter-list button.is-active:focus-visible,
+.que-flagship__moment-switcher button.is-active:focus-visible {
+  outline: 3px solid var(--qm-action-focus);
+  outline-offset: 3px;
+}
+
+.que-flagship__primary-button:active,
+.que-site-nav__cta:active,
+.que-site-nav__mobile-cta:active,
+.que-pricing-page__cta--primary:active,
+.que-solutions-page__switch-btn--active:active,
+.que-clinics-page__staff-tab--active:active,
+.que-clinics-page__model-tab--active:active,
+.que-clinics-page__reschedule-dot--active:active,
+.que-studios-page__type-tab--active:active,
+.que-flagship__chapter-list button.is-active:active,
+.que-flagship__moment-switcher button.is-active:active {
+  background: var(--qm-action-surface-pressed) !important;
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .que-flagship__primary-button:hover::before,
+  .que-flagship__primary-button:focus-visible::before,
+  .que-site-nav__cta:hover::before,
+  .que-site-nav__cta:focus-visible::before,
+  .que-site-nav__mobile-cta:hover::before,
+  .que-site-nav__mobile-cta:focus-visible::before,
+  .que-pricing-page__cta--primary:hover::before,
+  .que-pricing-page__cta--primary:focus-visible::before,
+  .que-solutions-page__switch-btn--active:hover::before,
+  .que-solutions-page__switch-btn--active:focus-visible::before,
+  .que-clinics-page__staff-tab--active:hover::before,
+  .que-clinics-page__staff-tab--active:focus-visible::before,
+  .que-clinics-page__model-tab--active:hover::before,
+  .que-clinics-page__model-tab--active:focus-visible::before,
+  .que-clinics-page__reschedule-dot--active:hover::before,
+  .que-clinics-page__reschedule-dot--active:focus-visible::before,
+  .que-studios-page__type-tab--active:hover::before,
+  .que-studios-page__type-tab--active:focus-visible::before,
+  .que-flagship__chapter-list button.is-active:hover::before,
+  .que-flagship__chapter-list button.is-active:focus-visible::before,
+  .que-flagship__moment-switcher button.is-active:hover::before,
+  .que-flagship__moment-switcher button.is-active:focus-visible::before {
+    animation: que-meridian-action-glint 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
+@keyframes que-meridian-action-glint {
+  from {
+    opacity: 0.12;
+    transform: translate3d(-54%, 0, 0);
+  }
+  to {
+    opacity: 0.72;
+    transform: translate3d(54%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .que-flagship__primary-button,
+  .que-site-nav__cta,
+  .que-site-nav__mobile-cta,
+  .que-pricing-page__cta--primary,
+  .que-solutions-page__switch-btn--active,
+  .que-clinics-page__staff-tab--active,
+  .que-clinics-page__model-tab--active,
+  .que-clinics-page__reschedule-dot--active,
+  .que-studios-page__type-tab--active,
+  .que-flagship__chapter-list button.is-active,
+  .que-flagship__moment-switcher button.is-active {
+    transition: none;
+  }
+}
+
+/*
+ * Signal Meridian public color field — this stylesheet keeps the public
+ * experience editorial and high-contrast: deep horizon surfaces carry
+ * porcelain copy, Meridian Blue owns commitment, and coral/sky appear only as
+ * measured directional accents. Decorative motion moves overlays, never copy.
+ */
+:root {
+  --qm-horizon-ink: #071a33;
+  --qm-horizon-ocean: #0b2857;
+  --qm-horizon-cobalt: #173c78;
+  --qm-meridian-deep: #244d9e;
+  --qm-meridian-mid: #2d5bba;
+  --qm-meridian-bright: #3b67c7;
+  --qm-signal-coral: #d46968;
+  --qm-signal-sky: #78a7ff;
+  --qm-porcelain: #f7f9ff;
+}
+
+.que-flagship__hero {
+  overflow: hidden;
+  background-color: var(--qm-horizon-ink);
+  background-image:
+    radial-gradient(110% 92% at 88% -12%, rgba(67, 118, 221, 0.42) 0%, rgba(34, 79, 163, 0.22) 34%, transparent 69%),
+    radial-gradient(70% 90% at -6% 100%, rgba(212, 105, 104, 0.18) 0%, transparent 72%),
+    linear-gradient(123deg, var(--qm-horizon-ink) 0%, var(--qm-horizon-ocean) 49%, var(--qm-horizon-cobalt) 100%);
+}
+
+.que-flagship__hero-grid {
+  z-index: 1;
+}
+
+.que-flagship__hero::after {
+  position: absolute;
+  z-index: 0;
+  top: clamp(2rem, 8vw, 7rem);
+  right: clamp(-13rem, -7vw, -5rem);
+  width: clamp(19rem, 42vw, 36rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+  opacity: 0.76;
+  background:
+    radial-gradient(circle at 34% 35%, rgba(120, 167, 255, 0.54) 0%, rgba(120, 167, 255, 0.2) 23%, transparent 49%),
+    radial-gradient(circle at 68% 63%, rgba(212, 105, 104, 0.42) 0%, rgba(212, 105, 104, 0.1) 29%, transparent 58%);
+  filter: blur(3px);
+  transform: translate3d(0, 0, 0);
+}
+
+.que-site-nav__inner {
+  background-color: rgba(7, 26, 51, 0.94);
+  background-image: linear-gradient(112deg, rgba(23, 60, 120, 0.54), rgba(7, 26, 51, 0.88) 45%, rgba(45, 91, 186, 0.3));
+}
+
+.que-flagship__hero-product {
+  border-color: rgba(120, 167, 255, 0.42);
+  background-color: rgba(7, 26, 51, 0.78);
+  background-image:
+    linear-gradient(140deg, rgba(120, 167, 255, 0.18), transparent 33%),
+    linear-gradient(328deg, rgba(212, 105, 104, 0.12), transparent 47%);
+  box-shadow:
+    0 34px 80px -42px rgba(2, 12, 30, 0.94),
+    0 0 0 1px rgba(120, 167, 255, 0.08),
+    inset 0 1px 0 rgba(247, 249, 255, 0.12);
+}
+
+.que-flagship__signal-seam span:first-child {
+  background: linear-gradient(90deg, var(--qm-signal-coral), var(--qm-signal-sky));
+  box-shadow: 0 0 1.15rem rgba(120, 167, 255, 0.42);
+}
+
+.que-flagship__signal-seam span:last-child,
+.que-flagship__status-dot,
+.que-flagship__hero-caption i {
+  background: var(--qm-signal-sky);
+  box-shadow: 0 0 0 0.25rem rgba(120, 167, 255, 0.17);
+}
+
+.que-flagship__primary-button,
+.que-site-nav__cta,
+.que-site-nav__mobile-cta,
+.que-pricing-page__cta--primary {
+  border-color: rgba(120, 167, 255, 0.44) !important;
+  background-color: var(--qm-meridian-deep) !important;
+  background-image: linear-gradient(118deg, var(--qm-meridian-deep) 0%, var(--qm-meridian-mid) 53%, var(--qm-meridian-bright) 100%) !important;
+  box-shadow:
+    0 14px 30px -18px rgba(14, 43, 102, 0.94),
+    0 0 0 1px rgba(120, 167, 255, 0.14),
+    inset 0 1px 0 rgba(247, 249, 255, 0.16) !important;
+}
+
+.que-solutions-page__switch-btn--active,
+.que-clinics-page__staff-tab--active,
+.que-clinics-page__model-tab--active,
+.que-clinics-page__reschedule-dot--active,
+.que-studios-page__type-tab--active,
+.que-flagship__chapter-list button.is-active,
+.que-flagship__moment-switcher button.is-active {
+  border-color: rgba(120, 167, 255, 0.42) !important;
+  background-color: #173a78 !important;
+  background-image: linear-gradient(118deg, #173a78, #214990) !important;
+  box-shadow: inset 0 1px 0 rgba(247, 249, 255, 0.13), 0 8px 20px -18px rgba(5, 18, 49, 0.92) !important;
+}
+
+.que-flagship__primary-button::before,
+.que-site-nav__cta::before,
+.que-site-nav__mobile-cta::before,
+.que-pricing-page__cta--primary::before,
+.que-solutions-page__switch-btn--active::before,
+.que-clinics-page__staff-tab--active::before,
+.que-clinics-page__model-tab--active::before,
+.que-clinics-page__reschedule-dot--active::before,
+.que-studios-page__type-tab--active::before,
+.que-flagship__chapter-list button.is-active::before,
+.que-flagship__moment-switcher button.is-active::before {
+  z-index: 0;
+  border-radius: inherit;
+  opacity: 0.3;
+  background: linear-gradient(112deg, transparent 12%, rgba(120, 167, 255, 0.28) 43%, rgba(212, 105, 104, 0.2) 58%, transparent 84%);
+}
+
+.que-flagship__primary-button:hover,
+.que-flagship__primary-button:focus-visible,
+.que-site-nav__cta:hover,
+.que-site-nav__cta:focus-visible,
+.que-site-nav__mobile-cta:hover,
+.que-site-nav__mobile-cta:focus-visible,
+.que-pricing-page__cta--primary:hover,
+.que-pricing-page__cta--primary:focus-visible {
+  background-color: var(--qm-meridian-bright) !important;
+  background-image: linear-gradient(118deg, var(--qm-meridian-mid), var(--qm-meridian-bright) 62%, #476fce) !important;
+  box-shadow:
+    0 18px 34px -19px rgba(14, 43, 102, 0.98),
+    0 0 0 4px rgba(120, 167, 255, 0.16),
+    inset 0 1px 0 rgba(247, 249, 255, 0.18) !important;
+}
+
+.que-flagship__primary-button:focus-visible,
+.que-site-nav__cta:focus-visible,
+.que-site-nav__mobile-cta:focus-visible,
+.que-pricing-page__cta--primary:focus-visible,
+.que-solutions-page__switch-btn--active:focus-visible,
+.que-clinics-page__staff-tab--active:focus-visible,
+.que-clinics-page__model-tab--active:focus-visible,
+.que-clinics-page__reschedule-dot--active:focus-visible,
+.que-studios-page__type-tab--active:focus-visible,
+.que-flagship__chapter-list button.is-active:focus-visible,
+.que-flagship__moment-switcher button.is-active:focus-visible {
+  outline-color: var(--qm-porcelain);
+  box-shadow:
+    0 0 0 3px var(--qm-horizon-ink),
+    0 0 0 6px var(--qm-signal-sky) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .que-flagship__hero::after {
+    animation: que-meridian-horizon-drift 9s cubic-bezier(0.45, 0, 0.18, 1) infinite alternate;
+  }
+
+  .que-flagship__primary-button:hover::before,
+  .que-flagship__primary-button:focus-visible::before,
+  .que-site-nav__cta:hover::before,
+  .que-site-nav__cta:focus-visible::before,
+  .que-site-nav__mobile-cta:hover::before,
+  .que-site-nav__mobile-cta:focus-visible::before,
+  .que-pricing-page__cta--primary:hover::before,
+  .que-pricing-page__cta--primary:focus-visible::before,
+  .que-solutions-page__switch-btn--active:hover::before,
+  .que-solutions-page__switch-btn--active:focus-visible::before,
+  .que-clinics-page__staff-tab--active:hover::before,
+  .que-clinics-page__staff-tab--active:focus-visible::before,
+  .que-clinics-page__model-tab--active:hover::before,
+  .que-clinics-page__model-tab--active:focus-visible::before,
+  .que-clinics-page__reschedule-dot--active:hover::before,
+  .que-clinics-page__reschedule-dot--active:focus-visible::before,
+  .que-studios-page__type-tab--active:hover::before,
+  .que-studios-page__type-tab--active:focus-visible::before,
+  .que-flagship__chapter-list button.is-active:hover::before,
+  .que-flagship__chapter-list button.is-active:focus-visible::before,
+  .que-flagship__moment-switcher button.is-active:hover::before,
+  .que-flagship__moment-switcher button.is-active:focus-visible::before {
+    animation: que-meridian-prism-sweep 380ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+}
+
+@keyframes que-meridian-horizon-drift {
+  from {
+    opacity: 0.58;
+    transform: translate3d(-2%, -1%, 0) scale(0.98);
+  }
+  to {
+    opacity: 0.86;
+    transform: translate3d(5%, 3%, 0) scale(1.04);
+  }
+}
+
+@keyframes que-meridian-prism-sweep {
+  from {
+    opacity: 0.16;
+    transform: translate3d(-58%, 0, 0);
+  }
+  to {
+    opacity: 0.54;
+    transform: translate3d(58%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .que-flagship__hero::after {
+    animation: none;
+    opacity: 0.66;
+    transform: none;
+  }
+}
+
+/* Signal Meridian public color landmarks: color is concentrated at wayfinding
+ * and decision points, leaving dense body copy on calm mineral reading planes. */
+.que-flagship__section {
+  background-image: radial-gradient(74% 82% at 4% 0%, rgba(120, 167, 255, 0.075), transparent 68%);
+}
+
+.que-flagship__section:nth-of-type(even) {
+  background-image:
+    radial-gradient(58% 96% at 100% 8%, rgba(212, 105, 104, 0.07), transparent 72%),
+    radial-gradient(72% 82% at 4% 0%, rgba(120, 167, 255, 0.06), transparent 70%);
+}
+
+.que-flagship__section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #d7e4ff;
+}
+
+.que-flagship__section-label::before {
+  width: 1.6rem;
+  height: 0.22rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  content: "";
+  background: linear-gradient(90deg, var(--qm-signal-coral), var(--qm-signal-sky));
+  box-shadow: 0 0 1rem rgba(120, 167, 255, 0.32);
+}
+
+.que-flagship__hero-accent {
+  color: #d7e4ff;
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .que-flagship__hero-accent {
+    color: transparent;
+    background: linear-gradient(104deg, var(--qm-porcelain) 0%, #d7e4ff 39%, var(--qm-signal-sky) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    text-shadow: 0 0 1.4rem rgba(120, 167, 255, 0.13);
+  }
+}
+
+.que-flagship__hero-meta svg {
+  color: var(--qm-signal-coral);
+  filter: drop-shadow(0 0 0.35rem rgba(212, 105, 104, 0.22));
+}
+
+.que-product-surface--meridian {
+  border: 1px solid rgba(120, 167, 255, 0.36);
+  background-image:
+    linear-gradient(145deg, rgba(120, 167, 255, 0.28), transparent 34%),
+    linear-gradient(324deg, rgba(212, 105, 104, 0.2), transparent 50%);
+  box-shadow:
+    0 30px 72px -40px rgba(0, 10, 30, 0.9),
+    0 0 0 1px rgba(212, 105, 104, 0.08),
+    inset 0 1px 0 rgba(247, 249, 255, 0.14);
+}
+
+.que-product-surface--meridian::after {
+  background:
+    linear-gradient(to bottom, transparent 36%, rgba(3, 14, 31, 0.94) 88%),
+    linear-gradient(120deg, transparent 15%, rgba(120, 167, 255, 0.16), transparent 58%);
+}
+
+.que-flagship__secondary-button {
+  border-color: rgba(120, 167, 255, 0.46);
+  color: var(--qm-porcelain);
+  background-color: rgba(11, 40, 87, 0.46);
+  background-image: linear-gradient(116deg, rgba(120, 167, 255, 0.13), rgba(212, 105, 104, 0.08));
+  box-shadow: inset 0 1px 0 rgba(247, 249, 255, 0.09);
+}
+
+.que-flagship__secondary-button:hover,
+.que-flagship__secondary-button:focus-visible {
+  border-color: var(--qm-signal-sky);
+  background-color: rgba(23, 60, 120, 0.68);
+  background-image: linear-gradient(116deg, rgba(120, 167, 255, 0.25), rgba(212, 105, 104, 0.14));
+  box-shadow:
+    0 14px 28px -20px rgba(5, 18, 49, 0.92),
+    0 0 0 3px rgba(120, 167, 255, 0.12),
+    inset 0 1px 0 rgba(247, 249, 255, 0.14);
+}
+
+.que-flagship__secondary-button:focus-visible {
+  outline-color: var(--qm-porcelain);
+  outline-offset: 3px;
+}
+
+/* Signal Meridian light-mineral rebalance: public content should feel airy and
+ * editorial, with sky and coral carrying energy instead of a black-blue field. */
+.que-flagship {
+  --qf-ink: #263d4b;
+  --qf-ink-2: #1f3542;
+  --qf-paper: #fffdf8;
+  --qf-muted: #59717d;
+  --qf-muted-2: #70848e;
+  --qf-line: rgba(48, 91, 105, 0.18);
+  --qf-line-strong: rgba(48, 91, 105, 0.3);
+  --qf-acid: #1f7695;
+  --qf-blue: #4d9fc1;
+  --qf-coral: #c9675c;
+  background: #f5f3ed;
+}
+
+:root {
+  --qm-horizon-ink: #f5f3ed;
+  --qm-horizon-ocean: #e6eff1;
+  --qm-horizon-cobalt: #d5e8ed;
+  --qm-meridian-deep: #215f80;
+  --qm-meridian-mid: #2d7293;
+  --qm-meridian-bright: #3d84a5;
+  --qm-signal-coral: #c9675c;
+  --qm-signal-sky: #74b7d5;
+  --qm-porcelain: #fffdf8;
+}
+
+.que-flagship::before {
+  opacity: 0.72;
+  background-image:
+    linear-gradient(rgba(36, 88, 103, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(36, 88, 103, 0.055) 1px, transparent 1px);
+}
+
+.que-flagship__hero {
+  border-bottom-color: rgba(48, 91, 105, 0.22);
+  background-color: var(--qm-horizon-ink);
+  background-image:
+    radial-gradient(66% 96% at 92% -8%, rgba(116, 183, 213, 0.5) 0%, rgba(116, 183, 213, 0.18) 37%, transparent 70%),
+    radial-gradient(52% 72% at 2% 100%, rgba(201, 103, 92, 0.17) 0%, transparent 72%),
+    linear-gradient(128deg, #fbf9f3 0%, var(--qm-horizon-ocean) 52%, var(--qm-horizon-cobalt) 100%);
+}
+
+.que-flagship__hero::after {
+  opacity: 0.64;
+  background:
+    radial-gradient(circle at 34% 35%, rgba(116, 183, 213, 0.36) 0%, rgba(116, 183, 213, 0.12) 25%, transparent 53%),
+    radial-gradient(circle at 68% 63%, rgba(201, 103, 92, 0.28) 0%, rgba(201, 103, 92, 0.08) 30%, transparent 60%);
+}
+
+.que-site-nav__inner {
+  border-color: rgba(48, 91, 105, 0.2);
+  background-color: rgba(255, 253, 248, 0.92);
+  background-image: linear-gradient(112deg, rgba(116, 183, 213, 0.14), rgba(255, 253, 248, 0.92) 46%, rgba(201, 103, 92, 0.08));
+  box-shadow: 0 18px 34px -30px rgba(47, 78, 87, 0.42);
+}
+
+.que-site-nav,
+.que-site-nav__top-link,
+.que-site-nav__trigger,
+.que-site-nav__signin,
+.que-site-nav__mobile-trigger,
+.que-site-nav__mobile-close {
+  color: #263d4b;
+}
+
+.que-site-nav__top-link:hover,
+.que-site-nav__top-link:focus-visible,
+.que-site-nav__trigger:hover,
+.que-site-nav__trigger:focus-visible,
+.que-site-nav__signin:hover,
+.que-site-nav__signin:focus-visible {
+  color: #215f80;
+  background: rgba(116, 183, 213, 0.16);
+}
+
+.que-site-nav__trigger:focus-visible,
+.que-site-nav__signin:focus-visible,
+.que-site-nav__top-link:focus-visible {
+  outline-color: #215f80;
+}
+
+.que-flagship__eyebrow {
+  border-color: rgba(48, 91, 105, 0.24);
+  background: rgba(255, 253, 248, 0.76);
+  color: #315766;
+}
+
+.que-flagship__hero-product,
+.que-product-surface--meridian {
+  border-color: rgba(67, 135, 159, 0.4);
+  background-color: rgba(255, 253, 248, 0.7);
+  background-image:
+    linear-gradient(145deg, rgba(116, 183, 213, 0.24), transparent 36%),
+    linear-gradient(324deg, rgba(201, 103, 92, 0.13), transparent 52%);
+  box-shadow:
+    0 32px 68px -42px rgba(52, 84, 93, 0.5),
+    0 0 0 1px rgba(201, 103, 92, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+}
+
+.que-product-surface--meridian::after {
+  background:
+    linear-gradient(to bottom, transparent 42%, rgba(238, 246, 246, 0.72) 92%),
+    linear-gradient(120deg, transparent 15%, rgba(116, 183, 213, 0.14), transparent 58%);
+}
+
+.que-flagship__hero-caption,
+.que-flagship__hero-meta {
+  color: #52707c;
+}
+
+.que-flagship__hero-accent {
+  color: #25718e;
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .que-flagship__hero-accent {
+    background: linear-gradient(104deg, #215f80 0%, #3685a6 52%, #c9675c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+  }
+}
+
+.que-flagship__section,
+.que-flagship__chain-section,
+.que-flagship__moments,
+.que-flagship__vision {
+  background-color: transparent;
+}
+
+.que-flagship__chain-section,
+.que-flagship__moments {
+  background-image:
+    radial-gradient(72% 96% at 100% 4%, rgba(116, 183, 213, 0.15), transparent 71%),
+    linear-gradient(180deg, rgba(226, 239, 240, 0.7), rgba(245, 243, 237, 0.3));
+}
+
+.que-flagship__vision {
+  background-image: linear-gradient(180deg, rgba(245, 243, 237, 0), rgba(218, 234, 235, 0.62));
+}
+
+.que-flagship__chain-step,
+.que-flagship__capability,
+.que-flagship__chapter-detail,
+.que-flagship__moment-switcher {
+  border-color: rgba(48, 91, 105, 0.2);
+  background: rgba(255, 253, 248, 0.76);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.que-flagship__chapter-detail {
+  background-image:
+    linear-gradient(148deg, rgba(116, 183, 213, 0.18), transparent 45%),
+    linear-gradient(328deg, rgba(201, 103, 92, 0.1), transparent 60%);
+}
+
+.que-flagship__chapter-list button:hover,
+.que-flagship__chapter-list button.is-active,
+.que-flagship__moment-switcher button:hover {
+  color: #263d4b;
+}
+
+.que-flagship__transformation-frame,
+.que-evidence-frame,
+.que-flagship__moment-evidence,
+.que-flagship__depth-visual {
+  border-color: rgba(48, 91, 105, 0.24);
+  background: #e6eff1;
+  box-shadow: 0 24px 54px -38px rgba(52, 84, 93, 0.42);
+}
+
+.que-evidence-frame__label,
+.que-flagship__depth-visual span {
+  background: rgba(255, 253, 248, 0.92);
+  color: #215f80;
+}
+
+.que-flagship__section-label,
+.que-flagship__chain-index,
+.que-flagship__vision-index,
+.que-flagship__depth-outcome,
+.que-flagship__solutions-teaser-action {
+  color: #1f7695;
+}
+
+.que-flagship__section-label::before {
+  box-shadow: 0 0 1rem rgba(116, 183, 213, 0.24);
+}
+
+.que-flagship__secondary-button {
+  border-color: rgba(48, 91, 105, 0.38);
+  background-color: rgba(255, 253, 248, 0.72);
+  background-image: linear-gradient(116deg, rgba(116, 183, 213, 0.16), rgba(201, 103, 92, 0.08));
+  color: #315766;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+.que-flagship__secondary-button:hover,
+.que-flagship__secondary-button:focus-visible {
+  border-color: #4d9fc1;
+  background-color: rgba(232, 244, 245, 0.92);
+  box-shadow:
+    0 14px 28px -20px rgba(52, 84, 93, 0.32),
+    0 0 0 3px rgba(116, 183, 213, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.que-flagship__primary-button,
+.que-site-nav__cta,
+.que-site-nav__mobile-cta,
+.que-pricing-page__cta--primary {
+  border-color: rgba(255, 253, 248, 0.48) !important;
+  background-color: var(--qm-meridian-deep) !important;
+  background-image: linear-gradient(118deg, var(--qm-meridian-deep) 0%, var(--qm-meridian-mid) 56%, var(--qm-meridian-bright) 100%) !important;
+  box-shadow:
+    0 15px 28px -18px rgba(39, 91, 110, 0.46),
+    0 0 0 1px rgba(116, 183, 213, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+.que-solutions-page__switch-btn--active,
+.que-clinics-page__staff-tab--active,
+.que-clinics-page__model-tab--active,
+.que-clinics-page__reschedule-dot--active,
+.que-studios-page__type-tab--active,
+.que-flagship__chapter-list button.is-active,
+.que-flagship__moment-switcher button.is-active {
+  background-color: #275b73 !important;
+  background-image: linear-gradient(118deg, #275b73, #377996) !important;
+}
+
+.que-flagship__primary-button:hover,
+.que-flagship__primary-button:focus-visible,
+.que-site-nav__cta:hover,
+.que-site-nav__cta:focus-visible,
+.que-site-nav__mobile-cta:hover,
+.que-site-nav__mobile-cta:focus-visible,
+.que-pricing-page__cta--primary:hover,
+.que-pricing-page__cta--primary:focus-visible {
+  background-color: #3d84a5 !important;
+  background-image: linear-gradient(118deg, #2d7293, #3d84a5 64%, #5a9fba) !important;
+  box-shadow:
+    0 18px 34px -19px rgba(39, 91, 110, 0.5),
+    0 0 0 4px rgba(116, 183, 213, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+}
+
+.que-flagship__primary-button:focus-visible,
+.que-site-nav__cta:focus-visible,
+.que-site-nav__mobile-cta:focus-visible,
+.que-pricing-page__cta--primary:focus-visible,
+.que-solutions-page__switch-btn--active:focus-visible,
+.que-clinics-page__staff-tab--active:focus-visible,
+.que-clinics-page__model-tab--active:focus-visible,
+.que-clinics-page__reschedule-dot--active:focus-visible,
+.que-studios-page__type-tab--active:focus-visible,
+.que-flagship__chapter-list button.is-active:focus-visible,
+.que-flagship__moment-switcher button.is-active:focus-visible {
+  outline-color: #fffdf8;
+  box-shadow:
+    0 0 0 3px #f5f3ed,
+    0 0 0 6px #2d7293 !important;
 }
