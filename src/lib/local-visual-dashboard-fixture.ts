@@ -102,3 +102,46 @@ export const LOCAL_VISUAL_BOOKINGS = runSheet.map((row, index) => ({
     : null,
   staff: row.staffDisplayName ? { display_name: row.staffDisplayName } : null,
 }));
+
+/**
+ * P1 visual data is deliberately aggregate-only. It has no booking ids,
+ * customers, reminder destinations, provider signals, or task text.
+ */
+export const LOCAL_VISUAL_BOOKING_OPERATIONS = {
+  lifecycle: {
+    status: "ok" as const,
+    unavailableReason: null,
+    recent: [
+      { occurredAt: inHours(-1), status: "confirmed" as const },
+      { occurredAt: inHours(-4), status: "pending" as const },
+      { occurredAt: inHours(-8), status: "completed" as const },
+    ],
+  },
+  reminders: {
+    status: "ok" as const,
+    unavailableReason: null,
+    scheduledSoon: 3,
+    pending: 3,
+    failed: 0,
+    suppressed: 1,
+    earliestScheduledAt: inHours(2),
+    windowHours: 48,
+  },
+  followUps: {
+    status: "ok" as const,
+    unavailableReason: null,
+    open: 4,
+    urgent: 2,
+    overdue: 1,
+    byKind: {
+      noshow_recovery: 1,
+      rebook_declined: 1,
+      first_visit_welcome: 0,
+      confirm_pending: 1,
+      review_request: 0,
+      general: 1,
+    },
+  },
+  partial: false,
+  fetchedAt: new Date().toISOString(),
+};

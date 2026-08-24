@@ -31,6 +31,38 @@ describe("authenticated Signal Atlas component contract", () => {
     expect(runway).toContain('data-prism-zone="action-stack"');
   });
 
+  it("keeps the P0 booking workbench factual and linked only to governed schedule context", () => {
+    const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
+    const styles = read("src/styles.css");
+
+    expect(bookings).toContain("workspace-booking-attention");
+    expect(bookings).toContain("Awaiting confirmation");
+    expect(bookings).toContain("Confirmed today");
+    expect(bookings).toContain("No-shows to review");
+    expect(bookings).toContain('to="/dashboard/calendar"');
+    expect(bookings).toContain('to="/dashboard/staff-overrides"');
+    expect(bookings).toContain("booking-status-effect");
+    expect(bookings).toContain("Rescheduling, cancellation");
+    expect(styles).toContain("Daylight Relay — P0 booking workbench");
+    expect(styles).toContain(".workspace-booking-signal");
+  });
+
+  it("adds the P1 operations summary as a redacted read-only surface", () => {
+    const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
+    const styles = read("src/styles.css");
+
+    expect(bookings).toContain("BookingOperationsSummary");
+    expect(bookings).toContain("Read-only operations visibility");
+    expect(bookings).toContain("Recent lifecycle activity");
+    expect(bookings).toContain("Reminder delivery overview");
+    expect(bookings).toContain("Follow-up queue");
+    expect(bookings).toContain("This view cannot send, replay, or change anything.");
+    expect(bookings).toContain("No replacement figures are shown");
+    expect(bookings).toContain("LOCAL_VISUAL_BOOKING_OPERATIONS");
+    expect(styles).toContain("Daylight Relay — P1 booking operations");
+    expect(styles).toContain(".workspace-booking-operations__grid");
+  });
+
   it("preserves a reduced-motion rule while defining shared responsive navigation and control styles", () => {
     const styles = read("src/styles.css");
 

@@ -22,6 +22,8 @@
     "test": "vitest run tests/unit",
     "test:e2e:release-smoke": "playwright test tests/e2e/release-smoke.spec.ts --project=chromium",
     "test:e2e:security": "playwright test tests/e2e/rls-regression.spec.ts tests/e2e/cross-tenant.spec.ts tests/e2e/rbac.spec.ts --project=chromium",
+    "test:security:booking-operations-local": "bash scripts/run-p1-booking-operations-rls-local.sh",
+    "test:security:availability-authority-local": "bash scripts/run-p3-availability-authority-local.sh",
     "test:release:contracts": "vitest run tests/unit/phase-11-foundations.test.ts tests/unit/phase-12-release-gate.test.ts tests/unit/public-seo.test.ts tests/unit/public-track.security.test.ts",
     "test:e2e:public-quality": "playwright test tests/e2e/public-quality.spec.ts --project=chromium",
     "test:e2e:browser-release": "playwright test tests/e2e/browser-release-gate.spec.ts --project=chromium",

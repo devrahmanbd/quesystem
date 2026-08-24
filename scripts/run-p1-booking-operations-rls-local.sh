@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${SECURITY_TEST_TARGET:-}" != "local" ]]; then
+  printf '%s\n' 'Refusing to run: set SECURITY_TEST_TARGET=local for the disposable local P1 RLS test.' >&2
+  exit 64
+fi
+
+docker_host="${P1_LOCAL_DOCKER_HOST:-${DOCKER_HOST:-}}"
+if [[ -z "$docker_host" || "$docker_host" != unix://* ]]; then
+  printf '%s\n' 'Refusing to run: P1_LOCAL_DOCKER_HOST or DOCKER_HOST must be a local Unix socket.' >&2
+  exit 64
+fi
+
+container="${P1_LOCAL_DB_CONTAINER:-supabase_db_qubickle}"
+project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+test_file="$project_root/tests/security/booking-operations-rls.local.sql"
+
+if ! DOCKER_HOST="$docker_host" docker inspect "$container" >/dev/null 2>&1; then
+  printf 'Refusing to run: local disposable database container %q is unavailable.\n' "$container" >&2
+  exit 69
+fi
+
+DOCKER_HOST="$docker_host" docker exec "$container" \
+  psql -U postgres -d postgres -Atqc "
+    select case
+      when to_regclass('public.bookings') is not null
+       and to_regclass('public.reminders') is not null
+       and to_regclass('public.followup_tasks') is not null
+       and to_regclass('public.company_members') is not null
+      then 'ready'
+      else 'missing'
+    end;
+  " | grep -qx 'ready' || {
+  printf '%s\n' 'Refusing to run: the disposable database is missing required migrated P1 tables.' >&2
+  exit 69
+}
+
+DOCKER_HOST="$docker_host" docker exec -i "$container" \
+  psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$test_file"

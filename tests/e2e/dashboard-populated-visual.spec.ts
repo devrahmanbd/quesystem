@@ -87,6 +87,13 @@ test.describe("local populated dashboard visual fixture", () => {
 
       await page.goto(`/dashboard/bookings?${fixtureQuery}`, { waitUntil: "domcontentloaded" });
       await expect(page.locator(".workspace-bookings-header h1")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Booking operations", exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText("Reminder delivery overview", { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Refresh booking operations summary" }),
+      ).toBeVisible();
       if (viewport.mobile) {
         const mobileBookings = page.locator(".workspace-booking-mobile-list");
         await expect(mobileBookings.locator(".workspace-booking-mobile-card")).toHaveCount(3);
