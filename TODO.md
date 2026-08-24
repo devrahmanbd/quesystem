@@ -248,9 +248,38 @@ Local security-contract suites pass for CSRF, anonymous tracking, and webhook si
 - [ ] Create a focused commit for the validated public light-mineral visual and accessibility update.
 - [ ] Push the focused commit to `origin/main` and verify the remote reference resolves to the delivered commit.
 
+### Dashboard visual-system redesign — 2026-08-24
+
+- [x] Inventory the authenticated dashboard shell, representative screens, color tokens, icon sources, navigation behavior, and responsive defects without changing workspace or booking behavior. The populated fixture passed at 375, 768, 1280, and 1536 px; the baseline audit records deep-blue overuse, decorative signal density, and mobile crowding without structural regressions.
+- [x] Document and select one clean premium dashboard visual direction, including semantic colors, typography, iconography, responsive hierarchy, interaction motion, and accessibility constraints. Cloud Ledger replaces the dark workspace guidance with mineral/porcelain structure, dark mineral type, Ledger Teal actions, sky context, and restrained coral attention.
+- [x] Rebuild the shared dashboard foundations: sidebar, topbar, action states, card and table surfaces, status colors, and an internally coherent icon system. The shared override removes dark telemetry, assigns distinct navigation metaphors, adds a resilient authored dashboard horizon, and fixes the 375 px horizon overlap and repeated dock telemetry dots.
+- [x] Apply the shared system to representative workspace, bookings, calendar, and settings routes while preserving all existing data paths and control semantics. Today and Bookings passed in four isolated fixture viewports; Calendar received the same page/status primitives and correctly retained its `calendar.view` authorization boundary under the limited fixture.
+- [x] Run focused desktop/mobile visual, keyboard/focus, contrast, and behavior-regression validation before delivery. The sidebar fixture passed four desktop/tablet/mobile/reduced-motion cases; 55 authenticated UI/accessibility contracts and the production SSR build passed. All documented Cloud Ledger normal-text foregrounds now pass AA on porcelain. The smoke suite’s external sign-in fixture remains blocked at `Working…`; this is documented as an environment constraint rather than a successful route test.
+
+### Dashboard modern-product refinement — 2026-08-24
+
+- [x] Reassess the current Cloud Ledger dashboard against Ramp/Miro-style operational product principles and identify concrete compositional, density, hierarchy, and brand-expression deficits. The review identifies uniform framed cards, insufficient decisive hierarchy, and color substitution in place of an ownable operational composition.
+- [x] Define an upgraded editorial art direction that moves beyond token changes while preserving the accessible mineral/porcelain base and responsive workspace behavior. Ledger Atlas supersedes the card-first Cloud Ledger composition with a three-field work ledger, decision-first briefing, ruled schedule paper, and ownable atlas/flag markers.
+- [x] Recompose the shared dashboard shell and high-value daily-work surfaces with stronger information hierarchy, recognizable operational patterns, and clearer moments of emphasis. The shared daily dashboard now opens with a factual Atlas orientation, a singular decision field, an evidence rail, and a ruled schedule field; the desktop navigation targets remain at least 44 px and the mobile dock preserves 48 px targets.
+- [x] Apply the refined system to representative populated routes and mobile states without changing booking data, workspace data, or authorization behavior. The populated booking workload now uses an open schedule-ledger plane at 1280 px and a touch-safe workload list at 375 px; all existing filters, view controls, status controls, and data paths remain intact.
+- [x] Validate the final design across visual, responsive, keyboard, reduced-motion, contrast, and focused regression checks. The isolated populated fixture passed all four viewport cases after the Ledger Atlas booking pass; earlier sidebar checks cover desktop/tablet/mobile/reduced-motion behavior; focused format, lint, whitespace, and production SSR build gates passed. Remaining live-account authentication smoke constraints remain documented rather than counted as passing tests.
+
+### Cross-surface light visionary system remediation — 2026-08-24
+
+- [x] Build an evidence-backed code-impact map for shared style layers, visual primitives, route shells, icon registries, and test fixtures before changing global visual rules. The local Graphify code-only index contains 6,144 nodes and 12,095 edges with no import cycles; the resulting ownership boundaries and validation protocol are documented in `docs/visual-system-code-impact-map-2026-08-24.md`.
+- [x] Evaluate Hallmark, Tally, Ramp, Miro, and the supplied component/motion resources as reference material; select one light, optimistic, accessible product direction rather than copying any third-party site. Daylight Relay adopts Hallmark’s macrostructure discipline and Tally’s bright document-like directness while retaining QUE-owned assets, data behavior, and accessibility guardrails.
+- [ ] Define stable shared visual primitives with a documented ownership boundary so public-site and dashboard changes cannot override each other unintentionally.
+- [ ] Apply the selected system to representative public and authenticated routes while retaining forms, data behavior, permissions, routing, SEO, and existing keyboard semantics.
+- [ ] Run cross-surface contrast, browser-route, responsive, motion, and regression validation before any delivery or Git handoff.
+
 > Evidence preserved: the supplied live DOM renders the legacy `workspace-rail workspace-rail--atlas` with `aria-pressed="true"` while its labels remain present, confirming a half-collapsed state. The live dashboard references `/assets/index-DPrHh_x-.js` (1,579,079 bytes); its public source-map URL returns HTTP 404, so the minified error must be mapped through bundle-offset and source comparison rather than a hosted map.
 >
 > Local follow-up evidence: after replacing the null glyph descriptor, the populated dashboard fixture completed its initial render and exposed the Command Bridge without React #520. Development console output still contains a separate hydration-attribute warning and pre-existing Vite externalized-module warnings; neither may be described as clean console output until individually resolved or classified.
+
+### Daylight Relay scoped Git handoff — 2026-08-24
+
+- [ ] Review the validated Daylight Relay files against the large unrelated worktree, stage only the public/workspace visual-system, documentation, and tested authorization repair paths, then inspect the staged diff.
+- [ ] Create and push a scoped commit to `origin/main`; verify the remote SHA and leave unrelated modifications unstaged.
 
 ### Scoped GitHub delivery — 2026-08-23
 

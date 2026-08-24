@@ -37,10 +37,10 @@ import { toast } from "sonner";
 
 function StatusBadge({ status, error }: { status?: string | null; error?: string | null }) {
   const map: Record<string, string> = {
-    ok: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-    syncing: "bg-blue-500/15 text-blue-300 border-blue-500/30",
-    error: "bg-red-500/15 text-red-300 border-red-500/30",
-    idle: "bg-muted text-muted-foreground border-border",
+    ok: "workspace-sync-status workspace-sync-status--ok",
+    syncing: "workspace-sync-status workspace-sync-status--syncing",
+    error: "workspace-sync-status workspace-sync-status--error",
+    idle: "workspace-sync-status workspace-sync-status--idle",
   };
   const s = status ?? "idle";
   return (
@@ -90,7 +90,7 @@ function AddFeedForm({
   const [saving, setSaving] = useState(false);
 
   return (
-    <Card className="p-4">
+    <Card className="workspace-settings-card p-4">
       <div className="grid gap-3 md:grid-cols-5">
         <div>
           <Label>Staff</Label>
@@ -245,10 +245,11 @@ export function CalendarIntegrations() {
   const connByStaff = new Map(((connsQ.data ?? []) as any[]).map((c) => [c.staff_id, c]));
 
   return (
-    <div className="space-y-8">
-      <header>
-        <h1 className="font-display text-3xl font-bold">Calendar sync</h1>
-        <p className="text-muted-foreground text-sm">
+    <div className="workspace-settings-page space-y-8">
+      <header className="workspace-page-intro">
+        <p className="workspace-eyebrow">Operations</p>
+        <h1 className="workspace-page-title">Calendar sync</h1>
+        <p className="workspace-page-subtitle">
           Two-way Google Calendar plus read-only iCal / CalDAV feeds (Apple, Outlook, Fastmail…) for
           conflict-free booking.
         </p>
@@ -259,9 +260,9 @@ export function CalendarIntegrations() {
         )}
       </header>
 
-      <section className="space-y-3">
-        <h2 className="font-display text-lg">Google Calendar (two-way)</h2>
-        <Card className="divide-y">
+      <section className="workspace-settings-section space-y-3">
+        <h2>Google Calendar (two-way)</h2>
+        <Card className="workspace-settings-card divide-y">
           {(staffQ.data ?? []).length === 0 && (
             <div className="p-6 text-sm text-muted-foreground">No staff members yet.</div>
           )}
@@ -352,8 +353,8 @@ export function CalendarIntegrations() {
         </Card>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="font-display text-lg">External calendars (read-only)</h2>
+      <section className="workspace-settings-section space-y-3">
+        <h2>External calendars (read-only)</h2>
         <p className="text-xs text-muted-foreground">
           Paste an iCal subscription URL (Apple iCloud "Public Calendar", Outlook "Publish",
           Fastmail, etc.). Events block availability but are not modified.

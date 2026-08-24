@@ -1,7 +1,7 @@
 /*
- * Workspace shell — design reminder:
- * an explicitly contained, fully labelled desktop sidebar and portal-based
- * mobile sheet. Navigation remains truthful to server-authorized access and
+ * Cloud Ledger design reminder: a calm, fully labelled porcelain navigation
+ * rail and portal-based mobile sheet make operational choices clear without
+ * spectacle. Navigation remains truthful to server-authorized access and
  * never renders in normal document flow above workspace content.
  */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BadgeDollarSign,
+  Building2,
   CalendarDays,
   CalendarRange,
   ChevronDown,
@@ -18,7 +19,10 @@ import {
   LayoutPanelTop,
   Megaphone,
   MessageSquareText,
+  Network,
+  ScrollText,
   Settings2,
+  User,
   UsersRound,
 } from "./icons";
 import { supabase } from "@/integrations/supabase/client";
@@ -67,7 +71,7 @@ const teamLinks: TeamLink[] = [
   {
     to: "/dashboard/locations",
     label: "Locations",
-    icon: LayoutPanelTop,
+    icon: Building2,
     group: "Business",
     ownerOnly: true,
   },
@@ -78,8 +82,8 @@ const teamLinks: TeamLink[] = [
     group: "Business",
     ownerOnly: true,
   },
-  { to: "/dashboard/leads", label: "Leads", icon: UsersRound, group: "Growth", ownerOnly: true },
-  { to: "/dashboard/forms", label: "Forms", icon: FileText, group: "Growth", ownerOnly: true },
+  { to: "/dashboard/leads", label: "Leads", icon: User, group: "Growth", ownerOnly: true },
+  { to: "/dashboard/forms", label: "Forms", icon: ScrollText, group: "Growth", ownerOnly: true },
   {
     to: "/dashboard/newsletter",
     label: "Newsletter",
@@ -97,7 +101,7 @@ const teamLinks: TeamLink[] = [
   {
     to: "/dashboard/integrations",
     label: "Integrations",
-    icon: Settings2,
+    icon: Network,
     group: "System",
     ownerOnly: true,
   },
