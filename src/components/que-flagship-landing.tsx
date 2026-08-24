@@ -1,7 +1,7 @@
 /**
- * Signal Meridian public landing surface: editorial light-mineral storytelling
- * where sky action, coral momentum, porcelain surfaces, and restrained motion
- * clarify the booking product without creating a dark-blue visual field.
+ * Daylight Relay public landing surface: luminous editorial storytelling where
+ * Relay Blue action, sun-paper context, porcelain surfaces, and restrained
+ * motion clarify the booking product without creating a dark-blue visual field.
  */
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
@@ -26,17 +26,17 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 
 const CHAPTER_EVIDENCE: Record<string, { src: string; alt: string; label: string }> = {
   bookings: {
-    src: "/manus-storage/que-booking-meridian_18ee091a.jpg",
+    src: "/marketing/que-product-booking.png",
     alt: "Illustrated QUE booking view showing a scheduled visit and the connected work around it.",
     label: "BOOKINGS",
   },
   schedule: {
-    src: "/manus-storage/que-capacity-orbit_88554ad2.jpg",
+    src: "/marketing/que-product-schedule.png",
     alt: "Illustrated QUE capacity view showing availability decisions connected across the workday.",
     label: "SCHEDULE",
   },
   team: {
-    src: "/manus-storage/que-followup-signal_2078811f.jpg",
+    src: "/marketing/que-product-team.png",
     alt: "Illustrated QUE follow-up view showing the next action flowing to the responsible team member.",
     label: "TEAM",
   },
@@ -54,15 +54,15 @@ const CHAPTER_EVIDENCE: Record<string, { src: string; alt: string; label: string
 
 const PRODUCT_IMAGE_MAP: Record<"owner" | "staff" | "customer", { src: string; alt: string }> = {
   owner: {
-    src: "/manus-storage/que-booking-meridian_18ee091a.jpg",
+    src: "/marketing/que-product-booking.png",
     alt: "Illustrated owner view on QUE: the operational overview before the day gets busy.",
   },
   staff: {
-    src: "/manus-storage/que-capacity-orbit_88554ad2.jpg",
+    src: "/marketing/que-product-schedule.png",
     alt: "Illustrated staff view on QUE: when capacity changes, the right people see it.",
   },
   customer: {
-    src: "/manus-storage/que-followup-signal_2078811f.jpg",
+    src: "/marketing/que-product-team.png",
     alt: "Illustrated end-of-day state on QUE: follow-up is already prepared, not remembered.",
   },
 };
@@ -609,7 +609,7 @@ function ProductSurface({ caption }: { caption: string }) {
       </div>
       <img
         className="que-product-surface__art"
-        src="/manus-storage/que-hero-workline_330881e0.jpg"
+        src="/marketing/que-hero-cinema.png"
         alt=""
         aria-hidden="true"
         onError={(event) => {

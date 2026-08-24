@@ -31,6 +31,11 @@ export const ROUTE_PERMISSIONS: { prefix: string; permission: string | string[] 
   { prefix: "/dashboard/wallet", permission: "wallet.view" },
   { prefix: "/dashboard/builder", permission: "builder.manage" },
   { prefix: "/dashboard/integrations", permission: "integrations.manage" },
+  // The dashboard landing page resolves workspace assignment and role-specific
+  // states inside its own route. Do not reuse a child-route capability here:
+  // an authenticated owner without `bookings.view` must still be able to reach
+  // onboarding, recovery, and their daily workspace entry point. Every direct
+  // operational child route above retains its explicit server-backed guard.
   { prefix: "/root", permission: "admin.manage" },
   // Legacy `/admin` paths retain the same server-side requirement while redirecting to `/root`.
   { prefix: "/admin", permission: "admin.manage" },

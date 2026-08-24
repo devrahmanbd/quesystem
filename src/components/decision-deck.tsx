@@ -1,10 +1,10 @@
 /**
- * QUE daily workspace — Signal Meridian operating dashboard.
- * Design reminder: create a composed operational horizon, not a metrics
- * wall. Mineral surfaces, Meridian Blue action signals, and an image-backed
- * orientation moment help the operator orient once, choose an explicit next
- * action, then work chronologically. Motion must remain transform/opacity
- * only, and visual art must never obscure governed data or a keyboard path.
+ * QUE daily workspace — Daylight Relay decision canvas.
+ * Design reminder: make the day’s decision read before its supporting data.
+ * A bright editorial briefing, truthful schedule evidence, ruled porcelain,
+ * and the Relay line replace equal-card dashboard chrome. Motion remains
+ * transform / opacity only; visual hierarchy must never obscure governed data
+ * or a keyboard path.
  *
  * QUE Phase 5.1 — Decision Deck.
  *
@@ -39,9 +39,10 @@
  * @module src/components/decision-deck
  */
 import { Link } from "@tanstack/react-router";
+/* Daylight Relay: decision-first daily workspace with factual schedule context. */
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   CalendarPlus,
@@ -402,6 +403,88 @@ function DeckSkeleton() {
   );
 }
 
+/**
+ * A decorative header visual must never fail into an empty operations panel.
+ * The hosted image remains an optional enhancement; the authored milestone
+ * graphic is present on first render and persists whenever that asset cannot
+ * be resolved locally or after a deployment asset-path change.
+ */
+function WorkspaceHorizon({
+  upcomingCount,
+  nextConfirmedAt,
+}: {
+  upcomingCount: number;
+  nextConfirmedAt: string | null;
+}) {
+  const [assetReady, setAssetReady] = useState(false);
+  const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
+  return (
+    <div className="workspace-deck__horizon" aria-hidden="true" data-asset-ready={assetReady}>
+      <div className="workspace-deck__horizon-fallback">
+        <span className="workspace-deck__horizon-caption">Today’s flow</span>
+        <span className="workspace-deck__horizon-track">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="workspace-deck__horizon-note">
+          {next ? `${next.time} next` : "No confirmed time yet"} · {upcomingCount} upcoming
+        </span>
+      </div>
+      <img
+        src="/manus-storage/que-dashboard-operations-horizon_0d75f6c5.png"
+        alt=""
+        onLoad={() => setAssetReady(true)}
+        onError={() => setAssetReady(false)}
+      />
+    </div>
+  );
+}
+
+/**
+ * Atlas evidence — a compact, source-backed context rail. The counts and next
+ * scheduled time are rendered directly from the governed deck payload; this
+ * component never estimates capacity, ownership, or performance.
+ */
+function AtlasEvidence({
+  upcomingCount,
+  awaitingCount,
+  nextConfirmedAt,
+}: {
+  upcomingCount: number;
+  awaitingCount: number;
+  nextConfirmedAt: string | null;
+}) {
+  const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
+  return (
+    <aside className="workspace-atlas-evidence" aria-labelledby="atlas-evidence-title">
+      <div className="workspace-atlas-evidence__heading">
+        <p className="workspace-eyebrow">Schedule context</p>
+        <h2 id="atlas-evidence-title">Today at a glance</h2>
+      </div>
+      <dl className="workspace-atlas-evidence__metrics">
+        <div>
+          <dt>Upcoming</dt>
+          <dd>{upcomingCount}</dd>
+        </div>
+        <div>
+          <dt>Awaiting</dt>
+          <dd>{awaitingCount}</dd>
+        </div>
+      </dl>
+      <div className="workspace-atlas-evidence__next">
+        <span className="workspace-atlas-evidence__line" aria-hidden="true" />
+        <div>
+          <p>Next confirmed</p>
+          <strong>{next ? next.time : "No confirmed time yet"}</strong>
+          {next && <span>{next.day}</span>}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
 export function DecisionDeck({ companyName }: { companyName: string | null }) {
   const getDeck = useServerFn(getOwnerDecisionDeck);
   const { observeFailure } = useWorkspaceHealth();
@@ -443,9 +526,6 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
   return (
     <div className="workspace-deck-root">
       <header className="workspace-deck__heading">
-        <div className="workspace-deck__horizon" aria-hidden="true">
-          <img src="/manus-storage/que-dashboard-operations-horizon_0d75f6c5.png" alt="" />
-        </div>
         <div>
           <p className="workspace-eyebrow">Daily workspace</p>
           <h1 className="workspace-display">
@@ -453,38 +533,49 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
           </h1>
           <p>{today}. Prioritize the next decision, then move through the schedule.</p>
         </div>
+        <WorkspaceHorizon
+          upcomingCount={deck?.upcomingCount ?? 0}
+          nextConfirmedAt={deck?.nextConfirmedAt ?? null}
+        />
       </header>
-
-      <DailyActions />
 
       {!isLocalVisualFixture && isLoading && <DeckSkeleton />}
 
       {!isLocalVisualFixture && !isLoading && error && <DeckErrorSurface onRetry={refetch} />}
 
       {(!isLoading || isLocalVisualFixture) && !error && deck && (
-        <>
-          {deck.partial && (
-            <p
-              className="workspace-surface--partial mb-3 flex items-center gap-2 text-xs font-medium text-[var(--ws-muted)]"
-              role="status"
-            >
-              <CircleAlert size={14} strokeWidth={2} aria-hidden="true" />
-              Some counts on this page are approximated because part of the data service is loading
-              slowly. The schedule shown below is current.
-            </p>
-          )}
-          <DecisionLead
-            priority={deck.priority}
-            counts={{
-              isEmpty: deck.isEmpty,
-              hasUpcoming: deck.upcomingCount > 0,
-              awaitingCount: deck.awaitingCount,
-              hasConflict: deck.hasConflict,
-            }}
+        <section className="workspace-deck__atlas" aria-label="Today's operational atlas">
+          <div className="workspace-deck__decision-column">
+            {deck.partial && (
+              <p
+                className="workspace-surface--partial mb-3 flex items-center gap-2 text-xs font-medium text-[var(--ws-muted)]"
+                role="status"
+              >
+                <CircleAlert size={14} strokeWidth={2} aria-hidden="true" />
+                Some counts on this page are approximated because part of the data service is
+                loading slowly. The schedule shown below is current.
+              </p>
+            )}
+            <DecisionLead
+              priority={deck.priority}
+              counts={{
+                isEmpty: deck.isEmpty,
+                hasUpcoming: deck.upcomingCount > 0,
+                awaitingCount: deck.awaitingCount,
+                hasConflict: deck.hasConflict,
+              }}
+            />
+            <MomentumLine signals={signals.map((signal) => ({ ...signal }))} />
+          </div>
+          <AtlasEvidence
+            upcomingCount={deck.upcomingCount}
+            awaitingCount={deck.awaitingCount}
+            nextConfirmedAt={deck.nextConfirmedAt}
           />
-          <MomentumLine signals={signals.map((signal) => ({ ...signal }))} />
-        </>
+        </section>
       )}
+
+      <DailyActions />
 
       <div className="mt-5">
         <RunSheet rows={deck?.runSheet ?? []} />
