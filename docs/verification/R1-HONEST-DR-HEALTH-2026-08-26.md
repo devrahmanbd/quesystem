@@ -2,7 +2,7 @@
 
 **Record date:** 2026-08-26
 **Repository:** `devrahmanbd/quesystem2`
-**Candidate status:** Local candidate verified; publication SHA pending.
+**Candidate status:** Published to GitHub `main` as `c6e097388af032a89cf848d294fa3289c08109ff`; no Germany-host deployment is claimed.
 **Deployment authority:** The repository owner deploys an accepted GitHub candidate to the Germany host. This record is not production evidence.
 
 ## Scope and decision
@@ -48,4 +48,4 @@ The schema migration is additive and forward-only. If the application release mu
 
 ## Publication handoff
 
-The exact GitHub candidate SHA, remote verification result, and deployment handoff will be added only after a non-force push succeeds. The owner must then apply the candidate and migration through their controlled Germany-host procedure; no production behavior is claimed by this record.
+The R1 code candidate is `c6e097388af032a89cf848d294fa3289c08109ff` and was confirmed on `origin/main` after a normal non-force push. The owner must apply that candidate and its migration through the controlled Germany-host procedure; no production behavior is claimed by this record.
