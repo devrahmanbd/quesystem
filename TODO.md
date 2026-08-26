@@ -12,6 +12,47 @@
 
 ---
 
+## Enterprise execution reset — 2026-08-26
+
+> **Delivery standard:** QUE must operate as a tenant-safe booking system under normal load, partial dependency failure, operator error, recovery work, and a declared incident. A dashboard screen, migration, runbook, mock, or passing static contract alone is not an enterprise capability. Each work item requires a deployable implementation, accountable owner, measurable service objective, alert or detection path, tested failure behavior, rollback or recovery path, and a production-candidate evidence record.
+
+### E0 — Delivery truth, release ownership, and operational evidence
+
+- [ ] Establish one deployable repository and revision ledger for every release; record the GitHub SHA, deployment artifact, migration set, environment target, change owner, rollback revision, and verification result before production deployment.
+- [ ] Replace phase-only completion claims with a delivery ledger that links each completed item to its UI or API surface, authority layer, database migration or policy, automated tests, browser or integration evidence, incident owner, and remote commit SHA.
+- [ ] Define severity classification, acknowledgement targets, escalation owner, customer-communication owner, and incident-command handoff for SEV-1 through SEV-4 booking, privacy, security, and availability incidents.
+- [ ] Create a production-candidate release checklist that blocks deployment on unknown migration state, failing tenant-isolation evidence, absent rollback instructions, unresolved high-severity defects, or missing on-call ownership.
+
+### E1 — Booking continuity and appointment recovery
+
+- [ ] Define and enforce booking-state transition invariants, idempotency keys, retry semantics, audit events, and operator-visible reconciliation for create, confirm, cancel, no-show, and reschedule workflows.
+- [ ] Add a durable outbox/inbox or equivalent idempotent delivery pattern for booking notifications, reminders, webhooks, and recovery actions so retrying a failed job cannot duplicate an external side effect.
+- [ ] Build a governed recovery queue with authoritative availability, conflict detection, recovery reason, customer-contact consent state, escalation path, and immutable operator/action timeline; no AI or PBX mutation may bypass these controls.
+- [ ] Add automated reconciliation that identifies bookings whose payment, notification, provider-calendar, or voice-agent state diverges from the authoritative booking lifecycle and presents a human-safe repair path.
+- [ ] Exercise failure scenarios for duplicate client requests, worker retry, delayed webhook, provider timeout, calendar conflict, DST boundary, partial database failure, and message-provider outage using disposable environments.
+
+### E2 — Tenant authority, privacy, and data protection
+
+- [ ] Complete deployed-equivalent RLS and cross-tenant denial evidence for every booking, CMS, page, newsletter, form, file, integration, webhook, audit, and administrative mutation surface.
+- [ ] Implement retention, export, correction, deletion, legal-hold, and tenant offboarding workflows with approval, audit trail, asynchronous progress, failure handling, and recovery safeguards.
+- [ ] Add encrypted secret lifecycle controls for provider credentials, API keys, webhook signing keys, rotation, revocation, scoped access, audit events, and emergency disablement.
+- [ ] Define and test backup frequency, encrypted backup custody, restoration time objective, restoration point objective, data-integrity verification, and an isolated restored-copy rehearsal; do not treat a backup file as recovery proof.
+
+### E3 — Incident management, observability, and disaster recovery
+
+- [ ] Establish structured application, audit, security, and job-event telemetry with tenant-safe correlation IDs, request IDs, redaction, retention policy, and least-privilege operational access.
+- [ ] Define service-level indicators and alert thresholds for booking admission, API availability, background-job age, error rate, queue depth, provider failures, rate-limit rejection, backup freshness, and restore-rehearsal health.
+- [ ] Build an incident console and runbooks for dependency outage, database rollback, accidental deletion, bad deploy, tenant data leak, credential compromise, abusive traffic, email/SMS/voice outage, and regional unavailability.
+- [ ] Implement tested operational controls for maintenance mode, feature kill switches, per-tenant suspension, webhook disablement, outbound-provider circuit breaking, queue pausing, and safe replay after recovery.
+- [ ] Run tabletop and disposable-environment disaster simulations for bad migration, database restore, queue replay, provider outage, and compromised credential; attach lessons, remediation, and rerun evidence to the release ledger.
+
+### E4 — Product surfaces and governed expansion
+
+- [ ] Deliver the visible CMS, Posts, Pages, Newsletter, Forms, booking embed, and QBX Recovery workspaces in the deployable dashboard with direct routes, permission-filtered navigation, truthful empty/degraded states, server authority, responsive evidence, and release-boundary labels.
+- [ ] Keep standalone form embeds, public newsletter expansion, customer webhooks, API keys, SDK, MCP, domains, and autonomous agent actions withheld until their corresponding authority, abuse, lifecycle, observability, accessibility, and disaster-recovery gates are evidenced.
+
+---
+
 ## Release-gate remediation program — 2026-08-22
 
 > **Gate state:** The 22 August 2026 release gate is **NO-GO**. These phases are a remediation plan only; do not mark any item complete until its focused tests and the complete release gate pass.
