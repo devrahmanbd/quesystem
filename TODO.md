@@ -26,6 +26,7 @@
 ### E0.1 — PLAN.md execution governance
 
 - [ ] Reconcile every uncompleted PLAN.md capability into a dependency-ordered delivery ledger that identifies the deployable surface, server authority, RLS or policy object, durable-runtime dependency, accountable owner, SLI/SLO, alert, rollback/recovery path, test scenario, and required GitHub SHA.
+- [ ] Consolidate the legacy QUE `roadmap*.md` corpus and QUEsystem2 `ROADMAP.md`/`PLAN.md` into one authoritative, evidence-classified rebuild roadmap; explicitly sequence dashboard exposure of CMS, pages, posts, permalinks, forms, booking embeds, newsletter, controlled messaging/calling, RBAC, API/SDK/MCP, and their required authority, abuse, operational, and release gates.
 - [ ] Classify PLAN.md work as deployed and evidenced, implemented but lacking deployment-candidate evidence, foundation only, gated dependency, or not implemented; no document, route, migration, or test can be counted as a complete enterprise capability without all required evidence.
 - [ ] Publish PLAN.md work only as small, independently reversible increments. Each increment must retain an explicit list of deferred capabilities and unmet production prerequisites rather than implying full-system completion.
 - [ ] Keep customer-impacting automation, outbound calling, provider replay, restore, deletion, migration, tenant suspension, webhook delivery, and credential operations disabled or read-only until their approval, audit, idempotency, operational observability, recovery, and rehearsal gates are demonstrated.
@@ -40,6 +41,8 @@
 
 ### E2 — Tenant authority, privacy, and data protection
 
+- [x] Land the Phase 1 versioned capability registry for dashboard route discovery: preserve the actual persisted-role vocabulary separately from target roles, classify route lifecycle/discovery/authority status, deny unregistered protected namespaces in the client guard, preserve the server `isSuperAdmin` envelope, and keep source-visible CMS/pages/forms/newsletter/embed/domain modules lifecycle-gated. Evidence: `docs/phase-1-capability-registry-verification-2026-08-27.md`; this is not a server-mutation authorization completion.
+- [ ] Map persisted roles, custom-role grants, and membership states to reviewed server-side capability checks; prove stale-role, direct-route, direct-mutation, and cross-tenant denials with deployed-equivalent RLS evidence before releasing another governed module.
 - [ ] Complete deployed-equivalent RLS and cross-tenant denial evidence for every booking, CMS, page, newsletter, form, file, integration, webhook, audit, and administrative mutation surface.
 - [ ] Implement retention, export, correction, deletion, legal-hold, and tenant offboarding workflows with approval, audit trail, asynchronous progress, failure handling, and recovery safeguards.
 - [ ] Add encrypted secret lifecycle controls for provider credentials, API keys, webhook signing keys, rotation, revocation, scoped access, audit events, and emergency disablement.

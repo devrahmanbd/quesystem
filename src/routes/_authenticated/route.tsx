@@ -1,7 +1,11 @@
 import { createFileRoute, Outlet, redirect, useRouterState, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/use-permissions";
-import { permissionForPath } from "@/lib/route-permissions";
+import {
+  isCapabilityRequirementDiscoverable,
+  isRegistryProtectedNamespace,
+  routePolicyForPath,
+} from "@/lib/capability-registry";
 import { authenticatedRobotsDirectives } from "@/lib/public-seo";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 
@@ -61,12 +65,22 @@ function DashboardError({ error }: { error: Error }) {
 
 function GuardedOutlet() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const required = permissionForPath(pathname);
+  const policy = routePolicyForPath(pathname);
+  const required = policy?.kind === "capability" ? policy.requirement : null;
   const { has, hasAny, loading, error, isSuperAdmin, retry } = usePermissions({
     enabled: Boolean(required),
   });
 
+  // The registry is a fail-closed route-discovery boundary. It does not grant
+  // access: every data read and mutation remains independently enforced by
+  // server functions and Postgres RLS.
+  if (isRegistryProtectedNamespace(pathname) && !policy) {
+    return <AccessDenied requirement="registered capability" />;
+  }
   if (!required) return <Outlet />;
+  if (!isCapabilityRequirementDiscoverable(policy.requirement, policy.mode)) {
+    return <CapabilityUnavailable />;
+  }
   if (isSuperAdmin) return <Outlet />;
   if (loading) {
     return (
@@ -84,6 +98,31 @@ function GuardedOutlet() {
   const ok = Array.isArray(required) ? hasAny(required) : has(required);
   if (ok) return <Outlet />;
 
+  return <AccessDenied requirement={Array.isArray(required) ? required.join(" / ") : required} />;
+}
+
+function CapabilityUnavailable() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
+      <div className="max-w-md">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Unavailable</p>
+        <h1 className="mt-4 font-display text-3xl">This workspace surface is not released</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Its source route is intentionally held behind lifecycle and operations gates. No customer
+          data or mutations have been loaded here.
+        </p>
+        <Link
+          to="/dashboard"
+          className="mt-6 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Back to dashboard
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function AccessDenied({ requirement }: { requirement: string }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
       <div className="max-w-md">
@@ -91,9 +130,7 @@ function GuardedOutlet() {
         <h1 className="mt-4 font-display text-3xl">You don't have access</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Ask your account owner to grant you the{" "}
-          <code className="rounded bg-muted px-1.5 py-0.5">
-            {Array.isArray(required) ? required.join(" / ") : required}
-          </code>{" "}
+          <code className="rounded bg-muted px-1.5 py-0.5">{requirement}</code>{" "}
           permission.
         </p>
         <Link
