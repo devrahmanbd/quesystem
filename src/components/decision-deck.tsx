@@ -200,10 +200,7 @@ function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
       aria-labelledby="run-sheet-title"
     >
       <div className="workspace-panel__header">
-        <div>
-          <p className="workspace-eyebrow">Run sheet</p>
-          <h2 id="run-sheet-title">Today's schedule</h2>
-        </div>
+        <h2 id="run-sheet-title">Schedule</h2>
         <span className="workspace-counter" aria-label={`${displayRows.length} schedule rows`}>
           {displayRows.length}
         </span>
@@ -224,7 +221,6 @@ function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
           </span>
           <div>
             <p className="font-semibold text-[var(--ws-ink)]">No work scheduled yet</p>
-            <p>Once bookings arrive, today's confirmed and pending work will list here in order.</p>
           </div>
         </div>
       ) : (
@@ -313,29 +309,22 @@ function DailyActions() {
     {
       to: "/dashboard/calendar" as const,
       label: "Plan availability",
-      detail: "Shape the time you can offer next.",
       icon: CalendarPlus,
     },
     {
       to: "/dashboard/bookings" as const,
       label: "Review bookings",
-      detail: "Confirm, adjust, and follow through.",
       icon: ClipboardList,
     },
     {
       to: "/dashboard/services" as const,
       label: "Refine services",
-      detail: "Keep what customers can book current.",
       icon: ListChecks,
     },
   ];
 
   return (
-    <section className="workspace-daily-actions" aria-labelledby="daily-actions-title">
-      <div className="workspace-daily-actions__intro">
-        <p className="workspace-eyebrow">Start here</p>
-        <h2 id="daily-actions-title">Choose the work that moves today</h2>
-      </div>
+    <section className="workspace-daily-actions" aria-label="Quick actions">
       <div className="workspace-daily-actions__list">
         {actions.map((action) => {
           const Icon = action.icon;
@@ -351,7 +340,6 @@ function DailyActions() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="workspace-daily-action__label">{action.label}</span>
-                <span className="workspace-daily-action__detail">{action.detail}</span>
               </span>
               <ArrowRight
                 className="workspace-daily-action__arrow"
@@ -458,11 +446,7 @@ function AtlasEvidence({
 }) {
   const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
   return (
-    <aside className="workspace-atlas-evidence" aria-labelledby="atlas-evidence-title">
-      <div className="workspace-atlas-evidence__heading">
-        <p className="workspace-eyebrow">Schedule context</p>
-        <h2 id="atlas-evidence-title">Today at a glance</h2>
-      </div>
+    <aside className="workspace-atlas-evidence" aria-label="Schedule context">
       <dl className="workspace-atlas-evidence__metrics">
         <div>
           <dt>Upcoming</dt>
@@ -486,6 +470,7 @@ function AtlasEvidence({
 }
 
 export function DecisionDeck({ companyName }: { companyName: string | null }) {
+  void companyName;
   const getDeck = useServerFn(getOwnerDecisionDeck);
   const { observeFailure } = useWorkspaceHealth();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
@@ -527,11 +512,13 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     <div className="workspace-deck-root">
       <header className="workspace-deck__heading">
         <div>
-          <p className="workspace-eyebrow">Daily workspace</p>
-          <h1 className="workspace-display">
-            {deck?.companyName || companyName || "Your workspace"}
-          </h1>
-          <p>{today}. Prioritize the next decision, then move through the schedule.</p>
+          <h1 className="workspace-display">Today</h1>
+          <time
+            className="text-sm font-medium text-[var(--ws-muted)]"
+            dateTime={new Date().toISOString()}
+          >
+            {today}
+          </time>
         </div>
         <WorkspaceHorizon
           upcomingCount={deck?.upcomingCount ?? 0}

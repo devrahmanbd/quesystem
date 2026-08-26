@@ -33,13 +33,13 @@ type WorkspaceSidebarV2Props = {
 function groupDetails(group: NavGroupId) {
   switch (group) {
     case "Work":
-      return { label: "Run today", description: "Schedule, follow up, and move work." };
+      return { label: "Run today" };
     case "Business":
-      return { label: "Build", description: "Shape availability, people, and places." };
+      return { label: "Build" };
     case "Growth":
-      return { label: "Publish", description: "Manage content, forms, and booking touchpoints." };
+      return { label: "Publish" };
     default:
-      return { label: "Connect", description: "Control billing and integrations." };
+      return { label: "Connect" };
   }
 }
 
@@ -67,9 +67,6 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
           >
             <div className="workspace-sidebar-v2__group-heading">
               <p className="workspace-sidebar-v2__group-label">{details.label}</p>
-              {variant === "mobile" && (
-                <p className="workspace-sidebar-v2__group-description">{details.description}</p>
-              )}
             </div>
             <div className="workspace-sidebar-v2__routes">
               {groupLinks.map((link) => {

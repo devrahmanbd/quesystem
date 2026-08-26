@@ -15,9 +15,9 @@ async function openRecoveryWorkspace(page: import("@playwright/test").Page) {
     );
   });
   await page.goto(recoveryWorkspace, { waitUntil: "domcontentloaded" });
-  await expect(
-    page.getByRole("heading", { name: "Keep booked time from quietly slipping away." }),
-  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Recovery", exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
   expect(
     runtimeFaults.some((fault) => /React error #520|is not iterable|tree hydrated/i.test(fault)),
     `Recovery workspace emitted a React initialization fault:\n${runtimeFaults.join("\n")}`,
@@ -29,11 +29,14 @@ test.describe("recovery workspace populated fixture", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await openRecoveryWorkspace(page);
 
-    await expect(page.getByText("Owner-authorized read")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Reconcile the next accountable action." })).toBeVisible();
+    await expect(page.getByText("Owner-only · Read only")).toBeVisible();
+    await expect(page.getByText("Active queue")).toBeVisible();
     await expect(page.getByText("Follow up on a missed strategy session")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What this release does not automate" })).toBeVisible();
-    await expect(page.getByText(/No customer message, phone call, booking reschedule/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Manual review only" })).toBeVisible();
+    await expect(
+      page.getByText(/Messaging, booking changes, retries, replay, and task closure/i),
+    ).toBeVisible();
+    await expect(page.getByText("Keep booked time from quietly slipping away.")).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath("recovery-workspace-desktop.png"),
       fullPage: true,
@@ -44,7 +47,9 @@ test.describe("recovery workspace populated fixture", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openRecoveryWorkspace(page);
     await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+      )
       .toBe(true);
     await expect(page.getByText("Follow up on a missed strategy session")).toBeVisible();
   });

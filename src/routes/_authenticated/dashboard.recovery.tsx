@@ -68,35 +68,30 @@ function RecoveryWorkspace() {
 
   return (
     <DashboardShell>
-      <main className="mx-auto grid w-full max-w-6xl gap-7" aria-labelledby="recovery-workspace-title">
-        <section className="workspace-panel grid gap-5 p-5 sm:p-7">
-          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-            <div className="max-w-3xl space-y-2">
-              <p className="text-sm font-semibold text-primary">Owner operations</p>
-              <h1 id="recovery-workspace-title" className="text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-4xl">
-                Keep booked time from quietly slipping away.
-              </h1>
-              <p className="text-base leading-7 text-muted-foreground">
-                Review the authoritative follow-up queue, identify overdue booking risks, and
-                reconcile the next human action. This release does not send, call, reschedule,
-                replay, or close work automatically.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 text-primary" />
-              Owner-authorized read
-            </div>
+      <main
+        className="mx-auto grid w-full max-w-6xl gap-5"
+        aria-labelledby="recovery-workspace-title"
+      >
+        <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <h1
+            id="recovery-workspace-title"
+            className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl"
+          >
+            Recovery
+          </h1>
+          <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            Owner-only · Read only
           </div>
-        </section>
+        </header>
 
         {permissionsLoading && !fixture ? <RecoveryLoading /> : null}
 
         {!permissionsLoading && !canRequestQueue ? (
           <section className="workspace-panel grid gap-3 p-5 sm:p-7" role="status">
-            <h2 className="text-lg font-semibold text-foreground">Recovery access is unavailable.</h2>
+            <h2 className="text-lg font-semibold text-foreground">Recovery access unavailable</h2>
             <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-              This queue is limited to a verified workspace owner. Booking visibility alone does
-              not grant recovery task access.
+              This owner-only queue is unavailable for your workspace role.
             </p>
           </section>
         ) : null}
@@ -106,10 +101,9 @@ function RecoveryWorkspace() {
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-5 w-5 text-destructive" />
               <div>
-                <h2 className="font-semibold text-foreground">The recovery queue could not be confirmed.</h2>
+                <h2 className="font-semibold text-foreground">Recovery queue unavailable</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  No empty queue is shown when the operational source is unavailable. Retry when
-                  the workspace data service is ready.
+                  No queue data is shown until the operational source is available.
                 </p>
               </div>
             </div>
@@ -143,35 +137,49 @@ function RecoveryQueue({ snapshot }: { snapshot: RecoveryQueueSnapshot }) {
   return (
     <>
       <section className="grid gap-4 sm:grid-cols-3" aria-label="Recovery queue summary">
-        <QueueMetric label="Active work" value={snapshot.openCount} description="Open or in progress" />
-        <QueueMetric label="Urgent or high" value={snapshot.urgentCount} description="Needs a timely decision" tone="attention" />
-        <QueueMetric label="Overdue" value={snapshot.overdueCount} description="Past its recorded due time" tone="attention" />
+        <QueueMetric
+          label="Active work"
+          value={snapshot.openCount}
+          description="Open or in progress"
+        />
+        <QueueMetric
+          label="Urgent or high"
+          value={snapshot.urgentCount}
+          description="Needs a timely decision"
+          tone="attention"
+        />
+        <QueueMetric
+          label="Overdue"
+          value={snapshot.overdueCount}
+          description="Past its recorded due time"
+          tone="attention"
+        />
       </section>
 
-      <section className="workspace-panel grid gap-5 p-5 sm:p-7" aria-labelledby="recovery-queue-title">
+      <section
+        className="workspace-panel grid gap-5 p-5 sm:p-7"
+        aria-labelledby="recovery-queue-title"
+      >
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div className="space-y-1">
+          <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-primary">
               <ListTodo className="h-4 w-4" />
-              Recovery queue
+              Active queue
             </div>
-            <h2 id="recovery-queue-title" className="text-xl font-semibold text-foreground">
-              Reconcile the next accountable action.
+            <h2 id="recovery-queue-title" className="sr-only">
+              Active recovery tasks
             </h2>
-            <p className="text-sm leading-6 text-muted-foreground">
-              The list is ordered by recorded priority and due time. Status transitions remain
-              deliberately unavailable while audit and concurrency controls are being proven.
-            </p>
           </div>
-          <p className="text-xs text-muted-foreground">Last checked {formatUtc(snapshot.fetchedAt)}</p>
+          <p className="text-xs text-muted-foreground">
+            Last checked {formatUtc(snapshot.fetchedAt)}
+          </p>
         </div>
 
         {snapshot.tasks.length === 0 ? (
           <div className="rounded-xl bg-muted/60 p-5" role="status">
-            <h3 className="font-semibold text-foreground">No active recovery tasks are recorded.</h3>
+            <h3 className="font-semibold text-foreground">No active tasks</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              This is a live queue result, not a claim that delivery, backup, or reconciliation
-              systems are healthy.
+              This does not indicate delivery or recovery system health.
             </p>
           </div>
         ) : (
@@ -186,11 +194,9 @@ function RecoveryQueue({ snapshot }: { snapshot: RecoveryQueueSnapshot }) {
       <section className="workspace-panel grid gap-3 p-5 sm:grid-cols-[auto_1fr] sm:items-start sm:p-7">
         <Clock3 className="h-5 w-5 text-primary" />
         <div>
-          <h2 className="font-semibold text-foreground">What this release does not automate</h2>
+          <h2 className="font-semibold text-foreground">Manual review only</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
-            No customer message, phone call, booking reschedule, task closure, queue replay, or
-            provider retry can be initiated here. Those side effects require durable outbox,
-            lease, audit, and rehearsal evidence before they can become a product control.
+            Messaging, booking changes, retries, replay, and task closure remain unavailable.
           </p>
         </div>
       </section>
@@ -201,21 +207,24 @@ function RecoveryQueue({ snapshot }: { snapshot: RecoveryQueueSnapshot }) {
 function QueueMetric({
   label,
   value,
-  description,
   tone = "default",
 }: {
   label: string;
   value: number;
-  description: string;
   tone?: "default" | "attention";
 }) {
   return (
     <article className="workspace-panel grid gap-1 p-5">
       <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className={tone === "attention" ? "text-3xl font-semibold text-amber-700" : "text-3xl font-semibold text-foreground"}>
+      <p
+        className={
+          tone === "attention"
+            ? "text-3xl font-semibold text-amber-700"
+            : "text-3xl font-semibold text-foreground"
+        }
+      >
         {value}
       </p>
-      <p className="text-xs text-muted-foreground">{description}</p>
     </article>
   );
 }
@@ -226,8 +235,16 @@ function RecoveryTaskCard({ task }: { task: RecoveryQueueTask }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-primary">{KIND_LABEL[task.kind]}</span>
-            <span className={task.priority <= 1 ? "rounded-full bg-amber-100 px-2.5 py-1 text-amber-800" : "rounded-full bg-muted px-2.5 py-1 text-muted-foreground"}>
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-primary">
+              {KIND_LABEL[task.kind]}
+            </span>
+            <span
+              className={
+                task.priority <= 1
+                  ? "rounded-full bg-amber-100 px-2.5 py-1 text-amber-800"
+                  : "rounded-full bg-muted px-2.5 py-1 text-muted-foreground"
+              }
+            >
               {PRIORITY_LABEL[task.priority]}
             </span>
             <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
@@ -235,7 +252,9 @@ function RecoveryTaskCard({ task }: { task: RecoveryQueueTask }) {
             </span>
           </div>
           <h3 className="text-base font-semibold text-foreground">{task.title}</h3>
-          {task.description ? <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{task.description}</p> : null}
+          {task.description ? (
+            <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{task.description}</p>
+          ) : null}
         </div>
         <p className="shrink-0 text-xs text-muted-foreground">
           {task.dueAt ? `Due ${formatUtc(task.dueAt)}` : "No recorded due time"}

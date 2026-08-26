@@ -15,9 +15,7 @@ async function openContentWorkspace(page: import("@playwright/test").Page) {
     );
   });
   await page.goto(contentWorkspace, { waitUntil: "domcontentloaded" });
-  await expect(
-    page.getByRole("heading", { name: "Publish what moves bookings forward." }),
-  ).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Content", exact: true })).toBeVisible({
     timeout: 20_000,
   });
   expect(
@@ -34,7 +32,7 @@ test.describe("content workspace populated fixture", () => {
     await openContentWorkspace(page);
 
     await expect(page.getByRole("heading", { name: "Publish", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Booking touchpoints" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Capture", exact: true })).toBeVisible();
     for (const destination of ["Posts", "Pages", "Newsletter", "Forms", "Booking embed"]) {
       await expect(page.getByRole("heading", { name: destination })).toBeVisible();
     }
@@ -50,6 +48,7 @@ test.describe("content workspace populated fixture", () => {
       "href",
       "/dashboard/newsletter",
     );
+    await expect(page.getByText("Publish what moves bookings forward.")).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath("content-workspace-desktop.png"),
       fullPage: true,

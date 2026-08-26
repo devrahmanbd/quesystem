@@ -53,9 +53,9 @@ describe("E1 governed Recovery workspace contract", () => {
   it("makes unimplemented side effects explicit in the rendered workspace", () => {
     const route = read("src/routes/_authenticated/dashboard.recovery.tsx");
 
-    expect(route).toContain("Owner-authorized read");
-    expect(route).toContain("What this release does not automate");
-    expect(route).toContain("No empty queue is shown");
+    expect(route).toContain("Manual review only");
+    expect(route).toContain("Messaging, booking changes, retries, replay, and task closure remain unavailable.");
+    expect(route).toContain("No queue data is shown until the operational source is available.");
     expect(route).not.toContain("Start call");
     expect(route).not.toContain("Reschedule booking");
     expect(route).not.toContain("Replay queue");
