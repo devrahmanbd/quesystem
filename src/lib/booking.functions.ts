@@ -5,6 +5,7 @@ import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { checkBookingQuota } from "@/lib/tenant-quotas.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
+import { CompanyLocalDateSchema, type AvailabilityEnvelope } from "./availability-contract";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -59,7 +60,7 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
         companyId: z.string().uuid(),
         staffId: z.string().uuid(),
         serviceId: z.string().uuid(),
-        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // YYYY-MM-DD (company-local day)
+        date: CompanyLocalDateSchema, // YYYY-MM-DD (company-local day)
         partySize: z.number().int().min(1).max(50).optional(),
       })
       .parse(data),
@@ -75,7 +76,12 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
       _party_size: partySize,
     });
     if (error) throw error;
-    return (slots ?? []).map((slot: { start_at: string }) => slot.start_at);
+    const rows = (slots ?? []) as { start_at: string; schedule_version: number | null }[];
+    const scheduleVersion = rows[0]?.schedule_version ?? null;
+    return {
+      slots: rows.map((slot) => slot.start_at),
+      scheduleVersion,
+    } satisfies AvailabilityEnvelope;
   });
 
 export const createPublicBooking = createServerFn({ method: "POST" })

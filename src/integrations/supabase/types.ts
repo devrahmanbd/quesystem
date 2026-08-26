@@ -4463,6 +4463,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      availability_slots_authoritative: {
+        Args: {
+          _company_id: string;
+          _local_date: string;
+          _party_size?: number;
+          _service_id: string;
+          _staff_id: string;
+        };
+        Returns: {
+          end_at: string;
+          schedule_version: number;
+          start_at: string;
+        }[];
+      };
       can_edit_cms: { Args: { _uid: string }; Returns: boolean };
       check_rate_limit: {
         Args: {
@@ -4505,6 +4519,16 @@ export type Database = {
       };
       is_company_member: {
         Args: { _company: string; _user: string };
+        Returns: boolean;
+      };
+      is_booking_slot_available_authoritative: {
+        Args: {
+          _company_id: string;
+          _party_size: number;
+          _service_id: string;
+          _slot_start: string;
+          _staff_ids: string[];
+        };
         Returns: boolean;
       };
       mark_abandoned_checkouts: { Args: never; Returns: number };
