@@ -29,10 +29,11 @@ import {
   Stethoscope,
   Dumbbell,
   Building2,
-} from "lucide-react";
+} from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
+import { QueLogo } from "@/components/que-logo";
 import {
   createRevealTimeline,
   readMotionContext,
@@ -651,7 +652,9 @@ export function QueSolutionsPage() {
           />
           <div className="que-solutions-page__foundation que-solutions-page__reveal">
             <div className="que-solutions-page__foundation-core">
-              <span className="que-solutions-page__foundation-mark" aria-hidden="true">QUE</span>
+              <span className="que-solutions-page__foundation-mark" aria-hidden="true">
+                <QueLogo contextual className="h-full w-full" />
+              </span>
               <p>One platform layer — bookings, coordination, context, automation and visibility — shared by every industry it serves.</p>
             </div>
             <div className="que-solutions-page__foundation-capabilities">

@@ -13,6 +13,7 @@ import {
   evaluateLaunchVerdict,
   type LaunchGateResult,
 } from "../../src/lib/production-launch-gate";
+import { RELEASE_READINESS_CONTRACT_VERSION } from "../../src/lib/release-readiness";
 
 describe("Production Launch Gate (Phase 31)", () => {
   it("has a versioned contract", () => {
@@ -93,7 +94,7 @@ describe("Production Launch Gate (Phase 31)", () => {
       (c) => c.id === "release-readiness",
     );
     expect(releaseReadiness).toBeTruthy();
-    expect(releaseReadiness!.version).toBe("10.0.0");
+    expect(releaseReadiness!.version).toBe(RELEASE_READINESS_CONTRACT_VERSION);
 
     const launchGate = LAUNCH_GATE_UPSTREAM_CONTRACTS.find((c) => c.id === "launch-gate");
     expect(launchGate).toBeTruthy();

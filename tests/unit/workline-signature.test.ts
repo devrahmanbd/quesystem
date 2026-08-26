@@ -64,10 +64,10 @@ describe("WORKLINE_SIGNATURE_CONTRACT_VERSION", () => {
     expect(source).toMatch(/WORKLINE_SIGNATURE_CONTRACT_VERSION\s*=\s*"4\.2\.0"/);
   });
 
-  it("TODO.md records the R4.2 delivery row", () => {
+  it("keeps Workline maintenance under current RG-5 governance without backfilling a historical delivery claim", () => {
     const todo = read("TODO.md");
-    expect(todo).toContain("R4.2");
-    expect(todo).toContain("WORKLINE_SIGNATURE_CONTRACT_VERSION 4.2.0");
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 

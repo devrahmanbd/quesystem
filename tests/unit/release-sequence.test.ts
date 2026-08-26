@@ -457,26 +457,14 @@ describe("contract version registry", () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Phase 9.3 attribution                                               */
+/* Current release-governance evidence                                  */
 /* ------------------------------------------------------------------ */
-
-describe("Phase 9.3 TODO attribution", () => {
+describe("Current release-governance evidence", () => {
   const todo = readFileSync(resolve(ROOT, "TODO.md"), "utf8");
-
-  it("attributes the §9.3 validation sequence to R9.3", () => {
-    const match = todo.match(/9\.3 Validation sequence[\s\S]{0,2200}/);
-    expect(match, "§9.3 attribution text not found").toBeTruthy();
-    const text = match![0];
-    expect(text).toContain("R9.3");
-    expect(text).toContain("TypeScript");
-    expect(text).toContain("releaseEvidence");
-  });
-
-  it("records the R9.3 delivery row in the phased delivery table", () => {
-    const rows = todo.match(/^\| \*\*R9\.\d+ —.*$/gm) ?? [];
-    const r93 = rows.find((row) => row.includes("R9.3"));
-    expect(r93, "R9.3 delivery row not found").toBeTruthy();
-    expect(r93).toContain("run-release-sequence.ts");
+  it("requires RG-5 coverage and forbids synthetic historical delivery completion", () => {
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 

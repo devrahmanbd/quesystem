@@ -29,7 +29,7 @@ import {
   Sparkles,
   Users,
   Zap,
-} from "lucide-react";
+} from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
@@ -651,7 +651,7 @@ export function QueFeaturesPage() {
                 to="/auth" search={{ mode: "signup" }}
                 onClick={() => track("cta_click", { name: "get_started", page: "features" })}
               >
-                Get started <ArrowRight size={16} strokeWidth={2.6} />
+                Start with QUE <ArrowRight size={16} strokeWidth={2.6} />
               </Link>
               <a className="que-flagship__secondary-button" href="/#system">
                 See QUE in action
@@ -866,7 +866,7 @@ export function QueFeaturesPage() {
       </Section>
 
       {/* FINAL CTA */}
-      <section className="que-flagship__closing que-features-page__closing" aria-label="Get started with QUE">
+      <section className="que-flagship__closing que-features-page__closing" aria-label="Start with QUE">
         <div className="que-flagship__container que-flagship__closing-inner que-features-page__closing-inner">
           <p className="que-flagship__eyebrow">
             <span className="que-flagship__status-dot" aria-hidden="true" />
@@ -886,7 +886,7 @@ export function QueFeaturesPage() {
               to="/auth" search={{ mode: "signup" }}
               onClick={() => track("cta_click", { name: "get_started", page: "features_closing" })}
             >
-              Get started <ArrowRight size={16} strokeWidth={2.6} />
+              Start with QUE <ArrowRight size={16} strokeWidth={2.6} />
             </Link>
             <Link
               className="que-flagship__secondary-button"

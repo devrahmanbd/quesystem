@@ -1,5 +1,5 @@
 /**
- * QUE Aurora Containment Contract — version 2.1.1.
+ * QUE Aurora Containment Contract — version 2.2.0.
  *
  * The brand palette permits restrained atmospheric gradients only in the
  * workspace shell and selected high-level public focus areas. This contract
@@ -9,7 +9,7 @@
  * favicon gradients are identity artwork governed by asset-policy.ts.
  */
 
-export const AURORA_POLICY_CONTRACT_VERSION = "2.1.1" as const;
+export const AURORA_POLICY_CONTRACT_VERSION = "2.2.0" as const;
 
 /** Declaration markers that identify atmospheric aurora treatment. */
 export const AURORA_DECLARATION_MARKERS = [
@@ -21,7 +21,20 @@ export const AURORA_DECLARATION_MARKERS = [
 
 /** Selectors that are allowed to own an authored CSS gradient. */
 export const AURORA_APPROVED_SELECTORS = [
+  // Global material tokens; rendered surface ownership remains closed below.
+  ":root",
+  // Authenticated application shell and navigation hierarchy.
+  ".workspace-shell::before",
   ".workspace-aurora",
+  ".workspace-brand-mark::before",
+  ".que-workspace .workspace-rail--atlas::before",
+  ".workspace-sidebar",
+  ".workspace-sidebar__brand-mark::before",
+  ".workspace-command-navigator__backdrop",
+  ".que-workspace",
+  ".que-workspace .workspace-booking-attention",
+  ".que-workspace .workspace-booking-operations",
+  // Public focus, article, and conversion surfaces.
   ".que-public-hero__aurora",
   ".que-public-hero h1 em::after",
   ".que-public-signal",
@@ -34,6 +47,18 @@ export const AURORA_APPROVED_SELECTORS = [
   ".que-public-plan.is-featured",
   ".que-public-conversion",
   ".que-public-conversion::before",
+  ".phase-9-blog__hero",
+  ".phase-9-article__hero",
+  ".que-flagship",
+  ".que-product-surface__fallback",
+  ".que-flagship__hero",
+  ".que-flagship__hero::after",
+  ".que-flagship__section",
+  ".que-flagship__chain-section",
+  ".que-flagship__moments",
+  ".que-site-palette",
+  ".que-flagship .que-flagship__hero-aurora",
+  ".que-auth__ambient",
 ] as const;
 
 /** Surface markers where gradients are never lawful, even if nested. */
@@ -71,6 +96,7 @@ export type AuroraPolicyReport = {
  */
 export function findAuroraGradientBlocks(source: string): Array<{ selector: string; declaration: string }> {
   const blocks: Array<{ selector: string; declaration: string }> = [];
+  const seenSelectors = new Set<string>();
   const rulePattern = /([^{}]+)\{([^{}]*)\}/g;
   for (const match of source.matchAll(rulePattern)) {
     const selector = match[1]?.trim();
@@ -91,6 +117,12 @@ export function findAuroraGradientBlocks(source: string): Array<{ selector: stri
       (d) => !d.trim().startsWith("--"),
     );
     if (gradientSurfaces.length === 0) continue;
+    // Stylesheet layers may intentionally refine the same approved owner. One
+    // selector is one policy surface, so preserve its first authored gradient
+    // as the deterministic audit representative rather than reporting it
+    // repeatedly.
+    if (seenSelectors.has(selector)) continue;
+    seenSelectors.add(selector);
     blocks.push({ selector, declaration });
   }
   return blocks;
@@ -142,7 +174,7 @@ export const AURORA_POLICY_FORBIDDEN_TODO_TEXT =
 
 export function isAuroraPolicyContractShapeValid(): boolean {
   return (
-    AURORA_POLICY_CONTRACT_VERSION === "2.1.1" &&
+    AURORA_POLICY_CONTRACT_VERSION === "2.2.0" &&
     AURORA_DECLARATION_MARKERS.includes("radial-gradient(") &&
     AURORA_APPROVED_SELECTORS.includes(".workspace-aurora") &&
     AURORA_APPROVED_SELECTORS.includes(".que-public-hero__aurora") &&
@@ -159,5 +191,3 @@ export default {
   validateAuroraStylesheet,
   isAuroraPolicyValid,
 };
-
-

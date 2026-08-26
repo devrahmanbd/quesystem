@@ -46,7 +46,7 @@ import {
   Lock,
   GitBranch,
   ArrowDownRight,
-} from "lucide-react";
+} from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
@@ -397,7 +397,7 @@ const WHY = [
 /* ---------------------------------------------------------------- honest fit */
 
 const HONEST = [
-  "Your workflow is extremely simple — one service, one person, no rooms. If that is true today, it is worth revisiting the fit the day it stops being true.",
+  "Your workflow is straightforward — one service, one person, no rooms. If that is true today, revisit the fit when the work changes.",
   "You only need a basic booking link and nothing more.",
   "You run a single-booker practice where the owner does everything and nothing else is ever in play. You don't need staff, room or resource coordination at all.",
   "You don't need the operational context around the appointment — everything about each booking is already obvious to everyone without a system.",

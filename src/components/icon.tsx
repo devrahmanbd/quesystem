@@ -33,7 +33,7 @@
  *      generated library code, not product surfaces).
  */
 
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { QUE_ICON_POLICY_NAMES, strokeForPolicySize } from "../lib/icon-policy";
 
@@ -242,11 +242,13 @@ async function preloadGlyphs(): Promise<Record<string, IconSvgElement>> {
   return resolved;
 }
 
-// Start loading immediately so glyphs are cached before first paint.
-// The returned promise is awaited implicitly by `preloadGlyphs` cache
-// lookups; keeping the module-level promise also keeps the import graph
-// alive for bundlers that drop unreferenced side-effect-free modules.
-void preloadGlyphs();
+// Start loading immediately so glyphs are cached before first paint. Rendering
+// must not read this cache during the initial SSR/client render, though: the
+// server can resolve a dynamic glyph before it emits HTML while the browser
+// cannot, which produces an SVG-versus-placeholder hydration mismatch. Each
+// icon adopts its glyph after mount below, making the initial markup identical
+// on both sides while preserving the shared preload.
+const glyphsPromise = preloadGlyphs();
 
 /**
  * `<QueIcon>` — the only sanctioned icon component in product surfaces.
@@ -280,7 +282,21 @@ export function QueIcon({
     lineHeight: 0,
   };
 
-  const glyph = glyphCache?.[name] ?? null;
+  // Deliberately initialize as null even when the module cache is warm. React
+  // must hydrate the same LoadingBox markup that SSR emitted; the ready glyph
+  // is committed only after hydration has completed.
+  const [glyph, setGlyph] = useState<IconSvgElement | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    setGlyph(null);
+    void glyphsPromise.then((cache) => {
+      if (mounted) setGlyph(cache[name] ?? null);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [name]);
 
   if (label) {
     return (

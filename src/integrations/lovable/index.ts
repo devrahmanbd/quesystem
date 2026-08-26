@@ -2,7 +2,16 @@
 
 import { createLovableAuth } from "@lovable.dev/cloud-auth-js";
 import { supabase } from "../supabase/client";
-const lovableAuth = createLovableAuth();
+
+let lovableAuth: ReturnType<typeof createLovableAuth> | undefined;
+
+function getLovableAuth() {
+  // OAuth is initiated from an explicit user action on the login route. Keeping
+  // construction lazy prevents a browser-oriented dependency from running while
+  // unrelated public routes are evaluated during Node SSR.
+  if (!lovableAuth) lovableAuth = createLovableAuth();
+  return lovableAuth;
+}
 
 type SignInOptions = {
   redirect_uri?: string;
@@ -15,7 +24,7 @@ export const lovable = {
       provider: "google" | "apple" | "microsoft" | "lovable",
       opts?: SignInOptions,
     ) => {
-      const result = await lovableAuth.signInWithOAuth(provider, {
+      const result = await getLovableAuth().signInWithOAuth(provider, {
         redirect_uri: opts?.redirect_uri,
         extraParams: {
           ...opts?.extraParams,

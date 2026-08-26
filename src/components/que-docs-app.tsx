@@ -42,7 +42,7 @@ import {
   Sun,
   TriangleAlert,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   DOC_GROUPS,
   DOC_PAGES,

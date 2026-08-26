@@ -17,10 +17,12 @@ const ROOT = resolve(import.meta.dirname, "../..");
 const read = (relativePath: string) => readFileSync(resolve(ROOT, relativePath), "utf8");
 
 describe("aurora containment contract", () => {
-  it("pins the incremental Phase 2.1.1 contract and its closed selector sets", () => {
-    expect(AURORA_POLICY_CONTRACT_VERSION).toBe("2.1.1");
+  it("pins the audited 2.2.0 contract and its closed selector sets", () => {
+    expect(AURORA_POLICY_CONTRACT_VERSION).toBe("2.2.0");
     expect(AURORA_APPROVED_SELECTORS).toContain(".workspace-aurora");
     expect(AURORA_APPROVED_SELECTORS).toContain(".que-public-hero__aurora");
+    expect(AURORA_APPROVED_SELECTORS).toContain(".workspace-shell::before");
+    expect(AURORA_APPROVED_SELECTORS).toContain(".que-auth__ambient");
     expect(AURORA_FORBIDDEN_SURFACE_MARKERS).toContain(".workspace-table");
     expect(AURORA_FORBIDDEN_SURFACE_MARKERS).toContain(".workspace-form");
     expect(isAuroraPolicyContractShapeValid()).toBe(true);
@@ -65,7 +67,6 @@ describe("aurora containment contract", () => {
     const todo = read("TODO.md");
     expect(todo).toContain(AURORA_POLICY_REQUIRED_TODO_TEXT);
     expect(todo).toContain(AURORA_POLICY_FORBIDDEN_TODO_TEXT);
-    expect(todo).toMatch(/- \[[ x]\] Reserve the aurora for shell atmosphere/);
   });
 
   it("finds every authored gradient block deterministically", () => {

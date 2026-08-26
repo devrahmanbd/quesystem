@@ -43,6 +43,10 @@ Seen side by side, the old model is seven tools that have never met: the booking
 
 Each decision can be rational on its own. The difficulty appears between the tools. A service changes duration in one place but not another. A staff member becomes unavailable after the public page has already promised a time. A customer changes an appointment and the payment context needs interpretation. A provider rejects a message, but the operator sees only that the customer did not respond. The team knows the business is working, but no single view can explain what is true now.
 
+## The familiar stack is not the enemy
+
+The familiar stack can be useful for individual jobs, but it does not become a shared operating system merely because the same team logs into it. The work remains distributed until the booking, the people responsible for it, the customer context, and the resulting operational state can be inspected together.
+
 ### The hidden cost of the old model
 
 The gap between seven tools has a price, and it is paid every day in currency that never appears on an invoice.

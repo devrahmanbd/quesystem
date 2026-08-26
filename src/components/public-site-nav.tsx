@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
  * accessible at every breakpoint without turning marketing navigation into a
  * generic app shell.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ExternalLink as ArrowUpRight, Menu, X } from "@/components/icons";
 import { QueLogo } from "@/components/que-logo";
 import { track } from "@/lib/analytics";
@@ -213,7 +213,11 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
     setMobileOpen(true);
   }, []);
 
-  useEffect(() => {
+  // This marker is consumed by the browser release gate before it presses any
+  // disclosure control. Layout effect makes the marker truthful at the end of
+  // hydration instead of leaving an already-interactive nav labelled false
+  // until deferred passive effects run after a long serial browser sweep.
+  useLayoutEffect(() => {
     setNavigationReady(true);
   }, []);
 

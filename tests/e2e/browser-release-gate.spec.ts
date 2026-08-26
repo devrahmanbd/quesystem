@@ -49,6 +49,13 @@ function dismissConsent(page: Page) {
   });
 }
 
+async function waitForPublicNavigation(page: Page) {
+  await expect(page.locator(".que-site-nav").first(), "public navigation").toHaveAttribute(
+    "data-navigation-ready",
+    "true",
+  );
+}
+
 function collectBrowserFailures(page: Page) {
   const failures: string[] = [];
   const origin = new URL(process.env.BASE_URL ?? "http://localhost:4321").origin;
@@ -168,6 +175,7 @@ test.describe("Browser release gate — real navigation interactions", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const failures = collectBrowserFailures(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
+    await waitForPublicNavigation(page);
 
     const trigger = page.locator(".que-site-nav__trigger").first();
     await expect(trigger).toBeVisible();
@@ -186,6 +194,7 @@ test.describe("Browser release gate — real navigation interactions", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     const failures = collectBrowserFailures(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
+    await waitForPublicNavigation(page);
 
     const trigger = page.getByRole("button", { name: "Open navigation menu" });
     await expect(trigger).toBeVisible();

@@ -2,6 +2,8 @@
 
 Hero: **Operational control includes knowing where your data lives.**
 
+**Effective date: pending legal and security approval.** This draft describes the current product posture; it is not an operative security commitment until the required approval and deployment evidence are recorded.
+
 QUE is the operations layer for booking-led teams. Its security posture is written the same way its product is built: as one connected system, where every boundary, ownership question, and control is visible to the people who actually run the operation. This page explains the security model, the tenant isolation design, the access controls, the self-hosting option, the monitoring and backup disciplines, the recovery posture, and the responsible disclosure process. It deliberately avoids certification-style promises. What follows is the operating reality, described honestly so a security-minded operator can make a decision, not a badge.
 
 A security page is a trust surface in two directions. To operators it must explain what the platform protects and how. To evaluators it must withstand the question "how would I verify that?" This page is written so that both readers finish with the same picture: a system whose boundaries are defined, tested, and documented, and whose honesty about limits is itself a security property. No claim below is made because it sounds reassuring. Each claim exists because a documented mechanism or a testable behavior supports it. The sections are ordered the way a security review tends to proceed: model, data boundaries, identity and authority, deployment sovereignty, visibility, persistence, failure response, and the external reporting channel.

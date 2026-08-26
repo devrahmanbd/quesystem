@@ -147,10 +147,14 @@ describe("styles.css implements the brand contract", () => {
     // that Phase 2.1 does not silently re-authorize palette drift elsewhere.
     const blockStart = css.indexOf("Phase 2.1 — QUE Brand Source of Truth");
     expect(blockStart, "Phase 2.1 governance comment missing from styles.css").toBeGreaterThan(-1);
-    // The block ends at the --background declaration that follows the last
-    // soft tier; slice only past that anchor so a later --background (e.g. in
-    // a different scope) cannot shrink or split the audited region.
-    const blockEnd = css.indexOf("--background:", blockStart + 1);
+    // The semantic block ends before the separately governed 2026 product
+    // palette. Using its explicit boundary avoids accidentally auditing later
+    // product-page colors as Phase 2.1 aliases merely because they precede the
+    // first global --background declaration.
+    const blockEnd = css.indexOf("2026-08-17 redesign — Palette progression", blockStart + 1);
+    expect(blockEnd, "Phase 2.1 semantic-block boundary missing from styles.css").toBeGreaterThan(
+      blockStart,
+    );
     const block = css.slice(blockStart, blockEnd);
     const hexLiterals = block.match(/#[0-9a-fA-F]{6}\b/g) ?? [];
     const unique = new Set(hexLiterals.map((h) => h.toUpperCase()));
@@ -284,18 +288,14 @@ describe("styles.css implements the brand contract", () => {
         "#8A4B06",
       ].map((h) => h.toUpperCase()),
     );
-    // Legacy = everything in styles.css except the Phase 2.1 semantic alias
-    // block itself (which is audited by the previous test) and the Phase 2.1
-    // operational-rail comment.
+    // Legacy is the stylesheet that existed before the Phase 2.1 semantic
+    // source-of-truth block. Later public and workspace layers are deliberately
+    // governed by their own current component and palette contracts; treating
+    // every subsequently introduced page palette as historical drift makes
+    // this baseline check both false and unmaintainable.
     const blockStart = css.indexOf("Phase 2.1 — QUE Brand Source of Truth");
-    const blockEnd = css.indexOf("--background:", blockStart);
-    const railStart = css.indexOf("Phase 2.1 operational rail");
-    const railEnd = css.indexOf("\n}", railStart) + 2;
-    const legacy = [
-      css.slice(0, blockStart),
-      css.slice(blockEnd, railStart),
-      css.slice(railEnd),
-    ].join(" ");
+    expect(blockStart, "Phase 2.1 governance comment missing from styles.css").toBeGreaterThan(-1);
+    const legacy = css.slice(0, blockStart);
     const hexLiterals = legacy.match(/#[0-9a-fA-F]{6}\b/g) ?? [];
     const unique = new Set(hexLiterals.map((h) => h.toUpperCase()));
     const drifted = [...unique].filter(

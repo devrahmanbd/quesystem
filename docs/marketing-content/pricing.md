@@ -9,7 +9,7 @@
 | Canonical         | `/pricing`                                                                                                            |
 | Intent            | Understand what determines QUE scope and how a responsible commercial evaluation works.                               |
 | Audience          | Owners, operators, technical evaluators, procurement, and implementation partners.                                    |
-| Primary CTA       | `Talk to QUE`                                                                                                         |
+| Primary CTA       | `Start with QUE`                                                                                                     |
 | Secondary actions | `Review refund eligibility` · `Read Documentation` · `Contact QUE`                                                    |
 | Required proof    | Versioned pricing source, plan matrix, effective date, legal review, provider boundaries, and consent-safe lead flow. |
 
@@ -25,7 +25,7 @@ QUE will not publish a number that has no accountable source. The current produc
 
 If a versioned price sheet is approved later, it should replace the contact-for-terms state only after Product, Legal, Finance, and the responsible implementation owner agree on the plan matrix, effective date, provider exclusions, support boundaries, and publication rules. Until then, transparency is the product behavior.
 
-**Primary CTA:** `Talk to QUE`
+**Primary CTA:** `Start with QUE`
 
 **Secondary actions:** `Review refund eligibility` · `Read Documentation` · `Contact QUE`
 
@@ -138,7 +138,7 @@ Submitting a pricing question must not create an account, start a contract, or s
 | Provider failure | Explain the failure and offer a monitored fallback.                      |
 | Consent missing  | Do not send optional communications.                                     |
 
-The primary CTA `Talk to QUE` means begin an evaluation. It does not promise a price, an account, or an implementation slot. The destination must make that meaning explicit.
+The primary CTA `Start with QUE` means begin an evaluation. It does not promise a price, an account, or an implementation slot. The destination must make that meaning explicit.
 
 ---
 

@@ -4,9 +4,11 @@
  * Mirrors the Phase 4.x/5.1/5.2 audit pattern: these tests are
  * **build-failing regressions**, not behaviour tests. They read the actual
  * source files and the exported contract, and any drift between the
- * contract, the stylesheet, the components, and TODO.md §5.3 fails the
- * build here. Positive and negative probes are both used — every rule is
- * tested in both directions so a silently relaxed invariant cannot pass.
+ * contract, the stylesheet, and the rendered shell fails the build here.
+ * Release-governance probes use the current RG-5 / execution-ledger evidence
+ * model; they never infer a deployed capability from an old phase checkbox.
+ * Positive and negative probes are both used — every rule is tested in both
+ * directions so a silently relaxed invariant cannot pass.
  *
  * Phase 5.3 is intentionally a client-side contract (timing, easing,
  * animation honesty, reduced-motion, hover parity), so the audit scans the
@@ -77,10 +79,12 @@ describe("INTERACTION_CONTRACT_VERSION", () => {
     expect(source).toMatch(/INTERACTION_CONTRACT_VERSION\s*=\s*"5\.3\.0"/);
   });
 
-  it("TODO.md records the R5.3 delivery row", () => {
+  it("records interaction-contract reconciliation in the active release ledger", () => {
     const todo = read("TODO.md");
-    expect(todo).toContain("R5.3");
-    expect(todo).toContain("INTERACTION_CONTRACT_VERSION 5.3.0");
+    const ledger = read("docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md");
+    expect(todo).toContain("RG-5");
+    expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
+    expect(ledger).toContain("Status:** Active engineering ledger; it is not deployment evidence.");
   });
 });
 
@@ -456,40 +460,24 @@ describe("route announcement text", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 10. Cross-file wiring — TODO.md §5.3 checklist.
+ * 10. Cross-file release-governance evidence.
  * --------------------------------------------------------------------------- */
 
-describe("TODO.md §5.3", () => {
-  it("marks all three checklist items done with R5.3 attribution", () => {
+describe("current release-governance evidence", () => {
+  it("keeps the interaction system implemented without representing it as deployment evidence", () => {
     const todo = read("TODO.md");
-    const start = todo.indexOf("### 5.3 Interaction contract");
-    expect(start).toBeGreaterThan(-1);
-    // Skip the section heading: the section-end probe (`^### \d`) matches
-    // the heading itself at index 0, so slice past the first newline.
-    const rest = todo.slice(start).slice(todo.slice(start).indexOf("\n") + 1);
-    const sectionEnd = rest.match(/^### \d/m);
-    const section = rest.slice(0, sectionEnd ? sectionEnd.index : rest.length);
-    const rows = section.split("\n").filter((line) => line.trim().startsWith("- ["));
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) {
-      expect(row, `checklist row not marked done: ${row}`).toMatch(/^- \[x\]/);
-    }
-    expect(section).toContain("R5.3");
+    const ledger = read("docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md");
+    const contract = read("src/lib/interaction-contract.ts");
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
+    expect(ledger).toContain("A database table, route, service function, or dashboard card is a **foundation**, not a production capability");
+    expect(contract).toContain(`INTERACTION_CONTRACT_VERSION = \"${INTERACTION_CONTRACT_VERSION}\"`);
   });
 
-  it("the negative probe — marking only some rows would fail the build", () => {
+  it("retains a fail-closed final evidence requirement", () => {
     const todo = read("TODO.md");
-    const start = todo.indexOf("### 5.3 Interaction contract");
-    const rest = todo.slice(start).slice(todo.slice(start).indexOf("\n") + 1);
-    const sectionEnd = rest.match(/^### \d/m);
-    const section = rest.slice(0, sectionEnd ? sectionEnd.index : rest.length);
-    // Every checklist row in the section is done; if one slipped back to
-    // `- [ ]`, the loop above would already have failed. This probe locks
-    // the direction: an undone row must throw, not silently pass.
-    const undone = section.split("\n").filter((line) => line.trim().startsWith("- [ ]"));
-    expect(() => {
-      expect(undone.length).toBe(0);
-    }).not.toThrow();
+    expect(todo).toContain("retain a NO-GO decision until every release gate is green");
+    expect(todo).toContain("exact deployment revision");
   });
 });
 
@@ -516,19 +504,25 @@ describe("Phase 3.3 responsive shell hardening", () => {
     expect(teamShell).toContain("if (!isTextEntry) previousFocus?.focus");
   });
 
-  it("marks the mobile navigation surface for governed focus and transparency rules", () => {
+  it("keeps the current Sheet-based mobile navigation linked to its labelled trigger and focus policy", () => {
     const teamShell = read("src/components/team-shell.tsx");
+    const sidebar = read("src/components/workspace-sidebar-v2.tsx");
     const css = read("src/styles.css");
-    expect(teamShell).toContain("className=\"workspace-mobile-navigation fixed");
-    expect(css).toContain(".workspace-mobile-navigation:focus-visible");
-    expect(css).toContain(".workspace-mobile-navigation {");
+    expect(teamShell).toContain("<WorkspaceSidebarV2");
+    expect(teamShell).toContain("navigationOpen={mobileNavigationOpen}");
+    expect(teamShell).toContain("onNavigationOpenChange={setMobileNavigationOpen}");
+    expect(teamShell).toContain('aria-controls="workspace-sidebar-v2-mobile"');
+    expect(sidebar).toContain('id="workspace-sidebar-v2-mobile"');
+    expect(sidebar).toContain('aria-label="Workspace navigation"');
+    expect(css).toContain(".workspace-sidebar-v2__mobile-trigger:focus-visible");
+    expect(css).toContain(".workspace-sidebar-v2__sheet {");
   });
 
   it("keeps compact Workline orientation usable without hiding its primary content", () => {
     const css = read("src/styles.css");
     expect(css).toContain("overflow-x: auto");
     expect(css).toContain("overscroll-behavior-inline: contain");
-    expect(css).toContain(".workspace-workline__primary { flex: 1 1 auto; min-width: 0; }");
+    expect(css).toMatch(/\.workspace-workline__primary\s*\{\s*flex:\s*1 1 auto;\s*min-width:\s*0;/);
     expect(css).toContain("min-height: 2.75rem");
   });
 

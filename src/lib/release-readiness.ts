@@ -1,11 +1,12 @@
 /*
- * Phase 10 — Final release assembly (release-readiness seal)
+ * Release certification — current evidence assembly (release-readiness seal)
  *
- * One versioned constitution (`RELEASE_READINESS_CONTRACT_VERSION 10.0.0`) assembles
- * every prior phase contract into a closed release-readiness registry and computes an
- * honest seal over the release evidence. This module never synthesizes a pass: a door
- * is open only when the artifact exists, parses, carries its required keys, and refuses
- * its forbidden keys. An absent artifact is `closed_absent` — never a silent pass.
+ * One versioned constitution assembles the maintained contract registry and computes an
+ * honest seal over current release evidence. Historical phase labels identify the origin
+ * of a maintained source contract; they are not a delivery claim. This module never
+ * synthesizes a pass: a door is open only when its artifact exists, parses, carries its
+ * required current-governance markers, and refuses forbidden data. An absent artifact is
+ * `closed_absent` — never a silent pass.
  *
  * Conventions (see phases 1.3–9.3): closed readonly registries, classified typed
  * errors, validators that throw with the measured value in the message.
@@ -15,13 +16,13 @@
 // Contract identity
 // ---------------------------------------------------------------------------
 
-export const RELEASE_READINESS_CONTRACT_VERSION = "10.0.0" as const;
+export const RELEASE_READINESS_CONTRACT_VERSION = "11.0.0" as const;
 
 // ---------------------------------------------------------------------------
-// Closed registry of every prior phase contract version
+// Closed registry of maintained source-contract versions
 // ---------------------------------------------------------------------------
 // Phase 1.3 (brand emotion map) shipped without a versioned constant; its
-// governance is recorded here as part of the constitution for completeness.
+// governance is recorded here as historical provenance only.
 
 export type ReleaseContractId =
   | "brandEmotionMap"
@@ -98,7 +99,8 @@ export type ReleaseDoorId =
   | "verificationRegister"
   | "releaseSequence"
   | "seedRevision"
-  | "todoCompleteness";
+  | "releaseChecklist"
+  | "executionLedger";
 
 export type ReleaseDoorState = "open" | "closed_present" | "closed_broken" | "closed_absent";
 
@@ -135,9 +137,14 @@ export const RELEASE_DOORS: readonly ReleaseDoor[] = [
     artifactPath: "tests/.artifacts/seed.json",
   },
   {
-    id: "todoCompleteness",
-    label: "TODO.md completeness (every phase checklist attributed to its release)",
+    id: "releaseChecklist",
+    label: "Release checklist (open RG-5 controls and explicit NO-GO guardrail)",
     artifactPath: "TODO.md",
+  },
+  {
+    id: "executionLedger",
+    label: "Execution ledger (current engineering status, deferred milestones, no deployment claim)",
+    artifactPath: "docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md",
   },
 ] as const;
 
@@ -330,18 +337,30 @@ export function assembleReleaseState(params: {
         if (forbidden) {
           state = "closed_broken";
           reason = `forbidden customer-data key "${forbidden}" found in ${door.artifactPath}`;
-        } else if (door.id === "todoCompleteness") {
-          // The completeness door only opens after the TODO text proves every
-          // delivered phase carries its R-attribution; an "open" declaration
-          // on unattributed text is retracted to closed_broken.
+        } else if (door.id === "releaseChecklist") {
+          // Checklist evidence must preserve the current RG-5 work and the
+          // explicit prohibition on inventing historical delivery claims.
           try {
-            validateTodoCompleteness(artifact as unknown as string);
+            validateReleaseChecklist(artifact as unknown as string);
           } catch (error) {
             state = "closed_broken";
             reason =
               error instanceof Error
                 ? error.message
-                : `TODO completeness check failed: ${String(error)}`;
+                : `release checklist check failed: ${String(error)}`;
+          }
+        } else if (door.id === "executionLedger") {
+          // The engineering ledger must state its deployment boundary and
+          // deferred recovery prerequisites; otherwise local code can be
+          // mistaken for operational proof.
+          try {
+            validateExecutionLedger(artifact as unknown as string);
+          } catch (error) {
+            state = "closed_broken";
+            reason =
+              error instanceof Error
+                ? error.message
+                : `execution ledger check failed: ${String(error)}`;
           }
         }
       } else if (state === "open") {
@@ -379,65 +398,40 @@ export function assembleReleaseState(params: {
 }
 
 // ---------------------------------------------------------------------------
-// TODO completeness probe (pure text scan)
+// Current governance probes (pure text scans)
 // ---------------------------------------------------------------------------
 
-export const RELEASE_TODO_PHASE_HEADINGS = [
-  "1.3",
-  "2.1",
-  "2.2",
-  "2.3",
-  "2.4",
-  "3.1",
-  "3.2",
-  "3.3",
-  "3.4",
-  "4.1",
-  "4.2",
-  "4.3",
-  "5.1",
-  "5.2",
-  "5.3",
-  "6.1",
-  "6.2",
-  "7.1",
-  "7.2",
-  "8",
-  "9.1",
-  "9.2",
-  "9.3",
+export const RELEASE_CHECKLIST_MARKERS = [
+  "### RG-5 — Reopen certification regressions discovered on 2026-08-26",
+  "NO-GO decision until every release gate is green",
+  "do not mark historical R4–R10 delivery rows complete",
 ] as const;
 
-export function scanTodoPhaseAttribution(text: string): {
-  covered: readonly string[];
-  uncovered: readonly string[];
-} {
-  const covered: string[] = [];
-  const uncovered: string[] = [];
-  for (const phase of RELEASE_TODO_PHASE_HEADINGS) {
-    // Both R-attribution forms count: the delivery-table row form
-    // (`**R<phase> — ...**` in the phased delivery table) and the checklist
-    // attribution form (`(R<phase> — ...)` at the end of a checklist item).
-    const rowForm = new RegExp(`\\*\\*R${phase.replace(".", "\\.")} —`, "i");
-    const checklistForm = text.includes(`(R${phase} —`) || text.includes(`(R${phase} -`);
-    if (rowForm.test(text) || checklistForm) {
-      covered.push(phase);
-    } else {
-      uncovered.push(phase);
-    }
-  }
-  return { covered, uncovered };
+export const EXECUTION_LEDGER_MARKERS = [
+  "**Status:** Active engineering ledger; it is not deployment evidence.",
+  "R1 — Honest DR health",
+  "R2 and later milestones remain deferred",
+] as const;
+
+function missingMarkers(text: string, markers: readonly string[]): readonly string[] {
+  return markers.filter((marker) => !text.includes(marker));
 }
 
-export function validateTodoCompleteness(text: string): void {
-  const { uncovered } = scanTodoPhaseAttribution(text);
-  if (uncovered.length > 0) {
+export function validateReleaseChecklist(text: string): void {
+  const missing = missingMarkers(text, RELEASE_CHECKLIST_MARKERS);
+  if (missing.length > 0) {
     throw new Error(
-      `RELEASE_READINESS [R10]: TODO completeness broken — phases without R-attribution: ${uncovered.join(", ")}`,
+      `RELEASE_READINESS [RG-5]: release checklist missing current-governance marker(s): ${missing.join(" | ")}`,
     );
   }
-  if (!text.includes("## Definition of Done")) {
-    throw new Error("RELEASE_READINESS [R10]: Definition of Done section missing from TODO.md");
+}
+
+export function validateExecutionLedger(text: string): void {
+  const missing = missingMarkers(text, EXECUTION_LEDGER_MARKERS);
+  if (missing.length > 0) {
+    throw new Error(
+      `RELEASE_READINESS [RG-5]: execution ledger missing current-evidence marker(s): ${missing.join(" | ")}`,
+    );
   }
 }
 

@@ -5,7 +5,8 @@
  * CONTRACT VERSION: 7.1.0 — pinned by the static audit; any drift fails the
  * build before the drift ships.
  *
- * Section 7.1 of the TODO is "Perceived speed". The point is not a benchmark
+ * This is a maintained source contract, not a historical delivery claim. The
+ * point is not a benchmark
  * number; it is the user's felt experience of the interface: the shell and
  * page structure land before anything optional, the logo and first-screen
  * type are available early, heavy modules are code-split, preloading follows
@@ -20,8 +21,8 @@
  *
  *   2. Early type — the first screen loads at most three font families
  *      (Sora, Manrope, JetBrains Mono — all already self-hosted with
- *      `font-display: swap`), and the brand logo is a single reserved
- *      preload. Nothing else enters the first-viewport preload set.
+ *      `font-display: swap`). The inline-rendered QUE mark is deliberately
+ *      not preloaded; only the four first-screen font files may preload.
  *
  *   3. Code-splitting — the heavy surfaces (analytics, calendar integrations,
  *      admin observability, admin backups) load through TanStack's
@@ -43,8 +44,8 @@
  *   6. Layout stability — every skeleton is one of the reserved skeleton
  *      class family (grid wrappers that reserve space), all in-app images
  *      declare `loading="lazy"`, and no workspace content surface carries a
- *      blur or backdrop-filter — the only blur in the entire stylesheet is
- *      the public landing page and the shell's own reserved aurora.
+ *      blur or backdrop-filter. The closed blur inventory permits only public,
+ *      auth, documentation, and workspace-navigation shell treatment.
  *
  * Enforcement is static, exactly like the Phase 4–6 contracts: nothing here
  * reaches the network, and `tests/unit/perceived-speed.test.ts` reads source
@@ -109,14 +110,15 @@ export const EARLY_TYPE_FONT_FAMILIES = [
 ] as const;
 
 /**
- * The sanctioned first-viewport preload set: the brand logo plus the three
- * self-hosted font weights (Sora 600, Manrope 400/600, JetBrains Mono 500).
+ * The sanctioned first-viewport preload set: the four self-hosted font weights
+ * (Sora 600, Manrope 400/600, JetBrains Mono 500). The QUE mark is inline SVG,
+ * so preloading `/que-logo.svg` creates an unused-resource warning without
+ * improving first paint.
  * `computePreloadLinks()` in `public-seo.ts` computes this exact set; the
  * audit asserts every link preload on the root head is one of these.
  */
-export const MAX_FIRST_VIEWPORT_PRELOADS = 5;
+export const MAX_FIRST_VIEWPORT_PRELOADS = 4;
 export const FIRST_VIEWPORT_PRELOAD_SET = [
-  "/que-logo.svg",
   "/fonts/sora-600.ttf",
   "/fonts/manrope-400.ttf",
   "/fonts/manrope-600.ttf",
@@ -267,20 +269,105 @@ export const SKELETON_CLASS_FAMILY = [
 
 /**
  * The only selectors in the whole stylesheet that may carry `filter: blur`
- * or `backdrop-filter: blur` are the public landing page, the shared marketing
- * TOC glass, and the shell's own reserved aurora. Content surfaces stay sharp — a blur layer is a
- * composited layer that fights the very paint we are trying to keep cheap.
+ * or `backdrop-filter: blur` are documented public, auth, documentation, and
+ * navigation-shell surfaces. Operational content surfaces stay sharp — a blur
+ * layer is a composited layer that fights the very paint we are trying to keep
+ * cheap. This is an exact selector inventory, not a broad class-name prefix.
  */
 export const ALLOWED_BLUR_SELECTORS = [
+  ".workspace-aurora",
+  ".que-public-nav-wrap",
   ".que-public-mobile-backdrop",
   ".que-public-hero__aurora",
   ".que-public-signal__glow",
   ".que-public-role-stack",
   ".que-public-conversion",
-  ".que-public-nav-wrap",
   ".que-marketing-page__toc",
-  ".workspace-aurora",
+  ".que-site-nav__inner",
+  ".que-site-nav__mega",
+  ".que-docs-page__overlay-backdrop",
+  ".workspace-navigation-sheet",
+  ".workspace-command-navigator",
+  ".que-flagship__hero",
+  ".que-flagship .que-flagship__hero-aurora",
+  ".que-flagship :is(.que-product-surface, .que-evidence-frame, .que-flagship__chapter-detail, .que-flagship__moment-detail)",
+  ".que-workspace .workspace-mobile-dock",
+  ".que-workspace :is(.workspace-topbar, .workspace-mobile-dock)",
+  ".que-workspace .workspace-topbar",
+  ".que-auth__ambient",
 ] as const;
+
+/** Split a CSS selector list without treating commas inside `:is()` as separators. */
+function splitSelectorList(header: string): string[] {
+  const selectors: string[] = [];
+  let start = 0;
+  let parentheses = 0;
+  for (let index = 0; index < header.length; index++) {
+    if (header[index] === "(") parentheses++;
+    else if (header[index] === ")") parentheses--;
+    else if (header[index] === "," && parentheses === 0) {
+      selectors.push(header.slice(start, index));
+      start = index + 1;
+    }
+  }
+  selectors.push(header.slice(start));
+  return selectors.map((selector) => selector.trim()).filter(Boolean);
+}
+
+/**
+ * Return every authored selector that owns a `blur(` declaration.
+ *
+ * The scanner intentionally understands CSS comments, strings, nested
+ * at-rules, and functional pseudo-classes. It identifies the nearest concrete
+ * rule rather than mistaking an `@supports` condition for a selector.
+ */
+export function findBlurSelectors(source: string): string[] {
+  const css = source.replaceAll(/\/\*[\s\S]*?\*\//g, "");
+  const stack: Array<{ type: "at-rule" | "rule"; header: string }> = [];
+  const selectors = new Set<string>();
+  let segmentStart = 0;
+  let inString = "";
+
+  for (let index = 0; index < css.length; index++) {
+    const character = css[index];
+    if (inString) {
+      if (character === "\\") {
+        index++;
+        continue;
+      }
+      if (character === inString) inString = "";
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      inString = character;
+      continue;
+    }
+    if (character === "{") {
+      const header = css.slice(segmentStart, index).trim();
+      stack.push({ type: header.startsWith("@") ? "at-rule" : "rule", header });
+      segmentStart = index + 1;
+      continue;
+    }
+    if (character === "}") {
+      stack.pop();
+      segmentStart = index + 1;
+      continue;
+    }
+    if (character !== ";") continue;
+
+    const declaration = css.slice(segmentStart, index + 1);
+    if (declaration.includes("blur(")) {
+      const owner = [...stack].reverse().find((entry) => entry.type === "rule");
+      if (!owner) throw new Error("A blur declaration must have a concrete selector.");
+      for (const selector of splitSelectorList(owner.header)) {
+        selectors.add(selector.replace(/::(before|after)$/, ""));
+      }
+    }
+    segmentStart = index + 1;
+  }
+
+  return [...selectors].sort();
+}
 
 /**
  * Validates the whole perceived-speed configuration: phases are closed,
