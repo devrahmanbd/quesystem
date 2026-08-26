@@ -40,7 +40,7 @@ import {
   Users,
   X,
   Zap,
-} from "lucide-react";
+} from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
@@ -702,7 +702,7 @@ export function QueBookingEnginePage() {
                 to="/auth" search={{ mode: "signup" }}
                 onClick={() => track("cta_click", { name: "get_started", page: "booking_engine" })}
               >
-                Get started <ArrowRight size={16} strokeWidth={2.6} />
+                Start with QUE <ArrowRight size={16} strokeWidth={2.6} />
               </Link>
               <a
                 className="que-flagship__secondary-button"
@@ -1301,7 +1301,7 @@ export function QueBookingEnginePage() {
       {/* 18 — FINAL CTA */}
       <section
         className="que-flagship__closing que-booking-page__closing"
-        aria-label="Get started with the QUE booking engine"
+        aria-label="Start with QUE booking engine"
       >
         <div className="que-flagship__container que-flagship__closing-inner que-booking-page__closing-inner">
           <p className="que-flagship__eyebrow">
@@ -1321,7 +1321,7 @@ export function QueBookingEnginePage() {
               to="/auth" search={{ mode: "signup" }}
               onClick={() => track("cta_click", { name: "get_started", page: "booking_engine_closing" })}
             >
-              Get started <ArrowRight size={16} strokeWidth={2.6} />
+              Start with QUE <ArrowRight size={16} strokeWidth={2.6} />
             </Link>
             <a href="/documentation" className="que-flagship__secondary-button" onClick={() =>
               track("cta_click", { name: "explore_documentation", page: "booking_engine_closing" })

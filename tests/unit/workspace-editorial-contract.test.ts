@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (relativePath: string) => readFileSync(resolve(ROOT, relativePath), "utf8");
 
-describe("E4.2 editorial workspace contract", () => {
+describe("workspace visual-system contract", () => {
   it("keeps density as a closed, personal browser-storage preference with a safe default", () => {
     const foundation = read("src/components/workspace-foundation.tsx");
 
@@ -32,13 +32,18 @@ describe("E4.2 editorial workspace contract", () => {
     expect(shell).not.toContain("permissionForPath(density)");
   });
 
-  it("defines a restrained editorial shell with bounded compact overrides", () => {
+  it("defines the scoped Prism Control shell with bounded compact overrides", () => {
     const styles = read("src/styles.css");
 
-    expect(styles).toContain("Editorial Workspace — minimal CMS-inspired authenticated shell");
-    expect(styles).toContain("--ws-canvas: #f7f7f4");
+    expect(styles).toContain("Que Workspace — subscriber management scope");
+    expect(styles).toContain("This scope belongs exclusively to /dashboard through TeamShell.");
+    expect(styles).toContain("Signal Atlas — Workspace Premium Palette");
+    expect(styles).toContain("--ws-canvas: #07111f");
+    expect(styles).toContain("--ws-action: #6f9bff");
+    expect(styles).toContain("QUE Prism Control foundation 1.1.0");
     expect(styles).toContain('.que-workspace[data-density="compact"]');
-    expect(styles).toContain(".workspace-density-control");
+    expect(styles).toContain(".workspace-sidebar-v2__route:focus-visible");
+    expect(styles).toContain(".workspace-sidebar-v2__mobile-trigger");
     expect(styles).toContain(".workspace-aurora");
   });
 });

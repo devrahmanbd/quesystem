@@ -50,7 +50,7 @@
 
 import { PROVEN_CLAIMS, scanForbiddenMarketingClaims } from "@/lib/public-narrative";
 
-export const LANDING_ARCHITECTURE_VERSION = "3.3.0" as const;
+export const LANDING_ARCHITECTURE_VERSION = "3.4.0" as const;
 
 /* ---------------------------------------------------------------------------
  * Section ids. The canonical five are closed; every other section on the
@@ -60,9 +60,9 @@ export const LANDING_ARCHITECTURE_VERSION = "3.3.0" as const;
 
 export const CANONICAL_LANDING_SECTIONS = [
   "hero",
-  "workline-proof",
-  "capability-story",
-  "control-ownership",
+  "work-chain",
+  "system",
+  "proof",
   "conversion",
 ] as const;
 export type CanonicalLandingSectionId = (typeof CANONICAL_LANDING_SECTIONS)[number];
@@ -74,23 +74,28 @@ export const REGISTERED_LANDING_EXTENSIONS: ReadonlyArray<{
   evidenceKind: EvidenceKind;
 }> = [
   {
-    id: "product",
-    job: "Pillar framing for the four-operator outcome narrative.",
+    id: "before-after",
+    job: "Contrast fragmented and coordinated operating contexts without inventing outcomes.",
     evidenceKind: "verified-capability",
   },
   {
-    id: "roles",
-    job: "Context-separation story (owner/staff/customer).",
+    id: "impact",
+    job: "Explain the practical effect of coordinated work through bounded, non-metric narrative.",
     evidenceKind: "verified-capability",
   },
   {
-    id: "pricing",
-    job: "Live plan configuration from the active platform config.",
+    id: "depth",
+    job: "Show the supported capabilities and their operational outcomes.",
     evidenceKind: "verified-capability",
   },
   {
-    id: "faq",
-    job: "Operational transparency — no mystery sections.",
+    id: "vision",
+    job: "Describe product direction without promising undeployed automation.",
+    evidenceKind: "verified-docs",
+  },
+  {
+    id: "solutions",
+    job: "Offer bounded industry-specific paths to verified public solution pages.",
     evidenceKind: "verified-capability",
   },
 ] as const;
@@ -129,24 +134,24 @@ export const CANONICAL_LANDING_SECTION_META: ReadonlyArray<LandingSection> = [
     required: true,
   },
   {
-    id: "workline-proof",
-    job: "Show now/next/at-risk operational clarity from real seeded tenant data.",
-    evidenceKind: "seeded-tenant-data",
-    navAnchor: "product",
-    required: true,
-  },
-  {
-    id: "capability-story",
-    job: "Explain bookings, capacity, staff, customer follow-up, and context separation through actual UI views and confirmed backend capability.",
+    id: "work-chain",
+    job: "Show the connected work around a booking without inventing business performance.",
     evidenceKind: "verified-capability",
     navAnchor: null,
     required: true,
   },
   {
-    id: "control-ownership",
-    job: "Address privacy, self-hosting, roles, and portability through verified deployment/authorization documentation — no fear marketing.",
+    id: "system",
+    job: "Explain coordinated operating surfaces through actual UI views and confirmed backend capability.",
+    evidenceKind: "verified-capability",
+    navAnchor: "system",
+    required: true,
+  },
+  {
+    id: "proof",
+    job: "State verified product posture and declared roadmap boundaries without fear marketing or invented results.",
     evidenceKind: "verified-docs",
-    navAnchor: "control",
+    navAnchor: null,
     required: true,
   },
   {
@@ -164,18 +169,19 @@ export const CANONICAL_LANDING_ORDER = [...CANONICAL_LANDING_SECTIONS] as const;
 /**
  * The landing's authoritative render order: canonical sections interleaved
  * with their registered extensions. The static audit reads this constant AND
- * the raw `Landing()` render tree in `src/routes/index.tsx` — the two must
- * agree, or the build fails.
+ * the mounted `QueFlagshipLanding` render tree — the two must agree, or the
+ * build fails.
  */
 export const LANDING_SECTION_RENDER_ORDER = [
   "hero",
-  "workline-proof",
-  "product",
-  "capability-story",
-  "roles",
-  "pricing",
-  "faq",
-  "control-ownership",
+  "work-chain",
+  "before-after",
+  "system",
+  "impact",
+  "depth",
+  "vision",
+  "solutions",
+  "proof",
   "conversion",
 ] as const;
 

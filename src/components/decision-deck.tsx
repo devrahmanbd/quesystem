@@ -440,6 +440,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     retry: 1,
   });
   const deck = isLocalVisualFixture ? LOCAL_VISUAL_DECISION_DECK : data;
+  const workspaceName = deck?.companyName || companyName || "Your workspace";
 
   // Contract sanity at module use: the forbidden metric list pins the
   // component's vocabulary; adding a vanity-metric label to JSX trips the
@@ -467,7 +468,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
 
   return (
     <div className="workspace-deck-root">
-      <h1 className="sr-only">Today</h1>
+      <h1 className="sr-only">Today at {workspaceName}</h1>
 
       {!isLocalVisualFixture && isLoading && <DeckSkeleton />}
 

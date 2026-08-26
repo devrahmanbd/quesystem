@@ -150,6 +150,7 @@ export function WorkspaceSidebarV2({
 
       <Sheet open={navigationOpen} onOpenChange={onNavigationOpenChange}>
         <SheetContent
+          id="workspace-sidebar-v2-mobile"
           ref={dialogRef}
           side="left"
           className="workspace-sidebar-v2__sheet w-[min(22rem,calc(100vw-1.25rem))] max-w-none border-r-0 p-0"

@@ -113,6 +113,15 @@
 - [x] Provision an isolated disposable environment for authenticated role, tenant-isolation/RLS, and credentialed SDK/API mutation suites; never use production customer data for these tests.
 - [ ] Run the entire unit, contract, browser, accessibility, authenticated, integration, and production-build gate against the exact deployment revision; attach the final machine-readable evidence before declaring release readiness.
 
+### RG-5 — Reopen certification regressions discovered on 2026-08-26
+
+- [ ] Make the production build reproducible in the release runner through its documented non-secret public Supabase build configuration; do not bypass or weaken `verify-production-build-env.mjs`, hard-code configuration, or substitute a Vite development/preview server for the Node production artifact.
+- [ ] Repair and prove the real public-navigation interaction contract at 1440 px and 375 px: desktop trigger click must expose its labelled menu with truthful `aria-expanded`; mobile trigger click must expose the labelled modal dialog; keyboard, focus return, escape, outside interaction, and close-on-navigation behavior must remain covered.
+- [ ] Restore a stable browser-certification runner before accepting the multi-route sweep: resolve the 98% inode-pressure condition and demonstrate that the existing page-crash checks pass without retries, ignored errors, reduced route coverage, or relaxed assertions.
+- [ ] Re-run the exact-revision Node production build and complete browser gate after RG-5 repairs; attach raw machine-readable evidence and retain a NO-GO decision until every release gate is green.
+- [ ] Classify and reconcile the full-suite static-contract drift revealed on 2026-08-26. Restore only evidence-backed production behaviors and their source-of-truth records; do not mark historical R4–R10 delivery rows complete, loosen assertions, or backfill claims merely to obtain a green test suite.
+- [ ] Establish an auditable release-suite ownership model: each release-blocking contract must either be actively maintained with a matching implementation, intentionally retired with a documented replacement, or kept outside the release gate until its planned capability has verifiable runtime evidence.
+
 ---
 
 ## 0. Current Truth and Release Position

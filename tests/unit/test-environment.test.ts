@@ -76,21 +76,13 @@ describe("Phase 9.1 — contract identity", () => {
     expect(TEST_ENVIRONMENT_CONTRACT_VERSION).toBe("9.1.0");
   });
 
-  it("has the §9.1 attribution row in the TODO delivery table", () => {
+  it("keeps isolated test-environment work subject to the current RG-5 release guardrail", () => {
     const todo = readFileSync(resolve(__dirname, "..", "..", "TODO.md"), "utf8");
-    const lower = todo.toLowerCase();
-    // Phase 9.1 must already be attributed in the delivery table by the
-    // delivery step; the row may be written as "R9.1" — accept case variants.
-    expect(lower).toContain("r9.1");
-    expect(lower).toContain("non-production visual test environment");
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 
-  it("declares every §9.1 item as done with R9.1 attribution", () => {
-    const todo = readContract();
-    // The contract module itself documents the TODO §9.1 traceability; the
-    // TODO.md checklist carries the [x] items (covered by the first test via
-    // the delivery row scan). Here we assert the contract exports the full
-    // policy surface the TODO describes.
+  it("exports the full isolated-environment policy surface without treating a contract as deployment evidence", () => {
     expect(typeof validateTestDataPolicy).toBe("function");
     expect(typeof isSeedingAllowed).toBe("function");
     expect(typeof validateIdempotencyTables).toBe("function");

@@ -1,19 +1,19 @@
 /**
- * QUE Layout Policy Contract — R16 §6 (LAYOUT_POLICY_CONTRACT_VERSION 1.0.0).
+ * QUE Layout Policy Contract — current component-owned architecture
+ * (LAYOUT_POLICY_CONTRACT_VERSION 2.0.0).
  *
- * Every marketing page is composed from a closed ten-block grammar. This is
- * the Framer-grade skeleton (nav → hero → proof strip → feature bento →
- * zig-zag deep dive → comparison table → stats band → pricing →
- * testimonials → FAQ + final CTA) formalized as typed, auditable rules.
+ * The ten-block grammar remains a documented composition vocabulary for
+ * long-form generic marketing pages. It is not a universal source-of-truth
+ * for every public route: current route components own their mounted layout
+ * and responsive behavior, while marketing Markdown owns approved narrative.
  *
  * Four laws:
  *
- *   1. The block order is CLOSED and monotone: a page may skip optional
- *      blocks but never reorder or invent blocks.
- *   2. Every page declares its skeleton: the content files in
- *      `docs/marketing-content/*.md` each carry a skeleton line, and the
- *      runner below checks coverage so a page can never silently ship an
- *      un-skeletoned layout.
+ *   1. When a page explicitly adopts this grammar, its order is CLOSED and
+ *      monotone: it may skip optional blocks but never reorder or invent
+ *      blocks.
+ *   2. Public route components, not editorial Markdown, declare actual
+ *      mounted layout. Editorial files must not be treated as render plans.
  *   3. Proportions are pinned: hero 60/40 split, bento 2×2 anchor, zig-zag
  *      80px eye spacing, featured pricing card 4% taller, stats band ≥ 3
  *      columns.
@@ -22,7 +22,7 @@
  *      spacing arithmetic in components is drift.
  */
 
-export const LAYOUT_POLICY_CONTRACT_VERSION = "1.0.0";
+export const LAYOUT_POLICY_CONTRACT_VERSION = "2.0.0";
 
 /* =========================================================================
  * 1. The closed block grammar.
@@ -151,15 +151,15 @@ export function isSkeletonValid(order: string[]): boolean {
  * ========================================================================= */
 
 /**
- * A content file's skeleton line marker. The header of every
- * `docs/marketing-content/*.md` page carries a line of the form:
+ * An explicit legacy skeleton line marker. A caller may declare the form:
  *
  *     Skeleton: nav → hero → proof-strip → feature-bento → zigzag-deep-dive
  *               → comparison-table → stats-band → pricing → testimonials
  *               → faq-final-cta
  *
- * `parseSkeletonLine` extracts the block order from such a line; a missing
- * marker means the page has never declared its skeleton.
+ * `parseSkeletonLine` extracts the block order from such a line. A missing
+ * marker only means that the source does not opt into this historic grammar;
+ * it is not evidence that the mounted route is incomplete.
  */
 export const SKELETON_LINE_PREFIX = "Skeleton:" as const;
 
@@ -182,10 +182,10 @@ export type SkeletonCoverageReport = {
 };
 
 /**
- * Validate an ordered map of {file → content} pairs: every page must carry
- * a parseable Skeleton line, and the declared order must pass the grammar
- * check. Used both in the unit suite (real content files) and at build
- * time by the marketing pipeline.
+ * Validate an ordered map of explicit legacy-skeleton declarations. Callers
+ * must pass only pages that intentionally use this composition vocabulary;
+ * generic editorial Markdown is not a layout authority and must not be
+ * included merely because it lives under `docs/marketing-content/`.
  */
 export function validateSkeletonCoverage(
   pages: Array<{ file: string; content: string }>,

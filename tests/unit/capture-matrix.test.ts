@@ -478,29 +478,14 @@ describe("reduced-motion capture policy", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 9. TODO.md §9.2 attribution.
+ * 9. Current release-governance evidence.
  * --------------------------------------------------------------------------- */
-describe("TODO §9.2 attribution", () => {
-  it("exists and marks every §9.2 item done under R9.2", () => {
+describe("current release-governance evidence", () => {
+  it("keeps capture-matrix certification under the open RG-5 controls", () => {
     expect(existsSync(TODO_PATH)).toBe(true);
     const todo = readFileSync(TODO_PATH, "utf8");
-    const section = todo.split("### 9.2 Capture matrix")[1]?.split("### 9.3")[0] ?? "";
-    expect(section.length).toBeGreaterThan(0);
-    const rows = section.split("\n").filter((line) => line.trim().startsWith("- ["));
-    expect(rows.length).toBeGreaterThanOrEqual(3);
-    for (const row of rows) {
-      expect(row).toMatch(/^-\s\[x\]/);
-      expect(row).toContain("(R9.2");
-    }
-  });
-
-  it("carries the R9.2 delivery row above R9.1 in the phased delivery table", () => {
-    const todo = readFileSync(TODO_PATH, "utf8");
-    const pos92 = todo.indexOf("**R9.2");
-    const pos91 = todo.indexOf("**R9.1");
-    expect(pos92).toBeGreaterThan(-1);
-    expect(pos91).toBeGreaterThan(-1);
-    expect(pos92).toBeLessThan(pos91);
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 

@@ -164,8 +164,10 @@ describe("first-viewport preload set (R3)", () => {
     expect(block).not.toMatch(/weights: \[[^\]]*(700|800|900)/);
   });
 
-  it("pins the first-viewport logo", () => {
-    expect(publicSeo).toMatch(/FIRST_VIEWPORT_LOGO/);
+  it("does not preload the inline first-viewport mark", () => {
+    expect(publicSeo).toContain("The QUE mark is rendered inline");
+    expect(publicSeo).toContain("unused-resource warning");
+    expect(publicSeo).not.toMatch(/FIRST_VIEWPORT_LOGO/);
   });
 
   it("computePreloadLinks() returns exactly the closed preload set", () => {
@@ -173,8 +175,9 @@ describe("first-viewport preload set (R3)", () => {
     const m = publicSeo.match(/export function computePreloadLinks\([\s\S]*?\n\}/);
     expect(m).not.toBeNull();
     const body = m![0];
-    // One logo + four fonts = 5 entries.
-    expect(body).toContain("FIRST_VIEWPORT_LOGO");
+    // The inline mark needs no network preload; only the four first-viewport
+    // font faces enter this closed set.
+    expect(body).not.toContain("FIRST_VIEWPORT_LOGO");
     expect((body.match(/FIRST_VIEWPORT_FONTS/g) ?? []).length).toBeGreaterThan(0);
   });
 

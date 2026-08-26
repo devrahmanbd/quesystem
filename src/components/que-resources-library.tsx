@@ -16,7 +16,7 @@
  *
  * @module src/components/que-resources-library
  */
-import { ArrowRight, BookOpen, CheckSquare, Compass, Files, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, BookOpen, CheckSquare, Compass, Files, Search, SlidersHorizontal } from "@/components/icons";
 import gsap from "gsap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";

@@ -75,7 +75,6 @@ export function QueSiteFooter() {
         <div className="que-site-footer__brand-col">
           <Link to="/" className="que-site-footer__brand" title="QUE home">
             <QueLogo contextual className="h-7 w-7" />
-            <span>QUE</span>
           </Link>
           <p className="que-site-footer__statement">
             The operating system for booking-led teams. One record for the day: availability,

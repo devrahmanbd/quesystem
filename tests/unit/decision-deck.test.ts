@@ -76,10 +76,10 @@ describe("DECISION_DECK_CONTRACT_VERSION", () => {
     expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.1\.0"/);
   });
 
-  it("TODO.md records the R5.1 delivery row", () => {
+  it("keeps the Decision Deck under current RG-5 governance without backfilling a historical delivery claim", () => {
     const todo = read("TODO.md");
-    expect(todo).toContain("R5.1");
-    expect(todo).toContain("DECISION_DECK_CONTRACT_VERSION 5.1.0");
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 
@@ -541,9 +541,11 @@ describe("cross-file wiring", () => {
     expect(component).toContain("getOwnerDecisionDeck");
   });
 
-  it("the deck renders the Workline as operational context, not a fourth widget", () => {
+  it("keeps the Workline as shell-owned operational context rather than duplicating it inside the decision widget", () => {
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("LiveWorkline");
+    const shell = read("src/components/team-shell.tsx");
+    expect(component).not.toContain("LiveWorkline");
+    expect(shell).toContain("LiveWorkline");
     // The deck never demotes the deck into the legacy pulse-card grid.
     expect(component).not.toContain("OwnerWorkspaceHome");
   });
@@ -557,21 +559,10 @@ describe("cross-file wiring", () => {
     expect(css).toContain(".workspace-deck__momentum {");
   });
 
-  it("TODO.md §5.1 checklist rows are all marked done", () => {
+  it("uses the current RG-5 ledger instead of asserting historical §5.1 completion", () => {
     const todo = read("TODO.md");
-    const sectionStart = todo.indexOf("### 5.1 Owner home: Decision Deck");
-    expect(sectionStart).toBeGreaterThan(-1);
-    // The slice ends at the next section heading of any number, so a later
-    // phase's open checklist can never leak into this phase's probe.
-    const rest = todo.slice(sectionStart + 1);
-    const nextHeading = rest.match(/^### \d/m);
-    const sectionEnd = nextHeading ? sectionStart + 1 + nextHeading.index! : todo.length;
-    const section = todo.slice(sectionStart, sectionEnd);
-    const items = section.split("\n").filter((line) => line.trim().startsWith("- ["));
-    expect(items.length).toBeGreaterThan(0);
-    for (const item of items) {
-      expect(item.trim()).toMatch(/^- \[x\]/);
-    }
+    expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 
   it("negative probe: the deck must never render a legacy pulse-card widget", () => {

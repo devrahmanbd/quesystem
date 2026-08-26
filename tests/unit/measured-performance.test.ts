@@ -67,17 +67,9 @@ describe("§7.2 contract identity", () => {
     expect(contractCode).toContain('"7.2.0"');
   });
 
-  it("carries the R7.2 delivery row in the TODO phased delivery table", () => {
-    expect(todo).toContain("R7.2");
-    expect(todo).toContain("MEASURED_PERFORMANCE_CONTRACT_VERSION 7.2.0");
-    // The delivery table is newest-first: the table row `| **R7.2 — ...**` must
-    // come before `| **R7.1 — ...**` (the §7.1 checklist items above the table
-    // also say R7.1, so the probe anchors on the table row marker "**R").
-    const r72 = todo.indexOf("| **R7.2 —");
-    const r71 = todo.indexOf("| **R7.1 —");
-    expect(r72).toBeGreaterThan(-1);
-    expect(r71).toBeGreaterThan(-1);
-    expect(r72).toBeLessThan(r71);
+  it("keeps measured-performance work subject to current RG-5 controls without inventing historical delivery evidence", () => {
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 
@@ -309,28 +301,13 @@ describe("§7.2 inbox mutation error capture", () => {
 });
 
 // ---------------------------------------------------------------------------
-// TODO §7.2 checklist
+// Current release-governance evidence
 // ---------------------------------------------------------------------------
-describe("§7.2 TODO checklist attribution", () => {
-  const sectionStart = todo.indexOf("### 7.2");
-  const sectionRest = todo.slice(sectionStart);
-  // The §7.2 checklist ends at the `---` separator, not at the next heading
-  // (the delivery table lives after the separator in this section).
-  const separatorIndex = sectionRest.indexOf("---", 1);
-  const section = separatorIndex === -1 ? sectionRest : sectionRest.slice(0, separatorIndex);
-  const rows = section.split("\n").filter((line) => /- \[[ x]\]/.test(line));
-
-  it("marks every §7.2 checklist row done", () => {
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) {
-      expect(row).toMatch(/^- \[x\]/);
-    }
-  });
-
-  it("attributes every §7.2 row to R7.2", () => {
-    for (const row of rows) {
-      expect(row).toContain("R7.2");
-    }
+describe("current release-governance evidence", () => {
+  it("requires open RG-5 remediation and retains a no-false-claim rule", () => {
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 

@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   Users,
   Zap,
-} from "lucide-react";
+} from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
@@ -298,7 +298,7 @@ export function QueFlagshipLanding() {
 
       <main id="que-main-content" tabIndex={-1}>
         {/* 1. HERO */}
-        <section className="que-flagship__hero">
+        <section id="hero" className="que-flagship__hero">
           <div className="que-flagship__hero-aurora" data-que-aurora aria-hidden="true" />
           <div className="que-flagship__container que-flagship__hero-grid">
             <div className="que-flagship__hero-copy">
@@ -366,7 +366,7 @@ export function QueFlagshipLanding() {
         </section>
 
         {/* 2. THE PROBLEM — one connected chain */}
-        <section className="que-flagship__chain-section" aria-labelledby="chain-title">
+        <section id="work-chain" className="que-flagship__chain-section" aria-labelledby="chain-title">
           <div className="que-flagship__container">
             <div className="que-flagship__section-intro" data-que-reveal>
               <p className="que-flagship__section-label">THE PROBLEM EVERY BOOKING HIDES</p>
@@ -524,7 +524,7 @@ export function QueFlagshipLanding() {
         <ProofScene />
 
         {/* 10. FINAL CTA */}
-        <section className="que-flagship__closing que-flagship__section">
+        <section id="conversion" className="que-flagship__closing que-flagship__section">
           <div className="que-flagship__container que-flagship__closing-inner">
             <div>
               <p className="que-flagship__section-label">READY WHEN THE DAY IS</p>
@@ -663,6 +663,7 @@ function ProductSurface({ caption }: { caption: string }) {
 function BeforeAfterScene() {
   return (
     <section
+      id="before-after"
       className="que-flagship__transformation que-flagship__section"
       aria-labelledby="transformation-title"
     >
@@ -781,6 +782,7 @@ function DepthScene() {
 
   return (
     <section
+      id="depth"
       className="que-flagship__depth que-flagship__section"
       aria-labelledby="depth-title"
       ref={rowsRef}
@@ -848,7 +850,7 @@ function VisionScene() {
     { index: "05", label: "Momentum", detail: "The next visit starts before this one ends." },
   ];
   return (
-    <section className="que-flagship__vision que-flagship__section" aria-labelledby="vision-title">
+    <section id="vision" className="que-flagship__vision que-flagship__section" aria-labelledby="vision-title">
       <div className="que-flagship__container que-flagship__vision-grid">
         <div className="que-flagship__section-intro" data-que-reveal>
           <p className="que-flagship__section-label">WHERE THIS IS GOING</p>
@@ -906,6 +908,7 @@ function SolutionsTeaserScene() {
   ];
   return (
     <section
+      id="solutions"
       className="que-flagship__solutions-teaser que-flagship__section"
       aria-labelledby="solutions-teaser-title"
     >
@@ -962,6 +965,7 @@ function ProofScene() {
   ];
   return (
     <section
+      id="proof"
       className="que-flagship__proof-scene que-flagship__section"
       aria-labelledby="proof-scene-title"
     >

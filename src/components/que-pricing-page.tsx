@@ -33,7 +33,7 @@ import {
   FileText,
   MapPin,
   Clock,
-} from "lucide-react";
+} from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
@@ -380,7 +380,7 @@ export function QuePricingPage() {
                   to="/contact"
                   onClick={() => track("cta_click", { name: "talk_to_que", page: "pricing_hero" })}
                 >
-                  Tell us about your operation <ArrowRight size={18} strokeWidth={2.6} />
+                  Start with QUE <ArrowRight size={18} strokeWidth={2.6} />
                 </Link>
                 <Link
                   className="que-flagship__secondary-button"
@@ -907,8 +907,8 @@ export function QuePricingPage() {
             <p>
               That is the whole commercial philosophy: the complexity of your operation decides
               the shape, the shape decides the terms, and the terms are agreed openly before the
-              work starts. No countdowns, no "limited spots", no pressure — a company that
-              expects to be trusted does not need to manufacture urgency.
+              work starts. The conversation does not depend on an artificial deadline or a
+              pressure tactic — a company that expects to be trusted does not need either.
             </p>
           </div>
         </Section>
@@ -916,7 +916,7 @@ export function QuePricingPage() {
         {/* 14 — FINAL CTA */}
         <section
           className="que-flagship__closing que-pricing-page__closing"
-          aria-label="Get started with QUE"
+          aria-label="Start with QUE"
         >
           <div className="que-flagship__container que-flagship__closing-inner que-pricing-page__closing-inner">
             <p className="que-flagship__eyebrow">
@@ -937,14 +937,14 @@ export function QuePricingPage() {
                 to="/contact"
                 onClick={() => track("cta_click", { name: "talk_to_que", page: "pricing_closing" })}
               >
-                Tell us about your operation <ArrowRight size={16} strokeWidth={2.6} />
+                Start with QUE <ArrowRight size={16} strokeWidth={2.6} />
               </Link>
               <Link
                 className="que-flagship__secondary-button"
                 to="/auth" search={{ mode: "signup" }}
                 onClick={() => track("cta_click", { name: "get_started", page: "pricing_closing" })}
               >
-                Get started
+                Create a QUE workspace
               </Link>
               <Link
                 className="que-flagship__secondary-button"

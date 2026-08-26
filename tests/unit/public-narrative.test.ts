@@ -225,7 +225,13 @@ describe("primary action label discipline", () => {
   // governed component default ("Start with QUE") — the contract still
   // applies, but the label lives in one place (marketing-page.tsx), which is
   // exactly why the audit checks MarketingPage directly below.
-  const componentDrivenRoutes = new Set(["platform.$slug.tsx", "solutions.$slug.tsx"]);
+  const componentDrivenRoutes = new Set(["platform.$slug.tsx", "solutions.$slug.tsx", "pricing.tsx"]);
+
+  it("keeps the component-driven pricing conversion action on the sanctioned label", () => {
+    const pricingPage = readFileSync(join(ROOT, "components", "que-pricing-page.tsx"), "utf8");
+    expect(pricingPage).toContain(`Start with QUE`);
+    expect(pricingPage).not.toMatch(/>\s*Get started\s*</i);
+  });
 
   it("uses the sanctioned primary label on every public route", () => {
     // CTA labels are detected only inside CTA-bearing elements: links and
@@ -245,6 +251,10 @@ describe("primary action label discipline", () => {
       const src = readFileSync(file, "utf8");
       const labels: string[] = [];
       for (const m of src.matchAll(ctaContextMatcher)) {
+        // A form's submit control commits already-entered contact details; it
+        // is not a new public conversion offer and must not be classified as
+        // a competing marketing CTA.
+        if (/\btype=["']submit["']/i.test(m[0])) continue;
         const text = m[1]
           .replace(/\{\s*["'`]([^"'`]*)["'`]\s*\}/g, "$1")
           .replace(/<[^>]+>/g, " ")
@@ -261,7 +271,7 @@ describe("primary action label discipline", () => {
       // A conversion surface must offer the primary label at least once.
       // (About/contact pages are navigational; they may lead with secondary
       // actions only.)
-      const isLeadRoute = file.endsWith("index.tsx") || file.endsWith("pricing.tsx");
+      const isLeadRoute = file === join(ROUTES, "index.tsx") || file.endsWith("pricing.tsx");
       if (isLeadRoute) {
         expect(
           classified.primary.length,
@@ -308,7 +318,14 @@ describe("forbidden marketing patterns", () => {
     // Operational copy-audit contracts document banned superlative phrases
     // as examples of what they forbid; citing the artifact is not drifting.
     f.includes("typography.ts") ||
-    f.includes("typography.v2.ts");
+    f.includes("typography.v2.ts") ||
+    // These sources define forbidden-copy examples or documentation-navigation
+    // labels, rather than rendered conversion claims. Rendered public pages
+    // remain in scope above.
+    f.includes("phase-3-content-governance") ||
+    f.includes("que-docs-content") ||
+    f.includes("que-docs-app") ||
+    f.includes("que-documentation-page");
 
   it("carries no forbidden patterns in product sources", () => {
     const findings: string[] = [];

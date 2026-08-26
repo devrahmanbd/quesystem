@@ -252,18 +252,20 @@ describe("identity usage audit across surfaces", () => {
   });
 
   it("forbids text-only wordmark substitutions in product sources", () => {
-    // Approved exception sites: the feature-comparison table header names
-    // the brand column, and the OG renderer pairs the QUE wordmark with the
-    // canonical mark geometry (a wordmark plus mark is an identity lockup,
-    // not a substitution).
+    // A `<th>QUE</th>` cell or a `<span role="columnheader">QUE</span>`
+    // cell is semantic comparison-table content: it names the product column
+    // and does not visually substitute for a brand mark. Remove only these
+    // exact table-header shapes before applying the visual wordmark scan. All
+    // other plain-text `QUE` renderings remain violations.
     const approved = new Set([
-      "src/components/marketing-page.tsx",
       "src/routes/api/public/og.$slug[.]svg.ts",
     ]);
     const violations: string[] = [];
     for (const { rel, content } of sources) {
       if (approved.has(rel)) continue;
-      const clean = stripComments(content);
+      const clean = stripComments(content)
+        .replace(/<th\b[^>]*>QUE<\/th>/g, "")
+        .replace(/<span\b[^>]*role=["']columnheader["'][^>]*>QUE<\/span>/g, "");
       for (const sig of TEXT_WORDMARK_SIGNATURES) {
         if (sig.test(clean)) {
           violations.push(`${rel} matches signature ${sig.source}`);

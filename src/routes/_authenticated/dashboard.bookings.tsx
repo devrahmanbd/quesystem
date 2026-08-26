@@ -157,7 +157,7 @@ function BookingOperationsSummary({
       <header className="workspace-booking-operations__header">
         <div>
           <h2 id="booking-operations-title">Booking operations</h2>
-          <p>Read-only overview</p>
+          <p>Read-only operations visibility</p>
         </div>
         <button
           type="button"
@@ -224,7 +224,7 @@ function BookingOperationsSummary({
               <Bell className="h-4 w-4" />
             </span>
             <div>
-              <h3>Reminder delivery</h3>
+              <h3>Reminder delivery overview</h3>
             </div>
           </header>
           {reminders.status === "unavailable" ? (
@@ -293,6 +293,10 @@ function BookingOperationsSummary({
           )}
         </article>
       </div>
+
+      <p className="workspace-booking-operations__safety-note">
+        This view cannot send, replay, or change anything.
+      </p>
 
       {hasUnavailableSource && !snapshot.partial && (
         <p className="sr-only">An operational source is unavailable.</p>

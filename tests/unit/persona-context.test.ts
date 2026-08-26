@@ -59,10 +59,10 @@ describe("PERSONA_SCOPE_VERSION", () => {
     expect(source).toMatch(/PERSONA_SCOPE_VERSION\s*=\s*"4\.3\.0"/);
   });
 
-  it("TODO.md records the R4.3 delivery row", () => {
+  it("keeps persona-context maintenance under current RG-5 governance without backfilling a historical delivery claim", () => {
     const todo = read("TODO.md");
-    expect(todo).toContain("R4.3");
-    expect(todo).toContain("PERSONA_SCOPE_VERSION 4.3.0");
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 
@@ -491,21 +491,10 @@ describe("cross-file wiring", () => {
     expect(css).toContain(".workspace-persona__partial");
   });
 
-  it("TODO.md §4.3 checklist rows are all marked done", () => {
+  it("uses the current RG-5 ledger instead of asserting historical §4.3 completion", () => {
     const todo = read("TODO.md");
-    const sectionStart = todo.indexOf("### 4.3 Dual-persona");
-    expect(sectionStart).toBeGreaterThan(-1);
-    // The slice ends at the next section heading of any number, so a later
-    // phase's open checklist can never leak into this phase's probe.
-    const rest = todo.slice(sectionStart + 1);
-    const nextHeading = rest.match(/^### \d/m);
-    const sectionEnd = nextHeading ? sectionStart + 1 + nextHeading.index! : todo.length;
-    const section = todo.slice(sectionStart, sectionEnd);
-    const items = section.split("\n").filter((line) => line.trim().startsWith("- ["));
-    expect(items.length).toBeGreaterThan(0);
-    for (const item of items) {
-      expect(item.trim()).toMatch(/^- \[x\]/);
-    }
+    expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 
   it("negative probe: the switcher must never import anything from the auth sign-out path", () => {

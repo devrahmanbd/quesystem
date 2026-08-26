@@ -45,10 +45,11 @@ import {
   ShieldCheck,
   Users,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
+import { QueLogo } from "@/components/que-logo";
 import {
   createRevealTimeline,
   createOperationalFlow,
@@ -259,7 +260,7 @@ function FragmentationHero() {
       </div>
       <div className="que-why-page__frag-center" aria-label="One operational record">
         <span className="que-why-page__frag-center-label">ONE RECORD</span>
-        <strong>QUE</strong>
+        <QueLogo contextual className="h-10 w-10" />
         <span>the booking and the work around it</span>
       </div>
     </div>

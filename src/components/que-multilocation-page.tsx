@@ -61,10 +61,11 @@ import {
   Server,
   Eye,
   ArrowDown,
-} from "lucide-react";
+} from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
+import { QueLogo } from "@/components/que-logo";
 import {
   createRevealTimeline,
   readMotionContext,
@@ -303,7 +304,9 @@ function HeroNetworkScene() {
     <div className="que-multilocation-page__scene que-multilocation-page__hero-scene" role="img" aria-label="One central QUE system connected to four locations, each with different hours, pricing and staff">
       {/* central */}
       <div className="que-multilocation-page__central">
-        <div className="que-multilocation-page__central-mark" aria-hidden="true">QUE</div>
+        <div className="que-multilocation-page__central-mark" aria-hidden="true">
+          <QueLogo contextual className="h-full w-full" />
+        </div>
         <p className="que-multilocation-page__central-label">One operation</p>
         <div className="que-multilocation-page__central-meta">
           <span>Services · shared</span>
@@ -837,7 +840,9 @@ export function QueMultilocationPage() {
             </div>
           </div>
           <div className="que-multilocation-page__split-reveal que-multilocation-page__reveal">
-            <div className="que-multilocation-page__split-que-mark" aria-hidden="true">QUE</div>
+            <div className="que-multilocation-page__split-que-mark" aria-hidden="true">
+              <QueLogo contextual className="h-full w-full" />
+            </div>
             <h3>Shared foundation + explicit local control</h3>
             <p>
               Not a compromise between the two extremes — a structure that separates what the

@@ -394,8 +394,8 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   Built different
                 </h2>
               </div>
-              <div className="que-marketing-page__compare mt-12 overflow-hidden rounded-3xl border border-hairline bg-background">
-                <table className="w-full text-left text-sm">
+              <div className="que-marketing-page__compare mt-12 overflow-x-auto rounded-3xl border border-hairline bg-background">
+                <table className="min-w-[42rem] w-full text-left text-sm">
                   <thead className="bg-surface-1 text-xs uppercase tracking-[0.18em] text-ink-muted">
                     <tr>
                       <th className="px-6 py-4">What you need</th>

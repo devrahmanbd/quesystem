@@ -280,7 +280,6 @@ function AuthPage() {
               <span className="que-auth__brand-mark" aria-hidden="true">
                 <QueLogo contextual className="h-8 w-8" />
               </span>
-              <span>QUE</span>
             </Link>
             <p className="que-auth__eyebrow">Booking operations, made deliberate</p>
             <h1>Make the next booking the clearest move of the day.</h1>
@@ -381,7 +380,6 @@ function AuthPage() {
             <span className="que-auth__brand-mark" aria-hidden="true">
               <QueLogo contextual className="h-8 w-8" />
             </span>
-            <span>QUE</span>
           </Link>
           <p className="que-auth__eyebrow">Account access</p>
           <h2>Secure sign-in without the operational clutter.</h2>
@@ -392,7 +390,6 @@ function AuthPage() {
         <section className="que-auth__panel" aria-labelledby="auth-heading">
           <Link to="/" className="que-auth__compact-brand" aria-label="Que home">
             <QueLogo contextual className="h-7 w-7" />
-            <span>QUE</span>
           </Link>
           <div className="flex items-center justify-between mb-2">
             <h1 className="font-display text-2xl tracking-tight">{heading}</h1>

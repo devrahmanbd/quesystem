@@ -25,6 +25,13 @@ export const ICON_ADAPTER_VERSION = "2.4.0" as const;
 export const ICON_STROKE_MIN = 1.8 as const;
 export const ICON_STROKE_MAX = 2.0 as const;
 
+/**
+ * Direct Lucide imports are prohibited in product surfaces. This explicit
+ * empty exception list is still exported so the static migration gate has one
+ * auditable owner if a future editorial-only exception is approved.
+ */
+export const QUE_EDITORIAL_LUCIDE_SOURCE_ALLOWLIST = [] as const;
+
 /** The closed icon name set — the role, not the glyph. */
 export const QUE_ICON_POLICY_NAMES = [
   "home",

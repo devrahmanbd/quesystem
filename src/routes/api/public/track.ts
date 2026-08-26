@@ -17,29 +17,7 @@ export const trackEventSchema = z
     utm_medium: z.string().max(120).optional(),
     utm_campaign: z.string().max(120).optional(),
   })
-  // The client-side analytics emitter sometimes attaches an internal
-  // `props` key (component metadata used by the emitter, not telemetry).
-  // Strip it rather than rejecting the whole event — a noisy console 400
-  // on every page view helps nobody, and the payload otherwise validates.
-  .transform((input, ctx) => {
-    const { props: _props, ...rest } = input as Record<string, unknown>;
-    try {
-      return rest;
-    } finally {
-      void ctx; // keep type inference intact
-    }
-  })
-  .pipe(
-    z.object({
-      session_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
-      event_type: z.enum(TRACK_EVENT_TYPES),
-      path: z.string().max(512).regex(/^\//).optional(),
-      referrer: z.string().max(512).optional(),
-      utm_source: z.string().max(120).optional(),
-      utm_medium: z.string().max(120).optional(),
-      utm_campaign: z.string().max(120).optional(),
-    }),
-  );
+  .strict();
 
 export type SafeTrackEvent = z.infer<typeof trackEventSchema>;
 

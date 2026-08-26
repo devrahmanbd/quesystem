@@ -80,10 +80,10 @@ describe("STATE_INTEGRITY_CONTRACT_VERSION", () => {
     expect(source).toMatch(/STATE_INTEGRITY_CONTRACT_VERSION\s*=\s*"6\.1\.0"/);
   });
 
-  it("TODO.md records the R6.1 delivery row and contract version", () => {
+  it("keeps state-integrity maintenance under current RG-5 governance without inventing historical delivery evidence", () => {
     const todo = read("TODO.md");
-    expect(todo).toContain("R6.1");
-    expect(todo).toContain("STATE_INTEGRITY_CONTRACT_VERSION 6.1.0");
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 
@@ -370,26 +370,15 @@ describe("private metadata and error boundaries", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 8. TODO.md §6.1 checklist — every row marked done with R6.1.
+ * 8. Current release-governance evidence.
  * --------------------------------------------------------------------------- */
 
-describe("TODO.md §6.1 checklist", () => {
-  it("marks every §6.1 row done", () => {
+describe("current release-governance evidence", () => {
+  it("requires open RG-5 remediation without treating this static contract as deployed evidence", () => {
     const todo = read("TODO.md");
-    const start = todo.indexOf("### 6.1");
-    expect(start).toBeGreaterThan(-1);
-    const section = todo.slice(start);
-    const end = section.slice(1).match(/^### \d/m);
-    const slice = section.slice(0, end ? end.index + 1 : undefined);
-    const rows = slice.split("\n").filter((line) => line.trim().startsWith("- ["));
-    expect(rows.length).toBeGreaterThanOrEqual(6);
-    for (const row of rows) {
-      expect(row).toMatch(/^- \[x\]/);
-    }
-    // Every completed row carries the R6.1 attribution.
-    for (const row of rows) {
-      expect(row).toContain("(R6.1");
-    }
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
+    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 

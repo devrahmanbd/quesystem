@@ -32,6 +32,7 @@ import {
   PERCEIVED_ICON_LAZY_MARKER,
   PERCEIVED_SPEED_CONTRACT_VERSION,
   SKELETON_CLASS_FAMILY,
+  findBlurSelectors,
   isFirstPaintPhase,
   isIntentPrefetchAllowed,
   isPerceivedSpeedConfigValid,
@@ -74,7 +75,7 @@ const codeOnly = (source: string): string =>
     .toLowerCase();
 
 /* ---------------------------------------------------------------------------
- * 1. Contract identity — pinned version, pinned header, TODO delivery row.
+ * 1. Contract identity — pinned version and current release-governance links.
  * --------------------------------------------------------------------------- */
 
 describe("PERCEIVED_SPEED_CONTRACT_VERSION", () => {
@@ -87,18 +88,16 @@ describe("PERCEIVED_SPEED_CONTRACT_VERSION", () => {
     expect(source).toMatch(/PERCEIVED_SPEED_CONTRACT_VERSION\s*=\s*"7\.1\.0"/);
   });
 
-  it("TODO.md records the R7.1 delivery row", () => {
+  it("TODO.md preserves the current RG-5 full-suite reconciliation gate", () => {
     const todo = read("TODO.md");
-    expect(todo).toContain("R7.1");
-    expect(todo).toContain("PERCEIVED_SPEED_CONTRACT_VERSION 7.1.0");
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
   });
 
-  it("TODO.md records the contract section with delivery attributions", () => {
-    const todo = read("TODO.md");
-    const sectionStart = todo.indexOf("### 7.1");
-    expect(sectionStart).toBeGreaterThan(-1);
-    const section = todo.slice(sectionStart, sectionStart + 4000);
-    expect(section).toContain("R7.1");
+  it("the PLAN ledger labels itself as engineering evidence, not deployment evidence", () => {
+    const ledger = read("docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md");
+    expect(ledger).toContain("**Status:** Active engineering ledger; it is not deployment evidence.");
+    expect(ledger).toContain("No PBX, automatic reschedule, customer contact, restore, provider replay, or queue-worker claim");
   });
 });
 
@@ -234,14 +233,13 @@ describe("EARLY_TYPE_FONT_FAMILIES", () => {
     }
   });
 
-  it("FIRST_VIEWPORT_PRELOAD_SET has five sanctioned entries", () => {
-    expect(FIRST_VIEWPORT_PRELOAD_SET).toHaveLength(5);
-    expect(FIRST_VIEWPORT_PRELOAD_SET).toContain("/que-logo.svg");
+  it("FIRST_VIEWPORT_PRELOAD_SET has four sanctioned font entries", () => {
+    expect(FIRST_VIEWPORT_PRELOAD_SET).toHaveLength(4);
     expect(FIRST_VIEWPORT_PRELOAD_SET).toContain("/fonts/sora-600.ttf");
     expect(FIRST_VIEWPORT_PRELOAD_SET).toContain("/fonts/manrope-400.ttf");
     expect(FIRST_VIEWPORT_PRELOAD_SET).toContain("/fonts/manrope-600.ttf");
     expect(FIRST_VIEWPORT_PRELOAD_SET).toContain("/fonts/jetbrains-mono-500.ttf");
-    expect(MAX_FIRST_VIEWPORT_PRELOADS).toBe(5);
+    expect(MAX_FIRST_VIEWPORT_PRELOADS).toBe(4);
   });
 
   it("computePreloadLinks() and isSanctionedPreloadHref agree with the contract set", () => {
@@ -571,126 +569,24 @@ describe("layout stability", () => {
   });
 
   /** Finds the selector(s) of a top-level rule whose `{` is at `openIdx`. */
-  function selectorsOfRule(ruleText: string): string[] {
-    let seg = ruleText;
-    const lastBrace = seg.lastIndexOf("}");
-    if (lastBrace !== -1) seg = seg.slice(lastBrace + 1);
-    const lastComment = seg.lastIndexOf("*/");
-    if (lastComment !== -1) seg = seg.slice(lastComment + 2);
-    seg = seg.split("/*")[0].trim();
-    if (!seg) return [];
-    return seg
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-  }
-
   it("the stylesheet's blur declarations are closed to the allowed selectors", () => {
-    const css = read("src/styles.css");
-    const blurred: string[] = [];
-    // Precompute brace depth so top-level rules are attributed correctly.
-    const depthBefore: number[] = new Array(css.length + 1).fill(0);
-    let depth = 0;
-    for (let i = 0; i < css.length; i++) {
-      depthBefore[i] = depth;
-      if (css[i] === "{") depth++;
-      else if (css[i] === "}") depth--;
-    }
-    // Locate every top-level rule: its opening `{` sits at depth 0.
-    const selectorRe = /([^{]+)\{/g;
-    let ruleStart = 0;
-    let match = selectorRe.exec(css);
-    while (match) {
-      ruleStart = match.index;
-      if (depthBefore[match.index + match[0].length - 1] === 0) {
-        for (const sel of selectorsOfRule(match[1])) {
-          blurred.push(sel);
-        }
-      }
-      match = selectorRe.exec(css);
-    }
-    // Keep only selectors whose own rule body contains a blur function —
-    // same-line rules mean the selector text can follow a previous rule's
-    // closing brace, so take the body from THIS rule's `{` to ITS `}`.
-    const blurredWithBlur = blurred.filter((sel) => {
-      // Find the rule opened by this selector text: walk from every
-      // occurrence of the selector and pick the opening `{` at depth 0.
-      const needle = sel;
-      let from = 0;
-      while (true) {
-        const selIdx = css.indexOf(needle, from);
-        if (selIdx === -1) return false;
-        // Boundary check: the selector must not be a substring of a longer
-        // identifier (e.g. `.que-public-nav` inside `.que-public-nav-wrap`).
-        const before = selIdx > 0 ? css[selIdx - 1] : " ";
-        const after = css[selIdx + needle.length];
-        const boundary = /\s|[,>+~{}*:]/;
-        if (!boundary.test(before) || (after && !boundary.test(after))) {
-          from = selIdx + needle.length;
-          continue;
-        }
-        from = selIdx + needle.length;
-        // The `{` belonging to this selector is the next non-brace,
-        // non-comment token; scan forward char by char until `{`.
-        let i = selIdx + needle.length;
-        let inComment = false;
-        while (i < css.length) {
-          if (css[i] === "/" && css[i + 1] === "*") {
-            inComment = true;
-            i += 2;
-            continue;
-          }
-          if (inComment) {
-            if (css[i] === "*" && css[i + 1] === "/") {
-              inComment = false;
-              i += 2;
-              continue;
-            }
-            i++;
-            continue;
-          }
-          if (css[i] === "/" && css[i + 1] === "/") {
-            const nl = css.indexOf("\n", i);
-            i = nl === -1 ? css.length : nl + 1;
-            continue;
-          }
-          if (css[i] === "{") break;
-          i++;
-        }
-        if (i >= css.length || depthBefore[i] !== 0) continue;
-        const bodyEnd = css.indexOf("}", i + 1);
-        if (bodyEnd === -1) return false;
-        return css.slice(i, bodyEnd).includes("blur(");
-      }
-    });
-    for (const sel of blurredWithBlur) {
-      // Strip ::before / ::after pseudo-elements — the contract closes the
-      // base selectors, and a ::before blur is the same composited layer.
-      const base = sel.replace(/::(before|after)$/, "");
-      expect(ALLOWED_BLUR_SELECTORS as readonly string[]).toContain(base);
-    }
-    // And the closed set must not be silently smaller than what exists:
-    // every allowed selector must have a real blurred rule in the sheet.
-    expect(blurredWithBlur.length).toBeGreaterThan(0);
-    const blurredBases = new Set(blurredWithBlur.map((s) => s.replace(/::(before|after)$/, "")));
-    for (const sel of ALLOWED_BLUR_SELECTORS) {
-      expect(blurredBases).toContain(sel);
-    }
+    const blurred = findBlurSelectors(read("src/styles.css"));
+    expect(blurred).toEqual([...ALLOWED_BLUR_SELECTORS].sort());
   });
 
-  it("workspace content surfaces carry no backdrop-filter or blur chrome", () => {
-    const css = read("src/styles.css");
-    const code = codeOnly(css);
-    const workspaceContent = css.slice(
-      css.indexOf(".workspace-content"),
-      css.indexOf(".workspace-content") + 3000,
-    );
-    if (workspaceContent.includes(".workspace-content")) {
-      const block = codeOnly(workspaceContent);
-      expect(block).not.toContain("backdrop-filter");
-      expect(block).not.toContain("blur(");
+  it("workspace operational content surfaces carry no blur chrome", () => {
+    const forbiddenContentMarkers = [
+      ".workspace-content",
+      ".workspace-panel",
+      ".workspace-table",
+      ".workspace-form",
+      ".workspace-dialog",
+      ".workspace-destructive",
+    ];
+    const blurred = findBlurSelectors(read("src/styles.css"));
+    for (const selector of blurred) {
+      expect(forbiddenContentMarkers.some((marker) => selector.includes(marker))).toBe(false);
     }
-    void code;
   });
 
   it("the config is valid as a whole", () => {
@@ -706,47 +602,25 @@ describe("layout stability", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 8. TODO.md §7.1 checklist — every item marked done, attributed to R7.1.
+ * 8. Current release-governance evidence — no historical completion backfill.
  * --------------------------------------------------------------------------- */
 
-describe("TODO.md §7.1", () => {
-  it("lists six checklist items", () => {
+describe("current release-governance evidence", () => {
+  it("keeps current certification and evidence items open", () => {
     const todo = read("TODO.md");
-    const start = todo.indexOf("### 7.1");
-    expect(start).toBeGreaterThan(-1);
-    const section = todo.slice(start);
-    const nextSection = section.slice(1).match(/^### \d/m);
-    const end = nextSection ? (nextSection.index ?? section.length) : section.length;
-    const rows = section
-      .slice(0, end)
-      .split("\n")
-      .filter((line) => line.trim().startsWith("- ["));
-    expect(rows).toHaveLength(6);
+    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(todo).toContain("- [ ] Re-run the exact-revision Node production build and complete browser gate after RG-5 repairs");
   });
 
-  it("every §7.1 checklist item is marked done with R7.1 attribution", () => {
+  it("does not backfill an R7.1 completion claim", () => {
     const todo = read("TODO.md");
-    const start = todo.indexOf("### 7.1");
-    const section = todo.slice(start);
-    const nextSection = section.slice(1).match(/^### \d/m);
-    const end = nextSection ? (nextSection.index ?? section.length) : section.length;
-    const rows = section
-      .slice(0, end)
-      .split("\n")
-      .filter((line) => line.trim().startsWith("- ["));
-    for (const row of rows) {
-      expect(row.trim()).toMatch(/^- \[x\]/);
-      expect(row).toContain("R7.1");
-    }
+    expect(todo).not.toContain("| **R7.1");
   });
 
-  it("the delivery table carries the R7.1 row above R6.2", () => {
-    const todo = read("TODO.md");
-    const r71 = todo.indexOf("| **R7.1");
-    const r62 = todo.indexOf("| **R6.2");
-    expect(r71).toBeGreaterThan(-1);
-    expect(r62).toBeGreaterThan(-1);
-    expect(r71).toBeLessThan(r62);
+  it("requires the active PLAN ledger to reject deployment-evidence overclaims", () => {
+    const ledger = read("docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md");
+    expect(ledger).toContain("**Status:** Active engineering ledger; it is not deployment evidence.");
+    expect(ledger).toContain("It must never mark the whole PLAN complete merely because code foundations exist.");
   });
 });
 
@@ -755,12 +629,11 @@ describe("TODO.md §7.1", () => {
  * 9. Release evidence — source of truth stays synchronized with the contract.
  * --------------------------------------------------------------------------- */
 
-describe("Phase 7.1 release evidence", () => {
+describe("perceived-speed source contract", () => {
   it("publishes a source-of-truth document for the pinned contract", () => {
     const document = read("docs/phase-7-1-perceived-speed-source-of-truth.md");
-    expect(document).toContain("Phase 7.1");
     expect(document).toContain("PERCEIVED_SPEED_CONTRACT_VERSION 7.1.0");
-    expect(document).toContain("TODO.md §7.1");
+    expect(document).toContain("RG-5");
   });
 
   it("documents all six governed perceived-speed rules", () => {

@@ -1,9 +1,9 @@
 /**
- * Phase 10 — Final release assembly runner (R10)
+ * Current release certification assembly runner
  *
  * Executes the release-readiness constitution from src/lib/release-readiness.ts:
  * probes every release door, reads each present artifact, refuses any that carry
- * customer data, scans TODO.md completeness, and emits
+ * customer data, validates the current TODO and execution-ledger boundaries, and emits
  * tests/.artifacts/release-readiness.json with an honest sealed/partial verdict.
  *
  * Exits 0 only when the release is fully sealed. A missing artifact makes the
@@ -21,7 +21,8 @@ import {
   RELEASE_READINESS_CONTRACT_VERSION,
   RELEASE_READINESS_ARTIFACT_PATH,
   assembleReleaseState,
-  validateTodoCompleteness,
+  validateExecutionLedger,
+  validateReleaseChecklist,
 } from "../../src/lib/release-readiness";
 
 const ROOT = path.resolve(process.cwd());
@@ -91,22 +92,25 @@ function main(): void {
       log("door", `door ${door.id} is closed_absent (${artifactPath} missing)`);
       continue;
     }
-    if (door.id === "todoCompleteness") {
-      // The completeness door is validated against the raw TODO text — a
-      // string — because the parsed object wrapper cannot carry line
-      // structure; the assembly engine re-runs the same text probe over the
-      // artifact it is handed.
+    if (door.id === "releaseChecklist" || door.id === "executionLedger") {
+      // These governance doors are validated against their raw text, because
+      // their fail-closed markers are part of the reviewable document body.
       try {
-        validateTodoCompleteness(fs.readFileSync(path.resolve(ROOT, artifactPath), "utf8"));
+        const text = fs.readFileSync(path.resolve(ROOT, artifactPath), "utf8");
+        if (door.id === "releaseChecklist") {
+          validateReleaseChecklist(text);
+        } else {
+          validateExecutionLedger(text);
+        }
         doorStates.push({ id: door.id, state: "open", reason: null });
-        log("door", `door ${door.id} is open (TODO completeness verified)`);
+        log("door", `door ${door.id} is open (current governance verified)`);
       } catch (error) {
         doorStates.push({
           id: door.id,
           state: "closed_broken",
           reason:
             error instanceof Error
-              ? error.message.replace(/^RELEASE_READINESS \[R10\]: /, "")
+                ? error.message.replace(/^RELEASE_READINESS \[(?:R10|RG-5)\]: /, "")
               : String(error),
         });
         log("door", `door ${door.id} is closed: ${doorStates.at(-1)?.reason}`);
@@ -149,14 +153,15 @@ function main(): void {
         | "verificationRegister"
         | "releaseSequence"
         | "seedRevision"
-        | "todoCompleteness";
+        | "releaseChecklist"
+        | "executionLedger";
       state: "open" | "closed_present" | "closed_broken" | "closed_absent";
       reason: string | null;
     }[],
     artifactValues: Object.fromEntries(
       RELEASE_DOORS.filter((d) => d.artifactPath).map((d) => [
         d.artifactPath as string,
-        d.id === "todoCompleteness"
+        d.id === "releaseChecklist" || d.id === "executionLedger"
           ? fs.readFileSync(path.resolve(ROOT, d.artifactPath as string), "utf8")
           : (readArtifact(d.artifactPath as string) ?? {}),
       ]),
@@ -170,7 +175,7 @@ function main(): void {
   log("info", `wrote ${outPath}`);
 
   for (const entry of RELEASE_CONTRACT_VERSIONS) {
-    log("contract", `registered ${entry.id}@${entry.version} (§${entry.section})`);
+    log("contract", `registered ${entry.id}@${entry.version} (historical source §${entry.section})`);
   }
 
   if (report.verdict === "sealed") {

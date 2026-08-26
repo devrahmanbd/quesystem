@@ -69,17 +69,9 @@ describe("Phase 8 contract identity", () => {
     expect(ACCESSIBILITY_TRUST_CONTRACT_VERSION).toBe("8.0.0");
   });
 
-  it("records the R8 delivery row in the TODO phased delivery table", () => {
-    expect(TODO).toContain("R8 —");
-    expect(TODO).toContain("ACCESSIBILITY_TRUST_CONTRACT_VERSION 8.0.0");
-  });
-
-  it("marks every §8 checklist item complete with R8 attribution", () => {
-    const sectionStart = TODO.indexOf("## 8. Accessibility and Trust Quality Gates");
-    const sectionEnd = TODO.indexOf("## 9.", sectionStart);
-    const section = TODO.slice(sectionStart, sectionEnd);
-    expect(section).not.toContain("- [ ]");
-    expect(section).toContain("(R8");
+  it("keeps accessibility maintenance subject to the current RG-5 release controls without inventing historical completion", () => {
+    expect(TODO).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(TODO).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 

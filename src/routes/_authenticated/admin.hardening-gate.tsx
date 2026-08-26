@@ -17,7 +17,7 @@ import {
   ServerCrash,
   Trash2,
   Activity,
-} from "lucide-react";
+} from "@/components/icons";
 
 export const Route = createFileRoute("/_authenticated/admin/hardening-gate")({
   component: AdminHardeningGatePage,

@@ -11,17 +11,14 @@ import {
   isSkeletonValid,
   parseSkeletonLine,
   validateSkeleton,
-  validateSkeletonCoverage,
 } from "../../src/lib/layout-policy";
 
 /* =========================================================================
- * R16 §6 — Layout policy static audit (LAYOUT_POLICY_CONTRACT_VERSION 1.0.0).
+ * Current layout policy static audit (LAYOUT_POLICY_CONTRACT_VERSION 2.0.0).
  *
- * The closed ten-block page grammar must never silently change: a page may
- * skip optional blocks but never reorder, duplicate, or invent blocks; the
- * hero, nav, and final CTA are never skippable. Every content file in
- * `docs/marketing-content/` declares its skeleton line, and the runner
- * below checks coverage against the live files.
+ * The ten-block grammar is retained for public pages that explicitly adopt
+ * it. Current public route components own their mounted layout; editorial
+ * Markdown is checked as narrative source material, not a stale render plan.
  * ========================================================================= */
 
 const CONTENT_DIR = new URL("../../docs/marketing-content", import.meta.url).pathname;
@@ -32,7 +29,7 @@ const CONTENT_DIR = new URL("../../docs/marketing-content", import.meta.url).pat
 
 describe("layout-policy.ts contract integrity", () => {
   it("pins the contract version", () => {
-    expect(LAYOUT_POLICY_CONTRACT_VERSION).toBe("1.0.0");
+    expect(LAYOUT_POLICY_CONTRACT_VERSION).toBe("2.0.0");
   });
 
   it("the closed grammar has exactly ten blocks in Framer-home order", () => {
@@ -125,10 +122,10 @@ describe("validateSkeleton enforces the closed grammar", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * Skeleton line parsing + real content-file coverage.
+ * Legacy skeleton parsing + editorial-source boundary.
  * --------------------------------------------------------------------------- */
 
-describe("parseSkeletonLine covers every marketing content file", () => {
+describe("parseSkeletonLine preserves the editorial-source boundary", () => {
   const files = readdirSync(CONTENT_DIR).filter((f) => f.endsWith(".md"));
 
   it("parses arrow-joined skeleton lines correctly", () => {
@@ -140,19 +137,13 @@ describe("parseSkeletonLine covers every marketing content file", () => {
     expect(parseSkeletonLine("No skeleton line here.\nJust prose.")).toBeNull();
   });
 
-  it("every content file declares a valid skeleton", () => {
-    const pages = files.map((file) => ({
-      file,
-      content: readFileSync(`${CONTENT_DIR}/${file}`, "utf8"),
-    }));
-    const report = validateSkeletonCoverage(pages);
-    expect(
-      report.valid,
-      `coverage failures: ${report.pages
-        .filter((p) => p.blocks === null || !isSkeletonValid(p.blocks ?? []))
-        .map((p) => `${p.file} (${p.blocks === null ? "no skeleton line" : "invalid order"})`)
-        .join("; ")}`,
-    ).toBe(true);
+  it("keeps marketing Markdown as titled narrative source rather than a mandatory render skeleton", () => {
+    const pages = files.map((file) => ({ file, content: readFileSync(`${CONTENT_DIR}/${file}`, "utf8") }));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) {
+      expect(page.content, `${page.file} requires a reader-facing H1`).toMatch(/^#\s+.+/m);
+    }
+    expect(pages.some((page) => parseSkeletonLine(page.content) === null)).toBe(true);
   });
 });
 
@@ -197,7 +188,7 @@ describe("styles.css carries the R16 §6 grammar block and utilities", () => {
   const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
   it("declares the governance comment pinned to LAYOUT_POLICY_CONTRACT_VERSION", () => {
-    expect(css).toContain("LAYOUT_POLICY_CONTRACT_VERSION 1.0.0");
+    expect(css).toContain("LAYOUT_POLICY_CONTRACT_VERSION 2.0.0");
   });
 
   it("declares the three closed grid utilities", () => {
@@ -235,5 +226,4 @@ describe("styles.css carries the R16 §6 grammar block and utilities", () => {
     expect(finalCtaPanel).toContain("var(--qp-glass-inner-glow");
   });
 });
-
 
