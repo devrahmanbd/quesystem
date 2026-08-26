@@ -2,8 +2,11 @@ import { useEffect } from "react";
 import { track } from "@/lib/analytics";
 
 const RAIL_PREFERENCE_KEY = "que-workspace-rail";
+const DENSITY_PREFERENCE_KEY = "que-workspace-density";
 const DIAGNOSTIC_WINDOW_MS = 60_000;
 const MAX_DIAGNOSTICS_PER_WINDOW = 6;
+
+export type WorkspaceDensity = "comfortable" | "compact";
 
 type DiagnosticValue = string | number | boolean | null | undefined;
 type WorkspaceDiagnosticName =
@@ -90,6 +93,37 @@ export function persistWorkspaceRailPreference(expanded: boolean) {
   }
 }
 
+/**
+ * Presentation-only user preference. It never participates in route selection,
+ * authorization, booking state, or any server request. A malformed or
+ * unavailable browser-storage value falls back to Comfortable.
+ */
+export function readWorkspaceDensityPreference(): WorkspaceDensity {
+  if (typeof window === "undefined") return "comfortable";
+  try {
+    const value = window.localStorage.getItem(DENSITY_PREFERENCE_KEY);
+    if (value === null || value === "comfortable") return "comfortable";
+    if (value === "compact") return "compact";
+    trackWorkspaceDiagnostic("invalid_preference", { preference: value });
+    return "comfortable";
+  } catch {
+    trackWorkspaceDiagnostic("preference_read_failed", { preference: "density" });
+    return "comfortable";
+  }
+}
+
+export function persistWorkspaceDensityPreference(density: WorkspaceDensity) {
+  if (typeof window === "undefined") return false;
+  try {
+    window.localStorage.setItem(DENSITY_PREFERENCE_KEY, density);
+    trackWorkspaceDiagnostic("preference_changed", { preference: "density", density });
+    return true;
+  } catch {
+    trackWorkspaceDiagnostic("preference_write_failed", { preference: "density", density });
+    return false;
+  }
+}
+
 function listenToMediaQuery(query: MediaQueryList, listener: MediaQueryListener) {
   if (typeof query.addEventListener === "function") {
     query.addEventListener("change", listener);
@@ -120,6 +154,7 @@ export function WorkspaceFoundation() {
     }
 
     workspace.dataset.foundation = "ready";
+    workspace.dataset.density = readWorkspaceDensityPreference();
 
     try {
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -155,6 +190,7 @@ export function WorkspaceFoundation() {
       return () => {
         cleanups.forEach((cleanup) => cleanup());
         delete workspace.dataset.foundation;
+        delete workspace.dataset.density;
       };
     } catch {
       // The guarded motion hook owns the conservative reduced fallback. Keep
@@ -164,6 +200,7 @@ export function WorkspaceFoundation() {
 
       return () => {
         delete workspace.dataset.foundation;
+        delete workspace.dataset.density;
       };
     }
   }, []);

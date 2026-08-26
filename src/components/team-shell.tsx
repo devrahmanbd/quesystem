@@ -46,7 +46,12 @@ import { WorkspaceHealthProvider, WorkspaceStatusChip } from "@/components/works
 // Phase 8 — the shell hosts the coalesced live region and mirrors OS motion
 // preferences onto the workspace root's data attributes.
 import { LiveAnnouncer, useWorkspaceMotion } from "@/components/accessibility-layer";
-import { WorkspaceFoundation } from "@/components/workspace-foundation";
+import {
+  type WorkspaceDensity,
+  WorkspaceFoundation,
+  persistWorkspaceDensityPreference,
+  readWorkspaceDensityPreference,
+} from "@/components/workspace-foundation";
 import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-shell";
 
 /* The contract governs identity, group taxonomy, and order. Phase 4.1. */
@@ -168,6 +173,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [workspaceDensity, setWorkspaceDensity] = useState<WorkspaceDensity>("comfortable");
   // Phase 8 — Accessibility and trust quality gates: the workspace root
   // mirrors the OS-level reduced-motion and reduced-transparency preferences
   // onto its data attributes (consumed by the §8 CSS blocks), and the shell
@@ -252,6 +258,16 @@ export function TeamShell({ children }: { children: ReactNode }) {
     setMobileNavigationOpen(false);
     setAccountMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    setWorkspaceDensity(readWorkspaceDensityPreference());
+  }, []);
+
+  function updateWorkspaceDensity(density: WorkspaceDensity) {
+    setWorkspaceDensity(density);
+    persistWorkspaceDensityPreference(density);
+    workspaceRootRef.current?.setAttribute("data-density", density);
+  }
 
   useEffect(() => {
     if (!mobileNavigationOpen) return;
@@ -476,6 +492,37 @@ export function TeamShell({ children }: { children: ReactNode }) {
                         Developer keys
                       </Link>
                     )}
+                    <div
+                      className="workspace-account-menu__preference"
+                      role="group"
+                      aria-label="Workspace view"
+                    >
+                      <p>Workspace view</p>
+                      <div
+                        role="radiogroup"
+                        aria-label="Content density"
+                        className="workspace-density-control"
+                      >
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={workspaceDensity === "comfortable"}
+                          className={workspaceDensity === "comfortable" ? "is-selected" : ""}
+                          onClick={() => updateWorkspaceDensity("comfortable")}
+                        >
+                          Comfortable
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={workspaceDensity === "compact"}
+                          className={workspaceDensity === "compact" ? "is-selected" : ""}
+                          onClick={() => updateWorkspaceDensity("compact")}
+                        >
+                          Compact
+                        </button>
+                      </div>
+                    </div>
                     <button
                       type="button"
                       onClick={() => void signOut()}
