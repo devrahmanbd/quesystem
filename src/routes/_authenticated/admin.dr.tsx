@@ -38,6 +38,23 @@ function ComplianceBadge({ compliant, label }: { compliant: boolean | null; labe
   );
 }
 
+function WalEvidenceBadge({ summary }: { summary: BackupHealthSummary }) {
+  const variant =
+    summary.wal_evidence_state === "current"
+      ? "default"
+      : summary.wal_evidence_state === "stale"
+        ? "destructive"
+        : "outline";
+  const label =
+    summary.wal_evidence_state === "current"
+      ? "WAL: VERIFIED"
+      : summary.wal_evidence_state === "stale"
+        ? "WAL: STALE"
+        : "WAL: UNKNOWN";
+
+  return <Badge variant={variant}>{label}</Badge>;
+}
+
 function TierHealthCard({
   summary,
   title,
@@ -62,8 +79,12 @@ function TierHealthCard({
             <p className="font-mono">{formatDuration(summary.last_backup_age_seconds)}</p>
           </div>
           <div>
-            <span className="text-muted-foreground">WAL gap</span>
+            <span className="text-muted-foreground">WAL evidence</span>
             <p className="font-mono">{formatDuration(summary.wal_gap_seconds)}</p>
+          </div>
+          <div>
+            <span className="text-muted-foreground">Last archive</span>
+            <p className="font-mono">{formatDuration(summary.wal_last_archived_age_seconds)}</p>
           </div>
           <div>
             <span className="text-muted-foreground">Last drill</span>
@@ -76,7 +97,7 @@ function TierHealthCard({
         </div>
         <div className="flex flex-wrap gap-1 pt-1">
           <ComplianceBadge compliant={summary.rpo_compliant} label="RPO" />
-          <ComplianceBadge compliant={summary.wal_compliant} label="WAL" />
+          <WalEvidenceBadge summary={summary} />
           <ComplianceBadge compliant={summary.last_drill_rto_compliant} label="Drill RTO" />
         </div>
       </CardContent>
@@ -134,6 +155,7 @@ function AdminDrPage() {
   const tiers = health.data?.tiers ?? [];
   const breaches = health.data?.breaches ?? [];
   const compliant = health.data?.compliant ?? false;
+  const evidenceUnavailable = health.isError || !health.data;
 
   return (
     <DashboardShell>
@@ -146,9 +168,21 @@ function AdminDrPage() {
             </p>
           </div>
           <Badge variant={compliant ? "default" : "destructive"} className="text-sm px-3 py-1">
-            {compliant ? "ALL TIERS COMPLIANT" : `${breaches.length} BREACH${breaches.length > 1 ? "ES" : ""}`}
+            {evidenceUnavailable
+              ? "EVIDENCE UNAVAILABLE"
+              : compliant
+                ? "ALL TIERS COMPLIANT"
+                : `${breaches.length} BREACH${breaches.length > 1 ? "ES" : ""}`}
           </Badge>
         </div>
+
+        {evidenceUnavailable && (
+          <Card className="border-destructive">
+            <CardContent className="pt-4 text-sm text-destructive">
+              Recovery evidence is unavailable. Do not assume backup or WAL coverage until the health check succeeds.
+            </CardContent>
+          </Card>
+        )}
 
         {breaches.length > 0 && (
           <Card className="border-destructive">

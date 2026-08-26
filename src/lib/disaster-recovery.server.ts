@@ -80,7 +80,9 @@ export interface BackupHealthSummary {
   last_backup_age_seconds: number | null;
   rpo_compliant: boolean;
   rpo_breached: boolean;
-  wal_gap_seconds: number;
+  wal_gap_seconds: number | null;
+  wal_evidence_state: WalEvidenceState;
+  wal_last_archived_age_seconds: number | null;
   wal_compliant: boolean;
   wal_alert: boolean;
   last_drill_status: string | null;
@@ -105,11 +107,24 @@ export interface DrillRecord {
 }
 
 export interface WalArchiveState {
+  singleton_key?: string;
   last_archived_segment: string;
   last_archived_at: string;
   gap_seconds: number;
   is_current: boolean;
   alert_sent_at: string | null;
+}
+
+/** A missing or stale archive observation must never be presented as healthy. */
+export type WalEvidenceState = "current" | "stale" | "unknown";
+
+export interface WalArchiveEvidence {
+  state: WalEvidenceState;
+  gap_seconds: number | null;
+  last_archived_age_seconds: number | null;
+  compliant: boolean;
+  alert: boolean;
+  threshold_seconds: number;
 }
 
 // ─── Core Functions ─────────────────────────────────────────────────────────
@@ -138,15 +153,9 @@ export async function getLastBackupAgeSeconds(
  */
 export async function getWalGapSeconds(
   supabase: SupabaseClient,
-): Promise<number> {
-  const { data } = await (supabase as any)
-    .from("wal_archive_state")
-    .select("gap_seconds")
-    .limit(1)
-    .maybeSingle();
-
-  // Fallback: if no state record, treat as 0 (cron hasn't run yet)
-  return data?.gap_seconds ?? 0;
+): Promise<number | null> {
+  const state = await getWalArchiveState(supabase);
+  return state?.gap_seconds ?? null;
 }
 
 /**
@@ -155,12 +164,75 @@ export async function getWalGapSeconds(
 export async function getWalArchiveState(
   supabase: SupabaseClient,
 ): Promise<WalArchiveState | null> {
-  const { data } = await (supabase as any)
+  const { data, error } = await (supabase as any)
     .from("wal_archive_state")
     .select("*")
+    .eq("singleton_key", "primary")
     .limit(1)
     .maybeSingle();
-  return data;
+
+  if (error) {
+    console.error("[disaster-recovery] WAL archive state read failed:", error.message);
+    return null;
+  }
+
+  return data ?? null;
+}
+
+/**
+ * Classify archive evidence without manufacturing an RPO-safe value. Unknown
+ * covers absent, malformed, future-dated, or unreadable observations.
+ */
+export function assessWalArchiveEvidence(
+  state: Pick<WalArchiveState, "gap_seconds" | "last_archived_at" | "is_current"> | null,
+  tier: WorkloadTier = "tier_1",
+  now = Date.now(),
+): WalArchiveEvidence {
+  const threshold_seconds = WORKLOAD_TIERS[tier].rpo_seconds / 3;
+  if (!state || !Number.isFinite(state.gap_seconds) || state.gap_seconds < 0) {
+    return {
+      state: "unknown",
+      gap_seconds: null,
+      last_archived_age_seconds: null,
+      compliant: false,
+      alert: true,
+      threshold_seconds,
+    };
+  }
+
+  const archivedAt = new Date(state.last_archived_at).getTime();
+  if (!Number.isFinite(archivedAt) || archivedAt > now) {
+    return {
+      state: "unknown",
+      gap_seconds: state.gap_seconds,
+      last_archived_age_seconds: null,
+      compliant: false,
+      alert: true,
+      threshold_seconds,
+    };
+  }
+
+  const last_archived_age_seconds = Math.floor((now - archivedAt) / 1000);
+  const stale =
+    !state.is_current ||
+    state.gap_seconds > threshold_seconds ||
+    last_archived_age_seconds > threshold_seconds;
+
+  return {
+    state: stale ? "stale" : "current",
+    gap_seconds: state.gap_seconds,
+    last_archived_age_seconds,
+    compliant: !stale,
+    alert: stale,
+    threshold_seconds,
+  };
+}
+
+export async function getWalArchiveEvidence(
+  supabase: SupabaseClient,
+  tier: WorkloadTier = "tier_1",
+): Promise<WalArchiveEvidence> {
+  return assessWalArchiveEvidence(await getWalArchiveState(supabase), tier);
 }
 
 /**
@@ -175,14 +247,14 @@ export async function updateWalArchiveState(
     .from("wal_archive_state")
     .upsert(
       {
-        id: "singleton",
+        singleton_key: "primary",
         last_archived_segment: segment,
         last_archived_at: new Date().toISOString(),
         gap_seconds: 0,
         is_current: true,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "id" },
+      { onConflict: "singleton_key" },
     );
 }
 
@@ -192,10 +264,8 @@ export async function updateWalArchiveState(
 export async function checkWalGap(
   supabase: SupabaseClient,
   tier: WorkloadTier = "tier_1",
-): Promise<{ compliant: boolean; gap_seconds: number; threshold_seconds: number }> {
-  const threshold = WORKLOAD_TIERS[tier].rpo_seconds / 3; // WAL gap alert = 1/3 of RPO
-  const gap = await getWalGapSeconds(supabase);
-  return { compliant: gap <= threshold, gap_seconds: gap, threshold_seconds: threshold };
+): Promise<WalArchiveEvidence> {
+  return getWalArchiveEvidence(supabase, tier);
 }
 
 /**
@@ -206,17 +276,14 @@ export async function getBackupHealthSummary(
   tier: WorkloadTier = "tier_1",
 ): Promise<BackupHealthSummary> {
   const config = WORKLOAD_TIERS[tier];
-  const backupAge = await getLastBackupAgeSeconds(supabase);
-  const walGap = await getWalGapSeconds(supabase);
-  const walThreshold = config.rpo_seconds / 3;
+  const [backupAge, wal] = await Promise.all([
+    getLastBackupAgeSeconds(supabase),
+    getWalArchiveEvidence(supabase, tier),
+  ]);
 
   // RPO compliance: backup must be younger than RPO target
   const rpo_compliant = backupAge !== null && backupAge <= config.rpo_seconds;
   const rpo_breached = backupAge === null || backupAge > config.rpo_seconds * 2;
-
-  // WAL compliance
-  const wal_compliant = walGap <= walThreshold;
-  const wal_alert = walGap > walThreshold;
 
   // Last drill info
   const { data: lastDrill } = await (supabase as any)
@@ -235,9 +302,11 @@ export async function getBackupHealthSummary(
     last_backup_age_seconds: backupAge,
     rpo_compliant,
     rpo_breached,
-    wal_gap_seconds: walGap,
-    wal_compliant,
-    wal_alert,
+    wal_gap_seconds: wal.gap_seconds,
+    wal_evidence_state: wal.state,
+    wal_last_archived_age_seconds: wal.last_archived_age_seconds,
+    wal_compliant: wal.compliant,
+    wal_alert: wal.alert,
     last_drill_status: lastDrill?.status ?? null,
     last_drill_duration_seconds: lastDrill?.duration_seconds ?? null,
     last_drill_rto_compliant:
@@ -443,8 +512,10 @@ export async function isDrCompliant(
     if (!summary.rpo_compliant) {
       breaches.push(`${tier}: backup age ${summary.last_backup_age_seconds ?? "unknown"}s exceeds RPO ${summary.rpo_target_seconds}s`);
     }
-    if (summary.wal_alert) {
-      breaches.push(`${tier}: WAL gap ${summary.wal_gap_seconds}s exceeds threshold`);
+    if (summary.wal_evidence_state === "unknown") {
+      breaches.push(`${tier}: WAL archive evidence unavailable; do not assume RPO coverage`);
+    } else if (summary.wal_alert) {
+      breaches.push(`${tier}: WAL archive state is stale (gap ${summary.wal_gap_seconds}s)`);
     }
   }
 
@@ -486,7 +557,9 @@ export async function emitDrBreachAlerts(
         severity: SECURITY_SEVERITY.HIGH,
         payload: {
           tier: s.tier,
+          wal_evidence_state: s.wal_evidence_state,
           wal_gap_seconds: s.wal_gap_seconds,
+          wal_last_archived_age_seconds: s.wal_last_archived_age_seconds,
         },
       });
       emitted++;

@@ -23,6 +23,13 @@
 - [ ] Define severity classification, acknowledgement targets, escalation owner, customer-communication owner, and incident-command handoff for SEV-1 through SEV-4 booking, privacy, security, and availability incidents.
 - [ ] Create a production-candidate release checklist that blocks deployment on unknown migration state, failing tenant-isolation evidence, absent rollback instructions, unresolved high-severity defects, or missing on-call ownership.
 
+### E0.1 — PLAN.md execution governance
+
+- [ ] Reconcile every uncompleted PLAN.md capability into a dependency-ordered delivery ledger that identifies the deployable surface, server authority, RLS or policy object, durable-runtime dependency, accountable owner, SLI/SLO, alert, rollback/recovery path, test scenario, and required GitHub SHA.
+- [ ] Classify PLAN.md work as deployed and evidenced, implemented but lacking deployment-candidate evidence, foundation only, gated dependency, or not implemented; no document, route, migration, or test can be counted as a complete enterprise capability without all required evidence.
+- [ ] Publish PLAN.md work only as small, independently reversible increments. Each increment must retain an explicit list of deferred capabilities and unmet production prerequisites rather than implying full-system completion.
+- [ ] Keep customer-impacting automation, outbound calling, provider replay, restore, deletion, migration, tenant suspension, webhook delivery, and credential operations disabled or read-only until their approval, audit, idempotency, operational observability, recovery, and rehearsal gates are demonstrated.
+
 ### E1 — Booking continuity and appointment recovery
 
 - [ ] Define and enforce booking-state transition invariants, idempotency keys, retry semantics, audit events, and operator-visible reconciliation for create, confirm, cancel, no-show, and reschedule workflows.
