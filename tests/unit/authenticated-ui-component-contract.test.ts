@@ -15,7 +15,8 @@ describe("authenticated Signal Atlas component contract", () => {
     expect(shell).toContain("workspace-mobile-dock");
     expect(shell).toContain("hasVerifiedWorkspaceAccess && (");
     expect(shell).toContain("usePermissions({ enabled: hasVerifiedWorkspaceAccess })");
-    expect(shell).toContain("permissionForPath(to)");
+    expect(shell).toContain("routePolicyForPath(to)");
+    expect(shell).toContain("canDiscoverCapabilityRequirement");
     expect(shell).toContain("!permissionsLoading && !permissionsError");
   });
 

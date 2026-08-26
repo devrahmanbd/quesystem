@@ -19,7 +19,9 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
     retry: false,
   });
   const perms = isLocalVisualFixture ? LOCAL_VISUAL_OWNER_PERMISSIONS : (data?.permissions ?? []);
-  const isSuperAdmin = false;
+  // Preserve the authoritative server envelope. The fixture remains local-only
+  // and uses its explicit permission list rather than inventing administrator status.
+  const isSuperAdmin = data?.isSuperAdmin ?? false;
   const has = useCallback(
     (key: string) => isSuperAdmin || perms.includes(key),
     [isSuperAdmin, perms],

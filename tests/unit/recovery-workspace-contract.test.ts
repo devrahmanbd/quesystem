@@ -41,13 +41,15 @@ describe("E1 governed Recovery workspace contract", () => {
     expect(buckets).toContain("sensitive: true");
   });
 
-  it("keeps the dashboard destination permission-aware but owner-only in navigation", () => {
-    const permissions = read("src/lib/route-permissions.ts");
+  it("keeps the dashboard destination capability-aware without role-derived navigation", () => {
+    const registry = read("src/lib/capability-registry.ts");
     const shell = read("src/components/team-shell.tsx");
 
-    expect(permissions).toContain('{ prefix: "/dashboard/recovery", permission: "bookings.view" }');
+    expect(registry).toContain('prefix: "/dashboard/recovery"');
+    expect(registry).toContain('requirement: "bookings.view"');
     expect(shell).toContain('to: "/dashboard/recovery"');
-    expect(shell).toMatch(/to: "\/dashboard\/recovery",[\s\S]{0,180}ownerOnly: true/);
+    expect(shell).toContain("canDiscoverCapabilityRequirement");
+    expect(shell).not.toContain("ownerOnly");
   });
 
   it("makes unimplemented side effects explicit in the rendered workspace", () => {

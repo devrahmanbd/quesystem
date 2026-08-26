@@ -35,7 +35,10 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { hasMyCustomerAppointmentContext } from "@/lib/customer.functions";
 import { usePersonaScope } from "@/hooks/use-persona";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
-import { permissionForPath } from "@/lib/route-permissions";
+import {
+  canDiscoverCapabilityRequirement,
+  routePolicyForPath,
+} from "@/lib/capability-registry";
 import { PersonaSwitcher } from "@/components/persona-switcher";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
@@ -60,75 +63,26 @@ export type TeamLink = {
   label: string;
   icon: typeof CalendarDays;
   group: NavGroupId;
-  ownerOnly?: boolean;
 };
 
 const teamLinks: TeamLink[] = [
   { to: "/dashboard", label: "Today", icon: LayoutPanelTop, group: "Work" },
   { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
-  {
-    to: "/dashboard/recovery",
-    label: "Recovery",
-    icon: ListTodo,
-    group: "Work",
-    ownerOnly: true,
-  },
+  { to: "/dashboard/recovery", label: "Recovery", icon: ListTodo, group: "Work" },
   { to: "/dashboard/inbox", label: "Inbox", icon: MessageSquareText, group: "Work" },
   { to: "/dashboard/meetings", label: "Meetings", icon: CalendarRange, group: "Work" },
-  {
-    to: "/dashboard/services",
-    label: "Services",
-    icon: FileText,
-    group: "Business",
-    ownerOnly: true,
-  },
-  { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business", ownerOnly: true },
-  {
-    to: "/dashboard/locations",
-    label: "Locations",
-    icon: Building2,
-    group: "Business",
-    ownerOnly: true,
-  },
-  {
-    to: "/dashboard/profile",
-    label: "Workspace profile",
-    icon: Settings2,
-    group: "Business",
-    ownerOnly: true,
-  },
-  { to: "/dashboard/leads", label: "Leads", icon: User, group: "Growth", ownerOnly: true },
-  {
-    to: "/dashboard/content",
-    label: "Content",
-    icon: ScrollText,
-    group: "Growth",
-    ownerOnly: true,
-  },
-  { to: "/dashboard/cms", label: "Posts", icon: FileText, group: "Growth", ownerOnly: true },
-  { to: "/dashboard/pages", label: "Pages", icon: Layers, group: "Growth", ownerOnly: true },
-  {
-    to: "/dashboard/newsletter",
-    label: "Newsletter",
-    icon: Megaphone,
-    group: "Growth",
-    ownerOnly: true,
-  },
-  {
-    to: "/dashboard/billing",
-    label: "Billing",
-    icon: BadgeDollarSign,
-    group: "System",
-    ownerOnly: true,
-  },
-  {
-    to: "/dashboard/integrations",
-    label: "Integrations",
-    icon: Network,
-    group: "System",
-    ownerOnly: true,
-  },
+  { to: "/dashboard/services", label: "Services", icon: FileText, group: "Business" },
+  { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business" },
+  { to: "/dashboard/locations", label: "Locations", icon: Building2, group: "Business" },
+  { to: "/dashboard/profile", label: "Workspace profile", icon: Settings2, group: "Business" },
+  { to: "/dashboard/leads", label: "Leads", icon: User, group: "Growth" },
+  { to: "/dashboard/content", label: "Content", icon: ScrollText, group: "Growth" },
+  { to: "/dashboard/cms", label: "Posts", icon: FileText, group: "Growth" },
+  { to: "/dashboard/pages", label: "Pages", icon: Layers, group: "Growth" },
+  { to: "/dashboard/newsletter", label: "Newsletter", icon: Megaphone, group: "Growth" },
+  { to: "/dashboard/billing", label: "Billing", icon: BadgeDollarSign, group: "System" },
+  { to: "/dashboard/integrations", label: "Integrations", icon: Network, group: "System" },
 ];
 
 /* Daily-work-first order is validated at runtime by `validateNavOrder` and
@@ -212,17 +166,22 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // the opaque fallback keeps the shell truthful while authority is pending.
   const companyIdentityLabel = envelope?.companyName?.trim() || "QUE workspace";
   const canNavigateTo = (to: string) => {
-    if (localVisualFixture || isSuperAdmin) return true;
-    const required = permissionForPath(to);
-    if (!required) return true;
-    return Array.isArray(required) ? hasAnyPermission(required) : hasPermission(required);
+    const policy = routePolicyForPath(to);
+    if (!policy || policy.kind === "entry") return Boolean(policy);
+    if (localVisualFixture) return true;
+    const granted = Array.isArray(policy.requirement)
+      ? policy.requirement.filter((capability) => hasPermission(capability))
+      : hasPermission(policy.requirement)
+        ? [policy.requirement]
+        : [];
+    return canDiscoverCapabilityRequirement(granted, policy.requirement, policy.mode, isSuperAdmin);
   };
   // The rail is an access promise, not a role-shaped approximation. Hold it
   // until the same server-authorized permission envelope used by the route
   // guard resolves, then show only destinations this session can actually open.
   const visibleLinks =
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
-      ? teamLinksOrdered.filter((link) => (!link.ownerOnly || isManager) && canNavigateTo(link.to))
+      ? teamLinksOrdered.filter((link) => canNavigateTo(link.to))
       : [];
   const mobileDockLinks = visibleLinks.filter((link) => link.group === "Work");
   const activeRouteLabel =
