@@ -9,6 +9,8 @@ const migration = readFileSync(
 );
 const bookingFunctions = readFileSync(resolve(root, "src/lib/booking.functions.ts"), "utf8");
 const apiRoute = readFileSync(resolve(root, "src/routes/api/v1/availability.ts"), "utf8");
+const bookingRoute = readFileSync(resolve(root, "src/routes/u.$slug.book.tsx"), "utf8");
+const types = readFileSync(resolve(root, "src/integrations/supabase/types.ts"), "utf8");
 
 describe("P3 authoritative availability contracts", () => {
   it("uses one bounded evaluator for public slots and final serialized admission", () => {
@@ -50,5 +52,23 @@ describe("P3 authoritative availability contracts", () => {
     expect(apiRoute).toContain("_company_id: auth.context.companyId");
     expect(apiRoute).toContain("available_slots: (slots ?? []).map");
     expect(apiRoute).not.toContain("calendar_feed");
+  });
+
+  it("returns a typed schedule version and rejects impossible calendar dates at every public boundary", () => {
+    expect(migration).toContain("schedule_version integer");
+    expect(bookingFunctions).toContain("CompanyLocalDateSchema");
+    expect(bookingFunctions).toContain("scheduleVersion");
+    expect(apiRoute).toContain("isCompanyLocalDate(date)");
+    expect(apiRoute).toContain("schedule_version");
+    expect(types).toContain("availability_slots_authoritative");
+    expect(types).toContain("is_booking_slot_available_authoritative");
+  });
+
+  it("clears a stale customer slot and offers recovery after schedule or admission changes", () => {
+    expect(bookingRoute).toContain("priorScheduleVersionRef");
+    expect(bookingRoute).toContain("Availability changed. Please choose a time again.");
+    expect(bookingRoute).toContain('setStepState("slot")');
+    expect(bookingRoute).toContain("slotsQuery.refetch()");
+    expect(bookingRoute).toContain("Availability is temporarily unavailable.");
   });
 });

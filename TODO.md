@@ -61,6 +61,16 @@
 - [ ] Publish a Phase 2 verification record with changed routes/APIs, authority checks, schema/RLS decision, test evidence, GitHub SHA, operational prerequisites, rollback point, and explicit deferred outbound/automation blockers before claiming delivery.
 - [ ] Provide DevOps with the Phase 2 booking lifecycle deployment runbook: ordered migration preflight, backup/restore point, build gate, application-versus-database sequencing, database function and RLS verification, post-deploy smoke checks, safe rollback boundary, monitoring queries, and explicit prohibition on executing the rollback-only authority fixture against production.
 
+### E2.2 — Phase 3 shared availability authority
+
+> **Completion rule:** Phase 3 completes the existing shared availability foundation across its database evaluator, public booking slot reader, version-aware client envelope, API v1 response, final booking admission, privacy boundary, local authority rehearsal, and browser recovery evidence. It does not add external calendar synchronization, notification delivery, rescheduling automation, webhooks, SDK/MCP, queues, or QBX action authority.
+
+- [x] Reconcile `20260825190000_p3_authoritative_availability.sql` with generated Supabase types and the actual source callers. Keep one authoritative slot predicate and generator for public booking, API v1, and final serialized booking admission; do not duplicate availability evaluation in React or a server function. Evidence: `docs/phase-3-shared-availability-verification-2026-08-27.md`.
+- [x] Return a strict availability envelope with schedule-version metadata from `getAvailableSlots`, validate a true local `YYYY-MM-DD` calendar date at each public/API boundary, and update the public booking route and API v1 availability route to preserve the same bounded slot contract without disclosing calendar titles, feed metadata, customer data, or conflict rows.
+- [x] Add version-aware UI recovery: clear a stale selected slot and explain the retry path when the schedule version changes or final booking admission rejects a now-unavailable time. Preserve accessible status messaging, loading/empty/error states, and mobile flow without introducing an alternate booking shell.
+- [ ] Keep token rescheduling explicitly deferred until its token scope, customer privacy, and authoritative-evaluator parity are independently reviewed; do not let it rely on an older divergent evaluator.
+- [ ] Run focused domain/API/public-booking contracts, a disposable-only authority rehearsal for tenant isolation, malformed feed failure, DST, time-off, holidays, capacity, final-admission parity, schedule invalidation, and response redaction, plus isolated responsive browser evidence. Document the rehearsal prerequisite and rollback point; do not run authority fixtures against production.
+
 ### E3 — Incident management, observability, and disaster recovery
 
 - [ ] Establish structured application, audit, security, and job-event telemetry with tenant-safe correlation IDs, request IDs, redaction, retention policy, and least-privilege operational access.

@@ -3,6 +3,7 @@ import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { authenticateApiV1, apiError, apiSuccess } from "@/lib/api-v1-auth.server";
 import { resolveApiV1RateLimit, rateLimit } from "@/lib/rate-limit.server";
+import { isCompanyLocalDate } from "@/lib/availability-contract";
 
 export const Route = createFileRoute("/api/v1/availability")({
   server: {
@@ -48,10 +49,12 @@ export const Route = createFileRoute("/api/v1/availability")({
           );
         }
 
-        // Parse date
-        const targetDate = new Date(date + "T00:00:00Z");
-        if (isNaN(targetDate.getTime())) {
-          return apiError(400, "Invalid date format. Use YYYY-MM-DD", "INVALID_PARAM");
+        if (!isCompanyLocalDate(date)) {
+          return apiError(
+            400,
+            "Invalid date. Use a real YYYY-MM-DD calendar date",
+            "INVALID_PARAM",
+          );
         }
 
         const { data: slots, error: availabilityError } = await (supabaseAdmin as any).rpc(
@@ -80,6 +83,9 @@ export const Route = createFileRoute("/api/v1/availability")({
           duration_minutes:
             (service as { duration_minutes?: number } | null)?.duration_minutes ?? null,
           available_slots: (slots ?? []).map((slot: { start_at: string }) => slot.start_at),
+          schedule_version:
+            (slots?.[0] as { schedule_version?: number | null } | undefined)?.schedule_version ??
+            null,
           authority: "p3_authoritative_schedule",
         });
       },

@@ -195,6 +195,19 @@ function BookingPage() {
       slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date, partySize } }),
     enabled: step === "slot" && !!serviceId && !!staffId && !!date && !service?.is_event,
   });
+  const availableSlots = slotsQuery.data?.slots ?? [];
+  const scheduleVersion = slotsQuery.data?.scheduleVersion ?? null;
+  const priorScheduleVersionRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (scheduleVersion === null) return;
+    const previousVersion = priorScheduleVersionRef.current;
+    if (previousVersion !== null && previousVersion !== scheduleVersion && slot) {
+      setSlot("");
+      toast.message("Availability changed. Please choose a time again.");
+    }
+    priorScheduleVersionRef.current = scheduleVersion;
+  }, [scheduleVersion, slot]);
 
   const accent = config.company.accent_color || "#af3003";
 
@@ -250,7 +263,15 @@ function BookingPage() {
         amount_cents: service?.price_cents,
       });
     } catch (e: any) {
-      toast.error(e?.message ?? "Could not create booking.");
+      const message = e?.message ?? "Could not create booking.";
+      if (!service?.is_event && /available|slot|capacity|full/i.test(message)) {
+        setSlot("");
+        setStepState("slot");
+        void slotsQuery.refetch();
+        toast.error("That time is no longer available. Choose another time.");
+      } else {
+        toast.error(message);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -447,18 +468,33 @@ function BookingPage() {
                     {t("book.loading_slots")}
                   </p>
                 )}
-                {slotsQuery.data && slotsQuery.data.length === 0 && (
+                {slotsQuery.isError && (
+                  <div className="flex items-center gap-3" role="status" aria-live="polite">
+                    <p className="text-sm text-muted-foreground">
+                      Availability is temporarily unavailable.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void slotsQuery.refetch()}
+                    >
+                      Try again
+                    </Button>
+                  </div>
+                )}
+                {slotsQuery.data && availableSlots.length === 0 && (
                   <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
                     {t("book.no_avail")}
                   </p>
                 )}
-                {slotsQuery.data && slotsQuery.data.length > 0 && (
+                {slotsQuery.data && availableSlots.length > 0 && (
                   <div
                     role="radiogroup"
                     aria-label={t("book.choose_time")}
                     className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5"
                   >
-                    {slotsQuery.data.map((iso) => {
+                    {availableSlots.map((iso) => {
                       const label = fmtTime(iso);
                       const selected = slot === iso;
                       return (
