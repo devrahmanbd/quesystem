@@ -8,6 +8,10 @@ export const ROUTE_PERMISSIONS: { prefix: string; permission: string | string[] 
   { prefix: "/dashboard/branding", permission: "branding.manage" },
   { prefix: "/dashboard/calendar", permission: "calendar.view" },
   { prefix: "/dashboard/cms", permission: "cms.manage" },
+  {
+    prefix: "/dashboard/content",
+    permission: ["cms.manage", "pages.manage", "newsletter.manage", "forms.manage", "embed.manage"],
+  },
   { prefix: "/dashboard/coupons", permission: "coupons.manage" },
   { prefix: "/dashboard/embed", permission: "embed.manage" },
   { prefix: "/dashboard/forms", permission: "forms.manage" },

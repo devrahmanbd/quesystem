@@ -1,97 +1,58 @@
-# Que SAAS Rebuild — Roadmap (SaaS + Hosted CMS Platform)
+# QUE Deployable Product Delivery Plan
 
-The existing `devrahmanbd/que` PHP/CodeIgniter project is the source of truth for booking business logic. This rebuild is **not just a port** — it is a full SaaS platform for any booking-based business (clinics, lawyers, consultants, conferences, tutors, edtech classes, salons, coaches) with a **hosted CMS / page-builder layer** for premium and enterprise tenants.
+**Status:** Active delivery contract. This file replaces the historical phase list as the operational plan for what may be claimed, reviewed, pushed, and deployed.
 
-The `que-landing` / Stitch files remain visual reference for the default public booking page only.
+## Non-negotiable delivery rule
 
-## Product pillars
+A dashboard capability is **not complete** because a route, server function, migration, audit, or local patch exists. It is complete only when every item below has evidence in the same GitHub-published commit:
 
-1. **Multi-tenant booking SaaS** — port full PHP feature set (services, staff, bookings, payments, notifications, calendar sync, multi-location, coupons, subscriptions, POS, events, reviews, workflows).
-2. **Tenant resolution** — `/:slug`, `:slug.<domain>`, mapped custom domain (Cal.com / Calendly style).
-3. **Hosted CMS** — every tenant gets a default themed public site; premium tenants unlock page builder, blog, media library, custom routes, SEO controls, multilingual content.
-4. **Page builder (premium/enterprise)** — drag-and-drop composition of existing design-system blocks (hero, services grid, staff grid, gallery, testimonials, FAQ, pricing, CTA, booking widget). Not a free-form HTML editor.
-5. **AI-assisted builder (future)** — chat interface that arranges, restyles, and re-copies existing blocks via the Lovable AI Gateway. It composes from the registry; it does not invent new React components at runtime.
-6. **Plan gating** — free / pro / premium / enterprise feature flags drive what each tenant sees (page builder, custom domain, AI, white-label, API, SSO).
+| Required proof | Meaning |
+|---|---|
+| Route | A user can reach the direct dashboard destination. |
+| Visible UI | A useful rendered surface exists, not a placeholder or static catalog. |
+| Server authority | The screen reads or writes through a tenant-scoped server function or documented safe public flow. |
+| Permission | The direct route is protected through canonical `permissionForPath` authority. |
+| Failure state | Loading, empty, denied, and operational errors are usable and honest. |
+| Focused test | A route/authority contract and browser evidence cover the delivery. |
+| Published SHA | The exact commit is on GitHub and named in the deployment handoff. |
 
-## Target architecture
+## Repository and deployment truth
 
-- **Frontend/SSR:** TanStack Start
-- **Backend:** Lovable Cloud (Postgres + Auth + Storage + server fns)
-- **Auth:** Email/password + Google; SSO/SAML at enterprise tier
-- **Roles:** `super_admin`, `owner`, `staff`, public `customer`
-- **CMS storage:** `pages`, `page_blocks` (typed JSON per block kind), `media_assets`, `navigation`, `themes`, `domains`, `plans`, `subscriptions`, `feature_flags`
-- **Block contract:** each block = `{ type, props, children? }` validated by Zod; renderer maps `type` → existing React component. Same registry powers manual builder, AI agent, and SSR.
+| Location | Role | Current truth |
+|---|---|---|
+| `/home/ubuntu/quesystem2-delivery` | Clean isolated clone of `github.com/devrahmanbd/quesystem2` remote `main` | Only repository permitted for this delivery candidate. |
+| `/home/ubuntu/quesystem2-full` | Divergent, dirty historical working tree | Evidence/reference only; must not be pushed as a bulk branch. |
+| `/home/ubuntu/quesystem2` | Separate managed-preview project | Not the GitHub delivery repository and not the Germany deployment. |
+| `que.qubickle.com` | User-managed Germany deployment | Does not change until the user deploys a published GitHub SHA. |
 
-## Phases
+## Current delivery ledger
 
-### Phase 0 — PHP Audit ✅
-Routes, controllers, models, dashboards, and feature catalog mapped from the CodeIgniter app.
+| Product surface | Dashboard route | Server authority | Permission | Delivery status |
+|---|---|---|---|---|
+| Today | `/dashboard` | owner decision deck / workspace operations | route-specific existing authority | Existing, but needs product-quality verification. |
+| Appointments | `/dashboard/bookings` | `bookings.functions.ts`, `booking-operations.functions.ts` | booking route authority | Existing, but advanced recovery remains withheld. |
+| Content workspace | `/dashboard/content` | Links only; child routes provide authority | one of CMS, Pages, Newsletter, Forms, Embed | **In progress:** permission-aware entry hub added in this candidate. |
+| CMS / Posts | `/dashboard/cms` | `cms.functions.ts` | `cms.manage` | Existing backend route; visible Content entry point in progress. |
+| Pages | `/dashboard/pages` | `pages.functions.ts`, public renderer | `pages.manage` | Existing backend route; visible Content entry point in progress. |
+| Newsletter | `/dashboard/newsletter` | `newsletter.functions.ts` | `newsletter.manage` | Existing backend route; expansion remains release-gated. |
+| Forms | `/dashboard/forms` | `forms-builder.functions.ts` | `forms.manage` | Existing internal builder; standalone embedding withheld. |
+| Booking embed | `/dashboard/embed` | booking/embed authority | `embed.manage` | Existing maintained embed configuration only. |
+| QBX Recovery / Agent | Not yet releaseable | No released voice-agent dispatch authority | No new authority granted | Explicitly not deliverable in this increment. |
 
-### Phase 1 — Foundation (current)
-- Lovable Cloud schema + RLS: `companies`, `profiles`, `user_roles` + `has_role`, `company_members`, `services`, `staff_members`, `bookings`, `gallery_items`
-- Auth (email + Google), `_authenticated/` gate
-- Onboarding wizard (claim slug, create company)
-- Public `/u/$slug` rendered from tenant data
-- Design tokens in `src/styles.css`
+## Work sequence
 
-### Phase 2 — Owner Dashboard
-Company profile, theme, logo (Storage), services/staff/bookings/gallery CRUD, calendar + list views.
+1. **Content discoverability:** expose a permission-aware Content entry and visibly distinguish CMS/Posts, Pages, Newsletter, Forms, and booking embed from gated expansion.
+2. **Content product surfaces:** make each child route operationally clear with one principal action, concise state handling, and direct return paths; do not claim unavailable workflows.
+3. **QBX planning:** add no fake agent automation. Design the recovery queue only after the explicit server authority and controlled pilot scope exist.
+4. **Verification:** browser-render an owner/content-authorized identity at desktop and phone widths, assert direct-route denial for an unauthorized identity, then build and run focused contracts.
+5. **Publish:** commit only delivery files in the isolated candidate, merge or update remote without rewriting history, and name the exact SHA for manual deployment.
 
-### Phase 3 — Staff Dashboard
-Assigned bookings, status updates, personal availability.
+## Current rendered finding
 
-### Phase 4 — Public Booking Flow
-Service → staff → slot → customer details → confirm; transactional email.
+The first Node-runtime Chromium check requested `/dashboard/content` using a populated fixture identity. The route rendered the expected **403** denial and correctly named all missing permissions: `cms.manage`, `pages.manage`, `newsletter.manage`, `forms.manage`, and `embed.manage`.
 
-### Phase 5 — Payments & Notifications
-Stripe (default via Lovable), then Razorpay/Paystack/PayPal; deposits, coupons, wallet/payouts; SMS + WhatsApp via connector.
+> This proves the new route guard is working. It does **not** prove the Content workspace has rendered. The fixture must be given an owner-equivalent or content-authorized permission set before visual acceptance can be claimed.
 
-### Phase 6 — Multi-tenant Hosting
-Subdomain resolver, custom-domain mapping table + verification, per-tenant SEO (head() from loader data), PWA manifest per tenant, multilingual content fields.
+## Explicitly not complete
 
-### Phase 7 — Hosted CMS (Pro tier)
-- `pages` (slug, title, status, seo) + `page_blocks` (ordered, typed JSON, validated)
-- Block registry: Hero, FeatureGrid, ServicesList, StaffList, Gallery, Testimonials, FAQ, Pricing, CTA, RichText, BookingWidget, EmbedForm
-- Media library on Lovable Storage with image transforms
-- Blog (`posts`, `categories`, `tags`), navigation editor, theme tokens override per tenant
-- SSR renderer reads `page_blocks` → renders typed components
-
-### Phase 8 — Page Builder (Premium tier)
-- Drag-and-drop block canvas (dnd-kit) over the same block registry
-- Inspector panel binds to each block's Zod schema (auto-generated form)
-- Section presets, undo/redo, draft vs published, preview as device sizes
-- Plan gate: only Premium+ tenants see the `/dashboard/pages` builder
-
-### Phase 9 — AI Composer (Premium/Enterprise)
-- Chat panel calls Lovable AI Gateway with the block registry as a tool schema
-- AI can: add/remove/reorder blocks, edit props, swap variants, rewrite copy, suggest themes
-- Hard rule: AI only emits block JSON validated against the registry — never raw JSX/HTML
-- Diff-preview before apply; full version history per page
-
-### Phase 10 — Plans, Billing, Feature Flags
-- `plans` (free/pro/premium/enterprise), `subscriptions`, `feature_flags`
-- Stripe billing via Lovable Stripe; usage metering for bookings/staff/storage/AI calls
-- Gates enforced in server fns + UI
-
-### Phase 11 — Enterprise
-- SAML SSO, audit log, role granularity, API tokens + REST API, white-label (remove badge, custom email domain), data export, SLA-tier infra
-
-### Phase 12 — Super Admin
-- `/admin` (super_admin): tenants, suspend, impersonate, usage stats, plan overrides, global content moderation
-
-## Block contract (locked early so CMS + builder + AI all share it)
-
-```ts
-type Block = {
-  id: string;
-  type: keyof typeof blockRegistry; // closed set
-  props: z.infer<typeof blockRegistry[type].schema>;
-  children?: Block[]; // only for container blocks
-};
-```
-
-Every block kind ships: React component + Zod schema + default props + inspector hints + AI description. New visual capability = new entry in this one registry, picked up automatically by SSR, builder, and AI.
-
-## What ships this turn
-
-Phase 1 deliverable (already scaffolded): schema, auth, onboarding, `/u/$slug`, stub dashboards. Subsequent phases land on explicit request — reply "Phase N" to proceed.
+CMS, Pages, Posts, Newsletter, Forms, and booking embed must not be described as visible deployed dashboard product until the Content workspace and each linked route have all seven proofs above in a published commit. The original dashboard redesign, QBX recovery, API/SDK/MCP expansion, standalone custom form embeds, and broad customer webhooks remain incomplete or gated unless this ledger records otherwise.

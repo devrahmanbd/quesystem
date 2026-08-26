@@ -3,7 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { getMyPermissions } from "@/lib/permissions.functions";
 import { withQueryTimeout } from "@/lib/query-timeout";
 import { useCallback } from "react";
-import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_OWNER_PERMISSIONS,
+} from "@/lib/local-visual-dashboard-fixture";
 
 export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
   const fn = useServerFn(getMyPermissions);
@@ -15,7 +18,7 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
     staleTime: 60_000,
     retry: false,
   });
-  const perms = isLocalVisualFixture ? ["bookings.view"] : (data?.permissions ?? []);
+  const perms = isLocalVisualFixture ? LOCAL_VISUAL_OWNER_PERMISSIONS : (data?.permissions ?? []);
   const isSuperAdmin = false;
   const has = useCallback(
     (key: string) => isSuperAdmin || perms.includes(key),

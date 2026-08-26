@@ -28,6 +28,20 @@ export const LOCAL_VISUAL_WORKSPACE_ACCESS: WorkspaceAccessResult = {
 };
 
 /**
+ * Development-only permission envelope for visual regression. This list mirrors
+ * the owner destinations rendered in the local fixture and is never evaluated
+ * in a production build because `isLocalVisualDashboardFixture` is DEV-only.
+ */
+export const LOCAL_VISUAL_OWNER_PERMISSIONS = [
+  "bookings.view",
+  "cms.manage",
+  "pages.manage",
+  "newsletter.manage",
+  "forms.manage",
+  "embed.manage",
+];
+
+/**
  * Local-only authority-shaped envelope for the populated visual fixture. It is
  * deliberately non-customer-authorized, has no production identity, and exists
  * only to prevent an irrelevant deferred authority read during local captures.
