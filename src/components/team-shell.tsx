@@ -19,6 +19,7 @@ import {
   Globe,
   LayoutPanelTop,
   Layers,
+  ListTodo,
   Lock,
   Megaphone,
   MessageSquareText,
@@ -61,6 +62,13 @@ const teamLinks: TeamLink[] = [
   { to: "/dashboard", label: "Today", icon: LayoutPanelTop, group: "Work" },
   { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
+  {
+    to: "/dashboard/recovery",
+    label: "Recovery",
+    icon: ListTodo,
+    group: "Work",
+    ownerOnly: true,
+  },
   { to: "/dashboard/inbox", label: "Inbox", icon: MessageSquareText, group: "Work" },
   { to: "/dashboard/meetings", label: "Meetings", icon: CalendarRange, group: "Work" },
   {

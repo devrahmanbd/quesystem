@@ -1,0 +1,63 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = resolve(import.meta.dirname, "../..");
+const read = (relativePath: string) => readFileSync(resolve(ROOT, relativePath), "utf8");
+
+describe("E1 governed Recovery workspace contract", () => {
+  it("uses the owner-only booking operations authority instead of generic booking visibility", () => {
+    const source = read("src/lib/recovery-queue.functions.ts");
+
+    expect(source).toContain("requireSupabaseAuth");
+    expect(source).toContain("resolveBookingOperationsCompanyId");
+    expect(source).toContain('klass: "permission"');
+    expect(source).toContain("httpStatus: 403");
+    expect(source).not.toContain("requireCompanyAccess");
+    expect(source).not.toContain("isCompanyMember");
+  });
+
+  it("keeps the reader bounded, tenant-scoped, and free of side-effect paths", () => {
+    const source = read("src/lib/recovery-queue.functions.ts");
+
+    expect(source).toContain("RECOVERY_QUEUE_LIMIT = 50");
+    expect(source).toContain('.eq("company_id", companyId)');
+    expect(source).toContain('.in("status", ACTIVE_RECOVERY_STATUSES)');
+    expect(source).toContain("resilientWorkspaceCall");
+    expect(source).not.toContain("supabaseAdmin");
+    expect(source).not.toContain(".insert(");
+    expect(source).not.toContain(".update(");
+    expect(source).not.toContain(".delete(");
+    expect(source).not.toContain("voice_call_schedules");
+    expect(source).not.toContain("dispatchDueReminders");
+  });
+
+  it("registers a fail-closed rate-limit bucket for customer-adjacent queue data", () => {
+    const buckets = read("src/lib/workspace-buckets.server.ts");
+
+    expect(buckets).toContain('"workspace.recovery"');
+    expect(buckets).toContain('bucket: "workspace.recovery"');
+    expect(buckets).toContain("limit: 8");
+    expect(buckets).toContain("sensitive: true");
+  });
+
+  it("keeps the dashboard destination permission-aware but owner-only in navigation", () => {
+    const permissions = read("src/lib/route-permissions.ts");
+    const shell = read("src/components/team-shell.tsx");
+
+    expect(permissions).toContain('{ prefix: "/dashboard/recovery", permission: "bookings.view" }');
+    expect(shell).toContain('to: "/dashboard/recovery"');
+    expect(shell).toMatch(/to: "\/dashboard\/recovery",[\s\S]{0,180}ownerOnly: true/);
+  });
+
+  it("makes unimplemented side effects explicit in the rendered workspace", () => {
+    const route = read("src/routes/_authenticated/dashboard.recovery.tsx");
+
+    expect(route).toContain("Owner-authorized read");
+    expect(route).toContain("What this release does not automate");
+    expect(route).toContain("No empty queue is shown");
+    expect(route).not.toContain("Start call");
+    expect(route).not.toContain("Reschedule booking");
+    expect(route).not.toContain("Replay queue");
+  });
+});

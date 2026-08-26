@@ -140,6 +140,17 @@ export const WORKSPACE_BUCKETS: Record<string, WorkspaceBucket> = {
     windowSec: 60,
     sensitive: false,
   },
+  /**
+   * Recovery queue entries can carry customer-adjacent task context. The read
+   * is therefore owner-authorized and fails closed if the limiter cannot make
+   * a decision, rather than degrading into an unbounded sensitive read path.
+   */
+  "workspace.recovery": {
+    bucket: "workspace.recovery",
+    limit: 8,
+    windowSec: 60,
+    sensitive: true,
+  },
 } as const;
 
 /**

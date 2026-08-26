@@ -92,6 +92,7 @@ import { Route as AuthenticatedDashboardOnboardingRouteImport } from './routes/_
 import { Route as AuthenticatedDashboardPagesRouteImport } from './routes/_authenticated/dashboard.pages'
 import { Route as AuthenticatedDashboardPaymentsRouteImport } from './routes/_authenticated/dashboard.payments'
 import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
+import { Route as AuthenticatedDashboardRecoveryRouteImport } from './routes/_authenticated/dashboard.recovery'
 import { Route as AuthenticatedDashboardReviewsRouteImport } from './routes/_authenticated/dashboard.reviews'
 import { Route as AuthenticatedDashboardSecurityRouteImport } from './routes/_authenticated/dashboard.security'
 import { Route as AuthenticatedDashboardServicesRouteImport } from './routes/_authenticated/dashboard.services'
@@ -603,6 +604,12 @@ const AuthenticatedDashboardProfileRoute =
     path: '/profile',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardRecoveryRoute =
+  AuthenticatedDashboardRecoveryRouteImport.update({
+    id: '/recovery',
+    path: '/recovery',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardReviewsRoute =
   AuthenticatedDashboardReviewsRouteImport.update({
     id: '/reviews',
@@ -972,6 +979,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/payments': typeof AuthenticatedDashboardPaymentsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
+  '/dashboard/recovery': typeof AuthenticatedDashboardRecoveryRoute
   '/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
@@ -1107,6 +1115,7 @@ export interface FileRoutesByTo {
   '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/dashboard/payments': typeof AuthenticatedDashboardPaymentsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
+  '/dashboard/recovery': typeof AuthenticatedDashboardRecoveryRoute
   '/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
@@ -1246,6 +1255,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
   '/_authenticated/dashboard/payments': typeof AuthenticatedDashboardPaymentsRoute
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
+  '/_authenticated/dashboard/recovery': typeof AuthenticatedDashboardRecoveryRoute
   '/_authenticated/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/_authenticated/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
   '/_authenticated/dashboard/services': typeof AuthenticatedDashboardServicesRoute
@@ -1385,6 +1395,7 @@ export interface FileRouteTypes {
     | '/dashboard/pages'
     | '/dashboard/payments'
     | '/dashboard/profile'
+    | '/dashboard/recovery'
     | '/dashboard/reviews'
     | '/dashboard/security'
     | '/dashboard/services'
@@ -1520,6 +1531,7 @@ export interface FileRouteTypes {
     | '/dashboard/pages'
     | '/dashboard/payments'
     | '/dashboard/profile'
+    | '/dashboard/recovery'
     | '/dashboard/reviews'
     | '/dashboard/security'
     | '/dashboard/services'
@@ -1658,6 +1670,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/pages'
     | '/_authenticated/dashboard/payments'
     | '/_authenticated/dashboard/profile'
+    | '/_authenticated/dashboard/recovery'
     | '/_authenticated/dashboard/reviews'
     | '/_authenticated/dashboard/security'
     | '/_authenticated/dashboard/services'
@@ -2365,6 +2378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardProfileRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/recovery': {
+      id: '/_authenticated/dashboard/recovery'
+      path: '/recovery'
+      fullPath: '/dashboard/recovery'
+      preLoaderRoute: typeof AuthenticatedDashboardRecoveryRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/reviews': {
       id: '/_authenticated/dashboard/reviews'
       path: '/reviews'
@@ -2825,6 +2845,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardPagesRoute: typeof AuthenticatedDashboardPagesRoute
   AuthenticatedDashboardPaymentsRoute: typeof AuthenticatedDashboardPaymentsRoute
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
+  AuthenticatedDashboardRecoveryRoute: typeof AuthenticatedDashboardRecoveryRoute
   AuthenticatedDashboardReviewsRoute: typeof AuthenticatedDashboardReviewsRoute
   AuthenticatedDashboardSecurityRoute: typeof AuthenticatedDashboardSecurityRoute
   AuthenticatedDashboardServicesRoute: typeof AuthenticatedDashboardServicesRoute
@@ -2868,6 +2889,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardPagesRoute: AuthenticatedDashboardPagesRoute,
     AuthenticatedDashboardPaymentsRoute: AuthenticatedDashboardPaymentsRoute,
     AuthenticatedDashboardProfileRoute: AuthenticatedDashboardProfileRoute,
+    AuthenticatedDashboardRecoveryRoute: AuthenticatedDashboardRecoveryRoute,
     AuthenticatedDashboardReviewsRoute: AuthenticatedDashboardReviewsRoute,
     AuthenticatedDashboardSecurityRoute: AuthenticatedDashboardSecurityRoute,
     AuthenticatedDashboardServicesRoute: AuthenticatedDashboardServicesRoute,
