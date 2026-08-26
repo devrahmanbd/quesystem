@@ -153,6 +153,7 @@ export type Database = {
           meeting_provider: string | null;
           meeting_url: string | null;
           notes: string | null;
+          operation_version: number;
           party_size: number;
           question_answers: Json | null;
           recurrence_index: number | null;
@@ -187,6 +188,7 @@ export type Database = {
           recurrence_index?: number | null;
           recurrence_parent_id?: string | null;
           scheduled_at: string;
+          operation_version?: number;
           service_id?: string | null;
           staff_id?: string | null;
           status?: Database["public"]["Enums"]["booking_status"];
@@ -216,6 +218,7 @@ export type Database = {
           recurrence_index?: number | null;
           recurrence_parent_id?: string | null;
           scheduled_at?: string;
+          operation_version?: number;
           service_id?: string | null;
           staff_id?: string | null;
           status?: Database["public"]["Enums"]["booking_status"];
@@ -262,6 +265,60 @@ export type Database = {
             columns: ["staff_id"];
             isOneToOne: false;
             referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      booking_lifecycle_events: {
+        Row: {
+          actor_id: string;
+          booking_id: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          next_status: Database["public"]["Enums"]["booking_status"];
+          next_version: number;
+          operation_id: string;
+          previous_status: Database["public"]["Enums"]["booking_status"];
+          previous_version: number;
+        };
+        Insert: {
+          actor_id: string;
+          booking_id: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          next_status: Database["public"]["Enums"]["booking_status"];
+          next_version: number;
+          operation_id: string;
+          previous_status: Database["public"]["Enums"]["booking_status"];
+          previous_version: number;
+        };
+        Update: {
+          actor_id?: string;
+          booking_id?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          next_status?: Database["public"]["Enums"]["booking_status"];
+          next_version?: number;
+          operation_id?: string;
+          previous_status?: Database["public"]["Enums"]["booking_status"];
+          previous_version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "booking_lifecycle_events_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_lifecycle_events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
             referencedColumns: ["id"];
           },
         ];
@@ -4092,315 +4149,315 @@ export type Database = {
           },
         ];
       };
-    phone_numbers: {
-      Row: {
-        id: string;
-        company_id: string;
-        owner_type: string;
-        owner_id: string;
-        e164: string;
-        verified: boolean;
-        consent_sms: boolean;
-        consent_voice: boolean;
-        created_at: string;
-        updated_at: string;
+      phone_numbers: {
+        Row: {
+          id: string;
+          company_id: string;
+          owner_type: string;
+          owner_id: string;
+          e164: string;
+          verified: boolean;
+          consent_sms: boolean;
+          consent_voice: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          owner_type: string;
+          owner_id: string;
+          e164: string;
+          verified?: boolean;
+          consent_sms?: boolean;
+          consent_voice?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          owner_type?: string;
+          owner_id?: string;
+          e164?: string;
+          verified?: boolean;
+          consent_sms?: boolean;
+          consent_voice?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "phone_numbers_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      Insert: {
-        id?: string;
-        company_id: string;
-        owner_type: string;
-        owner_id: string;
-        e164: string;
-        verified?: boolean;
-        consent_sms?: boolean;
-        consent_voice?: boolean;
-        created_at?: string;
-        updated_at?: string;
+      appointees: {
+        Row: {
+          id: string;
+          booking_id: string;
+          name: string;
+          phone_number_id: string | null;
+          email: string | null;
+          relation: string | null;
+          confirmed: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          name: string;
+          phone_number_id?: string | null;
+          email?: string | null;
+          relation?: string | null;
+          confirmed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          name?: string;
+          phone_number_id?: string | null;
+          email?: string | null;
+          relation?: string | null;
+          confirmed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "appointees_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointees_phone_number_id_fkey";
+            columns: ["phone_number_id"];
+            isOneToOne: false;
+            referencedRelation: "phone_numbers";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      Update: {
-        id?: string;
-        company_id?: string;
-        owner_type?: string;
-        owner_id?: string;
-        e164?: string;
-        verified?: boolean;
-        consent_sms?: boolean;
-        consent_voice?: boolean;
-        created_at?: string;
-        updated_at?: string;
+      reminders: {
+        Row: {
+          id: string;
+          company_id: string;
+          booking_id: string;
+          recipient_role: string;
+          recipient_phone_e164: string | null;
+          recipient_email: string | null;
+          recipient_staff_id: string | null;
+          channel: string;
+          wave_key: string;
+          scheduled_at: string;
+          sent_at: string | null;
+          status: string;
+          error: string | null;
+          provider: string;
+          idempotency_key: string;
+          attempts: number;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          booking_id: string;
+          recipient_role: string;
+          recipient_phone_e164?: string | null;
+          recipient_email?: string | null;
+          recipient_staff_id?: string | null;
+          channel: string;
+          wave_key: string;
+          scheduled_at: string;
+          sent_at?: string | null;
+          status?: string;
+          error?: string | null;
+          provider?: string;
+          idempotency_key: string;
+          attempts?: number;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          booking_id?: string;
+          recipient_role?: string;
+          recipient_phone_e164?: string | null;
+          recipient_email?: string | null;
+          recipient_staff_id?: string | null;
+          channel?: string;
+          wave_key?: string;
+          scheduled_at?: string;
+          sent_at?: string | null;
+          status?: string;
+          error?: string | null;
+          provider?: string;
+          idempotency_key?: string;
+          attempts?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reminders_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reminders_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      Relationships: [
-        {
-          foreignKeyName: 'phone_numbers_company_id_fkey';
-          columns: ['company_id'];
-          isOneToOne: false;
-          referencedRelation: 'companies';
-          referencedColumns: ['id'];
-        },
-      ];
-    };
-    appointees: {
-      Row: {
-        id: string;
-        booking_id: string;
-        name: string;
-        phone_number_id: string | null;
-        email: string | null;
-        relation: string | null;
-        confirmed: boolean;
-        created_at: string;
-        updated_at: string;
+      followup_tasks: {
+        Row: {
+          id: string;
+          company_id: string;
+          kind: string;
+          ref_booking_id: string | null;
+          ref_staff_id: string | null;
+          title: string;
+          description: string | null;
+          assignee_staff_id: string | null;
+          priority: number;
+          status: string;
+          due_at: string | null;
+          closed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          kind: string;
+          ref_booking_id?: string | null;
+          ref_staff_id?: string | null;
+          title: string;
+          description?: string | null;
+          assignee_staff_id?: string | null;
+          priority?: number;
+          status?: string;
+          due_at?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          kind?: string;
+          ref_booking_id?: string | null;
+          ref_staff_id?: string | null;
+          title?: string;
+          description?: string | null;
+          assignee_staff_id?: string | null;
+          priority?: number;
+          status?: string;
+          due_at?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "followup_tasks_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "followup_tasks_ref_booking_id_fkey";
+            columns: ["ref_booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "followup_tasks_assignee_staff_id_fkey";
+            columns: ["assignee_staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      Insert: {
-        id?: string;
-        booking_id: string;
-        name: string;
-        phone_number_id?: string | null;
-        email?: string | null;
-        relation?: string | null;
-        confirmed?: boolean;
-        created_at?: string;
-        updated_at?: string;
+      voice_call_schedules: {
+        Row: {
+          id: string;
+          company_id: string;
+          booking_id: string;
+          call_role: string;
+          e164: string;
+          status: string;
+          provider: string;
+          attempts: number;
+          max_attempts: number;
+          next_attempt_at: string | null;
+          last_error: string | null;
+          booking_reference: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          booking_id: string;
+          call_role: string;
+          e164: string;
+          status?: string;
+          provider?: string;
+          attempts?: number;
+          max_attempts?: number;
+          next_attempt_at?: string | null;
+          last_error?: string | null;
+          booking_reference?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          booking_id?: string;
+          call_role?: string;
+          e164?: string;
+          status?: string;
+          provider?: string;
+          attempts?: number;
+          max_attempts?: number;
+          next_attempt_at?: string | null;
+          last_error?: string | null;
+          booking_reference?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "voice_call_schedules_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "voice_call_schedules_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+        ];
       };
-      Update: {
-        id?: string;
-        booking_id?: string;
-        name?: string;
-        phone_number_id?: string | null;
-        email?: string | null;
-        relation?: string | null;
-        confirmed?: boolean;
-        created_at?: string;
-        updated_at?: string;
-      };
-      Relationships: [
-        {
-          foreignKeyName: 'appointees_booking_id_fkey';
-          columns: ['booking_id'];
-          isOneToOne: false;
-          referencedRelation: 'bookings';
-          referencedColumns: ['id'];
-        },
-        {
-          foreignKeyName: 'appointees_phone_number_id_fkey';
-          columns: ['phone_number_id'];
-          isOneToOne: false;
-          referencedRelation: 'phone_numbers';
-          referencedColumns: ['id'];
-        },
-      ];
-    };
-    reminders: {
-      Row: {
-        id: string;
-        company_id: string;
-        booking_id: string;
-        recipient_role: string;
-        recipient_phone_e164: string | null;
-        recipient_email: string | null;
-        recipient_staff_id: string | null;
-        channel: string;
-        wave_key: string;
-        scheduled_at: string;
-        sent_at: string | null;
-        status: string;
-        error: string | null;
-        provider: string;
-        idempotency_key: string;
-        attempts: number;
-      };
-      Insert: {
-        id?: string;
-        company_id: string;
-        booking_id: string;
-        recipient_role: string;
-        recipient_phone_e164?: string | null;
-        recipient_email?: string | null;
-        recipient_staff_id?: string | null;
-        channel: string;
-        wave_key: string;
-        scheduled_at: string;
-        sent_at?: string | null;
-        status?: string;
-        error?: string | null;
-        provider?: string;
-        idempotency_key: string;
-        attempts?: number;
-      };
-      Update: {
-        id?: string;
-        company_id?: string;
-        booking_id?: string;
-        recipient_role?: string;
-        recipient_phone_e164?: string | null;
-        recipient_email?: string | null;
-        recipient_staff_id?: string | null;
-        channel?: string;
-        wave_key?: string;
-        scheduled_at?: string;
-        sent_at?: string | null;
-        status?: string;
-        error?: string | null;
-        provider?: string;
-        idempotency_key?: string;
-        attempts?: number;
-      };
-      Relationships: [
-        {
-          foreignKeyName: 'reminders_company_id_fkey';
-          columns: ['company_id'];
-          isOneToOne: false;
-          referencedRelation: 'companies';
-          referencedColumns: ['id'];
-        },
-        {
-          foreignKeyName: 'reminders_booking_id_fkey';
-          columns: ['booking_id'];
-          isOneToOne: false;
-          referencedRelation: 'bookings';
-          referencedColumns: ['id'];
-        },
-      ];
-    };
-    followup_tasks: {
-      Row: {
-        id: string;
-        company_id: string;
-        kind: string;
-        ref_booking_id: string | null;
-        ref_staff_id: string | null;
-        title: string;
-        description: string | null;
-        assignee_staff_id: string | null;
-        priority: number;
-        status: string;
-        due_at: string | null;
-        closed_at: string | null;
-        created_at: string;
-        updated_at: string;
-      };
-      Insert: {
-        id?: string;
-        company_id: string;
-        kind: string;
-        ref_booking_id?: string | null;
-        ref_staff_id?: string | null;
-        title: string;
-        description?: string | null;
-        assignee_staff_id?: string | null;
-        priority?: number;
-        status?: string;
-        due_at?: string | null;
-        closed_at?: string | null;
-        created_at?: string;
-        updated_at?: string;
-      };
-      Update: {
-        id?: string;
-        company_id?: string;
-        kind?: string;
-        ref_booking_id?: string | null;
-        ref_staff_id?: string | null;
-        title?: string;
-        description?: string | null;
-        assignee_staff_id?: string | null;
-        priority?: number;
-        status?: string;
-        due_at?: string | null;
-        closed_at?: string | null;
-        created_at?: string;
-        updated_at?: string;
-      };
-      Relationships: [
-        {
-          foreignKeyName: 'followup_tasks_company_id_fkey';
-          columns: ['company_id'];
-          isOneToOne: false;
-          referencedRelation: 'companies';
-          referencedColumns: ['id'];
-        },
-        {
-          foreignKeyName: 'followup_tasks_ref_booking_id_fkey';
-          columns: ['ref_booking_id'];
-          isOneToOne: false;
-          referencedRelation: 'bookings';
-          referencedColumns: ['id'];
-        },
-        {
-          foreignKeyName: 'followup_tasks_assignee_staff_id_fkey';
-          columns: ['assignee_staff_id'];
-          isOneToOne: false;
-          referencedRelation: 'staff_members';
-          referencedColumns: ['id'];
-        },
-      ];
-    };
-    voice_call_schedules: {
-      Row: {
-        id: string;
-        company_id: string;
-        booking_id: string;
-        call_role: string;
-        e164: string;
-        status: string;
-        provider: string;
-        attempts: number;
-        max_attempts: number;
-        next_attempt_at: string | null;
-        last_error: string | null;
-        booking_reference: string | null;
-        created_at: string;
-        updated_at: string;
-      };
-      Insert: {
-        id?: string;
-        company_id: string;
-        booking_id: string;
-        call_role: string;
-        e164: string;
-        status?: string;
-        provider?: string;
-        attempts?: number;
-        max_attempts?: number;
-        next_attempt_at?: string | null;
-        last_error?: string | null;
-        booking_reference?: string | null;
-        created_at?: string;
-        updated_at?: string;
-      };
-      Update: {
-        id?: string;
-        company_id?: string;
-        booking_id?: string;
-        call_role?: string;
-        e164?: string;
-        status?: string;
-        provider?: string;
-        attempts?: number;
-        max_attempts?: number;
-        next_attempt_at?: string | null;
-        last_error?: string | null;
-        booking_reference?: string | null;
-        created_at?: string;
-        updated_at?: string;
-      };
-      Relationships: [
-        {
-          foreignKeyName: 'voice_call_schedules_company_id_fkey';
-          columns: ['company_id'];
-          isOneToOne: false;
-          referencedRelation: 'companies';
-          referencedColumns: ['id'];
-        },
-        {
-          foreignKeyName: 'voice_call_schedules_booking_id_fkey';
-          columns: ['booking_id'];
-          isOneToOne: false;
-          referencedRelation: 'bookings';
-          referencedColumns: ['id'];
-        },
-      ];
-    };
     };
     Views: {
       [_ in never]: never;
@@ -4508,12 +4565,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -4533,13 +4590,12 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -4558,13 +4614,12 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -4583,13 +4638,12 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -4600,13 +4654,12 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }

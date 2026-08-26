@@ -48,6 +48,19 @@
 - [ ] Add encrypted secret lifecycle controls for provider credentials, API keys, webhook signing keys, rotation, revocation, scoped access, audit events, and emergency disablement.
 - [ ] Define and test backup frequency, encrypted backup custody, restoration time objective, restoration point objective, data-integrity verification, and an isolated restored-copy rehearsal; do not treat a backup file as recovery proof.
 
+### E2.1 — Phase 2 booking-operations vertical slice
+
+> **Completion rule:** This is one coherent booking-operations capability, not a route, component, fixture, or document. It is complete only when its data contract, tenant authority, state machine, durable side-effect boundary, canonical operator workflow, degraded/recovery states, role/direct-mutation tests, and release evidence exist together. The work must not expose call, SMS, email, webhook, SDK, MCP, or autonomous-agent actions.
+
+- [ ] Establish the Phase 2 booking state contract from the actual schema: canonical statuses, permitted transitions, actor/tenant scope, version or idempotency semantics, audit event shape, and conflict/error codes. Do not write a migration until its rollout, backfill, rollback, RLS impact, and disposable-environment rehearsal are reviewed.
+- [ ] Build one tenant-scoped server query boundary for the operator queue and one server command boundary for the selected safe state transition; require authenticated caller, company resolution, specific capability, booking ownership, input validation, bounded pagination, structured failure results, and audit event creation. Every mutation must remain independently enforced from dashboard discovery.
+- [ ] Preserve the safe command boundary under duplicate request, stale version, double-click, concurrent operator, tenant mismatch, unavailable dependency, and partial audit-write failure; no external notification, provider retry, queue replay, call, SMS, email, or calendar write is permitted in this slice.
+- [ ] Wire the canonical `/dashboard/bookings` workflow to real server query/command envelopes with concise operational states: loading, empty, permission denied, tenant unavailable, conflict, command success, and retryable failure. Avoid a second dashboard shell, mocked completion claims, or a client-only authority path.
+- [ ] Keep navigation and direct-route behavior registry-led while adding function-level capability checks; verify owner, permitted staff/custom-role, denied staff, unlinked user, stale grant, and direct URL behavior separately from the UI hiding behavior.
+- [ ] Add focused tests at the domain/server/query/UI boundary plus disposable-target integration and browser evidence. Required cases include cross-tenant denial, direct mutation denial, invalid transition, idempotency/replay, concurrency conflict, audit creation, response redaction, mobile and desktop workflow, and truthful degradation.
+- [ ] Publish a Phase 2 verification record with changed routes/APIs, authority checks, schema/RLS decision, test evidence, GitHub SHA, operational prerequisites, rollback point, and explicit deferred outbound/automation blockers before claiming delivery.
+- [ ] Provide DevOps with the Phase 2 booking lifecycle deployment runbook: ordered migration preflight, backup/restore point, build gate, application-versus-database sequencing, database function and RLS verification, post-deploy smoke checks, safe rollback boundary, monitoring queries, and explicit prohibition on executing the rollback-only authority fixture against production.
+
 ### E3 — Incident management, observability, and disaster recovery
 
 - [ ] Establish structured application, audit, security, and job-event telemetry with tenant-safe correlation IDs, request IDs, redaction, retention policy, and least-privilege operational access.

@@ -27,7 +27,12 @@ import {
   getBookingOperationsSnapshot,
   type BookingOperationsSnapshot,
 } from "@/lib/booking-operations.functions";
-import { listMyBookings, updateBookingStatus } from "@/lib/bookings.functions";
+import { listMyBookings, transitionBookingForOperator } from "@/lib/bookings.functions";
+import {
+  operatorNextStatuses,
+  type BookingLifecycleStatus,
+  classifyBookingLifecycleFailure,
+} from "@/lib/booking-lifecycle";
 import { ActionAck, useTactileFeedback } from "@/components/workspace-feedback";
 import {
   isLocalVisualDashboardFixture,
@@ -39,8 +44,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/bookings")({
   component: Bookings,
 });
 
-const STATUSES = ["pending", "confirmed", "completed", "cancelled", "no_show"] as const;
-type Status = (typeof STATUSES)[number];
+type Status = BookingLifecycleStatus;
 
 const statusStyle: Record<Status, string> = {
   pending: "workspace-status-select workspace-status-select--pending",
@@ -52,6 +56,42 @@ const statusStyle: Record<Status, string> = {
 
 type BookingRow =
   Awaited<ReturnType<typeof listMyBookings>> extends ReadonlyArray<infer R> ? R : never;
+
+function BookingStatusControl({
+  booking,
+  onTransition,
+  isPending,
+  disabled,
+  className,
+}: {
+  booking: BookingRow;
+  onTransition: (status: Status) => void;
+  isPending: boolean;
+  disabled: boolean;
+  className: string;
+}) {
+  const next = operatorNextStatuses(booking.status as Status);
+  const options = [booking.status as Status, ...next];
+  const isTerminal = next.length === 0;
+
+  return (
+    <select
+      value={booking.status}
+      onChange={(event) => onTransition(event.target.value as Status)}
+      disabled={disabled || isTerminal}
+      aria-busy={isPending || undefined}
+      aria-describedby="booking-status-effect"
+      aria-label={`Update lifecycle status for ${booking.customer_name || "booking"}`}
+      className={className}
+    >
+      {options.map((status) => (
+        <option key={status} value={status}>
+          {status.replace("_", " ")}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 function BookingsSkeleton() {
   return (
@@ -307,7 +347,7 @@ function BookingOperationsSummary({
 
 function Bookings() {
   const list = useServerFn(listMyBookings);
-  const update = useServerFn(updateBookingStatus);
+  const transition = useServerFn(transitionBookingForOperator);
   const getOperations = useServerFn(getBookingOperationsSnapshot);
   const qc = useQueryClient();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
@@ -317,7 +357,7 @@ function Bookings() {
     isLoading,
   } = useQuery({
     queryKey: ["my-bookings"],
-    queryFn: () => list(),
+    queryFn: () => list({ data: { limit: 100 } }),
     enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
@@ -355,8 +395,23 @@ function Bookings() {
   }, [view]);
 
   const change = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: Status }) =>
-      update({ data: { id, status } }),
+    mutationFn: ({
+      id,
+      status,
+      expectedVersion,
+    }: {
+      id: string;
+      status: Status;
+      expectedVersion: number;
+    }) =>
+      transition({
+        data: {
+          id,
+          status,
+          expectedVersion,
+          operationId: crypto.randomUUID(),
+        },
+      }),
     onSuccess: (_result, variables) => {
       setLastUpdate(variables);
       // Phase 1.3: every commit action must answer "that is handled" — one
@@ -383,7 +438,20 @@ function Bookings() {
         qc.invalidateQueries({ queryKey: ["workspace-workline"] }),
       ]);
     },
-    onError: () => toast.error("We couldn’t update that appointment. Please try again."),
+    onError: (mutationError) => {
+      const kind = classifyBookingLifecycleFailure(
+        mutationError instanceof Error ? mutationError.message : undefined,
+      );
+      if (kind === "conflict") {
+        toast.error("That booking changed elsewhere. Refresh the queue and try again.");
+      } else if (kind === "forbidden") {
+        toast.error("Your role cannot make that lifecycle change.");
+      } else if (kind === "invalid") {
+        toast.error("That lifecycle change is not allowed from the booking’s current status.");
+      } else {
+        toast.error("The booking change could not be completed. No customer message was sent.");
+      }
+    },
   });
 
   const filteredRows = useMemo(() => {
@@ -540,7 +608,7 @@ function Bookings() {
 
         <nav className="workspace-booking-attention__routes" aria-label="Booking workflow context">
           <span>Schedule context</span>
-          <Link to="/dashboard/calendar" preload="intent">
+          <Link to="/dashboard/calendar" search={{ connected: undefined }} preload="intent">
             Calendar
           </Link>
           <Link to="/dashboard/staff-overrides" preload="intent">
@@ -599,9 +667,9 @@ function Bookings() {
       </section>
 
       <p id="booking-status-effect" className="workspace-booking-status-guidance">
-        Choose an existing status to update the appointment now. Rescheduling, cancellation
-        messaging, reminder replay, and bulk changes are managed through separate governed workflows
-        and are not changed here.
+        Only the permitted next lifecycle states are available. This workflow records an auditable,
+        version-checked operation; it does not reschedule, send cancellation messaging, replay
+        reminders, or trigger any provider action.
       </p>
 
       {visibleRows.length === 0 && (
@@ -651,23 +719,17 @@ function Bookings() {
                     {r.staff ? ` · ${r.staff.display_name}` : ""}
                   </span>
                 </div>
-                <select
-                  value={r.status}
-                  onChange={(e) => change.mutate({ id: r.id, status: e.target.value as Status })}
+                <BookingStatusControl
+                  booking={r}
+                  onTransition={(status) =>
+                    change.mutate({ id: r.id, status, expectedVersion: r.operation_version })
+                  }
+                  isPending={change.isPending && change.variables?.id === r.id}
                   disabled={
                     isLocalVisualFixture || (change.isPending && change.variables?.id === r.id)
                   }
-                  aria-busy={(change.isPending && change.variables?.id === r.id) || undefined}
-                  aria-describedby="booking-status-effect"
-                  aria-label={`${isLocalVisualFixture ? "Preview status for" : "Update status for"} ${r.customer_name || "booking"}`}
                   className={`workspace-booking-mobile-card__status ${statusStyle[r.status as Status]}`}
-                >
-                  {STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                />
               </article>
             ))}
           </div>
@@ -700,26 +762,18 @@ function Bookings() {
                     <td className="px-4 py-3">{r.service?.name ?? "—"}</td>
                     <td className="px-4 py-3">{r.staff?.display_name ?? "—"}</td>
                     <td className="px-4 py-3">
-                      <select
-                        value={r.status}
-                        onChange={(e) =>
-                          change.mutate({ id: r.id, status: e.target.value as Status })
+                      <BookingStatusControl
+                        booking={r}
+                        onTransition={(status) =>
+                          change.mutate({ id: r.id, status, expectedVersion: r.operation_version })
                         }
+                        isPending={change.isPending && change.variables?.id === r.id}
                         disabled={
                           isLocalVisualFixture ||
                           (change.isPending && change.variables?.id === r.id)
                         }
-                        aria-busy={(change.isPending && change.variables?.id === r.id) || undefined}
-                        aria-describedby="booking-status-effect"
-                        aria-label={`${isLocalVisualFixture ? "Preview status for" : "Update status for"} ${r.customer_name || "booking"}`}
                         className={`min-h-9 rounded-md border-0 px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60 ${statusStyle[r.status as Status]}`}
-                      >
-                        {STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </td>
                   </tr>
                 ))}
@@ -801,25 +855,22 @@ function Bookings() {
                               {r.staff ? ` · ${r.staff.display_name}` : ""}
                             </span>
                           </div>
-                          <select
-                            value={r.status}
-                            onChange={(event) =>
-                              change.mutate({ id: r.id, status: event.target.value as Status })
+                          <BookingStatusControl
+                            booking={r}
+                            onTransition={(status) =>
+                              change.mutate({
+                                id: r.id,
+                                status,
+                                expectedVersion: r.operation_version,
+                              })
                             }
-                            disabled={change.isPending && change.variables?.id === r.id}
-                            aria-busy={
-                              (change.isPending && change.variables?.id === r.id) || undefined
+                            isPending={change.isPending && change.variables?.id === r.id}
+                            disabled={
+                              isLocalVisualFixture ||
+                              (change.isPending && change.variables?.id === r.id)
                             }
-                            aria-describedby="booking-status-effect"
-                            aria-label={`Update status for ${r.customer_name || "booking"}`}
                             className={`workspace-day-booking__status ${statusStyle[r.status as Status]}`}
-                          >
-                            {STATUSES.map((status) => (
-                              <option key={status} value={status}>
-                                {status.replace("_", " ")}
-                              </option>
-                            ))}
-                          </select>
+                          />
                         </li>
                       ))}
                     </ul>

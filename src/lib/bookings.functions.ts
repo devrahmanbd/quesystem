@@ -2,6 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveCallerCompanyId } from "./company-access";
+import {
+  BOOKING_LIFECYCLE_STATUSES,
+  type BookingLifecycleStatus,
+  classifyBookingLifecycleFailure,
+} from "./booking-lifecycle";
 
 // Owner OR member — matches the `is_company_member` rule used by RLS everywhere
 // else. The previous owner-only lookup silently locked staff out of bookings.
@@ -9,79 +14,73 @@ const myCompanyId = resolveCallerCompanyId;
 
 export const listMyBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((data: unknown) =>
+    z.object({ limit: z.number().int().min(1).max(100).default(100) }).parse(data ?? {}),
+  )
+  .handler(async ({ data: input, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
-    const { data, error } = await context.supabase
+    const { data: canView, error: authorizationError } = await (context.supabase as any).rpc(
+      "can_view_booking_queue",
+      { _company_id: companyId },
+    );
+    if (authorizationError) throw new Error("BOOKING_OPERATIONS_UNAVAILABLE");
+    if (!canView) throw new Error("BOOKING_TRANSITION_FORBIDDEN");
+
+    const { data: rows, error } = await context.supabase
       .from("bookings")
       .select("*, service:services(name, duration_minutes), staff:staff_members(display_name)")
       .eq("company_id", companyId)
       .order("scheduled_at", { ascending: false })
-      .limit(500);
+      .limit(input.limit);
     if (error) throw error;
-    return data ?? [];
+    return rows ?? [];
   });
 
-const statusSchema = z.enum(["pending", "confirmed", "completed", "cancelled", "no_show"]);
+const statusSchema = z.enum(BOOKING_LIFECYCLE_STATUSES);
 
-export const updateBookingStatus = createServerFn({ method: "POST" })
+const transitionInput = z.object({
+  id: z.string().uuid(),
+  expectedVersion: z.number().int().min(1),
+  status: statusSchema,
+  operationId: z.string().uuid(),
+});
+
+/**
+ * The database RPC locks the booking row, validates tenant-scoped permission,
+ * checks the expected version, writes the immutable audit event, and blocks
+ * direct table updates. This function intentionally schedules no reminders or
+ * customer/provider side effects.
+ */
+export const transitionBookingForOperator = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
-    z.object({ id: z.string().uuid(), status: statusSchema }).parse(data),
-  )
+  .inputValidator((data: unknown) => transitionInput.parse(data))
   .handler(async ({ data, context }) => {
-    const companyId = await myCompanyId(context.supabase, context.userId);
-    const { data: updated, error } = await context.supabase
-      .from("bookings")
-      .update({ status: data.status })
-      .eq("id", data.id)
-      .eq("company_id", companyId)
-      .select()
-      .single();
-    if (error) throw error;
-
-    // Phase 15: status transitions feed the follow-up queue.
-    //   no_show     → noshow_recovery (plus rebook offer if the customer
-    //                 declined earlier)
-    //   completed   → first_visit_welcome when this is the customer's first
-    //                 completed booking (idempotent via the uniq key)
-    // These are fire-and-forget best-effort steps; the dashboard surface
-    // (ops-briefing route) can also trigger the same generation manually.
-    if (data.status === "no_show") {
-      try {
-        const { generateFollowUpsForBooking } = await import("./followup-tasks");
-        await generateFollowUpsForBooking({
-          bookingId: updated.id,
-          events: [{ type: "no_show" }],
-        });
-      } catch {
-        // Non-fatal — the reactToNoShow operator endpoint can be used to
-        // regenerate the recovery task if it failed here.
-      }
-    } else if (data.status === "completed") {
-      try {
-        const { generateFollowUpsForBooking } = await import("./followup-tasks");
-        const { data: companyBookings } = await context.supabase
-          .from("bookings")
-          .select("id, customer_email, customer_name")
-          .eq("company_id", companyId)
-          .eq("status", "completed")
-          .neq("id", updated.id)
-          .order("scheduled_at", { ascending: true });
-        const hasEarlierCompleted = (companyBookings ?? []).some(
-          (b: any) =>
-            b.customer_email &&
-            b.customer_email === (updated as any)?.customer_email &&
-            new Date(b.scheduled_at) < new Date((updated as any)?.scheduled_at),
-        );
-        if (!hasEarlierCompleted) {
-          await generateFollowUpsForBooking({
-            bookingId: updated.id,
-            events: [{ type: "first_completed_visit" }],
-          });
-        }
-      } catch {
-        // Non-fatal — the welcome task can be filed manually later.
-      }
+    await myCompanyId(context.supabase, context.userId);
+    const { data: updated, error } = await (context.supabase as any).rpc(
+      "transition_booking_for_operator",
+      {
+        _booking_id: data.id,
+        _expected_version: data.expectedVersion,
+        _next_status: data.status,
+        _operation_id: data.operationId,
+      },
+    );
+    if (error) {
+      const kind = classifyBookingLifecycleFailure(error.message);
+      if (error.code === "40001") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "42501") throw new Error("BOOKING_TRANSITION_FORBIDDEN");
+      if (error.code === "22023") throw new Error("BOOKING_TRANSITION_INVALID");
+      if (kind === "unavailable") throw new Error("BOOKING_OPERATIONS_UNAVAILABLE");
+      throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
     }
-    return updated;
+    const row = Array.isArray(updated) ? updated[0] : updated;
+    if (!row?.id) throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
+    return row as {
+      id: string;
+      status: BookingLifecycleStatus;
+      operation_version: number;
+      cancelled_at: string | null;
+      cancel_reason: string | null;
+      updated_at: string;
+    };
   });
