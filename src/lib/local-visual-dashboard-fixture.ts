@@ -159,3 +159,47 @@ export const LOCAL_VISUAL_BOOKING_OPERATIONS = {
   partial: false,
   fetchedAt: new Date().toISOString(),
 };
+
+/**
+ * Development-only owner scenario for the Recovery workspace. It supplies no
+ * mutable identifiers, delivery targets, or provider state and is inert in a
+ * production build.
+ */
+export const LOCAL_VISUAL_RECOVERY_QUEUE = {
+  tasks: [
+    {
+      id: "00000000-0000-4000-8000-000000000101",
+      kind: "noshow_recovery" as const,
+      title: "Follow up on a missed strategy session",
+      description: "Confirm whether the customer needs a new time before the day closes.",
+      priority: 0 as const,
+      status: "open" as const,
+      dueAt: inHours(-2),
+      createdAt: inHours(-6),
+    },
+    {
+      id: "00000000-0000-4000-8000-000000000102",
+      kind: "confirm_pending" as const,
+      title: "Resolve an unanswered confirmation",
+      description: "Review the booking record and choose the documented next step.",
+      priority: 1 as const,
+      status: "in_progress" as const,
+      dueAt: inHours(1),
+      createdAt: inHours(-3),
+    },
+    {
+      id: "00000000-0000-4000-8000-000000000103",
+      kind: "rebook_declined" as const,
+      title: "Review a declined booking request",
+      description: null,
+      priority: 2 as const,
+      status: "open" as const,
+      dueAt: inHours(18),
+      createdAt: inHours(-1),
+    },
+  ],
+  openCount: 3,
+  urgentCount: 2,
+  overdueCount: 1,
+  fetchedAt: new Date().toISOString(),
+};

@@ -25,6 +25,9 @@ export const ROUTE_PERMISSIONS: { prefix: string; permission: string | string[] 
   { prefix: "/dashboard/onboarding", permission: "onboarding.view" },
   { prefix: "/dashboard/pages", permission: "pages.manage" },
   { prefix: "/dashboard/payments", permission: "payments.manage" },
+  // Recovery is server-authorized owner work. The existing booking capability
+  // only controls client navigation; it never grants queue data by itself.
+  { prefix: "/dashboard/recovery", permission: "bookings.view" },
   { prefix: "/dashboard/reviews", permission: "reviews.manage" },
   { prefix: "/dashboard/security", permission: "security.view" },
   { prefix: "/dashboard/services", permission: "services.manage" },
