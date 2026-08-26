@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useRouterState, Link } from "@tansta
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
+  hasCapabilityRequirement,
   isCapabilityRequirementDiscoverable,
   isRegistryProtectedNamespace,
   routePolicyForPath,
@@ -66,9 +67,9 @@ function DashboardError({ error }: { error: Error }) {
 function GuardedOutlet() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const policy = routePolicyForPath(pathname);
-  const required = policy?.kind === "capability" ? policy.requirement : null;
-  const { has, hasAny, loading, error, isSuperAdmin, retry } = usePermissions({
-    enabled: Boolean(required),
+  const hasCapabilityPolicy = policy?.kind === "capability";
+  const { permissions, loading, error, isSuperAdmin, retry } = usePermissions({
+    enabled: hasCapabilityPolicy,
   });
 
   // The registry is a fail-closed route-discovery boundary. It does not grant
@@ -77,8 +78,9 @@ function GuardedOutlet() {
   if (isRegistryProtectedNamespace(pathname) && !policy) {
     return <AccessDenied requirement="registered capability" />;
   }
-  if (!required) return <Outlet />;
-  if (!isCapabilityRequirementDiscoverable(policy.requirement, policy.mode)) {
+  if (!policy || policy.kind !== "capability") return <Outlet />;
+  const { requirement, mode } = policy;
+  if (!isCapabilityRequirementDiscoverable(requirement, mode)) {
     return <CapabilityUnavailable />;
   }
   if (isSuperAdmin) return <Outlet />;
@@ -95,17 +97,23 @@ function GuardedOutlet() {
     );
   }
   if (error) return <PermissionsResolutionError onRetry={() => void retry()} />;
-  const ok = Array.isArray(required) ? hasAny(required) : has(required);
+  const ok = hasCapabilityRequirement(permissions, requirement, mode);
   if (ok) return <Outlet />;
 
-  return <AccessDenied requirement={Array.isArray(required) ? required.join(" / ") : required} />;
+  return (
+    <AccessDenied
+      requirement={typeof requirement === "string" ? requirement : requirement.join(" / ")}
+    />
+  );
 }
 
 function CapabilityUnavailable() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
       <div className="max-w-md">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Unavailable</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
+          Unavailable
+        </p>
         <h1 className="mt-4 font-display text-3xl">This workspace surface is not released</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Its source route is intentionally held behind lifecycle and operations gates. No customer
@@ -130,8 +138,7 @@ function AccessDenied({ requirement }: { requirement: string }) {
         <h1 className="mt-4 font-display text-3xl">You don't have access</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Ask your account owner to grant you the{" "}
-          <code className="rounded bg-muted px-1.5 py-0.5">{requirement}</code>{" "}
-          permission.
+          <code className="rounded bg-muted px-1.5 py-0.5">{requirement}</code> permission.
         </p>
         <Link
           to="/dashboard"
