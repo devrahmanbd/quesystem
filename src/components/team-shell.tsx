@@ -86,10 +86,15 @@ const teamLinks: TeamLink[] = [
     ownerOnly: true,
   },
   { to: "/dashboard/leads", label: "Leads", icon: User, group: "Growth", ownerOnly: true },
-  { to: "/dashboard/cms", label: "Content", icon: ScrollText, group: "Growth", ownerOnly: true },
+  {
+    to: "/dashboard/content",
+    label: "Content",
+    icon: ScrollText,
+    group: "Growth",
+    ownerOnly: true,
+  },
+  { to: "/dashboard/cms", label: "Posts", icon: FileText, group: "Growth", ownerOnly: true },
   { to: "/dashboard/pages", label: "Pages", icon: Layers, group: "Growth", ownerOnly: true },
-  { to: "/dashboard/forms", label: "Forms", icon: FileText, group: "Growth", ownerOnly: true },
-  { to: "/dashboard/embed", label: "Booking embed", icon: Globe, group: "Growth", ownerOnly: true },
   {
     to: "/dashboard/newsletter",
     label: "Newsletter",
