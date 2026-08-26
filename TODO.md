@@ -51,6 +51,13 @@
 - [ ] Deliver the visible CMS, Posts, Pages, Newsletter, Forms, booking embed, and QBX Recovery workspaces in the deployable dashboard with direct routes, permission-filtered navigation, truthful empty/degraded states, server authority, responsive evidence, and release-boundary labels.
 - [ ] Keep standalone form embeds, public newsletter expansion, customer webhooks, API keys, SDK, MCP, domains, and autonomous agent actions withheld until their corresponding authority, abuse, lifecycle, observability, accessibility, and disaster-recovery gates are evidenced.
 
+### E4.1 — Dashboard information density and task-first hierarchy
+
+- [ ] Audit every authenticated dashboard route for duplicate page labels, repeated shell context, decorative status copy, instructional paragraphs, and safety text that can be reduced without concealing an action, authority boundary, degraded state, or recovery requirement.
+- [ ] Replace generic hero headings and long introductory prose with concise route titles, task-first primary actions, contextual empty states, and disclosure-on-demand help; retain accessible names and clear error explanations.
+- [ ] Establish and test an authenticated dashboard content-density contract at desktop and phone widths so high-frequency work surfaces prioritize data and controls over repeated explanation.
+- [ ] Publish the decluttering increment only after representative owner, denied, loading, empty, and degraded route states retain truthful permission and operational messaging.
+
 ---
 
 ## Release-gate remediation program — 2026-08-22

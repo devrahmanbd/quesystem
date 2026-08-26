@@ -36,16 +36,14 @@ test.describe("local populated dashboard visual fixture", () => {
       await page.goto(`/dashboard?${fixtureQuery}`, { waitUntil: "domcontentloaded" });
       await expect(page).not.toHaveURL(/\/auth(\?|$)/);
       await expect(page.locator("#workspace-main")).toBeVisible({ timeout: 20_000 });
-      await expect(
-        page.getByRole("heading", { name: "Atlas Preview Workspace", exact: true }),
-      ).toBeVisible();
-      const workspaceHeading = page.getByRole("heading", {
-        name: "Atlas Preview Workspace",
-        exact: true,
-      });
+      await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+      const workspaceHeading = page.getByRole("heading", { name: "Today", exact: true });
       await expect(workspaceHeading).toHaveCSS("outline-style", "none");
       await expect(workspaceHeading).toHaveCSS("box-shadow", /rgb/);
-      await expect(page.getByRole("heading", { name: /today's schedule/i })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Atlas Preview Workspace", exact: true }),
+      ).toHaveCount(0);
       await expect(page.getByText("Strategy session")).toBeVisible();
       await page.screenshot({
         path: `${visualArtifactsRoot}/visual-regression/populated-${viewport.name}-decision-deck.png`,
