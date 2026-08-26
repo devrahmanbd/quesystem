@@ -121,6 +121,7 @@
 - [ ] Re-run the exact-revision Node production build and complete browser gate after RG-5 repairs; attach raw machine-readable evidence and retain a NO-GO decision until every release gate is green.
 - [ ] Classify and reconcile the full-suite static-contract drift revealed on 2026-08-26. Restore only evidence-backed production behaviors and their source-of-truth records; do not mark historical R4–R10 delivery rows complete, loosen assertions, or backfill claims merely to obtain a green test suite.
 - [ ] Establish an auditable release-suite ownership model: each release-blocking contract must either be actively maintained with a matching implementation, intentionally retired with a documented replacement, or kept outside the release gate until its planned capability has verifiable runtime evidence.
+- [ ] Audit the dashboard implemented and published from the actual GitHub-backed repository, then correct verified dashboard gaps only in that repository; do not use or present the separate bootstrap project as a dashboard implementation or preview.
 
 ---
 

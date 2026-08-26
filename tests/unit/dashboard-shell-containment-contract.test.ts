@@ -13,12 +13,15 @@ describe("canonical dashboard shell containment", () => {
     expect(dashboard).toMatch(/<WorkspaceShellProvider>\s*<TeamShell>/);
   });
 
-  it("renders legacy dashboard children as content-only when TeamShell already owns the workspace chrome", () => {
+  it("keeps dashboard children content-only inside TeamShell and composes the canonical shell outside it", () => {
     const shell = read("src/components/dashboard-shell.tsx");
 
     expect(shell).toContain("const insideWorkspaceShell = useWorkspaceShell()");
     expect(shell).toMatch(/if \(insideWorkspaceShell\)[\s\S]*?<TrialBanner \/>[\s\S]*?<section/);
-    expect(shell).toContain("return <LegacyDashboardShell>{children}</LegacyDashboardShell>");
+    expect(shell).toContain('import { TeamShell } from "@/components/team-shell"');
+    expect(shell).toContain('import { WorkspaceShellProvider } from "@/components/workspace-shell-context"');
+    expect(shell).toMatch(/return \(\s*<WorkspaceShellProvider>\s*<TeamShell>[\s\S]*?<TrialBanner \/>[\s\S]*?<section/);
+    expect(shell).not.toContain("LegacyDashboardShell");
   });
 
   it("localizes Locations table width to its own keyboard-focusable horizontal scroller", () => {
