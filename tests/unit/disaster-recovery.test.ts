@@ -36,6 +36,8 @@ import {
   completeDrill,
   listDrillResults,
   isDrCompliant,
+  emitDrBreachAlerts,
+  assessWalArchiveEvidence,
   WORKLOAD_TIERS,
 } from "../../src/lib/disaster-recovery.server";
 
@@ -65,6 +67,21 @@ function setupMock(resolver: () => any) {
   mockSupabase.from.mockImplementation(() => {
     callCount++;
     return { select: vi.fn().mockReturnValue(qb) };
+  });
+}
+
+function setupHealthMock({
+  backup,
+  wal,
+  drill = null,
+}: {
+  backup: any;
+  wal: any;
+  drill?: any;
+}) {
+  mockSupabase.from.mockImplementation((table: string) => {
+    const data = table === "backup_runs" ? backup : table === "wal_archive_state" ? wal : drill;
+    return { select: vi.fn().mockReturnValue(createChainableBuilder(() => ({ data, error: null }))) };
   });
 }
 
@@ -110,10 +127,10 @@ describe("getLastBackupAgeSeconds", () => {
 });
 
 describe("getWalGapSeconds", () => {
-  it("returns 0 when no WAL state", async () => {
+  it("returns null when no WAL state exists", async () => {
     setupMock(() => ({ data: null, error: null }));
     const result = await getWalGapSeconds(mockSupabase as any);
-    expect(result).toBe(0);
+    expect(result).toBeNull();
   });
 
   it("returns gap when state exists", async () => {
@@ -129,6 +146,33 @@ describe("getWalGapSeconds", () => {
   });
 });
 
+describe("assessWalArchiveEvidence", () => {
+  it("makes absent evidence unknown, non-compliant, and alerting", () => {
+    const evidence = assessWalArchiveEvidence(null, "tier_1");
+    expect(evidence).toMatchObject({ state: "unknown", gap_seconds: null, compliant: false, alert: true });
+  });
+
+  it("accepts a current, fresh observation within the tier threshold", () => {
+    const now = Date.now();
+    const evidence = assessWalArchiveEvidence(
+      { gap_seconds: 12, is_current: true, last_archived_at: new Date(now - 30_000).toISOString() },
+      "tier_1",
+      now,
+    );
+    expect(evidence).toMatchObject({ state: "current", gap_seconds: 12, compliant: true, alert: false });
+  });
+
+  it("marks a zero-gap but stale observation non-compliant", () => {
+    const now = Date.now();
+    const evidence = assessWalArchiveEvidence(
+      { gap_seconds: 0, is_current: true, last_archived_at: new Date(now - 301_000).toISOString() },
+      "tier_1",
+      now,
+    );
+    expect(evidence).toMatchObject({ state: "stale", gap_seconds: 0, compliant: false, alert: true });
+  });
+});
+
 describe("getBackupHealthSummary", () => {
   it("returns non-compliant when no backup exists", async () => {
     setupMock(() => ({ data: null, error: null }));
@@ -139,12 +183,16 @@ describe("getBackupHealthSummary", () => {
 
   it("returns compliant when backup is fresh (5 min ago)", async () => {
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    setupMock(() => ({ data: { created_at: fiveMinAgo }, error: null }));
+    setupHealthMock({
+      backup: { created_at: fiveMinAgo },
+      wal: { gap_seconds: 0, is_current: true, last_archived_at: new Date().toISOString() },
+    });
     const summary = await getBackupHealthSummary(mockSupabase as any, "tier_1");
     expect(summary.rpo_compliant).toBe(true);
     expect(summary.rpo_breached).toBe(false);
     expect(summary.last_backup_age_seconds).toBeLessThan(600);
-    expect(summary.wal_compliant).toBe(true); // gap = 0 < 300
+    expect(summary.wal_compliant).toBe(true);
+    expect(summary.wal_evidence_state).toBe("current");
   });
 
   it("returns RPO breached when backup is stale (3 hours ago)", async () => {
@@ -157,26 +205,27 @@ describe("getBackupHealthSummary", () => {
   });
 
   it("returns WAL alert when gap exceeds threshold", async () => {
-    // Override: first call (backup) returns fresh, second call (WAL) returns gap
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    const backupQb = createChainableBuilder(() => ({ data: { created_at: fiveMinAgo }, error: null }));
-    const walQb = createChainableBuilder(() => ({ data: { gap_seconds: 500 }, error: null }));
-    const drillQb = createChainableBuilder(() => ({ data: null, error: null }));
-
-    callCount = 0;
-    mockSupabase.from.mockImplementation(() => {
-      callCount++;
-      let qb;
-      if (callCount === 1) qb = backupQb;
-      else if (callCount === 2) qb = walQb;
-      else qb = drillQb;
-      return { select: vi.fn().mockReturnValue(qb) };
+    setupHealthMock({
+      backup: { created_at: fiveMinAgo },
+      wal: { gap_seconds: 500, is_current: true, last_archived_at: new Date().toISOString() },
     });
 
     const summary = await getBackupHealthSummary(mockSupabase as any, "tier_1");
     expect(summary.wal_alert).toBe(true);
     expect(summary.wal_compliant).toBe(false);
     expect(summary.wal_gap_seconds).toBe(500);
+  });
+
+  it("returns non-compliant when WAL evidence is absent even with a fresh backup", async () => {
+    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    setupHealthMock({ backup: { created_at: fiveMinAgo }, wal: null });
+
+    const summary = await getBackupHealthSummary(mockSupabase as any, "tier_1");
+    expect(summary.rpo_compliant).toBe(true);
+    expect(summary.wal_evidence_state).toBe("unknown");
+    expect(summary.wal_compliant).toBe(false);
+    expect(summary.wal_alert).toBe(true);
   });
 });
 
@@ -336,7 +385,10 @@ describe("listDrillResults", () => {
 describe("isDrCompliant", () => {
   it("returns compliant when all tiers healthy", async () => {
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    setupMock(() => ({ data: { created_at: fiveMinAgo }, error: null }));
+    setupHealthMock({
+      backup: { created_at: fiveMinAgo },
+      wal: { gap_seconds: 0, is_current: true, last_archived_at: new Date().toISOString() },
+    });
     const result = await isDrCompliant(mockSupabase as any);
     expect(result.compliant).toBe(true);
     expect(result.breaches).toHaveLength(0);
@@ -350,5 +402,42 @@ describe("isDrCompliant", () => {
     expect(result.compliant).toBe(false);
     expect(result.breaches.length).toBeGreaterThan(0);
     expect(result.breaches.some((b) => b.startsWith("tier_1"))).toBe(true);
+  });
+});
+
+describe("emitDrBreachAlerts", () => {
+  it("emits an explicit WAL alert when archive evidence is unknown", async () => {
+    const { logSecurityEvent } = await import("../../src/lib/security-events.server");
+
+    const emitted = await emitDrBreachAlerts(mockSupabase as any, [
+      {
+        tier: "tier_1",
+        rpo_target_seconds: 900,
+        rto_target_seconds: 3600,
+        last_backup_age_seconds: 60,
+        rpo_compliant: true,
+        rpo_breached: false,
+        wal_gap_seconds: null,
+        wal_evidence_state: "unknown",
+        wal_last_archived_age_seconds: null,
+        wal_compliant: false,
+        wal_alert: true,
+        last_drill_status: null,
+        last_drill_duration_seconds: null,
+        last_drill_rto_compliant: null,
+      },
+    ]);
+
+    expect(emitted).toBe(1);
+    expect(logSecurityEvent).toHaveBeenCalledWith(
+      mockSupabase,
+      expect.objectContaining({
+        event: "dr.wal_gap_alert",
+        payload: expect.objectContaining({
+          wal_evidence_state: "unknown",
+          wal_gap_seconds: null,
+        }),
+      }),
+    );
   });
 });
