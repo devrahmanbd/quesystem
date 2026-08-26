@@ -16,7 +16,6 @@ import {
   Bell,
   Calendar,
   CalendarClock,
-  CalendarRange,
   List,
   ListTodo,
   RefreshCw,
@@ -107,12 +106,8 @@ function BookingOperationsSummary({
         data-prism-degraded="unavailable"
       >
         <div>
-          <p className="workspace-eyebrow">Read-only operations visibility</p>
           <h2 id="booking-operations-title">Booking operations</h2>
-          <p>
-            The operations summary could not load. No replacement figures are shown while the source
-            is unavailable.
-          </p>
+          <p>Unavailable. No replacement figures are shown.</p>
         </div>
         <button
           type="button"
@@ -161,12 +156,8 @@ function BookingOperationsSummary({
     >
       <header className="workspace-booking-operations__header">
         <div>
-          <p className="workspace-eyebrow">Read-only operations visibility</p>
           <h2 id="booking-operations-title">Booking operations</h2>
-          <p>
-            A bounded, identity-free signal across lifecycle activity, reminder delivery, and
-            follow-up work. This view cannot send, replay, or change anything.
-          </p>
+          <p>Read-only overview</p>
         </div>
         <button
           type="button"
@@ -195,7 +186,6 @@ function BookingOperationsSummary({
             </span>
             <div>
               <h3>Recent lifecycle activity</h3>
-              <p>Latest {12} status changes, without booking or customer details.</p>
             </div>
           </header>
           {lifecycle.status === "unavailable" ? (
@@ -234,8 +224,7 @@ function BookingOperationsSummary({
               <Bell className="h-4 w-4" />
             </span>
             <div>
-              <h3>Reminder delivery overview</h3>
-              <p>Aggregate delivery states only; no recipient or provider information.</p>
+              <h3>Reminder delivery</h3>
             </div>
           </header>
           {reminders.status === "unavailable" ? (
@@ -272,7 +261,6 @@ function BookingOperationsSummary({
             </span>
             <div>
               <h3>Follow-up queue</h3>
-              <p>Workload counts by governed task type, never task content or assignees.</p>
             </div>
           </header>
           {followUps.status === "unavailable" ? (
@@ -444,16 +432,12 @@ function Bookings() {
     <div className="workspace-booking-workbench space-y-6">
       <header className="workspace-bookings-header workspace-bookings-header--atlas">
         <div>
-          <p className="workspace-eyebrow">Operations</p>
-          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">
+          <h1 className="workspace-display text-3xl font-bold text-[var(--ws-ink)]">
             Bookings{" "}
             <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">
               {filteredRows.length}
             </span>
           </h1>
-          <p className="mt-2 text-sm text-[var(--ws-muted)]">
-            Search, review, and update your upcoming booking workload.
-          </p>
         </div>
         <div
           className="workspace-view-switcher"
@@ -494,16 +478,8 @@ function Bookings() {
 
       <section className="workspace-booking-attention" aria-labelledby="booking-attention-title">
         <div className="workspace-booking-attention__lead">
-          <div className="workspace-booking-attention__glyph" aria-hidden="true">
-            <CalendarRange className="h-5 w-5" />
-          </div>
           <div>
-            <p className="workspace-eyebrow">Operator queue</p>
-            <h2 id="booking-attention-title">Move the next appointment forward</h2>
-            <p>
-              These are live booking states from your current workspace queue. A status change is
-              saved immediately and confirmed in this page.
-            </p>
+            <h2 id="booking-attention-title">Queue</h2>
           </div>
         </div>
 

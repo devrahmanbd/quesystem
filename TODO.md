@@ -58,6 +58,13 @@
 - [ ] Establish and test an authenticated dashboard content-density contract at desktop and phone widths so high-frequency work surfaces prioritize data and controls over repeated explanation.
 - [ ] Publish the decluttering increment only after representative owner, denied, loading, empty, and degraded route states retain truthful permission and operational messaging.
 
+### E4.2 — Minimal editorial workspace and governed customization
+
+- [ ] Establish a restrained editorial dashboard system: a quiet shell, compact typography hierarchy, content-first lists and forms, low-chrome navigation, and a limited semantic color system that avoids decorative panel density.
+- [ ] Introduce a user-scoped, reversible workspace-preference model only where the stored state has an explicit authority owner, bounded schema, accessible control, deterministic default, and failure-safe fallback; do not expose cosmetic controls that imply tenant-wide or operational authority.
+- [ ] Apply the system to representative high-frequency Overview, Bookings, Content, and Recovery surfaces, preserving direct route permissions, truthful empty/loading/degraded states, and mutation boundaries.
+- [ ] Validate desktop and phone visual hierarchy, keyboard operation, reduced-motion behavior, preference persistence/fallback, permission denial, and unavailable-data states before publishing any editorial redesign increment.
+
 ---
 
 ## Release-gate remediation program — 2026-08-22

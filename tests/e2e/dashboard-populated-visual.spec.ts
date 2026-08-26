@@ -36,15 +36,22 @@ test.describe("local populated dashboard visual fixture", () => {
       await page.goto(`/dashboard?${fixtureQuery}`, { waitUntil: "domcontentloaded" });
       await expect(page).not.toHaveURL(/\/auth(\?|$)/);
       await expect(page.locator("#workspace-main")).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
       const workspaceHeading = page.getByRole("heading", { name: "Today", exact: true });
-      await expect(workspaceHeading).toHaveCSS("outline-style", "none");
-      await expect(workspaceHeading).toHaveCSS("box-shadow", /rgb/);
+      await expect(workspaceHeading).toHaveCount(1);
       await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Atlas Preview Workspace", exact: true }),
       ).toHaveCount(0);
       await expect(page.getByText("Strategy session")).toBeVisible();
+
+      const accountMenu = page.getByRole("button", { name: "Open account menu" });
+      await accountMenu.click();
+      const compactDensity = page.getByRole("radio", { name: "Compact" });
+      await expect(compactDensity).toHaveAttribute("aria-checked", "false");
+      await compactDensity.click();
+      await expect(compactDensity).toHaveAttribute("aria-checked", "true");
+      await expect(page.locator(".que-workspace")).toHaveAttribute("data-density", "compact");
+      await accountMenu.click();
       await page.screenshot({
         path: `${visualArtifactsRoot}/visual-regression/populated-${viewport.name}-decision-deck.png`,
         fullPage: false,
@@ -88,7 +95,7 @@ test.describe("local populated dashboard visual fixture", () => {
       await expect(
         page.getByRole("heading", { name: "Booking operations", exact: true }),
       ).toBeVisible();
-      await expect(page.getByText("Reminder delivery overview", { exact: true })).toBeVisible();
+      await expect(page.getByText("Reminder delivery", { exact: true })).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Refresh booking operations summary" }),
       ).toBeVisible();

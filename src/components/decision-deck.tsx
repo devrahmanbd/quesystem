@@ -42,7 +42,7 @@ import { Link } from "@tanstack/react-router";
 /* Daylight Relay: decision-first daily workspace with factual schedule context. */
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   ArrowRight,
   CalendarPlus,
@@ -153,16 +153,13 @@ function DecisionLead({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="workspace-eyebrow">Top decision</p>
-        <h2 className="mt-0.5 text-xl font-bold text-[var(--ws-ink)]">{copy.title}</h2>
+        <h2 className="text-lg font-bold text-[var(--ws-ink)]">{copy.title}</h2>
         <p className="mt-1 text-sm text-[var(--ws-muted)]">
-          {copy.why}
           {kind === "confirm-bookings"
-            ? ` ${counts.awaitingCount} booking${counts.awaitingCount === 1 ? "" : "s"} on hold.`
-            : ""}
-          {kind === "resolve-conflict" && counts.hasConflict
-            ? " Overlap detected in the current window."
-            : ""}
+            ? `${counts.awaitingCount} booking${counts.awaitingCount === 1 ? "" : "s"} awaiting confirmation.`
+            : kind === "resolve-conflict" && counts.hasConflict
+              ? "A scheduling conflict needs review."
+              : copy.why}
         </p>
       </div>
       <Link
@@ -392,45 +389,6 @@ function DeckSkeleton() {
 }
 
 /**
- * A decorative header visual must never fail into an empty operations panel.
- * The hosted image remains an optional enhancement; the authored milestone
- * graphic is present on first render and persists whenever that asset cannot
- * be resolved locally or after a deployment asset-path change.
- */
-function WorkspaceHorizon({
-  upcomingCount,
-  nextConfirmedAt,
-}: {
-  upcomingCount: number;
-  nextConfirmedAt: string | null;
-}) {
-  const [assetReady, setAssetReady] = useState(false);
-  const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
-  return (
-    <div className="workspace-deck__horizon" aria-hidden="true" data-asset-ready={assetReady}>
-      <div className="workspace-deck__horizon-fallback">
-        <span className="workspace-deck__horizon-caption">Today’s flow</span>
-        <span className="workspace-deck__horizon-track">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="workspace-deck__horizon-note">
-          {next ? `${next.time} next` : "No confirmed time yet"} · {upcomingCount} upcoming
-        </span>
-      </div>
-      <img
-        src="/manus-storage/que-dashboard-operations-horizon_0d75f6c5.png"
-        alt=""
-        onLoad={() => setAssetReady(true)}
-        onError={() => setAssetReady(false)}
-      />
-    </div>
-  );
-}
-
-/**
  * Atlas evidence — a compact, source-backed context rail. The counts and next
  * scheduled time are rendered directly from the governed deck payload; this
  * component never estimates capacity, ownership, or performance.
@@ -498,7 +456,6 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     if (error && !isLocalVisualFixture) observeFailure(DECISION_DECK_ENDPOINT, error);
   }, [error, isLocalVisualFixture, observeFailure]);
 
-  const today = useMemo(() => dateFormatter.format(new Date()), []);
   const signals = useMemo(
     () =>
       momentumFrom({
@@ -510,21 +467,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
 
   return (
     <div className="workspace-deck-root">
-      <header className="workspace-deck__heading">
-        <div>
-          <h1 className="workspace-display">Today</h1>
-          <time
-            className="text-sm font-medium text-[var(--ws-muted)]"
-            dateTime={new Date().toISOString()}
-          >
-            {today}
-          </time>
-        </div>
-        <WorkspaceHorizon
-          upcomingCount={deck?.upcomingCount ?? 0}
-          nextConfirmedAt={deck?.nextConfirmedAt ?? null}
-        />
-      </header>
+      <h1 className="sr-only">Today</h1>
 
       {!isLocalVisualFixture && isLoading && <DeckSkeleton />}
 
