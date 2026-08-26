@@ -22,7 +22,7 @@ Every released increment must identify its route or API surface, server authorit
 | Recovery workspace | **Published read-only increment** | `/dashboard/recovery`, tenant-scoped owner authority, rate limit, bounded active `followup_tasks` view | No provider dispatch, calls, reschedules, task-close mutation, or automated customer action. |
 | Reminder orchestration | **Foundation only** | Idempotent reminder records and a due-reminder orchestration path | Runtime is a mixed inline cron sweep; it has no demonstrated transactional outbox, claim lease, dead-letter policy, or replay protocol. |
 | `job_queue` | **Foundation only** | PostgreSQL fallback queue, due-job index, basic attempt/error/completion columns | No durable claim token, lease expiry, processing state, retry schedule policy, dead-letter state, worker heartbeat, or reconciliation proof. |
-| Disaster-recovery monitoring | **Foundation only** | Tiered RPO/RTO definitions, `backup_runs`, `wal_archive_state`, `drill_results`, super-admin read model | Unknown/stale archive data can be interpreted as healthy; no verified archiver, external alert delivery, isolated restore rehearsal, or incident handoff evidence. |
+| Disaster-recovery monitoring | **Published R1 code candidate; deployment evidence pending** | Tiered RPO/RTO definitions, `backup_runs`, `wal_archive_state`, `drill_results`, super-admin read model, fail-closed `current`/`stale`/`unknown` WAL evidence, and a stable archiver upsert key | No verified archiver, external alert delivery/deduplication, isolated restore rehearsal, or incident handoff evidence. |
 | Backup and restore | **Foundation only — destructive path gated** | Super-admin backup history and direct JSON restore helper with checksum verification | Restore is not an isolated rehearsal system; no production restore may be claimed without an approved isolated-copy drill, reconciliation record, and rollback plan. |
 | QBX/voice automation | **Explicitly gated** | Schema-only voice schedule foundation | No approved dispatch runtime, consent/authorization evidence, provider ledger, human approval, or disaster/recovery evidence. |
 | Webhooks, API/SDK/MCP, embeds, domains | **Explicitly gated** | Partial internal schema and route foundations | No complete tenancy, abuse, lifecycle, observability, revocation, delivery, or recovery proof. |
@@ -44,9 +44,9 @@ Every released increment must identify its route or API surface, server authorit
 
 Deterministic side effects and reconciliation **must not depend on an agent schedule or browser session**. The required production runtime is a durable, deployment-owned worker or platform-native queue consumer with a stable identity, bounded concurrency, restart policy, health endpoint, structured logs, alerting, and least-privileged database access. The current `job_queue` fallback is insufficient until R2/R3 are implemented and operated.
 
-## First implementation boundary
+## R1 implementation boundary
 
-The next code increment is **R1 — Honest DR health**. It is deliberately narrow and has no destructive action:
+**R1 — Honest DR health** is published as code candidate `c6e097388af032a89cf848d294fa3289c08109ff`. It remains deliberately narrow, has no destructive action, and is not Germany-host deployment evidence:
 
 1. Model missing, stale, or non-current WAL evidence as `unknown`/unhealthy rather than a zero-second healthy gap.
 2. Preserve current super-admin authority and keep the UI read-only.
@@ -54,7 +54,7 @@ The next code increment is **R1 — Honest DR health**. It is deliberately narro
 4. Add contracts for unknown, stale, compliant, and breach states; preserve a visible unavailable state when source queries fail.
 5. Document the production prerequisite: a real archive monitor/worker must update `wal_archive_state`; synthetic seed data is not proof of continuity.
 
-R2 and later milestones remain deferred until R1 evidence is published. No PBX, automatic reschedule, customer contact, restore, provider replay, or queue-worker claim is included in R1.
+R2 and later milestones remain deferred until the R1 candidate’s operational prerequisite and deployment evidence are established. No PBX, automatic reschedule, customer contact, restore, provider replay, or queue-worker claim is included in R1.
 
 ## Rollback and recovery standard
 
