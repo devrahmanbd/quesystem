@@ -2,7 +2,9 @@
 
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
-**Candidate source commit:** `4c2860425e1d2b3a320417f3135b9e332c0876f3` (normal local commit; GitHub publication and commit-API verification pending).
+**Candidate source commit:** `4c2860425e1d2b3a320417f3135b9e332c0876f3` (published and GitHub commit-API verified).
+**Candidate-SHA evidence commit:** `be921ababe18fb692b48016dc7f6a6c700651b37` (published and GitHub commit-API verified).
+**Remote `main` at verification:** `be921ababe18fb692b48016dc7f6a6c700651b37` (local checkout synchronized before this final evidence update).
 **Scope:** Source-governed, aggregate and read-only disaster-recovery health evidence. It is not a backup, restore, drill, alerting, monitoring, or automation release.
 
 > **Evidence status:** The working tree contains a new redacted database read model, authenticated server boundary, canonical console, legacy operational containment, source contracts, development-only browser evidence, guarded disposable SQL fixture, and handoff. No database migration, backup, restore, drill, WAL update, alert, provider call, external notification, production/Germany-host operation, or customer-data action occurred. Database/RLS, controlled-app, egress, and data-preserving rollback proof remain mandatory.
@@ -69,4 +71,4 @@ Phase 9 does not enable backup creation, backup storage, restore execution, rest
 
 ## 6. Release conclusion
 
-Phase 9 is a **source-complete candidate only** pending normal GitHub publication, disposable database proof, controlled application/egress evidence, and a data-preserving recovery rehearsal. It improves the truthfulness and containment of recovery-health visibility; it makes no claim of recoverability, backup success, restoration readiness, monitoring coverage, alert delivery, or production readiness.
+Phase 9’s implementation candidate and candidate-SHA evidence record were published normally to `main` and verified through GitHub’s commit API. The current documentation update remains pending normal publication and final remote-head verification. Phase 9 is still **source-complete only** pending disposable database proof, controlled application/egress evidence, and a data-preserving recovery rehearsal. It improves the truthfulness and containment of recovery-health visibility; it makes no claim of recoverability, backup success, restoration readiness, monitoring coverage, alert delivery, or production readiness.
