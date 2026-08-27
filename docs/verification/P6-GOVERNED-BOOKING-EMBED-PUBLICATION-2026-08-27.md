@@ -2,7 +2,7 @@
 
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
-**Candidate source commit:** Pending normal commit; this record is committed with the Phase 6 source candidate and updated with the exact commit identifier after push verification.
+**Candidate source commit:** `239c4e2087a514703b09a57f4aecc15e82bbed41` (`feat(embed): govern booking embed publications`).
 **Published GitHub `main` verification:** Pending normal push and GitHub commit-API verification.
 **Scope:** One tenant-governed booking-frame publication lifecycle. This is not an operational release claim for custom forms, customer data collection, analytics, custom domains/DNS, CDN/cache behavior, quotas, providers, webhooks, queues, SDK/MCP, QBX, newsletter/form delivery, or automation.
 
