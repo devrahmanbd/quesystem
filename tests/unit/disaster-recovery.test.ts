@@ -230,116 +230,25 @@ describe("getBackupHealthSummary", () => {
 });
 
 describe("startDrill", () => {
-  it("returns a drill ID on success", async () => {
-    const drillId = "test-drill-id";
-    const insertQb = createChainableBuilder(() => ({ data: { id: drillId }, error: null }));
-    insertQb.select = vi.fn().mockReturnValue(createChainableBuilder(() => ({ data: { id: drillId }, error: null })));
-    const defaultQb = createChainableBuilder(() => ({ data: null, error: null }));
-
-    mockSupabase.from.mockImplementation(() => {
-      return { select: vi.fn().mockReturnValue(defaultQb), insert: vi.fn().mockReturnValue(insertQb) };
-    });
-
-    const result = await startDrill(mockSupabase as any, {
+  it("fails closed rather than inserting a drill", async () => {
+    await expect(startDrill(mockSupabase as any, {
       drillType: "weekly",
       tier: "tier_1",
-    });
-    expect(result).toBe(drillId);
-  });
-
-  it("returns null on insert failure", async () => {
-    const insertQb = createChainableBuilder(() => ({ data: null, error: { message: "constraint violation" } }));
-    insertQb.select = vi.fn().mockReturnValue(createChainableBuilder(() => ({ data: null, error: { message: "constraint violation" } })));
-    const defaultQb = createChainableBuilder(() => ({ data: null, error: null }));
-
-    mockSupabase.from.mockImplementation(() => {
-      return { select: vi.fn().mockReturnValue(defaultQb), insert: vi.fn().mockReturnValue(insertQb) };
-    });
-
-    const result = await startDrill(mockSupabase as any, {
-      drillType: "monthly",
-      tier: "tier_1",
-    });
-    expect(result).toBeNull();
+    })).rejects.toMatchObject({ status: 410 });
+    expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 });
 
 describe("completeDrill", () => {
-  it("returns true on success", async () => {
-    let n = 0;
-    const resolver = () => {
-      n++;
-      if (n === 1) return { data: { rto_target_seconds: 3600 }, error: null };
-      return { data: null, error: null };
-    };
-    const qb = createChainableBuilder(resolver);
-    const updateQb = createChainableBuilder(() => ({ data: null, error: null }));
-
-    mockSupabase.from.mockImplementation(() => {
-      return { select: vi.fn().mockReturnValue(qb), update: vi.fn().mockReturnValue(updateQb) };
-    });
-
-    const result = await completeDrill(mockSupabase as any, {
+  it("fails closed rather than reading or updating a drill", async () => {
+    await expect(completeDrill(mockSupabase as any, {
       drillId: "test",
       status: "success",
       durationSeconds: 1800,
       lastBackupAgeSeconds: 300,
       walGapSeconds: 0,
-    });
-    expect(result).toBe(true);
-  });
-
-  it("returns false when drill not found", async () => {
-    // The code does `const { data: drill } = await ...maybeSingle()` then `if (!drill) return false`
-    // So maybeSingle must return { data: null, error: null } for the not-found case
-    const qb = createChainableBuilder(() => ({ data: null, error: null }));
-    const updateQb = createChainableBuilder(() => ({ data: null, error: null }));
-    mockSupabase.from.mockImplementation(() => {
-      return { select: vi.fn().mockReturnValue(qb), update: vi.fn().mockReturnValue(updateQb) };
-    });
-
-    const result = await completeDrill(mockSupabase as any, {
-      drillId: "nonexistent",
-      status: "success",
-      durationSeconds: 100,
-      lastBackupAgeSeconds: null,
-      walGapSeconds: null,
-    });
-    expect(result).toBe(false);
-  });
-
-  it("logs security event on drill failure", async () => {
-    const { logSecurityEvent } = await import("../../src/lib/security-events.server");
-    const drillId = "failed-drill";
-
-    // The resolver must return the drill row consistently
-    const qb = createChainableBuilder(() => ({ data: { rto_target_seconds: 3600 }, error: null }));
-    const updateQb = createChainableBuilder(() => ({ data: null, error: null }));
-
-    mockSupabase.from.mockImplementation(() => {
-      return { select: vi.fn().mockReturnValue(qb), update: vi.fn().mockReturnValue(updateQb) };
-    });
-
-    await completeDrill(mockSupabase as any, {
-      drillId,
-      status: "failure",
-      durationSeconds: 5000,
-      lastBackupAgeSeconds: 9999,
-      walGapSeconds: 500,
-      notes: "WAL replay failed",
-    });
-
-    expect(logSecurityEvent).toHaveBeenCalledWith(
-      mockSupabase,
-      expect.objectContaining({
-        event: "dr.drill_failure",
-        severity: 3,
-        payload: expect.objectContaining({
-          drill_id: drillId,
-          rto_exceeded: true,
-        }),
-      }),
-    );
+    })).rejects.toMatchObject({ status: 410 });
+    expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 });
 
@@ -406,10 +315,8 @@ describe("isDrCompliant", () => {
 });
 
 describe("emitDrBreachAlerts", () => {
-  it("emits an explicit WAL alert when archive evidence is unknown", async () => {
-    const { logSecurityEvent } = await import("../../src/lib/security-events.server");
-
-    const emitted = await emitDrBreachAlerts(mockSupabase as any, [
+  it("fails closed rather than emitting an alert from recovery evidence", async () => {
+    await expect(emitDrBreachAlerts(mockSupabase as any, [
       {
         tier: "tier_1",
         rpo_target_seconds: 900,
@@ -426,18 +333,7 @@ describe("emitDrBreachAlerts", () => {
         last_drill_duration_seconds: null,
         last_drill_rto_compliant: null,
       },
-    ]);
-
-    expect(emitted).toBe(1);
-    expect(logSecurityEvent).toHaveBeenCalledWith(
-      mockSupabase,
-      expect.objectContaining({
-        event: "dr.wal_gap_alert",
-        payload: expect.objectContaining({
-          wal_evidence_state: "unknown",
-          wal_gap_seconds: null,
-        }),
-      }),
-    );
+    ])).rejects.toMatchObject({ status: 410 });
+    expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 });

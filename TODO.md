@@ -135,6 +135,18 @@
 - [ ] Obtain controlled DevOps migration, database/RLS, one-time-secret/non-recovery, API/webhook `410` containment, application, egress, and data-preserving rollback-rehearsal proof before presenting Phase 8 as operationally release-ready.
 - [ ] Keep public API access, scopes, key rotation, SDK/MCP, webhooks, queues/workers, retries, cron actions, providers, calendar write-back, customer action links, email/SMS/WhatsApp/voice/QBX, AI, analytics, custom domains/DNS, and automation deferred until their dedicated authority, abuse, privacy/retention, observability, recovery, approval, and independent-evidence gates pass.
 
+### E2.8 — Phase 9 governed disaster-recovery health (read-only evidence slice)
+
+> **Completion rule:** Phase 9 governs visibility of redacted recovery evidence only. It does not constitute backup, restoration, drill, alerting, monitoring, automation, or production-recoverability completion.
+
+- [x] Record the bounded reliability decision in `docs/phase-9-governed-dr-health-scope-2026-08-27.md`: aggregate and redacted health facts, explicit `current`/`stale`/`unknown` truth, dedicated authority, and no control surface.
+- [x] Add database-owned governed DR-health and drill read RPCs; direct-table privilege revocation; super-admin enforcement; aggregate/redacted projections; canonical `/dashboard/reliability`; local fixture; and retirement of legacy backup/restore/drill/WAL/alert/hook surfaces.
+- [x] Add source contracts, a rollback-only loopback-only authority runner, browser fixture, Phase 9 verification record, and DevOps handoff. The production build, focused reliability contracts, release contracts, and local browser fixture pass.
+- [ ] Run `pnpm run test:security:governed-dr-health-local` against an approved disposable/restored loopback target only. With no `SECURITY_TEST_TARGET=p9-local-disposable` and `P9_LOCAL_DATABASE_URL`, the runner correctly refuses before connection; no database has been touched.
+- [ ] Obtain controlled migration, database/RLS/redaction, legacy-operation containment, app/egress, independently approved recovery-rehearsal, and data-preserving rollback evidence before calling Phase 9 operationally ready.
+- [ ] Provide an approved isolated backend target or explicit test-environment skip policy for the existing `tests/unit/domain-isolation-server.test.ts` integration suite; it currently times out rather than being weakened to make the full unit suite green.
+- [ ] Keep backup creation/storage, restore execution, drills, WAL management, retention, verification workers, monitoring, alerts, notifications, providers, webhooks, queues/workers, cron, APIs/SDK/MCP, AI, customer action links, and autonomous remediation deferred pending their dedicated authority, safety, privacy/retention, observability, incident/rollback, controlled-evidence, and approval gates.
+
 ### E3 — Incident management, observability, and disaster recovery
 
 - [ ] Establish structured application, audit, security, and job-event telemetry with tenant-safe correlation IDs, request IDs, redaction, retention policy, and least-privilege operational access.

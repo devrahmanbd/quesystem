@@ -8,7 +8,7 @@
  * can never grant data or permit a server mutation.
  */
 
-export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-8-governed-developer-keys" as const;
+export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-9-governed-dr-health" as const;
 
 /** Roles currently persisted by workspace-access.functions.ts. */
 export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "staff"] as const;
@@ -55,6 +55,7 @@ export const CAPABILITIES = [
   "pages.publish",
   "payments.manage",
   "reviews.manage",
+  "reliability.view",
   "security.view",
   "services.manage",
   "staff.manage",
@@ -89,6 +90,7 @@ const sourceVisibleUnreleased = new Set<Capability>([
   "forms.manage",
   "newsletter.manage",
   "pages.manage",
+  "reliability.view",
 ]);
 
 /**
@@ -341,6 +343,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     kind: "capability",
     description: "Recovery overview",
     requirement: "bookings.view",
+    mode: "any",
+  },
+  {
+    prefix: "/dashboard/reliability",
+    kind: "capability",
+    description: "Governed disaster-recovery health evidence",
+    requirement: "reliability.view",
     mode: "any",
   },
   {

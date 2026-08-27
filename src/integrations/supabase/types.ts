@@ -4928,6 +4928,27 @@ export type Database = {
           status: string;
         }[];
       };
+      get_governed_dr_health: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          backup_evidence_state: string;
+          backup_rpo_compliant: boolean;
+          drill_evidence_state: string;
+          last_backup_age_seconds: number | null;
+          last_drill_duration_seconds: number | null;
+          last_drill_rto_compliant: boolean | null;
+          last_verified_drill_at: string | null;
+          observed_at: string;
+          overall_state: string;
+          rpo_target_seconds: number;
+          rto_target_seconds: number;
+          tier: string;
+          wal_compliant: boolean;
+          wal_evidence_state: string;
+          wal_gap_seconds: number | null;
+          wal_last_archived_age_seconds: number | null;
+        }[];
+      };
       list_governed_developer_keys: {
         Args: { _company_id: string };
         Returns: {
@@ -4941,6 +4962,19 @@ export type Database = {
           reason_code: string;
           revoked_at: string | null;
           status: string;
+        }[];
+      };
+      list_governed_dr_drills: {
+        Args: { _limit?: number };
+        Returns: {
+          completed_at: string | null;
+          drill_type: string;
+          duration_seconds: number | null;
+          id: string;
+          rto_compliant: boolean | null;
+          rto_target_seconds: number | null;
+          status: string;
+          tier: string;
         }[];
       };
       revoke_governed_developer_key: {

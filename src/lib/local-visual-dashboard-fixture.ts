@@ -52,6 +52,7 @@ export const LOCAL_VISUAL_OWNER_PERMISSIONS = [
   "communications.manage",
   "developer_keys.manage",
   "pages.manage",
+  "reliability.view",
   "newsletter.manage",
   "forms.manage",
   "embeds.manage",
@@ -194,6 +195,93 @@ export const LOCAL_VISUAL_GOVERNED_DEVELOPER_KEYS = [
     revoked_at: inHours(-1),
   },
 ];
+
+/**
+ * Phase 9 fixture data is aggregate recovery evidence only. It includes no
+ * backup location, storage credential, WAL segment, database name, restore
+ * target, drill log, alert destination, or operation identifier.
+ */
+export const LOCAL_VISUAL_GOVERNED_DR_HEALTH = {
+  overallState: "unknown" as const,
+  tiers: [
+    {
+      tier: "tier_1" as const,
+      rpo_target_seconds: 900,
+      rto_target_seconds: 3600,
+      backup_evidence_state: "current" as const,
+      last_backup_age_seconds: 540,
+      backup_rpo_compliant: true,
+      wal_evidence_state: "unknown" as const,
+      wal_gap_seconds: null,
+      wal_last_archived_age_seconds: null,
+      wal_compliant: false,
+      drill_evidence_state: "verified" as const,
+      last_verified_drill_at: inHours(-24),
+      last_drill_duration_seconds: 1240,
+      last_drill_rto_compliant: true,
+      overall_state: "unknown" as const,
+      observed_at: inHours(0),
+    },
+    {
+      tier: "tier_2" as const,
+      rpo_target_seconds: 3600,
+      rto_target_seconds: 14400,
+      backup_evidence_state: "stale" as const,
+      last_backup_age_seconds: 7200,
+      backup_rpo_compliant: false,
+      wal_evidence_state: "current" as const,
+      wal_gap_seconds: 300,
+      wal_last_archived_age_seconds: 300,
+      wal_compliant: true,
+      drill_evidence_state: "not_recorded" as const,
+      last_verified_drill_at: null,
+      last_drill_duration_seconds: null,
+      last_drill_rto_compliant: null,
+      overall_state: "breach" as const,
+      observed_at: inHours(0),
+    },
+    {
+      tier: "tier_3" as const,
+      rpo_target_seconds: 86400,
+      rto_target_seconds: 86400,
+      backup_evidence_state: "unknown" as const,
+      last_backup_age_seconds: null,
+      backup_rpo_compliant: false,
+      wal_evidence_state: "unknown" as const,
+      wal_gap_seconds: null,
+      wal_last_archived_age_seconds: null,
+      wal_compliant: false,
+      drill_evidence_state: "overdue_or_stale" as const,
+      last_verified_drill_at: inHours(-24 * 120),
+      last_drill_duration_seconds: 72000,
+      last_drill_rto_compliant: true,
+      overall_state: "unknown" as const,
+      observed_at: inHours(0),
+    },
+  ],
+  drills: [
+    {
+      id: "00000000-0000-4000-8000-000000000401",
+      tier: "tier_1" as const,
+      drill_type: "monthly" as const,
+      status: "success" as const,
+      completed_at: inHours(-24),
+      duration_seconds: 1240,
+      rto_target_seconds: 3600,
+      rto_compliant: true,
+    },
+    {
+      id: "00000000-0000-4000-8000-000000000402",
+      tier: "tier_2" as const,
+      drill_type: "monthly" as const,
+      status: "failure" as const,
+      completed_at: inHours(-24 * 7),
+      duration_seconds: 7200,
+      rto_target_seconds: 14400,
+      rto_compliant: true,
+    },
+  ],
+};
 
 /**
  * P1 visual data is deliberately aggregate-only. It has no booking ids,
