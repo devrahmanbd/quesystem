@@ -33,13 +33,13 @@ type WorkspaceSidebarV2Props = {
 function groupDetails(group: NavGroupId) {
   switch (group) {
     case "Work":
-      return { label: "Run today" };
+      return { label: "Daily work" };
     case "Business":
-      return { label: "Build" };
+      return { label: "Workspace" };
     case "Growth":
-      return { label: "Publish" };
+      return { label: "Content & growth" };
     default:
-      return { label: "Connect" };
+      return { label: "System" };
   }
 }
 

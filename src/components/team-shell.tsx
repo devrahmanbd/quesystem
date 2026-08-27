@@ -35,10 +35,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { hasMyCustomerAppointmentContext } from "@/lib/customer.functions";
 import { usePersonaScope } from "@/hooks/use-persona";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
-import {
-  canDiscoverCapabilityRequirement,
-  routePolicyForPath,
-} from "@/lib/capability-registry";
+import { canDiscoverCapabilityRequirement, routePolicyForPath } from "@/lib/capability-registry";
 import { PersonaSwitcher } from "@/components/persona-switcher";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
@@ -80,7 +77,9 @@ const teamLinks: TeamLink[] = [
   { to: "/dashboard/content", label: "Content", icon: ScrollText, group: "Growth" },
   { to: "/dashboard/cms", label: "Posts", icon: FileText, group: "Growth" },
   { to: "/dashboard/pages", label: "Pages", icon: Layers, group: "Growth" },
+  { to: "/dashboard/forms", label: "Forms", icon: ScrollText, group: "Growth" },
   { to: "/dashboard/newsletter", label: "Newsletter", icon: Megaphone, group: "Growth" },
+  { to: "/dashboard/embed", label: "Booking embed", icon: Globe, group: "Growth" },
   { to: "/dashboard/billing", label: "Billing", icon: BadgeDollarSign, group: "System" },
   { to: "/dashboard/integrations", label: "Integrations", icon: Network, group: "System" },
 ];
@@ -183,12 +182,25 @@ export function TeamShell({ children }: { children: ReactNode }) {
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
       ? teamLinksOrdered.filter((link) => canNavigateTo(link.to))
       : [];
-  const mobileDockLinks = visibleLinks.filter((link) => link.group === "Work");
+  // Recovery remains discoverable in the full navigator, while the fixed
+  // mobile dock intentionally stays on the five audited daily work routes.
+  // This prevents a sixth destination from compressing touch targets or
+  // undermining the canonical daily sequence.
+  const mobileDockLinks = DAILY_NAV_ORDER.flatMap(({ to }) => {
+    const link = visibleLinks.find((candidate) => candidate.to === to);
+    return link ? [link] : [];
+  });
   const activeRouteLabel =
     visibleLinks.find(
       (link) =>
         pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`)),
     )?.label ?? "Workspace";
+  const showLiveWorkline =
+    hasVerifiedWorkspaceAccess &&
+    !localVisualFixture &&
+    DAILY_NAV_ORDER.some(
+      ({ to }) => pathname === to || (to !== "/dashboard" && pathname.startsWith(`${to}/`)),
+    );
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
   // drift between contract and component is visible in the module graph.
@@ -341,7 +353,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           )}
 
           <header
-            className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-16 min-w-0 items-center justify-between px-4 backdrop-blur-xl lg:px-8"
+            className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-14 min-w-0 items-center justify-between px-4 lg:h-16 lg:px-8"
             data-prism-zone="navigation"
           >
             <div className="workspace-topbar__leading flex min-w-0 items-center gap-3">
@@ -495,7 +507,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          {hasVerifiedWorkspaceAccess && !localVisualFixture && (
+          {showLiveWorkline && (
             <div className="workspace-workline-wrap min-w-0" suppressHydrationWarning>
               {/* Hydration guard: on the server the workline renders its pending
                   skeleton while the client hydrates with live data (or the
