@@ -113,6 +113,7 @@ import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
 import { Route as ApiV1SchedulesRouteImport } from './routes/api/v1/schedules'
 import { Route as ApiV1WebhooksRouteImport } from './routes/api/v1/webhooks'
 import { Route as EmbedQueEmbedV1RouteImport } from './routes/embed/que-embed.v1'
+import { Route as EmbedQueEmbedV2RouteImport } from './routes/embed/que-embed.v2'
 import { Route as USlugIndexRouteImport } from './routes/u.$slug.index'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as USlugAccountRouteImport } from './routes/u.$slug.account'
@@ -718,6 +719,11 @@ const EmbedQueEmbedV1Route = EmbedQueEmbedV1RouteImport.update({
   path: '/embed/que-embed/v1',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmbedQueEmbedV2Route = EmbedQueEmbedV2RouteImport.update({
+  id: '/embed/que-embed/v2',
+  path: '/embed/que-embed/v2',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const USlugIndexRoute = USlugIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1000,6 +1006,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/schedules': typeof ApiV1SchedulesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRoute
   '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
+  '/embed/que-embed/v2': typeof EmbedQueEmbedV2Route
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -1136,6 +1143,7 @@ export interface FileRoutesByTo {
   '/api/v1/schedules': typeof ApiV1SchedulesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRoute
   '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
+  '/embed/que-embed/v2': typeof EmbedQueEmbedV2Route
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -1276,6 +1284,7 @@ export interface FileRoutesById {
   '/api/v1/schedules': typeof ApiV1SchedulesRouteWithChildren
   '/api/v1/webhooks': typeof ApiV1WebhooksRoute
   '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
+  '/embed/que-embed/v2': typeof EmbedQueEmbedV2Route
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -1416,6 +1425,7 @@ export interface FileRouteTypes {
     | '/api/v1/schedules'
     | '/api/v1/webhooks'
     | '/embed/que-embed/v1'
+    | '/embed/que-embed/v2'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
     | '/u/$slug/book'
@@ -1552,6 +1562,7 @@ export interface FileRouteTypes {
     | '/api/v1/schedules'
     | '/api/v1/webhooks'
     | '/embed/que-embed/v1'
+    | '/embed/que-embed/v2'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
     | '/u/$slug/book'
@@ -1691,6 +1702,7 @@ export interface FileRouteTypes {
     | '/api/v1/schedules'
     | '/api/v1/webhooks'
     | '/embed/que-embed/v1'
+    | '/embed/que-embed/v2'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
     | '/u/$slug/book'
@@ -1772,6 +1784,7 @@ export interface RootRouteChildren {
   ApiV1SchedulesRoute: typeof ApiV1SchedulesRouteWithChildren
   ApiV1WebhooksRoute: typeof ApiV1WebhooksRoute
   EmbedQueEmbedV1Route: typeof EmbedQueEmbedV1Route
+  EmbedQueEmbedV2Route: typeof EmbedQueEmbedV2Route
   ApiPublicCronDomainRecheckRoute: typeof ApiPublicCronDomainRecheckRoute
   ApiPublicCronDomainVerifyRoute: typeof ApiPublicCronDomainVerifyRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
@@ -2525,6 +2538,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmbedQueEmbedV1RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/embed/que-embed/v2': {
+      id: '/embed/que-embed/v2'
+      path: '/embed/que-embed/v2'
+      fullPath: '/embed/que-embed/v2'
+      preLoaderRoute: typeof EmbedQueEmbedV2RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$slug/': {
       id: '/u/$slug/'
       path: '/'
@@ -3046,6 +3066,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1SchedulesRoute: ApiV1SchedulesRouteWithChildren,
   ApiV1WebhooksRoute: ApiV1WebhooksRoute,
   EmbedQueEmbedV1Route: EmbedQueEmbedV1Route,
+  EmbedQueEmbedV2Route: EmbedQueEmbedV2Route,
   ApiPublicCronDomainRecheckRoute: ApiPublicCronDomainRecheckRoute,
   ApiPublicCronDomainVerifyRoute: ApiPublicCronDomainVerifyRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,

@@ -8,7 +8,7 @@
  * can never grant data or permit a server mutation.
  */
 
-export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-5-governed-pages" as const;
+export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-6-governed-booking-embeds" as const;
 
 /** Roles currently persisted by workspace-access.functions.ts. */
 export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "staff"] as const;
@@ -38,7 +38,7 @@ export const CAPABILITIES = [
   "cms.manage",
   "coupons.manage",
   "domains.manage",
-  "embed.manage",
+  "embeds.manage",
   "forms.manage",
   "gallery.manage",
   "inbox.view",
@@ -82,7 +82,7 @@ const sourceVisibleUnreleased = new Set<Capability>([
   "builder.manage",
   "cms.manage",
   "domains.manage",
-  "embed.manage",
+  "embeds.manage",
   "forms.manage",
   "newsletter.manage",
   "pages.manage",
@@ -203,7 +203,7 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
       "pages.publish",
       "newsletter.manage",
       "forms.manage",
-      "embed.manage",
+      "embeds.manage",
     ],
     mode: "any",
   },
@@ -232,7 +232,7 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     prefix: "/dashboard/embed",
     kind: "capability",
     description: "Booking embeds",
-    requirement: "embed.manage",
+    requirement: "embeds.manage",
     mode: "any",
   },
   {

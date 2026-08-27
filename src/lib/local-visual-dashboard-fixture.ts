@@ -38,7 +38,7 @@ export const LOCAL_VISUAL_OWNER_PERMISSIONS = [
   "pages.manage",
   "newsletter.manage",
   "forms.manage",
-  "embed.manage",
+  "embeds.manage",
 ];
 
 /**

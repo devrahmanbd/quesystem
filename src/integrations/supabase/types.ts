@@ -67,6 +67,151 @@ export type Database = {
           },
         ];
       };
+      booking_embed_lifecycle_events: {
+        Row: {
+          action: string;
+          actor_id: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          next_status: string;
+          next_version: number;
+          operation_id: string;
+          payload: Json;
+          previous_status: string | null;
+          previous_version: number;
+          publication_id: string;
+        };
+        Insert: {
+          action: string;
+          actor_id: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          next_status: string;
+          next_version: number;
+          operation_id: string;
+          payload?: Json;
+          previous_status?: string | null;
+          previous_version: number;
+          publication_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          next_status?: string;
+          next_version?: number;
+          operation_id?: string;
+          payload?: Json;
+          previous_status?: string | null;
+          previous_version?: number;
+          publication_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "booking_embed_lifecycle_events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_embed_lifecycle_events_publication_id_fkey";
+            columns: ["publication_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_embed_publications";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      booking_embed_publication_origins: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          origin: string;
+          publication_id: string;
+          retired_at: string | null;
+          retired_by: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          origin: string;
+          publication_id: string;
+          retired_at?: string | null;
+          retired_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          origin?: string;
+          publication_id?: string;
+          retired_at?: string | null;
+          retired_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "booking_embed_publication_origins_publication_id_fkey";
+            columns: ["publication_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_embed_publications";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      booking_embed_publications: {
+        Row: {
+          booking_slug: string;
+          company_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          operation_version: number;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          revoke_reason: string | null;
+          status: string;
+        };
+        Insert: {
+          booking_slug: string;
+          company_id: string;
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          operation_version?: number;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          revoke_reason?: string | null;
+          status?: string;
+        };
+        Update: {
+          booking_slug?: string;
+          company_id?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          operation_version?: number;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          revoke_reason?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "booking_embed_publications_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -4554,6 +4699,41 @@ export type Database = {
         }[];
       };
       can_edit_cms: { Args: { _uid: string }; Returns: boolean };
+      change_booking_embed_origin: {
+        Args: {
+          _command: string;
+          _expected_version: number;
+          _operation_id: string;
+          _origin: string;
+          _publication_id: string;
+        };
+        Returns: {
+          booking_slug: string;
+          company_id: string;
+          operation_version: number;
+          primary_origin: string;
+          publication_id: string;
+          revoked_at: string | null;
+          status: string;
+        }[];
+      };
+      create_booking_embed_publication: {
+        Args: {
+          _booking_slug: string;
+          _company_id: string;
+          _operation_id: string;
+          _origin: string;
+        };
+        Returns: {
+          booking_slug: string;
+          company_id: string;
+          operation_version: number;
+          primary_origin: string;
+          publication_id: string;
+          revoked_at: string | null;
+          status: string;
+        }[];
+      };
       create_page_draft_for_editor: {
         Args: {
           _blocks: Json;
@@ -4631,6 +4811,27 @@ export type Database = {
       };
       mark_abandoned_checkouts: { Args: never; Returns: number };
       promote_scheduled_pages: { Args: never; Returns: number };
+      resolve_booking_embed_frame_policy: {
+        Args: { _booking_slug: string; _publication_id: string };
+        Returns: { frame_ancestors: string }[];
+      };
+      revoke_booking_embed_publication: {
+        Args: {
+          _expected_version: number;
+          _operation_id: string;
+          _publication_id: string;
+          _reason: string;
+        };
+        Returns: {
+          booking_slug: string;
+          company_id: string;
+          operation_version: number;
+          primary_origin: string;
+          publication_id: string;
+          revoked_at: string | null;
+          status: string;
+        }[];
+      };
       prune_observability: {
         Args: {
           _analytics_days?: number;
