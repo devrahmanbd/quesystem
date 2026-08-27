@@ -8,7 +8,7 @@
  * can never grant data or permit a server mutation.
  */
 
-export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-7-governed-communication-intents" as const;
+export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-8-governed-developer-keys" as const;
 
 /** Roles currently persisted by workspace-access.functions.ts. */
 export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "staff"] as const;
@@ -39,6 +39,7 @@ export const CAPABILITIES = [
   "communications.manage",
   "coupons.manage",
   "domains.manage",
+  "developer_keys.manage",
   "embeds.manage",
   "forms.manage",
   "gallery.manage",
@@ -82,6 +83,7 @@ const sourceVisibleUnreleased = new Set<Capability>([
   "builder.manage",
   "communications.manage",
   "cms.manage",
+  "developer_keys.manage",
   "domains.manage",
   "embeds.manage",
   "forms.manage",
@@ -234,6 +236,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     kind: "capability",
     description: "Domains",
     requirement: "domains.manage",
+    mode: "any",
+  },
+  {
+    prefix: "/dashboard/developers",
+    kind: "capability",
+    description: "Governed developer credentials",
+    requirement: "developer_keys.manage",
     mode: "any",
   },
   {
@@ -407,9 +416,10 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
   { prefix: "/account/bookings", kind: "entry", description: "Personal bookings", match: "exact" },
   {
     prefix: "/account/developers",
-    kind: "entry",
-    description: "Personal developer settings",
-    match: "exact",
+    kind: "capability",
+    description: "Retired developer-key settings",
+    requirement: "developer_keys.manage",
+    mode: "any",
   },
   { prefix: "/account/reviews", kind: "entry", description: "Personal reviews", match: "exact" },
   { prefix: "/account/security", kind: "entry", description: "Personal security", match: "exact" },

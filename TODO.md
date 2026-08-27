@@ -122,6 +122,19 @@
 - [ ] Obtain controlled DevOps migration, database/RLS, booking-trigger, disabled-delivery, legacy-containment, and data-preserving rollback-rehearsal proof before presenting Phase 7.1 as operationally release-ready.
 - [ ] Keep customer action links, confirmation/decline/reschedule workflows, consent/opt-out, templates, reminders, queues/workers, email/SMS/WhatsApp/voice/QBX, AI, webhooks, calendar write-back, analytics, SDK/MCP, providers, and automation deferred until their dedicated authority, abuse, retention, provider-result, recovery, approval, and independent-evidence gates pass.
 
+### E2.7 — Phase 8 governed developer keys (disabled lifecycle slice)
+
+> **Completion rule:** Phase 8 begins with tenant-governed, test-only credential lifecycle evidence, not a usable developer platform. Public API access, webhooks, SDK/MCP, scopes, traffic, provider actions, and automation remain explicitly retired until separately governed.
+
+- [x] Record the bounded Phase 8 decision in `docs/phase-8-governed-developer-keys-scope-2026-08-27.md`: one-time secret disclosure only during authorized issuance; persistently disabled test records; redacted normal reads; exact tenant capability; and no active endpoints.
+- [x] Add database-owned governed key/event lifecycle authority with immutable evidence, one-time issuance return, versioned revoke, redacted read RPC, direct-table privilege revocation, tenant RLS, and `developer_keys.manage`. Database proof remains required.
+- [x] Retire legacy API-key helpers, every `/api/v1/*` route, generic/customer webhook helpers, and the webhook cron before authentication, data access, signing, delivery, queueing, retries, or external work can occur.
+- [x] Add the canonical `/dashboard/developers` console and retire the legacy `/account/developers` surface. The canonical console provides loading/no-workspace/denied/error/recovery/empty states, one-time issuance display, redacted lifecycle records, and development-fixture browser evidence.
+- [x] Add source contracts, a rollback-only loopback-only authority runner, Phase 8 verification record, and DevOps handoff for authorized issuance/revocation, redaction, tenant isolation, direct-write denial, immutability, stale-version denial, no reactivation, and legacy API/webhook containment.
+- [ ] Run `pnpm run test:security:governed-developer-keys-local` successfully against an approved disposable/restored loopback target. Without `SECURITY_TEST_TARGET=p8-local-disposable` and `P8_LOCAL_DATABASE_URL`, the guarded runner correctly refuses before connecting; no database has been touched.
+- [ ] Obtain controlled DevOps migration, database/RLS, one-time-secret/non-recovery, API/webhook `410` containment, application, egress, and data-preserving rollback-rehearsal proof before presenting Phase 8 as operationally release-ready.
+- [ ] Keep public API access, scopes, key rotation, SDK/MCP, webhooks, queues/workers, retries, cron actions, providers, calendar write-back, customer action links, email/SMS/WhatsApp/voice/QBX, AI, analytics, custom domains/DNS, and automation deferred until their dedicated authority, abuse, privacy/retention, observability, recovery, approval, and independent-evidence gates pass.
+
 ### E3 — Incident management, observability, and disaster recovery
 
 - [ ] Establish structured application, audit, security, and job-event telemetry with tenant-safe correlation IDs, request IDs, redaction, retention policy, and least-privilege operational access.

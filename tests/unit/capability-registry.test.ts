@@ -17,7 +17,7 @@ import { ROUTE_PERMISSIONS, permissionForPath } from "@/lib/route-permissions";
 
 describe("Capability registry", () => {
   it("is versioned, closed, and has unique route prefixes", () => {
-    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.phase-7-governed-communication-intents$/);
+    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.phase-8-governed-developer-keys$/);
     expect(new Set(CAPABILITIES).size).toBe(CAPABILITIES.length);
     expect(new Set(AUTHENTICATED_ROUTE_POLICIES.map((policy) => policy.prefix)).size).toBe(
       AUTHENTICATED_ROUTE_POLICIES.length,
@@ -51,6 +51,7 @@ describe("Capability registry", () => {
     expect(capabilityRequirementForPath("/dashboard/newsletter")).toBe("newsletter.manage");
     expect(capabilityRequirementForPath("/dashboard/embed")).toBe("embeds.manage");
     expect(capabilityRequirementForPath("/dashboard/communications")).toBe("communications.manage");
+    expect(capabilityRequirementForPath("/dashboard/developers")).toBe("developer_keys.manage");
     expect(capabilityRequirementForPath("/dashboard/domains")).toBe("domains.manage");
     expect(capabilityRequirementForPath("/admin/security")).toBe("admin.manage");
     expect(permissionForPath("/dashboard/bookings")).toBe("bookings.view");
@@ -75,6 +76,7 @@ describe("Capability registry", () => {
   it("keeps source-visible CMS and embed capabilities gated for every user type", () => {
     expect(CAPABILITY_GOVERNANCE["cms.manage"].lifecycle).toBe("source-visible-unreleased");
     expect(CAPABILITY_GOVERNANCE["embeds.manage"].authority).toBe("blocked");
+    expect(CAPABILITY_GOVERNANCE["developer_keys.manage"].lifecycle).toBe("source-visible-unreleased");
     expect(canDiscoverCapabilityRequirement(["cms.manage"], "cms.manage")).toBe(false);
     expect(canDiscoverCapabilityRequirement([], "cms.manage", "any", true)).toBe(false);
     expect(canDiscoverCapabilityRequirement([], "bookings.view", "any", true)).toBe(true);
