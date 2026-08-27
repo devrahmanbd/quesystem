@@ -2,7 +2,7 @@
 
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
-**Candidate source commit:** Pending normal GitHub publication.
+**Candidate source commit:** `d46a199640286d0cf07d48edae78bbe52d1ef8b5` (`feat(pages): add governed review publication slice`). Normal GitHub publication remains pending.
 **Scope:** A tenant-authorized page review and publication lifecycle. This is not a release claim for CMS, newsletter, subscriber, form, embed, redirect, provider, webhook, queue, SDK/MCP, QBX, or automated content delivery.
 
 > **Evidence status:** Source, bounded server/UI, static contracts, a production build, shared unit suite, release contracts, and an inert local browser fixture are complete. Database authority evidence and controlled deployment evidence are explicitly outstanding; neither a production database nor the Germany host was accessed.
