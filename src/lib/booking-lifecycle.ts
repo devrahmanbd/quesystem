@@ -1,6 +1,7 @@
 /**
- * Phase 2 booking operations: this module mirrors the narrow database state
- * machine for UI discovery only. The transition RPC and RLS are authoritative.
+ * Phase 2/4 booking operations: this module mirrors only generic database
+ * transitions for UI discovery. Dedicated cancellation uses its own RPC; the
+ * transition RPC and RLS remain authoritative.
  */
 export const BOOKING_LIFECYCLE_STATUSES = [
   "pending",
@@ -15,8 +16,8 @@ export type BookingLifecycleStatus = (typeof BOOKING_LIFECYCLE_STATUSES)[number]
 const OPERATOR_TRANSITIONS: Readonly<
   Record<BookingLifecycleStatus, readonly BookingLifecycleStatus[]>
 > = {
-  pending: ["confirmed", "cancelled"],
-  confirmed: ["completed", "cancelled", "no_show"],
+  pending: ["confirmed"],
+  confirmed: ["completed", "no_show"],
   completed: [],
   cancelled: [],
   no_show: [],

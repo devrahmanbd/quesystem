@@ -8,7 +8,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Activity,
@@ -28,11 +28,26 @@ import {
   type BookingOperationsSnapshot,
 } from "@/lib/booking-operations.functions";
 import { listMyBookings, transitionBookingForOperator } from "@/lib/bookings.functions";
+import { cancelBookingForAuthorizedOperator } from "@/lib/booking-cancellations.functions";
+import {
+  canAuthorizedOperatorCancelBooking,
+  classifyBookingCancellationFailure,
+} from "@/lib/booking-cancellation";
 import {
   operatorNextStatuses,
   type BookingLifecycleStatus,
   classifyBookingLifecycleFailure,
 } from "@/lib/booking-lifecycle";
+import { usePermissions } from "@/hooks/use-permissions";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ActionAck, useTactileFeedback } from "@/components/workspace-feedback";
 import {
   isLocalVisualDashboardFixture,
@@ -60,36 +75,59 @@ type BookingRow =
 function BookingStatusControl({
   booking,
   onTransition,
+  onCancel,
+  canCancel,
   isPending,
   disabled,
   className,
 }: {
   booking: BookingRow;
   onTransition: (status: Status) => void;
+  onCancel: () => void;
+  canCancel: boolean;
   isPending: boolean;
   disabled: boolean;
   className: string;
 }) {
+  // Phase 4 cancellation is absent from the generic lifecycle graph and uses
+  // a dedicated confirmed command so it cannot bypass its reason, capability,
+  // audit, and durable-work boundary.
   const next = operatorNextStatuses(booking.status as Status);
   const options = [booking.status as Status, ...next];
   const isTerminal = next.length === 0;
 
   return (
-    <select
-      value={booking.status}
-      onChange={(event) => onTransition(event.target.value as Status)}
-      disabled={disabled || isTerminal}
-      aria-busy={isPending || undefined}
-      aria-describedby="booking-status-effect"
-      aria-label={`Update lifecycle status for ${booking.customer_name || "booking"}`}
-      className={className}
-    >
-      {options.map((status) => (
-        <option key={status} value={status}>
-          {status.replace("_", " ")}
-        </option>
-      ))}
-    </select>
+    <div className="flex flex-wrap items-center gap-2">
+      <select
+        value={booking.status}
+        onChange={(event) => onTransition(event.target.value as Status)}
+        disabled={disabled || isTerminal}
+        aria-busy={isPending || undefined}
+        aria-describedby="booking-status-effect"
+        aria-label={`Update lifecycle status for ${booking.customer_name || "booking"}`}
+        className={className}
+      >
+        {options.map((status) => (
+          <option key={status} value={status}>
+            {status.replace("_", " ")}
+          </option>
+        ))}
+      </select>
+      {canCancel && (
+        <button
+          type="button"
+          className="min-h-9 rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200 dark:hover:bg-rose-950/50"
+          onClick={onCancel}
+          // The populated visual fixture may open this dialog to exercise the
+          // real destructive-action disclosure, but it can never submit a
+          // mutation. Production keeps the normal pending-state disablement.
+          disabled={disabled && !isLocalVisualDashboardFixture()}
+          aria-label={`Cancel ${booking.customer_name || "booking"}`}
+        >
+          Cancel
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -348,9 +386,13 @@ function BookingOperationsSummary({
 function Bookings() {
   const list = useServerFn(listMyBookings);
   const transition = useServerFn(transitionBookingForOperator);
+  const cancelForAuthorizedOperator = useServerFn(cancelBookingForAuthorizedOperator);
   const getOperations = useServerFn(getBookingOperationsSnapshot);
   const qc = useQueryClient();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
+  const { has: hasPermission, loading: permissionsLoading } = usePermissions({
+    enabled: !isLocalVisualFixture,
+  });
   const {
     data: rows = [],
     error,
@@ -384,6 +426,9 @@ function Bookings() {
     return window.sessionStorage.getItem("que.booking-view") === "calendar" ? "calendar" : "list";
   });
   const [lastUpdate, setLastUpdate] = useState<{ id: string; status: Status } | null>(null);
+  const [cancellationTarget, setCancellationTarget] = useState<BookingRow | null>(null);
+  const [cancellationReason, setCancellationReason] = useState("");
+  const cancellationOperationIdRef = useRef<string | null>(null);
   const feedback = useTactileFeedback();
   const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -453,6 +498,100 @@ function Bookings() {
       }
     },
   });
+
+  const cancel = useMutation({
+    mutationFn: ({
+      id,
+      expectedVersion,
+      operationId,
+      reason,
+    }: {
+      id: string;
+      expectedVersion: number;
+      operationId: string;
+      reason: string;
+    }) =>
+      cancelForAuthorizedOperator({
+        data: { id, expectedVersion, operationId, reason },
+      }),
+    onSuccess: (result) => {
+      setLastUpdate({ id: result.id, status: "cancelled" });
+      setCancellationTarget(null);
+      setCancellationReason("");
+      cancellationOperationIdRef.current = null;
+      const workNotice =
+        result.cancellation_work_status === "skipped"
+          ? "Post-cancellation delivery is disabled."
+          : `Post-cancellation work is recorded as ${result.cancellation_work_status}; no delivery worker is included in this release.`;
+      feedback.acknowledge(
+        {
+          id: `booking-cancellation:${result.id}:${result.operation_version}`,
+          shape: {
+            klass: "handled",
+            kind: "booking",
+            objectId: result.id,
+            label: "booking.cancelled",
+          },
+        },
+        `Appointment cancelled. ${workNotice} No external provider action was sent by this command.`,
+      );
+      toast.success(`Appointment cancelled. ${workNotice}`);
+      void Promise.all([
+        qc.invalidateQueries({ queryKey: ["my-bookings"] }),
+        qc.invalidateQueries({ queryKey: ["booking-operations"] }),
+        qc.invalidateQueries({ queryKey: ["owner-workspace-pulse"] }),
+        qc.invalidateQueries({ queryKey: ["workspace-workline"] }),
+      ]);
+    },
+    onError: (mutationError) => {
+      const kind = classifyBookingCancellationFailure(
+        mutationError instanceof Error ? mutationError.message : undefined,
+      );
+      if (kind === "conflict") {
+        toast.error("That booking changed elsewhere. Refresh the queue and review it before retrying.");
+      } else if (kind === "forbidden") {
+        toast.error("Your role cannot cancel this booking.");
+      } else if (kind === "invalid") {
+        toast.error("Only pending or confirmed bookings can be cancelled here.");
+      } else {
+        toast.error("Cancellation was unavailable. No customer message or provider action was sent.");
+      }
+    },
+  });
+
+  const canCancelBooking = (booking: BookingRow) =>
+    !permissionsLoading &&
+    (isLocalVisualFixture || hasPermission("bookings.cancel")) &&
+    canAuthorizedOperatorCancelBooking(booking.status as Status);
+
+  const requestCancellation = (booking: BookingRow) => {
+    setCancellationReason("");
+    cancellationOperationIdRef.current = crypto.randomUUID();
+    setCancellationTarget(booking);
+  };
+
+  const closeCancellationDialog = (open: boolean) => {
+    if (!open && !cancel.isPending) {
+      setCancellationTarget(null);
+      setCancellationReason("");
+      cancellationOperationIdRef.current = null;
+    }
+  };
+
+  const submitCancellation = () => {
+    // DEV-only fixture evidence must never invoke a server command against a
+    // synthetic booking id. The confirmation remains visible but non-mutating.
+    if (isLocalVisualFixture) return;
+    if (!cancellationTarget) return;
+    const reason = cancellationReason.trim();
+    if (!reason || reason.length > 500) return;
+    cancel.mutate({
+      id: cancellationTarget.id,
+      expectedVersion: cancellationTarget.operation_version,
+      operationId: cancellationOperationIdRef.current ?? crypto.randomUUID(),
+      reason,
+    });
+  };
 
   const filteredRows = useMemo(() => {
     return (visibleRows as BookingRow[]).filter((booking) => {
@@ -539,6 +678,45 @@ function Bookings() {
       <p className="sr-only" role="status" aria-live="polite">
         {lastUpdate ? `Appointment status saved as ${lastUpdate.status.replace("_", " ")}` : ""}
       </p>
+      <AlertDialog open={Boolean(cancellationTarget)} onOpenChange={closeCancellationDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this appointment?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This changes the booking record and creates an auditable, version-checked operation.
+              It does not notify the customer, change a calendar, or trigger a provider action.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="cancellation-reason">
+            Reason for cancellation
+            <textarea
+              id="cancellation-reason"
+              value={cancellationReason}
+              onChange={(event) => setCancellationReason(event.target.value)}
+              maxLength={500}
+              disabled={cancel.isPending}
+              className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-normal shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-60"
+              aria-describedby="cancellation-reason-hint"
+              required
+            />
+          </label>
+          <p id="cancellation-reason-hint" className="text-xs text-muted-foreground">
+            Required, up to 500 characters. Share operational context only; do not add unnecessary
+            sensitive personal information.
+          </p>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancel.isPending}>Keep booking</AlertDialogCancel>
+            <button
+              type="button"
+              onClick={submitCancellation}
+              disabled={isLocalVisualFixture || cancel.isPending || !cancellationReason.trim()}
+              className="inline-flex min-h-10 items-center justify-center rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+            >
+              {cancel.isPending ? "Cancelling…" : "Cancel appointment"}
+            </button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <div className="pointer-events-none fixed right-4 bottom-4 z-50" aria-hidden="true">
         <ActionAck
           activeId={feedback.activeId}
@@ -704,7 +882,7 @@ function Bookings() {
 
       {view === "list" && filteredRows.length > 0 && (
         <>
-          <div className="workspace-booking-mobile-list md:hidden" aria-label="Booking list">
+          <div className="workspace-booking-mobile-list md:!hidden" aria-label="Booking list">
             {filteredRows.map((r) => (
               <article key={r.id} className="workspace-booking-mobile-card">
                 <div className="workspace-booking-mobile-card__time">
@@ -724,9 +902,13 @@ function Bookings() {
                   onTransition={(status) =>
                     change.mutate({ id: r.id, status, expectedVersion: r.operation_version })
                   }
+                  onCancel={() => requestCancellation(r)}
+                  canCancel={canCancelBooking(r)}
                   isPending={change.isPending && change.variables?.id === r.id}
                   disabled={
-                    isLocalVisualFixture || (change.isPending && change.variables?.id === r.id)
+                    isLocalVisualFixture ||
+                    (change.isPending && change.variables?.id === r.id) ||
+                    (cancel.isPending && cancel.variables?.id === r.id)
                   }
                   className={`workspace-booking-mobile-card__status ${statusStyle[r.status as Status]}`}
                 />
@@ -767,10 +949,13 @@ function Bookings() {
                         onTransition={(status) =>
                           change.mutate({ id: r.id, status, expectedVersion: r.operation_version })
                         }
+                        onCancel={() => requestCancellation(r)}
+                        canCancel={canCancelBooking(r)}
                         isPending={change.isPending && change.variables?.id === r.id}
                         disabled={
                           isLocalVisualFixture ||
-                          (change.isPending && change.variables?.id === r.id)
+                          (change.isPending && change.variables?.id === r.id) ||
+                          (cancel.isPending && cancel.variables?.id === r.id)
                         }
                         className={`min-h-9 rounded-md border-0 px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60 ${statusStyle[r.status as Status]}`}
                       />
@@ -864,10 +1049,13 @@ function Bookings() {
                                 expectedVersion: r.operation_version,
                               })
                             }
+                            onCancel={() => requestCancellation(r)}
+                            canCancel={canCancelBooking(r)}
                             isPending={change.isPending && change.variables?.id === r.id}
                             disabled={
                               isLocalVisualFixture ||
-                              (change.isPending && change.variables?.id === r.id)
+                              (change.isPending && change.variables?.id === r.id) ||
+                              (cancel.isPending && cancel.variables?.id === r.id)
                             }
                             className={`workspace-day-booking__status ${statusStyle[r.status as Status]}`}
                           />

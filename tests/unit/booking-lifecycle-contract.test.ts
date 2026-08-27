@@ -9,6 +9,10 @@ const migrationSource = readFileSync(
   resolve(root, "supabase/migrations/20260827093000_booking_lifecycle_authority.sql"),
   "utf8",
 );
+const phase4MigrationSource = readFileSync(
+  resolve(root, "supabase/migrations/20260827110000_authorized_operator_booking_cancellation.sql"),
+  "utf8",
+);
 const localAuthoritySource = readFileSync(
   resolve(root, "tests/security/booking-lifecycle-authority.local.sql"),
   "utf8",
@@ -20,15 +24,17 @@ const localRunnerSource = readFileSync(
 
 describe("Phase 2 operator booking lifecycle", () => {
   it("allows only the narrow, explicit operator transition graph", () => {
-    expect(operatorNextStatuses("pending")).toEqual(["confirmed", "cancelled"]);
-    expect(operatorNextStatuses("confirmed")).toEqual(["completed", "cancelled", "no_show"]);
+    expect(operatorNextStatuses("pending")).toEqual(["confirmed"]);
+    expect(operatorNextStatuses("confirmed")).toEqual(["completed", "no_show"]);
     expect(operatorNextStatuses("completed")).toEqual([]);
     expect(operatorNextStatuses("cancelled")).toEqual([]);
     expect(operatorNextStatuses("no_show")).toEqual([]);
 
     expect(isOperatorTransition("pending", "confirmed")).toBe(true);
+    expect(isOperatorTransition("pending", "cancelled")).toBe(false);
     expect(isOperatorTransition("pending", "completed")).toBe(false);
     expect(isOperatorTransition("confirmed", "no_show")).toBe(true);
+    expect(isOperatorTransition("confirmed", "cancelled")).toBe(false);
     expect(isOperatorTransition("cancelled", "confirmed")).toBe(false);
   });
 
@@ -61,6 +67,11 @@ describe("Phase 2 operator booking lifecycle", () => {
     expect(migrationSource).toContain("no outbound provider, notification");
     expect(migrationSource).not.toContain("http");
     expect(migrationSource).not.toContain("pg_net");
+  });
+
+  it("routes cancellation through the dedicated Phase 4 command rather than the generic transition", () => {
+    expect(phase4MigrationSource).toContain("booking_transition_cancellation_required");
+    expect(phase4MigrationSource).toContain("cancel_booking_for_authorized_operator");
   });
 
   it("ships a guarded, rollback-only disposable authority suite", () => {
