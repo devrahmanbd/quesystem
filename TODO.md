@@ -98,6 +98,19 @@
 - [x] Record the published GitHub SHA: `29545579ab472452ce01a09a5a36cc982c22f337` was verified against `origin/main` after a normal push.
 - [ ] Obtain controlled DevOps rehearsal and deployment proof before claiming Phase 5 operational release readiness.
 
+### E2.5 — Phase 6 governed booking-embed distribution
+
+> **Completion rule:** Phase 6 begins with one safe booking-embed publication lifecycle. Legacy `embed=1`, member-only origin mutations, wildcard/default-allow behavior, and analytics collection do not constitute a public distribution authority model. Custom-form embedding and domain lifecycle remain separate scopes.
+
+- [x] Define the first bounded embed slice in `docs/phase-6-governed-booking-embed-scope-2026-08-27.md`: `embeds.manage` authority; opaque publication IDs; exact HTTPS origins; browser frame-ancestor policy; version/replay/revocation; accessible fallback; and explicit side-effect/data-collection deferrals.
+- [x] Replace legacy allowlist/default-allow and member-only mutation paths in migration source with `embeds.manage` publication/origin lifecycle persistence, immutable events, direct-write revocation, and legacy anonymous analytics disabling. Database proof remains required.
+- [x] Require a resolved active publication for embedded booking rendering, emit a fail-closed `frame-ancestors` policy, and update the optional loader to use constrained cross-window messages without `*`. Normal top-level booking links remain available.
+- [x] Wire `/dashboard/embed` to bounded authoritative envelopes with create, copy, origin rotation, revocation, denied/loading/empty/conflict/recovery, accessible confirmation, and responsive development-fixture evidence. A copied snippet is not represented as externally live.
+- [x] Add source contracts and a rollback-only disposable authority runner for tenant/capability/isolation denial, exact-origin validation, frame-policy resolution, stale/replay/collision behavior, revocation, public fallback, direct-write rejection, and disabled legacy anonymous analytics.
+- [x] Create the Phase 6 verification record and DevOps handoff. Keep custom-form embeds, custom domains/DNS ownership, analytics, quotas/load-abuse proof, CDN behavior, newsletter/form delivery, and external integrations explicitly deferred.
+- [ ] Run `pnpm run test:security:governed-booking-embed-local` successfully against an approved disposable/restored loopback target. The guarded runner currently refuses before connection when `P6_LOCAL_DATABASE_URL` is absent; it has not been run against a database.
+- [ ] Obtain controlled DevOps migration, CSP-header, browser-frame/fallback, and rollback-rehearsal proof before claiming Phase 6 operational release readiness.
+
 ### E3 — Incident management, observability, and disaster recovery
 
 - [ ] Establish structured application, audit, security, and job-event telemetry with tenant-safe correlation IDs, request IDs, redaction, retention policy, and least-privilege operational access.

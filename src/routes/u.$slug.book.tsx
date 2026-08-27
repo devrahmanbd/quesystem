@@ -1,8 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
+import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
+import { resolveGovernedBookingEmbedFramePolicy } from "@/lib/governed-booking-embeds.functions";
 import { track } from "@/lib/analytics";
 import { makeT, resolveLocale, BOOKER_LOCALES, type BookerLocale } from "@/lib/i18n-booker";
 import { Button } from "@/components/ui/button";
@@ -13,11 +14,36 @@ import { toast } from "sonner";
 
 type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
 
+/**
+ * The client branch deliberately does nothing. During SSR the server branch
+ * writes the per-publication CSP returned by the database resolver.
+ */
+const applyEmbedFrameAncestors = createIsomorphicFn()
+  .client(() => undefined)
+  .server(async (frameAncestors: string) => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("content-security-policy", frameAncestors);
+  });
+
 export const Route = createFileRoute("/u/$slug/book")({
-  loader: async ({ params }) => {
+  validateSearch: (search: Record<string, unknown>) => ({
+    embed: search.embed === "1" ? "1" : undefined,
+    publication:
+      typeof search.publication === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        search.publication,
+      )
+        ? search.publication
+        : undefined,
+  }),
+  loader: async ({ params, search }) => {
     const config = await getBookingConfig({ data: { slug: params.slug } });
     if (!config) throw notFound();
-    return config;
+    const embedPolicy = await resolveGovernedBookingEmbedFramePolicy({
+      data: { bookingSlug: params.slug, publicationId: search.publication },
+    });
+    await applyEmbedFrameAncestors(embedPolicy.frameAncestors);
+    return { config, embedPolicy };
   },
   head: ({ params }) => {
     const base = `/u/${params.slug}/book`;
@@ -66,7 +92,10 @@ type Step = "service" | "staff" | "slot" | "details" | "done";
 
 function BookingPage() {
   const { slug } = Route.useParams();
-  const config = Route.useLoaderData() as Config;
+  const { config, embedPolicy } = Route.useLoaderData() as {
+    config: Config;
+    embedPolicy: { frameAncestors: string; isActive: boolean };
+  };
   const slotsFn = useServerFn(getAvailableSlots);
   const createFn = useServerFn(createPublicBooking);
 
@@ -79,7 +108,17 @@ function BookingPage() {
     return new URLSearchParams(window.location.search);
   }, []);
   const isEmbed = urlParams.get("embed") === "1";
+  const publicationId = urlParams.get("publication");
   const rootRef = useRef<HTMLDivElement>(null);
+  const parentOrigin = useMemo(() => {
+    if (!isEmbed || !embedPolicy.isActive || typeof document === "undefined") return null;
+    try {
+      const candidate = new URL(document.referrer).origin;
+      return candidate.startsWith("https://") ? candidate : null;
+    } catch {
+      return null;
+    }
+  }, [embedPolicy.isActive, isEmbed]);
 
   const locale: BookerLocale = useMemo(
     () =>
@@ -96,16 +135,19 @@ function BookingPage() {
   }, [locale]);
 
   useEffect(() => {
-    if (!isEmbed || typeof window === "undefined") return;
+    if (!isEmbed || !embedPolicy.isActive || !parentOrigin || typeof window === "undefined") return;
     const post = () => {
       const h = rootRef.current?.scrollHeight ?? document.documentElement.scrollHeight;
-      window.parent?.postMessage({ type: "que:height", slug, height: h }, "*");
+      window.parent?.postMessage(
+        { type: "que:height", queEmbedPublication: publicationId, height: h },
+        parentOrigin,
+      );
     };
     post();
     const ro = new ResizeObserver(post);
     if (rootRef.current) ro.observe(rootRef.current);
     return () => ro.disconnect();
-  }, [isEmbed, slug]);
+  }, [embedPolicy.isActive, isEmbed, parentOrigin, publicationId]);
 
   const [step, setStepState] = useState<Step>("service");
   const [serviceId, setServiceId] = useState<string>(() => urlParams.get("service") ?? "");
@@ -159,7 +201,7 @@ function BookingPage() {
   const startedRef = useRef(false);
   function setStep(next: Step) {
     setStepState(next);
-    if (next !== "done") {
+    if (next !== "done" && !isEmbed) {
       track("checkout_step", {
         step: next,
         tenant_id: config.company.id,
@@ -174,6 +216,7 @@ function BookingPage() {
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
+    if (isEmbed) return;
     track("checkout_started", {
       tenant_id: config.company.id,
       tenant_slug: slug,
@@ -253,15 +296,17 @@ function BookingPage() {
 
       setConfirmation(res);
       setStepState("done");
-      track("checkout_completed", {
-        tenant_id: config.company.id,
-        tenant_slug: slug,
-        booking_id: res.id,
-        service_id: serviceId,
-        staff_id: staffId,
-        scheduled_at: res.scheduled_at,
-        amount_cents: service?.price_cents,
-      });
+      if (!isEmbed) {
+        track("checkout_completed", {
+          tenant_id: config.company.id,
+          tenant_slug: slug,
+          booking_id: res.id,
+          service_id: serviceId,
+          staff_id: staffId,
+          scheduled_at: res.scheduled_at,
+          amount_cents: service?.price_cents,
+        });
+      }
     } catch (e: any) {
       const message = e?.message ?? "Could not create booking.";
       if (!service?.is_event && /available|slot|capacity|full/i.test(message)) {
@@ -279,6 +324,24 @@ function BookingPage() {
 
   return (
     <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
+      {isEmbed && !embedPolicy.isActive ? (
+        <main className="container-editorial max-w-xl py-10" aria-labelledby="embed-unavailable-title">
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-signature-coral">Booking frame unavailable</p>
+            <h1 id="embed-unavailable-title" className="mt-2 font-display text-2xl">This host is not authorized for the booking frame</h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Open the booking page directly to continue. The booking owner can create or update an approved embed publication for this host.
+            </p>
+            <a
+              href={`/u/${slug}/book`}
+              className="mt-5 inline-flex min-h-11 items-center rounded-md bg-foreground px-4 text-sm font-semibold text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Open booking page
+            </a>
+          </section>
+        </main>
+      ) : (
+        <>
       {!isEmbed && (
         <header className="border-b border-border">
           <nav className="container-editorial flex h-20 items-center justify-between">
@@ -750,6 +813,8 @@ function BookingPage() {
           )}
         </div>
       </main>
+        </>
+      )}
     </div>
   );
 }

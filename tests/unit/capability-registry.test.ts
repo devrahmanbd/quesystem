@@ -17,7 +17,7 @@ import { ROUTE_PERMISSIONS, permissionForPath } from "@/lib/route-permissions";
 
 describe("Capability registry", () => {
   it("is versioned, closed, and has unique route prefixes", () => {
-    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.phase-5-governed-pages$/);
+    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.phase-6-governed-booking-embeds$/);
     expect(new Set(CAPABILITIES).size).toBe(CAPABILITIES.length);
     expect(new Set(AUTHENTICATED_ROUTE_POLICIES.map((policy) => policy.prefix)).size).toBe(
       AUTHENTICATED_ROUTE_POLICIES.length,
@@ -49,7 +49,7 @@ describe("Capability registry", () => {
     expect(capabilityRequirementForPath("/dashboard/content")).not.toContain("pages.manage");
     expect(capabilityRequirementForPath("/dashboard/forms")).toBe("forms.manage");
     expect(capabilityRequirementForPath("/dashboard/newsletter")).toBe("newsletter.manage");
-    expect(capabilityRequirementForPath("/dashboard/embed")).toBe("embed.manage");
+    expect(capabilityRequirementForPath("/dashboard/embed")).toBe("embeds.manage");
     expect(capabilityRequirementForPath("/dashboard/domains")).toBe("domains.manage");
     expect(capabilityRequirementForPath("/admin/security")).toBe("admin.manage");
     expect(permissionForPath("/dashboard/bookings")).toBe("bookings.view");
@@ -73,7 +73,7 @@ describe("Capability registry", () => {
 
   it("keeps source-visible CMS and embed capabilities gated for every user type", () => {
     expect(CAPABILITY_GOVERNANCE["cms.manage"].lifecycle).toBe("source-visible-unreleased");
-    expect(CAPABILITY_GOVERNANCE["embed.manage"].authority).toBe("blocked");
+    expect(CAPABILITY_GOVERNANCE["embeds.manage"].authority).toBe("blocked");
     expect(canDiscoverCapabilityRequirement(["cms.manage"], "cms.manage")).toBe(false);
     expect(canDiscoverCapabilityRequirement([], "cms.manage", "any", true)).toBe(false);
     expect(canDiscoverCapabilityRequirement([], "bookings.view", "any", true)).toBe(true);
