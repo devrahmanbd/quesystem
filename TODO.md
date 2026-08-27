@@ -82,7 +82,8 @@
 - [x] Add domain, server, migration/RLS, and isolated browser contracts for the bounded cancellation path, including denied staff, tenant mismatch, invalid state, stale version, replay/op-ID collision, duplicate click, audit/work records, direct table-write denial, and customer-token path isolation.
 - [ ] Run the executable cancellation database authority suite only on an approved disposable/restored loopback target and retain its transaction output. The runner currently refuses without `P4_LOCAL_DATABASE_URL`; no approved target has been supplied.
 - [x] Draft the Phase 4 verification record and DevOps handoff covering changed route/API/RPC/table/policy, authority and RLS decision, audit/retention boundaries, side-effect and kill-switch status, test evidence, migration/rehearsal order, rollback boundary, and deferred rescheduling/provider/communication/QBX work.
-- [ ] Record the normal GitHub-published SHA in the Phase 4 verification record and obtain controlled DevOps rehearsal/deployment evidence before claiming operational release readiness.
+- [x] Record the normal GitHub-published SHA in the Phase 4 verification record: `310f1504738d6912bf559315ea3a085c6f511528` was verified against `origin/main` after a normal push.
+- [ ] Obtain the controlled DevOps rehearsal and deployment evidence before claiming operational release readiness.
 
 ### E3 — Incident management, observability, and disaster recovery
 
