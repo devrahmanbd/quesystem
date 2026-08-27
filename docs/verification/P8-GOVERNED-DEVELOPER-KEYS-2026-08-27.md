@@ -2,7 +2,7 @@
 
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
-**Candidate source commit:** Pending normal commit and GitHub verification.
+**Candidate source commit:** `6b57f6d1d8dfeb6d807c8f9c7aee2c0d5a1b2099` — `feat(developers): govern disabled key lifecycle`.
 **Scope:** A tenant-governed lifecycle ledger for test-only, persistently disabled developer credentials. This is not a public API, webhook, SDK, MCP, or automation release.
 
 > **Evidence status:** Migration source, server commands, canonical dashboard, legacy API/webhook containment, static contracts, local browser fixture, production build, full unit suite, and release contracts are complete in the working tree. The executable database fixture deliberately has no approved connection target and refused before connection. No production database, Germany host, customer data, credential, public API request, webhook destination, provider, or external service was accessed. Disposable database/RLS evidence and controlled deployment/rollback evidence remain mandatory.
