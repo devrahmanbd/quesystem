@@ -147,6 +147,10 @@
 - [ ] Provide an approved isolated backend target or explicit test-environment skip policy for the existing `tests/unit/domain-isolation-server.test.ts` integration suite; it currently times out rather than being weakened to make the full unit suite green.
 - [ ] Keep backup creation/storage, restore execution, drills, WAL management, retention, verification workers, monitoring, alerts, notifications, providers, webhooks, queues/workers, cron, APIs/SDK/MCP, AI, customer action links, and autonomous remediation deferred pending their dedicated authority, safety, privacy/retention, observability, incident/rollback, controlled-evidence, and approval gates.
 
+### E2.9 — Roadmap content-operations reconciliation publication
+
+- [ ] Commit and normally push `docs/roadmap-content-operations-reconciliation-2026-08-27.md`, then verify the resulting `main` SHA through GitHub before treating the content-delivery sequence as shared repository guidance.
+
 ### E3 — Incident management, observability, and disaster recovery
 
 - [ ] Establish structured application, audit, security, and job-event telemetry with tenant-safe correlation IDs, request IDs, redaction, retention policy, and least-privilege operational access.
