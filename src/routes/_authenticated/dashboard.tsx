@@ -26,12 +26,21 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function DashboardLayout() {
   const localVisualFixture = isLocalVisualDashboardFixture();
 
-  // The fixture route is a DEV-only, static visual specimen. This early return
-  // happens before TeamShell's live workspace and health providers mount. The
-  // authenticated parent is client-only, so reading the explicit browser query
-  // here avoids router search normalization. Production builds compile it to
-  // false, so no production route can bypass the authenticated workspace shell.
-  if (localVisualFixture) return <Outlet />;
+  // The fixture route is a DEV-only, static visual specimen. It mounts the
+  // real shared shell using only the explicit local fixture envelopes exposed
+  // by its hooks, so browser tests can validate responsive navigation without
+  // querying an account service. Production builds compile the fixture guard
+  // to false, so no production route can bypass authenticated shell authority.
+  if (localVisualFixture) {
+    return (
+      <WorkspaceShellProvider>
+        <TeamShell>
+          <Outlet />
+          <IntentPrefetcher />
+        </TeamShell>
+      </WorkspaceShellProvider>
+    );
+  }
 
   return (
     <WorkspaceShellProvider>

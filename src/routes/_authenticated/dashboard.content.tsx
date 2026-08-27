@@ -1,10 +1,10 @@
 /**
- * Quiet Momentum dashboard reminder: Content is a compact publishing control
- * room, not a documentation index. Every card leads to an implemented,
- * permission-checked product surface; gated expansion is named honestly.
+ * Daylight Relay dashboard reminder: Content is an operational launchpad, not
+ * a generic card wall. Every entry leads to an implemented, permission-checked
+ * surface; source visibility and governed release requirements stay explicit.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { FileText, Globe, Layers, Megaphone, ScrollText } from "@/components/icons";
+import { ArrowRight, FileText, Globe, Layers, Megaphone, ScrollText } from "@/components/icons";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -30,32 +30,39 @@ type ContentDestination = {
     | "/dashboard/forms"
     | "/dashboard/embed";
   label: string;
-  permission: "cms.manage" | "pages.manage" | "newsletter.manage" | "forms.manage" | "embed.manage";
+  description: string;
+  permission:
+    "cms.manage" | "pages.manage" | "newsletter.manage" | "forms.manage" | "embeds.manage";
   icon: typeof ScrollText;
   action: string;
-  state: "ready" | "governed";
+  state: "source" | "governed";
 };
 
 const publishDestinations: readonly ContentDestination[] = [
   {
     to: "/dashboard/cms",
     label: "Posts",
+    description: "Draft, organize, revise, and manage post metadata in the existing CMS surface.",
     permission: "cms.manage",
     icon: FileText,
     action: "Open posts",
-    state: "ready",
+    state: "source",
   },
   {
     to: "/dashboard/pages",
-    label: "Pages",
+    label: "Pages & SEO",
+    description:
+      "Manage structured pages, blocks, media, and page-level search metadata in one place.",
     permission: "pages.manage",
     icon: Layers,
     action: "Open pages",
-    state: "ready",
+    state: "source",
   },
   {
     to: "/dashboard/newsletter",
     label: "Newsletter",
+    description:
+      "Review the internal audience surface; consent, suppression, and delivery remain governed.",
     permission: "newsletter.manage",
     icon: Megaphone,
     action: "Open newsletter",
@@ -67,6 +74,8 @@ const bookingDestinations: readonly ContentDestination[] = [
   {
     to: "/dashboard/forms",
     label: "Forms",
+    description:
+      "Build internal form structures; public submission, consent, and abuse controls remain gated.",
     permission: "forms.manage",
     icon: ScrollText,
     action: "Open forms",
@@ -75,10 +84,12 @@ const bookingDestinations: readonly ContentDestination[] = [
   {
     to: "/dashboard/embed",
     label: "Booking embed",
-    permission: "embed.manage",
+    description:
+      "Manage governed booking publications and exact HTTPS origins without activating delivery systems.",
+    permission: "embeds.manage",
     icon: Globe,
     action: "Open booking embed",
-    state: "ready",
+    state: "governed",
   },
 ];
 
@@ -90,35 +101,51 @@ function ContentWorkspace() {
 
   return (
     <DashboardShell>
-      <main
-        className="mx-auto grid w-full max-w-6xl gap-6"
-        aria-labelledby="content-workspace-title"
-      >
-        <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h1
-              id="content-workspace-title"
-              className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl"
-            >
-              Content
-            </h1>
+      <main className="content-workspace" aria-labelledby="content-workspace-title">
+        <header className="content-workspace__header">
+          <div className="content-workspace__intro">
+            <p className="content-workspace__eyebrow">Content operations</p>
+            <h1 id="content-workspace-title">Publishing, pages, and capture</h1>
+            <p>
+              Use the surfaces already available to your workspace. Each release posture is shown
+              plainly so source capability is never confused with public availability.
+            </p>
           </div>
           {hasPermission("cms.manage") && (
-            <Button asChild className="shrink-0">
+            <Button asChild className="content-workspace__create shrink-0">
               <Link to="/dashboard/cms">Create post</Link>
             </Button>
           )}
         </header>
 
-        <ContentSection title="Publish" destinations={visiblePublish} loading={loading} />
-        <ContentSection title="Capture" destinations={visibleBooking} loading={loading} />
+        <aside className="content-workspace__release-note" aria-label="Release posture">
+          <span>Release posture</span>
+          <p>
+            SEO lives with the post and page metadata surfaces. Public routing, technical SEO,
+            forms, newsletter delivery, and embeds retain their separate authority and evidence
+            gates.
+          </p>
+        </aside>
+
+        <div className="content-workspace__sections">
+          <ContentSection
+            title="Publish"
+            description="Shape editorial and structured page work without creating a second CMS."
+            destinations={visiblePublish}
+            loading={loading}
+          />
+          <ContentSection
+            title="Audience & capture"
+            description="Bring booking touchpoints and audience work into view with their release boundaries intact."
+            destinations={visibleBooking}
+            loading={loading}
+          />
+        </div>
 
         {!loading && visiblePublish.length + visibleBooking.length === 0 && (
-          <section className="workspace-panel grid gap-3 p-5 sm:p-7" role="status">
-            <h2 className="text-lg font-semibold text-foreground">Content access unavailable</h2>
-            <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-              Ask a workspace owner for the required publishing permission.
-            </p>
+          <section className="content-workspace__empty" role="status">
+            <h2>Content access unavailable</h2>
+            <p>Ask a workspace owner for the required publishing permission.</p>
           </section>
         )}
       </main>
@@ -128,30 +155,28 @@ function ContentWorkspace() {
 
 function ContentSection({
   title,
+  description,
   destinations,
   loading,
 }: {
   title: string;
+  description: string;
   destinations: ContentDestination[];
   loading: boolean;
 }) {
   return (
     <section
-      className="grid gap-4"
+      className="content-workspace__section"
       aria-labelledby={`${title.toLowerCase().replaceAll(" ", "-")}-title`}
     >
-      <div>
-        <h2
-          id={`${title.toLowerCase().replaceAll(" ", "-")}-title`}
-          className="text-xl font-semibold text-foreground"
-        >
-          {title}
-        </h2>
+      <div className="content-workspace__section-heading">
+        <h2 id={`${title.toLowerCase().replaceAll(" ", "-")}-title`}>{title}</h2>
+        <p>{description}</p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="content-workspace__destination-list">
         {loading
           ? Array.from({ length: 3 }, (_, index) => (
-              <div key={index} className="workspace-panel h-48 animate-pulse" />
+              <div key={index} className="content-workspace__skeleton" aria-hidden="true" />
             ))
           : destinations.map((destination) => (
               <ContentDestinationCard key={destination.to} destination={destination} />
@@ -163,23 +188,24 @@ function ContentSection({
 
 function ContentDestinationCard({ destination }: { destination: ContentDestination }) {
   const Icon = destination.icon;
+  const stateLabel =
+    destination.state === "source" ? "Available in source" : "Governed — release evidence required";
   return (
-    <article className="workspace-panel flex min-h-40 flex-col gap-5 p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <span
-          className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"
-          aria-hidden="true"
-        >
-          <Icon className="h-5 w-5" strokeWidth={1.8} />
-        </span>
-        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-          {destination.state === "ready" ? "Available" : "Governed"}
-        </span>
+    <article className="content-workspace__destination" data-release-state={destination.state}>
+      <span className="content-workspace__icon" aria-hidden="true">
+        <Icon className="h-5 w-5" strokeWidth={1.8} />
+      </span>
+      <div className="content-workspace__destination-copy">
+        <div className="content-workspace__destination-heading">
+          <h3>{destination.label}</h3>
+          <span>{stateLabel}</span>
+        </div>
+        <p>{destination.description}</p>
       </div>
-      <h3 className="text-lg font-semibold text-foreground">{destination.label}</h3>
-      <Button asChild variant="outline" className="mt-auto w-fit">
-        <Link to={destination.to}>{destination.action}</Link>
-      </Button>
+      <Link to={destination.to} className="content-workspace__destination-action">
+        <span>{destination.action}</span>
+        <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+      </Link>
     </article>
   );
 }

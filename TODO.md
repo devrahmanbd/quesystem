@@ -178,6 +178,18 @@
 - [ ] Apply the system to representative high-frequency Overview, Bookings, Content, and Recovery surfaces, preserving direct route permissions, truthful empty/loading/degraded states, and mutation boundaries.
 - [ ] Validate desktop and phone visual hierarchy, keyboard operation, reduced-motion behavior, preference persistence/fallback, permission denial, and unavailable-data states before publishing any editorial redesign increment.
 
+### E4.3 — Phase 10 content-operating-system dashboard rebuild
+
+> **Completion rule:** Rebuild the actual shared dashboard shell and task-first home surface so governed booking and content products are discoverable without representing Phase 11–18 release-gated capabilities as active or enabling a publication, newsletter-delivery, public-form, embed, or automation path.
+
+- [ ] Replace the dense shared authenticated navigation with a compact, route-authority-preserving structure that foregrounds Schedule, Booking, Content, Capture, and Settings work while retaining direct deep-link access.
+- [ ] Rebuild the actual `/dashboard` home as a concise operator surface with booking signals and a governed product-launchpad; include Posts, Pages, SEO, Forms, Newsletter, and Booking embed entry points with truthful state labels rather than generic instructional prose.
+- [ ] Establish and apply the approved Daylight Relay visual system—light neutral canvas, ink typography, one restrained blue-green action accent, low-chrome panels, compact type rhythm, accessible focus, and reduced-motion-safe interactions—to the shared shell and representative content entry view.
+- [ ] Preserve truthful loading, empty, denied, unavailable, and recovery states, route guards, capability filtering, tenant boundaries, and all Phase 7–9 external-operation retirements; no redesign control may imply operational authority it does not hold.
+- [ ] Add focused source and DEV-only browser evidence for desktop and 375-pixel mobile navigation, content-feature discoverability, keyboard behavior, overflow, and browser-console health. Report live-dashboard findings separately when authenticated browser evidence is unavailable.
+
+> **Source candidate evidence — 2026-08-28:** The actual shared shell, owner Decision Deck, governed content workspace, and DEV-only inert fixture have been rebuilt and verified locally. Focused source contracts passed 60 assertions; the local Chromium fixture passed owner-home, desktop content, and 375 px keyboard-sheet scenarios; `build:production` including its SSR checks passed. See `docs/phase-10-dashboard-rebuild-verification-2026-08-28.md`. These items remain unchecked deliberately: the authenticated live dashboard still redirects to `/auth` in the available browser session, no production build has been deployed or inspected, and no source-only content capability is thereby operationally released.
+
 ---
 
 ## Release-gate remediation program — 2026-08-22

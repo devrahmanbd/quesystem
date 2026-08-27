@@ -54,6 +54,7 @@ import {
   ListChecks,
   ListTodo,
   RefreshCw,
+  ScrollText,
 } from "@/components/icons";
 import {
   DECISION_COPY,
@@ -75,6 +76,7 @@ import {
 } from "@/lib/decision-deck";
 import { getOwnerDecisionDeck, DECISION_DECK_ENDPOINT } from "@/lib/decision-deck.functions";
 import { useWorkspaceHealth } from "@/components/workspace-health";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
   isLocalVisualDashboardFixture,
   LOCAL_VISUAL_DECISION_DECK,
@@ -352,6 +354,44 @@ function DailyActions() {
   );
 }
 
+/**
+ * A single permission-aware content entry, deliberately not a second set of
+ * dashboard counters. This is navigation only: route authority and every
+ * feature's release gate remain enforced by their existing destination.
+ */
+function ContentOperationsEntry() {
+  const { hasAny, loading } = usePermissions();
+  const canOpenContent = hasAny([
+    "cms.manage",
+    "pages.edit",
+    "pages.publish",
+    "newsletter.manage",
+    "forms.manage",
+    "embeds.manage",
+  ]);
+
+  if (loading || !canOpenContent) return null;
+
+  return (
+    <section className="workspace-content-entry" aria-labelledby="content-operations-title">
+      <span className="workspace-content-entry__icon" aria-hidden="true">
+        <ScrollText size={18} strokeWidth={1.9} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="workspace-content-entry__eyebrow">Content operations</p>
+        <h2 id="content-operations-title">Posts, pages, forms, and booking touchpoints</h2>
+        <p>
+          Open the governed workspace surfaces. Release evidence still decides what can go live.
+        </p>
+      </div>
+      <Link to="/dashboard/content" preload="intent" className="workspace-content-entry__action">
+        Open content
+        <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+      </Link>
+    </section>
+  );
+}
+
 /** Connection-error surface with one retry action. */
 function DeckErrorSurface({ onRetry }: { onRetry: () => void }) {
   return (
@@ -507,6 +547,8 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
       )}
 
       <DailyActions />
+
+      <ContentOperationsEntry />
 
       <div className="mt-5">
         <RunSheet rows={deck?.runSheet ?? []} />
