@@ -3,7 +3,7 @@
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
 **Candidate source commit:** `239c4e2087a514703b09a57f4aecc15e82bbed41` (`feat(embed): govern booking embed publications`).
-**Published GitHub `main` verification:** Pending normal push and GitHub commit-API verification.
+**Published GitHub `main` verification:** Source commit `239c4e2087a514703b09a57f4aecc15e82bbed41` and its SHA-record follow-up `2754afd9bd864815101c31707e623e72e02eff34` were pushed normally (non-force) to `main` and verified through the GitHub commit API on 2026-08-27. At verification, `main` resolved to `2754afd9bd864815101c31707e623e72e02eff34`.
 **Scope:** One tenant-governed booking-frame publication lifecycle. This is not an operational release claim for custom forms, customer data collection, analytics, custom domains/DNS, CDN/cache behavior, quotas, providers, webhooks, queues, SDK/MCP, QBX, newsletter/form delivery, or automation.
 
 > **Evidence status:** The source boundary, migration source, canonical UI, static contracts, production build, shared unit suite, release contracts, and local non-mutating browser fixture are complete. The executable database fixture has deliberately **not** received a connection string and correctly refused before connecting. Controlled migration, database/RLS, CSP-header, actual framing, fallback, and rollback evidence remain release blockers. Neither the production database nor the Germany host was accessed.
@@ -67,4 +67,4 @@ Custom-form embeds; custom domains, DNS, and ownership proof; origin health chec
 
 ## 6. Release conclusion
 
-Phase 6 is a **source-complete candidate only**. It is not operationally release-ready until the database fixture and controlled deployment/header evidence listed above are captured for the deployed revision. No production, Germany-host, customer-data, provider, DNS, or analytics action was performed in this work.
+Phase 6 source is published on GitHub `main`. It is a **source-complete candidate only**, not an operationally release-ready feature, until the database fixture and controlled deployment/header evidence listed above are captured for the deployed revision. No production, Germany-host, customer-data, provider, DNS, or analytics action was performed in this work.
