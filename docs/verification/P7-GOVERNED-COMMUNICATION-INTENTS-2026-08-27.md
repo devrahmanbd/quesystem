@@ -2,7 +2,7 @@
 
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
-**Candidate source commit:** Pending normal commit. This record is committed with the Phase 7.1 candidate and updated with the immutable candidate SHA before push.
+**Candidate source commit:** `0f75d822f5b55783417a479bdfd5c88589cf4b4a` — `feat(communications): govern booking lifecycle intents`.
 **Published GitHub `main` verification:** Pending normal non-force push and GitHub commit-API verification.
 **Scope:** A tenant-governed, durable booking-lifecycle communication-intent ledger and a redacted operator read model. This is not a delivery, provider, or customer-action release.
 
