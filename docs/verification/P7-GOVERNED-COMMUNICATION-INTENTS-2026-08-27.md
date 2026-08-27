@@ -3,7 +3,7 @@
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
 **Candidate source commit:** `0f75d822f5b55783417a479bdfd5c88589cf4b4a` — `feat(communications): govern booking lifecycle intents`.
-**Published GitHub `main` verification:** Pending normal non-force push and GitHub commit-API verification.
+**Published GitHub `main` verification:** Normal non-force push completed. GitHub commit API confirmed `main` and the local delivery checkout at `3ea95e525d1df321fddada22d9d1b0106b01dc90` after the candidate-SHA record companion commit.
 **Scope:** A tenant-governed, durable booking-lifecycle communication-intent ledger and a redacted operator read model. This is not a delivery, provider, or customer-action release.
 
 > **Evidence status:** Migration source, server boundary, canonical dashboard, legacy-path containment, static contracts, local browser fixture, production build, shared unit suite, and release contracts are complete. The executable database fixture deliberately has no approved connection target and refused before connection. No production database, Germany host, customer data, email/SMS/WhatsApp/voice provider, QBX system, calendar provider, webhook endpoint, or secret was accessed. Database/RLS/trigger proof and controlled deployment proof remain required.
