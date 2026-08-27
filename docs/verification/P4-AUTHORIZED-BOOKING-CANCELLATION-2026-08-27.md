@@ -2,7 +2,7 @@
 
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
-**Candidate source commit:** Recorded after the scoped implementation commit; this document is local engineering evidence until normal GitHub publication is verified.
+**Candidate source commit:** `5663b2028eac4f75d71d8121c5f9b673cc25d2c5` (`feat(bookings): add authorized cancellation authority slice`). This record remains local engineering evidence until normal GitHub publication is verified.
 **Deployment authority:** The repository owner and DevOps control all migration and deployment work. No Germany-host, production database, production account, or production customer data was accessed while preparing this candidate.
 
 ## Scope and security decision
