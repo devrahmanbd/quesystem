@@ -8,7 +8,7 @@
  * can never grant data or permit a server mutation.
  */
 
-export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.rbac-phase-1" as const;
+export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-5-governed-pages" as const;
 
 /** Roles currently persisted by workspace-access.functions.ts. */
 export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "staff"] as const;
@@ -49,7 +49,9 @@ export const CAPABILITIES = [
   "newsletter.manage",
   "notifications.manage",
   "onboarding.view",
+  "pages.edit",
   "pages.manage",
+  "pages.publish",
   "payments.manage",
   "reviews.manage",
   "security.view",
@@ -197,7 +199,8 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     description: "Content workspace",
     requirement: [
       "cms.manage",
-      "pages.manage",
+      "pages.edit",
+      "pages.publish",
       "newsletter.manage",
       "forms.manage",
       "embed.manage",
@@ -299,7 +302,7 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     prefix: "/dashboard/pages",
     kind: "capability",
     description: "Pages",
-    requirement: "pages.manage",
+    requirement: ["pages.edit", "pages.publish"],
     mode: "any",
   },
   {

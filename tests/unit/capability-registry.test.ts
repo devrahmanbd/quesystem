@@ -15,9 +15,9 @@ import {
 } from "@/lib/capability-registry";
 import { ROUTE_PERMISSIONS, permissionForPath } from "@/lib/route-permissions";
 
-describe("Phase 1 capability registry", () => {
+describe("Capability registry", () => {
   it("is versioned, closed, and has unique route prefixes", () => {
-    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.rbac-phase-1$/);
+    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.phase-5-governed-pages$/);
     expect(new Set(CAPABILITIES).size).toBe(CAPABILITIES.length);
     expect(new Set(AUTHENTICATED_ROUTE_POLICIES.map((policy) => policy.prefix)).size).toBe(
       AUTHENTICATED_ROUTE_POLICIES.length,
@@ -41,9 +41,12 @@ describe("Phase 1 capability registry", () => {
     expect(routePolicyForPath("/dashboard")?.kind).toBe("entry");
   });
 
-  it("maps governed content, embed, domain, and administrator routes explicitly", () => {
+  it("maps governed content, split page authority, embed, domain, and administrator routes explicitly", () => {
     expect(capabilityRequirementForPath("/dashboard/cms")).toBe("cms.manage");
-    expect(capabilityRequirementForPath("/dashboard/pages")).toBe("pages.manage");
+    expect(capabilityRequirementForPath("/dashboard/pages")).toEqual(["pages.edit", "pages.publish"]);
+    expect(capabilityRequirementForPath("/dashboard/content")).toContain("pages.edit");
+    expect(capabilityRequirementForPath("/dashboard/content")).toContain("pages.publish");
+    expect(capabilityRequirementForPath("/dashboard/content")).not.toContain("pages.manage");
     expect(capabilityRequirementForPath("/dashboard/forms")).toBe("forms.manage");
     expect(capabilityRequirementForPath("/dashboard/newsletter")).toBe("newsletter.manage");
     expect(capabilityRequirementForPath("/dashboard/embed")).toBe("embed.manage");

@@ -8,7 +8,8 @@ import { normalizeBuilderTree } from "@/lib/builder-normalize";
 
 // -----------------------------------------------------------------------------
 // PUBLIC, edge-cacheable read path. Uses the publishable key (no JWT verify per
-// request) and respects narrow `TO anon` RLS policies on pages/page_versions.
+// request) and reads only the narrow published_pages projection, never raw page
+// or version rows that can include private draft/review metadata.
 // HTML Cache-Control is set on the SSR response; Cloudflare absorbs the load.
 // -----------------------------------------------------------------------------
 
@@ -74,11 +75,10 @@ export const getTenantPage = createServerFn({ method: "GET" })
     const pageSlug = data.pageSlug ?? "home";
 
     const { data: page, error: pageErr } = await sb
-      .from("pages")
-      .select("id, slug, title, status, published_version_id, seo")
+      .from("published_pages")
+      .select("page_id, slug, title, page_seo, version_id, blocks, version_seo")
       .eq("company_id", company.id)
       .eq("slug", pageSlug)
-      .eq("status", "published")
       .maybeSingle();
     if (pageErr) throw pageErr;
 
@@ -87,26 +87,18 @@ export const getTenantPage = createServerFn({ method: "GET" })
     let pageSeoDescription: string | null = null;
     let pageSeoOgImage: string | null = null;
     let hasPage = false;
-    if (page && page.published_version_id) {
-      const { data: version, error: vErr } = await sb
-        .from("page_versions")
-        .select("blocks, seo")
-        .eq("id", page.published_version_id)
-        .maybeSingle();
-      if (vErr) throw vErr;
-      if (version) {
-        const parsed = BlocksSchema.safeParse(version.blocks);
-        blocks = parsed.success ? parsed.data : [];
-        const seo = (version.seo ?? page.seo ?? {}) as {
-          title?: unknown;
-          description?: unknown;
-          ogImage?: unknown;
-        };
-        pageSeoTitle = typeof seo.title === "string" ? seo.title : null;
-        pageSeoDescription = typeof seo.description === "string" ? seo.description : null;
-        pageSeoOgImage = typeof seo.ogImage === "string" ? seo.ogImage : null;
-        hasPage = true;
-      }
+    if (page) {
+      const parsed = BlocksSchema.safeParse(page.blocks);
+      blocks = parsed.success ? parsed.data : [];
+      const seo = (page.version_seo ?? page.page_seo ?? {}) as {
+        title?: unknown;
+        description?: unknown;
+        ogImage?: unknown;
+      };
+      pageSeoTitle = typeof seo.title === "string" ? seo.title : null;
+      pageSeoDescription = typeof seo.description === "string" ? seo.description : null;
+      pageSeoOgImage = typeof seo.ogImage === "string" ? seo.ogImage : null;
+      hasPage = true;
     }
 
     // Fallback: render a published Page Builder document for this slug.

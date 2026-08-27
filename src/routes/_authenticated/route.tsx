@@ -66,6 +66,7 @@ function DashboardError({ error }: { error: Error }) {
 
 function GuardedOutlet() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const localVisualFixture = isLocalVisualDashboardFixture();
   const policy = routePolicyForPath(pathname);
   const hasCapabilityPolicy = policy?.kind === "capability";
   const { permissions, loading, error, isSuperAdmin, retry } = usePermissions({
@@ -75,6 +76,10 @@ function GuardedOutlet() {
   // The registry is a fail-closed route-discovery boundary. It does not grant
   // access: every data read and mutation remains independently enforced by
   // server functions and Postgres RLS.
+  // The explicit visual fixture is compiled out of production and carries no
+  // mutable data. It bypasses only route presentation gating so local browser
+  // tests can verify a gated surface without manufacturing an authority claim.
+  if (localVisualFixture) return <Outlet />;
   if (isRegistryProtectedNamespace(pathname) && !policy) {
     return <AccessDenied requirement="registered capability" />;
   }

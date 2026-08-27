@@ -18,11 +18,22 @@ export const listPermissions = createServerFn({ method: "GET" })
 export const getMyPermissions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: roles } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [
+      { data: roles, error: rolesError },
+      { data: ownedWorkspaces, error: ownedWorkspacesError },
+    ] = await Promise.all([
+      context.supabase.from("user_roles").select("role").eq("user_id", context.userId),
+      supabaseAdmin.from("companies").select("id").eq("owner_id", context.userId).limit(1),
+    ]);
+    if (rolesError || ownedWorkspacesError) {
+      throw new Error("Unable to resolve workspace permissions");
+    }
     const roleSet = new Set((roles ?? []).map((r: any) => r.role));
+    // Company ownership is authoritative in database RPCs but is not guaranteed to be
+    // mirrored in user_roles. Include its built-in role grants for route/action discovery;
+    // individual commands still prove tenant scope and capability in Postgres.
+    if ((ownedWorkspaces ?? []).length > 0) roleSet.add("owner");
     if (roleSet.has("super_admin")) {
       const { data: all } = await context.supabase.from("permissions").select("key");
       return { permissions: (all ?? []).map((p: any) => p.key), isSuperAdmin: true };
