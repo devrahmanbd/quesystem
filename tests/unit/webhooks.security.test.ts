@@ -10,8 +10,8 @@ describe("webhook signature contract", () => {
     .update(`${timestamp}.${body}`)
     .digest("hex")}`;
 
-  it("accepts a valid signature inside the replay window", () => {
-    expect(verifyWebhookSignature(secret, timestamp, body, signature, 1720000100)).toBe(true);
+  it("fails closed even for an otherwise valid signature because webhook delivery is retired", () => {
+    expect(verifyWebhookSignature(secret, timestamp, body, signature, 1720000100)).toBe(false);
   });
 
   it("rejects a replayed signature outside the replay window", () => {

@@ -13,7 +13,7 @@ const bookingRoute = readFileSync(resolve(root, "src/routes/u.$slug.book.tsx"), 
 const types = readFileSync(resolve(root, "src/integrations/supabase/types.ts"), "utf8");
 
 describe("P3 authoritative availability contracts", () => {
-  it("uses one bounded evaluator for public slots and final serialized admission", () => {
+  it("retains one bounded evaluator for the booking product while public API-v1 availability is retired", () => {
     expect(migration).toContain(
       "CREATE OR REPLACE FUNCTION public.is_booking_slot_available_authoritative",
     );
@@ -23,7 +23,7 @@ describe("P3 authoritative availability contracts", () => {
     expect(migration).toContain("IF NOT public.is_booking_slot_available_authoritative(");
     expect(migration).toContain("pg_advisory_xact_lock");
     expect(bookingFunctions).toContain('rpc("availability_slots_authoritative"');
-    expect(apiRoute).toContain('"availability_slots_authoritative"');
+    expect(apiRoute).toContain("retiredDeveloperPlatformResponse");
   });
 
   it("evaluates governed schedule inputs without leaking calendar content", () => {
@@ -46,20 +46,18 @@ describe("P3 authoritative availability contracts", () => {
     expect(apiRoute).not.toContain("workingStart");
   });
 
-  it("keeps the public response tenant-bound and slot-only", () => {
+  it("keeps the availability evaluator tenant-bound while the public API route performs no work", () => {
     expect(migration).toContain("WHERE id = _service_id AND company_id = _company_id");
     expect(migration).toContain("sm.id = _staff_id AND sm.company_id = _company_id");
-    expect(apiRoute).toContain("_company_id: auth.context.companyId");
-    expect(apiRoute).toContain("available_slots: (slots ?? []).map");
+    expect(apiRoute).toContain("retiredDeveloperPlatformResponse");
     expect(apiRoute).not.toContain("calendar_feed");
   });
 
-  it("returns a typed schedule version and rejects impossible calendar dates at every public boundary", () => {
+  it("retains typed schedule version and date validation for booking flows while API-v1 remains retired", () => {
     expect(migration).toContain("schedule_version integer");
     expect(bookingFunctions).toContain("CompanyLocalDateSchema");
     expect(bookingFunctions).toContain("scheduleVersion");
-    expect(apiRoute).toContain("isCompanyLocalDate(date)");
-    expect(apiRoute).toContain("schedule_version");
+    expect(apiRoute).toContain("retiredDeveloperPlatformResponse");
     expect(types).toContain("availability_slots_authoritative");
     expect(types).toContain("is_booking_slot_available_authoritative");
   });

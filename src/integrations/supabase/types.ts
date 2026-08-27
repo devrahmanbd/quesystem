@@ -172,6 +172,116 @@ export type Database = {
           },
         ];
       };
+      governed_developer_key_events: {
+        Row: {
+          action: string;
+          actor_id: string;
+          company_id: string;
+          created_at: string;
+          developer_key_id: string;
+          id: string;
+          next_status: string;
+          previous_status: string | null;
+          provenance: string;
+          source_operation_version: number;
+        };
+        Insert: {
+          action: string;
+          actor_id: string;
+          company_id: string;
+          created_at?: string;
+          developer_key_id: string;
+          id?: string;
+          next_status: string;
+          previous_status?: string | null;
+          provenance: string;
+          source_operation_version: number;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string;
+          company_id?: string;
+          created_at?: string;
+          developer_key_id?: string;
+          id?: string;
+          next_status?: string;
+          previous_status?: string | null;
+          provenance?: string;
+          source_operation_version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "governed_developer_key_events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "governed_developer_key_events_developer_key_id_fkey";
+            columns: ["developer_key_id"];
+            isOneToOne: false;
+            referencedRelation: "governed_developer_keys";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      governed_developer_keys: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          created_by: string;
+          environment: string;
+          id: string;
+          key_digest: string;
+          key_prefix: string;
+          label: string;
+          operation_version: number;
+          reason_code: string;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          status: string;
+        };
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          created_by: string;
+          environment?: string;
+          id?: string;
+          key_digest: string;
+          key_prefix?: string;
+          label: string;
+          operation_version?: number;
+          reason_code?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          status?: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          created_by?: string;
+          environment?: string;
+          id?: string;
+          key_digest?: string;
+          key_prefix?: string;
+          label?: string;
+          operation_version?: number;
+          reason_code?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "governed_developer_keys_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       booking_embed_lifecycle_events: {
         Row: {
           action: string;
@@ -4801,6 +4911,51 @@ export type Database = {
           end_at: string;
           schedule_version: number;
           start_at: string;
+        }[];
+      };
+      issue_governed_developer_key: {
+        Args: { _company_id: string; _key_digest: string; _label: string };
+        Returns: {
+          company_id: string;
+          created_at: string;
+          environment: string;
+          id: string;
+          key_prefix: string;
+          label: string;
+          operation_version: number;
+          reason_code: string;
+          revoked_at: string | null;
+          status: string;
+        }[];
+      };
+      list_governed_developer_keys: {
+        Args: { _company_id: string };
+        Returns: {
+          company_id: string;
+          created_at: string;
+          environment: string;
+          id: string;
+          key_prefix: string;
+          label: string;
+          operation_version: number;
+          reason_code: string;
+          revoked_at: string | null;
+          status: string;
+        }[];
+      };
+      revoke_governed_developer_key: {
+        Args: { _company_id: string; _developer_key_id: string; _expected_version: number };
+        Returns: {
+          company_id: string;
+          created_at: string;
+          environment: string;
+          id: string;
+          key_prefix: string;
+          label: string;
+          operation_version: number;
+          reason_code: string;
+          revoked_at: string | null;
+          status: string;
         }[];
       };
       can_edit_cms: { Args: { _uid: string }; Returns: boolean };

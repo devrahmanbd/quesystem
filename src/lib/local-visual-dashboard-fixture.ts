@@ -50,6 +50,7 @@ export const LOCAL_VISUAL_OWNER_PERMISSIONS = [
   "bookings.view",
   "cms.manage",
   "communications.manage",
+  "developer_keys.manage",
   "pages.manage",
   "newsletter.manage",
   "forms.manage",
@@ -160,6 +161,37 @@ export const LOCAL_VISUAL_COMMUNICATION_INTENTS = [
     reason_code: "outbound_delivery_not_enabled" as const,
     provenance: "booking_lifecycle_trigger" as const,
     created_at: inHours(-1),
+  },
+];
+
+/**
+ * Phase 8 fixture data deliberately has no raw secret, digest, usable endpoint,
+ * scope, webhook target, customer identity, or mutable operation value.
+ */
+export const LOCAL_VISUAL_GOVERNED_DEVELOPER_KEYS = [
+  {
+    id: "00000000-0000-4000-8000-000000000301",
+    company_id: "00000000-0000-4000-8000-000000000000",
+    label: "Local integration review",
+    key_prefix: "que_dev_" as const,
+    environment: "test" as const,
+    status: "issuance_disabled" as const,
+    reason_code: "public_api_not_enabled" as const,
+    operation_version: 1,
+    created_at: inHours(-3),
+    revoked_at: null,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000302",
+    company_id: "00000000-0000-4000-8000-000000000000",
+    label: "Retired test credential",
+    key_prefix: "que_dev_" as const,
+    environment: "test" as const,
+    status: "revoked" as const,
+    reason_code: "operator_revoked" as const,
+    operation_version: 2,
+    created_at: inHours(-24),
+    revoked_at: inHours(-1),
   },
 ];
 
