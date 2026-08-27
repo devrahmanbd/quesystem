@@ -111,6 +111,17 @@
 - [ ] Run `pnpm run test:security:governed-booking-embed-local` successfully against an approved disposable/restored loopback target. The guarded runner currently refuses before connection when `P6_LOCAL_DATABASE_URL` is absent; it has not been run against a database.
 - [ ] Obtain controlled DevOps migration, CSP-header, browser-frame/fallback, and rollback-rehearsal proof before claiming Phase 6 operational release readiness.
 
+### E2.6 — Phase 7 governed booking communications (first durable-intent slice)
+
+- [x] Record the bounded Phase 7.1 decision in `docs/phase-7-governed-communication-intents-scope-2026-08-27.md`: database-owned booking lifecycle intents and redacted operator state first; all provider delivery and customer action-link activation remain blocked.
+- [x] Replace legacy best-effort notification/provider/webhook/calendar side effects in source with a durable, idempotent, tenant-scoped communication-intent lifecycle that cannot state `sent` or `delivered` without separately governed provider evidence. Database/deployment proof remains required.
+- [x] Add `communications.manage` authority, RLS, immutable audit state, direct-write revocation, source-visible gated discovery, and explicit legacy notification/cron/credential-config containment. The legacy `notifications.manage` key is removed rather than retained as an authority alias.
+- [x] Add canonical `/dashboard/communications` read-only redacted state with loading/empty/denied/error/recovery and development-fixture browser evidence. It exposes no sends, retries, template changes, credentials, raw recipient data, or action-token copies.
+- [x] Add source and rollback-only disposable tests for owner/delegate allow, staff/unlinked/cross-tenant denial, trigger/idempotency/state integrity, direct-write denial, legacy dispatcher/cron denial, and delivery-disabled truth. Create Phase 7 verification/handoff records.
+- [ ] Run `pnpm run test:security:governed-communication-intents-local` successfully against an approved disposable/restored loopback target. Without `P7_LOCAL_DATABASE_URL`, the guarded runner correctly refuses before connecting; no database has been touched.
+- [ ] Obtain controlled DevOps migration, database/RLS, booking-trigger, disabled-delivery, legacy-containment, and data-preserving rollback-rehearsal proof before presenting Phase 7.1 as operationally release-ready.
+- [ ] Keep customer action links, confirmation/decline/reschedule workflows, consent/opt-out, templates, reminders, queues/workers, email/SMS/WhatsApp/voice/QBX, AI, webhooks, calendar write-back, analytics, SDK/MCP, providers, and automation deferred until their dedicated authority, abuse, retention, provider-result, recovery, approval, and independent-evidence gates pass.
+
 ### E3 — Incident management, observability, and disaster recovery
 
 - [ ] Establish structured application, audit, security, and job-event telemetry with tenant-safe correlation IDs, request IDs, redaction, retention policy, and least-privilege operational access.

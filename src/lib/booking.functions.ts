@@ -410,24 +410,10 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       }
     }
 
-    if (created) {
-      const { dispatchBookingNotification } = await import("./notifications.functions");
-      await dispatchBookingNotification(created.id, "booking_confirmed");
-      await dispatchBookingNotification(created.id, "staff_notify");
-      const { pushBookingToCalendar } = await import("./calendar.functions");
-      await pushBookingToCalendar(created.id);
-      // Phase 15: plan the explicit reminder wave rows (booking_created fires
-      // at booking time; day_before / two_hours fire at their offsets).
-      // Idempotent — already-planned bookings are untouched — and a reminder
-      // failure must never roll back the booking itself.
-      try {
-        const { planReminderWaves } = await import("./reminder-orchestration");
-        await planReminderWaves(created.id);
-      } catch {
-        // Non-fatal: the cron route will pick up un-planned bookings on its
-        // next sweep through the same idempotent planner.
-      }
-    }
+    // Phase 7: the booking transaction emits a durable, redacted
+    // `delivery_disabled` intent through the database trigger. This public
+    // booking boundary deliberately performs no provider dispatch, calendar
+    // write-back, reminder planning, webhook fan-out, or background scheduling.
     return created;
   });
 
@@ -464,10 +450,6 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
       });
       throw error;
     }
-    const { dispatchBookingNotification } = await import("./notifications.functions");
-    await dispatchBookingNotification(result?.booking_id ?? data.bookingId, "booking_cancelled");
-    const { removeBookingFromCalendar } = await import("./calendar.functions");
-    await removeBookingFromCalendar(result?.booking_id ?? data.bookingId);
     return { ok: true };
   });
 
@@ -505,10 +487,6 @@ export const cancelByToken = createServerFn({ method: "POST" })
       _reason: data.reason ?? null,
     });
     if (error) throw error;
-    const { dispatchBookingNotification } = await import("./notifications.functions");
-    await dispatchBookingNotification(result?.booking_id, "booking_cancelled");
-    const { removeBookingFromCalendar } = await import("./calendar.functions");
-    await removeBookingFromCalendar(result?.booking_id);
     return { ok: true, fee: result?.fee ?? 0 };
   });
 
@@ -530,9 +508,5 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
       },
     );
     if (error) throw error;
-    const { dispatchBookingNotification } = await import("./notifications.functions");
-    await dispatchBookingNotification(result?.booking_id, "booking_confirmed");
-    const { pushBookingToCalendar } = await import("./calendar.functions");
-    await pushBookingToCalendar(result?.booking_id);
     return { ok: true };
   });

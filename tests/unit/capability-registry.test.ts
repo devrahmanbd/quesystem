@@ -17,7 +17,7 @@ import { ROUTE_PERMISSIONS, permissionForPath } from "@/lib/route-permissions";
 
 describe("Capability registry", () => {
   it("is versioned, closed, and has unique route prefixes", () => {
-    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.phase-6-governed-booking-embeds$/);
+    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.phase-7-governed-communication-intents$/);
     expect(new Set(CAPABILITIES).size).toBe(CAPABILITIES.length);
     expect(new Set(AUTHENTICATED_ROUTE_POLICIES.map((policy) => policy.prefix)).size).toBe(
       AUTHENTICATED_ROUTE_POLICIES.length,
@@ -50,6 +50,7 @@ describe("Capability registry", () => {
     expect(capabilityRequirementForPath("/dashboard/forms")).toBe("forms.manage");
     expect(capabilityRequirementForPath("/dashboard/newsletter")).toBe("newsletter.manage");
     expect(capabilityRequirementForPath("/dashboard/embed")).toBe("embeds.manage");
+    expect(capabilityRequirementForPath("/dashboard/communications")).toBe("communications.manage");
     expect(capabilityRequirementForPath("/dashboard/domains")).toBe("domains.manage");
     expect(capabilityRequirementForPath("/admin/security")).toBe("admin.manage");
     expect(permissionForPath("/dashboard/bookings")).toBe("bookings.view");

@@ -1,4 +1,5 @@
 BEGIN;
+BEGIN;
 SET LOCAL statement_timeout = '15s';
 SELECT set_config('app.security_test_target', :'p6_target_marker', true);
 
