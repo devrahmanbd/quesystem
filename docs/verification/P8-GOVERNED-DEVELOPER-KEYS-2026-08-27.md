@@ -3,6 +3,7 @@
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
 **Candidate source commit:** `6b57f6d1d8dfeb6d807c8f9c7aee2c0d5a1b2099` — `feat(developers): govern disabled key lifecycle`.
+**Published GitHub `main` verification:** Normal non-force push completed. GitHub commit API confirmed the Phase 8 source candidate and its candidate-SHA companion record `718bc892c7bb7d07315d6ccd45d3340d59913cc2`; the local delivery checkout matched remote `main` at that record SHA before this final evidence update.
 **Scope:** A tenant-governed lifecycle ledger for test-only, persistently disabled developer credentials. This is not a public API, webhook, SDK, MCP, or automation release.
 
 > **Evidence status:** Migration source, server commands, canonical dashboard, legacy API/webhook containment, static contracts, local browser fixture, production build, full unit suite, and release contracts are complete in the working tree. The executable database fixture deliberately has no approved connection target and refused before connection. No production database, Germany host, customer data, credential, public API request, webhook destination, provider, or external service was accessed. Disposable database/RLS evidence and controlled deployment/rollback evidence remain mandatory.
@@ -72,4 +73,4 @@ Public API access; usable scopes; API traffic; endpoint authentication; SDKs; MC
 
 ## 6. Release conclusion
 
-Phase 8 is a **source-complete candidate only** pending normal GitHub publication and then controlled database/deployment evidence. It creates governed, redacted lifecycle evidence for credentials that remain persistently disabled; it is not a usable developer platform. No production, Germany-host, customer-data, API, provider, webhook, credential, or automation action occurred during implementation.
+Phase 8 is a **source-complete candidate only** pending controlled database/deployment evidence. It creates governed, redacted lifecycle evidence for credentials that remain persistently disabled; it is not a usable developer platform. No production, Germany-host, customer-data, API, provider, webhook, credential, or automation action occurred during implementation.
