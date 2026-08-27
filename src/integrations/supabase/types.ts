@@ -2181,11 +2181,63 @@ export type Database = {
           },
         ];
       };
+      page_lifecycle_events: {
+        Row: {
+          actor_id: string;
+          command: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          next_status: string;
+          next_version: number;
+          operation_id: string;
+          page_id: string;
+          payload_fingerprint: string;
+          previous_status: string | null;
+          previous_version: number;
+          reason: string | null;
+          version_id: string | null;
+        };
+        Insert: {
+          actor_id: string;
+          command: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          next_status: string;
+          next_version: number;
+          operation_id: string;
+          page_id: string;
+          payload_fingerprint: string;
+          previous_status?: string | null;
+          previous_version: number;
+          reason?: string | null;
+          version_id?: string | null;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "page_lifecycle_events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "page_lifecycle_events_page_id_fkey";
+            columns: ["page_id"];
+            isOneToOne: false;
+            referencedRelation: "pages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pages: {
         Row: {
           company_id: string;
           created_at: string;
           id: string;
+          operation_version: number;
           published_at: string | null;
           published_version_id: string | null;
           scheduled_for: string | null;
@@ -2200,6 +2252,7 @@ export type Database = {
           company_id: string;
           created_at?: string;
           id?: string;
+          operation_version?: number;
           published_at?: string | null;
           published_version_id?: string | null;
           scheduled_for?: string | null;
@@ -2214,6 +2267,7 @@ export type Database = {
           company_id?: string;
           created_at?: string;
           id?: string;
+          operation_version?: number;
           published_at?: string | null;
           published_version_id?: string | null;
           scheduled_for?: string | null;
@@ -4460,7 +4514,29 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      published_pages: {
+        Row: {
+          blocks: Json;
+          company_id: string;
+          page_id: string;
+          page_seo: Json;
+          published_at: string | null;
+          slug: string;
+          title: string;
+          version_id: string;
+          version_no: number;
+          version_seo: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pages_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       availability_slots_authoritative: {
@@ -4478,6 +4554,28 @@ export type Database = {
         }[];
       };
       can_edit_cms: { Args: { _uid: string }; Returns: boolean };
+      create_page_draft_for_editor: {
+        Args: {
+          _blocks: Json;
+          _company_id: string;
+          _operation_id: string;
+          _seo: Json;
+          _slug: string;
+          _title: string;
+        };
+        Returns: {
+          id: string;
+          latest_version_id: string;
+          latest_version_no: number;
+          operation_version: number;
+          published_at: string | null;
+          published_version_id: string | null;
+          slug: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       check_rate_limit: {
         Args: {
           _bucket: string;
@@ -4545,12 +4643,56 @@ export type Database = {
         }[];
       };
       slugify: { Args: { input: string }; Returns: string };
+      save_page_draft_for_editor: {
+        Args: {
+          _blocks: Json;
+          _expected_version: number;
+          _note?: string | null;
+          _operation_id: string;
+          _page_id: string;
+          _seo: Json;
+          _title: string;
+        };
+        Returns: {
+          id: string;
+          latest_version_id: string;
+          latest_version_no: number;
+          operation_version: number;
+          published_at: string | null;
+          published_version_id: string | null;
+          slug: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       tenant_domain_edge_check: {
         Args: { _hostname: string };
         Returns: {
           allowed: boolean;
           company_id: string;
           slug: string;
+        }[];
+      };
+      transition_page_for_governed_publication: {
+        Args: {
+          _command: string;
+          _expected_version: number;
+          _operation_id: string;
+          _page_id: string;
+          _reason?: string | null;
+        };
+        Returns: {
+          id: string;
+          latest_version_id: string;
+          latest_version_no: number;
+          operation_version: number;
+          published_at: string | null;
+          published_version_id: string | null;
+          slug: string;
+          status: string;
+          title: string;
+          updated_at: string;
         }[];
       };
     };

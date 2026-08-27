@@ -85,6 +85,18 @@
 - [x] Record the normal GitHub-published SHA in the Phase 4 verification record: `310f1504738d6912bf559315ea3a085c6f511528` was verified against `origin/main` after a normal push.
 - [ ] Obtain the controlled DevOps rehearsal and deployment evidence before claiming operational release readiness.
 
+### E2.4 — Phase 5 governed content and demand operations
+
+> **Completion rule:** Phase 5 begins with one tenant-authorized page review and publication lifecycle. It must not use the presence of legacy CMS, forms, subscriber, newsletter, embedding, or navigation source files as proof that those product capabilities are available. Outbound newsletter delivery, standalone form embedding, subscriber acquisition, redirects, and public-distribution automation remain explicitly deferred.
+
+- [x] Define the first bounded vertical slice in `docs/phase-5-governed-page-publishing-scope-2026-08-27.md`: separate `pages.edit` and `pages.publish` authority; draft/review/publish transitions; immutable version and lifecycle-event rules; typed-block and public-separation protections; idempotency/version requirements; and release evidence.
+- [x] Replace direct tenant-member page mutations in migration source with capability-scoped, atomic page review/publication persistence, audit events, optimistic versioning, and replay safety. Preserve published-page reads through the narrow published-version view while denying unauthorized draft/review access and direct browser writes. Database proof remains required.
+- [x] Wire `/dashboard/pages` to authoritative server envelopes with editor/publisher/owner/built-in-staff discovery states, loading/empty/conflict/retry, keyboard, and responsive evidence. A development-only fixture verifies presentation only; it grants no authority and does not mutate.
+- [x] Add source contracts and a rollback-only disposable-target authority fixture for typed-block rejection, preview/published separation, permission matrix, cross-tenant denial, stale version, replay collision, direct-write denial, and immutable audit events.
+- [ ] Run `pnpm run test:security:governed-page-publishing-local` successfully against an approved disposable/restored loopback target; the current guarded runner properly refuses with no supplied target.
+- [x] Create the Phase 5 verification record and DevOps handoff. Keep subscriber consent/suppression, newsletter delivery, public form anti-spam/origin controls, standalone embeds, redirects/canonical metadata, and external side effects as separately governed follow-on work.
+- [ ] Record the published GitHub SHA and obtain controlled DevOps rehearsal and deployment proof before claiming Phase 5 operational release readiness.
+
 ### E3 — Incident management, observability, and disaster recovery
 
 - [ ] Establish structured application, audit, security, and job-event telemetry with tenant-safe correlation IDs, request IDs, redaction, retention policy, and least-privilege operational access.

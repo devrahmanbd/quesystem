@@ -5,18 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getMyCompany } from "@/lib/companies.functions";
 import {
-  cancelSchedule,
-  createPage,
-  deletePage,
-  getPageDraft,
-  listMyPages,
-  listVersions,
-  publishPage,
-  revertToVersion,
-  saveDraft,
-  schedulePage,
-  unpublishPage,
-} from "@/lib/pages.functions";
+  createGovernedPageDraft,
+  getGovernedPage,
+  initialGovernedPageBlocks,
+  listGovernedPages,
+  saveGovernedPageDraft,
+  transitionGovernedPage,
+} from "@/lib/governed-page-publishing.functions";
+import { nextGovernedPageActions, type GovernedPageStatus } from "@/lib/governed-page-publishing";
 
 import { deleteMediaAsset, listMedia, registerMediaAsset } from "@/lib/media.functions";
 import {
@@ -30,6 +26,8 @@ import {
 } from "@/cms/blocks/registry";
 import { supabase } from "@/integrations/supabase/client";
 import { SeoPanel } from "@/components/seo/SeoPanel";
+import { usePermissions } from "@/hooks/use-permissions";
+import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 
 export const Route = createFileRoute("/_authenticated/dashboard/pages")({
   component: PagesAdmin,
@@ -48,6 +46,86 @@ function mediaUrl(path: string) {
 }
 
 function PagesAdmin() {
+  if (isLocalVisualDashboardFixture()) return <PagesLocalVisualFixture />;
+  return <PagesDataLoader />;
+}
+
+/** Development-only visual evidence. It has no mutable IDs and never invokes a server function. */
+function PagesLocalVisualFixture() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[280px_1fr]" data-testid="governed-pages-fixture">
+      <aside className="space-y-4">
+        <div className="rounded-lg border border-border bg-card p-4">
+          <h3 className="font-display text-lg">Governed pages</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Drafts move through review before publication.
+          </p>
+          <ul className="mt-3 space-y-1" aria-label="Fixture pages">
+            <li>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between rounded bg-accent px-2 py-1.5 text-left text-sm"
+                aria-current="page"
+              >
+                <span>
+                  <span className="font-medium">Service overview</span>
+                  <span className="ml-2 text-xs text-muted-foreground">/services</span>
+                </span>
+                <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-amber-700">
+                  in review
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-accent/50">
+                <span>
+                  <span className="font-medium">Team</span>
+                  <span className="ml-2 text-xs text-muted-foreground">/team</span>
+                </span>
+                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-emerald-300">
+                  published
+                </span>
+              </button>
+            </li>
+          </ul>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-4">
+          <h3 className="font-display text-lg">New draft</h3>
+          <p className="mt-2 text-xs text-muted-foreground">Preview data is read-only; mutations are disabled.</p>
+          <button type="button" disabled className="mt-3 w-full rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground opacity-50">
+            Create governed draft
+          </button>
+        </div>
+      </aside>
+      <section className="rounded-lg border border-border bg-card p-5" aria-labelledby="fixture-page-heading">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Review queue</p>
+            <h2 id="fixture-page-heading" className="mt-1 font-display text-2xl">Service overview</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Version 3 is awaiting an authorized publisher.</p>
+          </div>
+          <span className="rounded bg-amber-500/15 px-2 py-1 text-xs font-medium text-amber-700">In review</span>
+        </div>
+        <div className="mt-6 rounded-md border border-border bg-muted/30 p-4 text-sm">
+          <p className="font-medium">Publication boundary</p>
+          <p className="mt-1 text-muted-foreground">
+            Publishing updates only the recorded public version. No newsletter, provider, webhook, queue, or external delivery is triggered.
+          </p>
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2" aria-label="Governed review actions">
+          <button type="button" disabled className="rounded border border-border px-3 py-1.5 text-sm opacity-50">
+            Return to draft
+          </button>
+          <button type="button" disabled className="rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground opacity-50">
+            Publish reviewed version
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PagesDataLoader() {
   const getCompanyFn = useServerFn(getMyCompany);
   const company = useQuery({ queryKey: ["my-company"], queryFn: () => getCompanyFn() });
 
@@ -64,9 +142,16 @@ function PagesAdmin() {
 
 function PagesInner({ companyId }: { companyId: string }) {
   const qc = useQueryClient();
-  const listFn = useServerFn(listMyPages);
-  const createFn = useServerFn(createPage);
-  const deleteFn = useServerFn(deletePage);
+  const {
+    has,
+    loading: permissionsLoading,
+    error: permissionsError,
+    retry: retryPermissions,
+  } = usePermissions();
+  const listFn = useServerFn(listGovernedPages);
+  const createFn = useServerFn(createGovernedPageDraft);
+  const canEdit = has("pages.edit");
+  const canPublish = has("pages.publish");
 
   const list = useQuery({
     queryKey: ["my-pages", companyId],
@@ -77,31 +162,65 @@ function PagesInner({ companyId }: { companyId: string }) {
   const [newSlug, setNewSlug] = useState("home");
   const [newTitle, setNewTitle] = useState("Home");
   const [createErr, setCreateErr] = useState<string | null>(null);
+  const createOperationId = useRef<string | null>(null);
 
   const create = useMutation({
-    mutationFn: (input: { slug: string; title: string }) =>
-      createFn({ data: { companyId, ...input } }),
+    mutationFn: (input: { slug: string; title: string }) => {
+      const operationId = createOperationId.current ?? crypto.randomUUID();
+      createOperationId.current = operationId;
+      return createFn({
+        data: {
+          companyId,
+          ...input,
+          blocks: initialGovernedPageBlocks(input.title),
+          seo: {},
+          operationId,
+        },
+      });
+    },
     onSuccess: (page) => {
       setCreateErr(null);
+      createOperationId.current = null;
       qc.invalidateQueries({ queryKey: ["my-pages", companyId] });
       setSelectedId(page.id);
     },
     onError: (e: Error) => setCreateErr(e.message),
   });
 
-  const del = useMutation({
-    mutationFn: (pageId: string) => deleteFn({ data: { pageId } }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["my-pages", companyId] });
-      setSelectedId(null);
-    },
-  });
+  if (permissionsLoading)
+    return <p className="text-sm text-muted-foreground">Loading page authority…</p>;
+  if (permissionsError) {
+    return (
+      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-5 text-sm">
+        <p className="font-medium">Page authority could not be verified.</p>
+        <button
+          onClick={() => retryPermissions()}
+          className="mt-3 rounded border border-border px-3 py-1.5 text-sm hover:bg-accent"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+  if (!canEdit && !canPublish) {
+    return (
+      <div className="rounded-lg border border-border bg-card p-6 text-sm">
+        <p className="font-medium">You do not have page authority in this workspace.</p>
+        <p className="mt-1 text-muted-foreground">
+          Ask a workspace owner to grant the scoped editor or publisher capability.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
       <aside className="space-y-4">
         <div className="rounded-lg border border-border bg-card p-4">
-          <h3 className="font-display text-lg">Pages</h3>
+          <h3 className="font-display text-lg">Governed pages</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Drafts move through review before publication.
+          </p>
           <ul className="mt-3 space-y-1">
             {(list.data ?? []).map((p) => (
               <li key={p.id}>
@@ -114,7 +233,7 @@ function PagesInner({ companyId }: { companyId: string }) {
                     <span className="ml-2 text-xs text-muted-foreground">/{p.slug}</span>
                   </span>
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${p.status === "published" ? "bg-emerald-500/15 text-emerald-300" : "bg-muted text-muted-foreground"}`}
+                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${p.status === "published" ? "bg-emerald-500/15 text-emerald-300" : p.status === "in_review" ? "bg-amber-500/15 text-amber-700" : "bg-muted text-muted-foreground"}`}
                   >
                     {p.status}
                   </span>
@@ -127,31 +246,37 @@ function PagesInner({ companyId }: { companyId: string }) {
           </ul>
         </div>
 
-        <div className="rounded-lg border border-border bg-card p-4">
-          <h3 className="font-display text-lg">New page</h3>
-          <div className="mt-3 space-y-2">
-            <input
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Title"
-              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
-            />
-            <input
-              value={newSlug}
-              onChange={(e) => setNewSlug(e.target.value.toLowerCase())}
-              placeholder="slug"
-              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm font-mono"
-            />
-            <button
-              onClick={() => create.mutate({ slug: newSlug, title: newTitle })}
-              disabled={create.isPending}
-              className="w-full rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-            >
-              {create.isPending ? "Creating…" : "Create"}
-            </button>
-            {createErr && <p className="text-xs text-destructive">{createErr}</p>}
+        {canEdit ? (
+          <div className="rounded-lg border border-border bg-card p-4">
+            <h3 className="font-display text-lg">New draft</h3>
+            <div className="mt-3 space-y-2">
+              <input
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="Title"
+                className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+              />
+              <input
+                value={newSlug}
+                onChange={(e) => setNewSlug(e.target.value.toLowerCase())}
+                placeholder="slug"
+                className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm font-mono"
+              />
+              <button
+                onClick={() => create.mutate({ slug: newSlug, title: newTitle })}
+                disabled={create.isPending}
+                className="w-full rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+              >
+                {create.isPending ? "Creating…" : "Create governed draft"}
+              </button>
+              {createErr && <p className="text-xs text-destructive">{createErr}</p>}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+            You can review and publish, but cannot create or edit drafts.
+          </div>
+        )}
       </aside>
 
       <section>
@@ -160,7 +285,8 @@ function PagesInner({ companyId }: { companyId: string }) {
             key={selectedId}
             pageId={selectedId}
             companyId={companyId}
-            onDelete={() => del.mutate(selectedId)}
+            canEdit={canEdit}
+            canPublish={canPublish}
           />
         ) : (
           <div className="rounded-lg border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
@@ -181,19 +307,18 @@ type Tab = "blocks" | "seo" | "media";
 function PageEditor({
   pageId,
   companyId,
-  onDelete,
+  canEdit,
+  canPublish,
 }: {
   pageId: string;
   companyId: string;
-  onDelete: () => void;
+  canEdit: boolean;
+  canPublish: boolean;
 }) {
   const qc = useQueryClient();
-  const getDraftFn = useServerFn(getPageDraft);
-  const saveDraftFn = useServerFn(saveDraft);
-  const publishFn = useServerFn(publishPage);
-  const unpublishFn = useServerFn(unpublishPage);
-  const scheduleFn = useServerFn(schedulePage);
-  const cancelScheduleFn = useServerFn(cancelSchedule);
+  const getDraftFn = useServerFn(getGovernedPage);
+  const saveDraftFn = useServerFn(saveGovernedPageDraft);
+  const transitionFn = useServerFn(transitionGovernedPage);
 
   const draft = useQuery({
     queryKey: ["page-draft", pageId],
@@ -208,8 +333,9 @@ function PageEditor({
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [lastVersionId, setLastVersionId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState<((url: string) => void) | null>(null);
-  const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [returnReason, setReturnReason] = useState("");
+  const saveOperationId = useRef<string | null>(null);
+  const transitionOperationIds = useRef<Record<string, string | undefined>>({});
 
   useEffect(() => {
     if (!draft.data) return;
@@ -246,10 +372,22 @@ function PageEditor({
             validated.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; "),
         );
       }
-      return saveDraftFn({ data: { pageId, blocks: validated.data, seo, title } });
+      const operationId = saveOperationId.current ?? crypto.randomUUID();
+      saveOperationId.current = operationId;
+      return saveDraftFn({
+        data: {
+          pageId,
+          expectedVersion: draft.data!.page.operation_version,
+          operationId,
+          blocks: validated.data,
+          seo,
+          title,
+        },
+      });
     },
     onSuccess: (v) => {
       setLastVersionId(v.id);
+      saveOperationId.current = null;
       setDirty(false);
       qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
       qc.invalidateQueries({ queryKey: ["page-versions", pageId] });
@@ -258,60 +396,42 @@ function PageEditor({
     onError: (e: Error) => setSaveErr(e.message),
   });
 
-  const publish = useMutation({
-    mutationFn: async () => {
-      if (dirty || !lastVersionId) {
-        const v = await save.mutateAsync();
-        return publishFn({ data: { pageId, versionId: v.id } });
-      }
-      return publishFn({ data: { pageId, versionId: lastVersionId } });
+  const transition = useMutation({
+    mutationFn: ({
+      command,
+      reason,
+    }: {
+      command: "submit_for_review" | "return_to_draft" | "publish_reviewed";
+      reason?: string;
+    }) => {
+      const operationId = transitionOperationIds.current[command] ?? crypto.randomUUID();
+      transitionOperationIds.current[command] = operationId;
+      return transitionFn({
+        data: {
+          pageId,
+          expectedVersion: draft.data!.page.operation_version,
+          operationId,
+          command,
+          reason,
+        },
+      });
     },
     onSuccess: () => {
+      transitionOperationIds.current = {};
+      setReturnReason("");
       qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
       qc.invalidateQueries({ queryKey: ["my-pages"] });
       qc.invalidateQueries({ queryKey: ["tenant-page"] });
     },
     onError: (e: Error) => setSaveErr(e.message),
-  });
-
-  const unpublish = useMutation({
-    mutationFn: () => unpublishFn({ data: { pageId } }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
-      qc.invalidateQueries({ queryKey: ["my-pages"] });
-      qc.invalidateQueries({ queryKey: ["tenant-page"] });
-    },
-  });
-
-  const schedule = useMutation({
-    mutationFn: async (scheduledFor: string) => {
-      let versionId = lastVersionId;
-      if (dirty || !versionId) {
-        const v = await save.mutateAsync();
-        versionId = v.id;
-      }
-      return scheduleFn({ data: { pageId, versionId: versionId!, scheduledFor } });
-    },
-    onSuccess: () => {
-      setScheduleOpen(false);
-      qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
-      qc.invalidateQueries({ queryKey: ["my-pages"] });
-    },
-    onError: (e: Error) => setSaveErr(e.message),
-  });
-
-  const cancelScheduleM = useMutation({
-    mutationFn: () => cancelScheduleFn({ data: { pageId } }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
-      qc.invalidateQueries({ queryKey: ["my-pages"] });
-    },
   });
 
   if (draft.isLoading) return <p className="text-sm text-muted-foreground">Loading editor…</p>;
   if (!draft.data) return <p className="text-sm text-destructive">Failed to load page.</p>;
-  const status = draft.data.page.status as "draft" | "published" | "scheduled";
-  const scheduledFor = draft.data.page.scheduled_for as string | null | undefined;
+  const status = draft.data.page.status as GovernedPageStatus | "scheduled";
+  const actions = status === "scheduled" ? [] : nextGovernedPageActions(status);
+  const hasDeferredBlock = blocks.some((block) => block.type === "form" || block.type === "shortcode");
+  const canEditThisDraft = canEdit && !hasDeferredBlock;
 
   return (
     <div className="space-y-4">
@@ -322,11 +442,9 @@ function PageEditor({
           className="flex-1 min-w-[14rem] rounded border border-border bg-background px-3 py-2 font-display text-xl"
         />
         <span
-          className={`rounded px-2 py-1 text-xs ${status === "published" ? "bg-emerald-500/15 text-emerald-300" : status === "scheduled" ? "bg-amber-500/15 text-amber-300" : "bg-muted text-muted-foreground"}`}
+          className={`rounded px-2 py-1 text-xs ${status === "published" ? "bg-emerald-500/15 text-emerald-300" : status === "in_review" ? "bg-amber-500/15 text-amber-700" : "bg-muted text-muted-foreground"}`}
         >
-          {status === "scheduled" && scheduledFor
-            ? `Scheduled · ${new Date(scheduledFor).toLocaleString()}`
-            : status[0].toUpperCase() + status.slice(1)}
+          {status[0].toUpperCase() + status.slice(1)}
         </span>
         {dirty && <span className="text-xs text-amber-600">Unsaved changes</span>}
       </div>
@@ -341,23 +459,22 @@ function PageEditor({
             {t}
           </button>
         ))}
-        <button
-          onClick={() => setHistoryOpen(true)}
-          className="ml-auto px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          History
-        </button>
+        <span className="ml-auto px-3 py-2 text-xs text-muted-foreground">
+          Version {draft.data.latestVersion.version_no}
+        </span>
       </div>
 
       {tab === "blocks" && (
-        <BlocksEditor
-          blocks={blocks}
-          onChange={updateBlocks}
-          openMediaPicker={(cb) => setPickerOpen(() => cb)}
-        />
+        <fieldset disabled={!canEditThisDraft} className="disabled:opacity-60">
+          <BlocksEditor
+            blocks={blocks}
+            onChange={updateBlocks}
+            openMediaPicker={(cb) => setPickerOpen(() => cb)}
+          />
+        </fieldset>
       )}
       {tab === "seo" && (
-        <div className="space-y-6">
+        <fieldset disabled={!canEditThisDraft} className="space-y-6 disabled:opacity-60">
           <SeoEditor
             seo={seo}
             onChange={updateSeo}
@@ -372,61 +489,75 @@ function PageEditor({
             liveSlug={draft.data.page.slug}
             defaultSchemaType="WebPage"
           />
-        </div>
+        </fieldset>
       )}
-      {tab === "media" && <MediaLibrary companyId={companyId} />}
+      {tab === "media" && (
+        <fieldset disabled={!canEditThisDraft} className="disabled:opacity-60">
+          <MediaLibrary companyId={companyId} />
+        </fieldset>
+      )}
 
       {saveErr && <p className="text-sm text-destructive">{saveErr}</p>}
+      {hasDeferredBlock && (
+        <p className="rounded border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800">
+          This legacy page contains a deferred form or shortcode block. It remains readable, but cannot enter the governed editor until that separate safety work is complete.
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <button
           onClick={() => save.mutate()}
-          disabled={save.isPending || !dirty}
+          disabled={!canEditThisDraft || save.isPending || !dirty}
           className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {save.isPending ? "Saving…" : "Save draft"}
         </button>
-        <button
-          onClick={() => publish.mutate()}
-          disabled={publish.isPending}
-          className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
-        >
-          {publish.isPending
-            ? "Publishing…"
-            : dirty || status !== "published"
-              ? "Publish now"
-              : "Re-publish"}
-        </button>
-        <button
-          onClick={() => setScheduleOpen(true)}
-          className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
-        >
-          Schedule…
-        </button>
+        {actions.includes("submit_for_review") && (
+          <button
+            onClick={() => transition.mutate({ command: "submit_for_review" })}
+            disabled={!canEditThisDraft || transition.isPending || dirty}
+            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+          >
+            {transition.isPending ? "Submitting…" : "Submit for review"}
+          </button>
+        )}
+        {actions.includes("publish_reviewed") && (
+          <button
+            onClick={() => transition.mutate({ command: "publish_reviewed" })}
+            disabled={!canPublish || transition.isPending}
+            className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          >
+            {transition.isPending ? "Publishing…" : "Publish reviewed version"}
+          </button>
+        )}
+        {actions.includes("return_to_draft") && (
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            <input
+              value={returnReason}
+              onChange={(event) => setReturnReason(event.target.value)}
+              maxLength={500}
+              placeholder="Reason for returning this draft"
+              disabled={!canPublish || transition.isPending}
+              aria-label="Reason for returning the page to draft"
+              className="min-w-52 flex-1 rounded border border-border bg-background px-3 py-2 text-sm"
+            />
+            <button
+              onClick={() =>
+                transition.mutate({ command: "return_to_draft", reason: returnReason })
+              }
+              disabled={!canPublish || transition.isPending || !returnReason.trim()}
+              className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+            >
+              Return to draft
+            </button>
+          </div>
+        )}
         {status === "scheduled" && (
-          <button
-            onClick={() => cancelScheduleM.mutate()}
-            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
-          >
-            Cancel schedule
-          </button>
+          <p className="text-sm text-amber-700">
+            This legacy scheduled page requires the documented migration path before it can enter
+            governed review.
+          </p>
         )}
-        {status === "published" && (
-          <button
-            onClick={() => unpublish.mutate()}
-            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
-          >
-            Unpublish
-          </button>
-        )}
-        <button
-          onClick={() => {
-            if (confirm("Delete this page? This cannot be undone.")) onDelete();
-          }}
-          className="ml-auto rounded border border-destructive/40 bg-card px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/5"
-        >
-          Delete
-        </button>
       </div>
 
       {pickerOpen && (
@@ -436,26 +567,6 @@ function PageEditor({
           onPick={(url) => {
             pickerOpen(url);
             setPickerOpen(null);
-          }}
-        />
-      )}
-
-      {scheduleOpen && (
-        <ScheduleDialog
-          busy={schedule.isPending}
-          onClose={() => setScheduleOpen(false)}
-          onConfirm={(iso) => schedule.mutate(iso)}
-        />
-      )}
-
-      {historyOpen && (
-        <HistoryDrawer
-          pageId={pageId}
-          onClose={() => setHistoryOpen(false)}
-          onReverted={() => {
-            qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
-            qc.invalidateQueries({ queryKey: ["page-versions", pageId] });
-            setHistoryOpen(false);
           }}
         />
       )}
@@ -669,7 +780,9 @@ function BlocksEditor({
 
 function AddBlockBar({ onAdd }: { onAdd: (kind: BlockKind) => void }) {
   const [open, setOpen] = useState(false);
-  const kinds = Object.keys(blockRegistry) as BlockKind[];
+  const kinds = (Object.keys(blockRegistry) as BlockKind[]).filter(
+    (kind) => kind !== "form" && kind !== "shortcode",
+  );
   return (
     <div className="rounded-lg border border-dashed border-border p-3">
       <button
@@ -1188,7 +1301,12 @@ function MediaInput({
         Browse
       </button>
       {value && /\.(jpe?g|png|gif|webp|avif|svg)(\?|$)/i.test(value) && (
-        <img src={value} alt="" loading="lazy" className="h-10 w-10 rounded border border-border object-cover" />
+        <img
+          src={value}
+          alt=""
+          loading="lazy"
+          className="h-10 w-10 rounded border border-border object-cover"
+        />
       )}
     </div>
   );
