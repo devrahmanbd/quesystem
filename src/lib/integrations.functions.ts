@@ -90,17 +90,9 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
         .eq("company_id", companyId)
         .order("last_sync_at", { ascending: false, nullsFirst: false }),
       supabase
-        .from("outbound_webhooks")
-        .select(
-          "id,name,url,enabled,kind,events,webhook_deliveries(status_code,delivered_at,error,created_at,attempts)",
-        )
-        .eq("company_id", companyId)
-        .order("created_at", { ascending: false })
-        .limit(20),
-      supabase
         .from("company_secrets")
         .select(
-          "resend_api_key,twilio_account_sid,twilio_from_number,ultramsg_instance_id,stripe_secret_key,stripe_webhook_secret,updated_at",
+          "stripe_secret_key,stripe_webhook_secret,updated_at",
         )
         .eq("company_id", companyId)
         .maybeSingle(),
@@ -113,26 +105,9 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
       canManage,
       calendars: cal.data ?? [],
       feeds: feeds.data ?? [],
-      webhooks: (hooks.data ?? []).map((h: any) => {
-        const latest = (h.webhook_deliveries ?? []).sort(
-          (a: any, b: any) => +new Date(b.created_at) - +new Date(a.created_at),
-        )[0];
-        return {
-          id: h.id,
-          name: h.name,
-          url: h.url,
-          enabled: h.enabled,
-          kind: h.kind,
-          events: h.events,
-          last_delivery: latest ?? null,
-        };
-      }),
+      webhooks: [],
       secrets: secrets.data
         ? {
-            resend_api_key: mask(secrets.data.resend_api_key),
-            twilio_account_sid: mask(secrets.data.twilio_account_sid),
-            twilio_from_number: secrets.data.twilio_from_number,
-            ultramsg_instance_id: secrets.data.ultramsg_instance_id,
             stripe_secret_key: mask(secrets.data.stripe_secret_key),
             stripe_webhook_secret: mask(secrets.data.stripe_webhook_secret),
             updated_at: secrets.data.updated_at,
@@ -142,15 +117,9 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
   });
 
 const SecretsSchema = z.object({
-  resend_api_key: z.string().optional().nullable(),
-  twilio_account_sid: z.string().optional().nullable(),
-  twilio_auth_token: z.string().optional().nullable(),
-  twilio_from_number: z.string().optional().nullable(),
-  ultramsg_instance_id: z.string().optional().nullable(),
-  ultramsg_token: z.string().optional().nullable(),
   stripe_secret_key: z.string().optional().nullable(),
   stripe_webhook_secret: z.string().optional().nullable(),
-});
+}).strict();
 
 export const saveCompanySecrets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -243,44 +212,10 @@ async function withGuards<T>(opts: {
 export const testIntegrationWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ context, data }) => {
-    const { supabase, userId } = context;
-    const companyId = await getAdminCompanyId(supabase, userId);
-    if (!companyId) throw new Response("Forbidden: tenant admin only", { status: 403 });
-    return withGuards({
-      bucket: "integration.webhook.test",
-      key: `${companyId}:${data.id}`,
-      limit: 5,
-      windowSec: 60,
-      run: async () => {
-        const { data: hook, error } = await supabase
-          .from("outbound_webhooks")
-          .select("*")
-          .eq("id", data.id)
-          .eq("company_id", companyId)
-          .maybeSingle();
-        if (error || !hook) throw new Response("Webhook not found", { status: 404 });
-        const { deliverWebhook } = await import(/* @vite-ignore */ "./webhooks.server");
-        const result = await deliverWebhook({
-          webhook: {
-            id: hook.id,
-            url: hook.url,
-            secret: hook.secret,
-            headers: (hook.headers as Record<string, string>) ?? {},
-            kind: (hook.kind as never) ?? "generic",
-            events: ["*", ...(hook.events as string[])],
-          },
-          event: "test.ping",
-          payload: { hello: "world", at: new Date().toISOString() },
-        });
-        await audit(supabase, userId, "integration.webhook.tested", companyId, {
-          webhook_id: hook.id,
-          name: hook.name,
-          status_code: (result as any)?.status_code ?? null,
-          error: (result as any)?.error ?? null,
-        });
-        return result;
-      },
+  .handler(async () => {
+    throw new Response("Webhook testing is disabled pending governed delivery controls.", {
+      status: 410,
+      headers: { "Cache-Control": "no-store" },
     });
   });
 

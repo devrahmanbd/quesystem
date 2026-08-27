@@ -3,6 +3,7 @@ import { TeamShell } from "@/components/team-shell";
 import { WorkspaceErrorState } from "@/components/workspace-error-state";
 import { IntentPrefetcher } from "@/components/intent-prefetcher";
 import { WorkspaceShellProvider } from "@/components/workspace-shell-context";
+import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
@@ -23,6 +24,15 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function DashboardLayout() {
+  const localVisualFixture = isLocalVisualDashboardFixture();
+
+  // The fixture route is a DEV-only, static visual specimen. This early return
+  // happens before TeamShell's live workspace and health providers mount. The
+  // authenticated parent is client-only, so reading the explicit browser query
+  // here avoids router search normalization. Production builds compile it to
+  // false, so no production route can bypass the authenticated workspace shell.
+  if (localVisualFixture) return <Outlet />;
+
   return (
     <WorkspaceShellProvider>
       <TeamShell>

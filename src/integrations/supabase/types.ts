@@ -67,6 +67,111 @@ export type Database = {
           },
         ];
       };
+      booking_communication_intent_events: {
+        Row: {
+          action: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          intent_id: string;
+          next_status: string;
+          previous_status: string | null;
+          provenance: string;
+          source_booking_operation_version: number;
+        };
+        Insert: {
+          action: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          intent_id: string;
+          next_status: string;
+          previous_status?: string | null;
+          provenance: string;
+          source_booking_operation_version: number;
+        };
+        Update: {
+          action?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          intent_id?: string;
+          next_status?: string;
+          previous_status?: string | null;
+          provenance?: string;
+          source_booking_operation_version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "booking_communication_intent_events_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_communication_intent_events_intent_id_fkey";
+            columns: ["intent_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_communication_intents";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      booking_communication_intents: {
+        Row: {
+          booking_id: string;
+          booking_operation_version: number;
+          company_id: string;
+          created_at: string;
+          id: string;
+          lifecycle_kind: string;
+          provenance: string;
+          reason_code: string;
+          recipient_class: string;
+          status: string;
+        };
+        Insert: {
+          booking_id: string;
+          booking_operation_version: number;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          lifecycle_kind: string;
+          provenance?: string;
+          reason_code?: string;
+          recipient_class?: string;
+          status?: string;
+        };
+        Update: {
+          booking_id?: string;
+          booking_operation_version?: number;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          lifecycle_kind?: string;
+          provenance?: string;
+          reason_code?: string;
+          recipient_class?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "booking_communication_intents_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_communication_intents_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       booking_embed_lifecycle_events: {
         Row: {
           action: string;

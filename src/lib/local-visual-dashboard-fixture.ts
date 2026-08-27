@@ -14,11 +14,25 @@ import type { WorkspaceAccessResult } from "@/lib/workspace-access.functions";
 export const LOCAL_VISUAL_FIXTURE_QUERY = "queVisualFixture";
 export const LOCAL_VISUAL_FIXTURE_VALUE = "populated";
 
+/**
+ * Router state is available during both SSR and browser rendering. Route
+ * components use this helper instead of `window.location` so the development
+ * fixture cannot start a live server query during SSR before hydration sees
+ * the same query string. `import.meta.env.DEV` compiles to false in a
+ * production build, so an arbitrary production query parameter stays inert.
+ */
+export function isLocalVisualDashboardFixtureSearch(search: unknown) {
+  if (!import.meta.env.DEV || !search || typeof search !== "object") return false;
+  return (
+    (search as Record<string, unknown>)[LOCAL_VISUAL_FIXTURE_QUERY] ===
+    LOCAL_VISUAL_FIXTURE_VALUE
+  );
+}
+
 export function isLocalVisualDashboardFixture() {
   if (!import.meta.env.DEV || typeof window === "undefined") return false;
-  return (
-    new URLSearchParams(window.location.search).get(LOCAL_VISUAL_FIXTURE_QUERY) ===
-    LOCAL_VISUAL_FIXTURE_VALUE
+  return isLocalVisualDashboardFixtureSearch(
+    Object.fromEntries(new URLSearchParams(window.location.search).entries()),
   );
 }
 
@@ -35,6 +49,7 @@ export const LOCAL_VISUAL_WORKSPACE_ACCESS: WorkspaceAccessResult = {
 export const LOCAL_VISUAL_OWNER_PERMISSIONS = [
   "bookings.view",
   "cms.manage",
+  "communications.manage",
   "pages.manage",
   "newsletter.manage",
   "forms.manage",
@@ -116,6 +131,37 @@ export const LOCAL_VISUAL_BOOKINGS = runSheet.map((row, index) => ({
     : null,
   staff: row.staffDisplayName ? { display_name: row.staffDisplayName } : null,
 }));
+
+/**
+ * Phase 7.1 fixture data deliberately contains no raw recipient, message,
+ * provider, credential, template, action-token, or mutable operation value.
+ */
+export const LOCAL_VISUAL_COMMUNICATION_INTENTS = [
+  {
+    id: "00000000-0000-4000-8000-000000000201",
+    company_id: "00000000-0000-4000-8000-000000000000",
+    booking_id: "00000000-0000-4000-8000-000000000001",
+    lifecycle_kind: "booking_created" as const,
+    booking_operation_version: 1,
+    recipient_class: "booking_participants" as const,
+    status: "delivery_disabled" as const,
+    reason_code: "outbound_delivery_not_enabled" as const,
+    provenance: "booking_lifecycle_trigger" as const,
+    created_at: inHours(-2),
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000202",
+    company_id: "00000000-0000-4000-8000-000000000000",
+    booking_id: "00000000-0000-4000-8000-000000000002",
+    lifecycle_kind: "booking_rescheduled" as const,
+    booking_operation_version: 2,
+    recipient_class: "booking_participants" as const,
+    status: "delivery_disabled" as const,
+    reason_code: "outbound_delivery_not_enabled" as const,
+    provenance: "booking_lifecycle_trigger" as const,
+    created_at: inHours(-1),
+  },
+];
 
 /**
  * P1 visual data is deliberately aggregate-only. It has no booking ids,

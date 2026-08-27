@@ -29,6 +29,7 @@
     "test:security:booking-cancellation-local": "bash scripts/run-p4-booking-cancellation-authority-local.sh",
     "test:security:governed-page-publishing-local": "bash scripts/run-p5-governed-page-publishing-authority-local.sh",
     "test:security:governed-booking-embed-local": "bash scripts/run-p6-governed-booking-embed-authority-local.sh",
+    "test:security:governed-communication-intents-local": "bash scripts/run-p7-governed-communication-intents-authority-local.sh",
     "test:release:contracts": "vitest run tests/unit/phase-11-foundations.test.ts tests/unit/phase-12-release-gate.test.ts tests/unit/public-seo.test.ts tests/unit/public-track.security.test.ts",
     "test:e2e:governed-booking-embed-fixture": "playwright test tests/e2e/governed-booking-embed-fixture.spec.ts --project=chromium",
     "test:e2e:public-quality": "playwright test tests/e2e/public-quality.spec.ts --project=chromium",

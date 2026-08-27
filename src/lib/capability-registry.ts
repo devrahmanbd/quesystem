@@ -8,7 +8,7 @@
  * can never grant data or permit a server mutation.
  */
 
-export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-6-governed-booking-embeds" as const;
+export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-7-governed-communication-intents" as const;
 
 /** Roles currently persisted by workspace-access.functions.ts. */
 export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "staff"] as const;
@@ -36,6 +36,7 @@ export const CAPABILITIES = [
   "builder.manage",
   "calendar.view",
   "cms.manage",
+  "communications.manage",
   "coupons.manage",
   "domains.manage",
   "embeds.manage",
@@ -47,7 +48,6 @@ export const CAPABILITIES = [
   "locations.manage",
   "meetings.manage",
   "newsletter.manage",
-  "notifications.manage",
   "onboarding.view",
   "pages.edit",
   "pages.manage",
@@ -80,6 +80,7 @@ export type CapabilityGovernance = {
 
 const sourceVisibleUnreleased = new Set<Capability>([
   "builder.manage",
+  "communications.manage",
   "cms.manage",
   "domains.manage",
   "embeds.manage",
@@ -208,6 +209,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     mode: "any",
   },
   {
+    prefix: "/dashboard/communications",
+    kind: "capability",
+    description: "Governed communication state",
+    requirement: "communications.manage",
+    mode: "any",
+  },
+  {
     prefix: "/dashboard/coupons",
     kind: "capability",
     description: "Coupons",
@@ -294,8 +302,8 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
   {
     prefix: "/dashboard/notifications",
     kind: "capability",
-    description: "Notifications",
-    requirement: "notifications.manage",
+    description: "Retired notification settings",
+    requirement: "communications.manage",
     mode: "any",
   },
   {
