@@ -17,11 +17,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "./security-events.server";
+import { retiredDisasterRecoveryOperation } from "./disaster-recovery-retirement";
 
 // ─── Tier Definitions ───────────────────────────────────────────────────────
 
@@ -240,22 +236,10 @@ export async function getWalArchiveEvidence(
  * successful archive batch.
  */
 export async function updateWalArchiveState(
-  supabase: SupabaseClient,
-  segment: string,
+  _supabase: SupabaseClient,
+  _segment: string,
 ): Promise<void> {
-  await (supabase as any)
-    .from("wal_archive_state")
-    .upsert(
-      {
-        singleton_key: "primary",
-        last_archived_segment: segment,
-        last_archived_at: new Date().toISOString(),
-        gap_seconds: 0,
-        is_current: true,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "singleton_key" },
-    );
+  return retiredDisasterRecoveryOperation();
 }
 
 /**
@@ -324,45 +308,23 @@ export type DrillType = "weekly" | "monthly" | "quarterly";
  * Start a new DR drill. Returns the drill ID.
  */
 export async function startDrill(
-  supabase: SupabaseClient,
-  opts: {
+  _supabase: SupabaseClient,
+  _opts: {
     drillType: DrillType;
     tier: WorkloadTier;
     environment?: string;
     operator?: string;
   },
 ): Promise<string | null> {
-  const config = WORKLOAD_TIERS[opts.tier];
-
-  const { data, error } = await (supabase as any)
-    .from("drill_results")
-    .insert({
-      drill_type: opts.drillType,
-      tier: opts.tier,
-      started_at: new Date().toISOString(),
-      status: "running",
-      rto_target_seconds: config.rto_seconds,
-      rpo_target_seconds: config.rpo_seconds,
-      environment: opts.environment ?? "isolated",
-      operator: opts.operator ?? "cron",
-    })
-    .select("id")
-    .single();
-
-  if (error) {
-    console.error("[disaster-recovery] startDrill failed:", error.message);
-    return null;
-  }
-
-  return data?.id ?? null;
+  return retiredDisasterRecoveryOperation();
 }
 
 /**
  * Complete a drill with measured results.
  */
 export async function completeDrill(
-  supabase: SupabaseClient,
-  opts: {
+  _supabase: SupabaseClient,
+  _opts: {
     drillId: string;
     status: "success" | "failure" | "timeout";
     durationSeconds: number;
@@ -376,53 +338,7 @@ export async function completeDrill(
     notes?: string;
   },
 ): Promise<boolean> {
-  const { data: drill } = await (supabase as any)
-    .from("drill_results")
-    .select("rto_target_seconds")
-    .eq("id", opts.drillId)
-    .maybeSingle();
-
-  if (!drill) return false;
-
-  const { error } = await (supabase as any)
-    .from("drill_results")
-    .update({
-      status: opts.status,
-      completed_at: new Date().toISOString(),
-      duration_seconds: opts.durationSeconds,
-      last_backup_age_seconds: opts.lastBackupAgeSeconds,
-      wal_gap_seconds: opts.walGapSeconds,
-      tables_validated: opts.tablesValidated ?? null,
-      validation_queries_passed: opts.validationQueriesPassed ?? null,
-      validation_queries_total: opts.validationQueriesTotal ?? null,
-      app_health_checks_passed: opts.appHealthChecksPassed ?? null,
-      app_health_checks_total: opts.appHealthChecksTotal ?? null,
-      notes: opts.notes ?? null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", opts.drillId);
-
-  if (error) {
-    console.error("[disaster-recovery] completeDrill failed:", error.message);
-    return false;
-  }
-
-  // Log security event for failures
-  if (opts.status === "failure" || opts.status === "timeout") {
-    void logSecurityEvent(supabase, {
-      tenantId: "00000000-0000-0000-0000-000000000000",
-      event: SECURITY_EVENTS.DRILL_FAILURE,
-      severity: SECURITY_SEVERITY.HIGH,
-      payload: {
-        drill_id: opts.drillId,
-        duration_seconds: opts.durationSeconds,
-        rto_exceeded: opts.durationSeconds > drill.rto_target_seconds,
-        notes: opts.notes,
-      },
-    });
-  }
-
-  return true;
+  return retiredDisasterRecoveryOperation();
 }
 
 /**
@@ -530,41 +446,8 @@ export async function isDrCompliant(
  * Emit RPO/RTO breach alerts as security events. Called by cron or manually.
  */
 export async function emitDrBreachAlerts(
-  supabase: SupabaseClient,
-  summaries: BackupHealthSummary[],
+  _supabase: SupabaseClient,
+  _summaries: BackupHealthSummary[],
 ): Promise<number> {
-  let emitted = 0;
-
-  for (const s of summaries) {
-    if (s.rpo_breached) {
-      await logSecurityEvent(supabase, {
-        tenantId: "00000000-0000-0000-0000-000000000000",
-        event: SECURITY_EVENTS.BACKUP_RPO_BREACH,
-        severity: SECURITY_SEVERITY.CRITICAL,
-        payload: {
-          tier: s.tier,
-          backup_age_seconds: s.last_backup_age_seconds,
-          rpo_target_seconds: s.rpo_target_seconds,
-        },
-      });
-      emitted++;
-    }
-
-    if (s.wal_alert) {
-      await logSecurityEvent(supabase, {
-        tenantId: "00000000-0000-0000-0000-000000000000",
-        event: SECURITY_EVENTS.WAL_GAP_ALERT,
-        severity: SECURITY_SEVERITY.HIGH,
-        payload: {
-          tier: s.tier,
-          wal_evidence_state: s.wal_evidence_state,
-          wal_gap_seconds: s.wal_gap_seconds,
-          wal_last_archived_age_seconds: s.wal_last_archived_age_seconds,
-        },
-      });
-      emitted++;
-    }
-  }
-
-  return emitted;
+  return retiredDisasterRecoveryOperation();
 }
