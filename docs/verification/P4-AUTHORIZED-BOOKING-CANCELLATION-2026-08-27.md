@@ -2,7 +2,8 @@
 
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
-**Candidate source commit:** `5663b2028eac4f75d71d8121c5f9b673cc25d2c5` (`feat(bookings): add authorized cancellation authority slice`). This record remains local engineering evidence until normal GitHub publication is verified.
+**Candidate source commit:** `5663b2028eac4f75d71d8121c5f9b673cc25d2c5` (`feat(bookings): add authorized cancellation authority slice`).
+**Published GitHub `main` verification:** `310f1504738d6912bf559315ea3a085c6f511528`, verified against the GitHub commit API after a normal non-force push on 2026-08-27.
 **Deployment authority:** The repository owner and DevOps control all migration and deployment work. No Germany-host, production database, production account, or production customer data was accessed while preparing this candidate.
 
 ## Scope and security decision
@@ -55,4 +56,4 @@ No outbound compensation is implemented or approved by this candidate. Before an
 
 If the feature must be withdrawn after a deployment, use a compatible application maintenance/hotfix path to remove discovery and command invocation while preserving existing booking state, immutable audit records, and durable work rows for investigation. Do **not** restore direct authenticated updates or deletes on `public.bookings`, and do **not** re-enable generic `cancelled` transitions. Do not destructively remove audit/work data as a rollback shortcut. Any future data correction requires an approved, separately audited maintenance procedure.
 
-> **Candidate status:** The source vertical slice and bounded local validation are ready for normal repository publication. Phase 4 is not operationally complete until the disposable database rehearsal and controlled deployment proof above are completed by the authorized owners.
+> **Candidate status:** The source vertical slice and bounded local validation are published on GitHub `main`. Phase 4 is not operationally complete until the disposable database rehearsal and controlled deployment proof above are completed by the authorized owners.
