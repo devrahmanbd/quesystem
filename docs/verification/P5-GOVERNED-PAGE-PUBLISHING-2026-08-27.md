@@ -2,7 +2,8 @@
 
 **Record date:** 2026-08-27
 **Repository:** `devrahmanbd/quesystem2`
-**Candidate source commit:** `d46a199640286d0cf07d48edae78bbe52d1ef8b5` (`feat(pages): add governed review publication slice`). Normal GitHub publication remains pending.
+**Candidate source commit:** `d46a199640286d0cf07d48edae78bbe52d1ef8b5` (`feat(pages): add governed review publication slice`).
+**Published GitHub `main` verification:** `29545579ab472452ce01a09a5a36cc982c22f337`, verified against the GitHub commit API after a normal non-force push on 2026-08-27.
 **Scope:** A tenant-authorized page review and publication lifecycle. This is not a release claim for CMS, newsletter, subscriber, form, embed, redirect, provider, webhook, queue, SDK/MCP, QBX, or automated content delivery.
 
 > **Evidence status:** Source, bounded server/UI, static contracts, a production build, shared unit suite, release contracts, and an inert local browser fixture are complete. Database authority evidence and controlled deployment evidence are explicitly outstanding; neither a production database nor the Germany host was accessed.
@@ -66,4 +67,4 @@ Subscriber consent and suppression; newsletter composition, sending, provider re
 
 ## 6. Release conclusion
 
-The source vertical slice is ready for normal GitHub review and publication after the pending final diff check. It is **not operationally release-ready**. The unexecuted database fixture and controlled deployment evidence above are release blockers, not optional follow-up work.
+The source vertical slice is published on GitHub `main`. It is **not operationally release-ready**. The unexecuted database fixture and controlled deployment evidence above are release blockers, not optional follow-up work.

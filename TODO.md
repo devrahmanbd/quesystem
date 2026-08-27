@@ -95,7 +95,8 @@
 - [x] Add source contracts and a rollback-only disposable-target authority fixture for typed-block rejection, preview/published separation, permission matrix, cross-tenant denial, stale version, replay collision, direct-write denial, and immutable audit events.
 - [ ] Run `pnpm run test:security:governed-page-publishing-local` successfully against an approved disposable/restored loopback target; the current guarded runner properly refuses with no supplied target.
 - [x] Create the Phase 5 verification record and DevOps handoff. Keep subscriber consent/suppression, newsletter delivery, public form anti-spam/origin controls, standalone embeds, redirects/canonical metadata, and external side effects as separately governed follow-on work.
-- [ ] Record the published GitHub SHA and obtain controlled DevOps rehearsal and deployment proof before claiming Phase 5 operational release readiness.
+- [x] Record the published GitHub SHA: `29545579ab472452ce01a09a5a36cc982c22f337` was verified against `origin/main` after a normal push.
+- [ ] Obtain controlled DevOps rehearsal and deployment proof before claiming Phase 5 operational release readiness.
 
 ### E3 — Incident management, observability, and disaster recovery
 
