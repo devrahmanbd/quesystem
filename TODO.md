@@ -149,7 +149,7 @@
 
 ### E2.9 — Roadmap content-operations reconciliation publication
 
-- [ ] Commit and normally push `docs/roadmap-content-operations-reconciliation-2026-08-27.md`, then verify the resulting `main` SHA through GitHub before treating the content-delivery sequence as shared repository guidance.
+- [x] Commit and normally push `docs/roadmap-content-operations-reconciliation-2026-08-27.md`, then verify the resulting `main` SHA through GitHub before treating the content-delivery sequence as shared repository guidance. Published and GitHub API verified at `main` SHA `3d88b1ae98417beb321bdae7d82c26dd069bff78`.
 
 ### E3 — Incident management, observability, and disaster recovery
 
