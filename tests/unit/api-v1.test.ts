@@ -37,4 +37,20 @@ describe("legacy API-key retirement", () => {
     expect(keyHasScopes()).toBe(false);
     expect(maskApiKey()).toBe("retired");
   });
+
+  describe("API key masking", () => {
+    it("returns 'retired' if no key is provided", () => {
+      expect(maskApiKey()).toBe("retired");
+    });
+
+    it("masks short keys completely", () => {
+      expect(maskApiKey("short")).toBe("***");
+      expect(maskApiKey("123456789012")).toBe("***");
+    });
+
+    it("masks long keys leaving prefix and suffix", () => {
+      expect(maskApiKey("que_live_1234567890abcdef")).toBe("que_live...cdef");
+      expect(maskApiKey("this_is_a_very_long_key_indeed")).toBe("this_is_...deed");
+    });
+  });
 });

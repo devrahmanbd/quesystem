@@ -1,6 +1,6 @@
 {
   "contractVersion": "31.0.0",
-  "timestamp": "2026-09-04T19:20:17.637Z",
+  "timestamp": "2026-09-04T19:44:08.558Z",
   "commit": "local-dev",
   "overall": "fail",
   "results": [
@@ -9,119 +9,119 @@
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "rate-limiting",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "blocklist-abuse",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "carding-defense",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "invite-ato",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "disaster-recovery",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "embedding",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "custom-domains",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "api-v1",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "webhooks",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "integrations",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "failure-matrices",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "auth-depth",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "security-ops",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "compliance",
       "passed": true,
       "skipped": false,
       "reason": "All hardening suites passed",
-      "durationMs": 649
+      "durationMs": 359
     },
     {
       "id": "hardening-gate-suite",
       "passed": true,
       "skipped": false,
       "reason": "Composed gate passed (65 tests)",
-      "durationMs": 3856
+      "durationMs": 4030
     },
     {
       "id": "mcp-server",
       "passed": true,
       "skipped": false,
       "reason": "MCP tests passed",
-      "durationMs": 3466
+      "durationMs": 3761
     },
     {
       "id": "compliance-evidence-pack",
@@ -163,7 +163,7 @@
       "passed": false,
       "skipped": false,
       "reason": "0 routes OK (threshold: 20)",
-      "durationMs": 22
+      "durationMs": 8
     },
     {
       "id": "observability-baseline",
@@ -257,12 +257,12 @@
       "durationMs": 1
     }
   ],
-  "passed": 34,
+  "passed": 35,
   "failed": 1,
-  "skipped": 2,
+  "skipped": 1,
   "requiredFailed": [
     "smoke-test"
   ],
-  "durationMs": 17097,
+  "durationMs": 13202,
   "passRate": 1
 }
