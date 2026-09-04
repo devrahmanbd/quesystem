@@ -146,9 +146,9 @@
     },
     {
       "id": "typescript-clean",
-      "passed": true,
-      "skipped": false,
-      "reason": "Build artifact exists — TS compiled cleanly",
+      "passed": false,
+      "skipped": true,
+      "reason": "No build — run vite build first",
       "durationMs": 1
     },
     {
