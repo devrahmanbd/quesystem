@@ -26,10 +26,10 @@ export async function authenticateApiV1(
   };
 }
 
-export function apiError(_status?: number, _message?: string, _code?: string): Response {
-  return retiredDeveloperPlatformResponse();
+export function apiError(status = 500, message = "Internal Server Error", code?: string): Response {
+  return Response.json({ error: { message, code } }, { status });
 }
 
-export function apiSuccess(_payload?: unknown, _status?: number): Response {
-  return retiredDeveloperPlatformResponse();
+export function apiSuccess(payload: unknown = { ok: true }, status = 200): Response {
+  return Response.json(payload, { status });
 }

@@ -80,7 +80,7 @@ describe("INTERACTION_CONTRACT_VERSION", () => {
   });
 
   it("records interaction-contract reconciliation in the active release ledger", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     const ledger = read("docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md");
     expect(todo).toContain("RG-5");
     expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
@@ -465,7 +465,7 @@ describe("route announcement text", () => {
 
 describe("current release-governance evidence", () => {
   it("keeps the interaction system implemented without representing it as deployment evidence", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     const ledger = read("docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md");
     const contract = read("src/lib/interaction-contract.ts");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
@@ -475,7 +475,7 @@ describe("current release-governance evidence", () => {
   });
 
   it("retains a fail-closed final evidence requirement", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("retain a NO-GO decision until every release gate is green");
     expect(todo).toContain("exact deployment revision");
   });

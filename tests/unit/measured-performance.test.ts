@@ -36,7 +36,7 @@ const errorStateSrc = read("src/components/workspace-error-state.tsx");
 const errorServerSrc = read("src/lib/workspace-error.server.ts");
 const rateLimitSrc = read("src/lib/rate-limit.server.ts");
 const inboxSrc = read("src/routes/_authenticated/dashboard.inbox.tsx");
-const todo = read("TODO.md");
+const todo = read("TODO-PHASES-1-12.md");
 
 function codeOnly(src: string): string {
   return src

@@ -61,7 +61,7 @@ export const RELEASE_CONTRACT_VERSIONS: readonly ReleaseContractEntry[] = [
   { id: "typography", version: "2.2.0", section: "2.2" },
   { id: "assetPolicy", version: "2.3.0", section: "2.3" },
   { id: "iconAdapter", version: "2.4.0", section: "2.4" },
-  { id: "publicNarrative", version: "3.1.0", section: "3.1" },
+  { id: "publicNarrative", version: "3.3.0", section: "3.1" },
   { id: "evidenceManifest", version: "3.2.0", section: "3.2" },
   { id: "landingArchitecture", version: "3.3.0", section: "3.3" },
   { id: "publicSeo", version: "3.4.0", section: "3.4" },

@@ -479,7 +479,7 @@ function CmsConsole() {
                 <a
                   href={`/${kind === "doc" ? "docs" : kind === "legal" ? "legal" : "blog"}/${form.slug}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="text-sm text-signature-coral underline"
                 >
                   View ↗
