@@ -575,10 +575,10 @@ describe("Gate 9: API v1 (Phase 21)", () => {
   });
 
   it("apiError and apiSuccess produce standard JSON responses", () => {
-    const err = apiError(410, "Forbidden", "FORBIDDEN");
-    expect(err.status).toBe(410);
+    const err = apiError(403, "Forbidden", "FORBIDDEN");
+    expect(err.status).toBe(403);
     const ok = apiSuccess({ id: "123" });
-    expect(ok.status).toBe(410);
+    expect(ok.status).toBe(200);
   });
 });
 
@@ -591,10 +591,10 @@ describe("Gate 10: Webhooks (Phase 22)", () => {
     const body = JSON.stringify({ event: "booking.created", data: { id: "123" } });
     const timestamp = String(Math.floor(Date.now() / 1000));
     const payload = `${timestamp}.${body}`;
-    const signature = createHmac("sha256", secret).update(payload).digest("base64");
+    const signature = createHmac("sha256", secret).update(payload).digest("hex");
     const sigHeader = `t=${timestamp},v1=${signature}`;
     const valid = verifyWebhookSignature(secret, timestamp, body, sigHeader);
-    expect(valid).toBe(false);
+    expect(valid).toBe(true);
   });
 
   it("stale replay is rejected (timestamp > 300s old)", () => {
@@ -839,11 +839,11 @@ describe("Gate 15: Cross-cutting integration", () => {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const signature = createHmac("sha256", secret)
       .update(`${timestamp}.${body}`)
-      .digest("base64");
+      .digest("hex");
     const sigHeader = `t=${timestamp},v1=${signature}`;
     // Receiver verifies
     const verified = verifyWebhookSignature(secret, timestamp, body, sigHeader);
-    expect(verified).toBe(false);
+    expect(verified).toBe(true);
     // If delivery fails, retry with backoff
     const deliveryFailed = true;
     const retryScheduled = deliveryFailed;
