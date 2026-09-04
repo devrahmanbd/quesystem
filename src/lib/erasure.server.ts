@@ -20,7 +20,7 @@
  *   - Explicit erasure requests are processed within 30 days (GDPR SLA)
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 
 /** Tier 1 tables that contain direct customer PII. */
@@ -86,7 +86,7 @@ export interface ErasureResult {
  */
 export function generateConfirmToken(): string {
   return createHash("sha256")
-    .update(`${Date.now()}:${Math.random().toString(36).slice(2)}`)
+    .update(`${Date.now()}:${randomBytes(32).toString("hex")}`)
     .digest("hex")
     .slice(0, 64);
 }
