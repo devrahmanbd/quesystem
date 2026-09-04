@@ -270,7 +270,7 @@ function IntegrationsPage() {
                   );
                 if (it.href)
                   return (
-                    <a key={it.name} href={it.href} target="_blank" rel="noreferrer">
+                    <a key={it.name} href={it.href} target="_blank" rel="noopener noreferrer">
                       {inner}
                     </a>
                   );
