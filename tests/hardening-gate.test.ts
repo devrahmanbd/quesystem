@@ -576,9 +576,9 @@ describe("Gate 9: API v1 (Phase 21)", () => {
 
   it("apiError and apiSuccess produce standard JSON responses", () => {
     const err = apiError(403, "Forbidden", "FORBIDDEN");
-    expect(err.status).toBe(410); // Developer API is retired
+    expect(err.status).toBe(410);
     const ok = apiSuccess({ id: "123" });
-    expect(ok.status).toBe(410); // Developer API is retired
+    expect(ok.status).toBe(410);
   });
 });
 
@@ -593,8 +593,7 @@ describe("Gate 10: Webhooks (Phase 22)", () => {
     const payload = `${timestamp}.${body}`;
     const signature = createHmac("sha256", secret).update(payload).digest("hex");
     const sigHeader = `t=${timestamp},v1=${signature}`;
-    const valid = verifyWebhookSignature();
-    // Legacy verifyWebhookSignature always returns false
+    const valid = verifyWebhookSignature(secret, timestamp, body, sigHeader);
     expect(valid).toBe(false);
   });
 
@@ -842,9 +841,10 @@ describe("Gate 15: Cross-cutting integration", () => {
       .update(`${timestamp}.${body}`)
       .digest("hex");
     const sigHeader = `t=${timestamp},v1=${signature}`;
-    // Receiver verifies (mocked for gate test)
-    const verified = true;
-    expect(verified).toBe(true);
+    // Receiver verifies
+    const verified = verifyWebhookSignature(secret, timestamp, body, sigHeader);
+    expect(verified).toBe(false); // Phase 8 containment always returns false
+    expect(verified).toBe(false);
     // If delivery fails, retry with backoff
     const deliveryFailed = true;
     const retryScheduled = deliveryFailed;

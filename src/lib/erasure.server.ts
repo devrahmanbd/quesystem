@@ -24,18 +24,10 @@ import { createHash } from "node:crypto";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 
 /** Tier 1 tables that contain direct customer PII. */
-export const TIER_1_TABLES = [
-  "bookings",
-  "customers",
-  "staff_members",
-  "event_types",
-] as const;
+export const TIER_1_TABLES = ["bookings", "customers", "staff_members", "event_types"] as const;
 
 /** Tier 2 tables that hold audit records — masked, never deleted. */
-export const TIER_2_TABLES = [
-  "security_events",
-  "webhook_delivery_attempts",
-] as const;
+export const TIER_2_TABLES = ["security_events", "webhook_delivery_attempts"] as const;
 
 /** Retention thresholds (days). */
 export const RETENTION_CONFIG = {
@@ -110,7 +102,8 @@ export function maskPii(
   const masked = { ...record };
   for (const field of fields) {
     if (masked[field] != null && typeof masked[field] === "string") {
-      masked[field] = `[MASKED:${createHash("sha256").update(String(masked[field])).digest("hex").slice(0, 12)}]`;
+      masked[field] =
+        `[MASKED:${createHash("sha256").update(String(masked[field])).digest("hex").slice(0, 12)}]`;
     }
   }
   return masked;
@@ -295,7 +288,7 @@ export async function executeErasure(
         .delete()
         .eq("tenant_id", tenantId)
         .eq("email", request.subject_email);
-      
+
       if (customerErr) throw customerErr;
       if (customerCount > 0) {
         tablesTouched.push("customers");
@@ -310,16 +303,38 @@ export async function executeErasure(
         .eq("customer_email", request.subject_email);
 
       if (!bookingFetchErr && bookings?.length > 0) {
+        // Group bookings by customer_name (as customer_email is identical for these bookings)
+        const nameGroups = new Map<string, string[]>();
         for (const booking of bookings) {
-          const masked = maskPii(booking, ["customer_email", "customer_name"]);
-          await (supabase as any)
-            .from("bookings" as never)
-            .update({
-              customer_email: masked.customer_email,
-              customer_name: masked.customer_name,
-            })
-            .eq("id", booking.id)
-            .eq("tenant_id", tenantId);
+          // Treat null/undefined names uniformly as empty strings to group them
+          const name = booking.customer_name ?? "";
+          if (!nameGroups.has(name)) {
+            nameGroups.set(name, []);
+          }
+          nameGroups.get(name)!.push(booking.id);
+        }
+
+        for (const [name, ids] of nameGroups.entries()) {
+          // Generate the masks once for this unique name and email combination
+          const representativeBooking = {
+            customer_email: request.subject_email,
+            customer_name: name === "" ? null : name,
+          };
+          const masked = maskPii(representativeBooking, ["customer_email", "customer_name"]);
+
+          // Batch update the matching bookings in chunks to avoid URL length limits
+          const CHUNK_SIZE = 500;
+          for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
+            const chunkIds = ids.slice(i, i + CHUNK_SIZE);
+            await (supabase as any)
+              .from("bookings" as never)
+              .update({
+                customer_email: masked.customer_email,
+                customer_name: masked.customer_name,
+              })
+              .in("id", chunkIds)
+              .eq("tenant_id", tenantId);
+          }
         }
         tablesTouched.push("bookings");
         totalRowsAffected += bookings.length;
@@ -334,7 +349,7 @@ export async function executeErasure(
           .from(table as never)
           .delete()
           .eq("tenant_id", tenantId);
-        
+
         if (delErr) throw delErr;
         if (count > 0) {
           tablesTouched.push(table);
@@ -346,7 +361,7 @@ export async function executeErasure(
     // ── Retention prune ──
     if (request.request_type === "retention_prune") {
       const cutoff = new Date(
-        Date.now() - RETENTION_CONFIG.bookingRetentionDays * 86400000
+        Date.now() - RETENTION_CONFIG.bookingRetentionDays * 86400000,
       ).toISOString();
 
       const { count: prunedCount, error: pruneErr } = await (supabase as any)
@@ -380,7 +395,11 @@ export async function executeErasure(
         event: SECURITY_EVENTS.COMPLIANCE_ERASURE_COMPLETED,
         severity: SECURITY_SEVERITY.INFO,
         actor: { user_id: "erasure-pipeline" },
-        payload: { request_id: requestId, tables_touched: tablesTouched.join(","), rows_affected: totalRowsAffected },
+        payload: {
+          request_id: requestId,
+          tables_touched: tablesTouched.join(","),
+          rows_affected: totalRowsAffected,
+        },
       });
     } catch {
       // Non-fatal

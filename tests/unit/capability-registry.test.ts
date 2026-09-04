@@ -12,12 +12,13 @@ import {
   isCapability,
   isKnownDashboardRoute,
   routePolicyForPath,
+  CONTENT_CAPABILITY_DESIGN,
 } from "@/lib/capability-registry";
 import { ROUTE_PERMISSIONS, permissionForPath } from "@/lib/route-permissions";
 
 describe("Capability registry", () => {
   it("is versioned, closed, and has unique route prefixes", () => {
-    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.phase-9-governed-dr-health$/);
+    expect(CAPABILITY_REGISTRY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.phase-a-content-families$/);
     expect(new Set(CAPABILITIES).size).toBe(CAPABILITIES.length);
     expect(new Set(AUTHENTICATED_ROUTE_POLICIES.map((policy) => policy.prefix)).size).toBe(
       AUTHENTICATED_ROUTE_POLICIES.length,
@@ -43,7 +44,10 @@ describe("Capability registry", () => {
 
   it("maps governed content, split page authority, embed, domain, and administrator routes explicitly", () => {
     expect(capabilityRequirementForPath("/dashboard/cms")).toBe("cms.manage");
-    expect(capabilityRequirementForPath("/dashboard/pages")).toEqual(["pages.edit", "pages.publish"]);
+    expect(capabilityRequirementForPath("/dashboard/pages")).toEqual([
+      "pages.edit",
+      "pages.publish",
+    ]);
     expect(capabilityRequirementForPath("/dashboard/content")).toContain("pages.edit");
     expect(capabilityRequirementForPath("/dashboard/content")).toContain("pages.publish");
     expect(capabilityRequirementForPath("/dashboard/content")).not.toContain("pages.manage");
@@ -77,7 +81,9 @@ describe("Capability registry", () => {
   it("keeps source-visible CMS and embed capabilities gated for every user type", () => {
     expect(CAPABILITY_GOVERNANCE["cms.manage"].lifecycle).toBe("source-visible-unreleased");
     expect(CAPABILITY_GOVERNANCE["embeds.manage"].authority).toBe("blocked");
-    expect(CAPABILITY_GOVERNANCE["developer_keys.manage"].lifecycle).toBe("source-visible-unreleased");
+    expect(CAPABILITY_GOVERNANCE["developer_keys.manage"].lifecycle).toBe(
+      "source-visible-unreleased",
+    );
     expect(canDiscoverCapabilityRequirement(["cms.manage"], "cms.manage")).toBe(false);
     expect(canDiscoverCapabilityRequirement([], "cms.manage", "any", true)).toBe(false);
     expect(canDiscoverCapabilityRequirement([], "bookings.view", "any", true)).toBe(true);
@@ -91,5 +97,72 @@ describe("Capability registry", () => {
       false,
     );
     expect(hasCapabilityRequirement([], "bookings.view")).toBe(false);
+  });
+});
+
+describe("Content capability design list (TODO.md step 7)", () => {
+  const NEW_FAMILIES = [
+    "pages.create",
+    "pages.delete",
+    "pages.read",
+    "posts.create",
+    "posts.delete",
+    "posts.edit",
+    "posts.publish",
+    "posts.read",
+    "media.read",
+    "media.upload",
+    "media.edit",
+    "media.delete",
+    "taxonomy.manage",
+    "menus.manage",
+    "themes.manage",
+    "seo.manage",
+  ] as const;
+
+  it("declares every new content capability as design-only and gated", () => {
+    for (const cap of NEW_FAMILIES) {
+      expect(isCapability(cap)).toBe(true);
+      expect(CAPABILITY_GOVERNANCE[cap]).toEqual({
+        lifecycle: "source-visible-unreleased",
+        discovery: "gated",
+        authority: "blocked",
+      });
+    }
+  });
+
+  it("documents allow, deny, audit, and enforcement origin for every design record", () => {
+    const families = new Set(CONTENT_CAPABILITY_DESIGN.map((d) => d.family));
+    expect([...families].sort()).toEqual([
+      "media",
+      "menus",
+      "pages",
+      "posts",
+      "seo",
+      "taxonomy",
+      "themes",
+    ]);
+    expect(CONTENT_CAPABILITY_DESIGN.length).toBe(19);
+    for (const d of CONTENT_CAPABILITY_DESIGN) {
+      expect(isCapability(d.capability)).toBe(true);
+      expect(d.summary.length).toBeGreaterThan(10);
+      expect(d.allow.length).toBeGreaterThan(10);
+      expect(d.deny.length).toBeGreaterThan(10);
+      expect(d.audit.length).toBeGreaterThan(10);
+      expect(d.enforcedFrom).toMatch(/TODO\.md steps? \d+/);
+    }
+    // every new capability has exactly one design record
+    for (const cap of NEW_FAMILIES) {
+      expect(CONTENT_CAPABILITY_DESIGN.filter((d) => d.capability === cap)).toHaveLength(1);
+    }
+    // publish authority stays owner/admin-only in the design
+    const publish = CONTENT_CAPABILITY_DESIGN.find((d) => d.capability === "pages.publish")!;
+    expect(publish.allow).toMatch(/Owner\/admin/);
+    const postPublish = CONTENT_CAPABILITY_DESIGN.find((d) => d.capability === "posts.publish")!;
+    expect(postPublish.allow).toMatch(/Owner\/admin/);
+    // per-object SEO stays with editors; global SEO stays gated (step 18 decision)
+    const seo = CONTENT_CAPABILITY_DESIGN.find((d) => d.capability === "seo.manage")!;
+    expect(seo.allow).toMatch(/marketing_manager/);
+    expect(seo.deny).toMatch(/Editors changing templates/);
   });
 });
