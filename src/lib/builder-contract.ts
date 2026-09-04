@@ -1,4 +1,7 @@
 import { blockRegistry } from "@/cms/blocks/registry";
+import { BUILDER_TREE_SCHEMA_VERSION } from "@/cms/tree-version";
+
+export { BUILDER_TREE_SCHEMA_VERSION };
 
 /**
  * Page-builder contract — TODO.md step 6 (2026-09-04).
