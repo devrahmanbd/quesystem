@@ -46,7 +46,7 @@
  *      primary action (already the primary CTA law).
  */
 
-export const PUBLIC_NARRATIVE_CONTRACT_VERSION = "3.2.0" as const;
+export const PUBLIC_NARRATIVE_CONTRACT_VERSION = "3.3.0" as const;
 
 /**
  * The single public message. Hero copy must express this promise; capability
@@ -359,6 +359,59 @@ export const PROVEN_CLAIMS: { pattern: RegExp; evidence: string }[] = [
     pattern: /data (control|boundary|portability)/i,
     evidence:
       "Exportable booking, customer, and service data live in the tenant's own Postgres workspace.",
+  },
+] as const;
+
+/**
+ * Frozen content-platform claims (2026-09-04, TODO.md step 4).
+ *
+ * These capabilities are NOT delivered: until the content-platform MVP passes its
+ * release gate (TODO.md step 200), public copy must not describe them as current.
+ * Each entry names the undelivered capability its pattern matches. Enforcement:
+ * `tests/unit/frozen-content-claims.test.ts` scans rendered marketing surfaces.
+ * A pattern may be removed only together with the release-gate evidence that the
+ * capability shipped.
+ */
+export const FROZEN_CONTENT_CLAIMS: { pattern: RegExp; capability: string }[] = [
+  {
+    pattern: /mailchimp|convertkit|klaviyo|zapier|make\.com|\bn8n\b|node-?red|hubspot|salesforce|pipedrive|intercom|zendesk/i,
+    capability: "newsletter/email/automation connectors (net-new integration work)",
+  },
+  {
+    pattern: /drip campaigns?/i,
+    capability: "automated drip campaigns (no campaign engine exists)",
+  },
+  {
+    pattern: /automated review requests/i,
+    capability: "automated review-request campaigns",
+  },
+  {
+    pattern: /re-?enrollment campaigns?/i,
+    capability: "automated re-enrollment campaigns (lists/queues language is allowed)",
+  },
+  {
+    pattern: /staging projection/i,
+    capability: "staging preview projections (workspace draft preview only today)",
+  },
+  {
+    pattern: /multi-language|locale-aware/i,
+    capability: "multi-language/locale layer (roadmap only)",
+  },
+  {
+    pattern: /(visual|drag[- ]and[- ]drop|drag & drop) (page )?builder/i,
+    capability: "Elementor-class visual builder (TODO.md Phases E-F, not started)",
+  },
+  {
+    pattern: /theme (gallery|customizer|marketplace)/i,
+    capability: "WordPress-class theme gallery/customizer (TODO.md Phase G)",
+  },
+  {
+    pattern: /yoast|rank math/i,
+    capability: "Rank Math/Yoast-class SEO suite (TODO.md Phase J)",
+  },
+  {
+    pattern: /seo (suite|scorer|scoring engine)/i,
+    capability: "extended SEO suite surface (per-object metabox suite is TODO.md Phase J)",
   },
 ] as const;
 

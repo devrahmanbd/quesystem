@@ -218,7 +218,7 @@ export const platformPages: Record<string, MarketingPage> = {
       {
         need: "Embeddable widget",
         legacy: "Iframe with fixed height",
-        que: "Responsive, postMessage, multi-language",
+        que: "Responsive, postMessage, mobile-first",
       },
       {
         need: "Round-robin routing",
@@ -681,7 +681,7 @@ export const platformPages: Record<string, MarketingPage> = {
     title: "Plays well with the tools you already pay for",
     lede: "Calendar, payments, comms, marketing, analytics and storage — connected with native integrations, webhooks and a typed API.",
     description:
-      "Native integrations with Google, Stripe, Twilio, Meta, Mailchimp, Zapier and more — plus webhooks and a typed API.",
+      "Native integrations with Google, Stripe, Twilio and Meta — plus webhooks and a typed API for everything else.",
     sections: [
       {
         heading: "Calendars & comms",
@@ -689,11 +689,11 @@ export const platformPages: Record<string, MarketingPage> = {
       },
       {
         heading: "Marketing & analytics",
-        body: "Mailchimp, ConvertKit and Klaviyo for newsletters. Meta Pixel, Google Tag Manager and Plausible for tracking. UTM-aware booking links.",
+        body: "Newsletter signups collect into a subscriber list you can export as CSV for any email platform. Meta Pixel, Google Tag Manager and Plausible for tracking. UTM-aware booking links.",
       },
       {
         heading: "Build your own",
-        body: "Signed webhooks for every domain event. A typed REST API with examples. Zapier and Make for the no-code stack.",
+        body: "Signed webhooks for every domain event. A typed REST API with examples for your own stack."
       },
       {
         heading: "Conferencing",
@@ -701,11 +701,11 @@ export const platformPages: Record<string, MarketingPage> = {
       },
       {
         heading: "CRM and helpdesk",
-        body: "HubSpot, Salesforce, Pipedrive, Intercom and Zendesk — push booking events, sync contacts, attach call notes.",
+        body: "Booking events export with full context — push them into the CRM you already run via the signed webhooks and typed API."
       },
       {
         heading: "Self-host friendly",
-        body: "n8n and Node-RED supported alongside Zapier. Every webhook is signed and idempotent so you can build production flows safely.",
+        body: "Every webhook is signed and idempotent so you can build production flows on the automation stack you already run."
       },
     ],
     deepDive: [
@@ -728,7 +728,7 @@ export const platformPages: Record<string, MarketingPage> = {
         paragraphs: [
           "Webhooks are the contract between QUE and your stack. Signed with HMAC, delivered with at-least-once semantics, retried with exponential backoff, and observable in a delivery log you can replay from. Every domain event has a webhook: booking created, rescheduled, cancelled, paid, refunded, completed; customer created, updated, deleted; lead captured, converted; review submitted, approved.",
           "Payloads are versioned. When we evolve the schema we ship a new version and let you upgrade on your timeline. Old versions are supported for at least twelve months.",
-          "For teams without a backend, Zapier, Make and n8n connectors expose the same events with the same payloads. Build a flow once and migrate it to your own stack later without rebuilding.",
+          "For teams without a backend, the signed webhooks and the typed API expose the same events with the same payloads. Build a flow once and migrate it to your own stack later without rebuilding."
         ],
       },
       {
@@ -746,9 +746,9 @@ export const platformPages: Record<string, MarketingPage> = {
       { t: "Twilio", d: "SMS, MMS and email through configured providers." },
       { t: "Email", d: "Resend, Postmark and SendGrid." },
       { t: "Webhooks", d: "Signed, retried, observable." },
-      { t: "Zapier & Make", d: "Hundreds of downstream apps without code." },
-      { t: "HubSpot & Salesforce", d: "Push events, sync contacts, attach notes." },
-      { t: "n8n & self-host", d: "Same webhooks, your own runtime." },
+      { t: "Webhooks & typed API", d: "Every event, signed, documented, idempotent." },
+      { t: "CRM-ready events", d: "Push events, sync contacts, attach notes via webhooks." },
+      { t: "Self-host", d: "Same webhooks, your own runtime." },
     ],
     metrics: [
       { label: "Native integrations", value: "Calendars, email, payments, SMS, CRM" },
@@ -777,17 +777,17 @@ export const platformPages: Record<string, MarketingPage> = {
     useCases: [
       {
         tag: "Agency",
-        title: "Sync bookings into HubSpot deals",
-        body: "Every confirmed booking creates a deal in HubSpot with the right pipeline, owner and tags. Closed-won when the appointment completes.",
+        title: "Booking records your CRM will love",
+        body: "Every confirmed booking keeps pipeline-ready context — event type, owner and tags — exportable for import into the CRM you already run.",
         outcome:
-          "Every confirmed booking lands in HubSpot with pipeline, owner and tags — closed-won when the appointment completes.",
+          "Booking context reaches your CRM with owner and tags instead of living in a spreadsheet.",
       },
       {
         tag: "Studio chain",
-        title: "Klaviyo flows from QUE events",
-        body: "Trigger 'class reminder', 'membership renewal' and 'win-back' flows from QUE events with full booking context.",
+        title: "Class reminders with full booking context",
+        body: "Class reminder and membership renewal outreach stays attached to the booking record — export or sync it to the email platform you already run.",
         outcome:
-          "Reminder, renewal and win-back flows trigger from QUE events with full booking context.",
+          "Reminder and renewal outreach stays attached to booking context instead of living in a spreadsheet.",
       },
       {
         tag: "Coach",
@@ -845,8 +845,8 @@ export const platformPages: Record<string, MarketingPage> = {
       },
       {
         need: "Self-host friendly",
-        legacy: "Zapier or nothing",
-        que: "n8n, Node-RED, your own runtime",
+        legacy: "Copy-paste scripts",
+        que: "Webhooks, typed API, your own runtime",
       },
     ],
     faqs: [
@@ -880,7 +880,7 @@ export const platformPages: Record<string, MarketingPage> = {
       },
       {
         q: "Do you have an open-source community?",
-        a: "Yes. Our SDKs are MIT-licensed on GitHub. Community connectors for n8n and Node-RED are maintained jointly with users.",
+        a: "Yes. Our SDKs are MIT-licensed on GitHub. The signed webhooks and typed API are the community-supported path to any automation platform."
       },
     ],
   },
@@ -1143,7 +1143,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
       {
         heading: "Win-back and retention",
-        body: "Lapsed-member drip campaigns, milestone rewards, automated review requests — without a separate marketing tool.",
+        body: "Subscriber lists and member records stay in one system — export or sync them when you run your win-back outreach.",
       },
     ],
     deepDive: [
@@ -1166,7 +1166,7 @@ export const solutionPages: Record<string, MarketingPage> = {
         paragraphs: [
           "Studios have invented dozens of membership shapes: unlimited, ten-class-per-month, family, corporate, drop-in punch packs, monthly maintenance. QUE models the common ones with a few primitives — frequency cap, paused periods, billing day, grace window, family seats, member-only services — so you don't fight the tool to express your plan.",
           "Members book at member rates without picking a coupon. Pack-style memberships consume slots automatically and warn when running low. Family plans share a single billing identity with per-seat profiles. Paused members keep their seat for a configurable grace period.",
-          "Win-back is built in. When a member cancels, an opinionated drip campaign reaches out at 3, 7 and 30 days with a tailored offer and a one-click rejoin link.",
+          "Win-back starts with the record. When a member cancels, the cancellation reason and last-visit date are captured, so your rejoin offer reaches the right member at the right moment.",
         ],
       },
       {
@@ -1247,9 +1247,9 @@ export const solutionPages: Record<string, MarketingPage> = {
       {
         tag: "Dance school",
         title: "Cohort courses and family plans",
-        body: "Term-based courses, family memberships, automated re-enrollment campaigns at term end.",
+        body: "Term-based courses, family memberships, and term-end re-enrollment lists ready the day the term closes.",
         outcome:
-          "Term-end re-enrollment campaigns fire automatically for every family on the plan.",
+          "Term-end re-enrollment queues every family on the plan for follow-up — no spreadsheet required.",
       },
       {
         tag: "Massage",
@@ -1674,9 +1674,9 @@ export const solutionPages: Record<string, MarketingPage> = {
       {
         tag: "Government",
         title: "Citizen appointments",
-        body: "Local-government appointment portal with WCAG 2.2 AA, multi-language and accessibility audit pack.",
+        body: "Local-government appointment portal with WCAG 2.2 AA and an accessibility audit pack.",
         outcome:
-          "WCAG 2.2 AA, multi-language and an accessibility audit pack come standard for the portal.",
+          "WCAG 2.2 AA and an accessibility audit pack come standard for the portal.",
       },
       {
         tag: "Global retailer",

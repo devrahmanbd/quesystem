@@ -460,7 +460,7 @@ describe("contract version registry", () => {
 /* Current release-governance evidence                                  */
 /* ------------------------------------------------------------------ */
 describe("Current release-governance evidence", () => {
-  const todo = readFileSync(resolve(ROOT, "TODO.md"), "utf8");
+  const todo = readFileSync(resolve(ROOT, "TODO-PHASES-1-12.md"), "utf8");
   it("requires RG-5 coverage and forbids synthetic historical delivery completion", () => {
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
