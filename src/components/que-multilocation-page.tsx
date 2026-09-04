@@ -692,12 +692,129 @@ function SectionIntro({
   );
 }
 
+/* ---------------------------------------------------------------- regional managers */
+
+function RegionalManagersSection() {
+  const [roleId, setRoleId] = useState("owner");
+  const role = ROLE_HIERARCHY.find((r) => r.id === roleId)!;
+
+  return (
+    <Section id="roles" accent="light">
+      <SectionIntro
+        label="05 — REGIONAL MANAGERS"
+        title={<>Give every leader the right amount of the picture.</>}
+        lead="An owner needs everything. A regional manager needs their region. A location manager needs their site. Staff need their work. The same organization contains all four views, and the system's job is to hand each person precisely the slice they are responsible for — no less, so nothing is missed; no more, so nothing is noise."
+      />
+      <div className="que-multilocation-page__roles que-multilocation-page__reveal">
+        <div className="que-multilocation-page__roles-hierarchy" aria-label="Choose a workspace role to preview its scoped view">
+          {ROLE_HIERARCHY.map((r, i) => (
+            <React.Fragment key={r.id}>
+              <button
+                type="button"
+                className={`que-multilocation-page__role-node ${roleId === r.id ? "que-multilocation-page__role-node--active" : ""}`}
+                onClick={() => setRoleId(r.id)}
+                aria-pressed={roleId === r.id}
+              >
+                <b>{r.label}</b>
+                <span>{r.scope}</span>
+              </button>
+              {i < ROLE_HIERARCHY.length - 1 && (
+                <div className="que-multilocation-page__roles-link" />
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+        <div className="que-multilocation-page__roles-view">
+          <div className="que-multilocation-page__roles-view-card">
+            <div className="que-multilocation-page__roles-view-head">
+              <Eye size={15} strokeWidth={2.4} aria-hidden="true" />
+              <b>{role.label}'s view</b>
+            </div>
+            <p>{role.view}</p>
+          </div>
+          <div className="que-multilocation-page__roles-view-grid">
+            {ROLE_HIERARCHY.filter((r) => r.id !== roleId).map((r) => (
+              <div key={r.id} className="que-multilocation-page__roles-view-alt">
+                <b>{r.label}</b>
+                <span>{r.scope}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
+        The hierarchy is an organizational chart rendered as a working surface: each level
+        opens the layer below it and stops there. This is product behavior, not an RBAC
+        diagram — the deep permission model is documented on the documentation and security pages.
+      </p>
+    </Section>
+  );
+}
+
+/* ---------------------------------------------------------------- model selector */
+
+function ModelSelectorSection() {
+  const [modelId, setModelId] = useState("company");
+  const model = MODELS.find((m) => m.id === modelId)!;
+
+  return (
+    <Section id="models" accent="light">
+      <SectionIntro
+        label="17 — DIFFERENT MULTI-LOCATION MODELS"
+        title={<>However the estate is organized, the model holds.</>}
+        lead="Franchise networks, company-owned branches, multi-brand groups and regional operations all face the same underlying problem — consistency plus local freedom — but they organize it differently. Pick the model closest to yours and see how the same foundation adapts."
+      />
+      <div className="que-multilocation-page__models-switcher que-multilocation-page__reveal">
+        <div className="que-multilocation-page__models-tabs" role="tablist">
+          {MODELS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="tab"
+              aria-selected={modelId === m.id}
+              className={`que-multilocation-page__models-tab ${modelId === m.id ? "que-multilocation-page__models-tab--active" : ""}`}
+              onClick={() => setModelId(m.id)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <div className="que-multilocation-page__models-panel">
+          <p className="que-multilocation-page__models-promise">{model.promise}</p>
+          <p className="que-multilocation-page__models-body">{model.body}</p>
+          <div className="que-multilocation-page__models-cols">
+            <div className="que-multilocation-page__models-col">
+              <p className="que-multilocation-page__models-col-label">Central</p>
+              {model.central.map((c) => (
+                <span key={c} className="que-multilocation-page__models-item">
+                  <Layers size={13} strokeWidth={2.4} aria-hidden="true" /> {c}
+                </span>
+              ))}
+            </div>
+            <div className="que-multilocation-page__models-col">
+              <p className="que-multilocation-page__models-col-label">Local</p>
+              {model.local.map((c) => (
+                <span key={c} className="que-multilocation-page__models-item">
+                  <MapPin size={13} strokeWidth={2.4} aria-hidden="true" /> {c}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+      <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
+        Only models the product's foundation can actually support are shown here. The tenant
+        model, role scoping and shared definitions are what make each of these four shapes
+        possible — the differences between them live in how the same mechanism is configured.
+      </p>
+    </Section>
+  );
+}
+
 /* ================================================================ page */
 
 export function QueMultilocationPage() {
   const rootRef = useRef<HTMLElement>(null);
-  const [roleId, setRoleId] = useState("owner");
-  const [modelId, setModelId] = useState("company");
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -730,9 +847,6 @@ export function QueMultilocationPage() {
       ScrollTrigger.getAll().forEach((t) => t.kill());
     };
   }, []);
-
-  const role = ROLE_HIERARCHY.find((r) => r.id === roleId)!;
-  const model = MODELS.find((m) => m.id === modelId)!;
 
   return (
     <section ref={rootRef} className="que-flagship que-multilocation-page">
@@ -924,55 +1038,7 @@ export function QueMultilocationPage() {
         </Section>
 
         {/* ============ 06 REGIONAL MANAGERS ============ */}
-        <Section id="roles" accent="light">
-          <SectionIntro
-            label="05 — REGIONAL MANAGERS"
-            title={<>Give every leader the right amount of the picture.</>}
-            lead="An owner needs everything. A regional manager needs their region. A location manager needs their site. Staff need their work. The same organization contains all four views, and the system's job is to hand each person precisely the slice they are responsible for — no less, so nothing is missed; no more, so nothing is noise."
-          />
-          <div className="que-multilocation-page__roles que-multilocation-page__reveal">
-            <div className="que-multilocation-page__roles-hierarchy" aria-label="Choose a workspace role to preview its scoped view">
-              {ROLE_HIERARCHY.map((r, i) => (
-                <React.Fragment key={r.id}>
-                  <button
-                    type="button"
-                    className={`que-multilocation-page__role-node ${roleId === r.id ? "que-multilocation-page__role-node--active" : ""}`}
-                    onClick={() => setRoleId(r.id)}
-                    aria-pressed={roleId === r.id}
-                  >
-                    <b>{r.label}</b>
-                    <span>{r.scope}</span>
-                  </button>
-                  {i < ROLE_HIERARCHY.length - 1 && (
-                    <div className="que-multilocation-page__roles-link" />
-                  )}
-                </React.Fragment>
-              ))}
-            </div>
-            <div className="que-multilocation-page__roles-view">
-              <div className="que-multilocation-page__roles-view-card">
-                <div className="que-multilocation-page__roles-view-head">
-                  <Eye size={15} strokeWidth={2.4} aria-hidden="true" />
-                  <b>{role.label}'s view</b>
-                </div>
-                <p>{role.view}</p>
-              </div>
-              <div className="que-multilocation-page__roles-view-grid">
-                {ROLE_HIERARCHY.filter((r) => r.id !== roleId).map((r) => (
-                  <div key={r.id} className="que-multilocation-page__roles-view-alt">
-                    <b>{r.label}</b>
-                    <span>{r.scope}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
-            The hierarchy is an organizational chart rendered as a working surface: each level
-            opens the layer below it and stops there. This is product behavior, not an RBAC
-            diagram — the deep permission model is documented on the documentation and security pages.
-          </p>
-        </Section>
+        <RegionalManagersSection />
 
         {/* ============ 07 PERMISSIONS ============ */}
         <Section id="permissions">
@@ -1320,56 +1386,7 @@ export function QueMultilocationPage() {
         </Section>
 
         {/* ============ 18 MODEL SELECTOR ============ */}
-        <Section id="models" accent="light">
-          <SectionIntro
-            label="17 — DIFFERENT MULTI-LOCATION MODELS"
-            title={<>However the estate is organized, the model holds.</>}
-            lead="Franchise networks, company-owned branches, multi-brand groups and regional operations all face the same underlying problem — consistency plus local freedom — but they organize it differently. Pick the model closest to yours and see how the same foundation adapts."
-          />
-          <div className="que-multilocation-page__models-switcher que-multilocation-page__reveal">
-            <div className="que-multilocation-page__models-tabs" role="tablist">
-              {MODELS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={modelId === m.id}
-                  className={`que-multilocation-page__models-tab ${modelId === m.id ? "que-multilocation-page__models-tab--active" : ""}`}
-                  onClick={() => setModelId(m.id)}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-            <div className="que-multilocation-page__models-panel">
-              <p className="que-multilocation-page__models-promise">{model.promise}</p>
-              <p className="que-multilocation-page__models-body">{model.body}</p>
-              <div className="que-multilocation-page__models-cols">
-                <div className="que-multilocation-page__models-col">
-                  <p className="que-multilocation-page__models-col-label">Central</p>
-                  {model.central.map((c) => (
-                    <span key={c} className="que-multilocation-page__models-item">
-                      <Layers size={13} strokeWidth={2.4} aria-hidden="true" /> {c}
-                    </span>
-                  ))}
-                </div>
-                <div className="que-multilocation-page__models-col">
-                  <p className="que-multilocation-page__models-col-label">Local</p>
-                  {model.local.map((c) => (
-                    <span key={c} className="que-multilocation-page__models-item">
-                      <MapPin size={13} strokeWidth={2.4} aria-hidden="true" /> {c}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-          <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
-            Only models the product's foundation can actually support are shown here. The tenant
-            model, role scoping and shared definitions are what make each of these four shapes
-            possible — the differences between them live in how the same mechanism is configured.
-          </p>
-        </Section>
+        <ModelSelectorSection />
 
         {/* ============ 19 HONEST FIT ============ */}
         <Section id="honest-fit">
