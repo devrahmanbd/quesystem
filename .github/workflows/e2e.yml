@@ -38,7 +38,7 @@ jobs:
         continue-on-error: true
 
       - name: Run E2E via smoke.sh
-        run: bash scripts/ops/smoke.sh --reporter=list
+        run: bash scripts/smoke.sh --reporter=list
 
       - name: Upload Playwright HTML report
         if: always()
