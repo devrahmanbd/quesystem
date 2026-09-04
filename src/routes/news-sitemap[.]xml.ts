@@ -9,15 +9,23 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { listCmsPosts } from "@/lib/content.public.functions";
 
-// TODO: replace with your project URL once a project name or custom domain is set.
-const BASE_URL = "";
+function resolveBaseUrl(request: Request): string {
+  const envBase = process.env.PUBLIC_SITE_URL ?? process.env.SITE_URL;
+  if (envBase) return envBase.replace(/\/$/, "");
+  const url = new URL(request.url);
+  const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
+  return `${proto}://${host}`;
+}
+
 const PUBLICATION_NAME = "QUE";
 const PUBLICATION_LANG = "en";
 
 export const Route = createFileRoute("/news-sitemap.xml")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
+        const BASE_URL = resolveBaseUrl(request);
         const posts = (await listCmsPosts({ data: { kind: "blog" } })) as Array<{
           slug: string;
           title: string;
