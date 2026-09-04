@@ -53,7 +53,7 @@ import {
 } from "@/lib/accessibility-trust";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const TODO_PATH = resolve(ROOT, "TODO.md");
+const TODO_PATH = resolve(ROOT, "TODO-PHASES-1-12.md");
 const TODO = readFileSync(TODO_PATH, "utf8");
 const SHELL_PATH = resolve(ROOT, "src/components/team-shell.tsx");
 const SHELL = readFileSync(SHELL_PATH, "utf8");

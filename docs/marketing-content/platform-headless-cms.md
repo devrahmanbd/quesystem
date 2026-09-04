@@ -1,3 +1,9 @@
+> [!WARNING]
+> **CLAIMS FREEZE (2026-09-04, TODO.md step 4):** this page is **not rendered** on any public route
+> (`/platform/headless-cms` currently 404s). Claims below are being gated until the content-platform
+> MVP passes its release gate (TODO.md step 200). Capabilities marked *planned* must not be promoted
+> to delivered language without the release-gate record.
+
 # platform-headless-cms.md
 >
 > **Skeleton:** nav → hero → zigzag-deep-dive → comparison-table → faq-final-cta
@@ -6,7 +12,7 @@
 
 > **SEO meta**
 > - **Title tag:** `Headless CMS for Service Businesses — Content That Stays True | QUE` (60 chars)
-> - **Meta description:** `QUE's headless CMS renders your services, staff, hours and prices from live data, supports multi-language rollouts, versioned publishing and multi-tenant content for agencies. Your website cannot lie about you.`
+> - **Meta description:** `QUE's headless CMS renders your services, staff, hours and prices from live data, supports versioned publishing and multi-tenant content for agencies. Your website cannot lie about you.`
 > - **Primary keywords:** headless CMS for service business, headless CMS booking website, multi-tenant CMS, versioned content publishing
 > - **Secondary keywords:** service page generator, business website CMS, multilingual CMS rollout, agency multi-client CMS
 
@@ -58,11 +64,11 @@ None of these failures is dramatic individually, which is why the ritual survive
 
 **Flip 2 — The headless rendering API.** Content delivers through a typed rendering contract: pages, blocks, forms and navigation as structured documents your front end assembles. Your site can live on any framework, any host, any domain — QUE renders content; it does not own your URL. This is what "headless" should mean: the content layer serves, and your presentation layer stays sovereign.
 
-**Flip 3 — Versioned publishing, not "save and pray."** Every publish is a version with an identity. Roll back in one action. Preview unpublished changes on a staging projection before they reach customers. Long-form drafts for your blog coexist with same-day price edits for your services, and neither can accidentally clobber the other.
+**Flip 3 — Versioned publishing, not "save and pray."** Every publish is a version with an identity. Roll back in one action. Preview unpublished versions before they reach customers (draft preview is planned; today preview is the workspace render). Long-form drafts for your blog coexist with same-day price edits for your services, and neither can accidentally clobber the other.
 
 **Flip 4 — Forms that are actually connected.** Lead forms, newsletter signups and booking embeds render as first-class blocks — and they write to the same system the rest of the platform runs on. A lead form on your site is not a form that emails someone; it is an object in your pipeline, visible from the Morning Board, follow-up-able, attributable.
 
-**Flip 5 — Multi-language rollouts without the migration project.** Content models carry locale from the first version. A five-language EU rollout is content work, not re-platforming: the model, the rendering API and the publish pipeline are locale-aware, so translation arrives as versions of the same documents rather than a fork of the site.
+**Flip 5 — Language rollouts (planned).** Serving several languages is roadmap work, not delivered today. The design goal: translation arrives as versions of the same documents rather than a fork of the site. This section must not be promoted to delivered language until a language layer ships.
 
 **Flip 6 — Multi-tenant content for the teams that serve teams.** Agencies and consultancies run many brands from one seat. QUE's tenant isolation means each client's content, forms and publishing history are walled from every other — one console, strict boundaries, no spreadsheet of client logins.
 
@@ -78,7 +84,7 @@ None of these failures is dramatic individually, which is why the ritual survive
 
 **Use case 3 — Versioned product documentation.** A multi-location team documents its service standards. Docs live as versioned content with the same rollback discipline as marketing pages — because the discipline should not depend on the page type.
 
-**Use case 4 — The EU rollout.** Five languages, one model. Translators work as versions; QA previews per locale; publish when every locale is ready or publish what is ready and finish the rest. The architecture was locale-aware before the first translation arrived.
+**Use case 4 — The EU rollout (planned).** Target flow: five languages on one model, translators working in versions, publishing per locale when ready. Requires the planned locale layer — do not present as current behavior.
 
 **Use case 5 — Multi-tenant content for clients.** An agency serves twelve local businesses. Each tenant: its own content, forms, domains and publishing history. The agency's team works one console with twelve strict walls.
 
@@ -96,7 +102,7 @@ The rhythm that actually survives has three moves. **Same-day edits** — prices
 
 **H2:** `Previewing is where trust is built — internally first`
 
-**Body:** The preview projection deserves its own paragraph, because it is the feature that changes how the team feels about the website. Every unpublished change — a restructured service page, a new promotion, a locale update — renders on a staging projection identical to production except for the change itself. The owner sees the before and after, the manager checks the price table, the front desk confirms the hours. Publishing stops being an act of faith performed by whoever holds the login, and becomes a small, visible, reversible ceremony. Teams that work with preview projections publish more often, because the fear that previously guarded every change — *what if it breaks the live site* — has been converted into a routine. That conversion is worth more than any single feature on this page: a website that gets updated weekly, without drama, by the people who know the business, is a marketing asset that most competitors' websites structurally cannot become.
+**Body:** The preview projection deserves its own paragraph, because it is the feature that *will* change how the team feels about the website (planned; not implemented today). Every unpublished change — a restructured service page, a new promotion, a locale update — renders on a preview environment identical to production except for the change itself. The owner sees the before and after, the manager checks the price table, the front desk confirms the hours. Publishing stops being an act of faith performed by whoever holds the login, and becomes a small, visible, reversible ceremony. Teams that work with preview projections publish more often, because the fear that previously guarded every change — *what if it breaks the live site* — has been converted into a routine. That conversion is worth more than any single feature on this page: a website that gets updated weekly, without drama, by the people who know the business, is a marketing asset that most competitors' websites structurally cannot become.
 
 ---
 
@@ -109,7 +115,7 @@ The rhythm that actually survives has three moves. **Same-day edits** — prices
 | Price drift | Manual forever | Manual forever | Impossible — rendered live |
 | Forms | Plugin stack | Builder's form silo | Pipeline objects |
 | Rollback | Plugin-dependent | Limited history | First-class versions |
-| Multi-locale | Plugin migration | Rework | Model-native |
+| Multi-locale (planned) | Plugin migration | Rework | Model-native (design goal) |
 | Multi-tenant | Separate installs | Separate accounts | Isolated tenants, one console |
 | Framework lock-in | PHP | Their stack | Any — the API is sovereign |
 
@@ -152,9 +158,9 @@ The rhythm that actually survives has three moves. **Same-day edits** — prices
 ## Section 7 — FAQ (seed)
 
 1. **Do I still need a web developer?** For the initial site shell, yes or a template. For every update after that — prices, services, staff, pages — no. The content layer is operated like the booking console.
-2. **Can my blog live here?** Yes — long-form drafts, previews, versions and scheduled publishing are part of the same layer.
+2. **Can my blog live here?** Yes — long-form drafts and versions are part of the same layer today; scheduled publishing exists at the database layer and is being wired into the governed publishing UI (TODO.md step 62).
 3. **Does the CMS replace my existing website?** It can render your entire public site, or serve only the sections that tend to drift (services, staff, pricing) while your main site keeps its shell. Both are supported.
-4. **How do versions and rollbacks work?** Every publish creates a versioned snapshot. Rollback is one action from the console; previews render unpublished versions on a staging projection.
+4. **How do versions and rollbacks work?** Every publish creates a versioned snapshot. Rollback is one action from the console; draft preview renders unpublished versions in the workspace.
 5. **Is the rendering API rate-limited?** Yes — transparently, like every other surface. Your traffic patterns shape the limits; there is no tier-gated rationing.
 6. **Can clients of my agency see only their content?** Tenant isolation is strict: content, forms, publishing history and domains are walled per tenant.
 7. **What about SEO?** Rendered pages carry your meta, schema and sitemap; the CMS ships SEO-titled, section-complete content per page as a first-class workflow.
