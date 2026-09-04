@@ -20,22 +20,14 @@
  *   - Explicit erasure requests are processed within 30 days (GDPR SLA)
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 
 /** Tier 1 tables that contain direct customer PII. */
-export const TIER_1_TABLES = [
-  "bookings",
-  "customers",
-  "staff_members",
-  "event_types",
-] as const;
+export const TIER_1_TABLES = ["bookings", "customers", "staff_members", "event_types"] as const;
 
 /** Tier 2 tables that hold audit records — masked, never deleted. */
-export const TIER_2_TABLES = [
-  "security_events",
-  "webhook_delivery_attempts",
-] as const;
+export const TIER_2_TABLES = ["security_events", "webhook_delivery_attempts"] as const;
 
 /** Retention thresholds (days). */
 export const RETENTION_CONFIG = {
@@ -93,10 +85,7 @@ export interface ErasureResult {
  * Generate a confirmation token for an erasure request.
  */
 export function generateConfirmToken(): string {
-  return createHash("sha256")
-    .update(`${Date.now()}:${Math.random().toString(36).slice(2)}`)
-    .digest("hex")
-    .slice(0, 64);
+  return randomBytes(32).toString("hex");
 }
 
 /**
@@ -110,7 +99,8 @@ export function maskPii(
   const masked = { ...record };
   for (const field of fields) {
     if (masked[field] != null && typeof masked[field] === "string") {
-      masked[field] = `[MASKED:${createHash("sha256").update(String(masked[field])).digest("hex").slice(0, 12)}]`;
+      masked[field] =
+        `[MASKED:${createHash("sha256").update(String(masked[field])).digest("hex").slice(0, 12)}]`;
     }
   }
   return masked;
@@ -295,7 +285,7 @@ export async function executeErasure(
         .delete()
         .eq("tenant_id", tenantId)
         .eq("email", request.subject_email);
-      
+
       if (customerErr) throw customerErr;
       if (customerCount > 0) {
         tablesTouched.push("customers");
@@ -334,7 +324,7 @@ export async function executeErasure(
           .from(table as never)
           .delete()
           .eq("tenant_id", tenantId);
-        
+
         if (delErr) throw delErr;
         if (count > 0) {
           tablesTouched.push(table);
@@ -346,7 +336,7 @@ export async function executeErasure(
     // ── Retention prune ──
     if (request.request_type === "retention_prune") {
       const cutoff = new Date(
-        Date.now() - RETENTION_CONFIG.bookingRetentionDays * 86400000
+        Date.now() - RETENTION_CONFIG.bookingRetentionDays * 86400000,
       ).toISOString();
 
       const { count: prunedCount, error: pruneErr } = await (supabase as any)
@@ -380,7 +370,11 @@ export async function executeErasure(
         event: SECURITY_EVENTS.COMPLIANCE_ERASURE_COMPLETED,
         severity: SECURITY_SEVERITY.INFO,
         actor: { user_id: "erasure-pipeline" },
-        payload: { request_id: requestId, tables_touched: tablesTouched.join(","), rows_affected: totalRowsAffected },
+        payload: {
+          request_id: requestId,
+          tables_touched: tablesTouched.join(","),
+          rows_affected: totalRowsAffected,
+        },
       });
     } catch {
       // Non-fatal
