@@ -242,7 +242,7 @@ function MeetingsPage() {
                     <a
                       href={m.join_url}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="text-sm text-primary underline break-all"
                     >
                       {m.join_url}
