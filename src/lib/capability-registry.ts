@@ -8,7 +8,7 @@
  * can never grant data or permit a server mutation.
  */
 
-export const CAPABILITY_REGISTRY_VERSION = "2026-08-27.phase-9-governed-dr-health" as const;
+export const CAPABILITY_REGISTRY_VERSION = "2026-09-04.phase-a-content-families" as const;
 
 /** Roles currently persisted by workspace-access.functions.ts. */
 export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "staff"] as const;
@@ -47,19 +47,35 @@ export const CAPABILITIES = [
   "integrations.manage",
   "leads.view",
   "locations.manage",
+  "media.delete",
+  "media.edit",
+  "media.read",
+  "media.upload",
   "meetings.manage",
+  "menus.manage",
   "newsletter.manage",
   "onboarding.view",
+  "pages.create",
+  "pages.delete",
   "pages.edit",
   "pages.manage",
   "pages.publish",
+  "pages.read",
   "payments.manage",
+  "posts.create",
+  "posts.delete",
+  "posts.edit",
+  "posts.publish",
+  "posts.read",
   "reviews.manage",
   "reliability.view",
   "security.view",
+  "seo.manage",
   "services.manage",
   "staff.manage",
   "support.view",
+  "taxonomy.manage",
+  "themes.manage",
   "tickets.manage",
   "wallet.view",
   "workspace.manage",
@@ -82,6 +98,22 @@ export type CapabilityGovernance = {
 
 const sourceVisibleUnreleased = new Set<Capability>([
   "builder.manage",
+  "media.delete",
+  "media.edit",
+  "media.read",
+  "media.upload",
+  "menus.manage",
+  "pages.create",
+  "pages.delete",
+  "pages.read",
+  "posts.create",
+  "posts.delete",
+  "posts.edit",
+  "posts.publish",
+  "posts.read",
+  "seo.manage",
+  "taxonomy.manage",
+  "themes.manage",
   "communications.manage",
   "cms.manage",
   "developer_keys.manage",
@@ -113,6 +145,201 @@ export const CAPABILITY_GOVERNANCE: Readonly<Record<Capability, CapabilityGovern
       ];
     }),
   ) as Record<Capability, CapabilityGovernance>;
+
+/**
+ * Content-platform capability design list (TODO.md step 7, 2026-09-04).
+ *
+ * DESIGN vocabulary only — none of these grants are enforced yet. Each record
+ * names the capability's family, what an authorized role may do, what is
+ * explicitly denied even when authorized, and the audit + evidence requirement
+ * that must exist before the capability leaves "source-visible-unreleased"
+ * (enforcement lands in TODO.md Phase B, step 14+). Route discovery does not
+ * change until enforcement ships: these capabilities stay gated in
+ * `CAPABILITY_GOVERNANCE`.
+ */
+export type ContentCapabilityDesign = {
+  capability: Capability;
+  family: "pages" | "posts" | "media" | "taxonomy" | "menus" | "themes" | "seo";
+  summary: string;
+  allow: string;
+  deny: string;
+  audit: string;
+  enforcedFrom: string;
+};
+
+export const CONTENT_CAPABILITY_DESIGN: readonly ContentCapabilityDesign[] = [
+  {
+    capability: "pages.read",
+    family: "pages",
+    summary: "Read page list and drafts inside the company scope.",
+    allow: "Owner/admin/editor/staff read pages of their own company via repository reads.",
+    deny: "Cross-company reads; reading trashed pages beyond the retention window; customer roles.",
+    audit: "Reads are not audited; denials surface via security_events for programmatic callers.",
+    enforcedFrom: "TODO.md step 14 (Phase B).",
+  },
+  {
+    capability: "pages.create",
+    family: "pages",
+    summary: "Create a page draft (governed create_page_draft_for_editor RPC).",
+    allow: "Owner/admin/content_editor create drafts in their company; slug service reserves collisions.",
+    deny: "Creating pages in another company; staff/marketing_manager/developer/customer.",
+    audit: "page_lifecycle_events row (command create_draft) with actor and payload fingerprint.",
+    enforcedFrom: "RPC-enforced today (20260827120000); capability check layered in TODO.md step 14.",
+  },
+  {
+    capability: "pages.edit",
+    family: "pages",
+    summary: "Edit draft content, layout, and per-object SEO meta (route exists today).",
+    allow: "Owner/admin/content_editor save drafts via save_page_draft_for_editor; SEO meta per step 18 decision.",
+    deny: "Publishing; editing published versions directly; global SEO settings; another company's pages.",
+    audit: "page_lifecycle_events (save_draft) + seo_meta.updated_by.",
+    enforcedFrom: "Route discovery live today; server-fn capability check lands in TODO.md step 14.",
+  },
+  {
+    capability: "pages.publish",
+    family: "pages",
+    summary: "Publish, schedule, unpublish, and restore revisions.",
+    allow: "Owner/admin only, after review gates; publish is a server-transactional snapshot.",
+    deny: "content_editor and below — submit-for-review only; bypassing lifecycle events.",
+    audit: "page_lifecycle_events (publish_reviewed) with immutable before/after versions; revert audited.",
+    enforcedFrom: "RPC-enforced today (20260827120000); capability check layered in TODO.md step 14.",
+  },
+  {
+    capability: "pages.delete",
+    family: "pages",
+    summary: "Move pages to trash, restore, and delete permanently.",
+    allow: "Owner/admin; trash is soft-delete with 30-day retention; permanent delete is two-step confirmed.",
+    deny: "Editor/staff; hard-deleting a page with live traffic without trash first; cross-company.",
+    audit: "audit_log for trash/restore/purge with actor and reason.",
+    enforcedFrom: "TODO.md steps 14 + 63 (trash status lands in Phase C).",
+  },
+  {
+    capability: "pages.manage",
+    family: "pages",
+    summary: "Page administration: templates, hierarchy policy, slug policy (route exists today).",
+    allow: "Owner/admin manage template registry and slug policy.",
+    deny: "Bypassing the slug service; content editors.",
+    audit: "audit_log on policy changes.",
+    enforcedFrom: "Source-visible and gated today; enforcement in TODO.md step 14.",
+  },
+  {
+    capability: "posts.create",
+    family: "posts",
+    summary: "Create blog posts (classic editor).",
+    allow: "Owner/admin/content_editor/marketing_manager create drafts in their company.",
+    deny: "Platform-level posts by tenants before the cms_posts tenancy migration (Phase C step 32); cross-company.",
+    audit: "cms_post_versions snapshot + audit_log via cms_post_audit_trigger.",
+    enforcedFrom: "TODO.md steps 14 + 32 (Phase C tenancy migration prerequisite).",
+  },
+  {
+    capability: "posts.edit",
+    family: "posts",
+    summary: "Edit post drafts, categories, tags, excerpt, featured image.",
+    allow: "Author roles within their company; per-post SEO meta per step 18 decision.",
+    deny: "Publishing; editing platform (QUE-owned) blog/legal content; other companies' posts.",
+    audit: "cms_post_versions + audit_log trigger.",
+    enforcedFrom: "TODO.md step 14 + Phase C step 32.",
+  },
+  {
+    capability: "posts.publish",
+    family: "posts",
+    summary: "Publish, schedule, and unpublish posts.",
+    allow: "Owner/admin (editor submits for review — same gate as pages).",
+    deny: "Editors; unpublishing platform content; silent state changes without versions.",
+    audit: "cms_post_versions (publish snapshot) + audit_log (cms.publish).",
+    enforcedFrom: "TODO.md step 14 + Phase C.",
+  },
+  {
+    capability: "posts.read",
+    family: "posts",
+    summary: "Read the posts list and drafts inside the company scope.",
+    allow: "Owner/admin/editor/marketing_manager within their company.",
+    deny: "Cross-company reads; customers (public reads stay governed by published status).",
+    audit: "Not audited; denial events for programmatic callers.",
+    enforcedFrom: "TODO.md step 14 + Phase C.",
+  },
+  {
+    capability: "posts.delete",
+    family: "posts",
+    summary: "Trash, restore, and permanently delete posts.",
+    allow: "Owner/admin via soft-delete retention.",
+    deny: "Editors; permanent delete without trash-first.",
+    audit: "audit_log with actor and reason.",
+    enforcedFrom: "TODO.md step 14 + Phase C.",
+  },
+  {
+    capability: "media.read",
+    family: "media",
+    summary: "Browse the company media library.",
+    allow: "Workspace roles within their company; public assets via published URLs.",
+    deny: "Cross-company media reads (RLS on media_assets + storage paths).",
+    audit: "Not audited; storage access logged by bucket policies.",
+    enforcedFrom: "TODO.md step 14 (Phase B).",
+  },
+  {
+    capability: "media.upload",
+    family: "media",
+    summary: "Upload media through the governed upload pipeline (mime/size allowlist, rate-limited).",
+    allow: "Owner/admin/content_editor within quota and allowlist.",
+    deny: "Disallowed mime types; oversized files; SVGs that fail sanitization; anonymous uploads.",
+    audit: "security_events for rejected uploads; media_assets.created_by for accepted ones.",
+    enforcedFrom: "TODO.md step 14 + 164 (Phase I).",
+  },
+  {
+    capability: "media.edit",
+    family: "media",
+    summary: "Edit alt text, caption, focal point, folder assignment, replace file.",
+    allow: "Owner/admin/content_editor on their company's assets.",
+    deny: "Editing another company's assets; changing storage paths outside the company prefix.",
+    audit: "media_assets.updated_by + audit_log on replace/delete-by-reference warnings.",
+    enforcedFrom: "TODO.md step 14 + Phase I.",
+  },
+  {
+    capability: "media.delete",
+    family: "media",
+    summary: "Delete media with in-use reference scanning.",
+    allow: "Owner/admin; delete blocked with a reference warning while a builder page or post uses the asset.",
+    deny: "Deleting assets in use without override; cross-company deletion.",
+    audit: "audit_log with reference scan result.",
+    enforcedFrom: "TODO.md step 14 + 168 (Phase I).",
+  },
+  {
+    capability: "taxonomy.manage",
+    family: "taxonomy",
+    summary: "Create, rename, merge, and delete categories and tags.",
+    allow: "Owner/admin/marketing_manager within their company.",
+    deny: "Free-tagging by editors beyond the capability-gated setting; deleting a category with posts without reassignment.",
+    audit: "audit_log with affected post counts.",
+    enforcedFrom: "TODO.md steps 14 + 33 (Phase C migration prerequisite).",
+  },
+  {
+    capability: "menus.manage",
+    family: "menus",
+    summary: "Create and edit navigation menus; assign to header/footer slots.",
+    allow: "Owner/admin within their company.",
+    deny: "Editors; injecting arbitrary hrefs (URL validation enforced); cross-company.",
+    audit: "audit_log on menu publish.",
+    enforcedFrom: "TODO.md steps 14 + 37/133.",
+  },
+  {
+    capability: "themes.manage",
+    family: "themes",
+    summary: "Preview, activate, and revert the site theme (§U5 gallery).",
+    allow: "Owner/admin; activation records theme_version; one-click revert to previous theme.",
+    deny: "Editors; uploading arbitrary themes (closed registry in MVP); activating a theme failing the contrast guard.",
+    audit: "audit_log with previous/next theme version.",
+    enforcedFrom: "TODO.md steps 14 + 134 (Phase G).",
+  },
+  {
+    capability: "seo.manage",
+    family: "seo",
+    summary: "Global SEO center: title/description templates, social profiles, sitemap toggles, redirects, 404 monitor.",
+    allow: "Owner/admin/marketing_manager per step 18; per-object SEO stays with pages.edit/posts.edit.",
+    deny: "Editors changing templates/redirects; sitemap changes that expose noindexed content.",
+    audit: "audit_log on settings and redirect changes; redirect hits counter is telemetry, not audit.",
+    enforcedFrom: "TODO.md steps 14 + 18 + 179/183 (Phase J).",
+  },
+] as const;
 
 export type AuthenticatedRoutePolicy =
   | {

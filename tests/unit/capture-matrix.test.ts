@@ -52,7 +52,7 @@ import {
 } from "../../src/lib/capture-matrix";
 
 const REPO = resolve(import.meta.dirname ?? __dirname, "../..");
-const TODO_PATH = resolve(REPO, "TODO.md");
+const TODO_PATH = resolve(REPO, "TODO-PHASES-1-12.md");
 
 /* ---------------------------------------------------------------------------
  * 1. Contract identity.

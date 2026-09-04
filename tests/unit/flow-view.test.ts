@@ -80,7 +80,7 @@ describe("FLOW_VIEW_CONTRACT_VERSION", () => {
   });
 
   it("keeps the Flow View under current RG-5 governance without backfilling a historical delivery claim", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
@@ -661,7 +661,7 @@ describe("cross-file wiring", () => {
   });
 
   it("uses the current RG-5 ledger instead of asserting historical §5.2 completion", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
     expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
