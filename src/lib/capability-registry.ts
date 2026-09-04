@@ -181,19 +181,23 @@ export const CONTENT_CAPABILITY_DESIGN: readonly ContentCapabilityDesign[] = [
     capability: "pages.create",
     family: "pages",
     summary: "Create a page draft (governed create_page_draft_for_editor RPC).",
-    allow: "Owner/admin/content_editor create drafts in their company; slug service reserves collisions.",
+    allow:
+      "Owner/admin/content_editor create drafts in their company; slug service reserves collisions.",
     deny: "Creating pages in another company; staff/marketing_manager/developer/customer.",
     audit: "page_lifecycle_events row (command create_draft) with actor and payload fingerprint.",
-    enforcedFrom: "RPC-enforced today (20260827120000); capability check layered in TODO.md step 14.",
+    enforcedFrom:
+      "RPC-enforced today (20260827120000); capability check layered in TODO.md step 14.",
   },
   {
     capability: "pages.edit",
     family: "pages",
     summary: "Edit draft content, layout, and per-object SEO meta (route exists today).",
-    allow: "Owner/admin/content_editor save drafts via save_page_draft_for_editor; SEO meta per step 18 decision.",
+    allow:
+      "Owner/admin/content_editor save drafts via save_page_draft_for_editor; SEO meta per step 18 decision.",
     deny: "Publishing; editing published versions directly; global SEO settings; another company's pages.",
     audit: "page_lifecycle_events (save_draft) + seo_meta.updated_by.",
-    enforcedFrom: "Route discovery live today; server-fn capability check lands in TODO.md step 14.",
+    enforcedFrom:
+      "Route discovery live today; server-fn capability check lands in TODO.md step 14.",
   },
   {
     capability: "pages.publish",
@@ -201,14 +205,17 @@ export const CONTENT_CAPABILITY_DESIGN: readonly ContentCapabilityDesign[] = [
     summary: "Publish, schedule, unpublish, and restore revisions.",
     allow: "Owner/admin only, after review gates; publish is a server-transactional snapshot.",
     deny: "content_editor and below — submit-for-review only; bypassing lifecycle events.",
-    audit: "page_lifecycle_events (publish_reviewed) with immutable before/after versions; revert audited.",
-    enforcedFrom: "RPC-enforced today (20260827120000); capability check layered in TODO.md step 14.",
+    audit:
+      "page_lifecycle_events (publish_reviewed) with immutable before/after versions; revert audited.",
+    enforcedFrom:
+      "RPC-enforced today (20260827120000); capability check layered in TODO.md step 14.",
   },
   {
     capability: "pages.delete",
     family: "pages",
     summary: "Move pages to trash, restore, and delete permanently.",
-    allow: "Owner/admin; trash is soft-delete with 30-day retention; permanent delete is two-step confirmed.",
+    allow:
+      "Owner/admin; trash is soft-delete with 30-day retention; permanent delete is two-step confirmed.",
     deny: "Editor/staff; hard-deleting a page with live traffic without trash first; cross-company.",
     audit: "audit_log for trash/restore/purge with actor and reason.",
     enforcedFrom: "TODO.md steps 14 + 63 (trash status lands in Phase C).",
@@ -279,7 +286,8 @@ export const CONTENT_CAPABILITY_DESIGN: readonly ContentCapabilityDesign[] = [
   {
     capability: "media.upload",
     family: "media",
-    summary: "Upload media through the governed upload pipeline (mime/size allowlist, rate-limited).",
+    summary:
+      "Upload media through the governed upload pipeline (mime/size allowlist, rate-limited).",
     allow: "Owner/admin/content_editor within quota and allowlist.",
     deny: "Disallowed mime types; oversized files; SVGs that fail sanitization; anonymous uploads.",
     audit: "security_events for rejected uploads; media_assets.created_by for accepted ones.",
@@ -298,7 +306,8 @@ export const CONTENT_CAPABILITY_DESIGN: readonly ContentCapabilityDesign[] = [
     capability: "media.delete",
     family: "media",
     summary: "Delete media with in-use reference scanning.",
-    allow: "Owner/admin; delete blocked with a reference warning while a builder page or post uses the asset.",
+    allow:
+      "Owner/admin; delete blocked with a reference warning while a builder page or post uses the asset.",
     deny: "Deleting assets in use without override; cross-company deletion.",
     audit: "audit_log with reference scan result.",
     enforcedFrom: "TODO.md step 14 + 168 (Phase I).",
@@ -333,10 +342,13 @@ export const CONTENT_CAPABILITY_DESIGN: readonly ContentCapabilityDesign[] = [
   {
     capability: "seo.manage",
     family: "seo",
-    summary: "Global SEO center: title/description templates, social profiles, sitemap toggles, redirects, 404 monitor.",
-    allow: "Owner/admin/marketing_manager per step 18; per-object SEO stays with pages.edit/posts.edit.",
+    summary:
+      "Global SEO center: title/description templates, social profiles, sitemap toggles, redirects, 404 monitor.",
+    allow:
+      "Owner/admin/marketing_manager per step 18; per-object SEO stays with pages.edit/posts.edit.",
     deny: "Editors changing templates/redirects; sitemap changes that expose noindexed content.",
-    audit: "audit_log on settings and redirect changes; redirect hits counter is telemetry, not audit.",
+    audit:
+      "audit_log on settings and redirect changes; redirect hits counter is telemetry, not audit.",
     enforcedFrom: "TODO.md steps 14 + 18 + 179/183 (Phase J).",
   },
 ] as const;

@@ -59,46 +59,55 @@ function collectDocs(): string[] {
 }
 
 const SOURCES: { path: string; text: string }[] = [
-  { path: "src/lib/marketing-content.ts", text: readFileSync(join(process.cwd(), "src/lib/marketing-content.ts"), "utf8") },
+  {
+    path: "src/lib/marketing-content.ts",
+    text: readFileSync(join(process.cwd(), "src/lib/marketing-content.ts"), "utf8"),
+  },
   ...collectRoutes().map((p) => ({ path: p, text: readFileSync(p, "utf8") })),
   ...collectComponents().map((p) => ({ path: p, text: readFileSync(p, "utf8") })),
   ...collectDocs().map((p) => ({ path: p, text: readFileSync(p, "utf8") })),
 ];
 
-describe("frozen content-platform claims (PUBLIC_NARRATIVE_CONTRACT " + PUBLIC_NARRATIVE_CONTRACT_VERSION + ")", () => {
-  it("every frozen entry has a named undelivered capability", () => {
-    expect(FROZEN_CONTENT_CLAIMS.length).toBeGreaterThanOrEqual(10);
-    for (const entry of FROZEN_CONTENT_CLAIMS) {
-      expect(entry.pattern).toBeInstanceOf(RegExp);
-      expect(entry.capability.length).toBeGreaterThan(10);
-    }
-  });
+describe(
+  "frozen content-platform claims (PUBLIC_NARRATIVE_CONTRACT " +
+    PUBLIC_NARRATIVE_CONTRACT_VERSION +
+    ")",
+  () => {
+    it("every frozen entry has a named undelivered capability", () => {
+      expect(FROZEN_CONTENT_CLAIMS.length).toBeGreaterThanOrEqual(10);
+      for (const entry of FROZEN_CONTENT_CLAIMS) {
+        expect(entry.pattern).toBeInstanceOf(RegExp);
+        expect(entry.capability.length).toBeGreaterThan(10);
+      }
+    });
 
-  it("rendered marketing surfaces carry no frozen claims", () => {
-    const violations: string[] = [];
-    for (const src of SOURCES) {
-      const lines = src.text.split("\n");
-      lines.forEach((line, i) => {
-        // strip // comments like the narrative scanner, but keep markdown text
-        const code = src.path.endsWith(".ts") || src.path.endsWith(".tsx")
-          ? line.replace(/\/\/.*$/, "")
-          : line;
-        for (const entry of FROZEN_CONTENT_CLAIMS) {
-          if (entry.pattern.test(code)) {
-            violations.push(
-              `${src.path}:${i + 1} [${entry.capability}]: ${code.trim().slice(0, 120)}`
-            );
+    it("rendered marketing surfaces carry no frozen claims", () => {
+      const violations: string[] = [];
+      for (const src of SOURCES) {
+        const lines = src.text.split("\n");
+        lines.forEach((line, i) => {
+          // strip // comments like the narrative scanner, but keep markdown text
+          const code =
+            src.path.endsWith(".ts") || src.path.endsWith(".tsx")
+              ? line.replace(/\/\/.*$/, "")
+              : line;
+          for (const entry of FROZEN_CONTENT_CLAIMS) {
+            if (entry.pattern.test(code)) {
+              violations.push(
+                `${src.path}:${i + 1} [${entry.capability}]: ${code.trim().slice(0, 120)}`,
+              );
+            }
           }
-        }
-      });
-    }
-    expect(violations).toEqual([]);
-  });
+        });
+      }
+      expect(violations).toEqual([]);
+    });
 
-  it("freezing holds after the 2026-09-04 rewording (spot checks)", () => {
-    const mc = SOURCES.find((s) => s.path.endsWith("marketing-content.ts"))!;
-    expect(mc.text).not.toMatch(/drip campaigns?/i);
-    expect(mc.text).not.toMatch(/mailchimp/i);
-    expect(mc.text).toMatch(/re-enrollment (queues|lists)/i);
-  });
-});
+    it("freezing holds after the 2026-09-04 rewording (spot checks)", () => {
+      const mc = SOURCES.find((s) => s.path.endsWith("marketing-content.ts"))!;
+      expect(mc.text).not.toMatch(/drip campaigns?/i);
+      expect(mc.text).not.toMatch(/mailchimp/i);
+      expect(mc.text).toMatch(/re-enrollment (queues|lists)/i);
+    });
+  },
+);

@@ -69,7 +69,11 @@ describe("builder tree versioning (TODO.md step 9)", () => {
   });
 
   it("is a no-op passthrough when the parsed version already equals the current version", () => {
-    const parsed = { ok: true as const, version: BUILDER_TREE_SCHEMA_VERSION, tree: [...validTree] };
+    const parsed = {
+      ok: true as const,
+      version: BUILDER_TREE_SCHEMA_VERSION,
+      tree: [...validTree],
+    };
     const result = migrateToCurrent(parsed);
     expect(result).toEqual(parsed);
   });

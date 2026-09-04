@@ -28,10 +28,7 @@ import {
   SEO_SCHEMA_TYPES,
   SEO_REDIRECT_STATUS_CODES,
 } from "../../src/lib/seo-suite-contract";
-import {
-  blockRegistry,
-  BlocksSchema,
-} from "../../src/cms/blocks/registry";
+import { blockRegistry, BlocksSchema } from "../../src/cms/blocks/registry";
 import {
   GovernedPageStatusSchema,
   PageTransitionCommandSchema,
@@ -61,12 +58,24 @@ describe("PAGE_BUILDER_CONTRACT " + PAGE_BUILDER_CONTRACT_VERSION, () => {
 
   it("§U4 inspector sections and panel tabs are the closed Elementor-grammar set", () => {
     expect([...BUILDER_STYLE_SECTIONS]).toEqual([
-      "classes", "layout", "spacing", "size", "position",
-      "typography", "background", "border", "effects", "customCss",
+      "classes",
+      "layout",
+      "spacing",
+      "size",
+      "position",
+      "typography",
+      "background",
+      "border",
+      "effects",
+      "customCss",
     ]);
     expect([...BUILDER_PANEL_TABS]).toEqual(["widgets", "components", "globals"]);
     expect([...BUILDER_CONTAINER_ENGINES]).toEqual(["flexbox", "grid"]);
-    expect([...BUILDER_EMPTY_STATE_ACTIONS]).toEqual(["addContainer", "addTemplate", "buildWithAi"]);
+    expect([...BUILDER_EMPTY_STATE_ACTIONS]).toEqual([
+      "addContainer",
+      "addTemplate",
+      "buildWithAi",
+    ]);
   });
 
   it("runtime constants match the TODO.md step text", () => {
@@ -92,7 +101,11 @@ describe("CONTENT_EDITOR_CONTRACT " + CONTENT_EDITOR_CONTRACT_VERSION, () => {
 
   it("editor actions are the transition commands plus draft create/save", () => {
     expect(EDITOR_ACTIONS).toEqual([
-      "create_draft", "save_draft", "submit_for_review", "return_to_draft", "publish_reviewed",
+      "create_draft",
+      "save_draft",
+      "submit_for_review",
+      "return_to_draft",
+      "publish_reviewed",
     ]);
   });
 
@@ -126,19 +139,34 @@ describe("SEO_SUITE_CONTRACT " + SEO_SUITE_CONTRACT_VERSION, () => {
       expect(analyzer).toContain(`"${g}"`);
     }
     expect([...SEO_CHECK_GROUPS]).toEqual([
-      "basic", "title", "description", "content", "media", "schema", "technical", "modern",
+      "basic",
+      "title",
+      "description",
+      "content",
+      "media",
+      "schema",
+      "technical",
+      "modern",
     ]);
   });
 
   it("SERP budgets match the §U6.2 pixel/char grammar", () => {
     expect(SERP_LIMITS).toEqual({
-      titleChars: 60, titlePixels: 580, descriptionChars: 160, descriptionPixels: 990,
+      titleChars: 60,
+      titlePixels: 580,
+      descriptionChars: 160,
+      descriptionPixels: 990,
     });
   });
 
   it("schema types, redirect codes are closed and DB-aligned", () => {
     expect([...SEO_SCHEMA_TYPES]).toEqual([
-      "Article", "Service", "LocalBusiness", "FAQPage", "HowTo", "BreadcrumbList",
+      "Article",
+      "Service",
+      "LocalBusiness",
+      "FAQPage",
+      "HowTo",
+      "BreadcrumbList",
     ]);
     expect([...SEO_REDIRECT_STATUS_CODES]).toEqual([301, 302, 410]);
     const schema = lib("seo-suite-contract.ts");

@@ -32,11 +32,7 @@ export type TreeParseResult =
   | { ok: true; version: number; tree: Block[] }
   | {
       ok: false;
-      reason:
-        | "invalid-envelope"
-        | "invalid-tree"
-        | "unknown-version"
-        | "unregistered-version";
+      reason: "invalid-envelope" | "invalid-tree" | "unknown-version" | "unregistered-version";
       detail: string;
     };
 
@@ -59,7 +55,9 @@ export const TREE_MIGRATIONS: readonly TreeMigration[] = [];
 /** Strict parse of the versioned envelope. Accepts a bare tree as v1 (documented convenience for the current version only). */
 export function parseVersionedTree(input: unknown): TreeParseResult {
   const envelope =
-    input !== null && typeof input === "object" && "schema_version" in (input as Record<string, unknown>)
+    input !== null &&
+    typeof input === "object" &&
+    "schema_version" in (input as Record<string, unknown>)
       ? input
       : { schema_version: BUILDER_TREE_SCHEMA_VERSION, tree: input };
 
@@ -67,7 +65,11 @@ export function parseVersionedTree(input: unknown): TreeParseResult {
     (envelope as Record<string, unknown>).schema_version,
   );
   if (!envelopeParsed.success) {
-    return { ok: false, reason: "invalid-envelope", detail: "schema_version must be a positive integer" };
+    return {
+      ok: false,
+      reason: "invalid-envelope",
+      detail: "schema_version must be a positive integer",
+    };
   }
   const version = envelopeParsed.data;
 
@@ -94,7 +96,10 @@ export function parseVersionedTree(input: unknown): TreeParseResult {
     return {
       ok: false,
       reason: "invalid-tree",
-      detail: treeParsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+      detail: treeParsed.error.issues
+        .slice(0, 3)
+        .map((i) => `${i.path.join(".")}: ${i.message}`)
+        .join("; "),
     };
   }
   return { ok: true, version, tree: treeParsed.data };
@@ -103,7 +108,9 @@ export function parseVersionedTree(input: unknown): TreeParseResult {
 /** Pure migration application: exactly one registered forward step per call. */
 export function applyTreeMigration(tree: Block[], migration: TreeMigration): Block[] {
   if (migration.to !== migration.from + 1) {
-    throw new Error(`Tree migration ${migration.from}->${migration.to} must be a single forward step`);
+    throw new Error(
+      `Tree migration ${migration.from}->${migration.to} must be a single forward step`,
+    );
   }
   return migration.transform(tree);
 }
