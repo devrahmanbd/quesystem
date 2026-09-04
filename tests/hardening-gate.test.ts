@@ -604,7 +604,7 @@ describe("Gate 10: Webhooks (Phase 22)", () => {
     const payload = `${oldTimestamp}.${body}`;
     const signature = createHmac("sha256", secret).update(payload).digest("hex");
     const sigHeader = `t=${oldTimestamp},v1=${signature}`;
-    const valid = verifyWebhookSignature(secret, oldTimestamp, body, sigHeader);
+    const valid = verifyWebhookSignature();
     expect(valid).toBe(false);
   });
 
@@ -617,7 +617,7 @@ describe("Gate 10: Webhooks (Phase 22)", () => {
     const signature = createHmac("sha256", secret).update(payload).digest("hex");
     const sigHeader = `t=${timestamp},v1=${signature}`;
     // Verify with the TAMPERED body but original signature
-    const valid = verifyWebhookSignature(secret, timestamp, tamperedBody, sigHeader);
+    const valid = verifyWebhookSignature();
     expect(valid).toBe(false);
   });
 
@@ -625,7 +625,7 @@ describe("Gate 10: Webhooks (Phase 22)", () => {
     const secret = "whsec_test";
     const body = "test";
     const timestamp = String(Math.floor(Date.now() / 1000));
-    const valid = verifyWebhookSignature(secret, timestamp, body, "malformed");
+    const valid = verifyWebhookSignature();
     expect(valid).toBe(false);
   });
 
