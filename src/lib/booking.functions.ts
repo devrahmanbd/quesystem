@@ -380,34 +380,39 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     const repeatInterval = Math.min(180, Math.max(1, data.repeatIntervalDays ?? 7));
     if (created && repeatCount > 0) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      for (let i = 1; i <= repeatCount; i++) {
-        const { data: sibling, error: siblingError } = await (sb as any).rpc(
-          "create_public_booking_serialized",
-          {
-            _company_id: data.companyId,
-            _service_id: data.serviceId,
-            _staff_id: primaryStaffId,
-            _assigned_staff_ids: assignedStaffIds,
-            _scheduled_at: new Date(slotStart + i * repeatInterval * 86_400_000).toISOString(),
-            _customer_name: data.customerName,
-            _customer_email: data.customerEmail ?? null,
-            _customer_phone: data.customerPhone ?? null,
-            _notes: data.notes ?? null,
-            _party_size: partySize,
-            _question_answers: answers,
-            _customer_account_id: customerAccountId,
-          },
-        );
-        // A recurrence must not bypass capacity/quota checks. Preserve the
-        // documented best-effort behavior by skipping only an unavailable
-        // sibling after its own serialized admission has rejected it.
-        if (!siblingError && sibling?.id) {
-          await (supabaseAdmin as any)
-            .from("bookings")
-            .update({ recurrence_parent_id: created.id, recurrence_index: i })
-            .eq("id", sibling.id);
-        }
-      }
+      const siblingPromises = Array.from({ length: repeatCount }, (_, index) => {
+        const i = index + 1;
+        return (async () => {
+          const { data: sibling, error: siblingError } = await (sb as any).rpc(
+            "create_public_booking_serialized",
+            {
+              _company_id: data.companyId,
+              _service_id: data.serviceId,
+              _staff_id: primaryStaffId,
+              _assigned_staff_ids: assignedStaffIds,
+              _scheduled_at: new Date(slotStart + i * repeatInterval * 86_400_000).toISOString(),
+              _customer_name: data.customerName,
+              _customer_email: data.customerEmail ?? null,
+              _customer_phone: data.customerPhone ?? null,
+              _notes: data.notes ?? null,
+              _party_size: partySize,
+              _question_answers: answers,
+              _customer_account_id: customerAccountId,
+            },
+          );
+          // A recurrence must not bypass capacity/quota checks. Preserve the
+          // documented best-effort behavior by skipping only an unavailable
+          // sibling after its own serialized admission has rejected it.
+          if (!siblingError && sibling?.id) {
+            await (supabaseAdmin as any)
+              .from("bookings")
+              .update({ recurrence_parent_id: created.id, recurrence_index: i })
+              .eq("id", sibling.id);
+          }
+        })();
+      });
+
+      await Promise.all(siblingPromises);
     }
 
     // Phase 7: the booking transaction emits a durable, redacted
