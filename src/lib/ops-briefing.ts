@@ -31,7 +31,11 @@
 
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { computeNoShowRisk, type NoShowRiskResult, type BookingHistoryForRisk } from "./noshow-risk";
+import {
+  computeNoShowRisk,
+  type NoShowRiskResult,
+  type BookingHistoryForRisk,
+} from "./noshow-risk";
 import type { FollowUpTaskRow } from "./followup-tasks";
 import { listFollowUpTasks } from "./followup-tasks";
 
@@ -127,7 +131,10 @@ async function fetchBookings(params: {
       "id, customer_name, scheduled_at, status, party_size, created_at, customer_email, service:services(name), staff:staff_members(display_name)",
     )
     .eq("company_id", params.companyId)
-    .in("status", statuses as Array<"pending" | "confirmed" | "completed" | "cancelled" | "no_show">)
+    .in(
+      "status",
+      statuses as Array<"pending" | "confirmed" | "completed" | "cancelled" | "no_show">,
+    )
     .gte("scheduled_at", params.from)
     .lt("scheduled_at", params.to)
     .order("scheduled_at", { ascending: true })
@@ -152,13 +159,65 @@ async function fetchBookings(params: {
  * round-trip per customer is acceptable at briefing volume; the pure
  * scorer is cached per-customer within a single briefing run.
  */
-async function scoreBookings(companyId: string, bookings: BriefingBooking[]): Promise<BriefingBooking[]> {
+async function scoreBookings(
+  companyId: string,
+  bookings: BriefingBooking[],
+): Promise<BriefingBooking[]> {
   const s = db();
   const historyCache = new Map<string, BookingHistoryForRisk>();
+
+  const customerEmails = Array.from(
+    new Set(bookings.map((b) => b.customer_email).filter(Boolean)),
+  ) as string[];
+
+  if (customerEmails.length > 0) {
+    const { data: past, error } = await s
+      .from("bookings")
+      .select("id, status, scheduled_at, created_at, party_size, customer_email")
+      .eq("company_id", companyId)
+      .in("customer_email", customerEmails)
+      .neq("status", "cancelled");
+
+    if (!error && past) {
+      const rows = past as unknown as Array<{
+        id: string;
+        status: string;
+        scheduled_at: string;
+        created_at: string;
+        party_size: number | null;
+        customer_email: string;
+      }>;
+
+      // Group by customer_email
+      const byEmail = new Map<string, typeof rows>();
+      for (const row of rows) {
+        if (!byEmail.has(row.customer_email)) {
+          byEmail.set(row.customer_email, []);
+        }
+        byEmail.get(row.customer_email)!.push(row);
+      }
+
+      // Populate historyCache
+      for (const email of customerEmails) {
+        const customerRows = (byEmail.get(email) ?? []).slice(0, 50);
+        const total = customerRows.length;
+        const noShows = customerRows.filter((r) => r.status === "no_show").length;
+        historyCache.set(email, {
+          totalBookings: total,
+          noShowCount: noShows,
+          partySize: null, // per-booking party size merged below
+          leadTimeMinutes: null,
+          confirmationOutcome: null,
+          appointmentHour: null,
+        });
+      }
+    }
+  }
 
   async function historyFor(customerEmail: string | null): Promise<BookingHistoryForRisk | null> {
     if (!customerEmail) return null;
     if (historyCache.has(customerEmail)) return historyCache.get(customerEmail)!;
+    // Fallback if somehow not in cache (e.g. error in batch query)
     const { data: past, error } = await s
       .from("bookings")
       .select("id, status, scheduled_at, created_at, party_size")
@@ -179,7 +238,7 @@ async function scoreBookings(companyId: string, bookings: BriefingBooking[]): Pr
     historyCache.set(customerEmail, {
       totalBookings: total,
       noShowCount: noShows,
-      partySize: null, // per-booking party size merged below
+      partySize: null,
       leadTimeMinutes: null,
       confirmationOutcome: null,
       appointmentHour: null,
@@ -189,11 +248,14 @@ async function scoreBookings(companyId: string, bookings: BriefingBooking[]): Pr
 
   const scored: BriefingBooking[] = [];
   for (const b of bookings) {
-    const hist = await historyFor(b.customer_email ?? null);
-    if (!hist) {
+    // For each booking, copy the cached history base to avoid mutating the shared base
+    // when setting per-booking attributes (partySize, leadTimeMinutes, etc.)
+    const baseHist = await historyFor(b.customer_email ?? null);
+    if (!baseHist) {
       scored.push({ ...b, risk: null });
       continue;
     }
+    const hist = { ...baseHist };
     // Merge per-booking evidence into the customer history for this booking.
     const appt = new Date(b.scheduled_at);
     hist.partySize = b.party_size;
@@ -241,9 +303,12 @@ export async function buildOpsBriefing(companyId: string): Promise<OpsBriefing> 
   const window = briefingWindow();
 
   const [todayBookings, upcoming, openQueue, riskyCandidates] = await Promise.all([
-    fetchBookings({ companyId, from: window.todayStart, to: window.todayEnd, statuses: ["confirmed", "pending"] }).catch(
-      (e) => null,
-    ),
+    fetchBookings({
+      companyId,
+      from: window.todayStart,
+      to: window.todayEnd,
+      statuses: ["confirmed", "pending"],
+    }).catch((e) => null),
     fetchBookings({
       companyId,
       from: window.todayEnd,
@@ -258,7 +323,9 @@ export async function buildOpsBriefing(companyId: string): Promise<OpsBriefing> 
   // (the briefing forecasts today, not tomorrow's detail).
   const todayScored = todayBookings ? await scoreBookings(companyId, todayBookings) : null;
   const risky = todayScored
-    ? todayScored.filter((b) => b.risk !== null && (b.risk.bucket === "medium" || b.risk.bucket === "high"))
+    ? todayScored.filter(
+        (b) => b.risk !== null && (b.risk.bucket === "medium" || b.risk.bucket === "high"),
+      )
     : null;
   const todayRiskShare =
     todayScored && todayScored.length > 0 && risky && risky.length > 0
@@ -268,7 +335,10 @@ export async function buildOpsBriefing(companyId: string): Promise<OpsBriefing> 
   const nowMs = Date.now();
   const overdue = (openQueue ?? []).filter((t) => t.due_at && new Date(t.due_at).getTime() < nowMs);
   const dueToday = (openQueue ?? []).filter(
-    (t) => t.due_at && new Date(t.due_at).getTime() >= nowMs && new Date(t.due_at).getTime() < nowMs + 24 * 3_600_000,
+    (t) =>
+      t.due_at &&
+      new Date(t.due_at).getTime() >= nowMs &&
+      new Date(t.due_at).getTime() < nowMs + 24 * 3_600_000,
   );
   const urgent = (openQueue ?? []).filter((t) => t.priority <= 1);
 
@@ -277,9 +347,7 @@ export async function buildOpsBriefing(companyId: string): Promise<OpsBriefing> 
     for_date: window.todayDate,
     now: {
       today_bookings: {
-        items: (todayScored ?? []).filter(
-          (b) => new Date(b.scheduled_at).getTime() >= nowMs,
-        ),
+        items: (todayScored ?? []).filter((b) => new Date(b.scheduled_at).getTime() >= nowMs),
         status: todayScored ? "ok" : "unavailable",
         ...(todayBookings === null ? { unavailableReason: "could not load today's bookings" } : {}),
       },
