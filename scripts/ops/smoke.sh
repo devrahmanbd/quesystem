@@ -10,11 +10,11 @@ started_server=0
 if ! curl -sf -o /dev/null "$BASE_URL"; then
   if [[ ! -f .output/server/index.mjs || "${SMOKE_FORCE_BUILD:-0}" == "1" ]]; then
     echo "[smoke] building Node production output"
-    npm run build:node
+    bun run build:node
   fi
 
   echo "[smoke] starting production server on :$PORT"
-  PORT="$PORT" npm run start:node >/tmp/que-smoke-server.log 2>&1 &
+  PORT="$PORT" bun run start:node >/tmp/que-smoke-server.log 2>&1 &
   APP_PID=$!
   started_server=1
   trap 'if [[ "$started_server" == "1" ]]; then kill "$APP_PID" 2>/dev/null || true; fi' EXIT
