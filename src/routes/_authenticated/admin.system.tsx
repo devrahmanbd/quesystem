@@ -262,7 +262,7 @@ function SystemUpdatesPage() {
                   <a
                     href={releases.data.releases.find((r) => r.tag === tag)!.url}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-xs inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
                   >
                     notes <ExternalLink className="h-3 w-3" />
