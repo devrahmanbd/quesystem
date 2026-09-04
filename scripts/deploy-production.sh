@@ -18,7 +18,7 @@ fail() {
 
 [[ -d "$APP_DIR/.git" ]] || fail "APP_DIR is not a git checkout: $APP_DIR"
 command -v node >/dev/null || fail "Node.js is required"
-command -v pnpm >/dev/null || fail "pnpm is required"
+command -v bun >/dev/null || fail "bun is required"
 command -v systemctl >/dev/null || fail "systemd is required"
 
 cd "$APP_DIR"
@@ -33,11 +33,11 @@ git checkout "$BRANCH"
 git pull --ff-only origin "$BRANCH"
 
 log "Installing locked dependencies"
-pnpm install --frozen-lockfile
+bun install --frozen-lockfile
 
 log "Building the production application"
 rm -rf .output node_modules/.nitro .tanstack
-pnpm run build:production
+bun run build:production
 
 [[ -f .output/server/index.mjs ]] || fail "production build did not produce .output/server/index.mjs"
 

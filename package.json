@@ -16,7 +16,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "build:node": "pnpm run build:production",
+    "build:node": "bun run build:production",
     "start:node": "RUNTIME=node node .output/server/index.mjs",
     "start:node:certification": "QUE_LOAD_LOCAL_ENV=1 RUNTIME=node node scripts/start-node-certification.mjs",
     "start": "npm run start:node",
@@ -40,7 +40,7 @@
     "test:qa:public-a11y": "node scripts/qa-public-a11y-audit.mjs",
     "test:qa:workspace-a11y": "node scripts/qa-workspace-a11y-audit.mjs",
     "test:qa:workspace-contrast": "node scripts/qa-workspace-contrast-audit.mjs",
-    "test:release:gate": "pnpm run test:release:contracts && pnpm run build:production && git diff --check"
+    "test:release:gate": "pnpm run test:release:contracts && bun run build:production && git diff --check"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
