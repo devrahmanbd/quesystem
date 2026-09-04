@@ -56,7 +56,7 @@ describe("PRISM_SHELL_CONTRACT_VERSION", () => {
   });
 
   it("TODO.md retains the current Phase 4 delivery plan", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("## 4. Phase 4 —");
     expect(todo).toContain("IN PROGRESS / FIXED-LOCAL");
   });

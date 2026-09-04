@@ -16,7 +16,7 @@
 | Description direction | Explore how QUE organizes availability, bookings, customer movement, follow-up, and operational control without hiding system boundaries. |
 | Schema candidates     | `SoftwareApplication`, `ItemList`, `BreadcrumbList`, and visible `FAQPage` where eligible.                                                |
 | Primary CTA           | `Start with QUE`                                                                                                                          |
-| Deep-dive routes      | `/platform/booking-engine`, `/platform/payments`, `/platform/headless-cms`, `/platform/analytics`, `/platform/integrations`               |
+| Deep-dive routes      | `/platform/booking-engine`, `/platform/payments`, `/platform/analytics`, `/platform/integrations` (the headless-CMS deep dive returns with the content-platform release gate — link it to `/docs` until then)               |
 
 ## Hero — Features are relationships, not a pile of buttons
 
@@ -110,7 +110,7 @@ Continue to `/platform/booking-engine` when the next question is how availabilit
 
 **The mechanism.** The content narrative is about controlled projection. Governance matters as much as rendering: who may edit the source, which changes require review, how unpublished or unavailable items are handled, and how the public page behaves when a dependency is stale or unavailable. The feature is not "the website can never lie." That is too absolute. The responsible claim is that a governed source and explicit publish path can reduce a class of discrepancies. A screenshot must show the source and rendered state, or the page describes the contract without implying perfect synchronization.
 
-Continue to `/platform/headless-cms` for content boundaries, publishing, and the relationship between operating data and the public experience.
+Continue to `/docs` for content boundaries, publishing, and the relationship between operating data and the public experience (the dedicated content deep-dive returns with the content-platform release gate).
 
 ### 6. Analytics and operational visibility
 
@@ -360,7 +360,7 @@ The capability map may use controlled reveal and hover states, but every card mu
 
 ## Internal links
 
-Link the booking section to `/platform/booking-engine`, payments to `/platform/payments`, content to `/platform/headless-cms`, analytics to `/platform/analytics`, integrations to `/platform/integrations`, and architecture questions to `/docs` and `/security`. Link to `/why-que` when the reader’s question changes from “what does it do?” to “why is this operating model different?” Link to `/solutions` for industry context, `/pricing` for approved commercial detail, and `/contact` when the reader has a product-fit question that the public material cannot answer.
+Link the booking section to `/platform/booking-engine`, payments to `/platform/payments`, content to `/docs` until the content-platform release gate, analytics to `/platform/analytics`, integrations to `/platform/integrations`, and architecture questions to `/docs` and `/security`. Link to `/why-que` when the reader’s question changes from “what does it do?” to “why is this operating model different?” Link to `/solutions` for industry context, `/pricing` for approved commercial detail, and `/contact` when the reader has a product-fit question that the public material cannot answer.
 
 ## Editorial references
 

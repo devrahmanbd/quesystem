@@ -21,13 +21,23 @@ async function getAdminCompanyId(supabase: any, userId: string): Promise<string 
     .eq("user_id", userId);
   for (const m of mem ?? []) {
     if (["admin", "owner"].includes((m.role ?? "").toLowerCase())) return m.company_id;
-    const { data: ok } = await supabase.rpc("has_permission", {
-      _user_id: userId,
-      _permission: "integrations.manage",
-      _company_id: m.company_id,
-    });
-    if (ok) return m.company_id;
   }
+
+  const checks = await Promise.all(
+    (mem ?? []).map(async (m) => {
+      const { data: ok } = await supabase.rpc("has_permission", {
+        _user_id: userId,
+        _permission: "integrations.manage",
+        _company_id: m.company_id,
+      });
+      return { company_id: m.company_id, ok };
+    }),
+  );
+
+  for (const c of checks) {
+    if (c.ok) return c.company_id;
+  }
+
   return null;
 }
 
