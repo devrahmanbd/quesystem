@@ -192,6 +192,12 @@
 :root {
   --radius: 0.75rem;
 
+  /* Content-surface breakpoint tokens (TODO.md step 10) — mirror
+     src/lib/breakpoints.ts / BUILDER_BREAKPOINTS (§U4 device tabs).
+     Binding for all new content-surface layouts: builder, editor, SEO, media. */
+  --que-bp-tablet: 1024px;
+  --que-bp-mobile: 767px;
+
   /* QUE marketing palette — light defaults (overridden inside .que-landing) */
   --que-canvas: #fcfcfc;
   --que-surface-1: #ffffff;

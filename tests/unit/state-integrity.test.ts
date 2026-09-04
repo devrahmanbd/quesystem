@@ -81,7 +81,7 @@ describe("STATE_INTEGRITY_CONTRACT_VERSION", () => {
   });
 
   it("keeps state-integrity maintenance under current RG-5 governance without inventing historical delivery evidence", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
@@ -102,10 +102,21 @@ describe("surface datum kinds and payload bounds", () => {
     ]);
   });
 
-  it("rejects an invented sixth kind", () => {
+  it("identifies all valid datum kinds and rejects invalid ones", () => {
     expect(SURFACE_DATUM_KINDS.length).toBe(5);
+
+    // Test all valid kinds
+    for (const kind of SURFACE_DATUM_KINDS) {
+      expect(isSurfaceDatumKind(kind)).toBe(true);
+    }
+
+    // Test invalid kinds
     expect(isSurfaceDatumKind("dashboard-summary")).toBe(false);
-    expect(isSurfaceDatumKind("list")).toBe(true);
+    expect(isSurfaceDatumKind("")).toBe(false);
+    expect(isSurfaceDatumKind("123")).toBe(false);
+    expect(isSurfaceDatumKind("LIST")).toBe(false); // Case sensitivity check
+    expect(isSurfaceDatumKind(null as any)).toBe(false);
+    expect(isSurfaceDatumKind(undefined as any)).toBe(false);
   });
 
   it("caps list payloads at MAX_LIST_PAYLOAD_ROWS", () => {
@@ -375,7 +386,7 @@ describe("private metadata and error boundaries", () => {
 
 describe("current release-governance evidence", () => {
   it("requires open RG-5 remediation without treating this static contract as deployed evidence", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
     expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
