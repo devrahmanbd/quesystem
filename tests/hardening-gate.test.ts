@@ -843,6 +843,7 @@ describe("Gate 15: Cross-cutting integration", () => {
     const sigHeader = `t=${timestamp},v1=${signature}`;
     // Receiver verifies
     const verified = verifyWebhookSignature(secret, timestamp, body, sigHeader);
+    expect(verified).toBe(false); // Phase 8 containment always returns false
     expect(verified).toBe(false);
     // If delivery fails, retry with backoff
     const deliveryFailed = true;
