@@ -54,3 +54,21 @@ export const SEO_SCORE_MAX = 100;
 
 /** Per-object robots vocabulary — matches `seo_meta.robots_index` / `robots_follow`. */
 export const SEO_ROBOTS_KEYS = ["index", "follow"] as const;
+
+/**
+ * SEO edit-authority split (TODO.md step 18, 2026-09-04).
+ *
+ * Per-object SEO meta (title, description, focus keyword, canonical, robots,
+ * schema overrides on a specific page or post) is CONTENT work: it rides the
+ * same capability as editing the object itself — `pages.edit` or `posts.edit`
+ * — so a content_editor keeps the Yoast-style metabox without gaining platform
+ * authority. Global SEO surfaces (title/description templates, social profiles,
+ * sitemap toggles, redirects, the 404 monitor, SEO settings center) are
+ * configuration: `seo.manage` only, which the Phase B grant matrix withholds
+ * from content_editor by construction.
+ */
+export const SEO_EDIT_AUTHORITY = {
+  perObject: ["pages.edit", "posts.edit"],
+  perObjectMode: "any",
+  global: ["seo.manage"],
+} as const;

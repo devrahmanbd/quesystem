@@ -1,6 +1,28 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
+import { SEO_EDIT_AUTHORITY } from "@/lib/seo-suite-contract";
+
+// Phase B (TODO.md step 18): per-object SEO rides content-edit authority;
+// global SEO surfaces require seo.manage. Denials keep the generic message.
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function assertSeoCapability(context: any, companyId: string, scope: "perObject" | "global") {
+  const spec = SEO_EDIT_AUTHORITY[scope];
+  await requireCapability({
+    supabase: context.supabase,
+    userId: context.userId,
+    companyId,
+    capability: spec as unknown as readonly string[],
+    mode: scope === "perObject" ? SEO_EDIT_AUTHORITY.perObjectMode : "any",
+  }).catch((error) => {
+    if (error instanceof CapabilityDeniedError) {
+      throw new Response("You do not have access to this action.", { status: 403 });
+    }
+    throw error;
+  });
+}
 import { analyzeSeo, type SeoInput } from "./seo/analyzer";
 
 const EntityType = z.enum([
@@ -60,6 +82,9 @@ export const saveSeoMeta = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => MetaInput.parse(i))
   .handler(async ({ data, context }) => {
+    if (data.company_id) {
+      await assertSeoCapability(context, data.company_id, "perObject");
+    }
     const analyzed = analyzeSeo({
       title: data.title,
       description: data.description,
@@ -93,7 +118,7 @@ export const saveSeoMeta = createServerFn({ method: "POST" })
       redirect_to: data.redirect_to ?? null,
       redirect_code: data.redirect_code ?? null,
       score: analyzed.score,
-      analysis: analyzed.checks as any,
+      analysis: analyzed.checks,
       updated_by: context.userId,
     };
 
@@ -137,6 +162,9 @@ export const saveSeoRedirect = createServerFn({ method: "POST" })
       .parse(i),
   )
   .handler(async ({ data, context }) => {
+    if (data.company_id) {
+      await assertSeoCapability(context, data.company_id, "global");
+    }
     const { data: saved, error } = await context.supabase
       .from("seo_redirects")
       .upsert(
@@ -193,6 +221,9 @@ export const saveSeoSettings = createServerFn({ method: "POST" })
       .parse(i),
   )
   .handler(async ({ data, context }) => {
+    if (data.company_id) {
+      await assertSeoCapability(context, data.company_id, "global");
+    }
     const payload = { ...data, company_id: data.company_id ?? null };
     // Upsert by company_id (singleton when null)
     const q = context.supabase.from("seo_settings");
