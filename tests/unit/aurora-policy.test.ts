@@ -64,7 +64,7 @@ describe("aurora containment contract", () => {
   });
 
   it("keeps the TODO requirement and both prohibitions traceable", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain(AURORA_POLICY_REQUIRED_TODO_TEXT);
     expect(todo).toContain(AURORA_POLICY_FORBIDDEN_TODO_TEXT);
   });
