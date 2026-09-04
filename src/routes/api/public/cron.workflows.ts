@@ -40,10 +40,11 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
         const validWfs = (wfs ?? []).filter((w) =>
           ["before_booking", "after_booking"].includes(w.trigger),
         );
+
         if (validWfs.length > 0) {
           const companyIds = [...new Set(validWfs.map((w) => w.company_id))];
 
-          const { data: bookings } = await supabaseAdmin
+          const { data: allBookings } = await supabaseAdmin
             .from("bookings")
             .select("id, scheduled_at, company_id, service_id, customer_email, customer_name")
             .in("company_id", companyIds)
@@ -51,26 +52,30 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
             .lte("scheduled_at", horizon)
             .in("status", ["confirmed", "pending"]);
 
-          const wfsByCompany = new Map<string, typeof validWfs>();
-          for (const w of validWfs) {
-            if (!wfsByCompany.has(w.company_id)) wfsByCompany.set(w.company_id, []);
-            wfsByCompany.get(w.company_id)!.push(w);
-          }
+          const workflowIds = validWfs.map((w) => w.id);
+          const { data: allExistingRuns } = await supabaseAdmin
+            .from("workflow_runs")
+            .select("workflow_id, booking_id")
+            .in("workflow_id", workflowIds);
 
-          const potentialRuns: {
-            workflow_id: string;
-            booking_id: string;
-            scheduled_for: string;
-          }[] = [];
-          for (const b of bookings ?? []) {
-            const companyWfs = wfsByCompany.get(b.company_id) || [];
-            for (const w of companyWfs) {
+          const existingRunMap = new Set(
+            (allExistingRuns ?? []).map((r) => `${r.workflow_id}_${r.booking_id}`),
+          );
+          const runsToInsert: any[] = [];
+
+          for (const w of validWfs) {
+            const companyBookings = (allBookings ?? []).filter(
+              (b) => b.company_id === w.company_id,
+            );
+            for (const b of companyBookings) {
               if (w.service_id && b.service_id !== w.service_id) continue;
+              if (existingRunMap.has(`${w.id}_${b.id}`)) continue;
+
               const due = new Date(
                 new Date(b.scheduled_at).getTime() +
                   (w.trigger === "before_booking" ? -1 : 1) * w.offset_minutes * 60_000,
               );
-              potentialRuns.push({
+              runsToInsert.push({
                 workflow_id: w.id,
                 booking_id: b.id,
                 scheduled_for: due.toISOString(),
@@ -78,27 +83,8 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
             }
           }
 
-          if (potentialRuns.length > 0) {
-            const workflowIds = [...new Set(potentialRuns.map((r) => r.workflow_id))];
-            const bookingIds = [...new Set(potentialRuns.map((r) => r.booking_id))];
-
-            const { data: existingRuns } = await supabaseAdmin
-              .from("workflow_runs")
-              .select("workflow_id, booking_id")
-              .in("workflow_id", workflowIds)
-              .in("booking_id", bookingIds);
-
-            const existingSet = new Set(
-              (existingRuns ?? []).map((r) => `${r.workflow_id}:${r.booking_id}`),
-            );
-
-            const newRuns = potentialRuns.filter(
-              (r) => !existingSet.has(`${r.workflow_id}:${r.booking_id}`),
-            );
-
-            if (newRuns.length > 0) {
-              await supabaseAdmin.from("workflow_runs").insert(newRuns);
-            }
+          if (runsToInsert.length > 0) {
+            await supabaseAdmin.from("workflow_runs").insert(runsToInsert);
           }
         }
 
