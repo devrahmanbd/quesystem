@@ -50,11 +50,23 @@ const ATTACK_PAYLOADS: { name: string; html: string }[] = [
   { name: "javascript: href", html: `<a href="javascript:alert(1)">click</a>` },
   { name: "data: href", html: `<a href="data:text/html,<script>alert(1)</script>">click</a>` },
   { name: "event handler attribute", html: `<p onmouseover="alert(1)">hover</p>` },
-  { name: "style-based exfiltration", html: `<p style="background:url(javascript:alert(1))">x</p>` },
+  {
+    name: "style-based exfiltration",
+    html: `<p style="background:url(javascript:alert(1))">x</p>`,
+  },
   { name: "svg embed", html: `<svg onload="alert(1)"><circle/></svg>` },
-  { name: "form injection", html: `<form action="https://evil.example"><input name="pw" type="password"></form>` },
-  { name: "meta refresh", html: `<meta http-equiv="refresh" content="0;url=https://evil.example">` },
-  { name: "object/embed", html: `<object data="https://evil.example"></object><embed src="https://evil.example">` },
+  {
+    name: "form injection",
+    html: `<form action="https://evil.example"><input name="pw" type="password"></form>`,
+  },
+  {
+    name: "meta refresh",
+    html: `<meta http-equiv="refresh" content="0;url=https://evil.example">`,
+  },
+  {
+    name: "object/embed",
+    html: `<object data="https://evil.example"></object><embed src="https://evil.example">`,
+  },
   { name: "nested payload in heading", html: `<h2>Title <script>alert(1)</script>line</h2>` },
 ];
 
@@ -75,12 +87,20 @@ describe("classic editor engine: schema-driven sanitization evidence", () => {
   it("keeps legitimate formatting through the same pipeline", () => {
     const doc = generateJSON(
       `<h2>Title</h2><p><strong>bold</strong> <em>italic</em> <s>strike</s></p>` +
-      `<blockquote><p>quote</p></blockquote><ul><li><p>item</p></li></ul>` +
-      `<p><a href="https://example.com/page">safe link</a></p><hr>`,
+        `<blockquote><p>quote</p></blockquote><ul><li><p>item</p></li></ul>` +
+        `<p><a href="https://example.com/page">safe link</a></p><hr>`,
       extensions,
     );
     const json = treeJson(doc);
-    for (const kept of ["heading", "paragraph", "bold", "italic", "blockquote", "bulletList", "horizontalRule"]) {
+    for (const kept of [
+      "heading",
+      "paragraph",
+      "bold",
+      "italic",
+      "blockquote",
+      "bulletList",
+      "horizontalRule",
+    ]) {
       expect(json).toContain(`"${kept}"`);
     }
     expect(json).toContain("https://example.com/page");

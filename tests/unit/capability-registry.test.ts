@@ -44,7 +44,10 @@ describe("Capability registry", () => {
 
   it("maps governed content, split page authority, embed, domain, and administrator routes explicitly", () => {
     expect(capabilityRequirementForPath("/dashboard/cms")).toBe("cms.manage");
-    expect(capabilityRequirementForPath("/dashboard/pages")).toEqual(["pages.edit", "pages.publish"]);
+    expect(capabilityRequirementForPath("/dashboard/pages")).toEqual([
+      "pages.edit",
+      "pages.publish",
+    ]);
     expect(capabilityRequirementForPath("/dashboard/content")).toContain("pages.edit");
     expect(capabilityRequirementForPath("/dashboard/content")).toContain("pages.publish");
     expect(capabilityRequirementForPath("/dashboard/content")).not.toContain("pages.manage");
@@ -78,7 +81,9 @@ describe("Capability registry", () => {
   it("keeps source-visible CMS and embed capabilities gated for every user type", () => {
     expect(CAPABILITY_GOVERNANCE["cms.manage"].lifecycle).toBe("source-visible-unreleased");
     expect(CAPABILITY_GOVERNANCE["embeds.manage"].authority).toBe("blocked");
-    expect(CAPABILITY_GOVERNANCE["developer_keys.manage"].lifecycle).toBe("source-visible-unreleased");
+    expect(CAPABILITY_GOVERNANCE["developer_keys.manage"].lifecycle).toBe(
+      "source-visible-unreleased",
+    );
     expect(canDiscoverCapabilityRequirement(["cms.manage"], "cms.manage")).toBe(false);
     expect(canDiscoverCapabilityRequirement([], "cms.manage", "any", true)).toBe(false);
     expect(canDiscoverCapabilityRequirement([], "bookings.view", "any", true)).toBe(true);
@@ -97,10 +102,22 @@ describe("Capability registry", () => {
 
 describe("Content capability design list (TODO.md step 7)", () => {
   const NEW_FAMILIES = [
-    "pages.create", "pages.delete", "pages.read",
-    "posts.create", "posts.delete", "posts.edit", "posts.publish", "posts.read",
-    "media.read", "media.upload", "media.edit", "media.delete",
-    "taxonomy.manage", "menus.manage", "themes.manage", "seo.manage",
+    "pages.create",
+    "pages.delete",
+    "pages.read",
+    "posts.create",
+    "posts.delete",
+    "posts.edit",
+    "posts.publish",
+    "posts.read",
+    "media.read",
+    "media.upload",
+    "media.edit",
+    "media.delete",
+    "taxonomy.manage",
+    "menus.manage",
+    "themes.manage",
+    "seo.manage",
   ] as const;
 
   it("declares every new content capability as design-only and gated", () => {
@@ -116,7 +133,15 @@ describe("Content capability design list (TODO.md step 7)", () => {
 
   it("documents allow, deny, audit, and enforcement origin for every design record", () => {
     const families = new Set(CONTENT_CAPABILITY_DESIGN.map((d) => d.family));
-    expect([...families].sort()).toEqual(["media", "menus", "pages", "posts", "seo", "taxonomy", "themes"]);
+    expect([...families].sort()).toEqual([
+      "media",
+      "menus",
+      "pages",
+      "posts",
+      "seo",
+      "taxonomy",
+      "themes",
+    ]);
     expect(CONTENT_CAPABILITY_DESIGN.length).toBe(19);
     for (const d of CONTENT_CAPABILITY_DESIGN) {
       expect(isCapability(d.capability)).toBe(true);

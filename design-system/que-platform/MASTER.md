@@ -56,6 +56,16 @@
 
 ---
 
+### Breakpoints (content surfaces)
+
+Content-surface layouts (builder canvas, editor chrome, SEO suite, media library) bind to two
+tokens declared in `src/styles.css` and derived from `BUILDER_BREAKPOINTS`
+(`src/lib/breakpoints.ts`): `--que-bp-tablet: 1024px`, `--que-bp-mobile: 767px`. Desktop has no
+upper bound. Parity between CSS and TypeScript is pinned by `tests/unit/breakpoint-tokens.test.ts`;
+introducing a new content-surface breakpoint requires updating both plus the builder contract in
+the same commit. Pre-existing marketing media queries keep their current rem values under the
+visual-correction rule until next touched.
+
 ## Component Specs
 
 ### Buttons

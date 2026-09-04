@@ -17,12 +17,19 @@ import type { GovernedPageStatus, PageTransitionCommand } from "@/lib/governed-p
 export const CONTENT_EDITOR_CONTRACT_VERSION = "1.0.0" as const;
 
 /** App-level page statuses (DB enum also admits 'scheduled'; exposed to editors in step 62). */
-export const EDITOR_PAGE_STATUSES = ["draft", "in_review", "published"] as const satisfies readonly GovernedPageStatus[];
+export const EDITOR_PAGE_STATUSES = [
+  "draft",
+  "in_review",
+  "published",
+] as const satisfies readonly GovernedPageStatus[];
 export type EditorPageStatus = (typeof EDITOR_PAGE_STATUSES)[number];
 
 /** Allowed editor actions and their state effects — the editor UI may offer nothing else. */
 export const EDITOR_TRANSITIONS: Readonly<
-  Record<(typeof EDITOR_ACTIONS)[number], { from: readonly EditorPageStatus[]; to: EditorPageStatus }>
+  Record<
+    (typeof EDITOR_ACTIONS)[number],
+    { from: readonly EditorPageStatus[]; to: EditorPageStatus }
+  >
 > = {
   create_draft: { from: [], to: "draft" },
   save_draft: { from: ["draft"], to: "draft" },
