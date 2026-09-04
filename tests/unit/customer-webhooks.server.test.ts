@@ -66,7 +66,7 @@ describe("customer webhooks server", () => {
 
   it("reactivateCustomerWebhook rejects with error", async () => {
     await expect(reactivateCustomerWebhook()).rejects.toThrowError(
-      "Outbound webhook delivery is not enabled."
+      "Outbound webhook delivery is not enabled.",
     );
   });
 
