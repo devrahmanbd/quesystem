@@ -23,7 +23,7 @@ import {
 } from "../../src/lib/release-readiness";
 
 const ROOT = resolve(import.meta.dirname ?? process.cwd(), "../..");
-const TODO_PATH = resolve(ROOT, "TODO-PHASES-1-12.md");
+const TODO_PATH = resolve(ROOT, "TODO.md");
 const LEDGER_PATH = resolve(ROOT, "docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md");
 
 function todoSource(): string {
