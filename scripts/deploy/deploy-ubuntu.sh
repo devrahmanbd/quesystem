@@ -4,9 +4,9 @@
 # Example: sudo bash scripts/deploy/deploy-ubuntu.sh app.example.com ops@example.com
 #
 # What it does:
-#   1. Installs Node 22 and bun via Corepack, then nginx, certbot, UFW, PostgreSQL client, Git, and jq.
+#   1. Installs Node 22 and pnpm via Corepack, then nginx, certbot, UFW, PostgreSQL client, Git, and jq.
 #   2. Creates the `que` service user + /opt/que release layout (releases/, shared/, current symlink).
-#   3. Clones (or updates) the repo, runs a locked bun install and the verified Node SSR build.
+#   3. Clones (or updates) the repo, runs a locked pnpm install and the verified Node SSR build.
 #   4. Installs a systemd unit (`que.service`) that runs the SSR bundle on port 8080.
 #   5. Installs the atomic deploy worker (`que-deploy-worker.service`) that polls `system_updates`.
 #   6. Configures nginx as a TLS reverse proxy and provisions a Let's Encrypt cert.
@@ -47,10 +47,10 @@ if ! command -v node >/dev/null 2>&1 || [[ "$(node -v)" != v22.* ]]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
   apt-get install -y nodejs
 fi
-command -v corepack >/dev/null 2>&1 || fail "Node.js Corepack is required for pinned bun"
+command -v corepack >/dev/null 2>&1 || fail "Node.js Corepack is required for pinned pnpm"
 corepack enable
-corepack prepare bun@9.15.5 --activate
-command -v bun >/dev/null 2>&1 || fail "bun activation failed"
+corepack prepare pnpm@9.15.5 --activate
+command -v pnpm >/dev/null 2>&1 || fail "pnpm activation failed"
 
 if ! command -v certbot >/dev/null 2>&1; then
   log "Installing certbot"
@@ -108,8 +108,8 @@ sudo -u "$APP_USER" git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$RELEASE
 ln -sfn "$ENV_FILE" "$RELEASE_DIR/.env"
 
 pushd "$RELEASE_DIR" >/dev/null
-sudo -u "$APP_USER" bun install --frozen-lockfile
-sudo -u "$APP_USER" bun run build:production
+sudo -u "$APP_USER" pnpm install --frozen-lockfile
+sudo -u "$APP_USER" pnpm run build:production
 popd >/dev/null
 
 # Atomic swap

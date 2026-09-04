@@ -68,9 +68,9 @@ ln -s "$ROOT/shared/.env"    "$REL/.env"
 ln -s "$ROOT/shared/uploads" "$REL/uploads" 2>/dev/null || true
 cd "$REL"
 command -v node >/dev/null || { echo "Node.js 22 is required"; exit 1; }
-command -v bun >/dev/null || { echo "Pinned bun is required"; exit 1; }
-bun install --frozen-lockfile
-bun run build:production
+command -v pnpm >/dev/null || { echo "Pinned pnpm is required"; exit 1; }
+pnpm install --frozen-lockfile
+pnpm run build:production
 stage build ok
 
 # 3. Migrations (must be backward-compatible)
