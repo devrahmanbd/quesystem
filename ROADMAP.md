@@ -36,9 +36,9 @@ The legacy corpus remains useful for architectural ordering, reliability require
 
 ## 3. Product boundary: the MVP before expansion
 
-> **MVP promise:** An authorized business owner can configure a bookable operation, publish a tenant-safe booking journey, and run the resulting work from one clear responsive workspace. A customer can only see and manage the booking scope explicitly granted to them.
+> **MVP promise (expanded 2026-09-04, owner decision):** An authorized business owner can configure a bookable operation, publish a tenant-safe booking journey, and run the resulting work from one clear responsive workspace — and can now also build and manage their public site from that workspace with WordPress-class tooling: visual page building, page and post management, and extended SEO. A customer can only see and manage the booking scope explicitly granted to them.
 
-QUE is not initially a generic CMS, general marketing automation suite, public API platform, or autonomous calling product. Those are strategic expansion tracks. They must not compete with, obscure, or be claimed ahead of the booking-operation loop.
+The MVP now includes a governed content platform (owner decision 2026-09-04, sequenced in `TODO.md`): WordPress-class page management, an Elementor-class visual page builder over a closed typed block registry, a Classic-Editor-class post experience, a Rank Math/Yoast-class SEO suite, a media library, navigation menus, and public-site themes. These content capabilities follow the same authority, abuse, accessibility, and evidence rules as booking operations and must not weaken tenant isolation or bypass publication gates. A general-purpose public API platform, SDK/MCP developer platform, standalone custom-form embed, and autonomous calling remain post-MVP expansion tracks. They must not compete with, obscure, or be claimed ahead of the booking-operation and content-operation loops.
 
 | MVP job | Owner or staff outcome | Customer outcome | Required authority boundary |
 | --- | --- | --- | --- |
@@ -56,8 +56,8 @@ The dashboard must expose **usable capability**, not a menu of planned modules o
 | --- | --- | --- | --- |
 | **Today** | Today, bookings, calendar, customer-safe booking details. | Manager queues, operational brief, automation review. | Run today’s work. |
 | **Configure** | Services, staff, locations, availability, booking policy. | Advanced policy rules, external calendar write-back, payments. | Make the business bookable. |
-| **Grow** | Nothing until a complete tenant-safe flow exists. | Pages, posts, forms, newsletter, campaigns. | Publish and capture demand. |
-| **Build** | No generic developer surface in MVP. | Booking embed, API keys, webhooks, integrations, SDK/MCP. | Extend QUE safely. |
+| **Grow** | Pages, posts, media, navigation menus, page builder, and SEO tools once the TODO.md Phases A–C content foundations pass their gates. | Newsletter campaigns, standalone form embeds. | Publish and capture demand. |
+| **Build** | Booking embed maintenance; no generic developer surface in MVP. | API keys, webhooks, integrations, SDK/MCP. | Extend QUE safely. |
 | **Workspace** | Profile, team, security, and billing only where authority is verified. | SSO/SCIM, custom domains, compliance controls. | Manage the organization. |
 
 An unready capability is absent, read-only, or clearly marked unavailable to an authorized administrator with its prerequisite. It must never resemble a broken active feature.

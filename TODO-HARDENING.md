@@ -4,7 +4,7 @@
 **Owner:** QUE product and engineering
 **Repository:** `devrahmanbd/quesystem2`
 **Live deployment:** [https://que.qubickle.com/](https://que.qubickle.com/)
-**Companion documents:** `SYSTEM.md` (architecture and failure contracts), `TODO.md` (phases 1–12 marketing/security program), `AGENTS.md` (memory), this document (phases 13–32 hardening program)
+**Companion documents:** `SYSTEM.md` (architecture and failure contracts), `TODO.md` (expanded MVP content-platform program, 200 steps, 2026-09-04), `TODO-PHASES-1-12.md` (archived phases 1–12 marketing/security program), `AGENTS.md` (memory), this document (phases 13–32 hardening program)
 
 **Objective (verbatim owner request):** Make the system foolproof like cal.com / calend.ly. In-depth and precise, with disaster recovery, real-world scenarios, abuse, spam, scammer, carding, and malicious-activity proofing, plus a proper integration system: SDK, MCP (future plan), embedding, custom domains. Deliverable: this phase-based TODO, built from an analysis of the codebase against `SYSTEM.md`, `TODO.md`, and reference production systems.
 
@@ -45,7 +45,7 @@ A full inventory of `src/lib` (177 files, 64 server functions), the public route
 | Auth hardening | CSRF + rate-limit + shallow auth-protection | MFA, step-up authentication, session management, org invite domain allowlists [2] |
 | Compliance and trust | `SECURITY.md` / security page exists | cal.com publishes ISO 27001, SOC 2, HIPAA, GDPR compliance evidence [8] |
 
-**Note on documentation inventory:** the user referenced `ROADMAP.md`; no such file exists in the repository root. The authoritative planning documents are `TODO.md` (phases 1–12) and `SYSTEM.md`. This program continues phase numbering from `TODO.md` (next phase is 13) and records the absence of `ROADMAP.md` for the owner's decision.
+**Note on documentation inventory (2026-09-04 update):** the historical note recording the absence of `ROADMAP.md` is obsolete — `ROADMAP.md` now exists and is the canonical rebuild roadmap. `TODO.md` has been recreated as the expanded MVP content-platform program (200 steps); the original phases 1–12 marketing/security program is archived at `TODO-PHASES-1-12.md`. This program continues phase numbering from the archived phases 1–12 (next phase is 13).
 
 ---
 

@@ -1,10 +1,30 @@
-# QUE Deployable Product Delivery Plan
+# QUE Expanded MVP Delivery Plan — Booking Core + WordPress-Class Content Platform
 
-**Status:** Active delivery contract. This file replaces the historical phase list as the operational plan for what may be claimed, reviewed, pushed, and deployed.
+**Status:** Active delivery contract. Supersedes the previous "QUE Deployable Product Delivery Plan" (content-discoverability increment) as the operational plan for what may be claimed, reviewed, pushed, and deployed.
+
+**Owner decision (2026-09-04):** In the AI era the MVP is broad. QUE's MVP is now explicitly a **WordPress-class content platform on top of the booking core**: an Elementor-class visual page builder, WordPress-class page management, a Classic-Editor-class post experience, a Rank Math/Yoast-class extended SEO suite, a media library, navigation menus, and public-site themes — all inside the tenant-safe authority model QUE already enforces.
+
+Execution is sequenced step-by-step in [`TODO.md`](./TODO.md) (200 steps, phases A–L). The hardening program remains in [`TODO-HARDENING.md`](./TODO-HARDENING.md) (phases 13–32). The archived 12-phase marketing/security program lives at [`TODO-PHASES-1-12.md`](./TODO-PHASES-1-12.md).
+
+## Expanded MVP scope
+
+| Capability family | Reference standard | QUE surface | Existing foundation to extend |
+|---|---|---|---|
+| Visual page builder | Elementor | `/dashboard/pages` builder canvas | `src/cms/blocks/registry.ts` (12-block palette), `src/cms/renderer.tsx`, `builder.functions.ts`, `builder-normalize.ts` |
+| Page management | WordPress Pages | `/dashboard/pages` list + editor + revisions | `pages.functions.ts`, `governed-page-publishing.functions.ts` |
+| Post editor | WordPress Classic Editor | `/dashboard/cms` | `cms.functions.ts`, `blog-content-contract.ts` |
+| Extended SEO | Rank Math / Yoast | per-object SEO metabox + site SEO center | `src/lib/seo/analyzer.ts` (already Yoast/Rank-Math-style), `seo.functions.ts`, `seo-keywords.ts`, `public-seo.ts` (`PUBLIC_SEO_CONTRACT_VERSION 3.4.0`), sitemap/RSS routes |
+| Media library | WordPress Media | `/dashboard/media` (or Media area inside editors) | `media.functions.ts` |
+| Taxonomies & menus | WP categories/tags/menus | categories, tags, nav-menu builder | extend `cms.functions.ts`; nav menus are new |
+| Themes & brand | WP themes + customizer | theme manager, global styles, header/footer builder | `builder-themes.ts` (+ `.functions.ts`), `builder-brand-sync.functions.ts` |
+
+## Still outside the MVP (unchanged gates)
+
+General public API v1, SDK, and MCP (Track G); standalone custom-form embed (C4); full custom-domain lifecycle claims (C2 completion); QBX calling and autonomous agents (F3/F4); newsletter campaign delivery beyond its currently gated state (D2 completion). These remain release-gated and must not be claimed in public copy (`PUBLIC_NARRATIVE_CONTRACT_VERSION 3.1.0` still governs).
 
 ## Non-negotiable delivery rule
 
-A dashboard capability is **not complete** because a route, server function, migration, audit, or local patch exists. It is complete only when every item below has evidence in the same GitHub-published commit:
+A capability is **not complete** because a route, server function, migration, audit, or local patch exists. It is complete only when every item below has evidence in the same GitHub-published commit:
 
 | Required proof | Meaning |
 |---|---|
@@ -16,43 +36,22 @@ A dashboard capability is **not complete** because a route, server function, mig
 | Focused test | A route/authority contract and browser evidence cover the delivery. |
 | Published SHA | The exact commit is on GitHub and named in the deployment handoff. |
 
-## Repository and deployment truth
+## Architecture approach
 
-| Location | Role | Current truth |
-|---|---|---|
-| `/home/ubuntu/quesystem2-delivery` | Clean isolated clone of `github.com/devrahmanbd/quesystem2` remote `main` | Only repository permitted for this delivery candidate. |
-| `/home/ubuntu/quesystem2-full` | Divergent, dirty historical working tree | Evidence/reference only; must not be pushed as a bulk branch. |
-| `/home/ubuntu/quesystem2` | Separate managed-preview project | Not the GitHub delivery repository and not the Germany deployment. |
-| `que.qubickle.com` | User-managed Germany deployment | Does not change until the user deploys a published GitHub SHA. |
+1. **Closed typed block registry, never free-form HTML/JS** (strengthens the D3 gate): every widget is a typed entry in `src/cms/blocks/registry.ts` with a zod props schema, a style schema, and an SSR renderer. Arbitrary-HTML and script blocks are never added; pasted/external content is sanitized through the existing `sanitizeHtml` pipeline.
+2. **One authoritative write boundary:** all page, post, media, taxonomy, menu, theme, and SEO writes go through versioned server functions guarded by the capability registry. New capability families: `page.*`, `post.*`, `media.*`, `taxonomy.*`, `menu.*`, `theme.*`, `seo.*`. Publication authority (`content.publish`) stays owner/admin-only; `content_editor` drafts and submits for review.
+3. **Versioned contracts** pinned in code and registered in `SYSTEM.md`: `PAGE_BUILDER_CONTRACT_VERSION 1.0.0`, `CONTENT_EDITOR_CONTRACT_VERSION 1.0.0`, `SEO_SUITE_CONTRACT_VERSION 1.0.0`; `PUBLIC_SEO_CONTRACT_VERSION` bumps to `4.0.0` when per-object SEO metadata ships.
+4. **Design-system reuse over reinvention:** all builder style controls constrain to the `brand.ts` palette, `typography.ts` roles, icon policy, and reduced-motion tokens. Contrast failures block publish (`ACCESSIBILITY_TRUST_CONTRACT_VERSION 8.0.0`).
+5. **Fail-safe defaults:** autosave is advisory, publish is server-transactional with immutable revision snapshots, trash is soft-delete with 30-day retention, every published page is revertible to any revision, and `render_version` monotonicity prevents stale overwrites.
+6. **Honest sequencing:** authority and data model land before new UI; editors land before the SEO suite that attaches to them; hardening (Phase L) is the release gate, not an afterthought.
 
-## Current delivery ledger
+## Phase sequence (mirrors TODO.md)
 
-| Product surface | Dashboard route | Server authority | Permission | Delivery status |
-|---|---|---|---|---|
-| Today | `/dashboard` | owner decision deck / workspace operations | route-specific existing authority | Existing, but needs product-quality verification. |
-| Appointments | `/dashboard/bookings` | `bookings.functions.ts`, `booking-operations.functions.ts` | booking route authority | Existing, but advanced recovery remains withheld. |
-| Content workspace | `/dashboard/content` | Links only; child routes provide authority | one of CMS, Pages, Newsletter, Forms, Embed | **In progress:** permission-aware entry hub added in this candidate. |
-| CMS / Posts | `/dashboard/cms` | `cms.functions.ts` | `cms.manage` | Existing backend route; visible Content entry point in progress. |
-| Pages | `/dashboard/pages` | `pages.functions.ts`, public renderer | `pages.manage` | Existing backend route; visible Content entry point in progress. |
-| Newsletter | `/dashboard/newsletter` | `newsletter.functions.ts` | `newsletter.manage` | Existing backend route; expansion remains release-gated. |
-| Forms | `/dashboard/forms` | `forms-builder.functions.ts` | `forms.manage` | Existing internal builder; standalone embedding withheld. |
-| Booking embed | `/dashboard/embed` | booking/embed authority | `embed.manage` | Existing maintained embed configuration only. |
-| QBX Recovery / Agent | Not yet releaseable | No released voice-agent dispatch authority | No new authority granted | Explicitly not deliverable in this increment. |
+A Baseline & contracts → B Authority & publication gates → C Content data model → D Page management → E Builder foundation → F Widgets & styling → G Templates, themes & menus → H Classic-editor posts → I Media library → J SEO suite → K Public rendering & discovery → L Hardening & release gate.
 
-## Work sequence
+## Verification and publish
 
-1. **Content discoverability:** expose a permission-aware Content entry and visibly distinguish CMS/Posts, Pages, Newsletter, Forms, and booking embed from gated expansion.
-2. **Content product surfaces:** make each child route operationally clear with one principal action, concise state handling, and direct return paths; do not claim unavailable workflows.
-3. **QBX planning:** add no fake agent automation. Design the recovery queue only after the explicit server authority and controlled pilot scope exist.
-4. **Verification:** browser-render an owner/content-authorized identity at desktop and phone widths, assert direct-route denial for an unauthorized identity, then build and run focused contracts.
-5. **Publish:** commit only delivery files in the isolated candidate, merge or update remote without rewriting history, and name the exact SHA for manual deployment.
-
-## Current rendered finding
-
-The first Node-runtime Chromium check requested `/dashboard/content` using a populated fixture identity. The route rendered the expected **403** denial and correctly named all missing permissions: `cms.manage`, `pages.manage`, `newsletter.manage`, `forms.manage`, and `embed.manage`.
-
-> This proves the new route guard is working. It does **not** prove the Content workspace has rendered. The fixture must be given an owner-equivalent or content-authorized permission set before visual acceptance can be claimed.
-
-## Explicitly not complete
-
-CMS, Pages, Posts, Newsletter, Forms, and booking embed must not be described as visible deployed dashboard product until the Content workspace and each linked route have all seven proofs above in a published commit. The original dashboard redesign, QBX recovery, API/SDK/MCP expansion, standalone custom form embeds, and broad customer webhooks remain incomplete or gated unless this ledger records otherwise.
+1. Each phase exits with recorded evidence: unit + E2E results, browser fixtures at 375/768/1024/1440 widths, accessibility and contrast audits (`scripts/qa-*.mjs`), and an updated ROADMAP ledger row.
+2. Browser-render an owner/content-authorized identity at desktop and phone widths; assert direct-route denial for unauthorized identities.
+3. `pnpm run test:release:gate` plus the new content-ops contract suite must pass before any release-candidate SHA is named.
+4. Publish: commit only delivery files, merge or update remote without rewriting history (Lovable rule), and name the exact SHA for manual deployment.
