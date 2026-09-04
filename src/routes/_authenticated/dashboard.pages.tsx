@@ -77,7 +77,10 @@ function PagesLocalVisualFixture() {
               </button>
             </li>
             <li>
-              <button type="button" className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-accent/50">
+              <button
+                type="button"
+                className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-accent/50"
+              >
                 <span>
                   <span className="font-medium">Team</span>
                   <span className="ml-2 text-xs text-muted-foreground">/team</span>
@@ -91,32 +94,58 @@ function PagesLocalVisualFixture() {
         </div>
         <div className="rounded-lg border border-border bg-card p-4">
           <h3 className="font-display text-lg">New draft</h3>
-          <p className="mt-2 text-xs text-muted-foreground">Preview data is read-only; mutations are disabled.</p>
-          <button type="button" disabled className="mt-3 w-full rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground opacity-50">
+          <p className="mt-2 text-xs text-muted-foreground">
+            Preview data is read-only; mutations are disabled.
+          </p>
+          <button
+            type="button"
+            disabled
+            className="mt-3 w-full rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground opacity-50"
+          >
             Create governed draft
           </button>
         </div>
       </aside>
-      <section className="rounded-lg border border-border bg-card p-5" aria-labelledby="fixture-page-heading">
+      <section
+        className="rounded-lg border border-border bg-card p-5"
+        aria-labelledby="fixture-page-heading"
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Review queue</p>
-            <h2 id="fixture-page-heading" className="mt-1 font-display text-2xl">Service overview</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Version 3 is awaiting an authorized publisher.</p>
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              Review queue
+            </p>
+            <h2 id="fixture-page-heading" className="mt-1 font-display text-2xl">
+              Service overview
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Version 3 is awaiting an authorized publisher.
+            </p>
           </div>
-          <span className="rounded bg-amber-500/15 px-2 py-1 text-xs font-medium text-amber-700">In review</span>
+          <span className="rounded bg-amber-500/15 px-2 py-1 text-xs font-medium text-amber-700">
+            In review
+          </span>
         </div>
         <div className="mt-6 rounded-md border border-border bg-muted/30 p-4 text-sm">
           <p className="font-medium">Publication boundary</p>
           <p className="mt-1 text-muted-foreground">
-            Publishing updates only the recorded public version. No newsletter, provider, webhook, queue, or external delivery is triggered.
+            Publishing updates only the recorded public version. No newsletter, provider, webhook,
+            queue, or external delivery is triggered.
           </p>
         </div>
         <div className="mt-5 flex flex-wrap gap-2" aria-label="Governed review actions">
-          <button type="button" disabled className="rounded border border-border px-3 py-1.5 text-sm opacity-50">
+          <button
+            type="button"
+            disabled
+            className="rounded border border-border px-3 py-1.5 text-sm opacity-50"
+          >
             Return to draft
           </button>
-          <button type="button" disabled className="rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground opacity-50">
+          <button
+            type="button"
+            disabled
+            className="rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground opacity-50"
+          >
             Publish reviewed version
           </button>
         </div>
@@ -430,7 +459,9 @@ function PageEditor({
   if (!draft.data) return <p className="text-sm text-destructive">Failed to load page.</p>;
   const status = draft.data.page.status as GovernedPageStatus | "scheduled";
   const actions = status === "scheduled" ? [] : nextGovernedPageActions(status);
-  const hasDeferredBlock = blocks.some((block) => block.type === "form" || block.type === "shortcode");
+  const hasDeferredBlock = blocks.some(
+    (block) => block.type === "form" || block.type === "shortcode",
+  );
   const canEditThisDraft = canEdit && !hasDeferredBlock;
 
   return (
@@ -500,7 +531,8 @@ function PageEditor({
       {saveErr && <p className="text-sm text-destructive">{saveErr}</p>}
       {hasDeferredBlock && (
         <p className="rounded border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800">
-          This legacy page contains a deferred form or shortcode block. It remains readable, but cannot enter the governed editor until that separate safety work is complete.
+          This legacy page contains a deferred form or shortcode block. It remains readable, but
+          cannot enter the governed editor until that separate safety work is complete.
         </p>
       )}
 
@@ -1443,38 +1475,40 @@ function MediaLibrary({ companyId }: { companyId: string }) {
     setBusy(true);
     setErr(null);
     try {
-      for (const file of Array.from(files)) {
-        if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name}: max 10MB`);
-        const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${companyId}/${crypto.randomUUID()}-${safe}`;
-        const { error } = await supabase.storage.from("media").upload(path, file, {
-          cacheControl: "31536000",
-          contentType: file.type || undefined,
-          upsert: false,
-        });
-        if (error) throw error;
-        // Probe dimensions for images
-        let width: number | undefined, height: number | undefined;
-        if (file.type.startsWith("image/")) {
-          try {
-            const dim = await readImageDimensions(file);
-            width = dim.width;
-            height = dim.height;
-          } catch {
-            /* ignore */
+      await Promise.all(
+        Array.from(files).map(async (file) => {
+          if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name}: max 10MB`);
+          const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const path = `${companyId}/${crypto.randomUUID()}-${safe}`;
+          const { error } = await supabase.storage.from("media").upload(path, file, {
+            cacheControl: "31536000",
+            contentType: file.type || undefined,
+            upsert: false,
+          });
+          if (error) throw error;
+          // Probe dimensions for images
+          let width: number | undefined, height: number | undefined;
+          if (file.type.startsWith("image/")) {
+            try {
+              const dim = await readImageDimensions(file);
+              width = dim.width;
+              height = dim.height;
+            } catch {
+              /* ignore */
+            }
           }
-        }
-        await registerFn({
-          data: {
-            companyId,
-            storagePath: path,
-            mimeType: file.type || undefined,
-            sizeBytes: file.size,
-            width,
-            height,
-          },
-        });
-      }
+          await registerFn({
+            data: {
+              companyId,
+              storagePath: path,
+              mimeType: file.type || undefined,
+              sizeBytes: file.size,
+              width,
+              height,
+            },
+          });
+        }),
+      );
       qc.invalidateQueries({ queryKey: ["media", companyId] });
     } catch (e) {
       setErr((e as Error).message);

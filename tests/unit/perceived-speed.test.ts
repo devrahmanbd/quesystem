@@ -89,7 +89,7 @@ describe("PERCEIVED_SPEED_CONTRACT_VERSION", () => {
   });
 
   it("TODO.md preserves the current RG-5 full-suite reconciliation gate", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
   });
@@ -607,7 +607,7 @@ describe("layout stability", () => {
 
 describe("current release-governance evidence", () => {
   it("keeps current certification and evidence items open", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("- [ ] Re-run the exact-revision Node production build and complete browser gate after RG-5 repairs");
   });
