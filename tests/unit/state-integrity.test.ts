@@ -81,7 +81,7 @@ describe("STATE_INTEGRITY_CONTRACT_VERSION", () => {
   });
 
   it("keeps state-integrity maintenance under current RG-5 governance without inventing historical delivery evidence", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
@@ -375,7 +375,7 @@ describe("private metadata and error boundaries", () => {
 
 describe("current release-governance evidence", () => {
   it("requires open RG-5 remediation without treating this static contract as deployed evidence", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("Classify and reconcile the full-suite static-contract drift");
     expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
