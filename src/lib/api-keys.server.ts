@@ -17,8 +17,14 @@ export function legacyDeveloperPlatformError(): Error {
   return new Error(LEGACY_DEVELOPER_PLATFORM_RETIRED);
 }
 
-export function maskApiKey(): string {
-  return "retired";
+export function maskApiKey(key?: string): string {
+  if (!key) {
+    return "retired";
+  }
+  if (key.length <= 12) {
+    return "***";
+  }
+  return key.slice(0, 8) + "..." + key.slice(-4);
 }
 
 export async function resolveApiKey(): Promise<null> {
