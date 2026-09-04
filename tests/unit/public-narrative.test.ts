@@ -100,7 +100,7 @@ const marketingContent = readFileSync(join(ROOT, "lib", "marketing-content.ts"),
 
 describe("public-narrative contract integrity", () => {
   it("declares a versioned contract", () => {
-    expect(PUBLIC_NARRATIVE_CONTRACT_VERSION).toBe("3.2.0");
+    expect(PUBLIC_NARRATIVE_CONTRACT_VERSION).toBe("3.3.0");
   });
 
   it("defines a non-empty mandatory message vocabulary", () => {

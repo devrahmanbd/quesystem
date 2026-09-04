@@ -65,7 +65,7 @@ describe("WORKLINE_SIGNATURE_CONTRACT_VERSION", () => {
   });
 
   it("keeps Workline maintenance under current RG-5 governance without backfilling a historical delivery claim", () => {
-    const todo = read("TODO.md");
+    const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });

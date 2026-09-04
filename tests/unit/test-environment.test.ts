@@ -77,7 +77,7 @@ describe("Phase 9.1 — contract identity", () => {
   });
 
   it("keeps isolated test-environment work subject to the current RG-5 release guardrail", () => {
-    const todo = readFileSync(resolve(__dirname, "..", "..", "TODO.md"), "utf8");
+    const todo = readFileSync(resolve(__dirname, "..", "..", "TODO-PHASES-1-12.md"), "utf8");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
   });
