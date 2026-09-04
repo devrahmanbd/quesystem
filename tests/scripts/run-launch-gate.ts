@@ -274,7 +274,7 @@ function checkSecretScan(): LaunchGateResult {
 function checkSmokeTest(root: string): LaunchGateResult {
   const start = Date.now();
   try {
-    const output = execSync("bash /home/ubuntu/shell-smoke.sh 2>&1 | grep '^OK' | wc -l", {
+    const output = execSync("bash scripts/ops/smoke.sh 2>&1 | grep '^OK' | wc -l", {
       cwd: root, encoding: "utf8", timeout: 120_000,
     });
     const okCount = parseInt(output.trim(), 10);
