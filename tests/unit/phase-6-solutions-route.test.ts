@@ -31,12 +31,50 @@ describe("QUE Phase 6 Solutions route contract", () => {
     }
   });
 
-  it("accepts only public Solutions paths", () => {
-    expect(isSupportedSolutionPath("/solutions")).toBe(true);
-    expect(isSupportedSolutionPath("/solutions/clinics-medspas")).toBe(true);
-    expect(isSupportedSolutionPath("/solutions/unknown")).toBe(false);
-    expect(isSupportedSolutionPath("/dashboard/solutions")).toBe(false);
-    expect(isSupportedSolutionPath("/api/solutions")).toBe(false);
+  describe("isSupportedSolutionPath", () => {
+    it("returns true for the canonical hub path", () => {
+      expect(isSupportedSolutionPath("/solutions")).toBe(true);
+    });
+
+    it("returns true for all supported child slugs", () => {
+      expect(isSupportedSolutionPath("/solutions/clinics-medspas")).toBe(true);
+      expect(isSupportedSolutionPath("/solutions/studios-salons")).toBe(true);
+      expect(isSupportedSolutionPath("/solutions/multi-location-teams")).toBe(true);
+    });
+
+    it("returns false for non-existent or unsupported slugs", () => {
+      expect(isSupportedSolutionPath("/solutions/unknown")).toBe(false);
+      expect(isSupportedSolutionPath("/solutions/doctors")).toBe(false);
+      expect(isSupportedSolutionPath("/solutions/barbershops")).toBe(false);
+    });
+
+    it("returns false for internal or API paths containing solutions", () => {
+      expect(isSupportedSolutionPath("/dashboard/solutions")).toBe(false);
+      expect(isSupportedSolutionPath("/api/solutions")).toBe(false);
+      expect(isSupportedSolutionPath("/admin/solutions/clinics-medspas")).toBe(false);
+    });
+
+    it("returns false for partial or nested matches", () => {
+      expect(isSupportedSolutionPath("/solutions-and-services")).toBe(false);
+      expect(isSupportedSolutionPath("/solutions/clinics-medspas/details")).toBe(false);
+      expect(isSupportedSolutionPath("/about/solutions")).toBe(false);
+    });
+
+    it("returns false for paths with trailing slashes", () => {
+      expect(isSupportedSolutionPath("/solutions/")).toBe(false);
+      expect(isSupportedSolutionPath("/solutions/clinics-medspas/")).toBe(false);
+    });
+
+    it("returns false for case mismatches", () => {
+      expect(isSupportedSolutionPath("/Solutions")).toBe(false);
+      expect(isSupportedSolutionPath("/SOLUTIONS/clinics-medspas")).toBe(false);
+      expect(isSupportedSolutionPath("/solutions/Clinics-Medspas")).toBe(false);
+    });
+
+    it("returns false for empty or root paths", () => {
+      expect(isSupportedSolutionPath("")).toBe(false);
+      expect(isSupportedSolutionPath("/")).toBe(false);
+    });
   });
 
   it("verifies the canonical Solutions artifact has all governed internal links", () => {
