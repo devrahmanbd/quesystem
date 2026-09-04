@@ -37,33 +37,68 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
         const horizon = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
         const { data: wfs } = await supabaseAdmin.from("workflows").select("*").eq("enabled", true);
 
-        for (const w of wfs ?? []) {
-          if (!["before_booking", "after_booking"].includes(w.trigger)) continue;
+        const validWfs = (wfs ?? []).filter((w) =>
+          ["before_booking", "after_booking"].includes(w.trigger),
+        );
+        if (validWfs.length > 0) {
+          const companyIds = [...new Set(validWfs.map((w) => w.company_id))];
+
           const { data: bookings } = await supabaseAdmin
             .from("bookings")
             .select("id, scheduled_at, company_id, service_id, customer_email, customer_name")
-            .eq("company_id", w.company_id)
+            .in("company_id", companyIds)
             .gte("scheduled_at", new Date().toISOString())
             .lte("scheduled_at", horizon)
             .in("status", ["confirmed", "pending"]);
+
+          const wfsByCompany = new Map<string, typeof validWfs>();
+          for (const w of validWfs) {
+            if (!wfsByCompany.has(w.company_id)) wfsByCompany.set(w.company_id, []);
+            wfsByCompany.get(w.company_id)!.push(w);
+          }
+
+          const potentialRuns: {
+            workflow_id: string;
+            booking_id: string;
+            scheduled_for: string;
+          }[] = [];
           for (const b of bookings ?? []) {
-            if (w.service_id && b.service_id !== w.service_id) continue;
-            const due = new Date(
-              new Date(b.scheduled_at).getTime() +
-                (w.trigger === "before_booking" ? -1 : 1) * w.offset_minutes * 60_000,
-            );
-            const { data: existing } = await supabaseAdmin
+            const companyWfs = wfsByCompany.get(b.company_id) || [];
+            for (const w of companyWfs) {
+              if (w.service_id && b.service_id !== w.service_id) continue;
+              const due = new Date(
+                new Date(b.scheduled_at).getTime() +
+                  (w.trigger === "before_booking" ? -1 : 1) * w.offset_minutes * 60_000,
+              );
+              potentialRuns.push({
+                workflow_id: w.id,
+                booking_id: b.id,
+                scheduled_for: due.toISOString(),
+              });
+            }
+          }
+
+          if (potentialRuns.length > 0) {
+            const workflowIds = [...new Set(potentialRuns.map((r) => r.workflow_id))];
+            const bookingIds = [...new Set(potentialRuns.map((r) => r.booking_id))];
+
+            const { data: existingRuns } = await supabaseAdmin
               .from("workflow_runs")
-              .select("id")
-              .eq("workflow_id", w.id)
-              .eq("booking_id", b.id)
-              .maybeSingle();
-            if (existing) continue;
-            await supabaseAdmin.from("workflow_runs").insert({
-              workflow_id: w.id,
-              booking_id: b.id,
-              scheduled_for: due.toISOString(),
-            });
+              .select("workflow_id, booking_id")
+              .in("workflow_id", workflowIds)
+              .in("booking_id", bookingIds);
+
+            const existingSet = new Set(
+              (existingRuns ?? []).map((r) => `${r.workflow_id}:${r.booking_id}`),
+            );
+
+            const newRuns = potentialRuns.filter(
+              (r) => !existingSet.has(`${r.workflow_id}:${r.booking_id}`),
+            );
+
+            if (newRuns.length > 0) {
+              await supabaseAdmin.from("workflow_runs").insert(newRuns);
+            }
           }
         }
 
