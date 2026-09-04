@@ -88,7 +88,7 @@ export function ObservabilityPanel() {
             className="mt-3 inline-block text-sm text-signature-coral underline"
             href={`https://sentry.io/organizations/${form.sentry_org_slug}/issues/?project=${form.sentry_project_slug}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
           >
             Open Sentry issues ↗
           </a>

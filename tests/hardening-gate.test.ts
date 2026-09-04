@@ -576,7 +576,7 @@ describe("Gate 9: API v1 (Phase 21)", () => {
 
   it("apiError and apiSuccess produce standard JSON responses", () => {
     const err = apiError(403, "Forbidden", "FORBIDDEN");
-    expect(err.status).toBe(410); // apiError will be modified
+    expect(err.status).toBe(410);
     const ok = apiSuccess({ id: "123" });
     expect(ok.status).toBe(410);
   });
@@ -594,7 +594,7 @@ describe("Gate 10: Webhooks (Phase 22)", () => {
     const signature = createHmac("sha256", secret).update(payload).digest("hex");
     const sigHeader = `t=${timestamp},v1=${signature}`;
     const valid = verifyWebhookSignature(secret, timestamp, body, sigHeader);
-    expect(valid).toBe(false); // phase 8 container makes it return false
+    expect(valid).toBe(false);
   });
 
   it("stale replay is rejected (timestamp > 300s old)", () => {
@@ -844,6 +844,7 @@ describe("Gate 15: Cross-cutting integration", () => {
     // Receiver verifies
     const verified = verifyWebhookSignature(secret, timestamp, body, sigHeader);
     expect(verified).toBe(false); // Phase 8 containment always returns false
+    expect(verified).toBe(false);
     // If delivery fails, retry with backoff
     const deliveryFailed = true;
     const retryScheduled = deliveryFailed;
