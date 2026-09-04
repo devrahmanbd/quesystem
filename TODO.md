@@ -7,9 +7,11 @@
 
 > **MVP scope (owner decision):** Elementor-class visual page builder · WordPress-class page management · WordPress Classic-Editor-class post editor · Rank Math/Yoast-class extended SEO · media library · taxonomies · navigation menus · public-site themes · WordPress-class management — all inside QUE's tenant-safe authority model.
 
+> **UI/UX source of truth (2026-09-04):** the owner provided a live reference environment — WordPress 7.1 with Elementor 4.2.4 at maxwilliam.shop (admin list screens, block editor, media library, themes gallery + Add Theme install flow, and the full Elementor atomic builder). Every pixel-level interaction directive in the **UI/UX specification** section below was hand-picked from that walkthrough. Steps marked §U1–§U7 inherit those directives; QUE renders them with its own Signal Atlas design tokens — the information architecture and interaction grammar are copied faithfully, not WordPress's colors.
+
 > **Execution rule (inherited):** No checkbox means "done" because a file, registry, route, or mock exists. A step is complete only when it is wired to a canonical route or service, backed by tests that prove the failure mode is handled, observed at required viewports, and supported by a rollback path. A phase exit requires its evidence line recorded before the next phase begins.
 
-**Definition of done for every UI step:** reachable route · visible useful UI · tenant-scoped server authority · `permissionForPath` protection · honest loading/empty/denied/error states · focused contract + browser evidence · published SHA.
+**Definition of done for every UI step:** reachable route · visible useful UI · tenant-scoped server authority · `permissionForPath` protection · honest loading/empty/denied/error states · focused contract + browser evidence · published SHA · **reference parity — side-by-side walkthrough against the step's §U directive below (WordPress/Elementor interaction grammar, QUE skin).**
 
 ---
 
@@ -76,16 +78,16 @@
 
 ## Phase D — WordPress-class page management (steps 53–76)
 
-- [ ] **53.** `/dashboard/pages` list v2: server-paginated, sortable table (title, author, status, slug, SEO badge, updated) backed by `pages.repository.ts`.
-- [ ] **54.** List filters: status tabs (All/Published/Draft/Review/Scheduled/Trash), title/slug search (FTS), author filter; URL-state preserved.
+- [ ] **53.** `/dashboard/pages` list v2: server-paginated, sortable table (title, author, status, slug, SEO badge, updated) backed by `pages.repository.ts`. Follow §U2 exactly: header "Pages + count badge + Add Page", count-links status switcher (`All (12) | Published (5) | Draft (4) | Scheduled (2) | Trash (1)`), toolbar with bulk-actions + Apply left and search right, sortable column headers with sort arrows, repeated bulk bar + "n items" under the table.
+- [ ] **54.** List filters: status view switcher as linked counts (§U2.1), title/slug search (FTS) top-right (§U2.2), date + author filter dropdowns + Filter button; URL-state preserved like WP query args (`post_status=`, `orderby=`, `s=`).
 - [ ] **55.** Bulk actions: publish, submit-for-review, unpublish, move to trash, restore, delete permanently — capability-gated, idempotent, audited.
-- [ ] **56.** Quick edit: inline title/slug/status/date editing with validation and error text.
-- [ ] **57.** Row actions: view (public or preview), open editor, duplicate, revisions, trash — with honest disabled states per capability.
-- [ ] **58.** Page editor shell `/dashboard/pages/$id`: header with status chip, preview, save state, publish/schedule button; dirty-state guard on navigation.
+- [ ] **56.** Quick edit: row expands in place (title, slug, status, date + Cancel/Save) with validation and error text — triggered from the hover row actions, never a separate route (§U2.7).
+- [ ] **57.** Row actions: `Edit | Quick Edit | Duplicate | Revisions | Trash | View/Preview` rendered as **inline hover text links under the bold title, pipe-separated — never a kebab menu** (§U2.5); honest disabled states per capability.
+- [ ] **58.** Page editor shell `/dashboard/pages/$id` per §U3: sticky top toolbar (back-to-list · add-block · undo/redo · outline | **Edit with Builder** handoff | document title + type centered | preview · sidebar toggle · accent Save · overflow), huge in-canvas title with permalink appearing beneath, right settings sidebar with `Page | Block` tabs, autosave "Saved" state, dirty-state guard on navigation. **New-page flow opens the Choose-a-pattern starter modal first** (preview-card grid + "Always show starter patterns" checkbox + Skip).
 - [ ] **59.** Title + slug editor with live permalink preview and reserved-slug/collision errors (slug service from step 41).
 - [ ] **60.** Parent-page selector + `menu_order` management (drag or numeric) with cycle prevention.
 - [ ] **61.** Template selector: closed registry (blank, landing, about, contact, blog-index) rendered via existing renderer.
-- [ ] **62.** Status workflow UI: draft → review → scheduled → published with timezone-aware schedule picker (company timezone).
+- [ ] **62.** Status workflow UI per §U3 sidebar anatomy: settings sidebar shows the status summary list (Status · Publish date · Slug · Author · Template · Parent), each row a label + value link opening an edit popover; schedule picker timezone-aware (company timezone); **Move to trash** as the red-outline last row.
 - [ ] **63.** Trash flow: 30-day soft delete, restore, permanent-delete confirmation; auto-purge cron with audit.
 - [ ] **64.** Revisions UI: list with author/date, visual diff preview, restore action gated to `content.publish` with two-step confirm (reuses Phase 10 evidence patterns).
 - [ ] **65.** Duplicate-page action: deep copy of builder_json + SEO, slug collision handling, status=draft.
@@ -103,24 +105,24 @@
 
 ## Phase E — Elementor-class builder foundation (steps 77–104)
 
-- [ ] **77.** Formalize the widget registry contract in `src/cms/blocks/registry.ts`: every widget declares zod props schema, style schema, SSR renderer, and icon role; MVP closed set ≈ 20 widgets; arbitrary-HTML/script widgets are prohibited by the contract.
+- [ ] **77.** Formalize the widget registry contract in `src/cms/blocks/registry.ts`: every widget declares zod props schema, style schema, SSR renderer, and icon role; MVP closed set ≈ 20 widgets; arbitrary-HTML/script widgets are prohibited by the contract. Panel rendering per §U4: searchable, collapsible categorized sections (Layout / Basic / Media / Content / Booking), **two-column icon-over-label tiles**, instant filter-as-you-type.
 - [ ] **78.** Define the builder JSON schema (zod): `sections[] → columns[] → widgets[]` with per-widget `props`, `style`, `responsive`, and `schema_version`; unknown nodes rejected.
 - [ ] **79.** Validation + size guard: strict parse, sanitize, 256 KB payload cap; rejection reason surfaced in UI and logged to `security_events`.
 - [ ] **80.** Data flow: load `builder_json` → normalize (`builder-normalize.ts`) → typed editor state; save → validate → autosave; no component edits raw JSON strings.
-- [ ] **81.** Builder canvas shell `/dashboard/pages/$id/build`: top bar (device switcher, undo/redo, save state, preview, publish), left widget panel, center canvas, right inspector — inside the canonical workspace shell (no duplicate chrome).
-- [ ] **82.** Element model: stable element ids, selection state, hover outlines, delete/duplicate affordances, and a breadcrumb trail (Section › Column › Heading).
-- [ ] **83.** Drag-from-panel insertion onto canvas (pointer-based) **plus** a fully keyboard path ("insert into selected container") so the builder never requires a pointer.
+- [ ] **81.** Builder canvas shell `/dashboard/pages/$id/build` per §U0+§U4: **full-screen application takeover — the workspace shell is intentionally absent** (this is the Elementor lesson: creating is a different register from managing). Top bar grouped with separators: [logo · Add Element · AI assist · Page Settings · History · Design System] | [document name + status dropdown] | [device tabs] | [Checklist · Finder ⌘K · Structure · Preview · **Publish (accent)** · Save Options ▾]. Left panel + live canvas + toggleable right Structure navigator.
+- [ ] **82.** Element model: stable element ids, selection state, hover outlines, and the **floating handle bar above the selected element: `+ add · ⋮⋮ drag · × remove`** with accent border (§U4); breadcrumb trail (Section › Column › Heading) mirrored in the Structure navigator.
+- [ ] **83.** Insertion per §U4: click-to-append into the selected container, drag-from-panel with blue drop indicators between elements, and a fully keyboard path ("insert into selected container") so the builder never requires a pointer. **Empty canvas offers three affordances: Add New Container · Add Template · Build with AI** above a dashed "Drag widget here" zone.
 - [ ] **84.** Reorder via drag within and across columns + keyboard reorder (Alt+Arrow), with drop-position indicators.
-- [ ] **85.** Column sizing on a 12-unit grid with min constraints and keyboard resize; per-device column collapse rules.
+- [ ] **85.** Container creation per §U4: **"Which layout would you like to use?" → Flexbox vs Grid**, then **"Select your structure" — a 12-preset SVG structure grid (column/row, 2–4 columns, asymmetric) with Back/Close**; column sizing on a 12-unit grid with min constraints and keyboard resize; per-device column collapse rules.
 - [ ] **86.** Duplicate/delete element; internal copy/paste of widgets and sections (no external clipboard HTML).
 - [ ] **87.** Undo/redo: history stack (≥ 50 steps) with typing-burst coalescing; session-scoped; cleared on conflict reload.
 - [ ] **88.** Inline canvas editing for heading/text widgets (sanitized contenteditable, double-click to edit, Esc to commit).
-- [ ] **89.** Inspector: Content / Style / Advanced tabs per widget with labelled controls and inline validation.
+- [ ] **89.** Inspector per §U4: left panel becomes "Edit <Element>" with tabs **General | Style | Interactions**; body is collapsible accordions exactly **Classes (local/global scope chips) · Layout · Spacing · Size · Position · Typography · Background · Border · Effects · Custom CSS**; a **modified-dot indicator** on any section with non-default values; linked/unlinked dimension inputs with unit dropdowns; labelled controls and inline validation.
 - [ ] **90.** Content props per widget: heading level h1–h6, rich text, image (media library id + alt), button link (internal page/post search, external URL validation), video URL.
 - [ ] **91.** Advanced panel: element id/anchor, sanitized class allowlist, per-device visibility, entrance-motion preset (from `REDUCED_MOTION_TOKENS`).
 - [ ] **92.** Autosave: 3 s debounce to the autosave endpoint; Saved/Unsaved indicator; conflict banner when `render_version` moved (reload + adopt, never silent overwrite).
-- [ ] **93.** Device preview modes: desktop/tablet/mobile canvas widths; per-device style overrides stored per widget.
-- [ ] **94.** Breakpoint inheritance engine: mobile inherits tablet inherits desktop unless overridden — pure functions with unit tests.
+- [ ] **93.** Device preview modes per §U4: **segmented tabs in the top bar labeled with the breakpoints — Desktop · Tablet (≤ 1024px) · Mobile (≤ 767px)**; switching resizes the canvas live; every style control stores per-device overrides with inherit-unless-overridden semantics.
+- [ ] **94.** Breakpoint inheritance engine (mobile inherits tablet inherits desktop unless overridden) — pure functions with unit tests; inspector shows an inheritance indicator and a clear-override affordance per device (§U4).
 - [ ] **95.** SSR-safe builder load: canvas renders deterministically from JSON (no hydration mismatch); verify with the Nitro SSR check (`scripts/verify-nitro-ssr.mjs`).
 - [ ] **96.** Publish pipeline: validate JSON → snapshot revision → bump `render_version` → atomic status update in one transaction (no client-side trust).
 - [ ] **97.** Public renderer v2: server component maps `builder_json` → HTML via typed widget components; user content never passes through `dangerouslySetInnerHTML` unsanitized.
@@ -146,7 +148,7 @@
 - [ ] **114.** Spacing system: linked/unlinked margin-padding per side, per-device, snapped to the spacing scale tokens.
 - [ ] **115.** Border/radius/shadow presets bound to design-system tokens (no free numeric soup).
 - [ ] **116.** Global styles: site-level defaults (heading colors, button style, container width) in `company_settings`; widgets inherit unless overridden.
-- [ ] **117.** Theme presets v2: productionize `builder-themes.ts` — apply theme maps tokens across the site; preview before apply; themes are versioned assets.
+- [ ] **117.** Theme presets v2 per §U5 card grammar: productionize `builder-themes.ts` — each theme renders as a gallery card (large screenshot of a sample page, name, hover Activate/Live Preview overlay); applying maps tokens across the site; preview before apply; themes are versioned assets.
 - [ ] **118.** Motion presets: fade/slide/scale entrances honoring `REDUCED_MOTION_TOKENS`; only the two sanctioned spins survive (SYSTEM.md motion contract).
 - [ ] **119.** Responsive controls UI: device tabs switch inspector values, clear-override affordance, inheritance indicators.
 - [ ] **120.** Contrast guard: compute text/background contrast (`accessibility-trust.ts`) in the builder — sub-AA combos warn live and block publish per `ACCESSIBILITY_TRUST_CONTRACT_VERSION 8.0.0`.
@@ -161,12 +163,12 @@
 
 ## Phase G — Templates, themes, menus, and global sections (steps 129–142)
 
-- [ ] **129.** Starter template library: curated versioned `builder_json` assets (home, about, services, contact, pricing) seeded per company from step 48 fixtures.
+- [ ] **129.** Starter template library per §U3 pattern-chooser: curated versioned `builder_json` assets (home, about, services, contact, pricing, coming-soon) seeded per company from step 48 fixtures; each template = preview card (mini render + name + one-line description) for the +New flow.
 - [ ] **130.** "Save as template" (owner capability): promote a page into the company template library with name/description; admin-managed, audited.
 - [ ] **131.** Apply-template flow: pick → preview → insert/replace with two-step confirm; undo via revisions.
 - [ ] **132.** Header/footer builder: global header and footer as special builder documents rendered on every public page; sensible defaults when unset.
 - [ ] **133.** Nav-menu management UI over `nav_menus` (step 37): add page/post/custom entries, drag nesting, reorder; public nav renders the menu.
-- [ ] **134.** Theme manager: list closed theme set, live preview with sample content, activate (records `theme_version` + audit), revert to previous theme.
+- [ ] **134.** Theme manager per §U5 — replicate themes.php: "Themes + count badge" header, **Add Theme** button, search-installed box; **card grid with active card pinned by an accent "Active: <name>" bar + Customize**; hover Activate/Live Preview overlays; details modal (full screenshot, description, version, Activate/Live Preview); **Add Theme catalog screen with count badge, Popular/Latest tabs, Feature Filter, search, green "Installed ✓" ribbons, and Live-Preview-before-activation**; activation records `theme_version` + audit and is revertible.
 - [ ] **135.** Brand sync: productionize `builder-brand-sync.functions.ts` — workspace brand tokens (logo, accent color) flow into the active theme; drift detection on activation.
 - [ ] **136.** Site identity defaults: favicon chain and social share image per `ASSET_POLICY_VERSION 2.3.0`; dark-mode favicon parity.
 - [ ] **137.** Editable 404 page as a builder document with safe fallback when unset.
@@ -178,8 +180,8 @@
 
 ## Phase H — Classic-editor post experience (steps 143–162)
 
-- [ ] **143.** Posts list v2 mirroring Phase D: status tabs, categories/tags columns, author, SEO badge, bulk actions, FTS search.
-- [ ] **144.** Classic editor shell `/dashboard/cms/$id`: toolbar (bold, italic, strike, h2–h4, lists, blockquote, link, unlink, HR, source toggle) over the engine chosen in step 8, inside the workspace shell.
+- [ ] **143.** Posts list v2 mirroring Phase D per §U2, with the observed Posts additions: **Categories and Tags columns**, an "All Categories" filter dropdown beside the date filter, comment-count column, and relative dates ("7 hours ago") in the Date column.
+- [ ] **144.** Post editor shell `/dashboard/cms/$id` per §U3: sticky toolbar (back · add · undo/redo · outline | document title centered | preview · sidebar toggle · accent Save · overflow) over the engine chosen in step 8, with formatting controls (bold, italic, strike, h2–h4, lists, blockquote, link, unlink, HR, source toggle); settings sidebar carries the §U6 SEO card, categories/tags boxes, excerpt with live word/reading count, featured image, and status summary list.
 - [ ] **145.** Paste sanitization: allowlist tags/attrs, strip styles/scripts, paste-as-plain-text toggle; fuzz-tested.
 - [ ] **146.** Link dialog: internal page/post search + external URL validation + rel options (`nofollow` toggle); no `javascript:` hrefs.
 - [ ] **147.** Image insertion from the media library: alignment, caption, alt-text prompt, size presets.
@@ -201,8 +203,8 @@
 
 ## Phase I — Media library (steps 163–170)
 
-- [ ] **163.** Media library UI: grid/list toggle, filters (type, date, folder), search (filename/alt), bulk delete with reference warnings.
-- [ ] **164.** Upload pipeline: drag-drop + picker, multi-file, progress, mime/size allowlist (webp/png/jpeg/sanitized-svg/pdf), 10 MB default per-file limit (setting), rate-limited via step 22 buckets.
+- [ ] **163.** Media library UI per §U7 (upload.php anatomy): header "Media Library + Add Media File", **list/grid view toggle** beside filters (type ▾ · date ▾ · Filter) with search right; grid = thumbnail cards with checkbox multi-select; list = File (thumbnail + name) · Author · **Uploaded to (parent link or "(Unattached)" + Attach action)** · Date (relative); bulk delete with reference warnings.
+- [ ] **164.** Upload pipeline per §U7: shared **upload modal with "Upload files | Media Library" tabs**, large dashed drop zone, multi-file rows with per-file progress + cancel, mime/size allowlist (webp/png/jpeg/sanitized-svg/pdf), 10 MB default per-file limit (setting), rate-limited via step 22 buckets; post-upload edit-metadata step with alt-text prompt; the same modal is what the builder's Image/SVG widgets open on insert.
 - [ ] **165.** SVG sanitize pipeline: strip scripts/event handlers/foreignObject; store the sanitized copy only; verification tests.
 - [ ] **166.** Image processing: dimension extraction, client-side resize presets, alt-text enforcement prompt; storage-backed originals retained.
 - [ ] **167.** Folders/collections: assign media to folders, move between folders, folder-scoped browsing.
@@ -212,10 +214,10 @@
 
 ## Phase J — Rank Math/Yoast-class SEO suite (steps 171–188)
 
-- [ ] **171.** SEO metabox in page + post editors: title, meta description (char counters), focus keyword(s), canonical override, per-object robots (noindex/nofollow), breadcrumb settings — persisted via the step 35 schema.
+- [ ] **171.** SEO metabox per §U6 (Rank Math/Yoast grammar) in page + post editor sidebars: **focus keyword chips** · **Google snippet preview with mobile/desktop toggle and inline-editable title/slug/description with pixel-length bars** · **score circle (0–100, red/amber/green)** beside a tab strip **SEO | Readability | Social | Schema** · canonical override · per-object robots (noindex/nofollow) — persisted via the step 35 schema.
 - [ ] **172.** Title/description templates with variables (`%site_title%`, `%page_title%`, `%current_date%`, …) per post type, rendered preview, and sane fallbacks.
-- [ ] **173.** SERP + social previews: Google mobile/desktop mock with truncation; OG/Twitter card previews from theme + overrides.
-- [ ] **174.** Productionize the analyzer (`src/lib/seo/analyzer.ts`): focus keyword in title/slug/first paragraph/meta/H2, lengths, internal/external links, image alt → 0–100 score with checklist UI wired into both editors.
+- [ ] **173.** SERP + social previews per §U6: Google mobile/desktop mock with truncation and inline-editable fields; Social tab with OG/Twitter card previews + per-network overrides from theme defaults.
+- [ ] **174.** Productionize the analyzer (`src/lib/seo/analyzer.ts`) into the §U6 checklist UI: grouped pass/fail rows (Basic · Title · Description · Content · Media · Technical — the analyzer's existing groups) each with check/cross icon + fix hint, feeding the 0–100 score circle; readability tab with Flesch gauge; wired into both editors.
 - [ ] **175.** Readability analysis (Flesch reading ease, sentence length, paragraph length) with actionable suggestions; ships for English first.
 - [ ] **176.** Schema builder: per-object JSON-LD types (Article, Service, LocalBusiness, FAQ, HowTo, Breadcrumb) via forms, validated against schema.org; merges with site-wide Organization/WebSite without duplication (SSR-only emission per AGENTS lesson #2).
 - [ ] **177.** Sitemap management: per-tenant sitemaps incl. pages/posts, sitemap index, noindexed objects excluded, `lastmod` from `published_at`, cache + purge-on-publish.
@@ -224,7 +226,7 @@
 - [ ] **180.** Canonical enforcement: per-route canonical from SEO meta with a regression guard test (root canonical must never override route canonicals — AGENTS lesson #3).
 - [ ] **181.** Internal-linking suggestions in the post editor: related pages/posts by keyword overlap, one-click insert.
 - [ ] **182.** Breadcrumbs: JSON-LD + visible breadcrumb component on public pages following menu/parent path.
-- [ ] **183.** SEO settings center: global defaults, social profiles, homepage SEO, sitemap toggles, redirects entry point — gated by `seo.manage`.
+- [ ] **183.** SEO settings center per §U6: tabbed admin screen — Titles & Meta (templates with `%variables%` + per-post-type tabs), Social profiles, Sitemaps (per-type toggles), **Redirects table (source → target · 301/302 · hit count · enabled switch · one-click "Add redirect" from the 404 monitor)**, 404 monitor with hit counts — gated by `seo.manage`; settings home shows a site-wide "SEO health" score card.
 - [ ] **184.** Structured-data validation: unit tests for every JSON-LD generator; rich-result fixture suite.
 - [ ] **185.** SEO crawl audit runbook: self-crawl script (missing metas, duplicate titles, broken links, orphan pages) surfaced in an admin report.
 - [ ] **186.** Bump `PUBLIC_SEO_CONTRACT_VERSION` 3.4.0 → 4.0.0 with the new per-object fields; update `tests/unit/public-seo.test.ts` and narrative-contract interplay.
@@ -250,6 +252,71 @@
 - [ ] **200.** Release gate: run `pnpm run test:release:gate` + content-ops contract suite; record release-candidate SHA, unresolved operational prerequisites, and obtain the owner release decision before any public claim.
 
 ---
+
+## UI/UX specification — hand-picked directives (§U1–§U7)
+
+**Provenance:** hand-picked on 2026-09-04 from a live walkthrough of the owner-provided reference environment (WordPress 7.1 admin + Elementor 4.2.4 builder; themes gallery, Add Theme install flow, media library, Posts/Pages lists, block editor). SEO patterns (§U6) follow Rank Math/Yoast interaction grammar (no SEO plugin was installed on the reference site). **Skin rule:** QUE implements these layouts, groupings, labels, and interactions with its own Signal Atlas tokens (mineral night, signal lime, Sora/Manrope/JetBrains) and its icon policy — WordPress's blue/grey palette, Dashicons, and fonts are not copied. Every §U-cited step's definition of done includes a side-by-side reference-parity walkthrough.
+
+### §U0 — Two UX registers (the master decision)
+1. **Admin register** (`/dashboard/*`): dense and utilitarian — left icon rail, list-table grammar everywhere, inline hover actions. Managing content must feel like operating a control panel.
+2. **Creator register** (`/dashboard/pages/$id/build`): a **full-screen takeover with its own dark chrome** — the workspace shell is deliberately absent. Designing must feel like entering a studio (Elementor's core insight).
+3. The two registers interconnect with one click each way, preserving draft state: list → editor (**Edit**) → builder (**Edit with Builder**) → back (**← Back to Editor**). All three views share one autosaved document.
+
+### §U1 — Admin chrome (all `/dashboard` surfaces)
+- Left rail: icon + label per section (Home, Bookings, Content, Pages, Posts, Media, Themes, SEO, Settings), flyout submenu (e.g. Posts → All Posts · Add Post · Categories · Tags), active section filled with accent + edge marker.
+- Top bar: workspace name (front-end link) · **⌘K command palette** (search pages/posts/actions/settings) · **+ New** quick-create menu · moderation/notification counts · account menu.
+- Every screen header: title + **count badge** + primary action inline ("Pages ③ Add Page"); corner dropdowns for per-screen display options and help.
+- Notices: full-width card, accent left border, icon, message + inline action buttons, dismissible; never modal for informational content.
+
+### §U2 — List-table grammar (Phases D, H, I)
+1. Status switcher as **linked counts**: `All (12) | Published (5) | Draft (4) | Scheduled (2) | Trash (1)` — current view bold non-link.
+2. Toolbar: **Bulk actions ▾ + Apply** (left) · date/author/category ▾ + Filter · **search input + Search button** (right).
+3. Table: leading Select-All checkbox column; **sortable headers** (Title, Author, Categories, Tags, Comments, Date) with sort-direction arrows and `aria-sort`.
+4. Row: **bold title link** + muted inline state suffix ("— Draft · Edited 2h ago"); trashed rows show restore/delete-permanently instead.
+5. **Hover row actions inline under the title**: `Edit | Quick Edit | Duplicate | Revisions | Trash | View` — pipe-separated text links, not menus.
+6. Bulk bar + "n items" repeated below the table.
+7. Quick Edit expands the row in place (title, slug, status, date + Cancel/Save).
+8. Hierarchy: child pages indented with an em-dash; ordering by menu order, then title.
+9. Empty state: one honest sentence + primary CTA.
+
+### §U3 — Editor anatomy (Phases D, H)
+- **Starter pattern chooser on +New**: modal grid of preview cards (mini render, name, one-line description), skippable, "always show" preference remembered per user.
+- Sticky single-row toolbar: back · add · undo/redo · outline | **Edit with Builder** (the handoff) | document title + type centered | preview · device toggle · sidebar toggle · **Save (accent)** · overflow menu.
+- Title as a huge in-canvas field; permalink revealed beneath once titled.
+- Right sidebar, two tabs **`Post/Page` | `Block`** (contextual): featured image (+ AI generate), excerpt with live word/reading-time count, then the **status summary list** (Status · Publish date · Slug · Author · Template · Discussion · Parent) as label + editable value links, **Move to trash** red outline at the bottom.
+- Publish flow: two-stage (panel with visibility/schedule → confirm); autosave indicator + "Last edited x ago" always visible.
+
+### §U4 — Builder anatomy (Phases E, F) — the pixel-perfect core
+- Chrome: top bar (~50px) · left panel (~280px) · live canvas (real tenant frontend render, theme header/footer visible) · toggleable right **Structure navigator** (element tree, expand-all, visibility eyes, drag-reorder, resize).
+- Top bar groups (separated): [logo · Add Element · AI assist · Page Settings · **History** · **Design System**] | ["Page (Draft)" dropdown] | [**Desktop · Tablet ≤1024 · Mobile ≤767** device tabs] | [Checklist · **Finder ⌘K** · Structure · Preview · **Publish** accent · **Save Options ▾**].
+- Left panel tabs: **Widgets | Components (saved elements) | Globals (site tokens)**; search box; collapsible categories; **2-column icon-over-label widget tiles**; filter-as-you-type.
+- Empty state: **Add New Container · Add Template · Build with AI** + dashed drop zone.
+- Container flow: **layout-engine choice (Flexbox vs Grid) → 12-preset SVG structure grid with Back/Close**.
+- Selection: floating handle `+ · ⋮⋮ · ×` **above** the element, accent border; double-click inline text edit on canvas.
+- Inspector: tabs **General | Style | Interactions**; accordions **Classes (scope chips) · Layout · Spacing · Size · Position · Typography · Background · Border · Effects · Custom CSS**; **modified-section dot**; linked/unlinked dimension inputs with unit menus; color pickers bound to Global tokens.
+- History panel: timestamped, named actions, scrub slider.
+- Keyboard: ⌘P hide panel · ⌘K finder · ⌘Z/⌘⇧Z · Esc deselect · Del remove — shortcuts revealed in tooltips.
+- Image/SVG widgets open the shared media modal (§U7) on insert; SVG previewed after sanitize before insert.
+
+### §U5 — Themes gallery + installation (Phase G)
+- Installed: "Themes (n)" + **Add Theme** + "Search installed themes…"; card grid (large screenshot, name below); **active card pinned with accent bar "Active: <name>" + Customize**; hover overlay **Activate | Live Preview**; details modal (screenshot, description, version, actions).
+- Add Theme catalog: **count badge · Popular | Latest | Favorites tabs · Feature Filter · Search**; cards carry a green **"Installed ✓" ribbon** and hover Activate; **Upload Theme** beside the title opens drag-drop upload (QUE: reserved position + closed-registry notice — no arbitrary theme upload in MVP); **Live Preview before activation** on every card.
+- Activation is versioned + audited + one-click revert (step 134); Customize opens the global-styles editor (§U4 Design System).
+
+### §U6 — SEO suite grammar (Phase J; Rank Math/Yoast patterns)
+1. Focus keyword input → keyword chips.
+2. **Snippet preview**: Google mobile/desktop toggle; title/slug/description **inline-editable in place** with pixel-width bars (amber near limit, red over).
+3. **Score circle 0–100** (red/amber/green) beside tabs **SEO | Readability | Social | Schema**.
+4. SEO tab: grouped checklist (Basic · Title · Description · Content · Media · Technical — matches `src/lib/seo/analyzer.ts`), each row icon + message + fix hint; cornerstone toggle.
+5. Readability tab: Flesch gauge + sentence/paragraph/passive-voice checks.
+6. Social tab: OG/Twitter card previews with per-network overrides.
+7. Schema tab: type picker (Article, Service, LocalBusiness, FAQ, HowTo) + form-driven fields → validated JSON-LD.
+8. Global center: Titles & Meta templates with `%variables%`; Sitemap toggles; **Redirects table** (source → target · type · hits · enabled · one-click add from the **404 monitor** table); site-wide "SEO health" score card on the settings home.
+
+### §U7 — Media library + upload modal (Phase I)
+- Library: "Media Library + Add Media File"; **list/grid toggle**; filters (type, date) + search; grid = thumbnail cards with multi-select; list = File (thumb + name) · Author · **Uploaded to** (parent link or "(Unattached)" + Attach) · relative Date.
+- **Shared upload/insert modal** (used by editors and builder widgets): tabs **Upload files | Media Library**; dashed drop zone; per-file progress with cancel; post-upload metadata step (alt required, caption, focal point); context-aware insert button ("Use in page").
+- Attachment details: preview, dimensions/filesize, alt, caption, Copy URL, Replace, Delete with in-use warning; image-optimization status card (WebP/compression) — honest, not an upsell.
 
 ## Sequencing rationale
 
