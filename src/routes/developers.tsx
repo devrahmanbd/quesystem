@@ -18,7 +18,10 @@ export const Route = createFileRoute("/developers")({
 
 type QuickstartTab = "api" | "embed" | "webhooks";
 
-const quickstartContent: Record<QuickstartTab, { title: string; description: string; code: string; steps: string[] }> = {
+const quickstartContent: Record<
+  QuickstartTab,
+  { title: string; description: string; code: string; steps: string[] }
+> = {
   api: {
     title: "Book Your First Appointment via API",
     description:
@@ -38,10 +41,10 @@ async function bookAppointment() {
       customer_name: "John Doe",
       customer_email: "john@example.com",
     });
-    console.log("Booked:", booking.id);
+    // Handle successful booking
   } catch (err) {
     if (err instanceof RateLimitError) {
-      console.log("Retry after:", err.retryAfter, "seconds");
+      // Handle rate limits
     }
     throw err;
   }
@@ -73,7 +76,7 @@ const { destroy } = renderQueEmbed({
   },
   darkMode: false,
   onBookingComplete: (data) => {
-    console.log("Booking complete:", data.bookingId);
+    // Handle booking completion
   },
 });
 
@@ -89,8 +92,7 @@ const { destroy } = renderQueEmbed({
   },
   webhooks: {
     title: "Receive Booking Webhooks",
-    description:
-      "Subscribe to booking events and receive signed payloads at your endpoint.",
+    description: "Subscribe to booking events and receive signed payloads at your endpoint.",
     code: `import { verifyWebhookSignature, parseWebhookEvent } from "@que/sdk/webhook";
 import express from "express";
 
@@ -119,13 +121,13 @@ app.post("/webhooks/que", (req, res) => {
   if (event) {
     switch (event.event) {
       case "booking.created":
-        console.log("New booking:", event.data);
+        // Handle new booking
         break;
       case "booking.cancelled":
-        console.log("Booking cancelled:", event.data);
+        // Handle booking cancellation
         break;
       case "payment.received":
-        console.log("Payment received:", event.data);
+        // Handle payment received
         break;
     }
   }
@@ -224,8 +226,8 @@ function DevelopersPortalPage() {
         <div className="mb-12">
           <h1 className="text-3xl font-bold text-[--qf-paper] mb-3">Developer Portal</h1>
           <p className="text-[--qf-paper]/60 text-lg max-w-2xl">
-            Build integrations with QUE. Book appointments, embed the widget,
-            and receive real-time booking events via webhooks.
+            Build integrations with QUE. Book appointments, embed the widget, and receive real-time
+            booking events via webhooks.
           </p>
         </div>
 
@@ -303,9 +305,9 @@ function DevelopersPortalPage() {
         <div className="bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-lg p-6">
           <h2 className="text-lg font-semibold text-[--qf-paper] mb-3">@que/sdk</h2>
           <p className="text-sm text-[--qf-paper]/60 mb-4">
-            Official TypeScript client with typed methods, automatic 429 retry with
-            Retry-After respect, and explicit error types for rate-limit, unauthorized,
-            forbidden, and conflict responses.
+            Official TypeScript client with typed methods, automatic 429 retry with Retry-After
+            respect, and explicit error types for rate-limit, unauthorized, forbidden, and conflict
+            responses.
           </p>
           <div className="flex flex-wrap gap-2">
             <code className="px-2 py-1 bg-[--qf-ink] rounded text-xs font-mono text-[--qf-acid]">
