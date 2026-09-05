@@ -17,9 +17,10 @@ const migration = readFileSync(
 );
 
 describe("editor shell + row actions (TODO.md steps 57–61)", () => {
-  it("§U2.5 row actions include View and honest disabled states", () => {
+  it("§U2.5 row actions: View for published, Preview for drafts (step 66 unblocked it)", () => {
     expect(editor).toContain("href={`/u/${companySlug}/${p.slug}`}");
-    expect(editor).toMatch(/View lands with preview isolation/);
+    expect(editor).toContain("href={`/dashboard/pages/${p.id}/preview?company=${companyId}`}");
+    expect(editor).toMatch(/Draft preview — not indexed, not public/);
     expect(editor).toMatch(/Trash requires owner or admin approval/);
   });
 

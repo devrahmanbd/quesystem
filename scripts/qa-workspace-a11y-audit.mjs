@@ -42,16 +42,28 @@ const auditPage = async (page) =>
     const isVisible = (element) => {
       const style = window.getComputedStyle(element);
       const rect = element.getBoundingClientRect();
-      return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) !== 0 && rect.width > 0 && rect.height > 0;
+      return (
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        Number(style.opacity) !== 0 &&
+        rect.width > 0 &&
+        rect.height > 0
+      );
     };
-    const controls = [...document.querySelectorAll("a[href], button, input, select, textarea, summary")]
+    const controls = [
+      ...document.querySelectorAll("a[href], button, input, select, textarea, summary"),
+    ]
       .filter(isVisible)
       .filter((element) => !element.closest("[inert], [aria-hidden='true']"));
     const missingNames = controls
       .filter((element) => {
         const tag = element.tagName.toLowerCase();
         if (tag === "a" && element.getAttribute("href")?.startsWith("#")) return false;
-        if (tag === "input" && ["hidden", "submit", "reset"].includes(element.getAttribute("type") ?? "")) return false;
+        if (
+          tag === "input" &&
+          ["hidden", "submit", "reset"].includes(element.getAttribute("type") ?? "")
+        )
+          return false;
         const labelledBy = (element.getAttribute("aria-labelledby") ?? "")
           .split(/\s+/)
           .filter(Boolean)
@@ -59,14 +71,24 @@ const auditPage = async (page) =>
           .join(" ")
           .trim();
         const label = element.getAttribute("aria-label")?.trim() ?? labelledBy;
-        const associated = element.id ? document.querySelector(`label[for="${CSS.escape(element.id)}"]`)?.textContent?.trim() : "";
+        const associated = element.id
+          ? document.querySelector(`label[for="${CSS.escape(element.id)}"]`)?.textContent?.trim()
+          : "";
         const text = element.textContent?.trim();
         const title = element.getAttribute("title")?.trim();
         return !(label || associated || text || title);
       })
-      .map((element) => ({ tag: element.tagName.toLowerCase(), type: element.getAttribute("type") ?? null, className: String(element.className).slice(0, 160) }));
+      .map((element) => ({
+        tag: element.tagName.toLowerCase(),
+        type: element.getAttribute("type") ?? null,
+        className: String(element.className).slice(0, 160),
+      }));
 
-    const lowOpacityText = [...document.querySelectorAll(".que-workspace p, .que-workspace span, .que-workspace label, .que-workspace small, .que-workspace input::placeholder")]
+    const lowOpacityText = [
+      ...document.querySelectorAll(
+        ".que-workspace p, .que-workspace span, .que-workspace label, .que-workspace small, .que-workspace input::placeholder",
+      ),
+    ]
       .filter((element) => isVisible(element))
       .map((element) => ({
         text: element.textContent?.trim().replace(/\s+/g, " ").slice(0, 90) ?? "",
@@ -97,21 +119,54 @@ const context = await browser.newContext({
   colorScheme: "dark",
   reducedMotion: "reduce",
 });
-const report = { generatedAt: new Date().toISOString(), baseUrl, storageState, routes, results: [], blockers: [], limitations: [] };
+const report = {
+  generatedAt: new Date().toISOString(),
+  baseUrl,
+  storageState,
+  routes,
+  results: [],
+  blockers: [],
+  limitations: [],
+};
 
 try {
   for (const route of routes) {
     const page = await context.newPage();
-    const response = await page.goto(new URL(route, baseUrl).href, { waitUntil: "domcontentloaded" });
+    const response = await page.goto(new URL(route, baseUrl).href, {
+      waitUntil: "domcontentloaded",
+    });
     await page.waitForTimeout(250);
     const currentUrl = page.url();
-    const redirectedToAuth = /\/auth(?:\?|$)/.test(new URL(currentUrl).pathname + new URL(currentUrl).search);
+    const redirectedToAuth = /\/auth(?:\?|$)/.test(
+      new URL(currentUrl).pathname + new URL(currentUrl).search,
+    );
     const audit = await auditPage(page);
-    const item = { route, status: response?.status() ?? null, currentPath: new URL(currentUrl).pathname, redirectedToAuth, audit };
+    const item = {
+      route,
+      status: response?.status() ?? null,
+      currentPath: new URL(currentUrl).pathname,
+      redirectedToAuth,
+      audit,
+    };
     report.results.push(item);
-    if (redirectedToAuth) report.blockers.push({ route, rule: "authenticated-session", detail: "Owner browser state did not authenticate against the audited base URL." });
-    if (!redirectedToAuth && audit.landmarks.main !== 1) report.blockers.push({ route, rule: "main-landmark", detail: `Expected one main landmark; found ${audit.landmarks.main}` });
-    if (!redirectedToAuth && audit.missingNames.length) report.blockers.push({ route, rule: "accessible-name", detail: `${audit.missingNames.length} visible control(s) lack a programmatic name.` });
+    if (redirectedToAuth)
+      report.blockers.push({
+        route,
+        rule: "authenticated-session",
+        detail: "Owner browser state did not authenticate against the audited base URL.",
+      });
+    if (!redirectedToAuth && audit.landmarks.main !== 1)
+      report.blockers.push({
+        route,
+        rule: "main-landmark",
+        detail: `Expected one main landmark; found ${audit.landmarks.main}`,
+      });
+    if (!redirectedToAuth && audit.missingNames.length)
+      report.blockers.push({
+        route,
+        rule: "accessible-name",
+        detail: `${audit.missingNames.length} visible control(s) lack a programmatic name.`,
+      });
     await page.close();
   }
 } finally {
@@ -119,9 +174,22 @@ try {
 }
 
 if (report.results.every((item) => item.redirectedToAuth)) {
-  report.limitations.push("The supplied owner storage state is not valid for this base URL; authenticated workspace content was not inspected.");
+  report.limitations.push(
+    "The supplied owner storage state is not valid for this base URL; authenticated workspace content was not inspected.",
+  );
 }
 
 await fs.writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`);
-console.log(JSON.stringify({ outputPath, routes: report.results.length, blockers: report.blockers.length, limitations: report.limitations }, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      outputPath,
+      routes: report.results.length,
+      blockers: report.blockers.length,
+      limitations: report.limitations,
+    },
+    null,
+    2,
+  ),
+);
 process.exitCode = report.blockers.some((item) => item.rule !== "authenticated-session") ? 1 : 0;
