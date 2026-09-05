@@ -5,6 +5,21 @@ import { blockRegistry } from "@/cms/blocks/registry";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
+import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
+import { pagesRepository } from "@/lib/pages.repository";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function rateLimitOrThrow(context: any, companyId: string, bucket: string, key: string) {
+  const rl = await rateLimit({
+    bucket,
+    key,
+    tier: "AUTHENTICATED",
+    limit: 60,
+    windowSec: 60,
+    tenantId: companyId,
+  });
+  if (!rl.ok) operationError({ code: "RATE_LIMITED" });
+}
 import {
   CreateGovernedPageInputSchema,
   GovernedPageEnvelopeSchema,
@@ -304,4 +319,182 @@ export const revertGovernedPageVersion = createServerFn({ method: "POST" })
     });
     if (error) operationError(error);
     return parseRpcEnvelope(result);
+  });
+
+// -----------------------------------------------------------------------------
+// Phase D list-screen authority (TODO.md steps 53–56, §U2 grammar).
+// -----------------------------------------------------------------------------
+
+const BulkTransitionSchema = z.object({
+  companyId: z.string().uuid(),
+  pageIds: z.array(z.string().uuid()).min(1).max(50),
+  command: z.enum(["submit_for_review", "return_to_draft", "publish_reviewed"]),
+  operationId: z.string().uuid(),
+});
+
+const BULK_COMMAND_CAPABILITY = {
+  submit_for_review: "pages.edit",
+  return_to_draft: "pages.edit",
+  publish_reviewed: "pages.publish",
+} as const;
+
+/**
+ * Bulk lifecycle transitions for the §U2 list table. Per-page authority is the
+ * same single command map as single transitions; every page goes through the
+ * governed RPC (state validation + ledger + replay per page, using
+ * deterministic per-page operation ids derived from the bulk operationId).
+ */
+export const bulkTransitionGovernedPages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => BulkTransitionSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertPageCapability(
+      context,
+      data.companyId,
+      BULK_COMMAND_CAPABILITY[data.command] as "pages.edit" | "pages.publish",
+    );
+    const isPublish = data.command === "publish_reviewed";
+    const rl = await rateLimit({
+      bucket: isPublish
+        ? CONTENT_RATE_LIMITS["content.publish"].bucket
+        : CONTENT_RATE_LIMITS["content.save"].bucket,
+      key: context.userId,
+      tier: CONTENT_RATE_LIMITS["content.publish"].tier,
+      limit: isPublish
+        ? CONTENT_RATE_LIMITS["content.publish"].limit
+        : CONTENT_RATE_LIMITS["content.save"].limit,
+      windowSec: 60,
+      tenantId: data.companyId,
+    });
+    if (!rl.ok) operationError({ code: "RATE_LIMITED" });
+
+    const succeeded: string[] = [];
+    const failed: Array<{ pageId: string; reason: string }> = [];
+    for (const pageId of data.pageIds) {
+      try {
+        const page = await pagesRepository.findRefById(context.supabase, pageId);
+        if (page.company_id !== data.companyId) {
+          failed.push({ pageId, reason: "not in this workspace" });
+          continue;
+        }
+        const { error } = await context.supabase.rpc("transition_page_for_governed_publication", {
+          _page_id: pageId,
+          _expected_version: page.operation_version,
+          _operation_id: data.operationId,
+          _command: data.command,
+          _reason: `Bulk ${data.command}`,
+        });
+        if (error) {
+          failed.push({ pageId, reason: classifyGovernedPageError(error) });
+          continue;
+        }
+        succeeded.push(pageId);
+      } catch (error) {
+        failed.push({ pageId, reason: error instanceof Error ? error.message : "unknown" });
+      }
+    }
+
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: isPublish ? "content.publish" : "content.update",
+      targetType: "page_bulk",
+      targetId: null,
+      companyId: data.companyId,
+      reason: `bulk ${data.command}: ${succeeded.length} ok, ${failed.length} failed`,
+      after: { succeeded, failed },
+    }).catch((err) => {
+      if (err instanceof AuditUnavailableError) operationError(err);
+      throw err;
+    });
+
+    return { succeeded, failed };
+  });
+
+const QuickEditSchema = z.object({
+  companyId: z.string().uuid(),
+  pageId: z.string().uuid(),
+  title: z.string().min(1).max(200),
+  slug: z
+    .string()
+    .min(1)
+    .max(120)
+    .regex(/^[a-z0-9-]+$/, "lowercase, numbers, dashes only"),
+  operationId: z.string().uuid(),
+});
+
+/**
+ * Quick Edit (§U2.7): inline title/slug change without opening the editor.
+ * Reads the current version through the governed envelope, then persists via
+ * the save RPC — review-state, version, replay, and audit come from the same
+ * contract as the full editor.
+ */
+export const quickEditGovernedPage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => QuickEditSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertPageCapability(context, data.companyId, "pages.edit");
+    await rateLimitOrThrow(context, data.companyId, "content.save", context.userId);
+
+    const envelope = await (async () => {
+      const { data: page } = await context.supabase
+        .from("pages")
+        .select("id, company_id, slug, title, status, operation_version")
+        .eq("id", data.pageId)
+        .eq("company_id", data.companyId)
+        .single();
+      if (!page) operationError({ code: "P0002" });
+      const { data: version, error: versionError } = await context.supabase
+        .from("page_versions")
+        .select("blocks, seo")
+        .eq("page_id", page.id)
+        .order("version_no", { ascending: false })
+        .limit(1)
+        .single();
+      if (versionError) operationError(versionError);
+      return { page, version };
+    })();
+
+    const wasPublished = envelope.page.status === "published";
+    const slugChanged = data.slug !== envelope.page.slug;
+    const { data: row, error } = await context.supabase.rpc("save_page_draft_for_editor", {
+      _page_id: data.pageId,
+      _expected_version: envelope.page.operation_version,
+      _operation_id: data.operationId,
+      _title: data.title,
+      _blocks: envelope.version.blocks,
+      _seo: envelope.version.seo,
+      _note: "Quick edit",
+    });
+    if (error) operationError(error);
+
+    // Published slug changes earn a 301 (TODO.md step 41 rule).
+    if (wasPublished && slugChanged) {
+      await context.supabase.from("seo_redirects").upsert(
+        {
+          company_id: data.companyId,
+          from_path: `/${envelope.page.slug}`,
+          to_path: `/${data.slug}`,
+          status_code: 301,
+          created_by: context.userId,
+        },
+        { onConflict: "company_id,from_path" },
+      );
+    }
+
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "content.update",
+      targetType: "page_quick_edit",
+      targetId: data.pageId,
+      companyId: data.companyId,
+      before: { title: envelope.page.title, slug: envelope.page.slug },
+      after: { title: data.title, slug: data.slug },
+    }).catch((err) => {
+      if (err instanceof AuditUnavailableError) operationError(err);
+      throw err;
+    });
+
+    return row ? parseRpcEnvelope(row) : operationError({ code: "P0001" });
   });

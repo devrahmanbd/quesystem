@@ -1,13 +1,2233 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+export type AppRole = "super_admin" | "owner" | "staff" | "workspace_admin" | "content_editor" | "marketing_manager";
+export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
+export type SeoEntityType = "landing" | "marketing_page" | "cms_post" | "tenant_home" | "tenant_page" | "service" | "event" | "location" | "blog_post";
+
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5";
-  };
+  __InternalSupabase: { PostgrestVersion: "14.5" };
   public: {
     Tables: {
+      abuse_reports: {
+        Row: {
+          id: string;
+          booking_id: string;
+          tenant_id: string;
+          reported_by_email: string;
+          reported_by_role: string;
+          reason: string;
+          status: string;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          tenant_id: string;
+          reported_by_email: string;
+          reported_by_role?: string;
+          reason?: string;
+          status?: string;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          tenant_id?: string;
+          reported_by_email?: string;
+          reported_by_role?: string;
+          reason?: string;
+          status?: string;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      audit_log: {
+        Row: {
+          id: string;
+          actor_id: string | null;
+          action: string;
+          target_type: string | null;
+          target_id: string | null;
+          metadata: Json;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          actor_id?: string | null;
+          action: string;
+          target_type?: string | null;
+          target_id?: string | null;
+          metadata?: Json;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          actor_id?: string | null;
+          action?: string;
+          target_type?: string | null;
+          target_id?: string | null;
+          metadata?: Json;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      bookings: {
+        Row: {
+          id: string;
+          company_id: string;
+          service_id: string | null;
+          staff_id: string | null;
+          customer_name: string;
+          customer_email: string | null;
+          customer_phone: string | null;
+          notes: string | null;
+          scheduled_at: unknown /* timestamptz */;
+          status: unknown /* booking_status */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          party_size: unknown /* int4 */;
+          cancelled_at: unknown /* timestamptz */ | null;
+          cancel_reason: string | null;
+          google_event_id: string | null;
+          google_calendar_id: string | null;
+          location_id: string | null;
+          management_token: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          service_id?: string | null;
+          staff_id?: string | null;
+          customer_name: string;
+          customer_email?: string | null;
+          customer_phone?: string | null;
+          notes?: string | null;
+          scheduled_at: unknown /* timestamptz */;
+          status?: unknown /* booking_status */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          party_size?: unknown /* int4 */;
+          cancelled_at?: unknown /* timestamptz */ | null;
+          cancel_reason?: string | null;
+          google_event_id?: string | null;
+          google_calendar_id?: string | null;
+          location_id?: string | null;
+          management_token?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          service_id?: string | null;
+          staff_id?: string | null;
+          customer_name?: string;
+          customer_email?: string | null;
+          customer_phone?: string | null;
+          notes?: string | null;
+          scheduled_at?: unknown /* timestamptz */;
+          status?: unknown /* booking_status */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          party_size?: unknown /* int4 */;
+          cancelled_at?: unknown /* timestamptz */ | null;
+          cancel_reason?: string | null;
+          google_event_id?: string | null;
+          google_calendar_id?: string | null;
+          location_id?: string | null;
+          management_token?: string;
+        };
+        Relationships: [];
+      };
+      categories: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          slug: string;
+          description: string | null;
+          parent_id: string | null;
+          is_default: unknown /* bool */;
+          created_by: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          slug: string;
+          description?: string | null;
+          parent_id?: string | null;
+          is_default?: unknown /* bool */;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          name?: string;
+          slug?: string;
+          description?: string | null;
+          parent_id?: string | null;
+          is_default?: unknown /* bool */;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      cms_operation_events: {
+        Row: {
+          id: string;
+          operation_id: string;
+          command: string;
+          post_id: string | null;
+          actor_id: string | null;
+          result: Json;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          operation_id: string;
+          command: string;
+          post_id?: string | null;
+          actor_id?: string | null;
+          result?: Json;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          operation_id?: string;
+          command?: string;
+          post_id?: string | null;
+          actor_id?: string | null;
+          result?: Json;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      companies: {
+        Row: {
+          id: string;
+          owner_id: string;
+          slug: string;
+          name: string;
+          tagline: string | null;
+          description: string | null;
+          logo_url: string | null;
+          hero_image_url: string | null;
+          accent_color: string | null;
+          phone: string | null;
+          email: string | null;
+          address: string | null;
+          is_published: unknown /* bool */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          is_suspended: unknown /* bool */;
+          suspended_at: unknown /* timestamptz */ | null;
+          suspended_reason: string | null;
+          timezone: string;
+          secondary_color: string | null;
+          font_heading: string | null;
+          font_body: string | null;
+          custom_css: string | null;
+          custom_domain: string | null;
+          template_key: string;
+        };
+        Insert: {
+          id?: string;
+          owner_id: string;
+          slug: string;
+          name: string;
+          tagline?: string | null;
+          description?: string | null;
+          logo_url?: string | null;
+          hero_image_url?: string | null;
+          accent_color?: string | null;
+          phone?: string | null;
+          email?: string | null;
+          address?: string | null;
+          is_published?: unknown /* bool */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          is_suspended?: unknown /* bool */;
+          suspended_at?: unknown /* timestamptz */ | null;
+          suspended_reason?: string | null;
+          timezone?: string;
+          secondary_color?: string | null;
+          font_heading?: string | null;
+          font_body?: string | null;
+          custom_css?: string | null;
+          custom_domain?: string | null;
+          template_key?: string;
+        };
+        Update: {
+          id?: string;
+          owner_id?: string;
+          slug?: string;
+          name?: string;
+          tagline?: string | null;
+          description?: string | null;
+          logo_url?: string | null;
+          hero_image_url?: string | null;
+          accent_color?: string | null;
+          phone?: string | null;
+          email?: string | null;
+          address?: string | null;
+          is_published?: unknown /* bool */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          is_suspended?: unknown /* bool */;
+          suspended_at?: unknown /* timestamptz */ | null;
+          suspended_reason?: string | null;
+          timezone?: string;
+          secondary_color?: string | null;
+          font_heading?: string | null;
+          font_body?: string | null;
+          custom_css?: string | null;
+          custom_domain?: string | null;
+          template_key?: string;
+        };
+        Relationships: [];
+      };
+      company_holidays: {
+        Row: {
+          id: string;
+          company_id: string;
+          holiday_date: string;
+          label: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          holiday_date: string;
+          label?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          holiday_date?: string;
+          label?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      company_member_role_history: {
+        Row: {
+          id: string;
+          company_id: string;
+          user_id: string;
+          role: unknown /* app_role */;
+          action: string;
+          previous_role: unknown /* app_role */ | null;
+          actor_id: string | null;
+          reason: string | null;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          user_id: string;
+          role: unknown /* app_role */;
+          action: string;
+          previous_role?: unknown /* app_role */ | null;
+          actor_id?: string | null;
+          reason?: string | null;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          user_id?: string;
+          role?: unknown /* app_role */;
+          action?: string;
+          previous_role?: unknown /* app_role */ | null;
+          actor_id?: string | null;
+          reason?: string | null;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      company_members: {
+        Row: {
+          id: string;
+          company_id: string;
+          user_id: string;
+          role: unknown /* app_role */;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          user_id: string;
+          role?: unknown /* app_role */;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          user_id?: string;
+          role?: unknown /* app_role */;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      company_schedule_versions: {
+        Row: {
+          company_id: string;
+          version: unknown /* int4 */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          company_id: string;
+          version?: unknown /* int4 */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          company_id?: string;
+          version?: unknown /* int4 */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      company_secrets: {
+        Row: {
+          company_id: string;
+          resend_api_key: string | null;
+          twilio_account_sid: string | null;
+          twilio_auth_token: string | null;
+          twilio_from_number: string | null;
+          ultramsg_instance_id: string | null;
+          ultramsg_token: string | null;
+          stripe_secret_key: string | null;
+          stripe_webhook_secret: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          company_id: string;
+          resend_api_key?: string | null;
+          twilio_account_sid?: string | null;
+          twilio_auth_token?: string | null;
+          twilio_from_number?: string | null;
+          ultramsg_instance_id?: string | null;
+          ultramsg_token?: string | null;
+          stripe_secret_key?: string | null;
+          stripe_webhook_secret?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          company_id?: string;
+          resend_api_key?: string | null;
+          twilio_account_sid?: string | null;
+          twilio_auth_token?: string | null;
+          twilio_from_number?: string | null;
+          ultramsg_instance_id?: string | null;
+          ultramsg_token?: string | null;
+          stripe_secret_key?: string | null;
+          stripe_webhook_secret?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      content_settings: {
+        Row: {
+          id: string;
+          company_id: string;
+          site_title: string | null;
+          tagline: string | null;
+          logo_media_id: string | null;
+          favicon_media_id: string | null;
+          timezone: string;
+          permalink_structure: string;
+          home_page_id: string | null;
+          blog_index_id: string | null;
+          social: Json;
+          updated_by: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          site_title?: string | null;
+          tagline?: string | null;
+          logo_media_id?: string | null;
+          favicon_media_id?: string | null;
+          timezone?: string;
+          permalink_structure?: string;
+          home_page_id?: string | null;
+          blog_index_id?: string | null;
+          social?: Json;
+          updated_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          site_title?: string | null;
+          tagline?: string | null;
+          logo_media_id?: string | null;
+          favicon_media_id?: string | null;
+          timezone?: string;
+          permalink_structure?: string;
+          home_page_id?: string | null;
+          blog_index_id?: string | null;
+          social?: Json;
+          updated_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      custom_role_permissions: {
+        Row: {
+          custom_role_id: string;
+          permission_key: string;
+        };
+        Insert: {
+          custom_role_id: string;
+          permission_key: string;
+        };
+        Update: {
+          custom_role_id?: string;
+          permission_key?: string;
+        };
+        Relationships: [];
+      };
+      custom_roles: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          description: string | null;
+          created_by: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          description?: string | null;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          name?: string;
+          description?: string | null;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      domain_audit_log: {
+        Row: {
+          id: string;
+          company_id: string;
+          actor_id: string | null;
+          action: string;
+          domain: string | null;
+          outcome: string | null;
+          details: Json;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          actor_id?: string | null;
+          action: string;
+          domain?: string | null;
+          outcome?: string | null;
+          details?: Json;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          actor_id?: string | null;
+          action?: string;
+          domain?: string | null;
+          outcome?: string | null;
+          details?: Json;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      experiments: {
+        Row: {
+          id: string;
+          key: string;
+          description: string | null;
+          enabled: unknown /* bool */;
+          variants: Json;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          key: string;
+          description?: string | null;
+          enabled?: unknown /* bool */;
+          variants?: Json;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          key?: string;
+          description?: string | null;
+          enabled?: unknown /* bool */;
+          variants?: Json;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      form_submissions: {
+        Row: {
+          id: string;
+          company_id: string;
+          page_id: string | null;
+          block_id: string | null;
+          form_name: string | null;
+          name: string | null;
+          email: string | null;
+          phone: string | null;
+          subject: string | null;
+          message: string | null;
+          fields: Json;
+          status: string;
+          reply: string | null;
+          replied_at: unknown /* timestamptz */ | null;
+          replied_by: string | null;
+          user_agent: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          form_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          page_id?: string | null;
+          block_id?: string | null;
+          form_name?: string | null;
+          name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          subject?: string | null;
+          message?: string | null;
+          fields?: Json;
+          status?: string;
+          reply?: string | null;
+          replied_at?: unknown /* timestamptz */ | null;
+          replied_by?: string | null;
+          user_agent?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          form_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          page_id?: string | null;
+          block_id?: string | null;
+          form_name?: string | null;
+          name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          subject?: string | null;
+          message?: string | null;
+          fields?: Json;
+          status?: string;
+          reply?: string | null;
+          replied_at?: unknown /* timestamptz */ | null;
+          replied_by?: string | null;
+          user_agent?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          form_id?: string | null;
+        };
+        Relationships: [];
+      };
+      forms: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          slug: string;
+          schema: Json;
+          settings: Json;
+          is_active: unknown /* bool */;
+          submission_count: unknown /* int4 */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          slug: string;
+          schema?: Json;
+          settings?: Json;
+          is_active?: unknown /* bool */;
+          submission_count?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          name?: string;
+          slug?: string;
+          schema?: Json;
+          settings?: Json;
+          is_active?: unknown /* bool */;
+          submission_count?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      gallery_items: {
+        Row: {
+          id: string;
+          company_id: string;
+          title: string | null;
+          caption: string | null;
+          image_url: string;
+          sort_order: unknown /* int4 */;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          title?: string | null;
+          caption?: string | null;
+          image_url: string;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          title?: string | null;
+          caption?: string | null;
+          image_url?: string;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      inbound_webhook_events: {
+        Row: {
+          provider: string;
+          event_id: string;
+          event_type: string;
+          payload_sha256: string;
+          status: string;
+          attempts: unknown /* int4 */;
+          processing_started_at: unknown /* timestamptz */;
+          processed_at: unknown /* timestamptz */ | null;
+          failed_at: unknown /* timestamptz */ | null;
+          last_error: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          provider: string;
+          event_id: string;
+          event_type: string;
+          payload_sha256: string;
+          status?: string;
+          attempts?: unknown /* int4 */;
+          processing_started_at?: unknown /* timestamptz */;
+          processed_at?: unknown /* timestamptz */ | null;
+          failed_at?: unknown /* timestamptz */ | null;
+          last_error?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          provider?: string;
+          event_id?: string;
+          event_type?: string;
+          payload_sha256?: string;
+          status?: string;
+          attempts?: unknown /* int4 */;
+          processing_started_at?: unknown /* timestamptz */;
+          processed_at?: unknown /* timestamptz */ | null;
+          failed_at?: unknown /* timestamptz */ | null;
+          last_error?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      locations: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          address: string | null;
+          phone: string | null;
+          timezone: string | null;
+          is_active: unknown /* bool */;
+          sort_order: unknown /* int4 */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          address?: string | null;
+          phone?: string | null;
+          timezone?: string | null;
+          is_active?: unknown /* bool */;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          name?: string;
+          address?: string | null;
+          phone?: string | null;
+          timezone?: string | null;
+          is_active?: unknown /* bool */;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      media_assets: {
+        Row: {
+          id: string;
+          company_id: string;
+          storage_path: string;
+          mime_type: string | null;
+          size_bytes: unknown /* int4 */ | null;
+          width: unknown /* int4 */ | null;
+          height: unknown /* int4 */ | null;
+          alt: string | null;
+          created_by: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          folder_id: string | null;
+          focal_point: Json | null;
+          caption: string | null;
+          updated_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          storage_path: string;
+          mime_type?: string | null;
+          size_bytes?: unknown /* int4 */ | null;
+          width?: unknown /* int4 */ | null;
+          height?: unknown /* int4 */ | null;
+          alt?: string | null;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          folder_id?: string | null;
+          focal_point?: Json | null;
+          caption?: string | null;
+          updated_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          storage_path?: string;
+          mime_type?: string | null;
+          size_bytes?: unknown /* int4 */ | null;
+          width?: unknown /* int4 */ | null;
+          height?: unknown /* int4 */ | null;
+          alt?: string | null;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          folder_id?: string | null;
+          focal_point?: Json | null;
+          caption?: string | null;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      media_folders: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          parent_id: string | null;
+          created_by: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          parent_id?: string | null;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          name?: string;
+          parent_id?: string | null;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      nav_menu_items: {
+        Row: {
+          id: string;
+          menu_id: string;
+          label: string;
+          target_type: string;
+          target_id: string | null;
+          href: string | null;
+          parent_id: string | null;
+          position: unknown /* int4 */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          menu_id: string;
+          label: string;
+          target_type?: string;
+          target_id?: string | null;
+          href?: string | null;
+          parent_id?: string | null;
+          position?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          menu_id?: string;
+          label?: string;
+          target_type?: string;
+          target_id?: string | null;
+          href?: string | null;
+          parent_id?: string | null;
+          position?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      nav_menus: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          slug: string;
+          created_by: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          slug: string;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          name?: string;
+          slug?: string;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      navigation: {
+        Row: {
+          id: string;
+          company_id: string;
+          label: string;
+          href: string;
+          position: unknown /* int4 */;
+          parent_id: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          label: string;
+          href: string;
+          position?: unknown /* int4 */;
+          parent_id?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          label?: string;
+          href?: string;
+          position?: unknown /* int4 */;
+          parent_id?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      not_found_log: {
+        Row: {
+          id: string;
+          company_id: string;
+          path: string;
+          hits: unknown /* int4 */;
+          first_seen: unknown /* timestamptz */;
+          last_seen: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          path: string;
+          hits?: unknown /* int4 */;
+          first_seen?: unknown /* timestamptz */;
+          last_seen?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          path?: string;
+          hits?: unknown /* int4 */;
+          first_seen?: unknown /* timestamptz */;
+          last_seen?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      oauth_state: {
+        Row: {
+          state: string;
+          user_id: string;
+          staff_id: string;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          state: string;
+          user_id: string;
+          staff_id: string;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          state?: string;
+          user_id?: string;
+          staff_id?: string;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      observability_prune_log: {
+        Row: {
+          id: string;
+          ran_at: unknown /* timestamptz */;
+          analytics_deleted: unknown /* int8 */;
+          errors_deleted: unknown /* int8 */;
+          notifications_deleted: unknown /* int8 */;
+          duration_ms: unknown /* int4 */;
+          ok: unknown /* bool */;
+          error: string | null;
+        };
+        Insert: {
+          id?: string;
+          ran_at?: unknown /* timestamptz */;
+          analytics_deleted?: unknown /* int8 */;
+          errors_deleted?: unknown /* int8 */;
+          notifications_deleted?: unknown /* int8 */;
+          duration_ms?: unknown /* int4 */;
+          ok?: unknown /* bool */;
+          error?: string | null;
+        };
+        Update: {
+          id?: string;
+          ran_at?: unknown /* timestamptz */;
+          analytics_deleted?: unknown /* int8 */;
+          errors_deleted?: unknown /* int8 */;
+          notifications_deleted?: unknown /* int8 */;
+          duration_ms?: unknown /* int4 */;
+          ok?: unknown /* bool */;
+          error?: string | null;
+        };
+        Relationships: [];
+      };
+      page_lifecycle_events: {
+        Row: {
+          id: string;
+          page_id: string;
+          company_id: string;
+          actor_id: string;
+          operation_id: string;
+          command: string;
+          payload_fingerprint: string;
+          version_id: string | null;
+          previous_status: string | null;
+          next_status: string;
+          previous_version: unknown /* int4 */;
+          next_version: unknown /* int4 */;
+          reason: string | null;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          page_id: string;
+          company_id: string;
+          actor_id: string;
+          operation_id: string;
+          command: string;
+          payload_fingerprint: string;
+          version_id?: string | null;
+          previous_status?: string | null;
+          next_status: string;
+          previous_version: unknown /* int4 */;
+          next_version: unknown /* int4 */;
+          reason?: string | null;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          page_id?: string;
+          company_id?: string;
+          actor_id?: string;
+          operation_id?: string;
+          command?: string;
+          payload_fingerprint?: string;
+          version_id?: string | null;
+          previous_status?: string | null;
+          next_status?: string;
+          previous_version?: unknown /* int4 */;
+          next_version?: unknown /* int4 */;
+          reason?: string | null;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      page_versions: {
+        Row: {
+          id: string;
+          page_id: string;
+          version_no: unknown /* int4 */;
+          blocks: Json;
+          seo: Json;
+          created_by: string | null;
+          created_at: unknown /* timestamptz */;
+          note: string | null;
+          is_autosave: unknown /* bool */;
+          block_text: string | null;
+          search_vector: unknown /* tsvector */ | null;
+        };
+        Insert: {
+          id?: string;
+          page_id: string;
+          version_no: unknown /* int4 */;
+          blocks?: Json;
+          seo?: Json;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          note?: string | null;
+          is_autosave?: unknown /* bool */;
+          block_text?: string | null;
+          search_vector?: unknown /* tsvector */ | null;
+        };
+        Update: {
+          id?: string;
+          page_id?: string;
+          version_no?: unknown /* int4 */;
+          blocks?: Json;
+          seo?: Json;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          note?: string | null;
+          is_autosave?: unknown /* bool */;
+          block_text?: string | null;
+          search_vector?: unknown /* tsvector */ | null;
+        };
+        Relationships: [];
+      };
+      pages: {
+        Row: {
+          id: string;
+          company_id: string;
+          slug: string;
+          title: string;
+          status: string;
+          published_version_id: string | null;
+          seo: Json;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          scheduled_for: unknown /* timestamptz */ | null;
+          scheduled_version_id: string | null;
+          published_at: unknown /* timestamptz */ | null;
+          operation_version: unknown /* int4 */;
+          parent_id: string | null;
+          menu_order: unknown /* int4 */;
+          template: string;
+          trashed_at: unknown /* timestamptz */ | null;
+          slug_history: string[];
+          created_by: string | null;
+          updated_by: string | null;
+          search_vector: unknown /* tsvector */ | null;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          slug: string;
+          title: string;
+          status?: string;
+          published_version_id?: string | null;
+          seo?: Json;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          scheduled_for?: unknown /* timestamptz */ | null;
+          scheduled_version_id?: string | null;
+          published_at?: unknown /* timestamptz */ | null;
+          operation_version?: unknown /* int4 */;
+          parent_id?: string | null;
+          menu_order?: unknown /* int4 */;
+          template?: string;
+          trashed_at?: unknown /* timestamptz */ | null;
+          slug_history?: string[];
+          created_by?: string | null;
+          updated_by?: string | null;
+          search_vector?: unknown /* tsvector */ | null;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          slug?: string;
+          title?: string;
+          status?: string;
+          published_version_id?: string | null;
+          seo?: Json;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          scheduled_for?: unknown /* timestamptz */ | null;
+          scheduled_version_id?: string | null;
+          published_at?: unknown /* timestamptz */ | null;
+          operation_version?: unknown /* int4 */;
+          parent_id?: string | null;
+          menu_order?: unknown /* int4 */;
+          template?: string;
+          trashed_at?: unknown /* timestamptz */ | null;
+          slug_history?: string[];
+          created_by?: string | null;
+          updated_by?: string | null;
+          search_vector?: unknown /* tsvector */ | null;
+        };
+        Relationships: [];
+      };
+      permissions: {
+        Row: {
+          key: string;
+          category: string;
+          description: string;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          key: string;
+          category: string;
+          description: string;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          key?: string;
+          category?: string;
+          description?: string;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      plans: {
+        Row: {
+          id: string;
+          code: string;
+          name: string;
+          price_cents: unknown /* int4 */;
+          currency: string;
+          features: Json;
+          max_bookings_per_month: unknown /* int4 */ | null;
+          max_staff: unknown /* int4 */ | null;
+          is_active: unknown /* bool */;
+          sort_order: unknown /* int4 */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          custom_roles_enabled: unknown /* bool */ | null;
+          description: string | null;
+          highlight: unknown /* bool */;
+          max_forms: unknown /* int4 */ | null;
+          max_submissions_per_month: unknown /* int4 */ | null;
+          max_pages: unknown /* int4 */ | null;
+          max_locations: unknown /* int4 */ | null;
+          max_customers: unknown /* int4 */ | null;
+          max_branches: unknown /* int4 */ | null;
+          max_blog_posts: unknown /* int4 */ | null;
+          max_newsletter_subscribers: unknown /* int4 */ | null;
+          media_storage_mb: unknown /* int4 */ | null;
+          allow_remove_branding: unknown /* bool */;
+          allow_custom_domain: unknown /* bool */;
+          allow_white_label: unknown /* bool */;
+          allow_priority_support: unknown /* bool */;
+          billing_interval: string;
+          trial_days: unknown /* int4 */;
+          stripe_price_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          name: string;
+          price_cents?: unknown /* int4 */;
+          currency?: string;
+          features?: Json;
+          max_bookings_per_month?: unknown /* int4 */ | null;
+          max_staff?: unknown /* int4 */ | null;
+          is_active?: unknown /* bool */;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          custom_roles_enabled?: unknown /* bool */ | null;
+          description?: string | null;
+          highlight?: unknown /* bool */;
+          max_forms?: unknown /* int4 */ | null;
+          max_submissions_per_month?: unknown /* int4 */ | null;
+          max_pages?: unknown /* int4 */ | null;
+          max_locations?: unknown /* int4 */ | null;
+          max_customers?: unknown /* int4 */ | null;
+          max_branches?: unknown /* int4 */ | null;
+          max_blog_posts?: unknown /* int4 */ | null;
+          max_newsletter_subscribers?: unknown /* int4 */ | null;
+          media_storage_mb?: unknown /* int4 */ | null;
+          allow_remove_branding?: unknown /* bool */;
+          allow_custom_domain?: unknown /* bool */;
+          allow_white_label?: unknown /* bool */;
+          allow_priority_support?: unknown /* bool */;
+          billing_interval?: string;
+          trial_days?: unknown /* int4 */;
+          stripe_price_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          name?: string;
+          price_cents?: unknown /* int4 */;
+          currency?: string;
+          features?: Json;
+          max_bookings_per_month?: unknown /* int4 */ | null;
+          max_staff?: unknown /* int4 */ | null;
+          is_active?: unknown /* bool */;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          custom_roles_enabled?: unknown /* bool */ | null;
+          description?: string | null;
+          highlight?: unknown /* bool */;
+          max_forms?: unknown /* int4 */ | null;
+          max_submissions_per_month?: unknown /* int4 */ | null;
+          max_pages?: unknown /* int4 */ | null;
+          max_locations?: unknown /* int4 */ | null;
+          max_customers?: unknown /* int4 */ | null;
+          max_branches?: unknown /* int4 */ | null;
+          max_blog_posts?: unknown /* int4 */ | null;
+          max_newsletter_subscribers?: unknown /* int4 */ | null;
+          media_storage_mb?: unknown /* int4 */ | null;
+          allow_remove_branding?: unknown /* bool */;
+          allow_custom_domain?: unknown /* bool */;
+          allow_white_label?: unknown /* bool */;
+          allow_priority_support?: unknown /* bool */;
+          billing_interval?: string;
+          trial_days?: unknown /* int4 */;
+          stripe_price_id?: string | null;
+        };
+        Relationships: [];
+      };
+      post_categories: {
+        Row: {
+          post_id: string;
+          category_id: string;
+        };
+        Insert: {
+          post_id: string;
+          category_id: string;
+        };
+        Update: {
+          post_id?: string;
+          category_id?: string;
+        };
+        Relationships: [];
+      };
+      post_operation_events: {
+        Row: {
+          id: string;
+          operation_id: string;
+          post_id: string | null;
+          company_id: string | null;
+          command: string;
+          actor_id: string | null;
+          result: Json;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          operation_id: string;
+          post_id?: string | null;
+          company_id?: string | null;
+          command: string;
+          actor_id?: string | null;
+          result?: Json;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          operation_id?: string;
+          post_id?: string | null;
+          company_id?: string | null;
+          command?: string;
+          actor_id?: string | null;
+          result?: Json;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      post_revisions: {
+        Row: {
+          id: string;
+          post_id: string;
+          version_no: unknown /* int4 */;
+          snapshot: Json;
+          reason: string | null;
+          is_autosave: unknown /* bool */;
+          created_by: string | null;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          post_id: string;
+          version_no: unknown /* int4 */;
+          snapshot: Json;
+          reason?: string | null;
+          is_autosave?: unknown /* bool */;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          post_id?: string;
+          version_no?: unknown /* int4 */;
+          snapshot?: Json;
+          reason?: string | null;
+          is_autosave?: unknown /* bool */;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      post_tags: {
+        Row: {
+          post_id: string;
+          tag_id: string;
+        };
+        Insert: {
+          post_id: string;
+          tag_id: string;
+        };
+        Update: {
+          post_id?: string;
+          tag_id?: string;
+        };
+        Relationships: [];
+      };
+      posts: {
+        Row: {
+          id: string;
+          company_id: string;
+          slug: string;
+          title: string;
+          excerpt: string | null;
+          content_json: Json;
+          featured_media_id: string | null;
+          status: string;
+          trashed_at: unknown /* timestamptz */ | null;
+          published_at: unknown /* timestamptz */ | null;
+          scheduled_for: unknown /* timestamptz */ | null;
+          seo: Json;
+          comment_status: string;
+          operation_version: unknown /* int4 */;
+          author_id: string | null;
+          created_by: string | null;
+          updated_by: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          content_text: string | null;
+          search_vector: unknown /* tsvector */ | null;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          slug: string;
+          title: string;
+          excerpt?: string | null;
+          content_json?: Json;
+          featured_media_id?: string | null;
+          status?: string;
+          trashed_at?: unknown /* timestamptz */ | null;
+          published_at?: unknown /* timestamptz */ | null;
+          scheduled_for?: unknown /* timestamptz */ | null;
+          seo?: Json;
+          comment_status?: string;
+          operation_version?: unknown /* int4 */;
+          author_id?: string | null;
+          created_by?: string | null;
+          updated_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          content_text?: string | null;
+          search_vector?: unknown /* tsvector */ | null;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          slug?: string;
+          title?: string;
+          excerpt?: string | null;
+          content_json?: Json;
+          featured_media_id?: string | null;
+          status?: string;
+          trashed_at?: unknown /* timestamptz */ | null;
+          published_at?: unknown /* timestamptz */ | null;
+          scheduled_for?: unknown /* timestamptz */ | null;
+          seo?: Json;
+          comment_status?: string;
+          operation_version?: unknown /* int4 */;
+          author_id?: string | null;
+          created_by?: string | null;
+          updated_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          content_text?: string | null;
+          search_vector?: unknown /* tsvector */ | null;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          id: string;
+          display_name: string | null;
+          avatar_url: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id: string;
+          display_name?: string | null;
+          avatar_url?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          display_name?: string | null;
+          avatar_url?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      reviews: {
+        Row: {
+          id: string;
+          booking_id: string;
+          company_id: string;
+          customer_id: string;
+          rating: unknown /* int2 */;
+          title: string | null;
+          body: string | null;
+          is_published: unknown /* bool */;
+          owner_reply: string | null;
+          owner_replied_at: unknown /* timestamptz */ | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          company_id: string;
+          customer_id: string;
+          rating: unknown /* int2 */;
+          title?: string | null;
+          body?: string | null;
+          is_published?: unknown /* bool */;
+          owner_reply?: string | null;
+          owner_replied_at?: unknown /* timestamptz */ | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          company_id?: string;
+          customer_id?: string;
+          rating?: unknown /* int2 */;
+          title?: string | null;
+          body?: string | null;
+          is_published?: unknown /* bool */;
+          owner_reply?: string | null;
+          owner_replied_at?: unknown /* timestamptz */ | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      role_permissions: {
+        Row: {
+          role: unknown /* app_role */;
+          permission_key: string;
+        };
+        Insert: {
+          role: unknown /* app_role */;
+          permission_key: string;
+        };
+        Update: {
+          role?: unknown /* app_role */;
+          permission_key?: string;
+        };
+        Relationships: [];
+      };
+      seo_keywords: {
+        Row: {
+          id: string;
+          company_id: string | null;
+          entity_type: unknown /* seo_entity_type */ | null;
+          entity_id: string | null;
+          keyword: string;
+          last_position: unknown /* int4 */ | null;
+          last_checked: unknown /* timestamptz */ | null;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id?: string | null;
+          entity_type?: unknown /* seo_entity_type */ | null;
+          entity_id?: string | null;
+          keyword: string;
+          last_position?: unknown /* int4 */ | null;
+          last_checked?: unknown /* timestamptz */ | null;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string | null;
+          entity_type?: unknown /* seo_entity_type */ | null;
+          entity_id?: string | null;
+          keyword?: string;
+          last_position?: unknown /* int4 */ | null;
+          last_checked?: unknown /* timestamptz */ | null;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      seo_meta: {
+        Row: {
+          id: string;
+          entity_type: unknown /* seo_entity_type */;
+          entity_id: string;
+          company_id: string | null;
+          focus_keyword: string | null;
+          title: string | null;
+          description: string | null;
+          canonical: string | null;
+          og_title: string | null;
+          og_description: string | null;
+          og_image: string | null;
+          twitter_card: string | null;
+          robots_index: unknown /* bool */;
+          robots_follow: unknown /* bool */;
+          schema_type: string | null;
+          schema_json: Json | null;
+          breadcrumb_label: string | null;
+          redirect_to: string | null;
+          redirect_code: unknown /* int4 */ | null;
+          score: unknown /* int4 */;
+          analysis: Json;
+          updated_by: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          entity_type: unknown /* seo_entity_type */;
+          entity_id: string;
+          company_id?: string | null;
+          focus_keyword?: string | null;
+          title?: string | null;
+          description?: string | null;
+          canonical?: string | null;
+          og_title?: string | null;
+          og_description?: string | null;
+          og_image?: string | null;
+          twitter_card?: string | null;
+          robots_index?: unknown /* bool */;
+          robots_follow?: unknown /* bool */;
+          schema_type?: string | null;
+          schema_json?: Json | null;
+          breadcrumb_label?: string | null;
+          redirect_to?: string | null;
+          redirect_code?: unknown /* int4 */ | null;
+          score?: unknown /* int4 */;
+          analysis?: Json;
+          updated_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          entity_type?: unknown /* seo_entity_type */;
+          entity_id?: string;
+          company_id?: string | null;
+          focus_keyword?: string | null;
+          title?: string | null;
+          description?: string | null;
+          canonical?: string | null;
+          og_title?: string | null;
+          og_description?: string | null;
+          og_image?: string | null;
+          twitter_card?: string | null;
+          robots_index?: unknown /* bool */;
+          robots_follow?: unknown /* bool */;
+          schema_type?: string | null;
+          schema_json?: Json | null;
+          breadcrumb_label?: string | null;
+          redirect_to?: string | null;
+          redirect_code?: unknown /* int4 */ | null;
+          score?: unknown /* int4 */;
+          analysis?: Json;
+          updated_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      seo_redirects: {
+        Row: {
+          id: string;
+          company_id: string | null;
+          from_path: string;
+          to_path: string;
+          status_code: unknown /* int4 */;
+          hits: unknown /* int4 */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          active: unknown /* bool */;
+          created_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          company_id?: string | null;
+          from_path: string;
+          to_path: string;
+          status_code?: unknown /* int4 */;
+          hits?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          active?: unknown /* bool */;
+          created_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          company_id?: string | null;
+          from_path?: string;
+          to_path?: string;
+          status_code?: unknown /* int4 */;
+          hits?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          active?: unknown /* bool */;
+          created_by?: string | null;
+        };
+        Relationships: [];
+      };
+      seo_settings: {
+        Row: {
+          id: string;
+          company_id: string | null;
+          site_name: string | null;
+          title_template: string | null;
+          default_og_image: string | null;
+          twitter_handle: string | null;
+          organization_json: Json | null;
+          enable_breadcrumbs: unknown /* bool */;
+          enable_faq_schema: unknown /* bool */;
+          noindex_archives: unknown /* bool */;
+          auto_internal_links: unknown /* bool */;
+          allow_ai_bots: unknown /* bool */;
+          disallow_paths: string[] | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id?: string | null;
+          site_name?: string | null;
+          title_template?: string | null;
+          default_og_image?: string | null;
+          twitter_handle?: string | null;
+          organization_json?: Json | null;
+          enable_breadcrumbs?: unknown /* bool */;
+          enable_faq_schema?: unknown /* bool */;
+          noindex_archives?: unknown /* bool */;
+          auto_internal_links?: unknown /* bool */;
+          allow_ai_bots?: unknown /* bool */;
+          disallow_paths?: string[] | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string | null;
+          site_name?: string | null;
+          title_template?: string | null;
+          default_og_image?: string | null;
+          twitter_handle?: string | null;
+          organization_json?: Json | null;
+          enable_breadcrumbs?: unknown /* bool */;
+          enable_faq_schema?: unknown /* bool */;
+          noindex_archives?: unknown /* bool */;
+          auto_internal_links?: unknown /* bool */;
+          allow_ai_bots?: unknown /* bool */;
+          disallow_paths?: string[] | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      services: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          description: string | null;
+          duration_minutes: unknown /* int4 */;
+          price_cents: unknown /* int4 */;
+          is_active: unknown /* bool */;
+          sort_order: unknown /* int4 */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          buffer_before_min: unknown /* int4 */;
+          buffer_after_min: unknown /* int4 */;
+          capacity: unknown /* int4 */;
+          is_recurring: unknown /* bool */;
+          recurrence_rule: string | null;
+          cancellation_window_hours: unknown /* int4 */;
+          location_id: string | null;
+          is_event: unknown /* bool */;
+          event_start_at: unknown /* timestamptz */ | null;
+          event_end_at: unknown /* timestamptz */ | null;
+          max_party_size: unknown /* int4 */;
+          allow_group: unknown /* bool */;
+          min_notice_minutes: unknown /* int4 */;
+          booking_window_days: unknown /* int4 */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          description?: string | null;
+          duration_minutes?: unknown /* int4 */;
+          price_cents?: unknown /* int4 */;
+          is_active?: unknown /* bool */;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          buffer_before_min?: unknown /* int4 */;
+          buffer_after_min?: unknown /* int4 */;
+          capacity?: unknown /* int4 */;
+          is_recurring?: unknown /* bool */;
+          recurrence_rule?: string | null;
+          cancellation_window_hours?: unknown /* int4 */;
+          location_id?: string | null;
+          is_event?: unknown /* bool */;
+          event_start_at?: unknown /* timestamptz */ | null;
+          event_end_at?: unknown /* timestamptz */ | null;
+          max_party_size?: unknown /* int4 */;
+          allow_group?: unknown /* bool */;
+          min_notice_minutes?: unknown /* int4 */;
+          booking_window_days?: unknown /* int4 */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          name?: string;
+          description?: string | null;
+          duration_minutes?: unknown /* int4 */;
+          price_cents?: unknown /* int4 */;
+          is_active?: unknown /* bool */;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          buffer_before_min?: unknown /* int4 */;
+          buffer_after_min?: unknown /* int4 */;
+          capacity?: unknown /* int4 */;
+          is_recurring?: unknown /* bool */;
+          recurrence_rule?: string | null;
+          cancellation_window_hours?: unknown /* int4 */;
+          location_id?: string | null;
+          is_event?: unknown /* bool */;
+          event_start_at?: unknown /* timestamptz */ | null;
+          event_end_at?: unknown /* timestamptz */ | null;
+          max_party_size?: unknown /* int4 */;
+          allow_group?: unknown /* bool */;
+          min_notice_minutes?: unknown /* int4 */;
+          booking_window_days?: unknown /* int4 */;
+        };
+        Relationships: [];
+      };
+      staff_calendar_connections: {
+        Row: {
+          id: string;
+          staff_id: string;
+          company_id: string;
+          provider: string;
+          google_email: string | null;
+          calendar_id: string;
+          access_token: string;
+          refresh_token: string;
+          token_expires_at: unknown /* timestamptz */ | null;
+          sync_token: string | null;
+          last_sync_at: unknown /* timestamptz */ | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          sync_status: string;
+          last_sync_error: string | null;
+          last_sync_event_count: unknown /* int4 */;
+        };
+        Insert: {
+          id?: string;
+          staff_id: string;
+          company_id: string;
+          provider?: string;
+          google_email?: string | null;
+          calendar_id?: string;
+          access_token: string;
+          refresh_token: string;
+          token_expires_at?: unknown /* timestamptz */ | null;
+          sync_token?: string | null;
+          last_sync_at?: unknown /* timestamptz */ | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          sync_status?: string;
+          last_sync_error?: string | null;
+          last_sync_event_count?: unknown /* int4 */;
+        };
+        Update: {
+          id?: string;
+          staff_id?: string;
+          company_id?: string;
+          provider?: string;
+          google_email?: string | null;
+          calendar_id?: string;
+          access_token?: string;
+          refresh_token?: string;
+          token_expires_at?: unknown /* timestamptz */ | null;
+          sync_token?: string | null;
+          last_sync_at?: unknown /* timestamptz */ | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          sync_status?: string;
+          last_sync_error?: string | null;
+          last_sync_event_count?: unknown /* int4 */;
+        };
+        Relationships: [];
+      };
+      staff_members: {
+        Row: {
+          id: string;
+          company_id: string;
+          user_id: string | null;
+          display_name: string;
+          title: string | null;
+          bio: string | null;
+          avatar_url: string | null;
+          sort_order: unknown /* int4 */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          location_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          user_id?: string | null;
+          display_name: string;
+          title?: string | null;
+          bio?: string | null;
+          avatar_url?: string | null;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          location_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          user_id?: string | null;
+          display_name?: string;
+          title?: string | null;
+          bio?: string | null;
+          avatar_url?: string | null;
+          sort_order?: unknown /* int4 */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          location_id?: string | null;
+        };
+        Relationships: [];
+      };
+      staff_time_off: {
+        Row: {
+          id: string;
+          staff_id: string;
+          starts_at: unknown /* timestamptz */;
+          ends_at: unknown /* timestamptz */;
+          reason: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          staff_id: string;
+          starts_at: unknown /* timestamptz */;
+          ends_at: unknown /* timestamptz */;
+          reason?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          staff_id?: string;
+          starts_at?: unknown /* timestamptz */;
+          ends_at?: unknown /* timestamptz */;
+          reason?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      subscriptions: {
+        Row: {
+          id: string;
+          company_id: string;
+          plan_id: string;
+          status: string;
+          current_period_start: unknown /* timestamptz */ | null;
+          current_period_end: unknown /* timestamptz */ | null;
+          stripe_subscription_id: string | null;
+          stripe_customer_id: string | null;
+          cancel_at_period_end: unknown /* bool */;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+          trial_ends_at: unknown /* timestamptz */ | null;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          plan_id: string;
+          status?: string;
+          current_period_start?: unknown /* timestamptz */ | null;
+          current_period_end?: unknown /* timestamptz */ | null;
+          stripe_subscription_id?: string | null;
+          stripe_customer_id?: string | null;
+          cancel_at_period_end?: unknown /* bool */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          trial_ends_at?: unknown /* timestamptz */ | null;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          plan_id?: string;
+          status?: string;
+          current_period_start?: unknown /* timestamptz */ | null;
+          current_period_end?: unknown /* timestamptz */ | null;
+          stripe_subscription_id?: string | null;
+          stripe_customer_id?: string | null;
+          cancel_at_period_end?: unknown /* bool */;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+          trial_ends_at?: unknown /* timestamptz */ | null;
+        };
+        Relationships: [];
+      };
+      system_updates: {
+        Row: {
+          id: string;
+          target_tag: string;
+          status: string;
+          requested_by: string | null;
+          created_at: unknown /* timestamptz */;
+          started_at: unknown /* timestamptz */ | null;
+          finished_at: unknown /* timestamptz */ | null;
+          error: string | null;
+          previous_tag: string | null;
+          log: string;
+          progress: Json;
+          kind: string;
+        };
+        Insert: {
+          id?: string;
+          target_tag: string;
+          status?: string;
+          requested_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          started_at?: unknown /* timestamptz */ | null;
+          finished_at?: unknown /* timestamptz */ | null;
+          error?: string | null;
+          previous_tag?: string | null;
+          log?: string;
+          progress?: Json;
+          kind?: string;
+        };
+        Update: {
+          id?: string;
+          target_tag?: string;
+          status?: string;
+          requested_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          started_at?: unknown /* timestamptz */ | null;
+          finished_at?: unknown /* timestamptz */ | null;
+          error?: string | null;
+          previous_tag?: string | null;
+          log?: string;
+          progress?: Json;
+          kind?: string;
+        };
+        Relationships: [];
+      };
+      tags: {
+        Row: {
+          id: string;
+          company_id: string;
+          name: string;
+          slug: string;
+          created_by: string | null;
+          created_at: unknown /* timestamptz */;
+          updated_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          name: string;
+          slug: string;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          name?: string;
+          slug?: string;
+          created_by?: string | null;
+          created_at?: unknown /* timestamptz */;
+          updated_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      tenant_blocklists: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          scope: string;
+          entry_type: string;
+          entry_value: string;
+          reason: string;
+          created_by: string;
+          created_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          id?: string;
+          tenant_id: string;
+          scope: string;
+          entry_type: string;
+          entry_value: string;
+          reason?: string;
+          created_by: string;
+          created_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          id?: string;
+          tenant_id?: string;
+          scope?: string;
+          entry_type?: string;
+          entry_value?: string;
+          reason?: string;
+          created_by?: string;
+          created_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      user_custom_roles: {
+        Row: {
+          user_id: string;
+          custom_role_id: string;
+          assigned_at: unknown /* timestamptz */;
+        };
+        Insert: {
+          user_id: string;
+          custom_role_id: string;
+          assigned_at?: unknown /* timestamptz */;
+        };
+        Update: {
+          user_id?: string;
+          custom_role_id?: string;
+          assigned_at?: unknown /* timestamptz */;
+        };
+        Relationships: [];
+      };
+      user_roles: {
+        Row: {
+          id: string;
+          user_id: string;
+          role: unknown /* app_role */;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          role: unknown /* app_role */;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          role?: unknown /* app_role */;
+        };
+        Relationships: [];
+      };
       analytics_events: {
         Row: {
           country: string | null;
@@ -427,36 +2647,6 @@ export type Database = {
           },
         ];
       };
-      audit_log: {
-        Row: {
-          action: string;
-          actor_id: string | null;
-          created_at: string;
-          id: string;
-          metadata: Json;
-          target_id: string | null;
-          target_type: string | null;
-        };
-        Insert: {
-          action: string;
-          actor_id?: string | null;
-          created_at?: string;
-          id?: string;
-          metadata?: Json;
-          target_id?: string | null;
-          target_type?: string | null;
-        };
-        Update: {
-          action?: string;
-          actor_id?: string | null;
-          created_at?: string;
-          id?: string;
-          metadata?: Json;
-          target_id?: string | null;
-          target_type?: string | null;
-        };
-        Relationships: [];
-      };
       backup_runs: {
         Row: {
           bytes: number;
@@ -492,142 +2682,6 @@ export type Database = {
           status?: string;
         };
         Relationships: [];
-      };
-      bookings: {
-        Row: {
-          assigned_staff_ids: string[];
-          cancel_reason: string | null;
-          cancelled_at: string | null;
-          company_id: string;
-          created_at: string;
-          customer_account_id: string | null;
-          customer_email: string | null;
-          customer_name: string;
-          customer_phone: string | null;
-          google_calendar_id: string | null;
-          google_event_id: string | null;
-          id: string;
-          location_id: string | null;
-          management_token: string;
-          meeting_id: string | null;
-          meeting_provider: string | null;
-          meeting_url: string | null;
-          notes: string | null;
-          operation_version: number;
-          party_size: number;
-          question_answers: Json | null;
-          recurrence_index: number | null;
-          recurrence_parent_id: string | null;
-          scheduled_at: string;
-          service_id: string | null;
-          staff_id: string | null;
-          status: Database["public"]["Enums"]["booking_status"];
-          updated_at: string;
-        };
-        Insert: {
-          assigned_staff_ids?: string[];
-          cancel_reason?: string | null;
-          cancelled_at?: string | null;
-          company_id: string;
-          created_at?: string;
-          customer_account_id?: string | null;
-          customer_email?: string | null;
-          customer_name: string;
-          customer_phone?: string | null;
-          google_calendar_id?: string | null;
-          google_event_id?: string | null;
-          id?: string;
-          location_id?: string | null;
-          management_token?: string;
-          meeting_id?: string | null;
-          meeting_provider?: string | null;
-          meeting_url?: string | null;
-          notes?: string | null;
-          party_size?: number;
-          question_answers?: Json | null;
-          recurrence_index?: number | null;
-          recurrence_parent_id?: string | null;
-          scheduled_at: string;
-          operation_version?: number;
-          service_id?: string | null;
-          staff_id?: string | null;
-          status?: Database["public"]["Enums"]["booking_status"];
-          updated_at?: string;
-        };
-        Update: {
-          assigned_staff_ids?: string[];
-          cancel_reason?: string | null;
-          cancelled_at?: string | null;
-          company_id?: string;
-          created_at?: string;
-          customer_account_id?: string | null;
-          customer_email?: string | null;
-          customer_name?: string;
-          customer_phone?: string | null;
-          google_calendar_id?: string | null;
-          google_event_id?: string | null;
-          id?: string;
-          location_id?: string | null;
-          management_token?: string;
-          meeting_id?: string | null;
-          meeting_provider?: string | null;
-          meeting_url?: string | null;
-          notes?: string | null;
-          party_size?: number;
-          question_answers?: Json | null;
-          recurrence_index?: number | null;
-          recurrence_parent_id?: string | null;
-          scheduled_at?: string;
-          operation_version?: number;
-          service_id?: string | null;
-          staff_id?: string | null;
-          status?: Database["public"]["Enums"]["booking_status"];
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "bookings_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "bookings_customer_account_id_fkey";
-            columns: ["customer_account_id"];
-            isOneToOne: false;
-            referencedRelation: "customer_accounts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "bookings_location_id_fkey";
-            columns: ["location_id"];
-            isOneToOne: false;
-            referencedRelation: "locations";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "bookings_recurrence_parent_id_fkey";
-            columns: ["recurrence_parent_id"];
-            isOneToOne: false;
-            referencedRelation: "bookings";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "bookings_service_id_fkey";
-            columns: ["service_id"];
-            isOneToOne: false;
-            referencedRelation: "services";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "bookings_staff_id_fkey";
-            columns: ["staff_id"];
-            isOneToOne: false;
-            referencedRelation: "staff_members";
-            referencedColumns: ["id"];
-          },
-        ];
       };
       booking_lifecycle_events: {
         Row: {
@@ -1101,258 +3155,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      companies: {
-        Row: {
-          accent_color: string | null;
-          address: string | null;
-          created_at: string;
-          custom_css: string | null;
-          custom_domain: string | null;
-          custom_domain_check_attempts: number | null;
-          custom_domain_last_checked_at: string | null;
-          custom_domain_status: string | null;
-          custom_domain_verified_at: string | null;
-          custom_domain_verify_token: string | null;
-          description: string | null;
-          email: string | null;
-          font_body: string | null;
-          font_heading: string | null;
-          hero_image_url: string | null;
-          id: string;
-          is_published: boolean;
-          is_suspended: boolean;
-          logo_url: string | null;
-          name: string;
-          notify_email_enabled: boolean;
-          notify_from_email: string | null;
-          notify_from_name: string | null;
-          notify_sms_enabled: boolean;
-          notify_whatsapp_enabled: boolean;
-          owner_id: string;
-          phone: string | null;
-          reminder_hours_before: number;
-          resend_api_key: string | null;
-          secondary_color: string | null;
-          slug: string;
-          suspended_at: string | null;
-          suspended_reason: string | null;
-          tagline: string | null;
-          template_key: string;
-          timezone: string;
-          twilio_account_sid: string | null;
-          twilio_auth_token: string | null;
-          twilio_from_number: string | null;
-          ultramsg_instance_id: string | null;
-          ultramsg_token: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          accent_color?: string | null;
-          address?: string | null;
-          created_at?: string;
-          custom_css?: string | null;
-          custom_domain?: string | null;
-          custom_domain_check_attempts?: number | null;
-          custom_domain_last_checked_at?: string | null;
-          custom_domain_status?: string | null;
-          custom_domain_verified_at?: string | null;
-          custom_domain_verify_token?: string | null;
-          description?: string | null;
-          email?: string | null;
-          font_body?: string | null;
-          font_heading?: string | null;
-          hero_image_url?: string | null;
-          id?: string;
-          is_published?: boolean;
-          is_suspended?: boolean;
-          logo_url?: string | null;
-          name: string;
-          notify_email_enabled?: boolean;
-          notify_from_email?: string | null;
-          notify_from_name?: string | null;
-          notify_sms_enabled?: boolean;
-          notify_whatsapp_enabled?: boolean;
-          owner_id: string;
-          phone?: string | null;
-          reminder_hours_before?: number;
-          resend_api_key?: string | null;
-          secondary_color?: string | null;
-          slug: string;
-          suspended_at?: string | null;
-          suspended_reason?: string | null;
-          tagline?: string | null;
-          template_key?: string;
-          timezone?: string;
-          twilio_account_sid?: string | null;
-          twilio_auth_token?: string | null;
-          twilio_from_number?: string | null;
-          ultramsg_instance_id?: string | null;
-          ultramsg_token?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          accent_color?: string | null;
-          address?: string | null;
-          created_at?: string;
-          custom_css?: string | null;
-          custom_domain?: string | null;
-          custom_domain_check_attempts?: number | null;
-          custom_domain_last_checked_at?: string | null;
-          custom_domain_status?: string | null;
-          custom_domain_verified_at?: string | null;
-          custom_domain_verify_token?: string | null;
-          description?: string | null;
-          email?: string | null;
-          font_body?: string | null;
-          font_heading?: string | null;
-          hero_image_url?: string | null;
-          id?: string;
-          is_published?: boolean;
-          is_suspended?: boolean;
-          logo_url?: string | null;
-          name?: string;
-          notify_email_enabled?: boolean;
-          notify_from_email?: string | null;
-          notify_from_name?: string | null;
-          notify_sms_enabled?: boolean;
-          notify_whatsapp_enabled?: boolean;
-          owner_id?: string;
-          phone?: string | null;
-          reminder_hours_before?: number;
-          resend_api_key?: string | null;
-          secondary_color?: string | null;
-          slug?: string;
-          suspended_at?: string | null;
-          suspended_reason?: string | null;
-          tagline?: string | null;
-          template_key?: string;
-          timezone?: string;
-          twilio_account_sid?: string | null;
-          twilio_auth_token?: string | null;
-          twilio_from_number?: string | null;
-          ultramsg_instance_id?: string | null;
-          ultramsg_token?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      company_holidays: {
-        Row: {
-          company_id: string;
-          created_at: string;
-          holiday_date: string;
-          id: string;
-          label: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          company_id: string;
-          created_at?: string;
-          holiday_date: string;
-          id?: string;
-          label?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          company_id?: string;
-          created_at?: string;
-          holiday_date?: string;
-          id?: string;
-          label?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "company_holidays_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      company_members: {
-        Row: {
-          company_id: string;
-          created_at: string;
-          id: string;
-          role: Database["public"]["Enums"]["app_role"];
-          user_id: string;
-        };
-        Insert: {
-          company_id: string;
-          created_at?: string;
-          id?: string;
-          role?: Database["public"]["Enums"]["app_role"];
-          user_id: string;
-        };
-        Update: {
-          company_id?: string;
-          created_at?: string;
-          id?: string;
-          role?: Database["public"]["Enums"]["app_role"];
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "company_members_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      company_secrets: {
-        Row: {
-          company_id: string;
-          created_at: string;
-          resend_api_key: string | null;
-          stripe_secret_key: string | null;
-          stripe_webhook_secret: string | null;
-          twilio_account_sid: string | null;
-          twilio_auth_token: string | null;
-          twilio_from_number: string | null;
-          ultramsg_instance_id: string | null;
-          ultramsg_token: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          company_id: string;
-          created_at?: string;
-          resend_api_key?: string | null;
-          stripe_secret_key?: string | null;
-          stripe_webhook_secret?: string | null;
-          twilio_account_sid?: string | null;
-          twilio_auth_token?: string | null;
-          twilio_from_number?: string | null;
-          ultramsg_instance_id?: string | null;
-          ultramsg_token?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          company_id?: string;
-          created_at?: string;
-          resend_api_key?: string | null;
-          stripe_secret_key?: string | null;
-          stripe_webhook_secret?: string | null;
-          twilio_account_sid?: string | null;
-          twilio_auth_token?: string | null;
-          twilio_from_number?: string | null;
-          ultramsg_instance_id?: string | null;
-          ultramsg_token?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "company_secrets_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: true;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       coupons: {
         Row: {
           code: string;
@@ -1403,74 +3205,6 @@ export type Database = {
           },
         ];
       };
-      custom_role_permissions: {
-        Row: {
-          custom_role_id: string;
-          permission_key: string;
-        };
-        Insert: {
-          custom_role_id: string;
-          permission_key: string;
-        };
-        Update: {
-          custom_role_id?: string;
-          permission_key?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "custom_role_permissions_custom_role_id_fkey";
-            columns: ["custom_role_id"];
-            isOneToOne: false;
-            referencedRelation: "custom_roles";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "custom_role_permissions_permission_key_fkey";
-            columns: ["permission_key"];
-            isOneToOne: false;
-            referencedRelation: "permissions";
-            referencedColumns: ["key"];
-          },
-        ];
-      };
-      custom_roles: {
-        Row: {
-          company_id: string;
-          created_at: string;
-          created_by: string | null;
-          description: string | null;
-          id: string;
-          name: string;
-          updated_at: string;
-        };
-        Insert: {
-          company_id: string;
-          created_at?: string;
-          created_by?: string | null;
-          description?: string | null;
-          id?: string;
-          name: string;
-          updated_at?: string;
-        };
-        Update: {
-          company_id?: string;
-          created_at?: string;
-          created_by?: string | null;
-          description?: string | null;
-          id?: string;
-          name?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "custom_roles_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       customer_accounts: {
         Row: {
           company_id: string;
@@ -1511,77 +3245,6 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
-      };
-      domain_audit_log: {
-        Row: {
-          action: string;
-          actor_id: string | null;
-          company_id: string;
-          created_at: string;
-          details: Json;
-          domain: string | null;
-          id: string;
-          outcome: string | null;
-        };
-        Insert: {
-          action: string;
-          actor_id?: string | null;
-          company_id: string;
-          created_at?: string;
-          details?: Json;
-          domain?: string | null;
-          id?: string;
-          outcome?: string | null;
-        };
-        Update: {
-          action?: string;
-          actor_id?: string | null;
-          company_id?: string;
-          created_at?: string;
-          details?: Json;
-          domain?: string | null;
-          id?: string;
-          outcome?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "domain_audit_log_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      experiments: {
-        Row: {
-          created_at: string;
-          description: string | null;
-          enabled: boolean;
-          id: string;
-          key: string;
-          updated_at: string;
-          variants: Json;
-        };
-        Insert: {
-          created_at?: string;
-          description?: string | null;
-          enabled?: boolean;
-          id?: string;
-          key: string;
-          updated_at?: string;
-          variants?: Json;
-        };
-        Update: {
-          created_at?: string;
-          description?: string | null;
-          enabled?: boolean;
-          id?: string;
-          key?: string;
-          updated_at?: string;
-          variants?: Json;
-        };
-        Relationships: [];
       };
       external_calendar_feeds: {
         Row: {
@@ -1696,179 +3359,6 @@ export type Database = {
           },
         ];
       };
-      form_submissions: {
-        Row: {
-          block_id: string | null;
-          company_id: string;
-          created_at: string;
-          email: string | null;
-          fields: Json;
-          form_id: string | null;
-          form_name: string | null;
-          id: string;
-          message: string | null;
-          name: string | null;
-          page_id: string | null;
-          phone: string | null;
-          replied_at: string | null;
-          replied_by: string | null;
-          reply: string | null;
-          status: string;
-          subject: string | null;
-          updated_at: string;
-          user_agent: string | null;
-        };
-        Insert: {
-          block_id?: string | null;
-          company_id: string;
-          created_at?: string;
-          email?: string | null;
-          fields?: Json;
-          form_id?: string | null;
-          form_name?: string | null;
-          id?: string;
-          message?: string | null;
-          name?: string | null;
-          page_id?: string | null;
-          phone?: string | null;
-          replied_at?: string | null;
-          replied_by?: string | null;
-          reply?: string | null;
-          status?: string;
-          subject?: string | null;
-          updated_at?: string;
-          user_agent?: string | null;
-        };
-        Update: {
-          block_id?: string | null;
-          company_id?: string;
-          created_at?: string;
-          email?: string | null;
-          fields?: Json;
-          form_id?: string | null;
-          form_name?: string | null;
-          id?: string;
-          message?: string | null;
-          name?: string | null;
-          page_id?: string | null;
-          phone?: string | null;
-          replied_at?: string | null;
-          replied_by?: string | null;
-          reply?: string | null;
-          status?: string;
-          subject?: string | null;
-          updated_at?: string;
-          user_agent?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "form_submissions_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "form_submissions_form_id_fkey";
-            columns: ["form_id"];
-            isOneToOne: false;
-            referencedRelation: "forms";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "form_submissions_page_id_fkey";
-            columns: ["page_id"];
-            isOneToOne: false;
-            referencedRelation: "pages";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      forms: {
-        Row: {
-          company_id: string;
-          created_at: string;
-          id: string;
-          is_active: boolean;
-          name: string;
-          schema: Json;
-          settings: Json;
-          slug: string;
-          submission_count: number;
-          updated_at: string;
-        };
-        Insert: {
-          company_id: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          name: string;
-          schema?: Json;
-          settings?: Json;
-          slug: string;
-          submission_count?: number;
-          updated_at?: string;
-        };
-        Update: {
-          company_id?: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          name?: string;
-          schema?: Json;
-          settings?: Json;
-          slug?: string;
-          submission_count?: number;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "forms_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      gallery_items: {
-        Row: {
-          caption: string | null;
-          company_id: string;
-          created_at: string;
-          id: string;
-          image_url: string;
-          sort_order: number;
-          title: string | null;
-        };
-        Insert: {
-          caption?: string | null;
-          company_id: string;
-          created_at?: string;
-          id?: string;
-          image_url: string;
-          sort_order?: number;
-          title?: string | null;
-        };
-        Update: {
-          caption?: string | null;
-          company_id?: string;
-          created_at?: string;
-          id?: string;
-          image_url?: string;
-          sort_order?: number;
-          title?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "gallery_items_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       job_queue: {
         Row: {
           attempts: number;
@@ -1904,53 +3394,6 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
-      };
-      locations: {
-        Row: {
-          address: string | null;
-          company_id: string;
-          created_at: string;
-          id: string;
-          is_active: boolean;
-          name: string;
-          phone: string | null;
-          sort_order: number;
-          timezone: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          address?: string | null;
-          company_id: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          name: string;
-          phone?: string | null;
-          sort_order?: number;
-          timezone?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          address?: string | null;
-          company_id?: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          name?: string;
-          phone?: string | null;
-          sort_order?: number;
-          timezone?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "locations_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
       };
       marketing_leads: {
         Row: {
@@ -2008,56 +3451,6 @@ export type Database = {
           utm_term?: string | null;
         };
         Relationships: [];
-      };
-      media_assets: {
-        Row: {
-          alt: string | null;
-          company_id: string;
-          created_at: string;
-          created_by: string | null;
-          height: number | null;
-          id: string;
-          mime_type: string | null;
-          size_bytes: number | null;
-          storage_path: string;
-          updated_at: string;
-          width: number | null;
-        };
-        Insert: {
-          alt?: string | null;
-          company_id: string;
-          created_at?: string;
-          created_by?: string | null;
-          height?: number | null;
-          id?: string;
-          mime_type?: string | null;
-          size_bytes?: number | null;
-          storage_path: string;
-          updated_at?: string;
-          width?: number | null;
-        };
-        Update: {
-          alt?: string | null;
-          company_id?: string;
-          created_at?: string;
-          created_by?: string | null;
-          height?: number | null;
-          id?: string;
-          mime_type?: string | null;
-          size_bytes?: number | null;
-          storage_path?: string;
-          updated_at?: string;
-          width?: number | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "media_assets_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
       };
       meetings: {
         Row: {
@@ -2127,54 +3520,6 @@ export type Database = {
             columns: ["host_staff_id"];
             isOneToOne: false;
             referencedRelation: "staff_members";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      navigation: {
-        Row: {
-          company_id: string;
-          created_at: string;
-          href: string;
-          id: string;
-          label: string;
-          parent_id: string | null;
-          position: number;
-          updated_at: string;
-        };
-        Insert: {
-          company_id: string;
-          created_at?: string;
-          href: string;
-          id?: string;
-          label: string;
-          parent_id?: string | null;
-          position?: number;
-          updated_at?: string;
-        };
-        Update: {
-          company_id?: string;
-          created_at?: string;
-          href?: string;
-          id?: string;
-          label?: string;
-          parent_id?: string | null;
-          position?: number;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "navigation_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "navigation_parent_id_fkey";
-            columns: ["parent_id"];
-            isOneToOne: false;
-            referencedRelation: "navigation";
             referencedColumns: ["id"];
           },
         ];
@@ -2396,60 +3741,6 @@ export type Database = {
           },
         ];
       };
-      oauth_state: {
-        Row: {
-          created_at: string;
-          staff_id: string;
-          state: string;
-          user_id: string;
-        };
-        Insert: {
-          created_at?: string;
-          staff_id: string;
-          state: string;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          staff_id?: string;
-          state?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
-      observability_prune_log: {
-        Row: {
-          analytics_deleted: number;
-          duration_ms: number;
-          error: string | null;
-          errors_deleted: number;
-          id: string;
-          notifications_deleted: number;
-          ok: boolean;
-          ran_at: string;
-        };
-        Insert: {
-          analytics_deleted?: number;
-          duration_ms?: number;
-          error?: string | null;
-          errors_deleted?: number;
-          id?: string;
-          notifications_deleted?: number;
-          ok?: boolean;
-          ran_at?: string;
-        };
-        Update: {
-          analytics_deleted?: number;
-          duration_ms?: number;
-          error?: string | null;
-          errors_deleted?: number;
-          id?: string;
-          notifications_deleted?: number;
-          ok?: boolean;
-          ran_at?: string;
-        };
-        Relationships: [];
-      };
       outbound_webhooks: {
         Row: {
           company_id: string;
@@ -2496,161 +3787,6 @@ export type Database = {
             columns: ["company_id"];
             isOneToOne: false;
             referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      page_versions: {
-        Row: {
-          blocks: Json;
-          created_at: string;
-          created_by: string | null;
-          id: string;
-          note: string | null;
-          page_id: string;
-          seo: Json;
-          version_no: number;
-        };
-        Insert: {
-          blocks?: Json;
-          created_at?: string;
-          created_by?: string | null;
-          id?: string;
-          note?: string | null;
-          page_id: string;
-          seo?: Json;
-          version_no: number;
-        };
-        Update: {
-          blocks?: Json;
-          created_at?: string;
-          created_by?: string | null;
-          id?: string;
-          note?: string | null;
-          page_id?: string;
-          seo?: Json;
-          version_no?: number;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "page_versions_page_id_fkey";
-            columns: ["page_id"];
-            isOneToOne: false;
-            referencedRelation: "pages";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      page_lifecycle_events: {
-        Row: {
-          actor_id: string;
-          command: string;
-          company_id: string;
-          created_at: string;
-          id: string;
-          next_status: string;
-          next_version: number;
-          operation_id: string;
-          page_id: string;
-          payload_fingerprint: string;
-          previous_status: string | null;
-          previous_version: number;
-          reason: string | null;
-          version_id: string | null;
-        };
-        Insert: {
-          actor_id: string;
-          command: string;
-          company_id: string;
-          created_at?: string;
-          id?: string;
-          next_status: string;
-          next_version: number;
-          operation_id: string;
-          page_id: string;
-          payload_fingerprint: string;
-          previous_status?: string | null;
-          previous_version: number;
-          reason?: string | null;
-          version_id?: string | null;
-        };
-        Update: never;
-        Relationships: [
-          {
-            foreignKeyName: "page_lifecycle_events_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "page_lifecycle_events_page_id_fkey";
-            columns: ["page_id"];
-            isOneToOne: false;
-            referencedRelation: "pages";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      pages: {
-        Row: {
-          company_id: string;
-          created_at: string;
-          id: string;
-          operation_version: number;
-          published_at: string | null;
-          published_version_id: string | null;
-          scheduled_for: string | null;
-          scheduled_version_id: string | null;
-          seo: Json;
-          slug: string;
-          status: string;
-          title: string;
-          updated_at: string;
-        };
-        Insert: {
-          company_id: string;
-          created_at?: string;
-          id?: string;
-          operation_version?: number;
-          published_at?: string | null;
-          published_version_id?: string | null;
-          scheduled_for?: string | null;
-          scheduled_version_id?: string | null;
-          seo?: Json;
-          slug: string;
-          status?: string;
-          title: string;
-          updated_at?: string;
-        };
-        Update: {
-          company_id?: string;
-          created_at?: string;
-          id?: string;
-          operation_version?: number;
-          published_at?: string | null;
-          published_version_id?: string | null;
-          scheduled_for?: string | null;
-          scheduled_version_id?: string | null;
-          seo?: Json;
-          slug?: string;
-          status?: string;
-          title?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "pages_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "pages_published_version_fk";
-            columns: ["published_version_id"];
-            isOneToOne: false;
-            referencedRelation: "page_versions";
             referencedColumns: ["id"];
           },
         ];
@@ -2772,141 +3908,6 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
-      };
-      permissions: {
-        Row: {
-          category: string;
-          created_at: string;
-          description: string;
-          key: string;
-        };
-        Insert: {
-          category: string;
-          created_at?: string;
-          description: string;
-          key: string;
-        };
-        Update: {
-          category?: string;
-          created_at?: string;
-          description?: string;
-          key?: string;
-        };
-        Relationships: [];
-      };
-      plans: {
-        Row: {
-          allow_custom_domain: boolean;
-          allow_priority_support: boolean;
-          allow_remove_branding: boolean;
-          allow_white_label: boolean;
-          billing_interval: string;
-          code: string;
-          created_at: string;
-          currency: string;
-          custom_roles_enabled: boolean | null;
-          description: string | null;
-          domain_addon_price_cents: number;
-          features: Json;
-          highlight: boolean;
-          id: string;
-          is_active: boolean;
-          max_blog_posts: number | null;
-          max_bookings_per_month: number | null;
-          max_branches: number | null;
-          max_custom_domains: number;
-          max_customers: number | null;
-          max_forms: number | null;
-          max_locations: number | null;
-          max_newsletter_subscribers: number | null;
-          max_pages: number | null;
-          max_services: number | null;
-          max_staff: number | null;
-          max_storage_mb: number | null;
-          max_submissions_per_month: number | null;
-          media_storage_mb: number | null;
-          name: string;
-          price_cents: number;
-          sort_order: number;
-          stripe_price_id: string | null;
-          trial_days: number | null;
-          updated_at: string;
-        };
-        Insert: {
-          allow_custom_domain?: boolean;
-          allow_priority_support?: boolean;
-          allow_remove_branding?: boolean;
-          allow_white_label?: boolean;
-          billing_interval?: string;
-          code: string;
-          created_at?: string;
-          currency?: string;
-          custom_roles_enabled?: boolean | null;
-          description?: string | null;
-          domain_addon_price_cents?: number;
-          features?: Json;
-          highlight?: boolean;
-          id?: string;
-          is_active?: boolean;
-          max_blog_posts?: number | null;
-          max_bookings_per_month?: number | null;
-          max_branches?: number | null;
-          max_custom_domains?: number;
-          max_customers?: number | null;
-          max_forms?: number | null;
-          max_locations?: number | null;
-          max_newsletter_subscribers?: number | null;
-          max_pages?: number | null;
-          max_services?: number | null;
-          max_staff?: number | null;
-          max_storage_mb?: number | null;
-          max_submissions_per_month?: number | null;
-          media_storage_mb?: number | null;
-          name: string;
-          price_cents?: number;
-          sort_order?: number;
-          stripe_price_id?: string | null;
-          trial_days?: number | null;
-          updated_at?: string;
-        };
-        Update: {
-          allow_custom_domain?: boolean;
-          allow_priority_support?: boolean;
-          allow_remove_branding?: boolean;
-          allow_white_label?: boolean;
-          billing_interval?: string;
-          code?: string;
-          created_at?: string;
-          currency?: string;
-          custom_roles_enabled?: boolean | null;
-          description?: string | null;
-          domain_addon_price_cents?: number;
-          features?: Json;
-          highlight?: boolean;
-          id?: string;
-          is_active?: boolean;
-          max_blog_posts?: number | null;
-          max_bookings_per_month?: number | null;
-          max_branches?: number | null;
-          max_custom_domains?: number;
-          max_customers?: number | null;
-          max_forms?: number | null;
-          max_locations?: number | null;
-          max_newsletter_subscribers?: number | null;
-          max_pages?: number | null;
-          max_services?: number | null;
-          max_staff?: number | null;
-          max_storage_mb?: number | null;
-          max_submissions_per_month?: number | null;
-          media_storage_mb?: number | null;
-          name?: string;
-          price_cents?: number;
-          sort_order?: number;
-          stripe_price_id?: string | null;
-          trial_days?: number | null;
-          updated_at?: string;
-        };
-        Relationships: [];
       };
       platform_errors: {
         Row: {
@@ -3067,30 +4068,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      profiles: {
-        Row: {
-          avatar_url: string | null;
-          created_at: string;
-          display_name: string | null;
-          id: string;
-          updated_at: string;
-        };
-        Insert: {
-          avatar_url?: string | null;
-          created_at?: string;
-          display_name?: string | null;
-          id: string;
-          updated_at?: string;
-        };
-        Update: {
-          avatar_url?: string | null;
-          created_at?: string;
-          display_name?: string | null;
-          id?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
       rate_limits: {
         Row: {
           bucket: string;
@@ -3111,89 +4088,6 @@ export type Database = {
           window_start?: string;
         };
         Relationships: [];
-      };
-      reviews: {
-        Row: {
-          body: string | null;
-          booking_id: string;
-          company_id: string;
-          created_at: string;
-          customer_id: string;
-          id: string;
-          is_published: boolean;
-          owner_replied_at: string | null;
-          owner_reply: string | null;
-          rating: number;
-          title: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          body?: string | null;
-          booking_id: string;
-          company_id: string;
-          created_at?: string;
-          customer_id: string;
-          id?: string;
-          is_published?: boolean;
-          owner_replied_at?: string | null;
-          owner_reply?: string | null;
-          rating: number;
-          title?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          body?: string | null;
-          booking_id?: string;
-          company_id?: string;
-          created_at?: string;
-          customer_id?: string;
-          id?: string;
-          is_published?: boolean;
-          owner_replied_at?: string | null;
-          owner_reply?: string | null;
-          rating?: number;
-          title?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "reviews_booking_id_fkey";
-            columns: ["booking_id"];
-            isOneToOne: true;
-            referencedRelation: "bookings";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "reviews_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      role_permissions: {
-        Row: {
-          permission_key: string;
-          role: Database["public"]["Enums"]["app_role"];
-        };
-        Insert: {
-          permission_key: string;
-          role: Database["public"]["Enums"]["app_role"];
-        };
-        Update: {
-          permission_key?: string;
-          role?: Database["public"]["Enums"]["app_role"];
-        };
-        Relationships: [
-          {
-            foreignKeyName: "role_permissions_permission_key_fkey";
-            columns: ["permission_key"];
-            isOneToOne: false;
-            referencedRelation: "permissions";
-            referencedColumns: ["key"];
-          },
-        ];
       };
       routing_forms: {
         Row: {
@@ -3308,350 +4202,6 @@ export type Database = {
           },
         ];
       };
-      seo_keywords: {
-        Row: {
-          company_id: string | null;
-          created_at: string;
-          entity_id: string | null;
-          entity_type: Database["public"]["Enums"]["seo_entity_type"] | null;
-          id: string;
-          keyword: string;
-          last_checked: string | null;
-          last_position: number | null;
-        };
-        Insert: {
-          company_id?: string | null;
-          created_at?: string;
-          entity_id?: string | null;
-          entity_type?: Database["public"]["Enums"]["seo_entity_type"] | null;
-          id?: string;
-          keyword: string;
-          last_checked?: string | null;
-          last_position?: number | null;
-        };
-        Update: {
-          company_id?: string | null;
-          created_at?: string;
-          entity_id?: string | null;
-          entity_type?: Database["public"]["Enums"]["seo_entity_type"] | null;
-          id?: string;
-          keyword?: string;
-          last_checked?: string | null;
-          last_position?: number | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "seo_keywords_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      seo_meta: {
-        Row: {
-          analysis: Json;
-          breadcrumb_label: string | null;
-          canonical: string | null;
-          company_id: string | null;
-          created_at: string;
-          description: string | null;
-          entity_id: string;
-          entity_type: Database["public"]["Enums"]["seo_entity_type"];
-          focus_keyword: string | null;
-          id: string;
-          og_description: string | null;
-          og_image: string | null;
-          og_title: string | null;
-          redirect_code: number | null;
-          redirect_to: string | null;
-          robots_follow: boolean;
-          robots_index: boolean;
-          schema_json: Json | null;
-          schema_type: string | null;
-          score: number;
-          title: string | null;
-          twitter_card: string | null;
-          updated_at: string;
-          updated_by: string | null;
-        };
-        Insert: {
-          analysis?: Json;
-          breadcrumb_label?: string | null;
-          canonical?: string | null;
-          company_id?: string | null;
-          created_at?: string;
-          description?: string | null;
-          entity_id: string;
-          entity_type: Database["public"]["Enums"]["seo_entity_type"];
-          focus_keyword?: string | null;
-          id?: string;
-          og_description?: string | null;
-          og_image?: string | null;
-          og_title?: string | null;
-          redirect_code?: number | null;
-          redirect_to?: string | null;
-          robots_follow?: boolean;
-          robots_index?: boolean;
-          schema_json?: Json | null;
-          schema_type?: string | null;
-          score?: number;
-          title?: string | null;
-          twitter_card?: string | null;
-          updated_at?: string;
-          updated_by?: string | null;
-        };
-        Update: {
-          analysis?: Json;
-          breadcrumb_label?: string | null;
-          canonical?: string | null;
-          company_id?: string | null;
-          created_at?: string;
-          description?: string | null;
-          entity_id?: string;
-          entity_type?: Database["public"]["Enums"]["seo_entity_type"];
-          focus_keyword?: string | null;
-          id?: string;
-          og_description?: string | null;
-          og_image?: string | null;
-          og_title?: string | null;
-          redirect_code?: number | null;
-          redirect_to?: string | null;
-          robots_follow?: boolean;
-          robots_index?: boolean;
-          schema_json?: Json | null;
-          schema_type?: string | null;
-          score?: number;
-          title?: string | null;
-          twitter_card?: string | null;
-          updated_at?: string;
-          updated_by?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "seo_meta_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      seo_redirects: {
-        Row: {
-          company_id: string | null;
-          created_at: string;
-          from_path: string;
-          hits: number;
-          id: string;
-          status_code: number;
-          to_path: string;
-          updated_at: string;
-        };
-        Insert: {
-          company_id?: string | null;
-          created_at?: string;
-          from_path: string;
-          hits?: number;
-          id?: string;
-          status_code?: number;
-          to_path: string;
-          updated_at?: string;
-        };
-        Update: {
-          company_id?: string | null;
-          created_at?: string;
-          from_path?: string;
-          hits?: number;
-          id?: string;
-          status_code?: number;
-          to_path?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "seo_redirects_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      seo_settings: {
-        Row: {
-          allow_ai_bots: boolean;
-          auto_internal_links: boolean;
-          company_id: string | null;
-          created_at: string;
-          default_og_image: string | null;
-          disallow_paths: string[] | null;
-          enable_breadcrumbs: boolean;
-          enable_faq_schema: boolean;
-          id: string;
-          noindex_archives: boolean;
-          organization_json: Json | null;
-          site_name: string | null;
-          title_template: string | null;
-          twitter_handle: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          allow_ai_bots?: boolean;
-          auto_internal_links?: boolean;
-          company_id?: string | null;
-          created_at?: string;
-          default_og_image?: string | null;
-          disallow_paths?: string[] | null;
-          enable_breadcrumbs?: boolean;
-          enable_faq_schema?: boolean;
-          id?: string;
-          noindex_archives?: boolean;
-          organization_json?: Json | null;
-          site_name?: string | null;
-          title_template?: string | null;
-          twitter_handle?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          allow_ai_bots?: boolean;
-          auto_internal_links?: boolean;
-          company_id?: string | null;
-          created_at?: string;
-          default_og_image?: string | null;
-          disallow_paths?: string[] | null;
-          enable_breadcrumbs?: boolean;
-          enable_faq_schema?: boolean;
-          id?: string;
-          noindex_archives?: boolean;
-          organization_json?: Json | null;
-          site_name?: string | null;
-          title_template?: string | null;
-          twitter_handle?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "seo_settings_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: true;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      services: {
-        Row: {
-          allow_group: boolean;
-          assigned_staff_ids: string[];
-          assignment_mode: string;
-          booking_questions: Json;
-          booking_window_days: number;
-          buffer_after_min: number;
-          buffer_before_min: number;
-          cancellation_window_hours: number;
-          capacity: number;
-          company_id: string;
-          created_at: string;
-          daily_booking_cap: number | null;
-          description: string | null;
-          duration_minutes: number;
-          event_end_at: string | null;
-          event_start_at: string | null;
-          id: string;
-          is_active: boolean;
-          is_event: boolean;
-          is_recurring: boolean;
-          location_id: string | null;
-          max_party_size: number;
-          min_notice_minutes: number;
-          name: string;
-          price_cents: number;
-          recurrence_rule: string | null;
-          sort_order: number;
-          updated_at: string;
-          weekly_booking_cap: number | null;
-        };
-        Insert: {
-          allow_group?: boolean;
-          assigned_staff_ids?: string[];
-          assignment_mode?: string;
-          booking_questions?: Json;
-          booking_window_days?: number;
-          buffer_after_min?: number;
-          buffer_before_min?: number;
-          cancellation_window_hours?: number;
-          capacity?: number;
-          company_id: string;
-          created_at?: string;
-          daily_booking_cap?: number | null;
-          description?: string | null;
-          duration_minutes?: number;
-          event_end_at?: string | null;
-          event_start_at?: string | null;
-          id?: string;
-          is_active?: boolean;
-          is_event?: boolean;
-          is_recurring?: boolean;
-          location_id?: string | null;
-          max_party_size?: number;
-          min_notice_minutes?: number;
-          name: string;
-          price_cents?: number;
-          recurrence_rule?: string | null;
-          sort_order?: number;
-          updated_at?: string;
-          weekly_booking_cap?: number | null;
-        };
-        Update: {
-          allow_group?: boolean;
-          assigned_staff_ids?: string[];
-          assignment_mode?: string;
-          booking_questions?: Json;
-          booking_window_days?: number;
-          buffer_after_min?: number;
-          buffer_before_min?: number;
-          cancellation_window_hours?: number;
-          capacity?: number;
-          company_id?: string;
-          created_at?: string;
-          daily_booking_cap?: number | null;
-          description?: string | null;
-          duration_minutes?: number;
-          event_end_at?: string | null;
-          event_start_at?: string | null;
-          id?: string;
-          is_active?: boolean;
-          is_event?: boolean;
-          is_recurring?: boolean;
-          location_id?: string | null;
-          max_party_size?: number;
-          min_notice_minutes?: number;
-          name?: string;
-          price_cents?: number;
-          recurrence_rule?: string | null;
-          sort_order?: number;
-          updated_at?: string;
-          weekly_booking_cap?: number | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "services_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "services_location_id_fkey";
-            columns: ["location_id"];
-            isOneToOne: false;
-            referencedRelation: "locations";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       staff_availability: {
         Row: {
           created_at: string;
@@ -3683,78 +4233,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "staff_availability_staff_id_fkey";
-            columns: ["staff_id"];
-            isOneToOne: false;
-            referencedRelation: "staff_members";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      staff_calendar_connections: {
-        Row: {
-          access_token: string;
-          calendar_id: string;
-          company_id: string;
-          created_at: string;
-          google_email: string | null;
-          id: string;
-          last_sync_at: string | null;
-          last_sync_error: string | null;
-          last_sync_event_count: number;
-          provider: string;
-          refresh_token: string;
-          staff_id: string;
-          sync_status: string;
-          sync_token: string | null;
-          token_expires_at: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          access_token: string;
-          calendar_id?: string;
-          company_id: string;
-          created_at?: string;
-          google_email?: string | null;
-          id?: string;
-          last_sync_at?: string | null;
-          last_sync_error?: string | null;
-          last_sync_event_count?: number;
-          provider?: string;
-          refresh_token: string;
-          staff_id: string;
-          sync_status?: string;
-          sync_token?: string | null;
-          token_expires_at?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          access_token?: string;
-          calendar_id?: string;
-          company_id?: string;
-          created_at?: string;
-          google_email?: string | null;
-          id?: string;
-          last_sync_at?: string | null;
-          last_sync_error?: string | null;
-          last_sync_event_count?: number;
-          provider?: string;
-          refresh_token?: string;
-          staff_id?: string;
-          sync_status?: string;
-          sync_token?: string | null;
-          token_expires_at?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "staff_calendar_connections_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "staff_calendar_connections_staff_id_fkey";
             columns: ["staff_id"];
             isOneToOne: false;
             referencedRelation: "staff_members";
@@ -3816,164 +4294,6 @@ export type Database = {
           },
         ];
       };
-      staff_members: {
-        Row: {
-          avatar_url: string | null;
-          bio: string | null;
-          company_id: string;
-          created_at: string;
-          display_name: string;
-          id: string;
-          location_id: string | null;
-          sort_order: number;
-          title: string | null;
-          updated_at: string;
-          user_id: string | null;
-        };
-        Insert: {
-          avatar_url?: string | null;
-          bio?: string | null;
-          company_id: string;
-          created_at?: string;
-          display_name: string;
-          id?: string;
-          location_id?: string | null;
-          sort_order?: number;
-          title?: string | null;
-          updated_at?: string;
-          user_id?: string | null;
-        };
-        Update: {
-          avatar_url?: string | null;
-          bio?: string | null;
-          company_id?: string;
-          created_at?: string;
-          display_name?: string;
-          id?: string;
-          location_id?: string | null;
-          sort_order?: number;
-          title?: string | null;
-          updated_at?: string;
-          user_id?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "staff_members_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "staff_members_location_id_fkey";
-            columns: ["location_id"];
-            isOneToOne: false;
-            referencedRelation: "locations";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      staff_time_off: {
-        Row: {
-          created_at: string;
-          ends_at: string;
-          id: string;
-          reason: string | null;
-          staff_id: string;
-          starts_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          created_at?: string;
-          ends_at: string;
-          id?: string;
-          reason?: string | null;
-          staff_id: string;
-          starts_at: string;
-          updated_at?: string;
-        };
-        Update: {
-          created_at?: string;
-          ends_at?: string;
-          id?: string;
-          reason?: string | null;
-          staff_id?: string;
-          starts_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "staff_time_off_staff_id_fkey";
-            columns: ["staff_id"];
-            isOneToOne: false;
-            referencedRelation: "staff_members";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      subscriptions: {
-        Row: {
-          cancel_at_period_end: boolean;
-          company_id: string;
-          created_at: string;
-          current_period_end: string | null;
-          current_period_start: string | null;
-          id: string;
-          payment_provider: string | null;
-          plan_id: string;
-          provider_customer_id: string | null;
-          provider_subscription_id: string | null;
-          status: Database["public"]["Enums"]["subscription_status"];
-          trial_ends_at: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          cancel_at_period_end?: boolean;
-          company_id: string;
-          created_at?: string;
-          current_period_end?: string | null;
-          current_period_start?: string | null;
-          id?: string;
-          payment_provider?: string | null;
-          plan_id: string;
-          provider_customer_id?: string | null;
-          provider_subscription_id?: string | null;
-          status?: Database["public"]["Enums"]["subscription_status"];
-          trial_ends_at?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          cancel_at_period_end?: boolean;
-          company_id?: string;
-          created_at?: string;
-          current_period_end?: string | null;
-          current_period_start?: string | null;
-          id?: string;
-          payment_provider?: string | null;
-          plan_id?: string;
-          provider_customer_id?: string | null;
-          provider_subscription_id?: string | null;
-          status?: Database["public"]["Enums"]["subscription_status"];
-          trial_ends_at?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "subscriptions_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: true;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "subscriptions_plan_id_fkey";
-            columns: ["plan_id"];
-            isOneToOne: false;
-            referencedRelation: "plans";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       support_tickets: {
         Row: {
           admin_notes: string | null;
@@ -4016,51 +4336,6 @@ export type Database = {
           subject?: string;
           updated_at?: string;
           user_id?: string | null;
-        };
-        Relationships: [];
-      };
-      system_updates: {
-        Row: {
-          created_at: string;
-          error: string | null;
-          finished_at: string | null;
-          id: string;
-          kind: string;
-          log: string;
-          previous_tag: string | null;
-          progress: Json;
-          requested_by: string | null;
-          started_at: string | null;
-          status: string;
-          target_tag: string;
-        };
-        Insert: {
-          created_at?: string;
-          error?: string | null;
-          finished_at?: string | null;
-          id?: string;
-          kind?: string;
-          log?: string;
-          previous_tag?: string | null;
-          progress?: Json;
-          requested_by?: string | null;
-          started_at?: string | null;
-          status?: string;
-          target_tag: string;
-        };
-        Update: {
-          created_at?: string;
-          error?: string | null;
-          finished_at?: string | null;
-          id?: string;
-          kind?: string;
-          log?: string;
-          previous_tag?: string | null;
-          progress?: Json;
-          requested_by?: string | null;
-          started_at?: string | null;
-          status?: string;
-          target_tag?: string;
         };
         Relationships: [];
       };
@@ -4209,50 +4484,6 @@ export type Database = {
           rating?: number;
           sort_order?: number;
           updated_at?: string;
-        };
-        Relationships: [];
-      };
-      user_custom_roles: {
-        Row: {
-          assigned_at: string;
-          custom_role_id: string;
-          user_id: string;
-        };
-        Insert: {
-          assigned_at?: string;
-          custom_role_id: string;
-          user_id: string;
-        };
-        Update: {
-          assigned_at?: string;
-          custom_role_id?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "user_custom_roles_custom_role_id_fkey";
-            columns: ["custom_role_id"];
-            isOneToOne: false;
-            referencedRelation: "custom_roles";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      user_roles: {
-        Row: {
-          id: string;
-          role: Database["public"]["Enums"]["app_role"];
-          user_id: string;
-        };
-        Insert: {
-          id?: string;
-          role: Database["public"]["Enums"]["app_role"];
-          user_id: string;
-        };
-        Update: {
-          id?: string;
-          role?: Database["public"]["Enums"]["app_role"];
-          user_id?: string;
         };
         Relationships: [];
       };
@@ -4874,31 +5105,386 @@ export type Database = {
       };
     };
     Views: {
+      db_query_hotspots: {
+        Row: {
+          query_hash: string | null;
+          query_preview: string | null;
+          calls: unknown /* int8 */ | null;
+          total_ms: number | null;
+          mean_ms: number | null;
+          max_ms: number | null;
+          per_call_ms: number | null;
+          row_count: unknown /* int8 */ | null;
+          cache_hits: unknown /* int8 */ | null;
+          disk_reads: unknown /* int8 */ | null;
+        };
+        Relationships: [];
+      };
+      pg_stat_statements: {
+        Row: {
+          userid: unknown /* oid */ | null;
+          dbid: unknown /* oid */ | null;
+          toplevel: unknown /* bool */ | null;
+          queryid: unknown /* int8 */ | null;
+          query: string | null;
+          plans: unknown /* int8 */ | null;
+          total_plan_time: unknown /* float8 */ | null;
+          min_plan_time: unknown /* float8 */ | null;
+          max_plan_time: unknown /* float8 */ | null;
+          mean_plan_time: unknown /* float8 */ | null;
+          stddev_plan_time: unknown /* float8 */ | null;
+          calls: unknown /* int8 */ | null;
+          total_exec_time: unknown /* float8 */ | null;
+          min_exec_time: unknown /* float8 */ | null;
+          max_exec_time: unknown /* float8 */ | null;
+          mean_exec_time: unknown /* float8 */ | null;
+          stddev_exec_time: unknown /* float8 */ | null;
+          rows: unknown /* int8 */ | null;
+          shared_blks_hit: unknown /* int8 */ | null;
+          shared_blks_read: unknown /* int8 */ | null;
+          shared_blks_dirtied: unknown /* int8 */ | null;
+          shared_blks_written: unknown /* int8 */ | null;
+          local_blks_hit: unknown /* int8 */ | null;
+          local_blks_read: unknown /* int8 */ | null;
+          local_blks_dirtied: unknown /* int8 */ | null;
+          local_blks_written: unknown /* int8 */ | null;
+          temp_blks_read: unknown /* int8 */ | null;
+          temp_blks_written: unknown /* int8 */ | null;
+          shared_blk_read_time: unknown /* float8 */ | null;
+          shared_blk_write_time: unknown /* float8 */ | null;
+          local_blk_read_time: unknown /* float8 */ | null;
+          local_blk_write_time: unknown /* float8 */ | null;
+          temp_blk_read_time: unknown /* float8 */ | null;
+          temp_blk_write_time: unknown /* float8 */ | null;
+          wal_records: unknown /* int8 */ | null;
+          wal_fpi: unknown /* int8 */ | null;
+          wal_bytes: number | null;
+          wal_buffers_full: unknown /* int8 */ | null;
+          jit_functions: unknown /* int8 */ | null;
+          jit_generation_time: unknown /* float8 */ | null;
+          jit_inlining_count: unknown /* int8 */ | null;
+          jit_inlining_time: unknown /* float8 */ | null;
+          jit_optimization_count: unknown /* int8 */ | null;
+          jit_optimization_time: unknown /* float8 */ | null;
+          jit_emission_count: unknown /* int8 */ | null;
+          jit_emission_time: unknown /* float8 */ | null;
+          jit_deform_count: unknown /* int8 */ | null;
+          jit_deform_time: unknown /* float8 */ | null;
+          parallel_workers_to_launch: unknown /* int8 */ | null;
+          parallel_workers_launched: unknown /* int8 */ | null;
+          stats_since: unknown /* timestamptz */ | null;
+          minmax_stats_since: unknown /* timestamptz */ | null;
+        };
+        Relationships: [];
+      };
+      pg_stat_statements_info: {
+        Row: {
+          dealloc: unknown /* int8 */ | null;
+          stats_reset: unknown /* timestamptz */ | null;
+        };
+        Relationships: [];
+      };
       published_pages: {
         Row: {
-          blocks: Json;
-          company_id: string;
-          page_id: string;
-          page_seo: Json;
-          published_at: string | null;
-          slug: string;
-          title: string;
-          version_id: string;
-          version_no: number;
-          version_seo: Json;
+          page_id: string | null;
+          company_id: string | null;
+          slug: string | null;
+          title: string | null;
+          page_seo: Json | null;
+          published_at: unknown /* timestamptz */ | null;
+          version_id: string | null;
+          version_no: unknown /* int4 */ | null;
+          blocks: Json | null;
+          version_seo: Json | null;
         };
-        Relationships: [
-          {
-            foreignKeyName: "pages_company_id_fkey";
-            columns: ["company_id"];
-            isOneToOne: false;
-            referencedRelation: "companies";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
+      };
+      published_posts: {
+        Row: {
+          post_id: string | null;
+          company_id: string | null;
+          slug: string | null;
+          title: string | null;
+          excerpt: string | null;
+          content_json: Json | null;
+          post_seo: Json | null;
+          published_at: unknown /* timestamptz */ | null;
+          company_slug: string | null;
+        };
+        Relationships: [];
       };
     };
     Functions: {
+      assert_governed_page_blocks: { Args: {
+            _blocks: Json;
+          }; Returns: unknown };
+      availability_slots_authoritative: { Args: {
+            _company_id: string;
+            _service_id: string;
+            _staff_id: string;
+            _local_date: string;
+            _party_size: number;
+          }; Returns: number };
+      booking_blocks_for_day: { Args: {
+            _company_id: string;
+            _staff_id: string;
+            _day: string;
+          }; Returns: number };
+      booking_by_management_token: { Args: {
+            _token: string;
+          }; Returns: Json };
+      booking_overlap_party: { Args: {
+            _company_id: string;
+            _service_id: string;
+            _staff_id: string;
+            _slot_start: string;
+            _slot_end: string;
+            _buffer_before_minutes: number;
+            _buffer_after_minutes: number;
+            _is_event: boolean;
+            _exclude_booking_id: string;
+          }; Returns: number };
+      booking_round_robin_staff: { Args: {
+            _company_id: string;
+          }; Returns: string };
+      booking_team_has_clash: { Args: {
+            _company_id: string;
+            _slot_start: string;
+            _slot_end: string;
+            _exclude_booking_id: string;
+          }; Returns: boolean };
+      bump_company_schedule_version: { Args: {
+            _company_id: string;
+          }; Returns: unknown };
+      bump_company_schedule_version_from_company_row: { Args: {
+            never
+          }; Returns: unknown };
+      bump_company_schedule_version_from_staff_row: { Args: {
+            never
+          }; Returns: unknown };
+      cancel_booking_by_customer: { Args: {
+            _booking_id: string;
+            _customer_email: string;
+            _reason: string;
+          }; Returns: Json };
+      cancel_booking_by_management_token: { Args: {
+            _token: string;
+            _reason: string;
+          }; Returns: Json };
+      claim_inbound_webhook_event: { Args: {
+            _provider: string;
+            _event_id: string;
+            _event_type: string;
+          }; Returns: boolean };
+      complete_inbound_webhook_event: { Args: {
+            _provider: string;
+            _event_id: string;
+          }; Returns: unknown };
+      count_abuse_reports: { Args: {
+            _tenant_id: string;
+          }; Returns: number };
+      count_service_bookings: { Args: {
+            _service_id: string;
+            _from: string;
+            _to: string;
+          }; Returns: number };
+      create_page_draft_for_editor: { Args: {
+            _company_id: string;
+            _slug: string;
+            _title: string;
+            _blocks: Json;
+            _seo: Json;
+            _operation_id: string;
+          }; Returns: string };
+      create_public_booking_serialized: { Args: {
+            _company_id: string;
+            _service_id: string;
+            _staff_id: string;
+            _scheduled_at: string;
+            _customer_name: string;
+            _customer_email: string;
+            _customer_phone: string;
+            _notes: string;
+            _party_size: number;
+            _question_answers: Json;
+            _customer_account_id: string;
+          }; Returns: Json };
+      enforce_cms_operation_event_integrity: { Args: {
+            never
+          }; Returns: unknown };
+      enforce_company_member_role_history_integrity: { Args: {
+            never
+          }; Returns: unknown };
+      enforce_page_lifecycle_event_integrity: { Args: {
+            never
+          }; Returns: unknown };
+      enforce_page_versions_integrity: { Args: {
+            never
+          }; Returns: unknown };
+      enforce_post_operation_event_integrity: { Args: {
+            never
+          }; Returns: unknown };
+      enforce_post_revisions_integrity: { Args: {
+            never
+          }; Returns: unknown };
+      fail_inbound_webhook_event: { Args: {
+            _provider: string;
+            _event_id: string;
+            _error: string;
+          }; Returns: unknown };
+      get_db_hotspots: { Args: {
+            _limit: number;
+          }; Returns: number };
+      handle_new_user: { Args: {
+            never
+          }; Returns: unknown };
+      has_permission: { Args: {
+            _user_id: string;
+            _permission: string;
+            _company_id: string;
+          }; Returns: boolean };
+      has_role: { Args: {
+            _user_id: string;
+            _role: unknown;
+          }; Returns: boolean };
+      is_booking_slot_available_authoritative: { Args: {
+            _company_id: string;
+            _service_id: string;
+            _slot_start: string;
+            _party_size: number;
+          }; Returns: boolean };
+      is_company_member: { Args: {
+            _company: string;
+            _user: string;
+          }; Returns: boolean };
+      is_email_blocklisted: { Args: {
+            _email: string;
+            _tenant_id: string;
+          }; Returns: boolean };
+      jsonb_text: { Args: {
+            node: Json;
+          }; Returns: string };
+      page_versions_fill_block_text: { Args: {
+            never
+          }; Returns: unknown };
+      pg_stat_statements: { Args: {
+            showtext: boolean;
+            userid: unknown;
+            dbid: unknown;
+            toplevel: boolean;
+            queryid: number;
+            query: string;
+            plans: number;
+            total_plan_time: unknown;
+            min_plan_time: unknown;
+            max_plan_time: unknown;
+            mean_plan_time: unknown;
+            stddev_plan_time: unknown;
+            calls: number;
+            total_exec_time: unknown;
+            min_exec_time: unknown;
+            max_exec_time: unknown;
+            mean_exec_time: unknown;
+            stddev_exec_time: unknown;
+            rows: number;
+            shared_blks_hit: number;
+            shared_blks_read: number;
+            shared_blks_dirtied: number;
+            shared_blks_written: number;
+            local_blks_hit: number;
+            local_blks_read: number;
+            local_blks_dirtied: number;
+            local_blks_written: number;
+            temp_blks_read: number;
+            temp_blks_written: number;
+            shared_blk_read_time: unknown;
+            shared_blk_write_time: unknown;
+            local_blk_read_time: unknown;
+            local_blk_write_time: unknown;
+            temp_blk_read_time: unknown;
+            temp_blk_write_time: unknown;
+            wal_records: number;
+            wal_fpi: number;
+            wal_bytes: number;
+            wal_buffers_full: number;
+            jit_functions: number;
+            jit_generation_time: unknown;
+            jit_inlining_count: number;
+            jit_inlining_time: unknown;
+            jit_optimization_count: number;
+            jit_optimization_time: unknown;
+            jit_emission_count: number;
+            jit_emission_time: unknown;
+            jit_deform_count: number;
+            jit_deform_time: unknown;
+            parallel_workers_to_launch: number;
+            parallel_workers_launched: number;
+            stats_since: string;
+            minmax_stats_since: string;
+          }; Returns: unknown[] };
+      pg_stat_statements_info: { Args: {
+            dealloc: number;
+            stats_reset: string;
+          }; Returns: unknown };
+      pg_stat_statements_reset: { Args: {
+            userid: unknown;
+            dbid: unknown;
+            queryid: number;
+            minmax_only: boolean;
+          }; Returns: string };
+      posts_fill_content_text: { Args: {
+            never
+          }; Returns: unknown };
+      promote_scheduled_pages: { Args: {
+            never
+          }; Returns: number };
+      prune_observability: { Args: {
+            _analytics_days: number;
+            _errors_days: number;
+            _notifications_days: number;
+          }; Returns: number };
+      purge_stale_autosaves: { Args: {
+            never
+          }; Returns: number };
+      record_company_member_role_history: { Args: {
+            never
+          }; Returns: unknown };
+      record_not_found: { Args: {
+            _company_id: string;
+            _path: string;
+          }; Returns: unknown };
+      reschedule_booking_by_management_token: { Args: {
+            _token: string;
+            _scheduled_at: string;
+          }; Returns: Json };
+      reset_db_hotspots: { Args: {
+            never
+          }; Returns: unknown };
+      save_page_draft_for_editor: { Args: {
+            _page_id: string;
+            _expected_version: number;
+            _operation_id: string;
+            _title: string;
+            _blocks: Json;
+            _seo: Json;
+            _note: string;
+          }; Returns: string };
+      set_updated_at: { Args: {
+            never
+          }; Returns: unknown };
+      slugify: { Args: {
+            input: string;
+          }; Returns: string };
+      touch_updated_at: { Args: {
+            never
+          }; Returns: unknown };
+      transition_page_for_governed_publication: { Args: {
+            _page_id: string;
+            _expected_version: number;
+            _operation_id: string;
+            _command: string;
+            _reason: string;
+          }; Returns: string };
       availability_slots_authoritative: {
         Args: {
           _company_id: string;
@@ -5191,167 +5777,8 @@ export type Database = {
         }[];
       };
     };
-    Enums: {
-      app_role: "super_admin" | "owner" | "staff";
-      booking_status: "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
-      cms_kind: "blog" | "doc" | "legal";
-      seo_entity_type:
-        | "landing"
-        | "marketing_page"
-        | "cms_post"
-        | "tenant_home"
-        | "tenant_page"
-        | "service"
-        | "event"
-        | "location"
-        | "blog_post";
-      subscription_status: "trialing" | "active" | "past_due" | "cancelled" | "paused";
-      support_ticket_category: "account_recovery" | "billing" | "technical" | "other";
-      support_ticket_status: "open" | "in_progress" | "resolved" | "closed";
-      tenant_domain_cert_status: "none" | "pending" | "issued" | "renew_failed";
-      tenant_domain_status: "pending" | "verifying" | "verified" | "active" | "failed" | "removed";
-      tenant_domain_verify_method: "txt" | "http" | "cname";
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
   };
 };
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
-
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
-
-export type Tables<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R;
-    }
-    ? R
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R;
-      }
-      ? R
-      : never
-    : never;
-
-export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I;
-    }
-    ? I
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I;
-      }
-      ? I
-      : never
-    : never;
-
-export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U;
-    }
-    ? U
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U;
-      }
-      ? U
-      : never
-    : never;
-
-export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never;
-
-export type CompositeTypes<
-  PublicCompositeTypeNameOrOptions extends
-    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
-  }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never;
-
-export const Constants = {
-  public: {
-    Enums: {
-      app_role: ["super_admin", "owner", "staff"],
-      booking_status: ["pending", "confirmed", "completed", "cancelled", "no_show"],
-      cms_kind: ["blog", "doc", "legal"],
-      seo_entity_type: [
-        "landing",
-        "marketing_page",
-        "cms_post",
-        "tenant_home",
-        "tenant_page",
-        "service",
-        "event",
-        "location",
-        "blog_post",
-      ],
-      subscription_status: ["trialing", "active", "past_due", "cancelled", "paused"],
-      support_ticket_category: ["account_recovery", "billing", "technical", "other"],
-      support_ticket_status: ["open", "in_progress", "resolved", "closed"],
-      tenant_domain_cert_status: ["none", "pending", "issued", "renew_failed"],
-      tenant_domain_status: ["pending", "verifying", "verified", "active", "failed", "removed"],
-      tenant_domain_verify_method: ["txt", "http", "cname"],
-    },
-  },
-} as const;
+export type Tables = Database["public"]["Tables"];
+export type Views = Database["public"]["Views"];

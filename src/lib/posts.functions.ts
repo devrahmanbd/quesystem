@@ -123,14 +123,8 @@ async function recordPostOperation(
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function lookupReplay(context: any, operationId: string) {
-  const { data: replayed } = await context.supabase
-    .from("post_operation_events")
-    .select("command, result")
-    .eq("operation_id", operationId)
-    .maybeSingle();
-  return replayed
-    ? { ...(replayed.result as Record<string, unknown>), __replayed: replayed.command }
-    : null;
+  const op = await postsRepository.findOperation(context.supabase, operationId);
+  return op ? { ...op.result, __replayed: op.command } : null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

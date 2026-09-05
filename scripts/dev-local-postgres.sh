@@ -63,6 +63,7 @@ SQL
 # Migration chain for the content-platform suites (order matters).
 MIGRATIONS=(
   20260621123443_426527ce-1c29-43eb-a67a-65bdc6ecdfd2   # base: companies, members, app_role, user_roles
+  20260621185331_346798e3-724e-47b9-bcf5-63c443673148   # services scheduling buffers
   20260728092633_9c69c93f-08b0-4e0f-9f8d-37d3b7f1e9e5   # plans + reconciliations
   20260625103451_b8bf69cd-353c-49e8-824b-7955b357a005   # permissions + has_permission
   20260621150212_1dc9a5a2-026e-4918-80a7-02f1adab0e56   # pages, page_versions, navigation
@@ -83,6 +84,15 @@ MIGRATIONS=(
   20260904091120_phase_c_redirects_menus_settings
   20260904091130_phase_c_post_ops_cron
   20260904091140_phase_c_search_integrity
+  # RPC migrations referenced by app code (booking ops, blocklist, webhooks, experiments)
+  20260625140135_6d4cdf35-405c-4ac3-ae10-3471b4a715e1
+  20260728123405_5996dd38-2c74-4079-b7b4-39e3528a73b1   # service min_notice/policies
+  20260825190000_p3_authoritative_availability          # P3 availability columns + functions
+  20260626092336_46d62c92-2ca8-41f4-8030-927f92179bc4
+  20260625152200_309cb01f-22d7-4947-a841-98725810b17d   # bookings.management_token + customer tokens
+  20260627033500_public_booking_rls_rpc
+  20260814091000_webhook_idempotency
+  20260818000001_phase15_blocklist
 )
 for m in "${MIGRATIONS[@]}"; do
   file=$(ls "$M/$m"*.sql 2>/dev/null | head -1) || true
