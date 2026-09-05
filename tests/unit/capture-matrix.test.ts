@@ -6,7 +6,7 @@
  *   2. Every closed set (viewports, states, surfaces, matrix rows) rejects
  *      invented tokens by positive probe — the build fails when someone
  *      invents a surface instead of amending the contract.
- *   3. The TODO §9.2 triplet (1440/768/375) is the only viewport set, with
+ *   3. The TODO.md §9.2 triplet (1440/768/375) is the only viewport set, with
  *      real pixel specs for Playwright.
  *   4. Every §9.2 surface from the TODO is present in the matrix.
  *   5. Provenance validation fails entries missing any required field.
@@ -73,7 +73,7 @@ describe("Phase 9.2 contract identity", () => {
  * 2. Closed sets reject invented tokens.
  * --------------------------------------------------------------------------- */
 describe("closed viewport set", () => {
-  it("covers exactly the TODO §9.2 triplet", () => {
+  it("covers exactly the TODO.md §9.2 triplet", () => {
     expect([...CAPTURE_MATRIX_VIEWPORTS]).toEqual(["desktop-1440", "tablet-768", "mobile-375"]);
   });
 
@@ -119,7 +119,7 @@ describe("closed capture-state set", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 3. The matrix rows are contract-clean and cover the TODO §9.2 surfaces.
+ * 3. The matrix rows are contract-clean and cover the TODO.md §9.2 surfaces.
  * --------------------------------------------------------------------------- */
 describe("capture matrix coverage", () => {
   const todoSurfaces = [
@@ -142,7 +142,7 @@ describe("capture matrix coverage", () => {
     expect(validateCaptureMatrixRows(CAPTURE_MATRICES)).toBe(true);
   });
 
-  it("covers every TODO §9.2 surface exactly once", () => {
+  it("covers every TODO.md §9.2 surface exactly once", () => {
     const surfaces = CAPTURE_MATRICES.map((row) => row.surface);
     for (const surface of todoSurfaces) {
       expect(surfaces).toContain(surface);
