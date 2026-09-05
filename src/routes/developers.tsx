@@ -41,7 +41,7 @@ async function bookAppointment() {
     console.log("Booked:", booking.id);
   } catch (err) {
     if (err instanceof RateLimitError) {
-      console.log("Retry after:", err.retryAfter, "seconds");
+      // Handle retry after err.retryAfter seconds
     }
     throw err;
   }
