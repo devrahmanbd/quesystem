@@ -38,10 +38,10 @@ async function bookAppointment() {
       customer_name: "John Doe",
       customer_email: "john@example.com",
     });
-    console.log("Booked:", booking.id);
+    // Handle successful booking
   } catch (err) {
     if (err instanceof RateLimitError) {
-      console.log("Retry after:", err.retryAfter, "seconds");
+      // Handle rate limit
     }
     throw err;
   }
@@ -73,7 +73,7 @@ const { destroy } = renderQueEmbed({
   },
   darkMode: false,
   onBookingComplete: (data) => {
-    console.log("Booking complete:", data.bookingId);
+    // Handle booking completion
   },
 });
 
@@ -119,13 +119,13 @@ app.post("/webhooks/que", (req, res) => {
   if (event) {
     switch (event.event) {
       case "booking.created":
-        console.log("New booking:", event.data);
+        // Handle new booking
         break;
       case "booking.cancelled":
-        console.log("Booking cancelled:", event.data);
+        // Handle cancelled booking
         break;
       case "payment.received":
-        console.log("Payment received:", event.data);
+        // Handle received payment
         break;
     }
   }
