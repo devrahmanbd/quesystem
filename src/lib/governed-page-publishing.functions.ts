@@ -595,3 +595,280 @@ export const updatePageLayoutSettings = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+// -----------------------------------------------------------------------------
+// Schedule workflow (TODO.md step 62): tz-aware scheduled publishing.
+// -----------------------------------------------------------------------------
+
+const ScheduleSchema = z.object({
+  companyId: z.string().uuid(),
+  pageId: z.string().uuid(),
+  scheduledFor: z.string().datetime(),
+  operationId: z.string().uuid(),
+});
+
+/**
+ * Schedules a draft/in-review page for publication at a future instant.
+ * The instant is supplied as UTC (the client renders the picker in the
+ * company timezone). Promotion itself runs through promote_scheduled_pages().
+ * Authority: pages.publish. Audited with before/after.
+ */
+export const scheduleGovernedPage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => ScheduleSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertPageCapability(context, data.companyId, "pages.publish");
+    const rl = await rateLimit({
+      bucket: CONTENT_RATE_LIMITS["content.publish"].bucket,
+      key: context.userId,
+      tier: CONTENT_RATE_LIMITS["content.publish"].tier,
+      limit: CONTENT_RATE_LIMITS["content.publish"].limit,
+      windowSec: 60,
+      tenantId: data.companyId,
+    });
+    if (!rl.ok) operationError({ code: "RATE_LIMITED" });
+
+    const when = new Date(data.scheduledFor);
+    if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
+      throw new Error("Schedule time must be in the future.");
+    }
+
+    const { data: page } = await context.supabase
+      .from("pages")
+      .select("id, status, scheduled_for, operation_version")
+      .eq("id", data.pageId)
+      .eq("company_id", data.companyId)
+      .single();
+    if (!page) operationError({ code: "P0002" });
+    if (!["draft", "in_review"].includes(page.status)) {
+      throw new Error("Only draft or in-review pages can be scheduled.");
+    }
+    const { data: latestVersion } = await context.supabase
+      .from("page_versions")
+      .select("id")
+      .eq("page_id", data.pageId)
+      .order("version_no", { ascending: false })
+      .limit(1)
+      .single();
+    if (!latestVersion) operationError({ code: "P0001" });
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("pages")
+      .update({
+        status: "scheduled",
+        scheduled_for: when.toISOString(),
+        scheduled_version_id: latestVersion.id,
+        updated_by: context.userId,
+      })
+      .eq("id", data.pageId)
+      .eq("company_id", data.companyId);
+    if (error) operationError(error);
+
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "content.update",
+      targetType: "page_schedule",
+      targetId: data.pageId,
+      companyId: data.companyId,
+      before: { status: page.status, scheduled_for: page.scheduled_for },
+      after: { status: "scheduled", scheduled_for: when.toISOString() },
+    }).catch((err) => {
+      if (err instanceof AuditUnavailableError) operationError(err);
+      throw err;
+    });
+
+    return { ok: true, scheduled_for: when.toISOString() };
+  });
+
+const CancelScheduleSchema = z.object({
+  companyId: z.string().uuid(),
+  pageId: z.string().uuid(),
+});
+
+/** Returns a scheduled page to draft without publishing. */
+export const cancelScheduleGovernedPage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => CancelScheduleSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertPageCapability(context, data.companyId, "pages.publish");
+    const { data: page } = await context.supabase
+      .from("pages")
+      .select("id, status, scheduled_for")
+      .eq("id", data.pageId)
+      .eq("company_id", data.companyId)
+      .single();
+    if (!page) operationError({ code: "P0002" });
+    if (page.status !== "scheduled") {
+      throw new Error("This page is not scheduled.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("pages")
+      .update({
+        status: "draft",
+        scheduled_for: null,
+        scheduled_version_id: null,
+        updated_by: context.userId,
+      })
+      .eq("id", data.pageId)
+      .eq("company_id", data.companyId);
+    if (error) operationError(error);
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "content.update",
+      targetType: "page_schedule",
+      targetId: data.pageId,
+      companyId: data.companyId,
+      before: { status: "scheduled", scheduled_for: page.scheduled_for },
+      after: { status: "draft" },
+    }).catch((err) => {
+      if (err instanceof AuditUnavailableError) operationError(err);
+      throw err;
+    });
+    return { ok: true };
+  });
+
+// -----------------------------------------------------------------------------
+// Trash lifecycle (TODO.md step 63): soft delete → 30-day retention → purge.
+// -----------------------------------------------------------------------------
+
+const TrashSchema = z.object({
+  companyId: z.string().uuid(),
+  pageId: z.string().uuid(),
+  reason: z.string().max(500).optional(),
+});
+
+async function pageThroughAdmin(
+  supabaseAdmin: {
+    from: (t: string) => {
+      update: (v: Record<string, unknown>) => {
+        eq: (c: string, v: unknown) => Promise<{ error: { message: string } | null }>;
+      };
+    };
+  },
+  pageId: string,
+  companyId: string,
+  patch: Record<string, unknown>,
+) {
+  const { error } = await supabaseAdmin
+    .from("pages")
+    .update(patch)
+    .eq("id", pageId)
+    .eq("company_id", companyId);
+  if (error) operationError(error);
+}
+
+/**
+ * Moves any active page to trashed (pages.delete authority — owner/admin).
+ * Audited fail-closed; trashed_at maintained for the 30-day retention clock.
+ */
+export const trashGovernedPage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => TrashSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertPageCapability(context, data.companyId, "pages.delete");
+    const { data: page } = await context.supabase
+      .from("pages")
+      .select("id, status, trashed_at")
+      .eq("id", data.pageId)
+      .eq("company_id", data.companyId)
+      .single();
+    if (!page) operationError({ code: "P0002" });
+    if (page.status === "trashed") operationError({ code: "22023" });
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await pageThroughAdmin(supabaseAdmin, data.pageId, data.companyId, {
+      status: "trashed",
+      trashed_at: new Date().toISOString(),
+      updated_by: context.userId,
+    });
+
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "content.delete",
+      targetType: "page_trash",
+      targetId: data.pageId,
+      companyId: data.companyId,
+      reason: data.reason ?? null,
+      before: { status: page.status },
+      after: { status: "trashed" },
+    }).catch((err) => {
+      if (err instanceof AuditUnavailableError) operationError(err);
+      throw err;
+    });
+    return { ok: true };
+  });
+
+const RestoreSchema = z.object({ companyId: z.string().uuid(), pageId: z.string().uuid() });
+
+/** Returns a trashed page to draft (pages.delete authority). Audited. */
+export const restoreGovernedPage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => RestoreSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertPageCapability(context, data.companyId, "pages.delete");
+    const { data: page } = await context.supabase
+      .from("pages")
+      .select("id, status")
+      .eq("id", data.pageId)
+      .eq("company_id", data.companyId)
+      .single();
+    if (!page) operationError({ code: "P0002" });
+    if (page.status !== "trashed") operationError({ code: "22023" });
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await pageThroughAdmin(supabaseAdmin, data.pageId, data.companyId, {
+      status: "draft",
+      trashed_at: null,
+      updated_by: context.userId,
+    });
+
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "content.restore",
+      targetType: "page_trash",
+      targetId: data.pageId,
+      companyId: data.companyId,
+      before: { status: "trashed" },
+      after: { status: "draft" },
+    }).catch((err) => {
+      if (err instanceof AuditUnavailableError) operationError(err);
+      throw err;
+    });
+    return { ok: true };
+  });
+
+const VersionContentSchema = z.object({
+  companyId: z.string().uuid(),
+  pageId: z.string().uuid(),
+  versionId: z.string().uuid(),
+});
+
+/** Block text + structured blocks of one version for the revisions diff view. */
+export const getGovernedVersionContent = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    VersionContentSchema.partial({ companyId: true }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const page = await pagesRepository.findCompanyRefById(context.supabase, data.pageId);
+    await requireCapability({
+      supabase: context.supabase,
+      userId: context.userId,
+      companyId: page.company_id,
+      capability: "pages.read",
+    });
+    const { data: version, error } = await context.supabase
+      .from("page_versions")
+      .select("version_no, blocks, created_at, note")
+      .eq("id", data.versionId)
+      .eq("page_id", data.pageId)
+      .single();
+    if (error) operationError(error);
+    return version;
+  });

@@ -62,4 +62,4 @@ BEGIN
       $$SELECT public.purge_stale_autosaves()$$
     );
   END IF;
-END $$;
+END $do$;

@@ -85,6 +85,7 @@ MIGRATIONS=(
   20260904091130_phase_c_post_ops_cron
   20260904091140_phase_c_search_integrity
   20260904091150_phase_c_save_slug
+  20260904091160_phase_d_trash
   # RPC migrations referenced by app code (booking ops, blocklist, webhooks, experiments)
   20260625140135_6d4cdf35-405c-4ac3-ae10-3471b4a715e1
   20260728123405_5996dd38-2c74-4079-b7b4-39e3528a73b1   # service min_notice/policies
