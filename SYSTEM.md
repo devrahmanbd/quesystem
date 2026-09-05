@@ -40,6 +40,24 @@ The platform console (`/root`) is a **control room**, not a tenant dashboard: a 
 
 The workspace rebuilds operational homes around **decisions, not metrics**: the Decision Deck (`DECISION_DECK_CONTRACT_VERSION 5.1.0`) shows what must be decided next, the Flow View (`FLOW_VIEW_CONTRACT_VERSION 5.2.0`) walks daily work in one ordered stream, and the Interaction Contract (`INTERACTION_CONTRACT_VERSION 5.3.0` in `src/lib/interaction-contract.ts`) pins how every surface commits, acknowledges, and recovers from actions. Execution routes (`EXECUTION_ROUTES_CONTRACT_VERSION 6.2.0`) make bookings, calendar, inbox, meetings, staff, and availability consistently fast to scan and act on. State integrity (`STATE_INTEGRITY_CONTRACT_VERSION 6.1.0`) governs what may be written and when.
 
+### 2.1 Content authorization map (Phase B, 2026-09-04)
+
+The content platform's authority chain — route → capability → server authority → audit — is the reference for every content surface added in this program. Guard: `requireCapability` (`src/lib/require-capability.server.ts`), resolving roles through the Phase B matrix (`content-authority.server.ts`, mirrored by migration `20260904090001`). Postgres RLS and the security-definer RPCs remain authoritative; the guard denies earlier with a generic message.
+
+| Route / surface | Capability | Server authority | Audit record |
+| --- | --- | --- | --- |
+| `/dashboard/pages` (list, drafts, editor) | `pages.read` / `pages.edit` | governed RPCs `create_page_draft_for_editor`, `save_page_draft_for_editor` | `page_lifecycle_events` (DB, append-only) |
+| Publish / schedule / revert transitions | `pages.publish` | RPC `transition_page_for_governed_publication` + `requireCapability` + rate limit `content.publish` (fail-closed) | `page_lifecycle_events` (before/after versions) |
+| Page version history drawer | `pages.read`; revert requires `pages.edit` | `listGovernedPageVersions`, `revertGovernedPageVersion` | new version note "Reverted to vN" in `page_versions` + lifecycle event |
+| `/dashboard/cms` posts | `cms.manage` (super_admin/owner via `can_edit_cms`) | `cms.functions` + `cms_post_audit_trigger` | `cms_post_versions` snapshots + `audit_log` (trigger) |
+| Publish/unpublish/delete posts | explicit `can_edit_cms` re-assertion (step 20) | `adminUpsertPost`, `adminDeletePost` with `operationId` replay ledger | `audit_log` (actor, before/after) + `cms_operation_events` (append-only, replay-safe) |
+| Media register / delete | `media.upload` / `media.delete` | `media.functions` + storage RLS + `media.upload` rate limit | `audit_log` (`content.media_register` / `content.media_delete`, fail-closed) |
+| Per-object SEO meta | `pages.edit` OR `posts.edit` (step 18 split) | `saveSeoMeta` + `seo.audit` rate limit | `audit_log` (`content.seo_update`) |
+| Global SEO (settings, redirects) | `seo.manage` | `saveSeoSettings`, `saveSeoRedirect` | `audit_log` (`content.seo_update`) |
+| Content roles (grant/change/revoke) | owner/admin only | `company_members` + Phase B role matrix | `company_member_role_history` (append-only, trigger) |
+
+**Audit retention owner:** `audit_log`, `page_lifecycle_events`, `cms_operation_events`, and `company_member_role_history` are append-only ledgers owned by platform operations (the `/root` console). Rows are never updated or deleted by application code; retention follows the platform backup/DR tiers (TODO-HARDENING Phase 18) and purge decisions belong to the platform super-admin via a reviewed procedure, never ad-hoc deletion.
+
 ## 3. Infrastructure Architecture — Self-Hosted-Only
 
 QUE is self-hosted-first. Every dependency runs on the operator's machine; no managed SaaS is required at runtime. Infrastructure is delivered through three compose profiles and an idempotent installer (`scripts/ops/install-ops-stack.sh`).
