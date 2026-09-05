@@ -125,3 +125,57 @@ describe("phase C posts/taxonomies/media migrations (steps 31–34)", () => {
     expect(media).toContain("updated_by");
   });
 });
+
+describe("phase C search/integrity migration (steps 43–45)", () => {
+  const migration = readFileSync(
+    join(process.cwd(), "supabase/migrations/20260904091140_phase_c_search_integrity.sql"),
+    "utf8",
+  );
+
+  it("page_versions is storage-layer append-only (owner/service maintenance bypass)", () => {
+    expect(migration).toContain("page_versions is append-only");
+    expect(migration).toContain("current_user IN ('postgres', 'service_role')");
+  });
+
+  it("full-text search: immutable jsonb extraction feeds generated tsvector + GIN", () => {
+    expect(migration).toContain("FUNCTION public.jsonb_text(node jsonb)");
+    expect(migration).toContain("IMMUTABLE");
+    for (const index of ["posts_search_gin", "page_versions_search_gin", "pages_search_gin"]) {
+      expect(migration).toContain(index);
+    }
+    expect(migration).toContain("GENERATED ALWAYS AS");
+  });
+
+  it("posts integrity: published requires a timestamp; scheduled is exact", () => {
+    expect(migration).toContain("CHECK (status <> 'published' OR published_at IS NOT NULL)");
+    expect(migration).toContain("CHECK ((status = 'scheduled') = (scheduled_for IS NOT NULL))");
+  });
+
+  it("updated_at maintenance reaches the previously-missing mutable tables", () => {
+    for (const table of [
+      "categories",
+      "tags",
+      "media_folders",
+      "nav_menus",
+      "nav_menu_items",
+      "seo_redirects",
+    ]) {
+      expect(migration).toContain(`${table}_touch`);
+    }
+  });
+
+  it("grants follow their DDL (the step-46 rehearsal lesson)", () => {
+    const menus = readFileSync(
+      join(
+        process.cwd(),
+        "supabase/migrations/20260904091120_phase_c_redirects_menus_settings.sql",
+      ),
+      "utf8",
+    );
+    const createAt = menus.indexOf("CREATE TABLE IF NOT EXISTS public.content_settings");
+    const grantAt = menus.lastIndexOf(
+      "GRANT INSERT, UPDATE, DELETE ON public.content_settings TO authenticated;",
+    );
+    expect(grantAt).toBeGreaterThan(createAt);
+  });
+});
