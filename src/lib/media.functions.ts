@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
+import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
 
 // -----------------------------------------------------------------------------
 // Media library (Phase 8). Files live in private 'media' bucket under
@@ -80,6 +81,17 @@ export const registerMediaAsset = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
+    const uploadRl = await rateLimit({
+      bucket: CONTENT_RATE_LIMITS["media.upload"].bucket,
+      key: context.userId,
+      tier: CONTENT_RATE_LIMITS["media.upload"].tier,
+      limit: CONTENT_RATE_LIMITS["media.upload"].limit,
+      windowSec: CONTENT_RATE_LIMITS["media.upload"].windowSec,
+      tenantId: data.companyId,
+    });
+    if (!uploadRl.ok) {
+      throw new Error("Too many uploads. Please wait a moment and try again.");
+    }
     await assertMediaCapability(context, data.companyId, "media.upload");
     // Path MUST start with the company id — storage RLS enforces this too, but
     // we double-check so the proxy route's auth scoping stays sound.
