@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
+import type { ContentAuditAction } from "@/lib/audit.server";
 
 // ---- RBAC ------------------------------------------------------------------
 // super_admin OR owner can use the CMS. Backed by the SQL helper can_edit_cms
@@ -69,6 +71,8 @@ const UpsertSchema = z.object({
   seo_title: z.string().max(200).nullable().optional(),
   seo_description: z.string().max(300).nullable().optional(),
   published: z.boolean().default(false),
+  // Idempotency key (TODO.md step 21): replayed ids return the recorded result.
+  operationId: z.string().uuid().optional(),
 });
 
 export const adminUpsertPost = createServerFn({ method: "POST" })
@@ -76,6 +80,34 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => UpsertSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertCmsAccess(context);
+    const command = data.id ? (data.published ? "publish" : "unpublish") : "create";
+
+    // Idempotency (TODO.md step 21): a replayed operation id returns the
+    // recorded result instead of re-executing the mutation.
+    if (data.operationId) {
+      const { data: replayed } = await context.supabase
+        .from("cms_operation_events")
+        .select("command, result")
+        .eq("operation_id", data.operationId)
+        .maybeSingle();
+      if (replayed) {
+        return { ...(replayed.result as Record<string, unknown>), __replayed: replayed.command };
+      }
+    }
+
+    // Publication authority (TODO.md step 20): the publish/unpublish decision
+    // is an explicit server-side assertion, not a UI flag — can_edit_cms
+    // (owner/super_admin) already gates the whole fn; this names the decision.
+    const publishStateChanged = data.id ? true : false;
+    if (data.published || command === "unpublish" || publishStateChanged) {
+      const { data: canPublish, error } = await context.supabase.rpc("can_edit_cms", {
+        _user_id: context.userId,
+      });
+      if (error || !canPublish) {
+        throw new Response("You do not have access to this action.", { status: 403 });
+      }
+    }
+
     const payload: any = {
       kind: data.kind,
       slug: data.slug,
@@ -125,17 +157,118 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
           : "update";
       await runRegen(context, trig as any, row.id);
     }
+
+    // Idempotency ledger (TODO.md step 21): record the operation so replays
+    // return this result. Fail-closed — an unrecorded operation is a retry
+    // hazard, not a success.
+    if (data.operationId) {
+      const { error: ledgerError } = await context.supabase.from("cms_operation_events").insert({
+        operation_id: data.operationId,
+        command,
+        post_id: row.id,
+        actor_id: context.userId,
+        result: { id: row.id, slug: row.slug, published: row.published },
+      });
+      if (ledgerError) {
+        console.error("cms operation ledger insert failed — failing closed", ledgerError.message);
+        throw new Response("This action could not be recorded. No success was confirmed.", {
+          status: 503,
+        });
+      }
+    }
+
+    // Audit hook (TODO.md step 19): publish/unpublish decisions record actor
+    // and before/after publish state.
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: (!data.id
+        ? "content.create"
+        : publishStateChanged
+          ? data.published
+            ? "content.publish"
+            : "content.unpublish"
+          : "content.update") as ContentAuditAction,
+      targetType: "cms_post",
+      targetId: row.id,
+      companyId: null,
+      reason: null,
+      before: data.id ? { published: wasPublished } : null,
+      after: { published: row.published },
+    }).catch((error) => {
+      if (error instanceof AuditUnavailableError) {
+        throw new Response(error.message, { status: 503 });
+      }
+      throw error;
+    });
+
     return row;
   });
 
 export const adminDeletePost = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) =>
+    z.object({ id: z.string().uuid(), operationId: z.string().uuid().optional() }).parse(d),
+  )
   .handler(async ({ context, data }) => {
     await assertCmsAccess(context);
+
+    if (data.operationId) {
+      const { data: replayed } = await context.supabase
+        .from("cms_operation_events")
+        .select("command, result")
+        .eq("operation_id", data.operationId)
+        .maybeSingle();
+      if (replayed) {
+        return {
+          ...(replayed.result as Record<string, unknown>),
+          ok: true,
+          __replayed: replayed.command,
+        };
+      }
+    }
+
+    const { data: doomed } = await context.supabase
+      .from("cms_posts")
+      .select("slug, published")
+      .eq("id", data.id)
+      .maybeSingle();
     const { error } = await context.supabase.from("cms_posts").delete().eq("id", data.id);
     if (error) throw new Response(error.message, { status: 500 });
     await runRegen(context, "delete", data.id);
+
+    if (data.operationId) {
+      const { error: ledgerError } = await context.supabase.from("cms_operation_events").insert({
+        operation_id: data.operationId,
+        command: "delete",
+        post_id: data.id,
+        actor_id: context.userId,
+        result: { id: data.id, slug: doomed?.slug ?? null },
+      });
+      if (ledgerError) {
+        console.error("cms operation ledger insert failed — failing closed", ledgerError.message);
+        throw new Response("This action could not be recorded. No success was confirmed.", {
+          status: 503,
+        });
+      }
+    }
+
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "content.delete",
+      targetType: "cms_post",
+      targetId: data.id,
+      companyId: null,
+      before: { slug: doomed?.slug ?? null, published: doomed?.published ?? null },
+      after: null,
+    }).catch((error) => {
+      if (error instanceof AuditUnavailableError) {
+        throw new Response(error.message, { status: 503 });
+      }
+      throw error;
+    });
+
     return { ok: true };
   });
 
