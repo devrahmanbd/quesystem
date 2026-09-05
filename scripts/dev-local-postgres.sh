@@ -74,6 +74,7 @@ MIGRATIONS=(
   20260904090002_phase_b_scoped_has_permission
   20260904090003_phase_b_scoped_seo_public_read
   20260904090004_phase_b_cms_operation_ledger
+  20260904091000_phase_c_pages_canonical
 )
 for m in "${MIGRATIONS[@]}"; do
   file=$(ls "$M/$m"*.sql 2>/dev/null | head -1) || true
@@ -88,6 +89,7 @@ READY=$(psql -h 127.0.0.1 -p "$PORT" -U postgres -d "$DB" -Atqc "
     when to_regclass('public.pages') is not null
      and to_regclass('public.company_member_role_history') is not null
      and to_regclass('public.cms_operation_events') is not null
+     and exists (select 1 from pg_indexes where indexname = 'pages_company_slug_active_uidx')
      and exists (select 1 from pg_enum e join pg_type t on t.oid=e.enumtypid
                  where t.typname='app_role' and e.enumlabel='content_editor')
     then 'ready' else 'missing' end;")
