@@ -128,7 +128,7 @@ export const getGovernedPage = createServerFn({ method: "GET" })
     const { data: page, error: pageError } = await context.supabase
       .from("pages")
       .select(
-        "id, company_id, slug, title, status, operation_version, published_version_id, published_at, updated_at, seo",
+        "id, company_id, slug, title, status, operation_version, published_version_id, published_at, updated_at, seo, parent_id, menu_order, template",
       )
       .eq("id", data.pageId)
       .single();
@@ -191,8 +191,14 @@ export const saveGovernedPageDraft = createServerFn({ method: "POST" })
       _blocks: data.blocks,
       _seo: data.seo,
       _note: data.note ?? null,
+      _slug: data.slug ?? null,
     });
-    if (error) operationError(error);
+    if (error) {
+      if (error.message.includes("page_save_slug_conflict")) {
+        throw new Error("That slug is already in use in this workspace.");
+      }
+      operationError(error);
+    }
     return parseRpcEnvelope(result);
   });
 
@@ -465,8 +471,14 @@ export const quickEditGovernedPage = createServerFn({ method: "POST" })
       _blocks: envelope.version.blocks,
       _seo: envelope.version.seo,
       _note: "Quick edit",
+      _slug: data.slug,
     });
-    if (error) operationError(error);
+    if (error) {
+      if (error.message.includes("page_save_slug_conflict")) {
+        throw new Error("That slug is already in use in this workspace.");
+      }
+      operationError(error);
+    }
 
     // Published slug changes earn a 301 (TODO.md step 41 rule).
     if (wasPublished && slugChanged) {
@@ -497,4 +509,89 @@ export const quickEditGovernedPage = createServerFn({ method: "POST" })
     });
 
     return row ? parseRpcEnvelope(row) : operationError({ code: "P0001" });
+  });
+
+// -----------------------------------------------------------------------------
+// Page layout settings (TODO.md steps 60–61): hierarchy, ordering, template.
+// -----------------------------------------------------------------------------
+
+const LayoutSettingsSchema = z.object({
+  companyId: z.string().uuid(),
+  pageId: z.string().uuid(),
+  parentId: z.string().uuid().nullable(),
+  menuOrder: z.number().int().min(0).max(9999),
+  template: z.enum(["blank", "landing", "about", "contact", "blog_index"]),
+});
+
+/**
+ * Parent/order/template changes for a draft page (TODO.md steps 60–61).
+ * Direct page writes are revoked — this server fn is the authority:
+ * pages.edit capability, membership, cycle prevention (walks the ancestor
+ * chain), depth cap, and an audit record with before/after.
+ */
+export const updatePageLayoutSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => LayoutSettingsSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertPageCapability(context, data.companyId, "pages.edit");
+
+    const { data: page } = await context.supabase
+      .from("pages")
+      .select("id, parent_id, menu_order, template")
+      .eq("id", data.pageId)
+      .eq("company_id", data.companyId)
+      .single();
+    if (!page) operationError({ code: "P0002" });
+
+    if (data.parentId) {
+      if (data.parentId === data.pageId) {
+        throw new Error("A page cannot be its own parent.");
+      }
+      // Walk the proposed ancestor chain — cycles and runaway depth are rejected.
+      let cursor: string | null = data.parentId;
+      for (let depth = 0; cursor && depth < 10; depth++) {
+        if (cursor === data.pageId) {
+          throw new Error("That parent would create a cycle in the page hierarchy.");
+        }
+        const { data: ancestor } = await context.supabase
+          .from("pages")
+          .select("parent_id")
+          .eq("id", cursor)
+          .maybeSingle();
+        cursor = ancestor?.parent_id ?? null;
+      }
+      if (cursor) throw new Error("Hierarchy is too deep (max 10 levels).");
+    }
+
+    // Direct writes are revoked for authenticated roles; the layout write is a
+    // governed maintenance action performed through the service client after
+    // the capability + cycle checks above.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("pages")
+      .update({
+        parent_id: data.parentId,
+        menu_order: data.menuOrder,
+        template: data.template,
+        updated_by: context.userId,
+      })
+      .eq("id", data.pageId)
+      .eq("company_id", data.companyId);
+    if (error) operationError(error);
+
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "content.update",
+      targetType: "page_layout",
+      targetId: data.pageId,
+      companyId: data.companyId,
+      before: { parent_id: page.parent_id, menu_order: page.menu_order, template: page.template },
+      after: { parent_id: data.parentId, menu_order: data.menuOrder, template: data.template },
+    }).catch((err) => {
+      if (err instanceof AuditUnavailableError) operationError(err);
+      throw err;
+    });
+
+    return { ok: true };
   });
