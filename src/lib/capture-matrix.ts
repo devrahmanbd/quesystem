@@ -52,16 +52,16 @@
 /* ---------------------------------------------------------------------------
  * Viewports.
  *
- * The TODO §9.2 triplet is explicit: 1440px, 768px, 375px. This module owns
+ * The Phase 9.2 triplet is explicit: 1440px, 768px, 375px. This module owns
  * that closed set as its own tokens — the Phase 3.2 enum stays frozen
  * (390/1440/1920) and the audit proves the relationship.
  * --------------------------------------------------------------------------- */
 export const CAPTURE_MATRIX_CONTRACT_VERSION = "9.2.0" as const;
 
 export const CAPTURE_MATRIX_VIEWPORTS = [
-  "desktop-1440", // TODO §9.2 desktop viewport
-  "tablet-768", // TODO §9.2 tablet viewport
-  "mobile-375", // TODO §9.2 mobile viewport
+  "desktop-1440", // Phase 9.2 desktop viewport
+  "tablet-768", // Phase 9.2 tablet viewport
+  "mobile-375", // Phase 9.2 mobile viewport
 ] as const;
 export type CaptureMatrixViewport = (typeof CAPTURE_MATRIX_VIEWPORTS)[number];
 

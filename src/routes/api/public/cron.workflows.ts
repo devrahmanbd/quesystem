@@ -97,40 +97,42 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
           .limit(100);
 
         let sent = 0;
-        for (const r of due ?? []) {
-          const wf = (r as { workflow?: { body: string; subject?: string; channel: string } })
-            .workflow;
-          const bk = (r as { booking?: { customer_email?: string; customer_phone?: string } })
-            .booking;
-          if (!wf || !bk) {
-            await supabaseAdmin.from("workflow_runs").update({ status: "skipped" }).eq("id", r.id);
-            continue;
-          }
-          try {
-            await send(
-              wf.channel as "email" | "sms",
-              wf.channel === "sms" ? (bk.customer_phone ?? "") : (bk.customer_email ?? ""),
-              wf.subject ?? "Reminder",
-              wf.body,
-            );
-            await supabaseAdmin
-              .from("workflow_runs")
-              .update({
-                status: "sent",
-                sent_at: new Date().toISOString(),
-              })
-              .eq("id", r.id);
-            sent++;
-          } catch (e) {
-            await supabaseAdmin
-              .from("workflow_runs")
-              .update({
-                status: "failed",
-                error: (e as Error).message,
-              })
-              .eq("id", r.id);
-          }
-        }
+        await Promise.allSettled(
+          (due ?? []).map(async (r) => {
+            const wf = (r as { workflow?: { body: string; subject?: string; channel: string } })
+              .workflow;
+            const bk = (r as { booking?: { customer_email?: string; customer_phone?: string } })
+              .booking;
+            if (!wf || !bk) {
+              await supabaseAdmin.from("workflow_runs").update({ status: "skipped" }).eq("id", r.id);
+              return;
+            }
+            try {
+              await send(
+                wf.channel as "email" | "sms",
+                wf.channel === "sms" ? (bk.customer_phone ?? "") : (bk.customer_email ?? ""),
+                wf.subject ?? "Reminder",
+                wf.body,
+              );
+              await supabaseAdmin
+                .from("workflow_runs")
+                .update({
+                  status: "sent",
+                  sent_at: new Date().toISOString(),
+                })
+                .eq("id", r.id);
+              sent++;
+            } catch (e) {
+              await supabaseAdmin
+                .from("workflow_runs")
+                .update({
+                  status: "failed",
+                  error: (e as Error).message,
+                })
+                .eq("id", r.id);
+            }
+          }),
+        );
 
         // 3. Auto-promote waitlist: find recent cancellations and notify first waiter
         const since = new Date(Date.now() - 10 * 60_000).toISOString();
