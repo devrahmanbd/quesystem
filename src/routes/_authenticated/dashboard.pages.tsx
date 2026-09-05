@@ -19,7 +19,13 @@ import {
 import { nextGovernedPageActions, type GovernedPageStatus } from "@/lib/governed-page-publishing";
 
 import { deleteMediaAsset, listMedia, registerMediaAsset } from "@/lib/media.functions";
-import { updatePageLayoutSettings } from "@/lib/governed-page-publishing.functions";
+import {
+  cancelScheduleGovernedPage,
+  restoreGovernedPage,
+  scheduleGovernedPage,
+  trashGovernedPage,
+  updatePageLayoutSettings,
+} from "@/lib/governed-page-publishing.functions";
 import { RESERVED_SLUGS, slugify } from "@/lib/slug";
 import {
   BlockSchema,
@@ -187,6 +193,7 @@ function PagesInner({ companyId }: { companyId: string }) {
   const createFn = useServerFn(createGovernedPageDraft);
   const canEdit = has("pages.edit");
   const canPublish = has("pages.publish");
+  const canDelete = has("pages.delete");
 
   const list = useQuery({
     queryKey: ["my-pages", companyId],
@@ -278,6 +285,7 @@ function PagesInner({ companyId }: { companyId: string }) {
       pages={list.data ?? []}
       canEdit={canEdit}
       canPublish={canPublish}
+      canDelete={canDelete}
       isLoading={list.isLoading}
       onOpen={setSelectedId}
       onCreate={async (input) => {
@@ -321,6 +329,7 @@ function PagesListV2({
   pages: PageRow[];
   canEdit: boolean;
   canPublish: boolean;
+  canDelete: boolean;
   isLoading: boolean;
   onOpen: (pageId: string) => void;
   onCreate: (input: { slug: string; title: string }) => Promise<{ id: string }>;
@@ -328,6 +337,7 @@ function PagesListV2({
   createError: string | null;
 }) {
   const qc = useQueryClient();
+  const saveDraftFn = useServerFn(saveGovernedPageDraft);
   const [statusView, setStatusView] = useState<StatusView>("all");
   const [search, setSearch] = useState("");
   const [sortDesc, setSortDesc] = useState(false);
@@ -411,23 +421,48 @@ function PagesListV2({
     onError: (e: Error) => setRowErr(e.message),
   });
 
+  const trash = useMutation({
+    mutationFn: (pageId: string) =>
+      trashGovernedPage({ data: { companyId, pageId, reason: "trashed from pages list" } }),
+    onSuccess: () => invalidate(),
+    onError: (e: Error) => setBulkResult(e.message),
+  });
+  const restore = useMutation({
+    mutationFn: (pageId: string) => restoreGovernedPage({ data: { companyId, pageId } }),
+    onSuccess: () => invalidate(),
+    onError: (e: Error) => setBulkResult(e.message),
+  });
+  const hardDelete = useMutation({
+    mutationFn: (pageId: string) => hardDeleteGovernedPage({ data: { companyId, pageId } }),
+    onSuccess: () => invalidate(),
+    onError: (e: Error) => setBulkResult(e.message),
+  });
+
+  // Step 65: full duplicate — blocks + SEO deep-copied into a fresh draft,
+  // slug collision handled by the governed create (slug service).
   const duplicate = useMutation({
     mutationFn: async (page: PageRow) => {
       const draft = await getDraftFn({ data: { pageId: page.id } });
-      return onCreate({
+      const created = await onCreate({
         title: `${page.title} copy`,
         slug: `${page.slug}-copy`,
-      }).then(async (created) => {
-        // blocks copy happens through the editor save; the duplicate starts
-        // from the source's blocks via a follow-up save is Phase D step 65.
-        void draft;
-        return created;
       });
+      await saveDraftFn({
+        data: {
+          pageId: created.id,
+          expectedVersion: 1,
+          operationId: crypto.randomUUID(),
+          blocks: draft.latestVersion.blocks,
+          seo: draft.latestVersion.seo ?? {},
+          title: `${page.title} copy`,
+        },
+      });
+      return created;
     },
     onSuccess: () => invalidate(),
   });
 
-  const canTrash = canPublish; // trash RPC authority lands with step 63
+  const canTrash = !canDelete; // trashed rows swap action set via canDelete
   const statusChip = (status: string) =>
     status === "published"
       ? "bg-emerald-500/15 text-emerald-300"
@@ -667,7 +702,53 @@ function PagesListV2({
                         Duplicate
                       </button>
                     )}
-                    {!canTrash && (
+                    {p.status === "trashed" ? (
+                      <>
+                        {canDelete && (
+                          <button
+                            onClick={() => restore.mutate(p.id)}
+                            disabled={restore.isPending}
+                            className="hover:underline disabled:opacity-50"
+                          >
+                            Restore
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Permanently delete "${p.title}"? This cannot be undone.`,
+                                ) &&
+                                window.confirm("Final confirmation: permanently delete this page?")
+                              ) {
+                                hardDelete.mutate(p.id);
+                              }
+                            }}
+                            disabled={hardDelete.isPending}
+                            className="text-destructive hover:underline disabled:opacity-50"
+                          >
+                            Delete permanently
+                          </button>
+                        )}
+                      </>
+                    ) : canDelete ? (
+                      <button
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Move "${p.title}" to trash? It can be restored for 30 days.`,
+                            )
+                          ) {
+                            trash.mutate(p.id);
+                          }
+                        }}
+                        disabled={trash.isPending}
+                        className="hover:underline disabled:opacity-50"
+                      >
+                        Trash
+                      </button>
+                    ) : (
                       <span
                         className="cursor-not-allowed opacity-50"
                         title="Trash requires owner or admin approval"
@@ -899,6 +980,31 @@ function PageEditor({
       qc.invalidateQueries({ queryKey: ["my-pages"] });
     },
     onError: (e: Error) => setSaveErr(e.message),
+  });
+
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const schedule = useMutation({
+    mutationFn: (iso: string) =>
+      scheduleGovernedPage({
+        data: {
+          companyId,
+          pageId,
+          scheduledFor: new Date(iso).toISOString(),
+          operationId: crypto.randomUUID(),
+        },
+      }),
+    onSuccess: () => {
+      setScheduleOpen(false);
+      qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
+      qc.invalidateQueries({ queryKey: ["my-pages", companyId] });
+    },
+  });
+  const cancelSchedule = useMutation({
+    mutationFn: () => cancelScheduleGovernedPage({ data: { companyId, pageId } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["page-draft", pageId] });
+      qc.invalidateQueries({ queryKey: ["my-pages", companyId] });
+    },
   });
 
   const transition = useMutation({
@@ -1138,10 +1244,17 @@ function PageEditor({
         </fieldset>
       )}
 
+      {scheduleOpen && (
+        <ScheduleDialog
+          busy={schedule.isPending}
+          onClose={() => setScheduleOpen(false)}
+          onConfirm={(iso) => schedule.mutate(iso)}
+        />
+      )}
       {historyOpen && (
         <HistoryDrawer
           pageId={pageId}
-          canEdit={canEdit}
+          canPublish={canPublish}
           onClose={() => setHistoryOpen(false)}
           onReverted={() => {
             setHistoryOpen(false);
@@ -1184,6 +1297,29 @@ function PageEditor({
           >
             {transition.isPending ? "Publishing…" : "Publish reviewed version"}
           </button>
+        )}
+        {(status === "draft" || status === "in_review") && canPublish && (
+          <button
+            onClick={() => setScheduleOpen(true)}
+            className="rounded border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-accent"
+          >
+            Schedule…
+          </button>
+        )}
+        {status === "scheduled" && (
+          <span className="flex items-center gap-2 rounded border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-sm text-sky-700">
+            Scheduled for{" "}
+            {draft.data.page.scheduled_for
+              ? new Date(draft.data.page.scheduled_for).toLocaleString()
+              : "—"}
+            <button
+              onClick={() => cancelSchedule.mutate()}
+              disabled={cancelSchedule.isPending}
+              className="rounded border border-border px-2 py-0.5 text-xs hover:bg-accent disabled:opacity-50"
+            >
+              Cancel schedule
+            </button>
+          </span>
         )}
         {actions.includes("return_to_draft") && (
           <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -1304,17 +1440,18 @@ function ScheduleDialog({
 
 function HistoryDrawer({
   pageId,
-  canEdit,
+  canPublish,
   onClose,
   onReverted,
 }: {
   pageId: string;
-  canEdit: boolean;
+  canPublish: boolean;
   onClose: () => void;
   onReverted: () => void;
 }) {
   const listFn = useServerFn(listGovernedPageVersions);
   const revertFn = useServerFn(revertGovernedPageVersion);
+  const contentFn = useServerFn(getGovernedVersionContent);
   const versions = useQuery({
     queryKey: ["page-versions", pageId],
     queryFn: () => listFn({ data: { pageId } }),
@@ -1324,6 +1461,17 @@ function HistoryDrawer({
       revertFn({ data: { pageId, versionId, operationId: crypto.randomUUID() } }),
     onSuccess: () => onReverted(),
   });
+  // TODO.md step 64: restore is a publication-level action gated to
+  // content.publish with a two-step confirm; diff preview loads on demand.
+  const canRestore = canPublish;
+  const [armedId, setArmedId] = useState<string | null>(null);
+  const [diffFor, setDiffFor] = useState<string | null>(null);
+  const diff = useQuery({
+    queryKey: ["page-version-diff", diffFor],
+    queryFn: () => contentFn({ data: { pageId, versionId: diffFor! } }),
+    enabled: !!diffFor,
+  });
+  const [diffText, setDiffText] = useState<string | null>(null);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
@@ -1353,29 +1501,66 @@ function HistoryDrawer({
                       <div className="mt-1 text-xs italic text-muted-foreground">{v.note}</div>
                     )}
                   </div>
-                  <button
-                    disabled={revert.isPending || !canEdit}
-                    title={
-                      canEdit
-                        ? "Creates a new draft version from this snapshot"
-                        : "Reverting requires page edit access"
-                    }
-                    aria-disabled={!canEdit}
-                    onClick={() => {
-                      if (!canEdit) return;
-                      if (
-                        confirm(
-                          `Revert to v${v.version_no}? A new draft version will be created from it.`,
-                        )
-                      ) {
-                        revert.mutate(v.id);
-                      }
-                    }}
-                    className="rounded border border-border bg-background px-2 py-1 text-xs hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Revert
-                  </button>
+                  <div className="flex flex-col items-end gap-1">
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => {
+                          setDiffFor(diffFor === v.id ? null : v.id);
+                          setDiffText(null);
+                        }}
+                        className="rounded border border-border bg-background px-2 py-1 text-xs hover:bg-accent"
+                      >
+                        {diffFor === v.id ? "Hide diff" : "Diff"}
+                      </button>
+                      <button
+                        disabled={revert.isPending || !canRestore}
+                        title={
+                          canRestore
+                            ? "Creates a new draft version from this snapshot"
+                            : "Restoring revisions requires owner or admin approval"
+                        }
+                        aria-disabled={!canRestore}
+                        onClick={() => {
+                          if (!canRestore) return;
+                          // Two-step confirm (TODO.md step 64)
+                          if (armedId !== v.id) {
+                            setArmedId(v.id);
+                            return;
+                          }
+                          setArmedId(null);
+                          revert.mutate(v.id);
+                        }}
+                        className={`rounded border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-50 ${
+                          armedId === v.id
+                            ? "border-destructive bg-destructive/10 text-destructive"
+                            : "border-border bg-background hover:bg-accent"
+                        }`}
+                      >
+                        {armedId === v.id ? "Confirm restore" : "Restore"}
+                      </button>
+                    </div>
+                  </div>
                 </div>
+                {diffFor === v.id && (
+                  <div className="mt-2 rounded border border-border bg-background p-2 font-mono text-[11px]">
+                    {diff.isLoading ? (
+                      <span className="text-muted-foreground">Loading version content…</span>
+                    ) : diffText ? (
+                      <pre className="max-h-48 overflow-auto whitespace-pre-wrap">{diffText}</pre>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          const blocks = (diff.data as { blocks?: unknown } | undefined)?.blocks;
+                          const raw = JSON.stringify(blocks, null, 2) ?? "";
+                          setDiffText(raw.length > 4000 ? `${raw.slice(0, 4000)}…` : raw);
+                        }}
+                        className="text-primary hover:underline"
+                      >
+                        Show JSON diff source
+                      </button>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
             {versions.data?.length === 0 && (
