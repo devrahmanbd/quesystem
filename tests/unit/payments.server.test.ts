@@ -114,4 +114,84 @@ describe("computeChargeable", () => {
     });
     expect(result).toEqual({ total: 0, due: 0 });
   });
+
+  it("handles negative basePriceCents as zero after Math.max", () => {
+    const result = computeChargeable({
+      basePriceCents: -1000,
+      partySize: 2,
+      paymentMode: "full",
+      depositAmountCents: 0,
+      depositPercent: 0,
+      discountCents: 0,
+    });
+    // subtotal = Math.max(0, -1000 * 2 - 0) = 0
+    expect(result).toEqual({ total: 0, due: 0 });
+  });
+
+  it("handles negative partySize as 1 due to Math.max", () => {
+    const result = computeChargeable({
+      basePriceCents: 1000,
+      partySize: -5,
+      paymentMode: "full",
+      depositAmountCents: 0,
+      depositPercent: 0,
+      discountCents: 0,
+    });
+    // subtotal = Math.max(0, 1000 * Math.max(1, -5) - 0) = 1000
+    expect(result).toEqual({ total: 1000, due: 1000 });
+  });
+
+  it("handles negative discountCents (effectively increasing price)", () => {
+    const result = computeChargeable({
+      basePriceCents: 1000,
+      partySize: 1,
+      paymentMode: "full",
+      depositAmountCents: 0,
+      depositPercent: 0,
+      discountCents: -500,
+    });
+    // subtotal = Math.max(0, 1000 * 1 - (-500)) = 1500
+    expect(result).toEqual({ total: 1500, due: 1500 });
+  });
+
+  it("handles depositPercent greater than 100", () => {
+    const result = computeChargeable({
+      basePriceCents: 1000,
+      partySize: 1,
+      paymentMode: "deposit",
+      depositAmountCents: 0,
+      depositPercent: 150,
+      discountCents: 0,
+    });
+    // pct = Math.round((1000 * 150) / 100) = 1500
+    // Math.min(1500, 1000) = 1000
+    expect(result).toEqual({ total: 1000, due: 1000 });
+  });
+
+  it("handles negative depositPercent (treated as 0)", () => {
+    const result = computeChargeable({
+      basePriceCents: 1000,
+      partySize: 1,
+      paymentMode: "deposit",
+      depositAmountCents: 0,
+      depositPercent: -10,
+      discountCents: 0,
+    });
+    // pct = 0
+    expect(result).toEqual({ total: 1000, due: 0 });
+  });
+
+  it("handles negative depositAmountCents (treated as 0 if no depositPercent)", () => {
+    const result = computeChargeable({
+      basePriceCents: 1000,
+      partySize: 1,
+      paymentMode: "deposit",
+      depositAmountCents: -500,
+      depositPercent: 0,
+      discountCents: 0,
+    });
+    // pct = 0
+    // due = args.depositAmountCents > 0 ? ... : pct -> 0
+    expect(result).toEqual({ total: 1000, due: 0 });
+  });
 });
