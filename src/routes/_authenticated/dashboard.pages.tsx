@@ -8,7 +8,9 @@ import {
   createGovernedPageDraft,
   getGovernedPage,
   initialGovernedPageBlocks,
+  listGovernedPageVersions,
   listGovernedPages,
+  revertGovernedPageVersion,
   saveGovernedPageDraft,
   transitionGovernedPage,
 } from "@/lib/governed-page-publishing.functions";
@@ -355,6 +357,7 @@ function PageEditor({
   });
 
   const [tab, setTab] = useState<Tab>("blocks");
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [seo, setSeo] = useState<Seo>({});
@@ -490,7 +493,13 @@ function PageEditor({
             {t}
           </button>
         ))}
-        <span className="ml-auto px-3 py-2 text-xs text-muted-foreground">
+        <button
+          onClick={() => setHistoryOpen(true)}
+          className="ml-auto rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          History
+        </button>
+        <span className="px-3 py-2 text-xs text-muted-foreground">
           Version {draft.data.latestVersion.version_no}
         </span>
       </div>
@@ -528,6 +537,18 @@ function PageEditor({
         </fieldset>
       )}
 
+      {historyOpen && (
+        <HistoryDrawer
+          pageId={pageId}
+          canEdit={canEdit}
+          onClose={() => setHistoryOpen(false)}
+          onReverted={() => {
+            setHistoryOpen(false);
+            void draft.refetch();
+          }}
+        />
+      )}
+
       {saveErr && <p className="text-sm text-destructive">{saveErr}</p>}
       {hasDeferredBlock && (
         <p className="rounded border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800">
@@ -557,6 +578,7 @@ function PageEditor({
           <button
             onClick={() => transition.mutate({ command: "publish_reviewed" })}
             disabled={!canPublish || transition.isPending}
+            title={canPublish ? undefined : "Publishing requires owner or admin approval"}
             className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             {transition.isPending ? "Publishing…" : "Publish reviewed version"}
@@ -570,6 +592,7 @@ function PageEditor({
               maxLength={500}
               placeholder="Reason for returning this draft"
               disabled={!canPublish || transition.isPending}
+              title={canPublish ? undefined : "Publishing requires owner or admin approval"}
               aria-label="Reason for returning the page to draft"
               className="min-w-52 flex-1 rounded border border-border bg-background px-3 py-2 text-sm"
             />
@@ -680,21 +703,24 @@ function ScheduleDialog({
 
 function HistoryDrawer({
   pageId,
+  canEdit,
   onClose,
   onReverted,
 }: {
   pageId: string;
+  canEdit: boolean;
   onClose: () => void;
   onReverted: () => void;
 }) {
-  const listFn = useServerFn(listVersions);
-  const revertFn = useServerFn(revertToVersion);
+  const listFn = useServerFn(listGovernedPageVersions);
+  const revertFn = useServerFn(revertGovernedPageVersion);
   const versions = useQuery({
     queryKey: ["page-versions", pageId],
     queryFn: () => listFn({ data: { pageId } }),
   });
   const revert = useMutation({
-    mutationFn: (versionId: string) => revertFn({ data: { pageId, versionId } }),
+    mutationFn: (versionId: string) =>
+      revertFn({ data: { pageId, versionId, operationId: crypto.randomUUID() } }),
     onSuccess: () => onReverted(),
   });
 
@@ -727,8 +753,15 @@ function HistoryDrawer({
                     )}
                   </div>
                   <button
-                    disabled={revert.isPending}
+                    disabled={revert.isPending || !canEdit}
+                    title={
+                      canEdit
+                        ? "Creates a new draft version from this snapshot"
+                        : "Reverting requires page edit access"
+                    }
+                    aria-disabled={!canEdit}
                     onClick={() => {
+                      if (!canEdit) return;
                       if (
                         confirm(
                           `Revert to v${v.version_no}? A new draft version will be created from it.`,
@@ -737,7 +770,7 @@ function HistoryDrawer({
                         revert.mutate(v.id);
                       }
                     }}
-                    className="rounded border border-border bg-background px-2 py-1 text-xs hover:bg-accent disabled:opacity-50"
+                    className="rounded border border-border bg-background px-2 py-1 text-xs hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Revert
                   </button>
@@ -1462,6 +1495,8 @@ function useMediaList(companyId: string) {
 }
 
 function MediaLibrary({ companyId }: { companyId: string }) {
+  const { has: hasPermission } = usePermissions();
+  const canDeleteMedia = hasPermission("media.delete");
   const qc = useQueryClient();
   const media = useMediaList(companyId);
   const registerFn = useServerFn(registerMediaAsset);
@@ -1559,10 +1594,18 @@ function MediaLibrary({ companyId }: { companyId: string }) {
                 <div className="flex items-center justify-between text-muted-foreground">
                   <span>{m.width && m.height ? `${m.width}×${m.height}` : "—"}</span>
                   <button
+                    disabled={!canDeleteMedia || del.isPending}
+                    title={
+                      canDeleteMedia
+                        ? "Delete this image"
+                        : "Deleting media requires owner or workspace admin access"
+                    }
+                    aria-disabled={!canDeleteMedia}
                     onClick={() => {
+                      if (!canDeleteMedia) return;
                       if (confirm("Delete this image?")) del.mutate(m.id);
                     }}
-                    className="text-destructive hover:underline"
+                    className="text-destructive hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Delete
                   </button>

@@ -45,7 +45,11 @@ export const API_V1_MAX_PAGE_SIZE = 100;
  * Resolve rate limit settings for a specific API v1 endpoint.
  * Uses endpoint-specific limits if defined, otherwise falls back to tier defaults.
  */
-export function resolveApiV1RateLimit(endpoint: string, baseLimit: number, baseWindowSec: number): {
+export function resolveApiV1RateLimit(
+  endpoint: string,
+  baseLimit: number,
+  baseWindowSec: number,
+): {
   limit: number;
   windowSec: number;
 } {
@@ -67,6 +71,7 @@ const FAIL_CLOSED_PREFIXES = [
   "mfa",
   "otp",
   "magic",
+  "content.publish",
   "booking.create",
   "payment",
   "card",
@@ -99,6 +104,32 @@ function recordSuccess() {
   breaker.failures = 0;
   breaker.openedAt = 0;
 }
+
+/**
+ * Content-surface buckets (TODO.md step 22, Phase B).
+ *
+ * Autosave bursts ride `content.save`; uploads and SEO analysis are capped to
+ * keep expensive work honest; the publish path is sensitive — its
+ * `failureMode` defaults to "closed" via FAIL_CLOSED_PREFIXES, so a degraded
+ * rate-limit backend halts publication rather than allowing unsupervised
+ * writes.
+ */
+export const CONTENT_RATE_LIMITS: Readonly<
+  Record<
+    "content.save" | "content.publish" | "media.upload" | "seo.audit",
+    {
+      bucket: string;
+      tier: RateLimitTier;
+      limit: number;
+      windowSec: number;
+    }
+  >
+> = {
+  "content.save": { bucket: "content.save", tier: "AUTHENTICATED", limit: 60, windowSec: 60 },
+  "content.publish": { bucket: "content.publish", tier: "AUTHENTICATED", limit: 10, windowSec: 60 },
+  "media.upload": { bucket: "media.upload", tier: "AUTHENTICATED", limit: 20, windowSec: 60 },
+  "seo.audit": { bucket: "seo.audit", tier: "AUTHENTICATED", limit: 30, windowSec: 60 },
+} as const;
 
 export async function rateLimit(opts: {
   bucket: string;
@@ -147,7 +178,14 @@ export async function rateLimit(opts: {
   // Fallback path: Postgres RPC.
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await (supabaseAdmin as any).rpc("check_rate_limit", {
+    const { data, error } = await (
+      supabaseAdmin as unknown as {
+        rpc: (
+          fn: string,
+          args: Record<string, unknown>,
+        ) => Promise<{ data: unknown; error: { message: string } | null }>;
+      }
+    ).rpc("check_rate_limit", {
       _bucket: opts.bucket,
       _key: opts.key,
       _limit: limit,
@@ -180,7 +218,8 @@ async function logDegradation(bucket: string, reason: string, tenantId?: string)
   if (!tenantId) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } =
+      await import("@/lib/security-events.server");
     await logSecurityEvent(supabaseAdmin, {
       tenantId,
       event: SECURITY_EVENTS.RATE_LIMIT_FAIL_CLOSED,
@@ -196,7 +235,8 @@ async function logRateLimitTriggered(bucket: string, key: string, tenantId?: str
   if (!tenantId) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } =
+      await import("@/lib/security-events.server");
     await logSecurityEvent(supabaseAdmin, {
       tenantId,
       event: SECURITY_EVENTS.RATE_LIMIT_TRIGGERED,

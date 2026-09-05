@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { SEO_EDIT_AUTHORITY } from "@/lib/seo-suite-contract";
+import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
 
 // Phase B (TODO.md step 18): per-object SEO rides content-edit authority;
 // global SEO surfaces require seo.manage. Denials keep the generic message.
@@ -82,6 +83,20 @@ export const saveSeoMeta = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => MetaInput.parse(i))
   .handler(async ({ data, context }) => {
+    // Phase B (TODO.md step 22): the analyzer is recomputed on every save — cap it.
+    const seoRl = await rateLimit({
+      bucket: CONTENT_RATE_LIMITS["seo.audit"].bucket,
+      key: context.userId,
+      tier: CONTENT_RATE_LIMITS["seo.audit"].tier,
+      limit: CONTENT_RATE_LIMITS["seo.audit"].limit,
+      windowSec: CONTENT_RATE_LIMITS["seo.audit"].windowSec,
+      tenantId: data.company_id ?? undefined,
+    });
+    if (!seoRl.ok) {
+      throw new Response("Too many SEO analyses. Please wait a moment and try again.", {
+        status: 429,
+      });
+    }
     if (data.company_id) {
       await assertSeoCapability(context, data.company_id, "perObject");
     }

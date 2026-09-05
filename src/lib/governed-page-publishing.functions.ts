@@ -4,6 +4,7 @@ import { z } from "zod";
 import { blockRegistry } from "@/cms/blocks/registry";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
+import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
 import {
   CreateGovernedPageInputSchema,
   GovernedPageEnvelopeSchema,
@@ -156,6 +157,16 @@ export const saveGovernedPageDraft = createServerFn({ method: "POST" })
       .eq("id", data.pageId)
       .single();
     if (pageLookupError) operationError(pageLookupError);
+    // Phase B (TODO.md step 22): autosave bursts are rate-limited per editor.
+    const saveRl = await rateLimit({
+      bucket: CONTENT_RATE_LIMITS["content.save"].bucket,
+      key: context.userId,
+      tier: CONTENT_RATE_LIMITS["content.save"].tier,
+      limit: CONTENT_RATE_LIMITS["content.save"].limit,
+      windowSec: CONTENT_RATE_LIMITS["content.save"].windowSec,
+      tenantId: pageRow.company_id,
+    });
+    if (!saveRl.ok) operationError({ code: "RATE_LIMITED" });
     await assertPageCapability(context, pageRow.company_id, "pages.edit");
     const { data: result, error } = await context.supabase.rpc("save_page_draft_for_editor", {
       _page_id: data.pageId,
@@ -180,6 +191,17 @@ export const transitionGovernedPage = createServerFn({ method: "POST" })
       .eq("id", data.pageId)
       .single();
     if (pageLookupError) operationError(pageLookupError);
+    // Phase B (TODO.md step 22): publication is a sensitive bucket — a degraded
+    // rate-limit backend fails closed (FAIL_CLOSED_PREFIXES) and blocks publishing.
+    const publishRl = await rateLimit({
+      bucket: CONTENT_RATE_LIMITS["content.publish"].bucket,
+      key: context.userId,
+      tier: CONTENT_RATE_LIMITS["content.publish"].tier,
+      limit: CONTENT_RATE_LIMITS["content.publish"].limit,
+      windowSec: CONTENT_RATE_LIMITS["content.publish"].windowSec,
+      tenantId: pageRow.company_id,
+    });
+    if (!publishRl.ok) operationError({ code: "RATE_LIMITED" });
     await assertPageCapability(context, pageRow.company_id, "pages.publish");
     const { data: result, error } = await context.supabase.rpc(
       "transition_page_for_governed_publication",
@@ -215,3 +237,71 @@ export const GovernedPageRefreshInputSchema = z.object({
   pageId: z.string().uuid(),
   expectedVersion: PageExpectedVersionSchema,
 });
+
+// Phase B (TODO.md step 23): version history for the workspace drawer.
+// Replaces the never-imported legacy listVersions/revertToVersion references
+// (module-inventory P1 defect). Reads require pages.read; revert writes a new
+// DRAFT version through the governed save RPC (pages.edit authority, RPC-side
+// replay protection via operation_id).
+
+export const listGovernedPageVersions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => PageInputSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: page, error: pageError } = await context.supabase
+      .from("pages")
+      .select("company_id")
+      .eq("id", data.pageId)
+      .single();
+    if (pageError) operationError(pageError);
+    await assertPageCapability(context, page.company_id, "pages.read");
+    const { data: rows, error } = await context.supabase
+      .from("page_versions")
+      .select("id, version_no, note, created_at")
+      .eq("page_id", data.pageId)
+      .order("version_no", { ascending: false })
+      .limit(50);
+    if (error) operationError(error);
+    return rows ?? [];
+  });
+
+export const revertGovernedPageVersion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        pageId: z.string().uuid(),
+        versionId: z.string().uuid(),
+        operationId: z.string().uuid(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: page, error: pageError } = await context.supabase
+      .from("pages")
+      .select("company_id, title, operation_version")
+      .eq("id", data.pageId)
+      .single();
+    if (pageError) operationError(pageError);
+    await assertPageCapability(context, page.company_id, "pages.edit");
+
+    const { data: version, error: versionError } = await context.supabase
+      .from("page_versions")
+      .select("version_no, blocks, seo")
+      .eq("id", data.versionId)
+      .eq("page_id", data.pageId)
+      .single();
+    if (versionError) operationError(versionError);
+
+    const { data: result, error } = await context.supabase.rpc("save_page_draft_for_editor", {
+      _page_id: data.pageId,
+      _expected_version: page.operation_version,
+      _operation_id: data.operationId,
+      _title: page.title,
+      _blocks: version.blocks,
+      _seo: version.seo,
+      _note: `Reverted to v${version.version_no}`,
+    });
+    if (error) operationError(error);
+    return parseRpcEnvelope(result);
+  });

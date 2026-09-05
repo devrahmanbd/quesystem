@@ -96,6 +96,35 @@ export const CONTENT_ROLE_PERMISSION_GRANTS: Readonly<
   staff: [],
 };
 
+/** Role → granted keys map (owner/super_admin hold everything by short-circuit). */
+export const CONTENT_PERMISSIONS_BY_ROLE: Readonly<Record<ContentAppRole, readonly string[]>> = {
+  owner: CONTENT_PERMISSION_KEYS,
+  super_admin: CONTENT_PERMISSION_KEYS,
+  workspace_admin: CONTENT_ROLE_PERMISSION_GRANTS.workspace_admin,
+  content_editor: CONTENT_ROLE_PERMISSION_GRANTS.content_editor,
+  marketing_manager: CONTENT_ROLE_PERMISSION_GRANTS.marketing_manager,
+  staff: [],
+};
+
+/**
+ * Pure matrix evaluation (TODO.md step 24): does `role` hold `capability` inside
+ * a company where the user is a member? Mirrors resolveContentAuthority exactly —
+ * owner/super_admin short-circuit, non-owner grants require membership, staff
+ * holds nothing. The customer identity never reaches this layer (denied upstream).
+ */
+export function evaluateContentCapability(
+  role: ContentAppRole,
+  capability: string,
+  opts: { isMember?: boolean } = {},
+): boolean {
+  const isMember = opts.isMember ?? true;
+  if (role === "owner" || role === "super_admin") {
+    return isMember && CONTENT_PERMISSION_KEYS.includes(capability as ContentPermission);
+  }
+  if (!isMember) return false;
+  return CONTENT_ROLE_PERMISSION_GRANTS[role]?.includes(capability as ContentPermission) ?? false;
+}
+
 export type ContentAuthorityQuery = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any;
