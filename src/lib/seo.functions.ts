@@ -4,6 +4,31 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { SEO_EDIT_AUTHORITY } from "@/lib/seo-suite-contract";
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
+import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
+
+async function recordSeoAudit(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  context: any,
+  companyId: string | null,
+  targetType: string,
+  targetId: string | null,
+  after: Record<string, unknown>,
+) {
+  await recordContentAudit({
+    supabase: context.supabase,
+    actorId: context.userId,
+    action: "content.seo_update",
+    targetType,
+    targetId,
+    companyId,
+    after,
+  }).catch((err) => {
+    if (err instanceof AuditUnavailableError) {
+      throw new Response(err.message, { status: 503 });
+    }
+    throw err;
+  });
+}
 
 // Phase B (TODO.md step 18): per-object SEO rides content-edit authority;
 // global SEO surfaces require seo.manage. Denials keep the generic message.
@@ -143,6 +168,11 @@ export const saveSeoMeta = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw new Response(error.message, { status: 500 });
+    await recordSeoAudit(context, data.company_id ?? null, "seo_meta", saved.id, {
+      entity_type: saved.entity_type,
+      entity_id: saved.entity_id,
+      score: saved.score,
+    });
     return { ...saved, _report: analyzed };
   });
 
@@ -189,6 +219,11 @@ export const saveSeoRedirect = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw new Response(error.message, { status: 500 });
+    await recordSeoAudit(context, data.company_id ?? null, "seo_redirect", saved.id, {
+      from_path: saved.from_path,
+      to_path: saved.to_path,
+      status_code: saved.status_code,
+    });
     return saved;
   });
 
