@@ -55,6 +55,9 @@ DO $$ BEGIN
   CREATE ROLE authenticated NOLOGIN; CREATE ROLE anon NOLOGIN; CREATE ROLE service_role NOLOGIN;
   GRANT authenticated, anon, service_role TO postgres;
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- Real Supabase grants workspace roles USAGE on the auth schema + EXECUTE on its helpers.
+GRANT USAGE ON SCHEMA auth TO authenticated, anon, service_role;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth TO authenticated, anon, service_role;
 SQL
 
 # Migration chain for the content-platform suites (order matters).
@@ -77,6 +80,7 @@ MIGRATIONS=(
   20260904091000_phase_c_pages_canonical
   20260904091100_phase_c_posts_taxonomies
   20260904091110_phase_c_media_folders
+  20260904091120_phase_c_redirects_menus_settings
 )
 for m in "${MIGRATIONS[@]}"; do
   file=$(ls "$M/$m"*.sql 2>/dev/null | head -1) || true
@@ -95,6 +99,9 @@ READY=$(psql -h 127.0.0.1 -p "$PORT" -U postgres -d "$DB" -Atqc "
      and to_regclass('public.posts') is not null
      and to_regclass('public.categories') is not null
      and to_regclass('public.media_folders') is not null
+     and to_regclass('public.not_found_log') is not null
+     and to_regclass('public.nav_menus') is not null
+     and to_regclass('public.content_settings') is not null
      and exists (select 1 from pg_enum e join pg_type t on t.oid=e.enumtypid
                  where t.typname='app_role' and e.enumlabel='content_editor')
     then 'ready' else 'missing' end;")
