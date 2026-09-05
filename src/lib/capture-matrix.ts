@@ -1,26 +1,26 @@
 /**
  * Capture Matrix — Phase 9.2 (Capture matrix).
  *
- * Section 9.2 of the TODO is "Capture matrix" — the release evidence must
+ * Section 9.2 of the specification is "Capture matrix" — the release evidence must
  * photograph the workspace the operator actually lives in: the owner's
- * Decision Deck and the staff's Flow View at the three TODO-mandated
+ * Decision Deck and the staff's Flow View at the three §9.2-mandated
  * viewports (1440px desktop, 768px tablet, 375px mobile), the Workline in
  * its real states, the booking timeline, inbox triage, service setup,
  * availability exceptions, the persona context switcher, and the loading /
  * empty / error / reduced-motion states that everything else passes
  * through. Every frame must carry full provenance (persona, route,
  * viewport, seed revision, capture date, source environment), every frame
- * must be reviewed against this TODO before sharing, no old concept,
+ * must be reviewed against the specification before sharing, no old concept,
  * static HTML preview, or generated mock may ever be called the live
  * dashboard, and visual regression checks must be runnable against a
  * redacted register that can never hold customer PII.
  *
  * Relationship to the Phase 3.2 evidence manifest: 3.2 owns the route x
  * persona inventory and the approval gate; 9.2 owns the STATE x VIEWPORT
- * matrix the TODO mandates and the regression/review machinery around it.
+ * matrix the specification mandates and the regression/review machinery around it.
  * The 3.2 viewport enum is deliberately untouched (it is a frozen 3.2
  * token); this module declares its own closed viewport set and the audit
- * proves the two sets relate (the 9.2 set is the TODO-mandated
+ * proves the two sets relate (the 9.2 set is the §9.2-mandated
  * 1440/768/375 trio).
  *
  * Lifecycle (deliberately sequential, never optional):
@@ -52,16 +52,16 @@
 /* ---------------------------------------------------------------------------
  * Viewports.
  *
- * The TODO §9.2 triplet is explicit: 1440px, 768px, 375px. This module owns
+ * The §9.2 triplet is explicit: 1440px, 768px, 375px. This module owns
  * that closed set as its own tokens — the Phase 3.2 enum stays frozen
  * (390/1440/1920) and the audit proves the relationship.
  * --------------------------------------------------------------------------- */
 export const CAPTURE_MATRIX_CONTRACT_VERSION = "9.2.0" as const;
 
 export const CAPTURE_MATRIX_VIEWPORTS = [
-  "desktop-1440", // TODO §9.2 desktop viewport
-  "tablet-768", // TODO §9.2 tablet viewport
-  "mobile-375", // TODO §9.2 mobile viewport
+  "desktop-1440", // §9.2 desktop viewport
+  "tablet-768", // §9.2 tablet viewport
+  "mobile-375", // §9.2 mobile viewport
 ] as const;
 export type CaptureMatrixViewport = (typeof CAPTURE_MATRIX_VIEWPORTS)[number];
 
@@ -89,7 +89,7 @@ export function isCaptureMatrixViewport(value: string): value is CaptureMatrixVi
 export function validateCaptureMatrixViewport(value: string): void {
   if (!isCaptureMatrixViewport(value)) {
     throw new Error(
-      `CAPTURE_MATRIX_VIEWPORTS violation: "${value}" is not a TODO §9.2 viewport ` +
+      `CAPTURE_MATRIX_VIEWPORTS violation: "${value}" is not a §9.2 viewport ` +
         `(${CAPTURE_MATRIX_VIEWPORTS.join(", ")})`,
     );
   }
@@ -98,7 +98,7 @@ export function validateCaptureMatrixViewport(value: string): void {
 /* ---------------------------------------------------------------------------
  * Capture states.
  *
- * The TODO §9.2 list decomposes into a closed state vocabulary: the
+ * The §9.2 list decomposes into a closed state vocabulary: the
  * operational surfaces (Decision Deck, Flow View, Workline, booking
  * timeline, inbox triage, service setup, availability exception, context
  * switcher) and the cross-cutting visual states (loading, empty, error,
@@ -145,7 +145,7 @@ export function isCaptureState(value: string): value is CaptureState {
 export function validateCaptureState(value: string): void {
   if (!isCaptureState(value)) {
     throw new Error(
-      `CAPTURE_STATES violation: "${value}" is not a TODO §9.2 capture state ` +
+      `CAPTURE_STATES violation: "${value}" is not a §9.2 capture state ` +
         `(${CAPTURE_STATES.join(", ")})`,
     );
   }
@@ -154,8 +154,8 @@ export function validateCaptureState(value: string): void {
 /* ---------------------------------------------------------------------------
  * Matrix rows.
  *
- * The TODO §9.2 required coverage: the eight operational surfaces at the
- * TODO-mandated viewport trio for their owning persona, plus the four
+ * The §9.2 required coverage: the eight operational surfaces at the
+ * §9.2-mandated viewport trio for their owning persona, plus the four
  * cross-cutting states on the surfaces where they genuinely occur. Rows
  * are the build-time source of truth; `tests/scripts/run-capture-matrix.ts`
  * iterates them verbatim.
@@ -176,7 +176,7 @@ export const CAPTURE_MATRICES: ReadonlyArray<CaptureMatrixRow> = [
     route: "/dashboard",
     persona: "owner",
     viewports: ["desktop-1440", "tablet-768", "mobile-375"],
-    mustShow: "the owner's single-decision home with real seeded signals, at each TODO viewport",
+    mustShow: "the owner's single-decision home with real seeded signals, at each §9.2 viewport",
   },
   {
     surface: "flowView",
@@ -327,7 +327,7 @@ export function isReducedMotionCapturePolicyValid(): boolean {
 /* ---------------------------------------------------------------------------
  * Review contract.
  *
- * Before any capture is shared, it must be reviewed against the TODO — and
+ * Before any capture is shared, it must be reviewed against the specification — and
  * the claims made about it are machine-scanned: an old concept render, a
  * static HTML preview, or an AI-generated mock may never be described as
  * the live dashboard.
