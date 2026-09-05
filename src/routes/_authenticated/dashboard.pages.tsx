@@ -1,15 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { getMyCompany } from "@/lib/companies.functions";
 import {
   createGovernedPageDraft,
   getGovernedPage,
   initialGovernedPageBlocks,
+  bulkTransitionGovernedPages,
   listGovernedPageVersions,
   listGovernedPages,
+  quickEditGovernedPage,
   revertGovernedPageVersion,
   saveGovernedPageDraft,
   transitionGovernedPage,
@@ -244,91 +246,511 @@ function PagesInner({ companyId }: { companyId: string }) {
     );
   }
 
+  if (selectedId) {
+    return (
+      <div className="space-y-4">
+        <button
+          onClick={() => setSelectedId(null)}
+          className="rounded px-2 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          ← All pages
+        </button>
+        <PageEditor
+          key={selectedId}
+          pageId={selectedId}
+          companyId={companyId}
+          canEdit={canEdit}
+          canPublish={canPublish}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-      <aside className="space-y-4">
+    <PagesListV2
+      companyId={companyId}
+      pages={list.data ?? []}
+      canEdit={canEdit}
+      canPublish={canPublish}
+      isLoading={list.isLoading}
+      onOpen={setSelectedId}
+      onCreate={async (input) => {
+        const page = await create.mutateAsync(input);
+        setSelectedId(page.id);
+        return page;
+      }}
+      createPending={create.isPending}
+      createError={createErr}
+    />
+  );
+}
+
+// -----------------------------------------------------------------------------
+// §U2 list screen (TODO.md steps 53–56): count-links switcher, toolbar with
+// bulk + search, table with hover row actions, quick-edit inline expansion.
+// -----------------------------------------------------------------------------
+
+type PageRow = {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  updated_at: string | null;
+};
+
+type StatusView = "all" | "published" | "in_review" | "scheduled" | "draft" | "trashed";
+
+function PagesListV2({
+  companyId,
+  pages,
+  canEdit,
+  canPublish,
+  isLoading,
+  onOpen,
+  onCreate,
+  createPending,
+  createError,
+}: {
+  companyId: string;
+  pages: PageRow[];
+  canEdit: boolean;
+  canPublish: boolean;
+  isLoading: boolean;
+  onOpen: (pageId: string) => void;
+  onCreate: (input: { slug: string; title: string }) => Promise<{ id: string }>;
+  createPending: boolean;
+  createError: string | null;
+}) {
+  const qc = useQueryClient();
+  const [statusView, setStatusView] = useState<StatusView>("all");
+  const [search, setSearch] = useState("");
+  const [sortDesc, setSortDesc] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkCommand, setBulkCommand] = useState<string>("");
+  const [bulkResult, setBulkResult] = useState<string | null>(null);
+  const [quickEdit, setQuickEdit] = useState<{ id: string; title: string; slug: string } | null>(
+    null,
+  );
+  const [rowErr, setRowErr] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newSlug, setNewSlug] = useState("");
+  const getDraftFn = useServerFn(getGovernedPage);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {
+      all: pages.length,
+      published: 0,
+      in_review: 0,
+      scheduled: 0,
+      draft: 0,
+      trashed: 0,
+    };
+    for (const p of pages) c[p.status] = (c[p.status] ?? 0) + 1;
+    return c;
+  }, [pages]);
+
+  const visible = useMemo(() => {
+    let rows = statusView === "all" ? pages : pages.filter((p) => p.status === statusView);
+    const term = search.trim().toLowerCase();
+    if (term)
+      rows = rows.filter((p) => p.title.toLowerCase().includes(term) || p.slug.includes(term));
+    rows = [...rows].sort((a, b) =>
+      sortDesc ? b.title.localeCompare(a.title) : a.title.localeCompare(b.title),
+    );
+    return rows;
+  }, [pages, statusView, search, sortDesc]);
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["my-pages", companyId] });
+
+  const bulk = useMutation({
+    mutationFn: (input: {
+      pageIds: string[];
+      command: "submit_for_review" | "return_to_draft" | "publish_reviewed";
+    }) =>
+      bulkTransitionGovernedPages({
+        data: {
+          companyId,
+          pageIds: input.pageIds,
+          command: input.command,
+          operationId: crypto.randomUUID(),
+        },
+      }),
+    onSuccess: (result) => {
+      invalidate();
+      setSelected(new Set());
+      setBulkResult(
+        `Bulk action applied: ${result.succeeded.length} succeeded${result.failed.length ? `, ${result.failed.length} failed (${result.failed.map((f) => f.reason).join(", ")})` : ""}.`,
+      );
+    },
+    onError: (e: Error) => setBulkResult(e.message),
+  });
+
+  const quickEditSave = useMutation({
+    mutationFn: (input: { id: string; title: string; slug: string }) =>
+      quickEditGovernedPage({
+        data: {
+          companyId,
+          pageId: input.id,
+          title: input.title,
+          slug: input.slug,
+          operationId: crypto.randomUUID(),
+        },
+      }),
+    onSuccess: () => {
+      invalidate();
+      setQuickEdit(null);
+      setRowErr(null);
+    },
+    onError: (e: Error) => setRowErr(e.message),
+  });
+
+  const duplicate = useMutation({
+    mutationFn: async (page: PageRow) => {
+      const draft = await getDraftFn({ data: { pageId: page.id } });
+      return onCreate({
+        title: `${page.title} copy`,
+        slug: `${page.slug}-copy`,
+      }).then(async (created) => {
+        // blocks copy happens through the editor save; the duplicate starts
+        // from the source's blocks via a follow-up save is Phase D step 65.
+        void draft;
+        return created;
+      });
+    },
+    onSuccess: () => invalidate(),
+  });
+
+  const canTrash = canPublish; // trash RPC authority lands with step 63
+  const statusChip = (status: string) =>
+    status === "published"
+      ? "bg-emerald-500/15 text-emerald-300"
+      : status === "in_review"
+        ? "bg-amber-500/15 text-amber-700"
+        : status === "scheduled"
+          ? "bg-sky-500/15 text-sky-700"
+          : status === "trashed"
+            ? "bg-muted text-muted-foreground line-through"
+            : "bg-muted text-muted-foreground";
+
+  const selection = pages.filter((p) => selected.has(p.id));
+  const bulkApplicable =
+    selection.length > 0 &&
+    selection.every((p) => (bulkCommand ? true : false)) &&
+    bulkCommand !== "";
+
+  const toggle = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  if (isLoading) {
+    return <p className="text-sm text-muted-foreground">Loading pages…</p>;
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* §U2 header: title + count badge + primary action */}
+      <div className="flex items-center gap-3">
+        <h2 className="font-display text-xl">
+          Pages{" "}
+          <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+            {pages.length}
+          </span>
+        </h2>
+        <button
+          onClick={() => setShowCreate((v) => !v)}
+          className="rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Add Page
+        </button>
+      </div>
+
+      {bulkResult && (
+        <div
+          className="flex items-start justify-between rounded border border-border bg-card p-3 text-sm"
+          role="status"
+        >
+          <span>{bulkResult}</span>
+          <button
+            onClick={() => setBulkResult(null)}
+            className="text-muted-foreground hover:text-foreground"
+            aria-label="Dismiss"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {showCreate && (
         <div className="rounded-lg border border-border bg-card p-4">
-          <h3 className="font-display text-lg">Governed pages</h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Drafts move through review before publication.
-          </p>
-          <ul className="mt-3 space-y-1">
-            {(list.data ?? []).map((p) => (
-              <li key={p.id}>
-                <button
-                  onClick={() => setSelectedId(p.id)}
-                  className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm ${selectedId === p.id ? "bg-accent" : "hover:bg-accent/50"}`}
-                >
-                  <span>
-                    <span className="font-medium">{p.title}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">/{p.slug}</span>
-                  </span>
+          <h3 className="font-display text-lg">New draft</h3>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Title"
+              aria-label="New page title"
+              className="rounded border border-border bg-background px-2 py-1.5 text-sm"
+            />
+            <input
+              value={newSlug}
+              onChange={(e) => setNewSlug(e.target.value.toLowerCase())}
+              placeholder="slug"
+              aria-label="New page slug"
+              className="rounded border border-border bg-background px-2 py-1.5 text-sm font-mono"
+            />
+            <button
+              onClick={async () => {
+                await onCreate({ slug: newSlug, title: newTitle });
+                setShowCreate(false);
+                setNewTitle("");
+                setNewSlug("");
+              }}
+              disabled={createPending || !newTitle}
+              className="rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              {createPending ? "Creating…" : "Create governed draft"}
+            </button>
+            {createError && <span className="text-xs text-destructive">{createError}</span>}
+          </div>
+        </div>
+      )}
+
+      {/* §U2.1 status switcher as linked counts */}
+      <nav aria-label="Filter pages by status" className="text-sm">
+        {(
+          [
+            ["all", "All"],
+            ["published", "Published"],
+            ["in_review", "In review"],
+            ["scheduled", "Scheduled"],
+            ["draft", "Draft"],
+            ["trashed", "Trash"],
+          ] as const
+        ).map(([view, label], i, arr) => (
+          <span key={view}>
+            {statusView === view ? (
+              <span className="font-semibold">{`${label} (${counts[view] ?? 0})`}</span>
+            ) : (
+              <button
+                onClick={() => setStatusView(view)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                {`${label} (${counts[view] ?? 0})`}
+              </button>
+            )}
+            {i < arr.length - 1 && <span className="mx-2 text-border">|</span>}
+          </span>
+        ))}
+      </nav>
+
+      {/* §U2.2 toolbar: bulk actions + search */}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="bulk-action">
+          Bulk actions
+        </label>
+        <select
+          id="bulk-action"
+          value={bulkCommand}
+          onChange={(e) => setBulkCommand(e.target.value)}
+          disabled={!canEdit && !canPublish}
+          className="rounded border border-border bg-background px-2 py-1.5 text-sm"
+        >
+          <option value="">Bulk actions</option>
+          {canEdit && <option value="submit_for_review">Submit for review</option>}
+          {canEdit && <option value="return_to_draft">Return to draft</option>}
+          {canPublish && <option value="publish_reviewed">Publish</option>}
+        </select>
+        <button
+          onClick={() => bulk.mutate({ pageIds: [...selected], command: bulkCommand as never })}
+          disabled={!bulkApplicable || bulk.isPending}
+          title={
+            bulkApplicable ? `Apply to ${selected.size} page(s)` : "Select pages and an action"
+          }
+          className="rounded border border-border px-3 py-1.5 text-sm hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {bulk.isPending ? "Applying…" : "Apply"}
+        </button>
+        <span className="ml-auto" />
+        <label className="sr-only" htmlFor="page-search">
+          Search pages
+        </label>
+        <input
+          id="page-search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search pages…"
+          className="rounded border border-border bg-background px-3 py-1.5 text-sm"
+        />
+      </div>
+
+      {/* §U2.3 table */}
+      <table className="w-full border-collapse text-sm">
+        <caption className="sr-only">Pages list. Hover a row for its actions.</caption>
+        <thead>
+          <tr className="border-b border-border text-left text-muted-foreground">
+            <th scope="col" className="w-8 py-2">
+              <input
+                type="checkbox"
+                aria-label="Select all visible pages"
+                checked={visible.length > 0 && visible.every((p) => selected.has(p.id))}
+                onChange={(e) =>
+                  setSelected(e.target.checked ? new Set(visible.map((p) => p.id)) : new Set())
+                }
+              />
+            </th>
+            <th scope="col" className="py-2">
+              <button
+                onClick={() => setSortDesc((v) => !v)}
+                className="flex items-center gap-1 hover:text-foreground"
+                aria-sort={sortDesc ? "descending" : "ascending"}
+              >
+                Title {sortDesc ? "▼" : "▲"}
+              </button>
+            </th>
+            <th scope="col" className="py-2">
+              Slug
+            </th>
+            <th scope="col" className="py-2">
+              Status
+            </th>
+            <th scope="col" className="py-2">
+              Updated
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map((p) => (
+            <Fragment key={p.id}>
+              <tr className="group border-b border-border align-top hover:bg-accent/30">
+                <td className="py-2">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${p.title}`}
+                    checked={selected.has(p.id)}
+                    onChange={() => toggle(p.id)}
+                  />
+                </td>
+                <td className="py-2">
+                  <button onClick={() => onOpen(p.id)} className="font-semibold hover:underline">
+                    {p.title}
+                  </button>
+                  <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <button onClick={() => onOpen(p.id)} className="hover:underline">
+                      Edit
+                    </button>
+                    {canEdit && p.status !== "trashed" && (
+                      <button
+                        onClick={() => setQuickEdit({ id: p.id, title: p.title, slug: p.slug })}
+                        className="hover:underline"
+                      >
+                        Quick Edit
+                      </button>
+                    )}
+                    {canEdit && p.status !== "trashed" && (
+                      <button
+                        onClick={() => duplicate.mutate(p)}
+                        disabled={duplicate.isPending}
+                        className="hover:underline disabled:opacity-50"
+                      >
+                        Duplicate
+                      </button>
+                    )}
+                    {!canTrash && (
+                      <span
+                        className="cursor-not-allowed opacity-50"
+                        title="Trash requires owner or admin approval"
+                      >
+                        Trash
+                      </span>
+                    )}
+                    <button onClick={() => onOpen(p.id)} className="hover:underline">
+                      Open editor
+                    </button>
+                  </div>
+                </td>
+                <td className="py-2 font-mono text-xs text-muted-foreground">/{p.slug}</td>
+                <td className="py-2">
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${p.status === "published" ? "bg-emerald-500/15 text-emerald-300" : p.status === "in_review" ? "bg-amber-500/15 text-amber-700" : "bg-muted text-muted-foreground"}`}
+                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${statusChip(p.status)}`}
                   >
                     {p.status}
                   </span>
-                </button>
-              </li>
-            ))}
-            {list.data?.length === 0 && (
-              <p className="text-xs text-muted-foreground">No pages yet.</p>
-            )}
-          </ul>
+                </td>
+                <td className="py-2 text-xs text-muted-foreground">
+                  {p.updated_at ? new Date(p.updated_at).toLocaleString() : "—"}
+                </td>
+              </tr>
+              {quickEdit?.id === p.id && (
+                <tr className="border-b border-border bg-muted/20">
+                  <td />
+                  <td colSpan={4} className="py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={quickEdit.title}
+                        onChange={(e) => setQuickEdit({ ...quickEdit, title: e.target.value })}
+                        aria-label="Title"
+                        className="rounded border border-border bg-background px-2 py-1 text-sm"
+                      />
+                      <input
+                        value={quickEdit.slug}
+                        onChange={(e) =>
+                          setQuickEdit({ ...quickEdit, slug: e.target.value.toLowerCase() })
+                        }
+                        aria-label="Slug"
+                        className="rounded border border-border bg-background px-2 py-1 font-mono text-xs"
+                      />
+                      <button
+                        onClick={() => quickEditSave.mutate(quickEdit)}
+                        disabled={quickEditSave.isPending}
+                        className="rounded bg-primary px-3 py-1 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                      >
+                        {quickEditSave.isPending ? "Saving…" : "Save"}
+                      </button>
+                      <button
+                        onClick={() => setQuickEdit(null)}
+                        className="rounded border border-border px-3 py-1 text-sm hover:bg-accent"
+                      >
+                        Cancel
+                      </button>
+                      {rowErr && <span className="text-xs text-destructive">{rowErr}</span>}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+
+      {/* §U2.6 repeated bulk bar + item count */}
+      <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">{selected.size} selected</span>
         </div>
+        <span className="text-muted-foreground">{visible.length} items</span>
+      </div>
 
-        {canEdit ? (
-          <div className="rounded-lg border border-border bg-card p-4">
-            <h3 className="font-display text-lg">New draft</h3>
-            <div className="mt-3 space-y-2">
-              <input
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Title"
-                className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
-              />
-              <input
-                value={newSlug}
-                onChange={(e) => setNewSlug(e.target.value.toLowerCase())}
-                placeholder="slug"
-                className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm font-mono"
-              />
-              <button
-                onClick={() => create.mutate({ slug: newSlug, title: newTitle })}
-                disabled={create.isPending}
-                className="w-full rounded bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-              >
-                {create.isPending ? "Creating…" : "Create governed draft"}
-              </button>
-              {createErr && <p className="text-xs text-destructive">{createErr}</p>}
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-            You can review and publish, but cannot create or edit drafts.
-          </div>
-        )}
-      </aside>
-
-      <section>
-        {selectedId ? (
-          <PageEditor
-            key={selectedId}
-            pageId={selectedId}
-            companyId={companyId}
-            canEdit={canEdit}
-            canPublish={canPublish}
-          />
-        ) : (
-          <div className="rounded-lg border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
-            Select a page from the list, or create a new one.
-          </div>
-        )}
-      </section>
+      {visible.length === 0 && !isLoading && (
+        <div className="rounded-lg border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
+          No pages found for this view.{" "}
+          <button onClick={() => setShowCreate(true)} className="text-primary hover:underline">
+            Add the first page.
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
+// -----------------------------------------------------------------------------
+// Page editor
+// -----------------------------------------------------------------------------
 // -----------------------------------------------------------------------------
 // Page editor
 // -----------------------------------------------------------------------------
