@@ -131,6 +131,7 @@ import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/
 import { Route as ApiPublicWebhookAlertmanagerRouteImport } from './routes/api/public/webhook.alertmanager'
 import { Route as ApiPublicTenantSitemapSlugDotxmlRouteImport } from './routes/api/public/tenant-sitemap.$slug[.]xml'
 import { Route as ApiPublicTenantRobotsSlugRouteImport } from './routes/api/public/tenant-robots.$slug'
+import { Route as ApiPublicPreviewTokenRouteImport } from './routes/api/public/preview.$token'
 import { Route as ApiPublicOgSlugDotsvgRouteImport } from './routes/api/public/og.$slug[.]svg'
 import { Route as ApiPublicNewsletterSubscribeRouteImport } from './routes/api/public/newsletter.subscribe'
 import { Route as ApiPublicMarketingLeadRouteImport } from './routes/api/public/marketing.lead'
@@ -150,6 +151,7 @@ import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_a
 import { Route as ApiPublicScimV2SplatRouteImport } from './routes/api/public/scim.v2.$'
 import { Route as ApiPublicOauthMicrosoftCallbackRouteImport } from './routes/api/public/oauth.microsoft.callback'
 import { Route as ApiPublicOauthGoogleCallbackRouteImport } from './routes/api/public/oauth.google.callback'
+import { Route as AuthenticatedDashboardPagesIdPreviewRouteImport } from './routes/_authenticated/dashboard.pages.$id.preview'
 
 const WhyQueRoute = WhyQueRouteImport.update({
   id: '/why-que',
@@ -819,6 +821,11 @@ const ApiPublicTenantRobotsSlugRoute =
     path: '/api/public/tenant-robots/$slug',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPreviewTokenRoute = ApiPublicPreviewTokenRouteImport.update({
+  id: '/api/public/preview/$token',
+  path: '/api/public/preview/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOgSlugDotsvgRoute = ApiPublicOgSlugDotsvgRouteImport.update({
   id: '/api/public/og/$slug.svg',
   path: '/api/public/og/$slug.svg',
@@ -923,6 +930,12 @@ const ApiPublicOauthGoogleCallbackRoute =
     path: '/api/public/oauth/google/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AuthenticatedDashboardPagesIdPreviewRoute =
+  AuthenticatedDashboardPagesIdPreviewRouteImport.update({
+    id: '/$id/preview',
+    path: '/$id/preview',
+    getParentRoute: () => AuthenticatedDashboardPagesRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -1005,7 +1018,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/dashboard/onboarding': typeof AuthenticatedDashboardOnboardingRoute
-  '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
+  '/dashboard/pages': typeof AuthenticatedDashboardPagesRouteWithChildren
   '/dashboard/payments': typeof AuthenticatedDashboardPaymentsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/recovery': typeof AuthenticatedDashboardRecoveryRoute
@@ -1053,6 +1066,7 @@ export interface FileRoutesByFullPath {
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
+  '/api/public/preview/$token': typeof ApiPublicPreviewTokenRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
@@ -1062,6 +1076,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
+  '/dashboard/pages/$id/preview': typeof AuthenticatedDashboardPagesIdPreviewRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
   '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
   '/api/public/scim/v2/$': typeof ApiPublicScimV2SplatRoute
@@ -1145,7 +1160,7 @@ export interface FileRoutesByTo {
   '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/dashboard/onboarding': typeof AuthenticatedDashboardOnboardingRoute
-  '/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
+  '/dashboard/pages': typeof AuthenticatedDashboardPagesRouteWithChildren
   '/dashboard/payments': typeof AuthenticatedDashboardPaymentsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/recovery': typeof AuthenticatedDashboardRecoveryRoute
@@ -1193,6 +1208,7 @@ export interface FileRoutesByTo {
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
+  '/api/public/preview/$token': typeof ApiPublicPreviewTokenRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
@@ -1202,6 +1218,7 @@ export interface FileRoutesByTo {
   '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
+  '/dashboard/pages/$id/preview': typeof AuthenticatedDashboardPagesIdPreviewRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
   '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
   '/api/public/scim/v2/$': typeof ApiPublicScimV2SplatRoute
@@ -1289,7 +1306,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/_authenticated/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
   '/_authenticated/dashboard/onboarding': typeof AuthenticatedDashboardOnboardingRoute
-  '/_authenticated/dashboard/pages': typeof AuthenticatedDashboardPagesRoute
+  '/_authenticated/dashboard/pages': typeof AuthenticatedDashboardPagesRouteWithChildren
   '/_authenticated/dashboard/payments': typeof AuthenticatedDashboardPaymentsRoute
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/_authenticated/dashboard/recovery': typeof AuthenticatedDashboardRecoveryRoute
@@ -1337,6 +1354,7 @@ export interface FileRoutesById {
   '/api/public/marketing/lead': typeof ApiPublicMarketingLeadRoute
   '/api/public/newsletter/subscribe': typeof ApiPublicNewsletterSubscribeRoute
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
+  '/api/public/preview/$token': typeof ApiPublicPreviewTokenRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
@@ -1346,6 +1364,7 @@ export interface FileRoutesById {
   '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
+  '/_authenticated/dashboard/pages/$id/preview': typeof AuthenticatedDashboardPagesIdPreviewRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
   '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
   '/api/public/scim/v2/$': typeof ApiPublicScimV2SplatRoute
@@ -1481,6 +1500,7 @@ export interface FileRouteTypes {
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
     | '/api/public/og/$slug.svg'
+    | '/api/public/preview/$token'
     | '/api/public/tenant-robots/$slug'
     | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/alertmanager'
@@ -1490,6 +1510,7 @@ export interface FileRouteTypes {
     | '/api/v1/schedules/$id'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder/'
+    | '/dashboard/pages/$id/preview'
     | '/api/public/oauth/google/callback'
     | '/api/public/oauth/microsoft/callback'
     | '/api/public/scim/v2/$'
@@ -1621,6 +1642,7 @@ export interface FileRouteTypes {
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
     | '/api/public/og/$slug.svg'
+    | '/api/public/preview/$token'
     | '/api/public/tenant-robots/$slug'
     | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/alertmanager'
@@ -1630,6 +1652,7 @@ export interface FileRouteTypes {
     | '/api/v1/schedules/$id'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder'
+    | '/dashboard/pages/$id/preview'
     | '/api/public/oauth/google/callback'
     | '/api/public/oauth/microsoft/callback'
     | '/api/public/scim/v2/$'
@@ -1764,6 +1787,7 @@ export interface FileRouteTypes {
     | '/api/public/marketing/lead'
     | '/api/public/newsletter/subscribe'
     | '/api/public/og/$slug.svg'
+    | '/api/public/preview/$token'
     | '/api/public/tenant-robots/$slug'
     | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/alertmanager'
@@ -1773,6 +1797,7 @@ export interface FileRouteTypes {
     | '/api/v1/schedules/$id'
     | '/u/$slug/booking/$token'
     | '/_authenticated/dashboard/builder/'
+    | '/_authenticated/dashboard/pages/$id/preview'
     | '/api/public/oauth/google/callback'
     | '/api/public/oauth/microsoft/callback'
     | '/api/public/scim/v2/$'
@@ -1838,6 +1863,7 @@ export interface RootRouteChildren {
   ApiPublicMarketingLeadRoute: typeof ApiPublicMarketingLeadRoute
   ApiPublicNewsletterSubscribeRoute: typeof ApiPublicNewsletterSubscribeRoute
   ApiPublicOgSlugDotsvgRoute: typeof ApiPublicOgSlugDotsvgRoute
+  ApiPublicPreviewTokenRoute: typeof ApiPublicPreviewTokenRoute
   ApiPublicTenantRobotsSlugRoute: typeof ApiPublicTenantRobotsSlugRoute
   ApiPublicTenantSitemapSlugDotxmlRoute: typeof ApiPublicTenantSitemapSlugDotxmlRoute
   ApiPublicWebhookAlertmanagerRoute: typeof ApiPublicWebhookAlertmanagerRoute
@@ -2703,6 +2729,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTenantRobotsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/preview/$token': {
+      id: '/api/public/preview/$token'
+      path: '/api/public/preview/$token'
+      fullPath: '/api/public/preview/$token'
+      preLoaderRoute: typeof ApiPublicPreviewTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/og/$slug.svg': {
       id: '/api/public/og/$slug.svg'
       path: '/api/public/og/$slug.svg'
@@ -2836,6 +2869,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOauthGoogleCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/dashboard/pages/$id/preview': {
+      id: '/_authenticated/dashboard/pages/$id/preview'
+      path: '/$id/preview'
+      fullPath: '/dashboard/pages/$id/preview'
+      preLoaderRoute: typeof AuthenticatedDashboardPagesIdPreviewRouteImport
+      parentRoute: typeof AuthenticatedDashboardPagesRoute
+    }
   }
 }
 
@@ -2900,6 +2940,21 @@ const AuthenticatedDashboardIntegrationsRouteWithChildren =
     AuthenticatedDashboardIntegrationsRouteChildren,
   )
 
+interface AuthenticatedDashboardPagesRouteChildren {
+  AuthenticatedDashboardPagesIdPreviewRoute: typeof AuthenticatedDashboardPagesIdPreviewRoute
+}
+
+const AuthenticatedDashboardPagesRouteChildren: AuthenticatedDashboardPagesRouteChildren =
+  {
+    AuthenticatedDashboardPagesIdPreviewRoute:
+      AuthenticatedDashboardPagesIdPreviewRoute,
+  }
+
+const AuthenticatedDashboardPagesRouteWithChildren =
+  AuthenticatedDashboardPagesRoute._addFileChildren(
+    AuthenticatedDashboardPagesRouteChildren,
+  )
+
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAnalyticsRoute: typeof AuthenticatedDashboardAnalyticsRoute
   AuthenticatedDashboardBillingRoute: typeof AuthenticatedDashboardBillingRoute
@@ -2924,7 +2979,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardNewsletterRoute: typeof AuthenticatedDashboardNewsletterRoute
   AuthenticatedDashboardNotificationsRoute: typeof AuthenticatedDashboardNotificationsRoute
   AuthenticatedDashboardOnboardingRoute: typeof AuthenticatedDashboardOnboardingRoute
-  AuthenticatedDashboardPagesRoute: typeof AuthenticatedDashboardPagesRoute
+  AuthenticatedDashboardPagesRoute: typeof AuthenticatedDashboardPagesRouteWithChildren
   AuthenticatedDashboardPaymentsRoute: typeof AuthenticatedDashboardPaymentsRoute
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
   AuthenticatedDashboardRecoveryRoute: typeof AuthenticatedDashboardRecoveryRoute
@@ -2973,7 +3028,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardNotificationsRoute,
     AuthenticatedDashboardOnboardingRoute:
       AuthenticatedDashboardOnboardingRoute,
-    AuthenticatedDashboardPagesRoute: AuthenticatedDashboardPagesRoute,
+    AuthenticatedDashboardPagesRoute:
+      AuthenticatedDashboardPagesRouteWithChildren,
     AuthenticatedDashboardPaymentsRoute: AuthenticatedDashboardPaymentsRoute,
     AuthenticatedDashboardProfileRoute: AuthenticatedDashboardProfileRoute,
     AuthenticatedDashboardRecoveryRoute: AuthenticatedDashboardRecoveryRoute,
@@ -3150,6 +3206,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMarketingLeadRoute: ApiPublicMarketingLeadRoute,
   ApiPublicNewsletterSubscribeRoute: ApiPublicNewsletterSubscribeRoute,
   ApiPublicOgSlugDotsvgRoute: ApiPublicOgSlugDotsvgRoute,
+  ApiPublicPreviewTokenRoute: ApiPublicPreviewTokenRoute,
   ApiPublicTenantRobotsSlugRoute: ApiPublicTenantRobotsSlugRoute,
   ApiPublicTenantSitemapSlugDotxmlRoute: ApiPublicTenantSitemapSlugDotxmlRoute,
   ApiPublicWebhookAlertmanagerRoute: ApiPublicWebhookAlertmanagerRoute,

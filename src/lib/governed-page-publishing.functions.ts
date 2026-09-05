@@ -7,6 +7,7 @@ import { requireCapability, CapabilityDeniedError } from "@/lib/require-capabili
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
 import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
 import { pagesRepository } from "@/lib/pages.repository";
+import { validatePageHierarchy } from "@/lib/page-hierarchy";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function rateLimitOrThrow(context: any, companyId: string, bucket: string, key: string) {
@@ -544,23 +545,28 @@ export const updatePageLayoutSettings = createServerFn({ method: "POST" })
     if (!page) operationError({ code: "P0002" });
 
     if (data.parentId) {
-      if (data.parentId === data.pageId) {
-        throw new Error("A page cannot be its own parent.");
-      }
-      // Walk the proposed ancestor chain — cycles and runaway depth are rejected.
-      let cursor: string | null = data.parentId;
-      for (let depth = 0; cursor && depth < 10; depth++) {
-        if (cursor === data.pageId) {
-          throw new Error("That parent would create a cycle in the page hierarchy.");
+      // Pure hierarchy check (TODO.md step 70): build the company parent map
+      // and validate self/cycle/depth through the tested rule.
+      const { data: rows } = await context.supabase
+        .from("pages")
+        .select("id, parent_id")
+        .eq("company_id", data.companyId);
+      const parentMap: Record<string, string | null> = {};
+      for (const r of rows ?? []) parentMap[r.id] = r.parent_id;
+      if (!(data.parentId in parentMap)) parentMap[data.parentId] = null; // cross-check below
+      const check = validatePageHierarchy(parentMap, data.pageId, data.parentId);
+      if (!check.ok) {
+        const messages: Record<typeof check.reason, string> = {
+          "self-parent": "A page cannot be its own parent.",
+          cycle: "That parent would create a cycle in the page hierarchy.",
+          "too-deep": "Hierarchy is too deep (max 10 levels).",
+          "unknown-parent": "The selected parent page does not exist in this workspace.",
+        };
+        if (check.reason === "unknown-parent") {
+          throw new Error(messages[check.reason]);
         }
-        const { data: ancestor } = await context.supabase
-          .from("pages")
-          .select("parent_id")
-          .eq("id", cursor)
-          .maybeSingle();
-        cursor = ancestor?.parent_id ?? null;
+        throw new Error(messages[check.reason]);
       }
-      if (cursor) throw new Error("Hierarchy is too deep (max 10 levels).");
     }
 
     // Direct writes are revoked for authenticated roles; the layout write is a
@@ -871,4 +877,62 @@ export const getGovernedVersionContent = createServerFn({ method: "GET" })
       .single();
     if (error) operationError(error);
     return version;
+  });
+
+// -----------------------------------------------------------------------------
+// Preview isolation (TODO.md step 66): workspace preview + expiring share token.
+// -----------------------------------------------------------------------------
+
+const PreviewSchema = z.object({ companyId: z.string().uuid(), pageId: z.string().uuid() });
+
+/** Draft preview payload for the workspace preview route (pages.read). */
+export const getGovernedPagePreview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => PreviewSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertPageCapability(context, data.companyId, "pages.read");
+    const { data: page, error } = await context.supabase
+      .from("pages")
+      .select("id, company_id, slug, title, status, parent_id, menu_order, template, updated_at")
+      .eq("id", data.pageId)
+      .eq("company_id", data.companyId)
+      .single();
+    if (error) operationError(error);
+    const { data: version } = await context.supabase
+      .from("page_versions")
+      .select("blocks")
+      .eq("page_id", data.pageId)
+      .order("version_no", { ascending: false })
+      .limit(1)
+      .single();
+    const { data: company } = await context.supabase
+      .from("companies")
+      .select("slug, name")
+      .eq("id", data.companyId)
+      .single();
+    return {
+      page,
+      blocks: version?.blocks ?? [],
+      company: company ?? { slug: "", name: "" },
+    };
+  });
+
+const ShareTokenSchema = z.object({ companyId: z.string().uuid(), pageId: z.string().uuid() });
+
+/**
+ * Expiring signed share token (TODO.md step 66): HMAC over
+ * pageId|expiry using the service key as the server secret. Tokens are
+ * verified by the public preview route; no database write.
+ */
+export const createGovernedPageShareToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => ShareTokenSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertPageCapability(context, data.companyId, "pages.edit");
+    const { createHmac } = await import("node:crypto");
+    const { SUPABASE_SERVICE_ROLE_KEY } = await import("@/integrations/supabase/client.server");
+    const expiry = Date.now() + 7 * 24 * 3600 * 1000; // 7 days
+    const payload = `${data.pageId}|${expiry}`;
+    const token = createHmac("sha256", SUPABASE_SERVICE_ROLE_KEY).update(payload).digest("hex");
+    return { token: `${expiry}.${token}` };
   });

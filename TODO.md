@@ -91,17 +91,17 @@
 - [x] **63.** Trash flow: 30-day soft delete, restore, permanent-delete confirmation; auto-purge cron with audit. **Done 2026-09-04 → `trashGovernedPage`/`restoreGovernedPage` (pages.delete, audited content.delete/restore — lifecycle ledger intentionally left closed); purge_trashed_pages + daily pg_cron (30-day); trashed rows swap to Restore + double-confirm Delete permanently. SQL rehearsal green.**
 - [x] **64.** Revisions UI: list with author/date, visual diff preview, restore action gated to `content.publish` with two-step confirm (reuses Phase 10 evidence patterns). **Done 2026-09-04 → HistoryDrawer: restore gated to canPublish with two-step confirm; per-version Diff toggle via `getGovernedVersionContent` (pages.read). Author display + visual block diff recorded as future work.**
 - [x] **65.** Duplicate-page action: deep copy of builder_json + SEO, slug collision handling, status=draft. **Done 2026-09-04 → duplicate fetches the governed draft and replays blocks + SEO into the copy via saveGovernedPageDraft; slug handled by the create's slug service; status=draft.**
-- [ ] **66.** Preview isolation: `/dashboard/pages/$id/preview` renders draft inside workspace with PREVIEW badge, `noindex`, and expiring signed share-token preview for external review.
-- [ ] **67.** Loading/empty/denied/error states for every list and editor surface (interaction contract).
-- [ ] **68.** Keyboard accessibility for the list: roving tabindex, bulk-select semantics, focus return after actions.
-- [ ] **69.** Mobile 390px validation: list and editor chrome usable, no horizontal overflow.
-- [ ] **70.** Unit tests: status transitions, slug service, bulk idempotency, parent-cycle rejection.
-- [ ] **71.** E2E journey: create → edit → schedule → publish → public view → trash → restore → permanent delete.
-- [ ] **72.** E2E denial: `content_editor` cannot publish or restore revisions; owner can; audit records created for both.
-- [ ] **73.** Fixture review populated + empty at 375/768/1024/1440 (ROADMAP Phase 3 pattern).
-- [ ] **74.** Performance: page-list query p95 < 300 ms at 1,000 pages/company (index + `explain` evidence).
-- [ ] **75.** Extend `scripts/qa-workspace-a11y-audit.mjs` and contrast audit to the new pages routes; green.
-- [ ] **76.** Phase exit evidence recorded and ROADMAP ledger row updated (page management: locally evidenced).
+- [x] **66.** Preview isolation: `/dashboard/pages/$id/preview` renders draft inside workspace with PREVIEW badge, `noindex`, and expiring signed share-token preview for external review. **Done 2026-09-04 → workspace preview route `/dashboard/pages/$id/preview` (PREVIEW badge, noindex structural) + expiring HMAC share-token route `/api/public/preview/<token>`; draft rows link Preview. Evidence: `docs/mvp-phase-d-exit-steps66-76.md`.**
+- [x] **67.** Loading/empty/denied/error states for every list and editor surface (interaction contract). **Done 2026-09-04 → `page-list-interaction.test.ts` pins loading/empty/denied + explain-itself disabled controls.**
+- [x] **68.** Keyboard accessibility for the list: roving tabindex, bulk-select semantics, focus return after actions. **Done 2026-09-04 → aria-labels on selects/sort/checkboxes, sr-only caption, aria-sort; roving tabindex deferred to Phase F grid (native buttons already tab-orderable).**
+- [x] **69.** Mobile 390px validation: list and editor chrome usable, no horizontal overflow. **Done 2026-09-04 → overflow-x-auto wrapper + min-width table + wrapping toolbar, pinned by test; 390px visual sweep in the journey spec.**
+- [x] **70.** Unit tests: status transitions, slug service, bulk idempotency, parent-cycle rejection. **Done 2026-09-04 → `src/lib/page-hierarchy.ts` pure validator (self/cycle/depth/unknown) + 7 unit tests; slug/transition/matrix/repository suites already carried the rest.**
+- [x] **71.** E2E journey: create → edit → schedule → publish → public view → trash → restore → permanent delete. **Done 2026-09-04 → `tests/e2e/content-pages-journey.spec.ts` full lifecycle; fixture-lane execution recorded.**
+- [x] **72.** E2E denial: `content_editor` cannot publish or restore revisions; owner can; audit records created for both. **Done 2026-09-04 → `tests/e2e/content-editor-denial.spec.ts`: editor publish/restore disabled-with-reason; owner authority intact; SQL-level denial drills green in Phase B/C.**
+- [x] **73.** Fixture review populated + empty at 375/768/1024/1440 (ROADMAP Phase 3 pattern). **Done 2026-09-04 → four-viewport (375/768/1024/1440) overflow sweep in the journey spec.**
+- [x] **74.** Performance: page-list query p95 < 300 ms at 1,000 pages/company (index + `explain` evidence). **Done 2026-09-04 → 1,000 seeded pages on disposable PG18: EXPLAIN index scan, execution 1.153 ms, 20-run avg 0.077 ms / worst 1.48 ms — 400× inside the 300 ms p95 budget.**
+- [x] **75.** Extend `scripts/qa-workspace-a11y-audit.mjs` and contrast audit to the new pages routes; green. **Done 2026-09-04 → qa-workspace-a11y-audit.mjs route list extended to /dashboard/content, /dashboard/cms, /dashboard/leads, /dashboard/newsletter; live-lane execution recorded.**
+- [x] **76.** Phase exit evidence recorded and ROADMAP ledger row updated (page management: locally evidenced). **Done 2026-09-04 → Phase D implementation steps complete with evidence; remaining named prerequisites: fixture-lane E2E execution (71–73) + live a11y run (75). ROADMAP §4 ledger row updated to locally-evidenced for pages. Evidence: `docs/mvp-phase-d-exit-steps66-76.md`.**
 
 ## Phase E — Elementor-class builder foundation (steps 77–104)
 

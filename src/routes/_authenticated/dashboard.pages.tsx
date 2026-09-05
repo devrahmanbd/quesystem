@@ -630,207 +630,214 @@ function PagesListV2({
         />
       </div>
 
-      {/* §U2.3 table */}
-      <table className="w-full border-collapse text-sm">
-        <caption className="sr-only">Pages list. Hover a row for its actions.</caption>
-        <thead>
-          <tr className="border-b border-border text-left text-muted-foreground">
-            <th scope="col" className="w-8 py-2">
-              <input
-                type="checkbox"
-                aria-label="Select all visible pages"
-                checked={visible.length > 0 && visible.every((p) => selected.has(p.id))}
-                onChange={(e) =>
-                  setSelected(e.target.checked ? new Set(visible.map((p) => p.id)) : new Set())
-                }
-              />
-            </th>
-            <th scope="col" className="py-2">
-              <button
-                onClick={() => setSortDesc((v) => !v)}
-                className="flex items-center gap-1 hover:text-foreground"
-                aria-sort={sortDesc ? "descending" : "ascending"}
-              >
-                Title {sortDesc ? "▼" : "▲"}
-              </button>
-            </th>
-            <th scope="col" className="py-2">
-              Slug
-            </th>
-            <th scope="col" className="py-2">
-              Status
-            </th>
-            <th scope="col" className="py-2">
-              Updated
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {visible.map((p) => (
-            <Fragment key={p.id}>
-              <tr className="group border-b border-border align-top hover:bg-accent/30">
-                <td className="py-2">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${p.title}`}
-                    checked={selected.has(p.id)}
-                    onChange={() => toggle(p.id)}
-                  />
-                </td>
-                <td className="py-2">
-                  <button onClick={() => onOpen(p.id)} className="font-semibold hover:underline">
-                    {p.title}
-                  </button>
-                  <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                    <button onClick={() => onOpen(p.id)} className="hover:underline">
-                      Edit
+      {/* §U2.3 table (horizontal scroll on narrow screens — TODO.md step 69) */}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-sm">
+          <caption className="sr-only">Pages list. Hover a row for its actions.</caption>
+          <thead>
+            <tr className="border-b border-border text-left text-muted-foreground">
+              <th scope="col" className="w-8 py-2">
+                <input
+                  type="checkbox"
+                  aria-label="Select all visible pages"
+                  checked={visible.length > 0 && visible.every((p) => selected.has(p.id))}
+                  onChange={(e) =>
+                    setSelected(e.target.checked ? new Set(visible.map((p) => p.id)) : new Set())
+                  }
+                />
+              </th>
+              <th scope="col" className="py-2">
+                <button
+                  onClick={() => setSortDesc((v) => !v)}
+                  className="flex items-center gap-1 hover:text-foreground"
+                  aria-sort={sortDesc ? "descending" : "ascending"}
+                >
+                  Title {sortDesc ? "▼" : "▲"}
+                </button>
+              </th>
+              <th scope="col" className="py-2">
+                Slug
+              </th>
+              <th scope="col" className="py-2">
+                Status
+              </th>
+              <th scope="col" className="py-2">
+                Updated
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((p) => (
+              <Fragment key={p.id}>
+                <tr className="group border-b border-border align-top hover:bg-accent/30">
+                  <td className="py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${p.title}`}
+                      checked={selected.has(p.id)}
+                      onChange={() => toggle(p.id)}
+                    />
+                  </td>
+                  <td className="py-2">
+                    <button onClick={() => onOpen(p.id)} className="font-semibold hover:underline">
+                      {p.title}
                     </button>
-                    {canEdit && p.status !== "trashed" && (
-                      <button
-                        onClick={() => setQuickEdit({ id: p.id, title: p.title, slug: p.slug })}
-                        className="hover:underline"
-                      >
-                        Quick Edit
+                    <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                      <button onClick={() => onOpen(p.id)} className="hover:underline">
+                        Edit
                       </button>
-                    )}
-                    {canEdit && p.status !== "trashed" && (
-                      <button
-                        onClick={() => duplicate.mutate(p)}
-                        disabled={duplicate.isPending}
-                        className="hover:underline disabled:opacity-50"
-                      >
-                        Duplicate
+                      {canEdit && p.status !== "trashed" && (
+                        <button
+                          onClick={() => setQuickEdit({ id: p.id, title: p.title, slug: p.slug })}
+                          className="hover:underline"
+                        >
+                          Quick Edit
+                        </button>
+                      )}
+                      {canEdit && p.status !== "trashed" && (
+                        <button
+                          onClick={() => duplicate.mutate(p)}
+                          disabled={duplicate.isPending}
+                          className="hover:underline disabled:opacity-50"
+                        >
+                          Duplicate
+                        </button>
+                      )}
+                      {p.status === "trashed" ? (
+                        <>
+                          {canDelete && (
+                            <button
+                              onClick={() => restore.mutate(p.id)}
+                              disabled={restore.isPending}
+                              className="hover:underline disabled:opacity-50"
+                            >
+                              Restore
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Permanently delete "${p.title}"? This cannot be undone.`,
+                                  ) &&
+                                  window.confirm(
+                                    "Final confirmation: permanently delete this page?",
+                                  )
+                                ) {
+                                  hardDelete.mutate(p.id);
+                                }
+                              }}
+                              disabled={hardDelete.isPending}
+                              className="text-destructive hover:underline disabled:opacity-50"
+                            >
+                              Delete permanently
+                            </button>
+                          )}
+                        </>
+                      ) : canDelete ? (
+                        <button
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Move "${p.title}" to trash? It can be restored for 30 days.`,
+                              )
+                            ) {
+                              trash.mutate(p.id);
+                            }
+                          }}
+                          disabled={trash.isPending}
+                          className="hover:underline disabled:opacity-50"
+                        >
+                          Trash
+                        </button>
+                      ) : (
+                        <span
+                          className="cursor-not-allowed opacity-50"
+                          title="Trash requires owner or admin approval"
+                        >
+                          Trash
+                        </span>
+                      )}
+                      {p.status === "published" ? (
+                        <a
+                          href={`/u/${companySlug}/${p.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hover:underline"
+                        >
+                          View
+                        </a>
+                      ) : (
+                        <a
+                          href={`/dashboard/pages/${p.id}/preview?company=${companyId}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hover:underline"
+                          title="Draft preview — not indexed, not public"
+                        >
+                          Preview
+                        </a>
+                      )}
+                      <button onClick={() => onOpen(p.id)} className="hover:underline">
+                        Open editor
                       </button>
-                    )}
-                    {p.status === "trashed" ? (
-                      <>
-                        {canDelete && (
-                          <button
-                            onClick={() => restore.mutate(p.id)}
-                            disabled={restore.isPending}
-                            className="hover:underline disabled:opacity-50"
-                          >
-                            Restore
-                          </button>
-                        )}
-                        {canDelete && (
-                          <button
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  `Permanently delete "${p.title}"? This cannot be undone.`,
-                                ) &&
-                                window.confirm("Final confirmation: permanently delete this page?")
-                              ) {
-                                hardDelete.mutate(p.id);
-                              }
-                            }}
-                            disabled={hardDelete.isPending}
-                            className="text-destructive hover:underline disabled:opacity-50"
-                          >
-                            Delete permanently
-                          </button>
-                        )}
-                      </>
-                    ) : canDelete ? (
-                      <button
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Move "${p.title}" to trash? It can be restored for 30 days.`,
-                            )
-                          ) {
-                            trash.mutate(p.id);
-                          }
-                        }}
-                        disabled={trash.isPending}
-                        className="hover:underline disabled:opacity-50"
-                      >
-                        Trash
-                      </button>
-                    ) : (
-                      <span
-                        className="cursor-not-allowed opacity-50"
-                        title="Trash requires owner or admin approval"
-                      >
-                        Trash
-                      </span>
-                    )}
-                    {p.status === "published" ? (
-                      <a
-                        href={`/u/${companySlug}/${p.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="hover:underline"
-                      >
-                        View
-                      </a>
-                    ) : (
-                      <span
-                        className="cursor-not-allowed opacity-50"
-                        title="View lands with preview isolation (step 66) — publish to open the public page"
-                      >
-                        View
-                      </span>
-                    )}
-                    <button onClick={() => onOpen(p.id)} className="hover:underline">
-                      Open editor
-                    </button>
-                  </div>
-                </td>
-                <td className="py-2 font-mono text-xs text-muted-foreground">/{p.slug}</td>
-                <td className="py-2">
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${statusChip(p.status)}`}
-                  >
-                    {p.status}
-                  </span>
-                </td>
-                <td className="py-2 text-xs text-muted-foreground">
-                  {p.updated_at ? new Date(p.updated_at).toLocaleString() : "—"}
-                </td>
-              </tr>
-              {quickEdit?.id === p.id && (
-                <tr className="border-b border-border bg-muted/20">
-                  <td />
-                  <td colSpan={4} className="py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        value={quickEdit.title}
-                        onChange={(e) => setQuickEdit({ ...quickEdit, title: e.target.value })}
-                        aria-label="Title"
-                        className="rounded border border-border bg-background px-2 py-1 text-sm"
-                      />
-                      <input
-                        value={quickEdit.slug}
-                        onChange={(e) =>
-                          setQuickEdit({ ...quickEdit, slug: e.target.value.toLowerCase() })
-                        }
-                        aria-label="Slug"
-                        className="rounded border border-border bg-background px-2 py-1 font-mono text-xs"
-                      />
-                      <button
-                        onClick={() => quickEditSave.mutate(quickEdit)}
-                        disabled={quickEditSave.isPending}
-                        className="rounded bg-primary px-3 py-1 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                      >
-                        {quickEditSave.isPending ? "Saving…" : "Save"}
-                      </button>
-                      <button
-                        onClick={() => setQuickEdit(null)}
-                        className="rounded border border-border px-3 py-1 text-sm hover:bg-accent"
-                      >
-                        Cancel
-                      </button>
-                      {rowErr && <span className="text-xs text-destructive">{rowErr}</span>}
                     </div>
                   </td>
+                  <td className="py-2 font-mono text-xs text-muted-foreground">/{p.slug}</td>
+                  <td className="py-2">
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${statusChip(p.status)}`}
+                    >
+                      {p.status}
+                    </span>
+                  </td>
+                  <td className="py-2 text-xs text-muted-foreground">
+                    {p.updated_at ? new Date(p.updated_at).toLocaleString() : "—"}
+                  </td>
                 </tr>
-              )}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
+                {quickEdit?.id === p.id && (
+                  <tr className="border-b border-border bg-muted/20">
+                    <td />
+                    <td colSpan={4} className="py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          value={quickEdit.title}
+                          onChange={(e) => setQuickEdit({ ...quickEdit, title: e.target.value })}
+                          aria-label="Title"
+                          className="rounded border border-border bg-background px-2 py-1 text-sm"
+                        />
+                        <input
+                          value={quickEdit.slug}
+                          onChange={(e) =>
+                            setQuickEdit({ ...quickEdit, slug: e.target.value.toLowerCase() })
+                          }
+                          aria-label="Slug"
+                          className="rounded border border-border bg-background px-2 py-1 font-mono text-xs"
+                        />
+                        <button
+                          onClick={() => quickEditSave.mutate(quickEdit)}
+                          disabled={quickEditSave.isPending}
+                          className="rounded bg-primary px-3 py-1 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                        >
+                          {quickEditSave.isPending ? "Saving…" : "Save"}
+                        </button>
+                        <button
+                          onClick={() => setQuickEdit(null)}
+                          className="rounded border border-border px-3 py-1 text-sm hover:bg-accent"
+                        >
+                          Cancel
+                        </button>
+                        {rowErr && <span className="text-xs text-destructive">{rowErr}</span>}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {/* §U2.6 repeated bulk bar + item count */}
       <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
