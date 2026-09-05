@@ -82,6 +82,7 @@ MIGRATIONS=(
   20260904091110_phase_c_media_folders
   20260904091120_phase_c_redirects_menus_settings
   20260904091130_phase_c_post_ops_cron
+  20260904091140_phase_c_search_integrity
 )
 for m in "${MIGRATIONS[@]}"; do
   file=$(ls "$M/$m"*.sql 2>/dev/null | head -1) || true

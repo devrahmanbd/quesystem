@@ -85,7 +85,6 @@ CREATE INDEX IF NOT EXISTS nav_menu_items_menu_idx
 GRANT SELECT ON public.nav_menus, public.nav_menu_items TO authenticated;
 -- Write grants so the menus.manage RLS policies decide authority.
 GRANT INSERT, UPDATE, DELETE ON public.nav_menus, public.nav_menu_items TO authenticated;
-GRANT INSERT, UPDATE, DELETE ON public.content_settings TO authenticated;
 GRANT ALL ON public.nav_menus, public.nav_menu_items TO service_role;
 ALTER TABLE public.nav_menus ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.nav_menu_items ENABLE ROW LEVEL SECURITY;
@@ -152,3 +151,8 @@ CREATE POLICY "content_settings owner write" ON public.content_settings FOR ALL 
 
 CREATE TRIGGER content_settings_touch BEFORE UPDATE ON public.content_settings
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
+
+-- Write grants for content_settings (declared here, AFTER the CREATE TABLE —
+-- a grant naming a not-yet-created table dies on fresh applies; lesson from
+-- the step-46 rehearsal: grants must follow their DDL).
+GRANT INSERT, UPDATE, DELETE ON public.content_settings TO authenticated;
