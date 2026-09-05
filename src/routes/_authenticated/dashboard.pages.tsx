@@ -19,6 +19,8 @@ import {
 import { nextGovernedPageActions, type GovernedPageStatus } from "@/lib/governed-page-publishing";
 
 import { deleteMediaAsset, listMedia, registerMediaAsset } from "@/lib/media.functions";
+import { updatePageLayoutSettings } from "@/lib/governed-page-publishing.functions";
+import { RESERVED_SLUGS, slugify } from "@/lib/slug";
 import {
   BlockSchema,
   BlocksSchema,
@@ -250,7 +252,11 @@ function PagesInner({ companyId }: { companyId: string }) {
     return (
       <div className="space-y-4">
         <button
-          onClick={() => setSelectedId(null)}
+          onClick={() => {
+            if (!dirty || window.confirm("Leave the editor? Unsaved changes will be lost.")) {
+              setSelectedId(null);
+            }
+          }}
           className="rounded px-2 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           ← All pages
@@ -669,6 +675,23 @@ function PagesListV2({
                         Trash
                       </span>
                     )}
+                    {p.status === "published" ? (
+                      <a
+                        href={`/u/${companySlug}/${p.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:underline"
+                      >
+                        View
+                      </a>
+                    ) : (
+                      <span
+                        className="cursor-not-allowed opacity-50"
+                        title="View lands with preview isolation (step 66) — publish to open the public page"
+                      >
+                        View
+                      </span>
+                    )}
                     <button onClick={() => onOpen(p.id)} className="hover:underline">
                       Open editor
                     </button>
@@ -760,11 +783,15 @@ type Tab = "blocks" | "seo" | "media";
 function PageEditor({
   pageId,
   companyId,
+  companySlug,
+  allPages,
   canEdit,
   canPublish,
 }: {
   pageId: string;
   companyId: string;
+  companySlug: string;
+  allPages: PageRow[];
   canEdit: boolean;
   canPublish: boolean;
 }) {
@@ -781,9 +808,17 @@ function PageEditor({
   const [tab, setTab] = useState<Tab>("blocks");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugError, setSlugError] = useState<string | null>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [seo, setSeo] = useState<Seo>({});
   const [dirty, setDirty] = useState(false);
+  // Layout settings (TODO.md steps 60–61)
+  const [parentId, setParentId] = useState<string | null>(null);
+  const [menuOrder, setMenuOrder] = useState(0);
+  const [template, setTemplate] = useState("blank");
+  const [layoutState, setLayoutState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [layoutErr, setLayoutErr] = useState<string | null>(null);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [lastVersionId, setLastVersionId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState<((url: string) => void) | null>(null);
@@ -794,14 +829,29 @@ function PageEditor({
   useEffect(() => {
     if (!draft.data) return;
     setTitle(draft.data.page.title);
+    setSlug(draft.data.page.slug);
     const raw = draft.data.latestVersion?.blocks ?? [];
     const parsed = BlocksSchema.safeParse(raw);
     setBlocks(parsed.success ? parsed.data : []);
     const seoParsed = SeoSchema.safeParse(draft.data.latestVersion?.seo ?? {});
     setSeo(seoParsed.success ? seoParsed.data : {});
     setLastVersionId(draft.data.latestVersion?.id ?? null);
+    // Layout settings (TODO.md steps 60–61)
+    setParentId(draft.data.page.parent_id ?? null);
+    setMenuOrder(draft.data.page.menu_order ?? 0);
+    setTemplate(draft.data.page.template ?? "blank");
     setDirty(false);
   }, [draft.data]);
+
+  // Step 58: dirty-state guard — warn before losing unsaved editor work.
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
 
   const updateBlocks = (next: Block[]) => {
     setBlocks(next);
@@ -836,6 +886,7 @@ function PageEditor({
           blocks: validated.data,
           seo,
           title,
+          slug,
         },
       });
     },
@@ -905,6 +956,24 @@ function PageEditor({
         {dirty && <span className="text-xs text-amber-600">Unsaved changes</span>}
       </div>
 
+      {/* §U3 editor header (TODO.md step 58): status chip, save state */}
+      <div className="flex flex-wrap items-center gap-3 rounded-t-lg border border-b-0 border-border bg-card px-4 py-2">
+        <span
+          className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${draft.data.page.status === "published" ? "bg-emerald-500/15 text-emerald-300" : "bg-muted text-muted-foreground"}`}
+        >
+          {draft.data.page.status}
+        </span>
+        <span
+          className={`text-xs ${dirty ? "font-medium text-foreground" : "text-muted-foreground"}`}
+          role="status"
+        >
+          {dirty ? "Unsaved changes" : "Saved"}
+        </span>
+        <span className="ml-auto text-xs text-muted-foreground">
+          Last version {draft.data.latestVersion.version_no}
+        </span>
+      </div>
+
       <div className="flex items-center gap-1 border-b border-border">
         {(["blocks", "seo", "media"] as Tab[]).map((t) => (
           <button
@@ -927,7 +996,46 @@ function PageEditor({
       </div>
 
       {tab === "blocks" && (
-        <fieldset disabled={!canEditThisDraft} className="disabled:opacity-60">
+        <fieldset disabled={!canEditThisDraft} className="space-y-4 disabled:opacity-60">
+          {/* §U3 title + slug with live permalink preview (TODO.md step 59) */}
+          <div className="space-y-1 border-b border-border pb-4">
+            <input
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setDirty(true);
+              }}
+              aria-label="Page title"
+              placeholder="Page title"
+              className="w-full rounded border border-transparent bg-transparent font-display text-3xl font-semibold focus:border-border focus:px-2 focus:py-1 focus:outline-none"
+            />
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Permalink:</span>
+              <span className="font-mono text-xs text-muted-foreground">/u/{companySlug}/</span>
+              <input
+                value={slug}
+                onChange={(e) => {
+                  const next = e.target.value.toLowerCase();
+                  setSlug(next);
+                  setDirty(true);
+                  const normalized = slugify(next);
+                  if (next !== normalized) setSlugError(`Normalizes to "${normalized}"`);
+                  else if ((RESERVED_SLUGS as readonly string[]).includes(normalized))
+                    setSlugError(`"${normalized}" is reserved for system pages`);
+                  else setSlugError(null);
+                }}
+                aria-label="Page slug"
+                className="w-48 rounded border border-border bg-background px-2 py-0.5 font-mono text-xs"
+              />
+              {slugError ? (
+                <span className="text-xs text-destructive">{slugError}</span>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  → /u/{companySlug}/{slug}
+                </span>
+              )}
+            </div>
+          </div>
           <BlocksEditor
             blocks={blocks}
             onChange={updateBlocks}
@@ -951,6 +1059,77 @@ function PageEditor({
             liveSlug={draft.data.page.slug}
             defaultSchemaType="WebPage"
           />
+
+          {/* §U3 page settings (TODO.md steps 60–61): hierarchy, order, template */}
+          <fieldset className="space-y-3 rounded-lg border border-border p-4">
+            <legend className="px-1 text-sm font-medium">Page settings</legend>
+            <label className="block text-sm">
+              <span className="mb-1 block text-muted-foreground">Parent page</span>
+              <select
+                value={parentId ?? ""}
+                onChange={(e) => setParentId(e.target.value || null)}
+                className="w-full rounded border border-border bg-background px-2 py-1.5"
+              >
+                <option value="">— None (top level) —</option>
+                {allPages
+                  .filter((p) => p.id !== pageId && p.status !== "trashed")
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1 block text-muted-foreground">Menu order</span>
+              <input
+                type="number"
+                min={0}
+                max={9999}
+                value={menuOrder}
+                onChange={(e) => setMenuOrder(Number(e.target.value) || 0)}
+                className="w-32 rounded border border-border bg-background px-2 py-1.5"
+              />
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1 block text-muted-foreground">Template</span>
+              <select
+                value={template}
+                onChange={(e) => setTemplate(e.target.value)}
+                className="w-full rounded border border-border bg-background px-2 py-1.5"
+              >
+                {["blank", "landing", "about", "contact", "blog_index"].map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              onClick={async () => {
+                setLayoutState("saving");
+                setLayoutErr(null);
+                try {
+                  await updatePageLayoutSettings({
+                    data: { companyId, pageId, parentId, menuOrder, template: template as "blank" },
+                  });
+                  setLayoutState("saved");
+                } catch (e) {
+                  setLayoutState("error");
+                  setLayoutErr(e instanceof Error ? e.message : "Could not save page settings.");
+                }
+              }}
+              disabled={layoutState === "saving" || !canEditThisDraft}
+              className="rounded border border-border px-3 py-1.5 text-sm hover:bg-accent disabled:opacity-50"
+            >
+              {layoutState === "saving"
+                ? "Saving…"
+                : layoutState === "saved"
+                  ? "Settings saved"
+                  : "Save page settings"}
+            </button>
+            {layoutErr && <p className="text-xs text-destructive">{layoutErr}</p>}
+          </fieldset>
         </fieldset>
       )}
       {tab === "media" && (

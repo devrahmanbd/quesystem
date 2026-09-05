@@ -68,6 +68,11 @@ export const SaveGovernedPageInputSchema = z.object({
   blocks: GovernedBlocksSchema,
   seo: SeoSchema.default({}),
   note: PageNoteSchema.optional(),
+  slug: z
+    .string()
+    .max(120)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase, numbers, dashes only")
+    .optional(),
 });
 
 export const TransitionGovernedPageInputSchema = z
@@ -107,7 +112,12 @@ export function nextGovernedPageActions(status: GovernedPageStatus): PageTransit
 }
 
 export type GovernedPageErrorCode =
-  "unauthenticated" | "forbidden" | "not_found" | "conflict" | "invalid" | "unavailable";
+  | "unauthenticated"
+  | "forbidden"
+  | "not_found"
+  | "conflict"
+  | "invalid"
+  | "unavailable";
 
 export function classifyGovernedPageError(error: unknown): GovernedPageErrorCode {
   const candidate = error as { code?: unknown; message?: unknown } | null;
