@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
+import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
 
 // -----------------------------------------------------------------------------
 // Media library (Phase 8). Files live in private 'media' bucket under
@@ -113,6 +114,22 @@ export const registerMediaAsset = createServerFn({ method: "POST" })
       .select("id, storage_path, mime_type, size_bytes, width, height, alt, created_at")
       .single();
     if (error) throw error;
+
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "content.media_register",
+      targetType: "media_asset",
+      targetId: row.id,
+      companyId: data.companyId,
+      after: { storage_path: row.storage_path, mime_type: row.mime_type },
+    }).catch((err) => {
+      if (err instanceof AuditUnavailableError) {
+        throw new Response(err.message, { status: 503 });
+      }
+      throw err;
+    });
+
     return row;
   });
 
@@ -137,5 +154,24 @@ export const deleteMediaAsset = createServerFn({ method: "POST" })
 
     const { error: dErr } = await context.supabase.from("media_assets").delete().eq("id", asset.id);
     if (dErr) throw dErr;
+
+    // Phase B (TODO.md step 26): media deletion is a sensitive write — audited
+    // fail-closed with the asset identity as `before`.
+    await recordContentAudit({
+      supabase: context.supabase,
+      actorId: context.userId,
+      action: "content.media_delete",
+      targetType: "media_asset",
+      targetId: asset.id,
+      companyId: asset.company_id,
+      before: { storage_path: asset.storage_path },
+      after: null,
+    }).catch((err) => {
+      if (err instanceof AuditUnavailableError) {
+        throw new Response(err.message, { status: 503 });
+      }
+      throw err;
+    });
+
     return { ok: true };
   });

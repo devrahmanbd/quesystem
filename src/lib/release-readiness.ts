@@ -166,7 +166,7 @@ export const RELEASE_ARTIFACT_FORBIDDEN_KEYS = [
 ] as const;
 
 // A bare lowercase keyword like "email" appearing in prose (for example, in
-// TODO.md describing the forbidden-key policy) is not customer data — the
+// the release checklist describing the forbidden-key policy) is not customer data — the
 // contract must hunt for realistic PII *shapes*, not dictionary words, so
 // documentation cannot be falsely condemned.
 const PII_PATTERN_GATES: ReadonlyArray<{
@@ -189,7 +189,7 @@ const PII_PATTERN_GATES: ReadonlyArray<{
 // when the artifact is a structured payload whose key or value is one.
 
 export function findForbiddenKey(payload: Record<string, unknown> | string): string | null {
-  // Raw strings (e.g. the TODO.md completeness artifact) are checked only by
+  // Raw strings (e.g. the release checklist completeness artifact) are checked only by
   // shape-detectable PII patterns — a prose word must never close a door.
   if (typeof payload === "string") {
     for (const gate of PII_PATTERN_GATES) {
