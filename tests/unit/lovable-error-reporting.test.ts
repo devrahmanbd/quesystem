@@ -94,4 +94,30 @@ describe("reportLovableError", () => {
       }
     );
   });
+
+  it("should allow custom context to override default context properties", () => {
+    const captureExceptionMock = vi.fn();
+    global.window.__lovableEvents = {
+      captureException: captureExceptionMock,
+    };
+
+    const testError = new Error("Test error");
+    const customContext = { source: "custom_source", route: "/custom-route" };
+
+    reportLovableError(testError, customContext);
+
+    expect(captureExceptionMock).toHaveBeenCalledTimes(1);
+    expect(captureExceptionMock).toHaveBeenCalledWith(
+      testError,
+      {
+        source: "custom_source",
+        route: "/custom-route",
+      },
+      {
+        mechanism: "react_error_boundary",
+        handled: false,
+        severity: "error",
+      }
+    );
+  });
 });
