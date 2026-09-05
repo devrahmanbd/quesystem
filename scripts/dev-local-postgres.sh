@@ -81,6 +81,7 @@ MIGRATIONS=(
   20260904091100_phase_c_posts_taxonomies
   20260904091110_phase_c_media_folders
   20260904091120_phase_c_redirects_menus_settings
+  20260904091130_phase_c_post_ops_cron
 )
 for m in "${MIGRATIONS[@]}"; do
   file=$(ls "$M/$m"*.sql 2>/dev/null | head -1) || true
@@ -102,6 +103,7 @@ READY=$(psql -h 127.0.0.1 -p "$PORT" -U postgres -d "$DB" -Atqc "
      and to_regclass('public.not_found_log') is not null
      and to_regclass('public.nav_menus') is not null
      and to_regclass('public.content_settings') is not null
+     and to_regclass('public.post_operation_events') is not null
      and exists (select 1 from pg_enum e join pg_type t on t.oid=e.enumtypid
                  where t.typname='app_role' and e.enumlabel='content_editor')
     then 'ready' else 'missing' end;")
