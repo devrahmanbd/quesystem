@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
+import * as crypto from "node:crypto";
 
 export const Route = createFileRoute("/api/public/cron/workflows")({
   server: {
@@ -9,7 +10,18 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
         if (!origin.ok) return forbidden(origin.reason);
         const secret = process.env.NOTIFICATIONS_CRON_SECRET;
         if (!secret) return new Response("Cron not configured", { status: 503 });
-        if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+        const authHeader = request.headers.get("authorization") || "";
+        const expectedAuth = `Bearer ${secret}`;
+
+        const authBuffer = Buffer.from(authHeader, "utf8");
+        const expectedBuffer = Buffer.from(expectedAuth, "utf8");
+
+        let isAuthorized = false;
+        if (authBuffer.length === expectedBuffer.length) {
+          isAuthorized = crypto.timingSafeEqual(authBuffer, expectedBuffer);
+        }
+
+        if (!isAuthorized) {
           return new Response("Unauthorized", { status: 401 });
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -104,7 +116,10 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
             const bk = (r as { booking?: { customer_email?: string; customer_phone?: string } })
               .booking;
             if (!wf || !bk) {
-              await supabaseAdmin.from("workflow_runs").update({ status: "skipped" }).eq("id", r.id);
+              await supabaseAdmin
+                .from("workflow_runs")
+                .update({ status: "skipped" })
+                .eq("id", r.id);
               return;
             }
             try {
