@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
+import { timingSafeEqual } from "node:crypto";
 
 export const Route = createFileRoute("/api/public/cron/workflows")({
   server: {
@@ -9,7 +10,13 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
         if (!origin.ok) return forbidden(origin.reason);
         const secret = process.env.NOTIFICATIONS_CRON_SECRET;
         if (!secret) return new Response("Cron not configured", { status: 503 });
-        if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+        const got = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+        const expectedBuf = Buffer.from(secret);
+        const gotBuf = Buffer.from(got);
+        const ok =
+          expectedBuf.byteLength === gotBuf.byteLength &&
+          timingSafeEqual(gotBuf, expectedBuf);
+        if (!ok) {
           return new Response("Unauthorized", { status: 401 });
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
