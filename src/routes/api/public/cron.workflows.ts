@@ -104,7 +104,10 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
             const bk = (r as { booking?: { customer_email?: string; customer_phone?: string } })
               .booking;
             if (!wf || !bk) {
-              await supabaseAdmin.from("workflow_runs").update({ status: "skipped" }).eq("id", r.id);
+              await supabaseAdmin
+                .from("workflow_runs")
+                .update({ status: "skipped" })
+                .eq("id", r.id);
               return;
             }
             try {
@@ -141,30 +144,67 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
           .select("id, company_id, service_id, scheduled_at")
           .eq("status", "cancelled")
           .gte("updated_at", since);
-        for (const c of cancels ?? []) {
-          const { data: waiter } = await supabaseAdmin
-            .from("waitlist")
-            .select("*")
-            .eq("company_id", c.company_id)
-            .eq("service_id", c.service_id!)
-            .eq("status", "waiting")
-            .order("created_at")
-            .limit(1)
-            .maybeSingle();
-          if (!waiter) continue;
-          await send(
-            "email",
-            waiter.customer_email,
-            "A spot just opened up",
-            `A slot opened for your requested service. Book now: /book?wl=${waiter.notify_token}`,
-          ).catch(() => null);
-          await supabaseAdmin
-            .from("waitlist")
-            .update({
-              status: "notified",
-              notified_at: new Date().toISOString(),
-            })
-            .eq("id", waiter.id);
+
+        if (cancels && cancels.length > 0) {
+          const cancelGroups = new Map<string, number>();
+          const companyIds = new Set<string>();
+          const serviceIds = new Set<string>();
+
+          for (const c of cancels) {
+            if (!c.service_id) continue;
+            const key = `${c.company_id}_${c.service_id}`;
+            cancelGroups.set(key, (cancelGroups.get(key) || 0) + 1);
+            companyIds.add(c.company_id);
+            serviceIds.add(c.service_id);
+          }
+
+          if (serviceIds.size > 0) {
+            const { data: waiters } = await supabaseAdmin
+              .from("waitlist")
+              .select("*")
+              .in("company_id", Array.from(companyIds))
+              .in("service_id", Array.from(serviceIds))
+              .eq("status", "waiting")
+              .order("created_at", { ascending: true });
+
+            const waitersToNotify: any[] = [];
+            const waiterGroups = new Map<string, any[]>();
+            for (const w of waiters ?? []) {
+              const key = `${w.company_id}_${w.service_id}`;
+              if (!waiterGroups.has(key)) waiterGroups.set(key, []);
+              waiterGroups.get(key)!.push(w);
+            }
+
+            for (const [key, count] of cancelGroups.entries()) {
+              const ws = waiterGroups.get(key) || [];
+              waitersToNotify.push(...ws.slice(0, count));
+            }
+
+            if (waitersToNotify.length > 0) {
+              await Promise.allSettled(
+                waitersToNotify.map((waiter) =>
+                  send(
+                    "email",
+                    waiter.customer_email,
+                    "A spot just opened up",
+                    `A slot opened for your requested service. Book now: /book?wl=${waiter.notify_token}`,
+                  ),
+                ),
+              );
+
+              const waiterIds = waitersToNotify.map((w) => w.id);
+              const chunkSize = 500;
+              for (let i = 0; i < waiterIds.length; i += chunkSize) {
+                await supabaseAdmin
+                  .from("waitlist")
+                  .update({
+                    status: "notified",
+                    notified_at: new Date().toISOString(),
+                  })
+                  .in("id", waiterIds.slice(i, i + chunkSize));
+              }
+            }
+          }
         }
 
         return Response.json({ ok: true, sent, scheduled: (wfs ?? []).length });
