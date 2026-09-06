@@ -1,0 +1,88 @@
+import { z } from "zod";
+import {
+  BlockSchema,
+  BlocksSchema,
+  SeoSchema,
+  blockRegistry,
+  type Block,
+  type Seo,
+} from "@/cms/blocks/registry";
+import { BlockStyleSchema as _RegBlockStyle } from "@/cms/blocks/registry";
+// re-export so consumers (and the contract test) have a single import surface
+export const BlockStyleSchema = _RegBlockStyle;
+
+/**
+ * Builder JSON schema (TODO.md step 78, 2026-09-04).
+ *
+ * The single persisted format for the §U4 builder. Every block lives in a
+ * column inside a section inside a tree; styles ride per-block with per-device
+ * responsive overrides; SEO metadata rides the tree-level envelope. The version
+ * is monotonic — `schema_version` increments only with new migrations + round-
+ * trip tests in the same commit (TODO.md step 121). Arbitrary HTML / script
+ * blocks are prohibited by contract: `BLOCK_KINDS` is closed and the editor
+ * must pick from it.
+ */
+export const BUILDER_TREE_SCHEMA_VERSION = 1 as const;
+export const MAX_BUILDER_TREE_BYTES = 256 * 1024; // TODO.md step 79
+
+export const TreeColumnSchema = z.object({
+  id: z.string().min(1).max(64),
+  /** 1..24 (grid-unit columns; 24 == full row width). */
+  width: z.number().int().min(1).max(24).default(24),
+  /** 1..16 — the depth the canvas inserts into the section grid. */
+  depth: z.number().int().min(1).max(4).default(1),
+  blocks: z.array(BlockSchema).max(50),
+});
+export type TreeColumn = z.infer<typeof TreeColumnSchema>;
+
+export const TreeSectionSchema = z.object({
+  id: z.string().min(1).max(64),
+  /** Closed template name (DB-side: blank/landing/about/contact/blog_index). */
+  template: z.enum(["blank", "landing", "about", "contact", "blog_index"]).default("blank"),
+  columns: z.array(TreeColumnSchema).min(1).max(8),
+});
+export type TreeSection = z.infer<typeof TreeSectionSchema>;
+
+export const ResponsiveOverridesSchema = z.object({
+  desktop: z.record(z.unknown()).optional(),
+  tablet: z.record(z.unknown()).optional(),
+  mobile: z.record(z.unknown()).optional(),
+});
+export type ResponsiveOverrides = z.infer<typeof ResponsiveOverridesSchema>;
+
+// Styled block = a closed { id, type, props } pair whose `type` comes from the
+// block registry (zod discriminatedUnion has no .shape — derive from the
+// registry's keys, the single source of truth), plus style/responsive/anchor.
+const BLOCK_TYPE_KEYS = Object.keys(blockRegistry) as [Block["type"], ...Block["type"][]];
+
+const StyledBlockShape = z.object({
+  id: z.string().min(1).max(64),
+  type: z.enum(BLOCK_TYPE_KEYS),
+  props: z.record(z.unknown()),
+  style: BlockStyleSchema.optional(),
+  responsive: ResponsiveOverridesSchema.optional(),
+  anchor: z
+    .string()
+    .max(64)
+    .regex(/^[a-z0-9-]+$/, "lowercase, digits, dashes only")
+    .optional(),
+});
+export type StyledBlock = z.infer<typeof StyledBlockShape>;
+export const StyledBlockSchema = StyledBlockShape;
+
+export const TreeColumnWithStylingSchema = TreeColumnSchema.extend({
+  blocks: z.array(StyledBlockSchema).max(50),
+});
+export const TreeSectionWithStylingSchema = TreeSectionSchema.extend({
+  columns: z.array(TreeColumnWithStylingSchema).min(1).max(8),
+});
+
+export const BuilderTreeSchema = z.object({
+  schema_version: z.number().int().positive().max(1_000), // migration-only bump; future versions must update the parser
+  root: z.array(TreeSectionWithStylingSchema).min(0).max(50),
+  seo: SeoSchema.optional(),
+});
+export type BuilderTree = z.infer<typeof BuilderTreeSchema>;
+
+/** Closed widget vocabulary — derived from the registry, never a free string. */
+export const BLOCK_KINDS = Object.keys(blockRegistry) as Array<Block["type"]>;

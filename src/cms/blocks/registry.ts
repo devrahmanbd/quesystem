@@ -94,41 +94,108 @@ export const ShortcodeProps = z.object({
 });
 
 // Closed registry. AI/builder must pick from this map.
+
+// =============================================================================
+// Design tokens + categories (TODO.md step 77, §U4 panel contract).
+// Step 77: closed design-token vocabulary for style overrides; the inspector
+// can offer a controlled palette; anything outside the set is rejected at
+// parse time and surfaced in the rejection reason (Step 79).
+// =============================================================================
+
+export const ColorTokenSchema = z.enum([
+  "fg",
+  "fg-muted",
+  "fg-subtle",
+  "bg",
+  "bg-elevated",
+  "bg-overlay",
+  "accent",
+  "accent-soft",
+  "accent-strong",
+  "success",
+  "warning",
+  "danger",
+]);
+export type ColorToken = z.infer<typeof ColorTokenSchema>;
+
+export const SpacingTokenSchema = z.enum(["xs", "sm", "md", "lg", "xl", "2xl", "3xl"]);
+export type SpacingToken = z.infer<typeof SpacingTokenSchema>;
+
+export const RadiusTokenSchema = z.enum(["none", "sm", "md", "lg", "xl", "pill"]);
+export type RadiusToken = z.infer<typeof RadiusTokenSchema>;
+
+export const ShadowTokenSchema = z.enum(["none", "sm", "md", "lg", "xl", "inner"]);
+export type ShadowToken = z.infer<typeof ShadowTokenSchema>;
+
+export const BlockStyleSchema = z.object({
+  bg: ColorTokenSchema.optional(),
+  fg: ColorTokenSchema.optional(),
+  padding: SpacingTokenSchema.optional(),
+  margin: SpacingTokenSchema.optional(),
+  radius: RadiusTokenSchema.optional(),
+  shadow: ShadowTokenSchema.optional(),
+  align: z.enum(["start", "center", "end"]).optional(),
+});
+export type BlockStyle = z.infer<typeof BlockStyleSchema>;
+
+export type BlockCategory = "Layout" | "Basic" | "Media" | "Content" | "Booking";
+export const BLOCK_CATEGORY_ORDER: BlockCategory[] = [
+  "Layout",
+  "Basic",
+  "Media",
+  "Content",
+  "Booking",
+];
+
 export const blockRegistry = {
   hero: {
     schema: HeroProps,
     description: "Large headline with optional subtitle and CTA.",
     default: { title: "Headline" } satisfies z.infer<typeof HeroProps>,
+    category: "Basic",
+    icon: "home",
   },
   richText: {
     schema: RichTextProps,
     description: "Plain-text paragraphs.",
     default: { body: "Write something…" } satisfies z.infer<typeof RichTextProps>,
+    category: "Content",
+    icon: "richText",
   },
   featureGrid: {
     schema: FeatureGridProps,
     description: "Grid of titled feature cards.",
     default: { features: [] } satisfies z.infer<typeof FeatureGridProps>,
+    category: "Content",
+    icon: "grid",
   },
   servicesList: {
     schema: ServicesListProps,
     description: "Renders this tenant's active services.",
     default: { title: "Services" } satisfies z.infer<typeof ServicesListProps>,
+    category: "Content",
+    icon: "services",
   },
   staffList: {
     schema: StaffListProps,
     description: "Renders this tenant's staff members.",
     default: { title: "Our team" } satisfies z.infer<typeof StaffListProps>,
+    category: "Content",
+    icon: "staff",
   },
   gallery: {
     schema: GalleryProps,
     description: "Renders this tenant's gallery images.",
     default: { title: "Gallery" } satisfies z.infer<typeof GalleryProps>,
+    category: "Media",
+    icon: "gallery",
   },
   faq: {
     schema: FAQProps,
     description: "Q&A list.",
     default: { items: [] } satisfies z.infer<typeof FAQProps>,
+    category: "Content",
+    icon: "faq",
   },
   cta: {
     schema: CTAProps,
@@ -136,11 +203,15 @@ export const blockRegistry = {
     default: { title: "Ready?", ctaLabel: "Start with QUE", ctaHref: "#" } satisfies z.infer<
       typeof CTAProps
     >,
+    category: "Basic",
+    icon: "cta",
   },
   bookingWidget: {
     schema: BookingWidgetProps,
     description: "Inline booking entry-point card.",
     default: { title: "Book an appointment" } satisfies z.infer<typeof BookingWidgetProps>,
+    category: "Booking",
+    icon: "booking",
   },
   form: {
     schema: FormBlockProps,
@@ -155,11 +226,15 @@ export const blockRegistry = {
         { name: "message", label: "Message", type: "textarea", required: true },
       ],
     } satisfies z.infer<typeof FormBlockProps>,
+    category: "Content",
+    icon: "form",
   },
   shortcode: {
     schema: ShortcodeProps,
     description: "Embed widgets via WordPress-style shortcodes ([booking], [services], [faq]…).",
     default: { code: "[booking]" } satisfies z.infer<typeof ShortcodeProps>,
+    category: "Basic",
+    icon: "shortcode",
   },
 } as const;
 
