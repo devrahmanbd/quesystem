@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
+import { timingSafeEqual } from "node:crypto";
 
 /**
  * Cron: verify pending tenant_domains + reconcile the Redis edge allow-list.
@@ -18,13 +19,14 @@ export const Route = createFileRoute("/api/public/cron/tenant-domain-verify")({
           request.headers.get("x-cron-secret") ??
           request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
           "";
+
+        const expectedBuf = expected ? Buffer.from(expected) : Buffer.from("");
+        const gotBuf = Buffer.from(got);
+
         const ok =
           !!expected &&
-          got.length === expected.length &&
-          // constant-time-ish compare
-          got
-            .split("")
-            .reduce((acc, c, i) => acc | (c.charCodeAt(0) ^ expected.charCodeAt(i)), 0) === 0;
+          gotBuf.length === expectedBuf.length &&
+          timingSafeEqual(gotBuf, expectedBuf);
         if (!ok) return new Response("unauthorized", { status: 401 });
         try {
           const { verifyPendingTenantDomains } =

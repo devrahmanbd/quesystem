@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
+import { timingSafeEqual } from "node:crypto";
 /**
  * Cron: recheck ALREADY-VERIFIED domains and revoke any whose verification
  * record has been removed from DNS. Schedule with pg_cron every 15–30 min.
@@ -19,12 +20,14 @@ export const Route = createFileRoute("/api/public/cron/domain-recheck")({
           request.headers.get("x-cron-secret") ??
           request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
           "";
+
+        const expectedBuf = expected ? Buffer.from(expected) : Buffer.from("");
+        const gotBuf = Buffer.from(got);
+
         const ok =
           !!expected &&
-          got.length === expected.length &&
-          got
-            .split("")
-            .reduce((acc, c, i) => acc | (c.charCodeAt(0) ^ expected.charCodeAt(i)), 0) === 0;
+          gotBuf.length === expectedBuf.length &&
+          timingSafeEqual(gotBuf, expectedBuf);
         if (!ok) return new Response("unauthorized", { status: 401 });
         try {
           const { recheckVerifiedDomains } = await import("@/lib/domain-health.server");
