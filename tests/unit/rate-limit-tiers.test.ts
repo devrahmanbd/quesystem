@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { rateLimit, RATE_LIMIT_TIERS } from "../../src/lib/rate-limit.server";
+import { rateLimit, RATE_LIMIT_TIERS, tooManyRequests } from "../../src/lib/rate-limit.server";
 
 describe("Rate Limit Tiers", () => {
   it("exposes the tier registry", () => {
@@ -24,5 +24,31 @@ describe("Rate Limit Tiers", () => {
       windowSec: 1,
     });
     expect(result).toHaveProperty("tier");
+  });
+});
+
+describe("tooManyRequests", () => {
+  it("returns a 429 response with default headers", async () => {
+    const response = tooManyRequests();
+    expect(response.status).toBe(429);
+
+    const body = await response.json();
+    expect(body).toEqual({ error: "Too many requests" });
+
+    expect(response.headers.get("Content-Type")).toBe("application/json");
+    expect(response.headers.get("Retry-After")).toBe("60");
+  });
+
+  it("merges custom headers", async () => {
+    const response = tooManyRequests({ "X-RateLimit-Reset": "12345" });
+    expect(response.headers.get("Content-Type")).toBe("application/json");
+    expect(response.headers.get("Retry-After")).toBe("60");
+    expect(response.headers.get("X-RateLimit-Reset")).toBe("12345");
+  });
+
+  it("overrides default headers if provided", async () => {
+    const response = tooManyRequests({ "Retry-After": "120" });
+    expect(response.headers.get("Content-Type")).toBe("application/json");
+    expect(response.headers.get("Retry-After")).toBe("120");
   });
 });
