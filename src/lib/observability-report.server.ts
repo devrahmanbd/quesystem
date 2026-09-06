@@ -83,7 +83,14 @@ export async function reportServerError(
   });
   const payload = build.payload;
   if (!build.ok || !payload) {
-    console.error("[observability] report dropped:", build.reason);
+    console.error(
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        service: "observability-report",
+        event: "REPORT_DROPPED",
+        reason: build.reason,
+      }),
+    );
     return { ok: false, delivered: false, reason: build.reason };
   }
 
@@ -104,7 +111,16 @@ export async function reportServerError(
           signal: AbortSignal.timeout(8000),
         });
         if (res.ok) {
-          if (attemptNo > 1) console.info(`[observability] retry ${attemptNo} succeeded`);
+          if (attemptNo > 1) {
+            console.info(
+              JSON.stringify({
+                ts: new Date().toISOString(),
+                service: "observability-report",
+                event: "RETRY_SUCCEEDED",
+                attempt: attemptNo,
+              }),
+            );
+          }
           return { ok: true, delivered: true, reason: null };
         }
         lastReason = `HTTP ${res.status}`;
@@ -114,7 +130,15 @@ export async function reportServerError(
       }
       if (attemptNo < max) await sleep(200 * attemptNo);
     }
-    console.error(`[observability] report failed after ${max} attempts: ${lastReason}`);
+    console.error(
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        service: "observability-report",
+        event: "REPORT_FAILED",
+        attempts: max,
+        reason: lastReason,
+      }),
+    );
     return { ok: false, delivered: false, reason: lastReason };
   };
 
