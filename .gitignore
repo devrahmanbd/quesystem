@@ -37,6 +37,7 @@ ops/pebble/trusted.pem
 # Env backups (contain historic credentials)
 .env.backup-*
 .env.local
+graphify-out/
 
 # Local repository deploy keys
 .keys/

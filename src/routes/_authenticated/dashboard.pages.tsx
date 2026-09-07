@@ -782,6 +782,15 @@ function PagesListV2({
                       <button onClick={() => onOpen(p.id)} className="hover:underline">
                         Open editor
                       </button>
+                      {canEdit && p.status !== "trashed" && (
+                        <a
+                          href={`/dashboard/pages/${p.id}/build`}
+                          className="hover:underline"
+                          title="Open the visual builder takeover"
+                        >
+                          Build
+                        </a>
+                      )}
                     </div>
                   </td>
                   <td className="py-2 font-mono text-xs text-muted-foreground">/{p.slug}</td>
