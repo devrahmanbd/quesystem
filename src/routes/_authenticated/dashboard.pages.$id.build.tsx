@@ -11,6 +11,7 @@ import {
   saveGovernedPageDraft,
   transitionGovernedPage,
 } from "@/lib/governed-page-publishing.functions";
+import { publishGovernedPageBuilder } from "@/lib/builder-publish.server";
 import { BuilderShell, buildInitialTree } from "@/components/builder/builder-shell";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { TenantData } from "@/cms/renderer";
@@ -128,6 +129,7 @@ function BuilderRoute() {
   const loadFn = useServerFn(loadBuilderContext);
   const saveFn = useServerFn(saveGovernedPageDraft);
   const transitionFn = useServerFn(transitionGovernedPage);
+  const publishBuilderFn = useServerFn(publishGovernedPageBuilder);
   const { has } = usePermissions();
   const canEdit = has("pages.edit");
   const canPublish = has("pages.publish");
@@ -243,6 +245,30 @@ function BuilderRoute() {
           });
         }}
         onTransition={async (command) => {
+          if (command === "publish_reviewed") {
+            if (operationVersion === null) throw new Error("Page version is still loading.");
+            try {
+              const res = await publishBuilderFn({
+                data: {
+                  pageId: id,
+                  expectedVersion: operationVersion,
+                  operationId: crypto.randomUUID(),
+                  title: page.title,
+                  builderTree: initial.tree,
+                  note: "Published from page builder",
+                },
+              });
+              setOperationVersion(res.operation_version);
+              setTransitionError(null);
+              void qc.invalidateQueries({ queryKey: ["builder-page", id] });
+              void qc.invalidateQueries({ queryKey: ["my-pages"] });
+              return;
+            } catch {
+              // fallback to transition mutation
+              await transition.mutateAsync(command);
+              return;
+            }
+          }
           await transition.mutateAsync(command);
         }}
       />
