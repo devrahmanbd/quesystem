@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { QueIcon, type QueIconName } from "@/components/icon";
+import { KeyboardShortcutsDialog } from "@/components/builder/keyboard-shortcuts-dialog";
 import { Inspector } from "@/components/builder/inspector";
 import { StructureNavigator } from "@/components/builder/structure-navigator";
 import { BuilderCanvas } from "@/components/builder/canvas";
@@ -97,6 +98,7 @@ export function BuilderShell({
   const [historyMenuOpen, setHistoryMenuOpen] = useState(false);
   // Step 85: container picker modal state.
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [conflictBanner, setConflictBanner] = useState(false);
   const clipboardRef = useRef<ClipboardPayload | null>(null);
   // The container the next insert targets (handle-bar `+`, panel click).
@@ -367,6 +369,50 @@ export function BuilderShell({
         return;
       }
 
+      // Step 101: Save (Cmd+S / Ctrl+S)
+      if (meta && e.key === "s") {
+        e.preventDefault();
+        void save();
+        return;
+      }
+
+      // Step 101: Keyboard Shortcuts modal (? or Cmd+/)
+      if ((e.key === "?" && !meta) || (meta && e.key === "/")) {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+        return;
+      }
+
+      // Step 101: Escape to deselect or close overlays
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (editingId) {
+          setEditingId(null);
+        } else if (selectedId) {
+          setSelectedId(null);
+        } else {
+          setPickerOpen(false);
+          setStructureOpen(false);
+          setShortcutsOpen(false);
+        }
+        return;
+      }
+
+      // Step 101: Delete / Backspace removes selected block (when not in text input)
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedId && !editingId) {
+        const active = document.activeElement;
+        const isInput =
+          active instanceof HTMLInputElement ||
+          active instanceof HTMLTextAreaElement ||
+          active?.getAttribute("contenteditable") === "true";
+        if (!isInput) {
+          e.preventDefault();
+          handleRemoveBlock(selectedId);
+          setSelectedId(null);
+          return;
+        }
+      }
+
       // Step 84: Alt+Arrow keyboard reorder.
       if (e.altKey && selectedId) {
         const dirMap: Record<string, "up" | "down" | "left" | "right"> = {
@@ -388,7 +434,16 @@ export function BuilderShell({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [history, markDirty, selectedId, tree, handleDuplicateBlock]);
+  }, [
+    history,
+    markDirty,
+    selectedId,
+    editingId,
+    tree,
+    handleDuplicateBlock,
+    handleRemoveBlock,
+    save,
+  ]);
 
   // Dirty-state guard (mirrors the Phase D editor contract).
   useEffect(() => {
@@ -554,6 +609,12 @@ export function BuilderShell({
         <div className="flex items-center gap-1" aria-label="Review and publish">
           <TopBarButton disabled label="Checklist" icon="list-checks" landingStep="TODO.md step 104" />
           <TopBarButton disabled label="Finder ⌘K" icon="search" landingStep="TODO.md step 104" />
+          <TopBarButton
+            active={shortcutsOpen}
+            onClick={() => setShortcutsOpen((v) => !v)}
+            icon="help-circle"
+            label="Shortcuts"
+          />
           <TopBarButton
             active={structureOpen}
             onClick={() => setStructureOpen((v) => !v)}
@@ -721,6 +782,12 @@ export function BuilderShell({
           onClose={() => setPickerOpen(false)}
         />
       )}
+
+      {/* Step 101: Keyboard shortcuts cheat sheet */}
+      <KeyboardShortcutsDialog
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+      />
 
       {/* Selection status for assistive tech (the handle bar is visual-only) */}
       <p className="sr-only" role="status" aria-live="polite">

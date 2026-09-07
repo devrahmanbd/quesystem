@@ -35,6 +35,13 @@ export const BUILDER_WIDGET_LABELS: Record<BlockKind, string> = {
   bookingWidget: "Booking",
   form: "Form",
   shortcode: "Shortcode",
+  heading: "Heading",
+  image: "Image",
+  button: "Button",
+  divider: "Divider",
+  spacer: "Spacer",
+  icon: "Icon",
+  socialIcons: "Social Icons",
 };
 
 export type ElementRef = {

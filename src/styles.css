@@ -34775,6 +34775,47 @@ mark.doc-mark {
 .q-fg-fg-subtle { color: rgba(140, 150, 160, 0.8); }
 .q-fg-accent    { color: var(--primary); }
 
+/* Typography tokens */
+.q-text-xs   { font-size: 0.75rem; line-height: 1rem; }
+.q-text-sm   { font-size: 0.875rem; line-height: 1.25rem; }
+.q-text-base { font-size: 1rem; line-height: 1.5rem; }
+.q-text-lg   { font-size: 1.125rem; line-height: 1.75rem; }
+.q-text-xl   { font-size: 1.25rem; line-height: 1.75rem; }
+.q-text-2xl  { font-size: 1.5rem; line-height: 2rem; }
+.q-text-3xl  { font-size: 1.875rem; line-height: 2.25rem; }
+.q-text-4xl  { font-size: 2.25rem; line-height: 2.5rem; }
+.q-text-5xl  { font-size: 3rem; line-height: 1.15; }
+
+.q-font-normal   { font-weight: 400; }
+.q-font-medium   { font-weight: 500; }
+.q-font-semibold { font-weight: 600; }
+.q-font-bold     { font-weight: 700; }
+
+/* Border tokens */
+.q-border-none   { border-width: 0px; }
+.q-border-thin   { border-width: 1px; }
+.q-border-medium { border-width: 2px; }
+.q-border-thick  { border-width: 4px; }
+
+/* Layout & Container tokens (Step 106) */
+.q-container-boxed      { max-width: 72rem; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+.q-container-full-width { width: 100%; max-width: none; padding-left: 1rem; padding-right: 1rem; }
+.q-container-narrow     { max-width: 48rem; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+
+.q-gap-none { gap: 0; }
+.q-gap-xs   { gap: 0.5rem; }
+.q-gap-sm   { gap: 0.75rem; }
+.q-gap-md   { gap: 1.5rem; }
+.q-gap-lg   { gap: 2rem; }
+.q-gap-xl   { gap: 3rem; }
+.q-gap-2xl  { gap: 4rem; }
+
+.q-valign-top           { align-items: flex-start; }
+.q-valign-center        { align-items: center; }
+.q-valign-bottom        { align-items: flex-end; }
+.q-valign-stretch       { align-items: stretch; }
+.q-valign-space-between { justify-content: space-between; }
+
 /* Visibility tokens */
 .q-hidden { display: none !important; }
 
@@ -34815,9 +34856,19 @@ mark.doc-mark {
 @media (prefers-reduced-motion: reduce) {
   .q-motion-fade-in,
   .q-motion-slide-up,
-  .q-motion-scale-in {
+  .q-motion-scale-in,
+  [data-testid="builder-takeover"] *,
+  [data-testid="builder-frame"],
+  [data-testid="builder-canvas-viewport"],
+  [role="dialog"] {
     animation: none !important;
+    transition: none !important;
     transform: none !important;
+  }
+  .q-motion-fade-in,
+  .q-motion-slide-up,
+  .q-motion-scale-in {
+    opacity: 1 !important;
   }
 }
 

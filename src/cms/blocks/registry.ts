@@ -104,6 +104,89 @@ export const ShortcodeProps = z.object({
   code: z.string().min(1).max(4000),
 });
 
+// ── Step 105: Core elemental widgets ──────────────────────────────────────────
+
+export const HeadingProps = z.object({
+  text: z.string().min(1).max(300),
+  level: z.enum(["h1", "h2", "h3", "h4", "h5", "h6"]).default("h2"),
+  align: z.enum(["left", "center", "right"]).default("left").optional(),
+  link: z.string().max(300).optional(),
+});
+
+export const ImageProps = z.object({
+  url: z.string().min(1).max(500),
+  alt: z.string().max(200).default(""),
+  caption: z.string().max(200).optional(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  aspectRatio: z.enum(["auto", "1:1", "16:9", "4:3", "3:2"]).default("auto").optional(),
+  fit: z.enum(["cover", "contain", "fill"]).default("cover").optional(),
+  link: z.string().max(300).optional(),
+  linkTarget: z.enum(["_self", "_blank"]).default("_self").optional(),
+  lazy: z.boolean().default(true).optional(),
+});
+
+export const ButtonProps = z.object({
+  label: z.string().min(1).max(60),
+  href: z.string().min(1).max(300),
+  variant: z.enum(["primary", "secondary", "outline", "ghost", "link"]).default("primary").optional(),
+  size: z.enum(["sm", "md", "lg"]).default("md").optional(),
+  icon: z.string().max(40).optional(),
+  iconPosition: z.enum(["left", "right"]).default("left").optional(),
+  target: z.enum(["_self", "_blank"]).default("_self").optional(),
+  fullWidth: z.boolean().default(false).optional(),
+});
+
+export const DividerProps = z.object({
+  style: z.enum(["solid", "dashed", "dotted"]).default("solid").optional(),
+  weight: z.number().min(1).max(10).default(1).optional(),
+  width: z.enum(["full", "threeQuarters", "half", "quarter"]).default("full").optional(),
+  align: z.enum(["left", "center", "right"]).default("center").optional(),
+  color: z.string().optional(),
+});
+
+export const SpacerProps = z.object({
+  height: z.number().int().min(4).max(300).default(32),
+  heightTablet: z.number().int().min(4).max(300).optional(),
+  heightMobile: z.number().int().min(4).max(300).optional(),
+});
+
+export const IconProps = z.object({
+  name: z.string().min(1).max(40),
+  size: z.number().int().min(12).max(120).default(24).optional(),
+  color: z.string().optional(),
+  link: z.string().max(300).optional(),
+  linkTarget: z.enum(["_self", "_blank"]).default("_self").optional(),
+  label: z.string().max(80).optional(),
+});
+
+export const SocialPlatformSchema = z.enum([
+  "twitter",
+  "facebook",
+  "instagram",
+  "linkedin",
+  "youtube",
+  "github",
+  "tiktok",
+  "whatsapp",
+]);
+
+export const SocialIconsProps = z.object({
+  icons: z
+    .array(
+      z.object({
+        platform: SocialPlatformSchema,
+        url: z.string().min(1).max(300),
+        label: z.string().max(40).optional(),
+      })
+    )
+    .min(1)
+    .max(12),
+  size: z.enum(["sm", "md", "lg"]).default("md").optional(),
+  shape: z.enum(["circle", "square", "rounded"]).default("circle").optional(),
+  align: z.enum(["left", "center", "right"]).default("center").optional(),
+});
+
 // Closed registry. AI/builder must pick from this map.
 
 // =============================================================================
@@ -138,6 +221,15 @@ export type RadiusToken = z.infer<typeof RadiusTokenSchema>;
 export const ShadowTokenSchema = z.enum(["none", "sm", "md", "lg", "xl", "inner"]);
 export type ShadowToken = z.infer<typeof ShadowTokenSchema>;
 
+export const FontSizeTokenSchema = z.enum(["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"]);
+export type FontSizeToken = z.infer<typeof FontSizeTokenSchema>;
+
+export const FontWeightTokenSchema = z.enum(["normal", "medium", "semibold", "bold"]);
+export type FontWeightToken = z.infer<typeof FontWeightTokenSchema>;
+
+export const BorderWidthTokenSchema = z.enum(["none", "thin", "medium", "thick"]);
+export type BorderWidthToken = z.infer<typeof BorderWidthTokenSchema>;
+
 export const BlockStyleSchema = z.object({
   bg: ColorTokenSchema.optional(),
   fg: ColorTokenSchema.optional(),
@@ -146,6 +238,10 @@ export const BlockStyleSchema = z.object({
   radius: RadiusTokenSchema.optional(),
   shadow: ShadowTokenSchema.optional(),
   align: z.enum(["start", "center", "end"]).optional(),
+  fontSize: FontSizeTokenSchema.optional(),
+  fontWeight: FontWeightTokenSchema.optional(),
+  borderWidth: BorderWidthTokenSchema.optional(),
+  borderColor: ColorTokenSchema.optional(),
 });
 export type BlockStyle = z.infer<typeof BlockStyleSchema>;
 
@@ -247,6 +343,63 @@ export const blockRegistry = {
     category: "Basic",
     icon: "external-link",
   },
+  heading: {
+    schema: HeadingProps,
+    description: "Stand-alone heading (H1–H6) with typography controls.",
+    default: { text: "Heading Text", level: "h2", align: "left" } satisfies z.infer<typeof HeadingProps>,
+    category: "Basic",
+    icon: "file-text",
+  },
+  image: {
+    schema: ImageProps,
+    description: "Responsive image with aspect ratio, fit, and caption options.",
+    default: { url: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&q=80", alt: "Image description" } satisfies z.infer<typeof ImageProps>,
+    category: "Media",
+    icon: "layers",
+  },
+  button: {
+    schema: ButtonProps,
+    description: "Interactive button linking to actions or booking routes.",
+    default: { label: "Click here", href: "#", variant: "primary", size: "md" } satisfies z.infer<typeof ButtonProps>,
+    category: "Basic",
+    icon: "send",
+  },
+  divider: {
+    schema: DividerProps,
+    description: "Visual separator line between sections or elements.",
+    default: { style: "solid", weight: 1, width: "full", align: "center" } satisfies z.infer<typeof DividerProps>,
+    category: "Layout",
+    icon: "minus",
+  },
+  spacer: {
+    schema: SpacerProps,
+    description: "Adjustable vertical spacing block.",
+    default: { height: 32 } satisfies z.infer<typeof SpacerProps>,
+    category: "Layout",
+    icon: "grip-horizontal",
+  },
+  icon: {
+    schema: IconProps,
+    description: "Single icon glyph with background, padding, and link options.",
+    default: { name: "star", size: 24 } satisfies z.infer<typeof IconProps>,
+    category: "Basic",
+    icon: "star",
+  },
+  socialIcons: {
+    schema: SocialIconsProps,
+    description: "Row of social network profile links.",
+    default: {
+      icons: [
+        { platform: "twitter", url: "https://twitter.com" },
+        { platform: "linkedin", url: "https://linkedin.com" },
+      ],
+      size: "md",
+      shape: "circle",
+      align: "center",
+    } satisfies z.infer<typeof SocialIconsProps>,
+    category: "Basic",
+    icon: "globe",
+  },
 } as const;
 
 export type BlockKind = keyof typeof blockRegistry;
@@ -263,6 +416,13 @@ export const BlockSchema = z.discriminatedUnion("type", [
   z.object({ id: z.string().min(1), type: z.literal("bookingWidget"), props: BookingWidgetProps }),
   z.object({ id: z.string().min(1), type: z.literal("form"), props: FormBlockProps }),
   z.object({ id: z.string().min(1), type: z.literal("shortcode"), props: ShortcodeProps }),
+  z.object({ id: z.string().min(1), type: z.literal("heading"), props: HeadingProps }),
+  z.object({ id: z.string().min(1), type: z.literal("image"), props: ImageProps }),
+  z.object({ id: z.string().min(1), type: z.literal("button"), props: ButtonProps }),
+  z.object({ id: z.string().min(1), type: z.literal("divider"), props: DividerProps }),
+  z.object({ id: z.string().min(1), type: z.literal("spacer"), props: SpacerProps }),
+  z.object({ id: z.string().min(1), type: z.literal("icon"), props: IconProps }),
+  z.object({ id: z.string().min(1), type: z.literal("socialIcons"), props: SocialIconsProps }),
 ]);
 
 export type Block = z.infer<typeof BlockSchema>;
