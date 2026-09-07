@@ -32289,13 +32289,7 @@ mark.doc-mark {
 }
 
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .que-flagship
-    :is(
-      .que-product-surface,
-      .que-evidence-frame,
-      .que-flagship__chapter-detail,
-      .que-flagship__moment-detail
-    ),
+  .que-flagship :is(.que-product-surface, .que-evidence-frame, .que-flagship__chapter-detail, .que-flagship__moment-detail),
   .que-workspace :is(.workspace-topbar, .workspace-mobile-dock) {
     -webkit-backdrop-filter: blur(16px) saturate(118%);
     backdrop-filter: blur(16px) saturate(118%);
