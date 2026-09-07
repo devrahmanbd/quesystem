@@ -52,6 +52,14 @@ export function tokenToScopedClass(key: keyof BlockStyle, val: string | undefine
       return `q-shadow-${val}`;
     case "align":
       return `q-align-${val}`;
+    case "fontSize":
+      return `q-text-${val}`;
+    case "fontWeight":
+      return `q-font-${val}`;
+    case "borderWidth":
+      return `q-border-${val}`;
+    case "borderColor":
+      return `q-border-${val}`;
     default:
       return null;
   }
@@ -110,18 +118,35 @@ export function compileBlockClasses(
 }
 
 /**
- * Generate structural column classes (e.g. grid-column spans).
+ * Generate structural column classes (e.g. grid-column spans and vertical alignment).
  */
-export function compileColumnClasses(width: number, depth: number = 1): string {
+export function compileColumnClasses(
+  width: number,
+  depth: number = 1,
+  verticalAlign?: string,
+): string {
   const clampedWidth = Math.max(1, Math.min(24, Math.round(width)));
   const clampedDepth = Math.max(1, Math.min(4, Math.round(depth)));
-  return `q-column q-col-${clampedWidth} q-depth-${clampedDepth}`;
+  const alignClass = verticalAlign ? ` q-valign-${verticalAlign}` : "";
+  return `q-column q-col-${clampedWidth} q-depth-${clampedDepth}${alignClass}`;
+}
+
+export interface SectionClassOptions {
+  containerWidth?: string;
+  gap?: string;
+  verticalAlign?: string;
 }
 
 /**
- * Generate structural section classes.
+ * Generate structural section classes (preset container, gap, vertical alignment).
  */
-export function compileSectionClasses(template: string = "blank"): string {
+export function compileSectionClasses(
+  template: string = "blank",
+  options?: SectionClassOptions,
+): string {
   const safeTemplate = SAFE_CUSTOM_CLASS_REGEX.test(template) ? template : "blank";
-  return `q-section q-section-${safeTemplate}`;
+  const containerClass = options?.containerWidth ? ` q-container-${options.containerWidth}` : "";
+  const gapClass = options?.gap ? ` q-gap-${options.gap}` : "";
+  const alignClass = options?.verticalAlign ? ` q-valign-${options.verticalAlign}` : "";
+  return `q-section q-section-${safeTemplate}${containerClass}${gapClass}${alignClass}`;
 }

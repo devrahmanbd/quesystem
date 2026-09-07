@@ -25,12 +25,25 @@ export const BlockStyleSchema = _RegBlockStyle;
 export const BUILDER_TREE_SCHEMA_VERSION = 1 as const;
 export const MAX_BUILDER_TREE_BYTES = 256 * 1024; // TODO.md step 79
 
+export const SectionContainerWidthSchema = z.enum(["boxed", "full-width", "narrow"]).default("boxed");
+export type SectionContainerWidth = z.infer<typeof SectionContainerWidthSchema>;
+
+export const SectionGapSchema = z.enum(["none", "xs", "sm", "md", "lg", "xl", "2xl"]).default("md");
+export type SectionGap = z.infer<typeof SectionGapSchema>;
+
+export const SectionVerticalAlignSchema = z.enum(["top", "center", "bottom", "stretch"]).default("top");
+export type SectionVerticalAlign = z.infer<typeof SectionVerticalAlignSchema>;
+
+export const ColumnVerticalAlignSchema = z.enum(["top", "center", "bottom", "space-between"]).default("top");
+export type ColumnVerticalAlign = z.infer<typeof ColumnVerticalAlignSchema>;
+
 export const TreeColumnSchema = z.object({
   id: z.string().min(1).max(64),
   /** 1..24 (grid-unit columns; 24 == full row width). */
   width: z.number().int().min(1).max(24).default(24),
   /** 1..16 — the depth the canvas inserts into the section grid. */
   depth: z.number().int().min(1).max(4).default(1),
+  verticalAlign: ColumnVerticalAlignSchema.optional(),
   blocks: z.array(BlockSchema).max(50),
 });
 export type TreeColumn = z.infer<typeof TreeColumnSchema>;
@@ -39,6 +52,10 @@ export const TreeSectionSchema = z.object({
   id: z.string().min(1).max(64),
   /** Closed template name (DB-side: blank/landing/about/contact/blog_index). */
   template: z.enum(["blank", "landing", "about", "contact", "blog_index"]).default("blank"),
+  containerWidth: SectionContainerWidthSchema.optional(),
+  maxWidth: z.number().int().min(480).max(2560).optional(),
+  gap: SectionGapSchema.optional(),
+  verticalAlign: SectionVerticalAlignSchema.optional(),
   columns: z.array(TreeColumnSchema).min(1).max(8),
 });
 export type TreeSection = z.infer<typeof TreeSectionSchema>;

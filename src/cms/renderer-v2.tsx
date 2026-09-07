@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useMemo } from "react";
+import { QueIcon } from "@/components/icon";
 import type { BuilderTree, StyledBlock, TreeColumn, TreeSection } from "@/cms/blocks/builder-contract";
 import { BuilderTreeSchema } from "@/cms/blocks/builder-contract";
 import type { TenantData } from "@/cms/renderer";
@@ -420,6 +421,256 @@ function ShortcodeWidget({ props }: { props: any }) {
   );
 }
 
+function HeadingWidget({ props }: { props: any }) {
+  const level = props.level ?? "h2";
+  const HeadingTag = (["h1", "h2", "h3", "h4", "h5", "h6"].includes(level) ? level : "h2") as keyof JSX.IntrinsicElements;
+  const alignClass = props.align === "center" ? "text-center" : props.align === "right" ? "text-right" : "text-left";
+  const safeLink = sanitizeLink(props.link);
+
+  const content = safeLink ? (
+    <a href={safeLink} className="hover:underline transition-all">
+      {props.text}
+    </a>
+  ) : (
+    props.text
+  );
+
+  return (
+    <div className={`q-widget-heading py-2 ${alignClass}`} data-testid="widget-heading">
+      <HeadingTag className="font-display font-bold tracking-tight text-foreground">
+        {content}
+      </HeadingTag>
+    </div>
+  );
+}
+
+function ImageWidget({ props }: { props: any }) {
+  const safeUrl = sanitizeImageUrl(props.url);
+  const safeLink = sanitizeLink(props.link);
+  if (!safeUrl) return null;
+
+  const aspectRatioClass =
+    props.aspectRatio === "1:1"
+      ? "aspect-square"
+      : props.aspectRatio === "16:9"
+        ? "aspect-video"
+        : props.aspectRatio === "4:3"
+          ? "aspect-[4/3]"
+          : props.aspectRatio === "3:2"
+            ? "aspect-[3/2]"
+            : "";
+
+  const fitClass =
+    props.fit === "contain"
+      ? "object-contain"
+      : props.fit === "fill"
+        ? "object-fill"
+        : "object-cover";
+
+  const imgEl = (
+    <img
+      src={safeUrl}
+      alt={props.alt ?? ""}
+      width={props.width}
+      height={props.height}
+      loading={props.lazy === false ? "eager" : "lazy"}
+      className={`w-full rounded-lg ${aspectRatioClass} ${fitClass}`}
+    />
+  );
+
+  return (
+    <figure className="q-widget-image py-3 my-0" data-testid="widget-image">
+      {safeLink ? (
+        <a
+          href={safeLink}
+          target={props.linkTarget ?? "_self"}
+          rel={props.linkTarget === "_blank" ? "noopener noreferrer" : undefined}
+          className="block overflow-hidden rounded-lg"
+        >
+          {imgEl}
+        </a>
+      ) : (
+        <div className="overflow-hidden rounded-lg">{imgEl}</div>
+      )}
+      {props.caption && (
+        <figcaption className="mt-2 text-center text-xs text-muted-foreground">
+          {props.caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+function ButtonWidget({ props }: { props: any }) {
+  const safeHref = sanitizeLink(props.href) ?? "#";
+  const variant = props.variant ?? "primary";
+  const size = props.size ?? "md";
+  const isFullWidth = !!props.fullWidth;
+
+  const variantClass =
+    variant === "secondary"
+      ? "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+      : variant === "outline"
+        ? "border border-border bg-transparent text-foreground hover:bg-accent"
+        : variant === "ghost"
+          ? "bg-transparent text-foreground hover:bg-accent"
+          : variant === "link"
+            ? "bg-transparent text-primary underline-offset-4 hover:underline p-0"
+            : "bg-primary text-primary-foreground hover:opacity-90";
+
+  const sizeClass =
+    size === "sm"
+      ? "px-3 py-1.5 text-xs"
+      : size === "lg"
+        ? "px-6 py-3 text-base font-semibold"
+        : "px-4 py-2 text-sm font-medium";
+
+  return (
+    <div className={`q-widget-button py-2 ${isFullWidth ? "w-full" : "inline-block"}`} data-testid="widget-button">
+      <a
+        href={safeHref}
+        target={props.target ?? "_self"}
+        rel={props.target === "_blank" ? "noopener noreferrer" : undefined}
+        className={`inline-flex items-center justify-center gap-2 rounded-lg transition-colors ${variantClass} ${sizeClass} ${isFullWidth ? "w-full" : ""}`}
+      >
+        <span>{props.label}</span>
+      </a>
+    </div>
+  );
+}
+
+function DividerWidget({ props }: { props: any }) {
+  const style = props.style ?? "solid";
+  const weight = props.weight ?? 1;
+  const width =
+    props.width === "quarter"
+      ? "w-1/4"
+      : props.width === "half"
+        ? "w-1/2"
+        : props.width === "threeQuarters"
+          ? "w-3/4"
+          : "w-full";
+
+  const alignClass =
+    props.align === "left"
+      ? "mr-auto"
+      : props.align === "right"
+        ? "ml-auto"
+        : "mx-auto";
+
+  return (
+    <div className="q-widget-divider py-4" data-testid="widget-divider" role="separator">
+      <hr
+        className={`${width} ${alignClass} border-border`}
+        style={{
+          borderTopStyle: style,
+          borderTopWidth: `${weight}px`,
+        }}
+      />
+    </div>
+  );
+}
+
+function SpacerWidget({ props }: { props: any }) {
+  const height = Math.max(4, Math.min(300, Number(props.height) || 32));
+  return (
+    <div
+      className="q-widget-spacer w-full transition-[height]"
+      style={{ height: `${height}px` }}
+      aria-hidden="true"
+      data-testid="widget-spacer"
+    />
+  );
+}
+
+function IconWidget({ props }: { props: any }) {
+  const size = Math.max(12, Math.min(120, Number(props.size) || 24));
+  const safeLink = sanitizeLink(props.link);
+
+  const iconEl = (
+    <QueIcon
+      name={props.name || "star"}
+      size={size}
+      label={props.label}
+    />
+  );
+
+  return (
+    <div className="q-widget-icon inline-flex items-center justify-center py-2" data-testid="widget-icon">
+      {safeLink ? (
+        <a
+          href={safeLink}
+          target={props.linkTarget ?? "_self"}
+          rel={props.linkTarget === "_blank" ? "noopener noreferrer" : undefined}
+          aria-label={props.label ?? props.name}
+          className="inline-flex items-center justify-center hover:opacity-80 transition-opacity"
+        >
+          {iconEl}
+        </a>
+      ) : (
+        iconEl
+      )}
+    </div>
+  );
+}
+
+function SocialIconsWidget({ props }: { props: any }) {
+  const icons = Array.isArray(props.icons) ? props.icons : [];
+  const size = props.size === "sm" ? 16 : props.size === "lg" ? 24 : 20;
+  const shapeClass =
+    props.shape === "square"
+      ? "rounded-none"
+      : props.shape === "rounded"
+        ? "rounded-md"
+        : "rounded-full";
+
+  const alignClass =
+    props.align === "left"
+      ? "justify-start"
+      : props.align === "right"
+        ? "justify-end"
+        : "justify-center";
+
+  const platformIcons: Record<string, string> = {
+    twitter: "twitter",
+    github: "github",
+    linkedin: "linkedin",
+    facebook: "globe",
+    instagram: "sparkles",
+    youtube: "send",
+    tiktok: "zap",
+    whatsapp: "message",
+  };
+
+  return (
+    <div
+      className={`q-widget-social flex items-center gap-2.5 py-3 ${alignClass}`}
+      data-testid="widget-social-icons"
+      role="group"
+      aria-label="Social links"
+    >
+      {icons.map((item: any, idx: number) => {
+        const safeUrl = sanitizeLink(item.url);
+        if (!safeUrl) return null;
+        const iconName = platformIcons[item.platform] || "globe";
+
+        return (
+          <a
+            key={idx}
+            href={safeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={item.label || item.platform}
+            className={`flex items-center justify-center bg-muted/60 text-foreground hover:bg-primary hover:text-primary-foreground p-2 border border-border/80 transition-colors ${shapeClass}`}
+          >
+            <QueIcon name={iconName} size={size} />
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
 function renderTypedWidget(block: StyledBlock) {
   switch (block.type) {
     case "hero":
@@ -444,6 +695,20 @@ function renderTypedWidget(block: StyledBlock) {
       return <FormWidget props={block.props} />;
     case "shortcode":
       return <ShortcodeWidget props={block.props} />;
+    case "heading":
+      return <HeadingWidget props={block.props} />;
+    case "image":
+      return <ImageWidget props={block.props} />;
+    case "button":
+      return <ButtonWidget props={block.props} />;
+    case "divider":
+      return <DividerWidget props={block.props} />;
+    case "spacer":
+      return <SpacerWidget props={block.props} />;
+    case "icon":
+      return <IconWidget props={block.props} />;
+    case "socialIcons":
+      return <SocialIconsWidget props={block.props} />;
     default:
       return null;
   }
@@ -506,35 +771,52 @@ export function PublicRendererV2({
   return (
     <TenantV2Context.Provider value={tenant}>
       <div className={`q-builder-canvas ${className}`} data-testid="public-renderer-v2">
-        {parsedTree.root.map((section: TreeSection) => (
-          <section
-            key={section.id}
-            id={section.id}
-            className={compileSectionClasses(section.template)}
-            data-section-id={section.id}
-          >
-            <div className="container-editorial py-6">
-              <div className="q-section-grid">
-                {section.columns.map((column: TreeColumn) => (
-                  <div
-                    key={column.id}
-                    id={column.id}
-                    className={compileColumnClasses(column.width, column.depth)}
-                    data-column-id={column.id}
-                  >
-                    {column.blocks.map((block) => (
-                      <BlockRendererV2
-                        key={block.id}
-                        block={block as StyledBlock}
-                        device={device}
-                      />
-                    ))}
-                  </div>
-                ))}
+        {parsedTree.root.map((section: TreeSection) => {
+          const sectionClasses = compileSectionClasses(section.template, {
+            containerWidth: section.containerWidth,
+            gap: section.gap,
+            verticalAlign: section.verticalAlign,
+          });
+
+          const containerClass =
+            section.containerWidth === "full-width"
+              ? "w-full px-4 sm:px-6 lg:px-8"
+              : section.containerWidth === "narrow"
+                ? "max-w-3xl mx-auto px-4"
+                : "container-editorial";
+
+          const containerStyle = section.maxWidth ? { maxWidth: `${section.maxWidth}px` } : undefined;
+
+          return (
+            <section
+              key={section.id}
+              id={section.id}
+              className={sectionClasses}
+              data-section-id={section.id}
+            >
+              <div className={`${containerClass} py-6`} style={containerStyle}>
+                <div className="q-section-grid">
+                  {section.columns.map((column: TreeColumn) => (
+                    <div
+                      key={column.id}
+                      id={column.id}
+                      className={compileColumnClasses(column.width, column.depth, column.verticalAlign)}
+                      data-column-id={column.id}
+                    >
+                      {column.blocks.map((block) => (
+                        <BlockRendererV2
+                          key={block.id}
+                          block={block as StyledBlock}
+                          device={device}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          </section>
-        ))}
+            </section>
+          );
+        })}
       </div>
     </TenantV2Context.Provider>
   );

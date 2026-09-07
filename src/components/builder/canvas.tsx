@@ -141,10 +141,17 @@ function CanvasSection({
   return (
     <div
       role="group"
+      tabIndex={0}
       aria-label={`Section ${columns.length} column${columns.length === 1 ? "" : "s"}`}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(sectionId);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.stopPropagation();
+          onSelect(sectionId);
+        }
       }}
       className={`relative grid gap-6 p-8 transition-colors ${
         selected
@@ -223,10 +230,17 @@ function CanvasColumn({
   return (
     <div
       role="group"
+      tabIndex={0}
       aria-label="Column"
       onClick={(e) => {
         e.stopPropagation();
         onSelect(column.id);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.stopPropagation();
+          onSelect(column.id);
+        }
       }}
       onDragOver={(e) => handleDragOver(e, column.blocks.length)}
       onDrop={(e) => handleDrop(e, column.blocks.length)}
@@ -359,11 +373,20 @@ function EditableBlock({
     <div
       ref={ref}
       id={block.anchor || undefined}
+      tabIndex={0}
+      role="region"
+      aria-label={`${BUILDER_WIDGET_LABELS[block.type] ?? block.type} block`}
       draggable
       onDragStart={handleDragStart}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(block.id);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.stopPropagation();
+          onSelect(block.id);
+        }
       }}
       onDoubleClick={(e) => {
         // Step 88: double-click activates inline editing.

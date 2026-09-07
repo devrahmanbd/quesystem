@@ -98,8 +98,8 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
     // Publication authority (TODO.md step 20): the publish/unpublish decision
     // is an explicit server-side assertion, not a UI flag — can_edit_cms
     // (owner/super_admin) already gates the whole fn; this names the decision.
-    const publishStateChanged = data.id ? true : false;
-    if (data.published || command === "unpublish" || publishStateChanged) {
+    const isEdit = data.id ? true : false;
+    if (data.published || command === "unpublish" || isEdit) {
       const { data: canPublish, error } = await context.supabase.rpc("can_edit_cms", {
         _user_id: context.userId,
       });
