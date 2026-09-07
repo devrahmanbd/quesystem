@@ -41,7 +41,7 @@ async function bookAppointment() {
       customer_name: "John Doe",
       customer_email: "john@example.com",
     });
-    // Handle successful booking
+    // Handle success
   } catch (err) {
     if (err instanceof RateLimitError) {
       // Handle retry after err.retryAfter seconds
@@ -76,7 +76,7 @@ const { destroy } = renderQueEmbed({
   },
   darkMode: false,
   onBookingComplete: (data) => {
-    // Handle booking completion
+    // Handle completion
   },
 });
 
@@ -121,13 +121,13 @@ app.post("/webhooks/que", (req, res) => {
   if (event) {
     switch (event.event) {
       case "booking.created":
-        // Handle new booking
+        // Handle new booking: event.data
         break;
       case "booking.cancelled":
-        // Handle cancelled booking
+        // Handle booking cancellation: event.data
         break;
       case "payment.received":
-        // Handle received payment
+        // Handle payment: event.data
         break;
     }
   }
