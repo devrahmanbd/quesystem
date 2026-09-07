@@ -11,7 +11,7 @@
  *      `CAPTURE_MATRICES` automatically adds its captures. An invented
  *      surface cannot reach the output: the runner validates every row
  *      against the contract at startup.
- *   2. The three TODO-mandated viewports are driven from the contract's
+ *   2. The three §9.2-mandated viewports are driven from the contract's
  *      `CAPTURE_MATRIX_VIEWPORT_SPECS` — the runner cannot drift from
  *      1440/768/375.
  *   3. Reduced-motion frames are only captured when the browser actually
@@ -273,7 +273,7 @@ function expandJobs(rows: ReadonlyArray<CaptureMatrixRow>): FrameJob[] {
     }
     // Reduced-motion captures run only at the desktop viewport — that is
     // the posture the Phase 8 reduced-motion contract validates against,
-    // and the TODO.md §9.2 reduced-motion state is singular (one valid frame).
+    // and the §9.2 reduced-motion state is singular (one valid frame).
     jobs.push({
       row,
       viewport: "desktop-1440",
