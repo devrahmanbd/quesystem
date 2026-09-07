@@ -273,7 +273,7 @@ function expandJobs(rows: ReadonlyArray<CaptureMatrixRow>): FrameJob[] {
     }
     // Reduced-motion captures run only at the desktop viewport — that is
     // the posture the Phase 8 reduced-motion contract validates against,
-    // and the TODO §9.2 reduced-motion state is singular (one valid frame).
+    // and the TODO.md §9.2 reduced-motion state is singular (one valid frame).
     jobs.push({
       row,
       viewport: "desktop-1440",
