@@ -711,10 +711,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: var(
-    --qp-shine,
-    linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.18) 46%, transparent 62%)
-  );
+  background: var(--qp-shine, linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.18) 46%, transparent 62%));
   transform: translateX(-120%);
   opacity: 0;
 }
