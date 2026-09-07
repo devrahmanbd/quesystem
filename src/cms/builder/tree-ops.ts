@@ -42,6 +42,11 @@ export const BUILDER_WIDGET_LABELS: Record<BlockKind, string> = {
   spacer: "Spacer",
   icon: "Icon",
   socialIcons: "Social Icons",
+  video: "Video",
+  posts: "Posts",
+  testimonial: "Testimonial",
+  accordion: "Accordion",
+  tabs: "Tabs",
 };
 
 export type ElementRef = {

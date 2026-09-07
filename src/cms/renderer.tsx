@@ -30,6 +30,14 @@ export type TenantGalleryItem = {
   caption: string | null;
   image_url: string;
 };
+export type TenantPostItem = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  published_at: string | null;
+  updated_at?: string | null;
+};
 export type TenantCompany = {
   id: string;
   slug: string;
@@ -42,6 +50,7 @@ export type TenantData = {
   services: TenantService[];
   staff: TenantStaff[];
   gallery: TenantGalleryItem[];
+  posts?: TenantPostItem[];
 };
 
 const TenantContext = createContext<TenantData | null>(null);

@@ -152,9 +152,9 @@ export const getTenantPage = createServerFn({ method: "GET" })
     const seoSettings = seoSettingsRes.data ?? null;
 
     // Decide which ambient tenant data we need based on block usage.
-    const needs = hasPage ? blocksNeed(blocks) : { services: true, staff: true, gallery: true };
+    const needs = hasPage ? blocksNeed(blocks) : { services: true, staff: true, gallery: true, posts: true };
 
-    const [servicesRes, staffRes, galleryRes] = await Promise.all([
+    const [servicesRes, staffRes, galleryRes, postsRes] = await Promise.all([
       needs.services
         ? sb
             .from("services")
@@ -176,6 +176,15 @@ export const getTenantPage = createServerFn({ method: "GET" })
             .select("id, title, caption, image_url")
             .eq("company_id", company.id)
             .order("sort_order")
+        : Promise.resolve({ data: [], error: null as null }),
+      needs.posts
+        ? sb
+            .from("posts")
+            .select("id, slug, title, excerpt, published_at, updated_at")
+            .eq("company_id", company.id)
+            .eq("status", "published")
+            .order("published_at", { ascending: false })
+            .limit(20)
         : Promise.resolve({ data: [], error: null as null }),
     ]);
 
@@ -242,6 +251,7 @@ export const getTenantPage = createServerFn({ method: "GET" })
       services: servicesRes.data ?? [],
       staff: staffSigned,
       gallery: gallerySigned,
+      posts: postsRes.data ?? [],
     };
   });
 
