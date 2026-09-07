@@ -86,8 +86,8 @@ export async function reportServerError(
     console.error(
       JSON.stringify({
         ts: new Date().toISOString(),
-        service: "observability",
-        message: "report dropped",
+        service: "observability-report",
+        event: "REPORT_DROPPED",
         reason: build.reason,
       }),
     );
@@ -115,8 +115,8 @@ export async function reportServerError(
             console.info(
               JSON.stringify({
                 ts: new Date().toISOString(),
-                service: "observability",
-                message: "retry succeeded",
+                service: "observability-report",
+                event: "RETRY_SUCCEEDED",
                 attempt: attemptNo,
               }),
             );
@@ -133,8 +133,8 @@ export async function reportServerError(
     console.error(
       JSON.stringify({
         ts: new Date().toISOString(),
-        service: "observability",
-        message: "report failed",
+        service: "observability-report",
+        event: "REPORT_FAILED",
         attempts: max,
         reason: lastReason,
       }),
