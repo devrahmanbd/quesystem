@@ -44,7 +44,7 @@ async function bookAppointment() {
     // Handle successful booking
   } catch (err) {
     if (err instanceof RateLimitError) {
-      // Handle rate limit
+      // Handle retry after err.retryAfter seconds
     }
     throw err;
   }
