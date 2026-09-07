@@ -1,7 +1,7 @@
 /**
  * Release validation sequence contract — Phase 9.3.
  *
- * TODO §9.3 defines the release validation sequence:
+ * TODO.md §9.3 defines the release validation sequence:
  *
  *   TypeScript → unit tests → route/authorization tests → production build →
  *   production-style start → visual QA → keyboard QA →
@@ -37,7 +37,7 @@ import { createHash } from "node:crypto";
 /** Version of this contract. Bumps when the sequence, stages, or policies change. */
 export const RELEASE_SEQUENCE_CONTRACT_VERSION = "9.3.0" as const;
 
-/** The ten-stage release sequence, exactly as TODO §9.3 orders it. */
+/** The ten-stage release sequence, exactly as TODO.md §9.3 orders it. */
 export const RELEASE_STAGES = [
   "typecheck",
   "unitTests",

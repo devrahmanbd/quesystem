@@ -52,16 +52,16 @@
 /* ---------------------------------------------------------------------------
  * Viewports.
  *
- * The Phase 9.2 triplet is explicit: 1440px, 768px, 375px. This module owns
+ * The TODO.md §9.2 triplet is explicit: 1440px, 768px, 375px. This module owns
  * that closed set as its own tokens — the Phase 3.2 enum stays frozen
  * (390/1440/1920) and the audit proves the relationship.
  * --------------------------------------------------------------------------- */
 export const CAPTURE_MATRIX_CONTRACT_VERSION = "9.2.0" as const;
 
 export const CAPTURE_MATRIX_VIEWPORTS = [
-  "desktop-1440", // Phase 9.2 desktop viewport
-  "tablet-768", // Phase 9.2 tablet viewport
-  "mobile-375", // Phase 9.2 mobile viewport
+  "desktop-1440", // TODO.md §9.2 desktop viewport
+  "tablet-768", // TODO.md §9.2 tablet viewport
+  "mobile-375", // TODO.md §9.2 mobile viewport
 ] as const;
 export type CaptureMatrixViewport = (typeof CAPTURE_MATRIX_VIEWPORTS)[number];
 
@@ -89,7 +89,7 @@ export function isCaptureMatrixViewport(value: string): value is CaptureMatrixVi
 export function validateCaptureMatrixViewport(value: string): void {
   if (!isCaptureMatrixViewport(value)) {
     throw new Error(
-      `CAPTURE_MATRIX_VIEWPORTS violation: "${value}" is not a TODO §9.2 viewport ` +
+      `CAPTURE_MATRIX_VIEWPORTS violation: "${value}" is not a TODO.md §9.2 viewport ` +
         `(${CAPTURE_MATRIX_VIEWPORTS.join(", ")})`,
     );
   }
@@ -98,7 +98,7 @@ export function validateCaptureMatrixViewport(value: string): void {
 /* ---------------------------------------------------------------------------
  * Capture states.
  *
- * The TODO §9.2 list decomposes into a closed state vocabulary: the
+ * The TODO.md §9.2 list decomposes into a closed state vocabulary: the
  * operational surfaces (Decision Deck, Flow View, Workline, booking
  * timeline, inbox triage, service setup, availability exception, context
  * switcher) and the cross-cutting visual states (loading, empty, error,
@@ -145,7 +145,7 @@ export function isCaptureState(value: string): value is CaptureState {
 export function validateCaptureState(value: string): void {
   if (!isCaptureState(value)) {
     throw new Error(
-      `CAPTURE_STATES violation: "${value}" is not a TODO §9.2 capture state ` +
+      `CAPTURE_STATES violation: "${value}" is not a TODO.md §9.2 capture state ` +
         `(${CAPTURE_STATES.join(", ")})`,
     );
   }
@@ -154,7 +154,7 @@ export function validateCaptureState(value: string): void {
 /* ---------------------------------------------------------------------------
  * Matrix rows.
  *
- * The TODO §9.2 required coverage: the eight operational surfaces at the
+ * The TODO.md §9.2 required coverage: the eight operational surfaces at the
  * TODO-mandated viewport trio for their owning persona, plus the four
  * cross-cutting states on the surfaces where they genuinely occur. Rows
  * are the build-time source of truth; `tests/scripts/run-capture-matrix.ts`
