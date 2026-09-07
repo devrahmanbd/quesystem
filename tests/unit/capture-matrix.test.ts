@@ -6,9 +6,9 @@
  *   2. Every closed set (viewports, states, surfaces, matrix rows) rejects
  *      invented tokens by positive probe — the build fails when someone
  *      invents a surface instead of amending the contract.
- *   3. The TODO.md §9.2 triplet (1440/768/375) is the only viewport set, with
+ *   3. The §9.2 triplet (1440/768/375) is the only viewport set, with
  *      real pixel specs for Playwright.
- *   4. Every §9.2 surface from the TODO is present in the matrix.
+ *   4. Every §9.2 surface from the specification is present in the matrix.
  *   5. Provenance validation fails entries missing any required field.
  *   6. The review contract refuses concept/static/generated/mock claims
  *      as live-dashboard claims (positive probes).
@@ -19,7 +19,7 @@
  *      sign-offs.
  *   9. The reduced-motion capture policy requires real media emulation
  *      and pins the Phase 8 decorative-motion vocabulary.
- *   10. TODO.md §9.2 is attributed to R9.2 and the delivery table carries
+ *   10. TODO-PHASES-1-12.md §9.2 is attributed to R9.2 and the delivery table carries
  *       the R9.2 row.
  */
 import { readFileSync, existsSync } from "node:fs";
@@ -73,7 +73,7 @@ describe("Phase 9.2 contract identity", () => {
  * 2. Closed sets reject invented tokens.
  * --------------------------------------------------------------------------- */
 describe("closed viewport set", () => {
-  it("covers exactly the TODO.md §9.2 triplet", () => {
+  it("covers exactly the §9.2 triplet", () => {
     expect([...CAPTURE_MATRIX_VIEWPORTS]).toEqual(["desktop-1440", "tablet-768", "mobile-375"]);
   });
 
@@ -119,10 +119,10 @@ describe("closed capture-state set", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 3. The matrix rows are contract-clean and cover the TODO.md §9.2 surfaces.
+ * 3. The matrix rows are contract-clean and cover the §9.2 surfaces.
  * --------------------------------------------------------------------------- */
 describe("capture matrix coverage", () => {
-  const todoSurfaces = [
+  const specSurfaces = [
     "decisionDeck",
     "flowView",
     "workline",
@@ -142,17 +142,17 @@ describe("capture matrix coverage", () => {
     expect(validateCaptureMatrixRows(CAPTURE_MATRICES)).toBe(true);
   });
 
-  it("covers every TODO.md §9.2 surface exactly once", () => {
+  it("covers every §9.2 surface exactly once", () => {
     const surfaces = CAPTURE_MATRICES.map((row) => row.surface);
-    for (const surface of todoSurfaces) {
+    for (const surface of specSurfaces) {
       expect(surfaces).toContain(surface);
       expect(surfaces.filter((s) => s === surface)).toHaveLength(1);
     }
-    // Nothing extra: the matrix is closed to the TODO's list.
-    expect(surfaces.length).toBe(todoSurfaces.length);
+    // Nothing extra: the matrix is closed to the specification's list.
+    expect(surfaces.length).toBe(specSurfaces.length);
   });
 
-  it("requires the TODO-mandated viewport trio on operational surfaces", () => {
+  it("requires the §9.2-mandated viewport trio on operational surfaces", () => {
     const operational = [
       "decisionDeck",
       "flowView",
@@ -170,7 +170,7 @@ describe("capture matrix coverage", () => {
     }
   });
 
-  it("pairs each surface with its owning persona from the TODO", () => {
+  it("pairs each surface with its owning persona from the specification", () => {
     const byPersona = new Map(CAPTURE_MATRICES.map((row) => [row.surface, row.persona]));
     expect(byPersona.get("decisionDeck")).toBe("owner");
     expect(byPersona.get("flowView")).toBe("staff");
@@ -483,9 +483,9 @@ describe("reduced-motion capture policy", () => {
 describe("current release-governance evidence", () => {
   it("keeps capture-matrix certification under the open RG-5 controls", () => {
     expect(existsSync(TODO_PATH)).toBe(true);
-    const todo = readFileSync(TODO_PATH, "utf8");
-    expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
-    expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
+    const spec = readFileSync(TODO_PATH, "utf8");
+    expect(spec).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
+    expect(spec).toContain("do not mark historical R4–R10 delivery rows complete");
   });
 });
 
