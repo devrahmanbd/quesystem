@@ -1,4 +1,4 @@
-import { test, expect } from "bun:test";
+import { test, expect } from "vitest";
 import { performance } from "perf_hooks";
 
 // A mock of supabase Admin
