@@ -10,15 +10,21 @@ export const HeroProps = z.object({
   eyebrow: z.string().max(80).optional(),
   title: z.string().min(1).max(200),
   subtitle: z.string().max(400).optional(),
+  headingLevel: z.enum(["h1", "h2", "h3", "h4", "h5", "h6"]).default("h1").optional(),
   ctaLabel: z.string().max(40).optional(),
   ctaHref: z.string().max(200).optional(),
+  linkTarget: z.enum(["_self", "_blank"]).optional(),
   imageUrl: z.string().max(500).optional(),
+  imageAlt: z.string().max(200).optional(),
+  mediaId: z.string().uuid().optional(),
+  videoUrl: z.string().max(500).optional(),
   align: z.enum(["center", "left"]).optional(),
 });
 
 export const RichTextProps = z.object({
   // Rendered as plain text paragraphs (split on \n\n). NOT raw HTML — avoids XSS.
   body: z.string().max(20000),
+  format: z.enum(["plain", "markdown", "rich"]).optional(),
 });
 
 export const FeatureGridProps = z.object({
@@ -54,9 +60,14 @@ export const FAQProps = z.object({
 
 export const CTAProps = z.object({
   title: z.string().min(1).max(200),
+  headingLevel: z.enum(["h1", "h2", "h3", "h4", "h5", "h6"]).default("h2").optional(),
   body: z.string().max(400).optional(),
   ctaLabel: z.string().min(1).max(40),
-  ctaHref: z.string().min(1).max(200),
+  ctaHref: z.string().max(200),
+  linkTarget: z.enum(["_self", "_blank"]).optional(),
+  imageUrl: z.string().max(500).optional(),
+  imageAlt: z.string().max(200).optional(),
+  mediaId: z.string().uuid().optional(),
 });
 
 export const BookingWidgetProps = z.object({

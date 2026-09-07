@@ -5,6 +5,11 @@ import type { BuilderBreakpointId } from "@/lib/builder-contract";
 import type { BuilderTree, StyledBlock } from "@/cms/blocks/builder-contract";
 import { BUILDER_WIDGET_LABELS } from "@/cms/builder/tree-ops";
 import { InlineTextEditor } from "@/components/builder/inline-editor";
+import {
+  type DeviceMode,
+  isElementVisibleOnDevice,
+  resolveResponsiveStyle,
+} from "@/cms/builder/responsive-engine";
 
 /**
  * §U4 live canvas (TODO.md steps 81–88).
@@ -86,6 +91,7 @@ export function BuilderCanvas({
             <CanvasSection
               key={section.id}
               sectionId={section.id}
+              device={device}
               selectedId={selectedId}
               editingId={editingId}
               onSelect={onSelect}
@@ -106,6 +112,7 @@ export function BuilderCanvas({
 
 function CanvasSection({
   sectionId,
+  device,
   columns,
   selectedId,
   editingId,
@@ -118,6 +125,7 @@ function CanvasSection({
   tenant,
 }: {
   sectionId: string;
+  device: DeviceMode;
   columns: BuilderTree["root"][number]["columns"];
   selectedId: string | null;
   editingId: string | null;
@@ -151,6 +159,7 @@ function CanvasSection({
         <CanvasColumn
           key={column.id}
           column={column}
+          device={device}
           selectedId={selectedId}
           editingId={editingId}
           onSelect={onSelect}
@@ -168,6 +177,7 @@ function CanvasSection({
 
 function CanvasColumn({
   column,
+  device,
   selectedId,
   editingId,
   onSelect,
@@ -179,6 +189,7 @@ function CanvasColumn({
   tenant,
 }: {
   column: BuilderTree["root"][number]["columns"][number];
+  device: DeviceMode;
   selectedId: string | null;
   editingId: string | null;
   onSelect: (id: string | null) => void;
@@ -236,9 +247,10 @@ function CanvasColumn({
             onDragOver={(e) => handleDragOver(e, index)}
             onDrop={(e) => handleDrop(e, index)}
           />
-          <CanvasBlock
+          <EditableBlock
             block={block}
             columnId={column.id}
+            device={device}
             selected={selectedId === block.id}
             editing={editingId === block.id}
             onSelect={onSelect}
@@ -295,9 +307,10 @@ function DropIndicator({
   );
 }
 
-function CanvasBlock({
+function EditableBlock({
   block,
   columnId,
+  device,
   selected,
   editing,
   onSelect,
@@ -309,6 +322,7 @@ function CanvasBlock({
 }: {
   block: StyledBlock;
   columnId: string;
+  device: DeviceMode;
   selected: boolean;
   /** True when this block is in inline-edit mode (step 88). */
   editing: boolean;
@@ -338,10 +352,13 @@ function CanvasBlock({
   };
 
   const supportsInlineEdit = ["hero", "richText", "cta"].includes(block.type);
+  const isVisible = isElementVisibleOnDevice(block.responsive, device);
+  const effectiveStyle = resolveResponsiveStyle(block.style, block.responsive, device);
 
   return (
     <div
       ref={ref}
+      id={block.anchor || undefined}
       draggable
       onDragStart={handleDragStart}
       onClick={(e) => {
@@ -356,15 +373,23 @@ function CanvasBlock({
           onUpdateBlockProp(block.id, "__startEdit", true);
         }
       }}
+      style={effectiveStyle as React.CSSProperties}
       className={`relative cursor-default transition-colors ${
+        !isVisible ? "opacity-40 ring-1 ring-dashed ring-warning/60" : ""
+      } ${
         selected
           ? "outline outline-2 -outline-offset-2 outline-primary"
           : "hover:outline hover:outline-1 hover:-outline-offset-2 hover:outline-primary/40"
-      }`}
+      } ${block.customClasses?.join(" ") ?? ""}`}
       data-element-id={block.id}
       data-element-kind="block"
       data-widget-kind={block.type}
     >
+      {!isVisible && (
+        <span className="absolute -top-3 right-2 z-10 rounded bg-warning px-1.5 py-0.5 text-[8px] font-semibold text-warning-foreground uppercase tracking-wide">
+          Hidden on {device}
+        </span>
+      )}
       {selected && (
         <div
           className="absolute -top-8 left-0 z-20 flex items-center gap-0.5 rounded-md bg-primary px-1 py-1 text-primary-foreground shadow-md"
