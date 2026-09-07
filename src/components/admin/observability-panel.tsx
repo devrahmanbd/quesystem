@@ -58,7 +58,10 @@ export function ObservabilityPanel() {
             label="DSN"
             value={form.sentry_dsn ?? ""}
             onChange={(v) => set("sentry_dsn", v)}
-            placeholder="https://xxx@oXXX.ingest.sentry.io/XXX"
+            placeholder={
+              (import.meta.env.VITE_SENTRY_DSN as string | undefined) ||
+              "https://xxx@oXXX.ingest.sentry.io/XXX"
+            }
           />
           <Field
             label="Environment"
