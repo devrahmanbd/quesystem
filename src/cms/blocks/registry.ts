@@ -45,9 +45,31 @@ export const StaffListProps = z.object({
   eyebrow: z.string().max(80).optional(),
 });
 
+export const GalleryImageItemSchema = z.object({
+  id: z.string().optional(),
+  url: z.string().min(1).max(500),
+  alt: z.string().max(200).default(""),
+  caption: z.string().max(300).optional(),
+  mediaId: z.string().uuid().optional(),
+  aspectRatio: z.enum(["1:1", "4:3", "16:9", "auto"]).default("auto").optional(),
+});
+export type GalleryImageItem = z.infer<typeof GalleryImageItemSchema>;
+
 export const GalleryProps = z.object({
   title: z.string().max(120).optional(),
   eyebrow: z.string().max(80).optional(),
+  images: z.array(GalleryImageItemSchema).max(48).default([]).optional(),
+  columns: z.enum(["2", "3", "4", "auto"]).default("3").optional(),
+  gap: z.enum(["sm", "md", "lg"]).default("md").optional(),
+});
+
+export const VideoProps = z.object({
+  url: z.string().min(1).max(500),
+  title: z.string().max(120).optional(),
+  aspectRatio: z.enum(["16:9", "4:3", "1:1", "21:9"]).default("16:9").optional(),
+  autoplay: z.boolean().default(false).optional(),
+  loop: z.boolean().default(false).optional(),
+  controls: z.boolean().default(true).optional(),
 });
 
 export const FAQProps = z.object({
@@ -61,18 +83,27 @@ export const FAQProps = z.object({
 export const CTAProps = z.object({
   title: z.string().min(1).max(200),
   headingLevel: z.enum(["h1", "h2", "h3", "h4", "h5", "h6"]).default("h2").optional(),
+  eyebrow: z.string().max(80).optional(),
   body: z.string().max(400).optional(),
   ctaLabel: z.string().min(1).max(40),
   ctaHref: z.string().max(200),
+  secondaryLabel: z.string().max(40).optional(),
+  secondaryHref: z.string().max(200).optional(),
   linkTarget: z.enum(["_self", "_blank"]).optional(),
   imageUrl: z.string().max(500).optional(),
   imageAlt: z.string().max(200).optional(),
   mediaId: z.string().uuid().optional(),
+  variant: z.enum(["boxed", "gradient", "minimal"]).default("boxed").optional(),
+  align: z.enum(["left", "center", "right"]).default("center").optional(),
 });
 
 export const BookingWidgetProps = z.object({
   title: z.string().max(120).optional(),
   body: z.string().max(400).optional(),
+  mode: z.enum(["servicePicker", "link", "embed"]).default("servicePicker").optional(),
+  selectedServiceId: z.string().uuid().optional(),
+  buttonLabel: z.string().max(60).default("Book an appointment").optional(),
+  publicationId: z.string().uuid().optional(),
 });
 
 export const FormFieldSchema = z.object({
@@ -95,7 +126,61 @@ export const FormBlockProps = z.object({
   submitLabel: z.string().min(1).max(40).default("Send"),
   successMessage: z.string().max(200).default("Thanks — we'll be in touch shortly."),
   formName: z.string().max(60).optional(),
+  formId: z.string().uuid().optional(),
+  formSlug: z.string().max(80).optional(),
+  consentLabel: z.string().max(240).optional(),
+  consentRequired: z.boolean().default(false).optional(),
   fields: z.array(FormFieldSchema).min(1).max(12),
+});
+
+export const PostsProps = z.object({
+  title: z.string().max(120).optional(),
+  eyebrow: z.string().max(80).optional(),
+  layout: z.enum(["grid", "list"]).default("grid").optional(),
+  columns: z.enum(["2", "3", "4"]).default("3").optional(),
+  count: z.number().int().min(1).max(20).default(6).optional(),
+  category: z.string().max(60).optional(),
+  showExcerpt: z.boolean().default(true).optional(),
+  showDate: z.boolean().default(true).optional(),
+  readMoreLabel: z.string().max(40).default("Read article →").optional(),
+});
+
+export const TestimonialProps = z.object({
+  quote: z.string().min(1).max(1000),
+  author: z.string().min(1).max(100),
+  role: z.string().max(100).optional(),
+  company: z.string().max(100).optional(),
+  avatarUrl: z.string().max(500).optional(),
+  rating: z.number().int().min(1).max(5).optional(),
+  layout: z.enum(["card", "quote", "minimal"]).default("card").optional(),
+});
+
+export const AccordionItemSchema = z.object({
+  id: z.string().min(1).max(64),
+  title: z.string().min(1).max(200),
+  content: z.string().min(1).max(4000),
+});
+export type AccordionItem = z.infer<typeof AccordionItemSchema>;
+
+export const AccordionProps = z.object({
+  title: z.string().max(120).optional(),
+  eyebrow: z.string().max(80).optional(),
+  items: z.array(AccordionItemSchema).min(1).max(20),
+  allowMultiple: z.boolean().default(false).optional(),
+});
+
+export const TabItemSchema = z.object({
+  id: z.string().min(1).max(64),
+  label: z.string().min(1).max(60),
+  content: z.string().min(1).max(4000),
+  icon: z.string().max(40).optional(),
+});
+export type TabItem = z.infer<typeof TabItemSchema>;
+
+export const TabsProps = z.object({
+  items: z.array(TabItemSchema).min(1).max(8),
+  defaultTab: z.string().max(64).optional(),
+  align: z.enum(["left", "center", "right"]).default("left").optional(),
 });
 
 export const ShortcodeProps = z.object({
@@ -400,6 +485,74 @@ export const blockRegistry = {
     category: "Basic",
     icon: "globe",
   },
+  video: {
+    schema: VideoProps,
+    description: "Privacy-enhanced video player for YouTube and Vimeo.",
+    default: {
+      url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      title: "Video player",
+      aspectRatio: "16:9",
+      controls: true,
+    } satisfies z.infer<typeof VideoProps>,
+    category: "Media",
+    icon: "video",
+  },
+  posts: {
+    schema: PostsProps,
+    description: "Dynamic list of published company posts and articles.",
+    default: {
+      title: "Latest Posts",
+      layout: "grid",
+      columns: "3",
+      count: 6,
+      showExcerpt: true,
+      showDate: true,
+      readMoreLabel: "Read article →",
+    } satisfies z.infer<typeof PostsProps>,
+    category: "Content",
+    icon: "file-text",
+  },
+  testimonial: {
+    schema: TestimonialProps,
+    description: "Customer quote, testimonial, and star rating showcase.",
+    default: {
+      quote: "QUE transformed how we manage client bookings and publishing.",
+      author: "Jane Doe",
+      role: "Founder",
+      company: "Studio Q",
+      rating: 5,
+      layout: "card",
+    } satisfies z.infer<typeof TestimonialProps>,
+    category: "Content",
+    icon: "message-quote",
+  },
+  accordion: {
+    schema: AccordionProps,
+    description: "Accessible collapsible content panels with keyboard navigation.",
+    default: {
+      title: "Frequently Asked Questions",
+      items: [
+        { id: "item-1", title: "How does online booking work?", content: "Clients pick a service and time slot directly from your schedule." },
+        { id: "item-2", title: "Can I customize the design?", content: "Yes, you have full styling and layout controls powered by Signal Atlas." },
+      ],
+      allowMultiple: false,
+    } satisfies z.infer<typeof AccordionProps>,
+    category: "Content",
+    icon: "chevron-down",
+  },
+  tabs: {
+    schema: TabsProps,
+    description: "Tabbed content switcher adhering to WAI-ARIA tablist standards.",
+    default: {
+      items: [
+        { id: "tab-1", label: "Overview", content: "Explore the core features and capabilities of our platform." },
+        { id: "tab-2", label: "Details", content: "In-depth technical specifications, integrations, and guarantees." },
+      ],
+      align: "left",
+    } satisfies z.infer<typeof TabsProps>,
+    category: "Layout",
+    icon: "layout-grid",
+  },
 } as const;
 
 export type BlockKind = keyof typeof blockRegistry;
@@ -423,6 +576,11 @@ export const BlockSchema = z.discriminatedUnion("type", [
   z.object({ id: z.string().min(1), type: z.literal("spacer"), props: SpacerProps }),
   z.object({ id: z.string().min(1), type: z.literal("icon"), props: IconProps }),
   z.object({ id: z.string().min(1), type: z.literal("socialIcons"), props: SocialIconsProps }),
+  z.object({ id: z.string().min(1), type: z.literal("video"), props: VideoProps }),
+  z.object({ id: z.string().min(1), type: z.literal("posts"), props: PostsProps }),
+  z.object({ id: z.string().min(1), type: z.literal("testimonial"), props: TestimonialProps }),
+  z.object({ id: z.string().min(1), type: z.literal("accordion"), props: AccordionProps }),
+  z.object({ id: z.string().min(1), type: z.literal("tabs"), props: TabsProps }),
 ]);
 
 export type Block = z.infer<typeof BlockSchema>;
@@ -446,5 +604,6 @@ export function blocksNeed(blocks: Block[]) {
     services: kinds.has("servicesList") || /\[services\b/i.test(sc),
     staff: kinds.has("staffList") || /\[staff\b/i.test(sc),
     gallery: kinds.has("gallery") || /\[gallery\b/i.test(sc),
+    posts: kinds.has("posts") || /\[posts\b/i.test(sc),
   };
 }

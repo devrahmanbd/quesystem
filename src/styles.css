@@ -34872,3 +34872,17 @@ mark.doc-mark {
   }
 }
 
+/* Interactive widgets tokens (Step 111) */
+.q-widget-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--qf-acid, #d2ff3f);
+  outline-offset: 2px;
+}
+.q-widget-accordion button:focus-visible {
+  outline: 2px solid var(--qf-acid, #d2ff3f);
+  outline-offset: -2px;
+}
+.q-widget-testimonial cite {
+  color: var(--foreground);
+}
+
+

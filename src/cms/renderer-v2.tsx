@@ -231,9 +231,131 @@ function StaffListWidget({ props }: { props: any }) {
   );
 }
 
+export interface ParsedVideoEmbed {
+  valid: boolean;
+  provider?: "youtube" | "vimeo";
+  embedUrl?: string;
+  videoId?: string;
+}
+
+export function parseVideoEmbed(
+  rawUrl?: string | null,
+  options: { autoplay?: boolean; loop?: boolean; controls?: boolean } = {},
+): ParsedVideoEmbed {
+  if (!rawUrl) return { valid: false };
+  const trimmed = rawUrl.trim();
+
+  // YouTube match:
+  // - youtube.com/watch?v=ID
+  // - youtu.be/ID
+  // - youtube.com/embed/ID
+  // - youtube-nocookie.com/embed/ID
+  // - youtube.com/shorts/ID
+  const ytMatch =
+    trimmed.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/i);
+  if (ytMatch && ytMatch[1]) {
+    const id = ytMatch[1];
+    const params = new URLSearchParams();
+    if (options.autoplay) params.set("autoplay", "1");
+    if (options.loop) {
+      params.set("loop", "1");
+      params.set("playlist", id);
+    }
+    if (options.controls === false) params.set("controls", "0");
+    params.set("rel", "0");
+    params.set("modestbranding", "1");
+    const query = params.toString();
+    return {
+      valid: true,
+      provider: "youtube",
+      videoId: id,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${id}${query ? `?${query}` : ""}`,
+    };
+  }
+
+  // Vimeo match:
+  // - vimeo.com/ID
+  // - player.vimeo.com/video/ID
+  const vimeoMatch = trimmed.match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)([0-9]+)/i);
+  if (vimeoMatch && vimeoMatch[1]) {
+    const id = vimeoMatch[1];
+    const params = new URLSearchParams();
+    params.set("dnt", "1"); // Privacy: Do Not Track
+    if (options.autoplay) params.set("autoplay", "1");
+    if (options.loop) params.set("loop", "1");
+    const query = params.toString();
+    return {
+      valid: true,
+      provider: "vimeo",
+      videoId: id,
+      embedUrl: `https://player.vimeo.com/video/${id}?${query}`,
+    };
+  }
+
+  return { valid: false };
+}
+
+function VideoWidget({ props }: { props: any }) {
+  const parsed = parseVideoEmbed(props.url, {
+    autoplay: props.autoplay,
+    loop: props.loop,
+    controls: props.controls,
+  });
+
+  const aspectClass =
+    props.aspectRatio === "4:3"
+      ? "aspect-[4/3]"
+      : props.aspectRatio === "1:1"
+        ? "aspect-square"
+        : props.aspectRatio === "21:9"
+          ? "aspect-[21/9]"
+          : "aspect-video";
+
+  if (!parsed.valid || !parsed.embedUrl) {
+    return (
+      <div
+        className={`q-widget-video my-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 p-8 text-center text-sm text-muted-foreground ${aspectClass}`}
+        data-testid="widget-video-fallback"
+        role="region"
+        aria-label="Video player notice"
+      >
+        <QueIcon name="video" size={32} className="mb-2 opacity-50" />
+        <p className="font-medium">Valid YouTube or Vimeo URL required.</p>
+        <p className="text-xs mt-1 opacity-75">Arbitrary iframes are prohibited by security policy.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`q-widget-video my-4 overflow-hidden rounded-xl border border-border bg-card shadow-sm ${aspectClass}`}
+      data-testid="widget-video"
+    >
+      <iframe
+        src={parsed.embedUrl}
+        title={props.title ?? `Embedded ${parsed.provider} video`}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+        loading="lazy"
+        className="h-full w-full border-0"
+      />
+    </div>
+  );
+}
+
 function GalleryWidget({ props }: { props: any }) {
   const tenant = useTenantV2();
-  const gallery = tenant?.gallery ?? [];
+  const explicitImages = Array.isArray(props.images) && props.images.length > 0 ? props.images : null;
+  const items = explicitImages ?? tenant?.gallery ?? [];
+
+  const colClass =
+    props.columns === "2"
+      ? "sm:grid-cols-2"
+      : props.columns === "4"
+        ? "sm:grid-cols-2 lg:grid-cols-4"
+        : "sm:grid-cols-2 lg:grid-cols-3";
+
+  const gapClass = props.gap === "sm" ? "gap-2" : props.gap === "lg" ? "gap-6" : "gap-4";
 
   return (
     <div className="q-widget-gallery py-8" data-testid="widget-gallery">
@@ -247,26 +369,33 @@ function GalleryWidget({ props }: { props: any }) {
           {props.title}
         </h2>
       )}
-      {gallery.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-          {gallery.map((item) => {
-            const src = sanitizeImageUrl(item.image_url);
+      {items.length > 0 ? (
+        <div className={`grid ${colClass} ${gapClass}`}>
+          {items.map((item: any, idx: number) => {
+            const rawUrl = item.url ?? item.image_url;
+            const src = sanitizeImageUrl(rawUrl);
             if (!src) return null;
+            const altText = item.alt ?? item.title ?? "Gallery image";
+            const caption = item.caption;
+
             return (
-              <div key={item.id} className="overflow-hidden rounded-xl border border-border bg-card">
+              <figure
+                key={item.id ?? idx}
+                className="overflow-hidden rounded-xl border border-border bg-card group"
+              >
                 <img
                   src={src}
-                  alt={item.title ?? "Gallery image"}
-                  className="w-full h-48 object-cover hover:scale-105 transition-transform duration-300"
+                  alt={altText}
+                  className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
                   loading="lazy"
                 />
-                {item.title && (
-                  <div className="p-3">
-                    <p className="text-xs font-medium text-foreground">{item.title}</p>
-                    {item.caption && <p className="text-[11px] text-muted-foreground mt-0.5">{item.caption}</p>}
-                  </div>
+                {(item.title || caption) && (
+                  <figcaption className="p-3 bg-card">
+                    {item.title && <p className="text-xs font-medium text-foreground">{item.title}</p>}
+                    {caption && <p className="text-[11px] text-muted-foreground mt-0.5">{caption}</p>}
+                  </figcaption>
                 )}
-              </div>
+              </figure>
             );
           })}
         </div>
@@ -311,27 +440,59 @@ function FAQWidget({ props }: { props: any }) {
 
 function CTAWidget({ props }: { props: any }) {
   const safeHref = sanitizeLink(props.ctaHref);
+  const safeSecondaryHref = sanitizeLink(props.secondaryHref);
+  const alignClass =
+    props.align === "left"
+      ? "text-left items-start"
+      : props.align === "right"
+        ? "text-right items-end"
+        : "text-center items-center";
+
+  const variantClass =
+    props.variant === "gradient"
+      ? "bg-gradient-to-br from-muted/80 via-card to-background border-primary/20"
+      : props.variant === "minimal"
+        ? "bg-transparent border-border"
+        : "bg-muted/60 border-border";
 
   return (
-    <div className="q-widget-cta rounded-2xl bg-muted/60 border border-border p-8 md:p-12 text-center my-6" data-testid="widget-cta">
+    <div
+      className={`q-widget-cta rounded-2xl border p-8 md:p-12 my-6 flex flex-col ${alignClass} ${variantClass}`}
+      data-testid="widget-cta"
+    >
+      {props.eyebrow && (
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary mb-2">
+          {props.eyebrow}
+        </p>
+      )}
       <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight text-foreground">
         {props.title}
       </h2>
       {props.body && (
-        <p className="mt-3 text-base text-muted-foreground max-w-xl mx-auto leading-relaxed">
+        <p className="mt-3 text-base text-muted-foreground max-w-xl leading-relaxed">
           {props.body}
         </p>
       )}
-      {props.ctaLabel && safeHref && (
-        <div className="mt-6">
-          <a
-            href={safeHref}
-            target={props.linkTarget ?? "_self"}
-            rel={props.linkTarget === "_blank" ? "noopener noreferrer" : undefined}
-            className="inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
-          >
-            {props.ctaLabel}
-          </a>
+      {(safeHref || safeSecondaryHref) && (
+        <div className="mt-6 flex flex-wrap gap-4 items-center">
+          {props.ctaLabel && safeHref && (
+            <a
+              href={safeHref}
+              target={props.linkTarget ?? "_self"}
+              rel={props.linkTarget === "_blank" ? "noopener noreferrer" : undefined}
+              className="inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+            >
+              {props.ctaLabel}
+            </a>
+          )}
+          {props.secondaryLabel && safeSecondaryHref && (
+            <a
+              href={safeSecondaryHref}
+              className="inline-flex rounded-lg border border-border bg-background px-6 py-3 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
+            >
+              {props.secondaryLabel}
+            </a>
+          )}
         </div>
       )}
     </div>
@@ -341,6 +502,38 @@ function CTAWidget({ props }: { props: any }) {
 function BookingWidgetWidget({ props }: { props: any }) {
   const tenant = useTenantV2();
   const slug = tenant?.company?.slug ?? "demo";
+  const services = tenant?.services ?? [];
+  const [selectedService, setSelectedService] = React.useState<string>(props.selectedServiceId ?? (services[0]?.id ?? ""));
+  const mode = props.mode ?? "servicePicker";
+
+  const bookingHref =
+    mode === "servicePicker" && selectedService
+      ? `/u/${slug}/book?service=${encodeURIComponent(selectedService)}`
+      : `/u/${slug}/book`;
+
+  if (mode === "embed") {
+    const embedUrl = props.publicationId
+      ? `/u/${slug}/book?embed=1&publication=${encodeURIComponent(props.publicationId)}`
+      : `/u/${slug}/book?embed=1`;
+
+    return (
+      <div className="q-widget-booking my-6 overflow-hidden rounded-xl border border-border bg-card shadow-sm" data-testid="widget-booking-embed">
+        {props.title && (
+          <div className="border-b border-border bg-muted/30 p-4 text-center">
+            <h3 className="font-display text-xl font-bold text-foreground">{props.title}</h3>
+            {props.body && <p className="mt-1 text-xs text-muted-foreground">{props.body}</p>}
+          </div>
+        )}
+        <iframe
+          src={embedUrl}
+          title={props.title ?? "Book appointment online"}
+          className="w-full h-[600px] border-0"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="q-widget-booking rounded-xl border border-border bg-card p-6 text-center my-4" data-testid="widget-booking">
@@ -352,12 +545,38 @@ function BookingWidgetWidget({ props }: { props: any }) {
           {props.body}
         </p>
       )}
+
+      {mode === "servicePicker" && services.length > 0 && (
+        <div className="mt-5 max-w-xs mx-auto text-left">
+          <label htmlFor="booking-service-picker" className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+            Select service
+          </label>
+          <select
+            id="booking-service-picker"
+            value={selectedService}
+            onChange={(e) => setSelectedService(e.target.value)}
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            data-testid="booking-service-picker"
+          >
+            {services.map((s) => {
+              const label = `${s.name} — $${(s.price_cents / 100).toFixed(2)} (${s.duration_minutes}m)`;
+              return (
+                <option key={s.id} value={s.id}>
+                  {label}
+                </option>
+              );
+            })}
+          </select>
+        </div>
+      )}
+
       <div className="mt-6">
         <a
-          href={`/u/${slug}/book`}
-          className="inline-flex rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          href={bookingHref}
+          className="inline-flex rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+          data-testid="booking-cta-button"
         >
-          View Schedule & Book
+          {props.buttonLabel ?? "View Schedule & Book"}
         </a>
       </div>
     </div>
@@ -365,10 +584,76 @@ function BookingWidgetWidget({ props }: { props: any }) {
 }
 
 function FormWidget({ props }: { props: any }) {
-  const fields = Array.isArray(props.fields) ? props.fields : [];
+  const tenant = useTenantV2();
+  const fields = Array.isArray(props.fields) && props.fields.length > 0
+    ? props.fields
+    : [
+        { name: "name", label: "Your name", type: "text", required: true },
+        { name: "email", label: "Email", type: "email", required: true },
+        { name: "message", label: "Message", type: "textarea", required: true },
+      ];
+
+  const [status, setStatus] = React.useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [consentChecked, setConsentChecked] = React.useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (props.consentRequired && !consentChecked) {
+      setErrorMessage("Please accept the required consent before submitting.");
+      setStatus("error");
+      return;
+    }
+
+    const formEl = e.currentTarget;
+    const formData = new FormData(formEl);
+
+    // Anti-spam honeypot check: if filled, silently succeed
+    const honeypot = formData.get("_hp_que");
+    if (honeypot) {
+      setStatus("success");
+      return;
+    }
+
+    const collectedFields: Record<string, string> = {};
+    fields.forEach((f: any) => {
+      const val = formData.get(f.name);
+      if (typeof val === "string") {
+        collectedFields[f.name] = val;
+      }
+    });
+
+    const companySlug = tenant?.company?.slug ?? "demo";
+
+    try {
+      setStatus("submitting");
+      setErrorMessage(null);
+      // Canonical submission path using existing public submitForm server function
+      const { submitForm } = await import("@/lib/forms.public.functions");
+      await submitForm({
+        data: {
+          companySlug,
+          formId: props.formId,
+          formSlug: props.formSlug,
+          formName: props.formName ?? props.title,
+          fields: collectedFields,
+        },
+      });
+      setStatus("success");
+      formEl.reset();
+    } catch (err: any) {
+      setStatus("error");
+      setErrorMessage(err?.message ?? "Submission could not be completed. Please try again.");
+    }
+  };
 
   return (
     <div className="q-widget-form max-w-xl mx-auto py-8" data-testid="widget-form">
+      {props.eyebrow && (
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary mb-1">
+          {props.eyebrow}
+        </p>
+      )}
       {props.title && (
         <h3 className="font-display text-2xl font-bold text-foreground mb-2">
           {props.title}
@@ -377,38 +662,421 @@ function FormWidget({ props }: { props: any }) {
       {props.description && (
         <p className="text-sm text-muted-foreground mb-6">{props.description}</p>
       )}
-      <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
-        {fields.map((f: any, idx: number) => (
-          <div key={idx}>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
-              {f.label} {f.required && <span className="text-destructive">*</span>}
-            </label>
-            {f.type === "textarea" ? (
-              <textarea
-                name={f.name}
-                required={f.required}
-                placeholder={f.placeholder}
-                rows={4}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-            ) : (
-              <input
-                type={f.type}
-                name={f.name}
-                required={f.required}
-                placeholder={f.placeholder}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-            )}
-          </div>
-        ))}
-        <button
-          type="submit"
-          className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+
+      {status === "success" ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center text-sm font-medium text-emerald-600 dark:text-emerald-400"
+          data-testid="form-success-banner"
         >
-          {props.submitLabel ?? "Send"}
-        </button>
-      </form>
+          <p>{props.successMessage ?? "Thanks — we'll be in touch shortly."}</p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4" role="form" aria-label={props.title ?? "Contact form"}>
+          {/* Honeypot field (hidden from assistive tech and visual users) */}
+          <input
+            type="text"
+            name="_hp_que"
+            tabIndex={-1}
+            autoComplete="off"
+            style={{ display: "none" }}
+            aria-hidden="true"
+          />
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs font-medium text-destructive"
+              data-testid="form-error-banner"
+            >
+              {errorMessage}
+            </div>
+          )}
+
+          {fields.map((f: any, idx: number) => {
+            const fieldId = `field-${f.name}-${idx}`;
+            return (
+              <div key={idx}>
+                <label
+                  htmlFor={fieldId}
+                  className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1"
+                >
+                  {f.label} {f.required && <span className="text-destructive">*</span>}
+                </label>
+                {f.type === "textarea" ? (
+                  <textarea
+                    id={fieldId}
+                    name={f.name}
+                    required={f.required}
+                    placeholder={f.placeholder}
+                    rows={4}
+                    aria-required={f.required ? "true" : undefined}
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                ) : (
+                  <input
+                    id={fieldId}
+                    type={f.type}
+                    name={f.name}
+                    required={f.required}
+                    placeholder={f.placeholder}
+                    aria-required={f.required ? "true" : undefined}
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                )}
+              </div>
+            );
+          })}
+
+          {props.consentRequired && (
+            <div className="flex items-start gap-2 pt-1">
+              <input
+                id="form-consent"
+                type="checkbox"
+                required
+                checked={consentChecked}
+                onChange={(e) => setConsentChecked(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-border text-primary focus:ring-primary"
+              />
+              <label htmlFor="form-consent" className="text-xs text-muted-foreground leading-snug">
+                {props.consentLabel || "I consent to the processing of my submitted information."}{" "}
+                <span className="text-destructive">*</span>
+              </label>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={status === "submitting"}
+            className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+            data-testid="form-submit-button"
+          >
+            {status === "submitting" ? "Submitting…" : (props.submitLabel ?? "Send")}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function PostsWidget({ props }: { props: any }) {
+  const tenant = useTenantV2();
+  const slug = tenant?.company?.slug ?? "demo";
+  const allPosts = tenant?.posts ?? [];
+  const limit = typeof props.count === "number" ? props.count : 6;
+  const filteredPosts = props.category
+    ? allPosts.filter((p: any) => p.category === props.category).slice(0, limit)
+    : allPosts.slice(0, limit);
+
+  const isList = props.layout === "list";
+  const colClass =
+    props.columns === "2"
+      ? "sm:grid-cols-2"
+      : props.columns === "4"
+        ? "sm:grid-cols-2 lg:grid-cols-4"
+        : "sm:grid-cols-2 lg:grid-cols-3";
+
+  return (
+    <div className="q-widget-posts py-8" data-testid="widget-posts">
+      {props.eyebrow && (
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary mb-2">
+          {props.eyebrow}
+        </p>
+      )}
+      {props.title && (
+        <h2 className="font-display text-3xl font-bold tracking-tight text-foreground mb-6">
+          {props.title}
+        </h2>
+      )}
+
+      {filteredPosts.length > 0 ? (
+        <div className={isList ? "space-y-4 max-w-3xl" : `grid gap-6 ${colClass}`}>
+          {filteredPosts.map((post) => (
+            <article
+              key={post.id}
+              className="rounded-xl border border-border bg-card p-5 flex flex-col justify-between hover:border-primary/50 transition-colors"
+            >
+              <div>
+                {props.showDate !== false && post.published_at && (
+                  <time className="text-xs text-muted-foreground block mb-1">
+                    {new Date(post.published_at).toLocaleDateString(undefined, {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </time>
+                )}
+                <h3 className="font-display text-lg font-semibold text-foreground leading-snug">
+                  <a href={`/u/${slug}/posts/${post.slug}`} className="hover:text-primary transition-colors">
+                    {post.title}
+                  </a>
+                </h3>
+                {props.showExcerpt !== false && post.excerpt && (
+                  <p className="mt-2 text-sm text-muted-foreground line-clamp-3 leading-relaxed">
+                    {post.excerpt}
+                  </p>
+                )}
+              </div>
+              <div className="mt-4 pt-3 border-t border-border/60">
+                <a
+                  href={`/u/${slug}/posts/${post.slug}`}
+                  className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  {props.readMoreLabel ?? "Read article →"}
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground italic">No published articles available.</p>
+      )}
+    </div>
+  );
+}
+
+function TestimonialWidget({ props }: { props: any }) {
+  const avatar = sanitizeImageUrl(props.avatarUrl);
+  const rating = typeof props.rating === "number" ? Math.min(Math.max(props.rating, 1), 5) : null;
+  const layout = props.layout ?? "card";
+
+  const cardStyle =
+    layout === "card"
+      ? "rounded-2xl border border-border bg-card p-6 md:p-8 shadow-sm"
+      : layout === "quote"
+        ? "border-l-4 border-primary pl-6 py-4"
+        : "py-4 text-center";
+
+  return (
+    <figure className={`q-widget-testimonial my-6 ${cardStyle}`} data-testid="widget-testimonial">
+      {rating && (
+        <div
+          className="flex items-center gap-1 mb-3 text-amber-500"
+          role="img"
+          aria-label={`${rating} out of 5 stars`}
+        >
+          {Array.from({ length: 5 }).map((_, i) => (
+            <span key={i} className={i < rating ? "opacity-100" : "opacity-20"}>
+              ★
+            </span>
+          ))}
+        </div>
+      )}
+      <blockquote className="text-base md:text-lg font-medium text-foreground leading-relaxed italic">
+        "{props.quote}"
+      </blockquote>
+      <figcaption className="mt-4 flex items-center gap-3">
+        {avatar && (
+          <img
+            src={avatar}
+            alt={props.author}
+            className="w-10 h-10 rounded-full object-cover border border-border"
+            loading="lazy"
+          />
+        )}
+        <div>
+          <cite className="not-italic font-semibold text-sm text-foreground block">
+            {props.author}
+          </cite>
+          {(props.role || props.company) && (
+            <span className="text-xs text-muted-foreground block">
+              {[props.role, props.company].filter(Boolean).join(" · ")}
+            </span>
+          )}
+        </div>
+      </figcaption>
+    </figure>
+  );
+}
+
+function AccordionWidget({ props }: { props: any }) {
+  const items = Array.isArray(props.items) ? props.items : [];
+  const allowMultiple = props.allowMultiple ?? false;
+  const [openIds, setOpenIds] = React.useState<Set<string>>(() => new Set([items[0]?.id].filter(Boolean)));
+
+  const toggleItem = (id: string) => {
+    setOpenIds((prev) => {
+      const next = new Set(allowMultiple ? prev : []);
+      if (prev.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      const nextBtn = document.getElementById(`accordion-header-${items[(index + 1) % items.length]?.id}`);
+      nextBtn?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const prevBtn = document.getElementById(`accordion-header-${items[(index - 1 + items.length) % items.length]?.id}`);
+      prevBtn?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      const firstBtn = document.getElementById(`accordion-header-${items[0]?.id}`);
+      firstBtn?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      const lastBtn = document.getElementById(`accordion-header-${items[items.length - 1]?.id}`);
+      lastBtn?.focus();
+    }
+  };
+
+  return (
+    <div className="q-widget-accordion py-6 max-w-3xl" data-testid="widget-accordion">
+      {props.eyebrow && (
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary mb-2">
+          {props.eyebrow}
+        </p>
+      )}
+      {props.title && (
+        <h2 className="font-display text-3xl font-bold tracking-tight text-foreground mb-6">
+          {props.title}
+        </h2>
+      )}
+      <div className="divide-y divide-border rounded-xl border border-border bg-card">
+        {items.map((item: any, idx: number) => {
+          const isOpen = openIds.has(item.id);
+          const headerId = `accordion-header-${item.id}`;
+          const panelId = `accordion-panel-${item.id}`;
+
+          return (
+            <div key={item.id ?? idx} className="first:rounded-t-xl last:rounded-b-xl overflow-hidden">
+              <h3>
+                <button
+                  type="button"
+                  id={headerId}
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  onClick={() => toggleItem(item.id)}
+                  onKeyDown={(e) => handleKeyDown(e, idx)}
+                  className="flex w-full items-center justify-between p-5 text-left font-medium text-foreground hover:bg-muted/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+                >
+                  <span>{item.title}</span>
+                  <span
+                    className={`ml-4 shrink-0 transition-transform duration-200 text-muted-foreground ${isOpen ? "rotate-180" : ""}`}
+                    aria-hidden="true"
+                  >
+                    ↓
+                  </span>
+                </button>
+              </h3>
+              <div
+                id={panelId}
+                role="region"
+                aria-labelledby={headerId}
+                hidden={!isOpen}
+                className={`p-5 pt-0 text-sm text-muted-foreground leading-relaxed ${isOpen ? "block" : "hidden"}`}
+              >
+                {item.content}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TabsWidget({ props }: { props: any }) {
+  const items = Array.isArray(props.items) ? props.items : [];
+  const defaultTab = props.defaultTab ?? items[0]?.id ?? "";
+  const [activeTab, setActiveTab] = React.useState<string>(defaultTab);
+
+  const alignClass =
+    props.align === "center"
+      ? "justify-center"
+      : props.align === "right"
+        ? "justify-end"
+        : "justify-start";
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = index;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      nextIndex = (index + 1) % items.length;
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      nextIndex = (index - 1 + items.length) % items.length;
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      nextIndex = 0;
+    } else if (e.key === "End") {
+      e.preventDefault();
+      nextIndex = items.length - 1;
+    }
+
+    if (nextIndex !== index) {
+      const nextItem = items[nextIndex];
+      if (nextItem) {
+        setActiveTab(nextItem.id);
+        const nextTabEl = document.getElementById(`tab-${nextItem.id}`);
+        nextTabEl?.focus();
+      }
+    }
+  };
+
+  if (items.length === 0) return null;
+
+  return (
+    <div className="q-widget-tabs py-6" data-testid="widget-tabs">
+      <div
+        role="tablist"
+        aria-label="Tabs"
+        className={`flex border-b border-border gap-2 ${alignClass}`}
+      >
+        {items.map((item: any, idx: number) => {
+          const isSelected = activeTab === item.id;
+          const tabId = `tab-${item.id}`;
+          const panelId = `tabpanel-${item.id}`;
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              id={tabId}
+              role="tab"
+              aria-selected={isSelected}
+              aria-controls={panelId}
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => setActiveTab(item.id)}
+              onKeyDown={(e) => handleKeyDown(e, idx)}
+              className={`px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                isSelected
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {items.map((item: any) => {
+        const isSelected = activeTab === item.id;
+        const tabId = `tab-${item.id}`;
+        const panelId = `tabpanel-${item.id}`;
+
+        return (
+          <div
+            key={item.id}
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={tabId}
+            tabIndex={0}
+            hidden={!isSelected}
+            className={`py-5 text-sm text-foreground leading-relaxed focus:outline-none ${isSelected ? "block" : "hidden"}`}
+          >
+            {item.content}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -709,6 +1377,16 @@ function renderTypedWidget(block: StyledBlock) {
       return <IconWidget props={block.props} />;
     case "socialIcons":
       return <SocialIconsWidget props={block.props} />;
+    case "video":
+      return <VideoWidget props={block.props} />;
+    case "posts":
+      return <PostsWidget props={block.props} />;
+    case "testimonial":
+      return <TestimonialWidget props={block.props} />;
+    case "accordion":
+      return <AccordionWidget props={block.props} />;
+    case "tabs":
+      return <TabsWidget props={block.props} />;
     default:
       return null;
   }
