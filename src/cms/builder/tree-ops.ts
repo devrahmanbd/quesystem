@@ -1,5 +1,11 @@
 import { blockRegistry, type BlockKind } from "@/cms/blocks/registry";
 import type { BuilderTree, StyledBlock, TreeColumn } from "@/cms/blocks/builder-contract";
+import {
+  type DeviceMode,
+  setResponsiveOverride,
+  clearResponsiveOverride,
+  updateElementVisibility,
+} from "./responsive-engine";
 
 /**
  * Builder element model (TODO.md step 82, §U4).
@@ -554,6 +560,132 @@ export function updateBlockStyle(
           if (block.id !== blockId) return block;
           const style = { ...(block.style ?? {}), [styleKey]: value };
           return { ...block, style };
+        }),
+      })),
+    })),
+  };
+  return { ok: true, tree: next };
+}
+
+/**
+ * Step 91: Update block advanced properties (anchor, customClasses, motionPreset).
+ */
+export function updateBlockAdvanced(
+  tree: BuilderTree,
+  blockId: string,
+  patch: { anchor?: string; customClasses?: string[]; motionPreset?: string },
+): TreeOpResult {
+  const lookup = findElement(tree, blockId);
+  if (!lookup.found || lookup.kind !== "block") {
+    return { ok: false, reason: "not-found", detail: "Block not found." };
+  }
+  const next: BuilderTree = {
+    ...tree,
+    root: tree.root.map((section) => ({
+      ...section,
+      columns: section.columns.map((column) => ({
+        ...column,
+        blocks: column.blocks.map((block) => {
+          if (block.id !== blockId) return block;
+          return {
+            ...block,
+            ...(patch.anchor !== undefined ? { anchor: patch.anchor || undefined } : {}),
+            ...(patch.customClasses !== undefined ? { customClasses: patch.customClasses } : {}),
+            ...(patch.motionPreset !== undefined ? { motionPreset: patch.motionPreset || undefined } : {}),
+          };
+        }),
+      })),
+    })),
+  };
+  return { ok: true, tree: next };
+}
+
+/**
+ * Step 91: Toggle block visibility on a specific device breakpoint.
+ */
+export function updateBlockVisibility(
+  tree: BuilderTree,
+  blockId: string,
+  device: DeviceMode,
+  hidden: boolean,
+): TreeOpResult {
+  const lookup = findElement(tree, blockId);
+  if (!lookup.found || lookup.kind !== "block") {
+    return { ok: false, reason: "not-found", detail: "Block not found." };
+  }
+  const next: BuilderTree = {
+    ...tree,
+    root: tree.root.map((section) => ({
+      ...section,
+      columns: section.columns.map((column) => ({
+        ...column,
+        blocks: column.blocks.map((block) => {
+          if (block.id !== blockId) return block;
+          const responsive = updateElementVisibility(block.responsive, device, hidden);
+          return { ...block, responsive };
+        }),
+      })),
+    })),
+  };
+  return { ok: true, tree: next };
+}
+
+/**
+ * Step 94: Set a responsive style override for a specific device tier.
+ */
+export function updateBlockResponsiveStyle(
+  tree: BuilderTree,
+  blockId: string,
+  device: DeviceMode,
+  key: string,
+  value: string,
+): TreeOpResult {
+  if (!key) return { ok: false, reason: "invalid", detail: "Style key must be non-empty." };
+  const lookup = findElement(tree, blockId);
+  if (!lookup.found || lookup.kind !== "block") {
+    return { ok: false, reason: "not-found", detail: "Block not found." };
+  }
+  const next: BuilderTree = {
+    ...tree,
+    root: tree.root.map((section) => ({
+      ...section,
+      columns: section.columns.map((column) => ({
+        ...column,
+        blocks: column.blocks.map((block) => {
+          if (block.id !== blockId) return block;
+          const responsive = setResponsiveOverride(block.responsive, device, key, value);
+          return { ...block, responsive };
+        }),
+      })),
+    })),
+  };
+  return { ok: true, tree: next };
+}
+
+/**
+ * Step 94: Clear a responsive style override for a device mode so it reverts to inherited.
+ */
+export function clearBlockResponsiveOverride(
+  tree: BuilderTree,
+  blockId: string,
+  device: DeviceMode,
+  key: string,
+): TreeOpResult {
+  if (!key) return { ok: false, reason: "invalid", detail: "Style key must be non-empty." };
+  const lookup = findElement(tree, blockId);
+  if (!lookup.found || lookup.kind !== "block") {
+    return { ok: false, reason: "not-found", detail: "Block not found." };
+  }
+  const next: BuilderTree = {
+    ...tree,
+    root: tree.root.map((section) => ({
+      ...section,
+      columns: section.columns.map((column) => ({
+        ...column,
+        blocks: column.blocks.map((block) => {
+          if (block.id !== blockId) return block;
+          const responsive = clearResponsiveOverride(block.responsive, device, key);
+          return { ...block, responsive };
         }),
       })),
     })),

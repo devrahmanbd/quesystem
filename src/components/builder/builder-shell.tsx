@@ -26,9 +26,14 @@ import {
   updateBlockStyle as opUpdateBlockStyle,
   copyElement,
   pasteElement,
+  updateBlockAdvanced as opUpdateBlockAdvanced,
+  updateBlockVisibility as opUpdateBlockVisibility,
+  updateBlockResponsiveStyle as opUpdateBlockResponsiveStyle,
+  clearBlockResponsiveOverride as opClearBlockResponsiveOverride,
   type ClipboardPayload,
   type StructurePreset,
 } from "@/cms/builder/tree-ops";
+import type { DeviceMode } from "@/cms/builder/responsive-engine";
 import { newElementId, normalizeForEditor, serializeForSave } from "@/lib/builder-normalize";
 import { useBuilderHistory } from "@/lib/builder-history";
 
@@ -92,7 +97,7 @@ export function BuilderShell({
   const [historyMenuOpen, setHistoryMenuOpen] = useState(false);
   // Step 85: container picker modal state.
   const [pickerOpen, setPickerOpen] = useState(false);
-  // Step 86: internal clipboard.
+  const [conflictBanner, setConflictBanner] = useState(false);
   const clipboardRef = useRef<ClipboardPayload | null>(null);
   // The container the next insert targets (handle-bar `+`, panel click).
   const insertTargetRef = useRef<string | null>(null);
@@ -206,6 +211,42 @@ export function BuilderShell({
     [markDirty, tree],
   );
 
+  // Step 91: advanced settings update.
+  const handleUpdateBlockAdvanced = useCallback(
+    (blockId: string, patch: { anchor?: string; customClasses?: string[]; motionPreset?: string }) => {
+      const result = opUpdateBlockAdvanced(tree, blockId, patch);
+      if (result.ok) markDirty(result.tree);
+    },
+    [markDirty, tree],
+  );
+
+  // Step 91: visibility update.
+  const handleUpdateBlockVisibility = useCallback(
+    (blockId: string, dev: DeviceMode, hidden: boolean) => {
+      const result = opUpdateBlockVisibility(tree, blockId, dev, hidden);
+      if (result.ok) markDirty(result.tree);
+    },
+    [markDirty, tree],
+  );
+
+  // Step 94: responsive style update.
+  const handleUpdateResponsiveStyle = useCallback(
+    (blockId: string, dev: DeviceMode, styleKey: string, value: string) => {
+      const result = opUpdateBlockResponsiveStyle(tree, blockId, dev, styleKey, value);
+      if (result.ok) markDirty(result.tree, { coalesce: true });
+    },
+    [markDirty, tree],
+  );
+
+  // Step 94: clear responsive override.
+  const handleClearResponsiveOverride = useCallback(
+    (blockId: string, dev: DeviceMode, styleKey: string) => {
+      const result = opClearBlockResponsiveOverride(tree, blockId, dev, styleKey);
+      if (result.ok) markDirty(result.tree);
+    },
+    [markDirty, tree],
+  );
+
   // ─────────────────────────────────────────────────────────────────────────
   // Save pipeline (step 80): validate → typed payload → server
   // ─────────────────────────────────────────────────────────────────────────
@@ -227,13 +268,31 @@ export function BuilderShell({
         title,
       });
       setSaveState("saved");
+      setConflictBanner(false);
       return true;
     } catch (e) {
+      const msg = e instanceof Error ? e.message : "The draft could not be saved.";
+      if (
+        msg.includes("version_conflict") ||
+        msg.includes("page_save_version_conflict") ||
+        msg.includes("concurrency")
+      ) {
+        setConflictBanner(true);
+      }
       setSaveState("error");
-      setSaveError(e instanceof Error ? e.message : "The draft could not be saved.");
+      setSaveError(msg);
       return false;
     }
   }, [canEdit, onSaveDraft, tree, title]);
+
+  // Step 92: 3-second debounced autosave.
+  useEffect(() => {
+    if (saveState !== "dirty" || !canEdit || conflictBanner) return;
+    const timer = setTimeout(() => {
+      void save();
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [saveState, canEdit, conflictBanner, save]);
 
   const publish = useCallback(async () => {
     if (!canEdit) {
@@ -566,6 +625,39 @@ export function BuilderShell({
         </div>
       </header>
 
+      {conflictBanner && (
+        <div
+          role="alert"
+          data-testid="builder-conflict-banner"
+          className="flex shrink-0 items-center justify-between border-b border-warning/40 bg-warning/15 px-4 py-2 text-xs text-warning-foreground"
+        >
+          <div className="flex items-center gap-2 font-medium">
+            <QueIcon name="alert" size={14} />
+            <span>Page version changed in another session. Reload to adopt latest changes or keep editing local draft.</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                history.clearOnConflict();
+                window.location.reload();
+              }}
+              className="rounded bg-warning px-2 py-1 text-xs font-semibold text-warning-foreground hover:bg-warning/90"
+            >
+              Reload &amp; Adopt
+            </button>
+            <button
+              type="button"
+              onClick={() => setConflictBanner(false)}
+              className="rounded p-1 hover:bg-warning/20"
+              aria-label="Dismiss banner"
+            >
+              <QueIcon name="close" size={12} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {saveError && (
         <div
           role="alert"
@@ -583,9 +675,14 @@ export function BuilderShell({
             <Inspector
               tree={tree}
               selectedId={selectedId}
+              device={device}
               onInsert={insertWidget}
               onUpdateBlockProp={handleUpdateBlockProp}
               onUpdateBlockStyle={handleUpdateBlockStyle}
+              onUpdateResponsiveStyle={handleUpdateResponsiveStyle}
+              onClearResponsiveOverride={handleClearResponsiveOverride}
+              onUpdateBlockAdvanced={handleUpdateBlockAdvanced}
+              onUpdateBlockVisibility={handleUpdateBlockVisibility}
               onClearSelection={() => setSelectedId(null)}
             />
           </div>

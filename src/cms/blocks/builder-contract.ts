@@ -47,6 +47,13 @@ export const ResponsiveOverridesSchema = z.object({
   desktop: z.record(z.unknown()).optional(),
   tablet: z.record(z.unknown()).optional(),
   mobile: z.record(z.unknown()).optional(),
+  visibility: z
+    .object({
+      hideOnDesktop: z.boolean().optional(),
+      hideOnTablet: z.boolean().optional(),
+      hideOnMobile: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type ResponsiveOverrides = z.infer<typeof ResponsiveOverridesSchema>;
 
@@ -66,6 +73,8 @@ const StyledBlockShape = z.object({
     .max(64)
     .regex(/^[a-z0-9-]+$/, "lowercase, digits, dashes only")
     .optional(),
+  customClasses: z.array(z.string().regex(/^[a-zA-Z0-9_-]+$/)).max(10).optional(),
+  motionPreset: z.string().max(64).optional(),
 });
 export type StyledBlock = z.infer<typeof StyledBlockShape>;
 export const StyledBlockSchema = StyledBlockShape;

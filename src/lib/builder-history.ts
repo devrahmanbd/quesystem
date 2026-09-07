@@ -98,9 +98,9 @@ export function useBuilderHistory(initialTree: BuilderTree): BuilderHistoryActio
     return result;
   }, []);
 
-  const clearOnConflict = useCallback((next: BuilderTree) => {
+  const clearOnConflict = useCallback((next?: BuilderTree) => {
     lastPushAt.current = 0;
-    setState({ past: [], current: next, future: [] });
+    setState((s) => ({ past: [], current: next ?? s.current, future: [] }));
   }, []);
 
   return {
