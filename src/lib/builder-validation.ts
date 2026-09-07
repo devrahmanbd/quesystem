@@ -128,7 +128,8 @@ async function logRejection(
   }
 }
 
-function byteSizeOf(value: unknown): number {
+/** Structural byte size of an arbitrary JSON-like value (editor + server share this). */
+export function byteSizeOf(value: unknown): number {
   // Structural size for arbitrary JSON. We avoid JSON.stringify on huge inputs
   // (which can itself throw or be slow) and walk the tree instead.
   let total = 2; // braces

@@ -152,6 +152,7 @@ import { Route as ApiPublicScimV2SplatRouteImport } from './routes/api/public/sc
 import { Route as ApiPublicOauthMicrosoftCallbackRouteImport } from './routes/api/public/oauth.microsoft.callback'
 import { Route as ApiPublicOauthGoogleCallbackRouteImport } from './routes/api/public/oauth.google.callback'
 import { Route as AuthenticatedDashboardPagesIdPreviewRouteImport } from './routes/_authenticated/dashboard.pages.$id.preview'
+import { Route as AuthenticatedDashboardPagesIdBuildRouteImport } from './routes/_authenticated/dashboard.pages.$id.build'
 
 const WhyQueRoute = WhyQueRouteImport.update({
   id: '/why-que',
@@ -936,6 +937,12 @@ const AuthenticatedDashboardPagesIdPreviewRoute =
     path: '/$id/preview',
     getParentRoute: () => AuthenticatedDashboardPagesRoute,
   } as any)
+const AuthenticatedDashboardPagesIdBuildRoute =
+  AuthenticatedDashboardPagesIdBuildRouteImport.update({
+    id: '/$id/build',
+    path: '/$id/build',
+    getParentRoute: () => AuthenticatedDashboardPagesRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -1076,6 +1083,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
+  '/dashboard/pages/$id/build': typeof AuthenticatedDashboardPagesIdBuildRoute
   '/dashboard/pages/$id/preview': typeof AuthenticatedDashboardPagesIdPreviewRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
   '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
@@ -1218,6 +1226,7 @@ export interface FileRoutesByTo {
   '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
+  '/dashboard/pages/$id/build': typeof AuthenticatedDashboardPagesIdBuildRoute
   '/dashboard/pages/$id/preview': typeof AuthenticatedDashboardPagesIdPreviewRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
   '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
@@ -1364,6 +1373,7 @@ export interface FileRoutesById {
   '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
+  '/_authenticated/dashboard/pages/$id/build': typeof AuthenticatedDashboardPagesIdBuildRoute
   '/_authenticated/dashboard/pages/$id/preview': typeof AuthenticatedDashboardPagesIdPreviewRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
   '/api/public/oauth/microsoft/callback': typeof ApiPublicOauthMicrosoftCallbackRoute
@@ -1510,6 +1520,7 @@ export interface FileRouteTypes {
     | '/api/v1/schedules/$id'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder/'
+    | '/dashboard/pages/$id/build'
     | '/dashboard/pages/$id/preview'
     | '/api/public/oauth/google/callback'
     | '/api/public/oauth/microsoft/callback'
@@ -1652,6 +1663,7 @@ export interface FileRouteTypes {
     | '/api/v1/schedules/$id'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder'
+    | '/dashboard/pages/$id/build'
     | '/dashboard/pages/$id/preview'
     | '/api/public/oauth/google/callback'
     | '/api/public/oauth/microsoft/callback'
@@ -1797,6 +1809,7 @@ export interface FileRouteTypes {
     | '/api/v1/schedules/$id'
     | '/u/$slug/booking/$token'
     | '/_authenticated/dashboard/builder/'
+    | '/_authenticated/dashboard/pages/$id/build'
     | '/_authenticated/dashboard/pages/$id/preview'
     | '/api/public/oauth/google/callback'
     | '/api/public/oauth/microsoft/callback'
@@ -2876,6 +2889,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardPagesIdPreviewRouteImport
       parentRoute: typeof AuthenticatedDashboardPagesRoute
     }
+    '/_authenticated/dashboard/pages/$id/build': {
+      id: '/_authenticated/dashboard/pages/$id/build'
+      path: '/$id/build'
+      fullPath: '/dashboard/pages/$id/build'
+      preLoaderRoute: typeof AuthenticatedDashboardPagesIdBuildRouteImport
+      parentRoute: typeof AuthenticatedDashboardPagesRoute
+    }
   }
 }
 
@@ -2941,11 +2961,14 @@ const AuthenticatedDashboardIntegrationsRouteWithChildren =
   )
 
 interface AuthenticatedDashboardPagesRouteChildren {
+  AuthenticatedDashboardPagesIdBuildRoute: typeof AuthenticatedDashboardPagesIdBuildRoute
   AuthenticatedDashboardPagesIdPreviewRoute: typeof AuthenticatedDashboardPagesIdPreviewRoute
 }
 
 const AuthenticatedDashboardPagesRouteChildren: AuthenticatedDashboardPagesRouteChildren =
   {
+    AuthenticatedDashboardPagesIdBuildRoute:
+      AuthenticatedDashboardPagesIdBuildRoute,
     AuthenticatedDashboardPagesIdPreviewRoute:
       AuthenticatedDashboardPagesIdPreviewRoute,
   }
