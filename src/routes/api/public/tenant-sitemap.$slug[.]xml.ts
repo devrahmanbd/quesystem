@@ -43,36 +43,58 @@ export const Route = createFileRoute("/api/public/tenant-sitemap/$slug.xml")({
           host.toLowerCase().includes(company.custom_domain.toLowerCase());
         const prefix = onOwnHost ? "" : `/u/${company.slug}`;
 
-        const urls: string[] = [`${base}${prefix || "/"}`];
-        const [{ data: pages }, { data: posts }] = await Promise.all([
+        // Fetch pages and posts plus per-object SEO exclusion directives
+        const [{ data: pages }, { data: posts }, { data: seoMetaList }] = await Promise.all([
           sb
             .from("pages")
-            .select("slug, updated_at, status")
+            .select("id, slug, updated_at, status")
             .eq("company_id", company.id)
             .eq("status", "published"),
           sb
             .from("posts")
-            .select("slug, updated_at, status, published_at")
+            .select("id, slug, updated_at, status, published_at")
             .eq("company_id", company.id)
             .eq("status", "published")
             .lte("published_at", new Date().toISOString()),
+          sb
+            .from("seo_meta")
+            .select("entity_id, robots_index")
+            .eq("company_id", company.id)
+            .eq("robots_index", false),
         ]);
 
+        const noindexSet = new Set((seoMetaList ?? []).map((m) => m.entity_id));
+
+        const items: Array<{ loc: string; lastmod?: string; changefreq?: "weekly" }> = [
+          { loc: `${base}${prefix || "/"}`, lastmod: company.updated_at, changefreq: "weekly" },
+        ];
+
         for (const p of pages ?? []) {
-          urls.push(`${base}${prefix}/${p.slug}`);
+          if (!noindexSet.has(p.id)) {
+            items.push({ loc: `${base}${prefix}/${p.slug}`, lastmod: p.updated_at, changefreq: "weekly" });
+          }
         }
 
         if (posts && posts.length > 0) {
-          urls.push(`${base}${prefix}/blog`);
+          items.push({ loc: `${base}${prefix}/blog`, changefreq: "weekly" });
           for (const post of posts) {
-            urls.push(`${base}${prefix}/blog/${post.slug}`);
+            if (!noindexSet.has(post.id)) {
+              items.push({
+                loc: `${base}${prefix}/blog/${post.slug}`,
+                lastmod: post.published_at || post.updated_at,
+                changefreq: "weekly",
+              });
+            }
           }
         }
 
         const xml = [
           `<?xml version="1.0" encoding="UTF-8"?>`,
           `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
-          ...urls.map((u) => `  <url><loc>${u}</loc><changefreq>weekly</changefreq></url>`),
+          ...items.map(
+            (it) =>
+              `  <url>\n    <loc>${it.loc}</loc>${it.lastmod ? `\n    <lastmod>${it.lastmod.split("T")[0]}</lastmod>` : ""}\n    <changefreq>weekly</changefreq>\n  </url>`,
+          ),
           `</urlset>`,
         ].join("\n");
 
