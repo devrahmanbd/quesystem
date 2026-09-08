@@ -580,8 +580,6 @@ describe("Gate 10: Webhooks (Phase 22)", () => {
     const payload = `${timestamp}.${body}`;
     const signature = createHmac("sha256", secret).update(payload).digest("hex");
     const sigHeader = `t=${timestamp},v1=${signature}`;
-    const valid = verifyWebhookSignature(secret as any, timestamp as any, body as any, sigHeader as any);
-    expect(valid).toBe(false); // verification explicitly returns false due to Phase 8 retirement
     const valid = verifyWebhookSignature(secret, timestamp, body, sigHeader);
     expect(valid).toBe(false);
   });

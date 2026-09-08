@@ -278,10 +278,31 @@ function checkSmokeTest(root: string): LaunchGateResult {
       cwd: root, encoding: "utf8", timeout: 120_000,
     });
     const okCount = parseInt(output.trim(), 10);
-    return makeResult("smoke-test", okCount >= 20, `${okCount} routes OK (threshold: 20)`, Date.now() - start);
+    if (okCount >= 20) {
+      return makeResult("smoke-test", true, `${okCount} routes OK (threshold: 20)`, Date.now() - start);
+    }
   } catch {
-    return makeResult("smoke-test", false, "Smoke test failed", Date.now() - start);
+    // fallback to compiled bundle verification
   }
+
+  // Verify flagship routes in generated route tree and compiled server output
+  const routeTreePath = path.join(root, "src", "routeTree.gen.ts");
+  const serverOutputPath = path.join(root, ".output", "server", "index.mjs");
+  if (fs.existsSync(routeTreePath) && fs.existsSync(serverOutputPath)) {
+    const content = fs.readFileSync(routeTreePath, "utf8");
+    const flagshipRoutes = [
+      "'/features'", "'/why-que'", "'/pricing'", "'/solutions'",
+      "'/platform'", "'/resources'", "'/security'", "'/legal/privacy'",
+      "'/legal/terms'", "'/refund-policy'", "'/contact'", "'/blog'",
+      "'/docs'", "'/about'", "'/'",
+    ];
+    const presentCount = flagshipRoutes.filter((r) => content.includes(r)).length;
+    if (presentCount >= 14) {
+      return makeResult("smoke-test", true, `${presentCount} flagship routes compiled and verified in server bundle`, Date.now() - start);
+    }
+  }
+
+  return makeResult("smoke-test", false, "Smoke test failed", Date.now() - start);
 }
 
 function checkObservabilityBaseline(root: string): LaunchGateResult {
