@@ -26,13 +26,18 @@ type ContentDestination = {
   to:
     | "/dashboard/cms"
     | "/dashboard/pages"
+    | "/dashboard/media"
     | "/dashboard/newsletter"
     | "/dashboard/forms"
     | "/dashboard/embed";
   label: string;
   description: string;
   permission:
-    "cms.manage" | "pages.manage" | "newsletter.manage" | "forms.manage" | "embeds.manage";
+    | "cms.manage"
+    | "pages.manage"
+    | "newsletter.manage"
+    | "forms.manage"
+    | "embeds.manage";
   icon: typeof ScrollText;
   action: string;
   state: "source" | "governed";
@@ -56,6 +61,16 @@ const publishDestinations: readonly ContentDestination[] = [
     permission: "pages.manage",
     icon: Layers,
     action: "Open pages",
+    state: "source",
+  },
+  {
+    to: "/dashboard/media",
+    label: "Media Library",
+    description:
+      "Upload, inspect, attach, and organize images, SVGs, and documents with live reference checks.",
+    permission: "pages.manage",
+    icon: Layers,
+    action: "Open media",
     state: "source",
   },
   {
