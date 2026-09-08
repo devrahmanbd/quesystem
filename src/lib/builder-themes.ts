@@ -1,330 +1,353 @@
-// Industry themes for the page builder. Each theme is a flat list of blocks
-// matching the Block union in src/routes/_authenticated/dashboard/builder/$id.tsx.
-// Blocks intentionally use only the existing widget palette so they render today.
+import type { BuilderTree, GlobalStyles } from "@/cms/blocks/builder-contract";
+import { BUILDER_TREE_SCHEMA_VERSION } from "@/cms/blocks/builder-contract";
 
-let _i = 0;
-const uid = () => `b_${Date.now().toString(36)}_${(_i++).toString(36)}`;
+/**
+ * Step 117: Theme Presets v2 per §U5 Card Grammar.
+ *
+ * Rules:
+ * 1. Themes are versioned assets with version numbers.
+ * 2. Each theme provides both full canonical BuilderTree structures and standalone GlobalStyles.
+ * 3. Applying a theme maps tokens across the site (typography roles, colors, button styles, container widths).
+ * 4. Content is preserved when applying tokens to an existing page (`applyThemeTokensToTree`).
+ * 5. §U5 card grammar: name, industry, tagline, preview gradient, screenshot thumbnail, and hover actions.
+ */
 
-type Block = any;
-type Tree = { sections: Block[] };
-
-function hero(title: string, sub: string, cta: string = "Start with QUE") {
-  return [
-    { id: uid(), type: "heading", text: title, level: 1 },
-    { id: uid(), type: "text", text: sub },
-    { id: uid(), type: "button", label: cta, href: "#contact", variant: "primary" },
-    { id: uid(), type: "spacer", height: 48 },
-  ];
-}
-function services(heading: string, items: { q: string; a: string }[]) {
-  return [
-    { id: uid(), type: "heading", text: heading, level: 2 },
-    { id: uid(), type: "faq", items },
-    { id: uid(), type: "spacer", height: 32 },
-  ];
-}
-function testimonialsBlock(quotes: { quote: string; author: string; role?: string }[]) {
-  return [
-    { id: uid(), type: "heading", text: "What people say", level: 2 },
-    ...quotes.map((q) => ({ id: uid(), type: "testimonial", rating: 5, ...q })),
-    { id: uid(), type: "spacer", height: 32 },
-  ];
-}
-function contactBlock(formTitle = "Book a free consultation") {
-  return [
-    { id: uid(), type: "heading", text: "Get in touch", level: 2 },
-    { id: uid(), type: "lead_form", title: formTitle },
-    { id: uid(), type: "newsletter", title: "Subscribe for updates", cta: "Subscribe" },
-  ];
-}
-function footerBlock(brand: string) {
-  return [
-    {
-      id: uid(),
-      type: "footer",
-      columns: [
-        {
-          heading: "Company",
-          links: [
-            { label: "About", href: "/about" },
-            { label: "Contact", href: "#contact" },
-          ],
-        },
-        {
-          heading: "Legal",
-          links: [
-            { label: "Privacy", href: "/legal/privacy" },
-            { label: "Terms", href: "/legal/terms" },
-          ],
-        },
-      ],
-    },
-    {
-      id: uid(),
-      type: "social_links",
-      links: [
-        { network: "Instagram", url: "" },
-        { network: "LinkedIn", url: "" },
-        { network: "Facebook", url: "" },
-      ],
-    },
-    {
-      id: uid(),
-      type: "copyright",
-      text: `© ${new Date().getFullYear()} ${brand}. All rights reserved.`,
-    },
-  ];
-}
-
-export type BuilderTheme = {
+export interface BuilderTheme {
   key: string;
   name: string;
   industry: string;
   tagline: string;
-  tier?: "free" | "pro";
-  build: () => Tree;
-};
+  description: string;
+  version: number;
+  tier: "free" | "pro";
+  previewGradient: string;
+  accentColor: string;
+  globalStyles: GlobalStyles;
+  buildTree: (companyName?: string) => BuilderTree;
+}
+
+let _uidCounter = 0;
+const uid = (prefix: string) => `thm_${prefix}_${Date.now().toString(36)}_${(_uidCounter++).toString(36)}`;
 
 export const BUILDER_THEMES: BuilderTheme[] = [
   {
     key: "coaching",
     name: "Momentum Coaching",
     industry: "Coach / Consultant",
-    tagline: "Personal brand site with discovery call booking.",
-    build: () => ({
-      sections: [
-        ...hero(
-          "Get clearer on your next 90 days",
-          "1:1 coaching for founders, leaders, and ambitious creators. Clarity in 90 days or your money back.",
-          "Book a discovery call",
-        ),
-        ...services("Programs", [
-          {
-            q: "Clarity Sprint (4 weeks)",
-            a: "Cut through noise, define a 90-day plan, and ship your first wins.",
-          },
-          {
-            q: "Leadership Accelerator (12 weeks)",
-            a: "Manager → executive. Frameworks, role-plays, accountability.",
-          },
-          {
-            q: "VIP Day",
-            a: "One intensive day. Strategy, audit, deliverables you can use Monday.",
-          },
-        ]),
-        ...testimonialsBlock([
-          { quote: "Doubled my revenue in two quarters.", author: "Alex P.", role: "Founder" },
-          {
-            quote: "The accountability changed everything.",
-            author: "Maya R.",
-            role: "VP Product",
-          },
-        ]),
-        ...contactBlock("Book a free 20-min call"),
-        ...footerBlock("Momentum Coaching"),
-      ],
-    }),
-  },
-  {
-    key: "roofer",
-    name: "Apex Roofing Co.",
-    industry: "Roofer / Trades",
-    tagline: "Local contractor site with instant quote requests.",
-    build: () => ({
-      sections: [
-        ...hero(
-          "Roofs done right. The first time.",
-          "Licensed & insured roofing across the region. Free inspections within 24 hours.",
-          "Request free quote",
-        ),
-        ...services("What we do", [
-          { q: "Roof replacement", a: "Asphalt, metal, tile. 25-year workmanship warranty." },
-          {
-            q: "Storm & leak repair",
-            a: "Emergency tarping, insurance claim help, same-week repair.",
-          },
-          {
-            q: "Inspections & maintenance",
-            a: "Annual checks, gutter cleaning, preventative care.",
-          },
-        ]),
-        ...testimonialsBlock([
-          {
-            quote: "Showed up on time and finished early. Spotless.",
-            author: "Dan M.",
-            role: "Homeowner",
-          },
-          {
-            quote: "Handled the insurance paperwork for us.",
-            author: "Sara L.",
-            role: "Homeowner",
-          },
-        ]),
+    tagline: "High-impact personal brand with discovery call booking.",
+    description: "Bold display typography, high-contrast action CTA buttons, and structured discovery consultation modules.",
+    version: 1,
+    tier: "free",
+    previewGradient: "linear-gradient(135deg, #07111f 0%, #1e293b 100%)",
+    accentColor: "#2F6BFF",
+    globalStyles: {
+      typography: {
+        headingRole: "display",
+        headingColor: "fg",
+        bodyRole: "body",
+        bodyColor: "fg-muted",
+      },
+      buttons: {
+        bg: "accent",
+        fg: "bg",
+        radius: "md",
+        fontWeight: "semibold",
+      },
+      layout: {
+        containerWidth: "boxed",
+        sectionGap: "lg",
+      },
+    },
+    buildTree: (companyName = "Momentum Coaching") => ({
+      schema_version: BUILDER_TREE_SCHEMA_VERSION,
+      globalStyles: {
+        typography: { headingRole: "display", headingColor: "fg", bodyRole: "body", bodyColor: "fg-muted" },
+        buttons: { bg: "accent", fg: "bg", radius: "md", fontWeight: "semibold" },
+        layout: { containerWidth: "boxed", sectionGap: "lg" },
+      },
+      root: [
         {
-          id: uid(),
-          type: "map",
-          branches: [
-            { label: "HQ — Springfield", address: "123 Main St, Springfield" },
-            { label: "Service: 50-mile radius", address: "" },
-          ],
-        },
-        ...contactBlock("Request a free roof inspection"),
-        ...footerBlock("Apex Roofing"),
-      ],
-    }),
-  },
-  {
-    key: "cleaner",
-    name: "Sparkle Cleaning",
-    industry: "Cleaning service",
-    tagline: "Recurring residential & commercial cleaning bookings.",
-    build: () => ({
-      sections: [
-        ...hero(
-          "A spotless home, on your schedule",
-          "Trusted, background-checked cleaners. Weekly, biweekly, or one-time deep cleans.",
-          "Book a clean",
-        ),
-        ...services("Our services", [
-          { q: "Standard clean", a: "Dust, vacuum, mop, kitchens, bathrooms." },
-          { q: "Deep clean", a: "Inside appliances, baseboards, blinds, detailed scrub." },
-          { q: "Move-in / move-out", a: "Top-to-bottom prep, walls wiped, ready-for-keys finish." },
-          { q: "Commercial", a: "Offices, retail, after-hours nightly service." },
-        ]),
-        ...testimonialsBlock([
-          { quote: "My place has never looked this good.", author: "Priya K." },
-          { quote: "Friendly, fast, fair pricing.", author: "Tom B." },
-        ]),
-        ...contactBlock("Book your first clean"),
-        ...footerBlock("Sparkle Cleaning"),
-      ],
-    }),
-  },
-  {
-    key: "event",
-    name: "Skyline Events",
-    industry: "Event organizer",
-    tagline: "Ticketed event landing page with RSVP capture.",
-    build: () => ({
-      sections: [
-        ...hero(
-          "Skyline Summit 2026",
-          "Two days. Twelve speakers. One unforgettable city rooftop. October 10–11.",
-          "Reserve your seat",
-        ),
-        ...services("Agenda highlights", [
-          { q: "Day 1 — Keynotes", a: "Industry leaders share what's next." },
-          { q: "Day 1 — Workshops", a: "Hands-on small-group sessions." },
-          { q: "Day 2 — Networking", a: "Curated 1:1 intros and rooftop reception." },
-        ]),
-        {
-          id: uid(),
-          type: "archive",
-          source: "events",
-          limit: 6,
-          title: "Other upcoming events",
-        },
-        ...testimonialsBlock([
-          {
-            quote: "Best industry event I attended this year.",
-            author: "Jamie W.",
-            role: "Attendee 2025",
-          },
-          { quote: "Worth every minute.", author: "Carlos D.", role: "Speaker 2025" },
-        ]),
-        ...contactBlock("Save my spot"),
-        ...footerBlock("Skyline Events"),
-      ],
-    }),
-  },
-  {
-    key: "hospital",
-    name: "Northgate Health",
-    industry: "Hospital / Clinic",
-    tagline: "Multi-department clinic site with appointment booking.",
-    tier: "pro",
-
-    build: () => ({
-      sections: [
-        ...hero(
-          "Care that puts you first",
-          "Compassionate, evidence-based medicine across 14 specialties. Same-day appointments available.",
-          "Book appointment",
-        ),
-        ...services("Departments", [
-          { q: "Family medicine", a: "Primary care for every age." },
-          { q: "Pediatrics", a: "Newborn to teen — well visits and urgent care." },
-          { q: "Cardiology", a: "Diagnostics, imaging, and ongoing heart care." },
-          { q: "Women's health", a: "OB/GYN, screening, and prenatal care." },
-        ]),
-        {
-          id: uid(),
-          type: "faq",
-          items: [
+          id: uid("sec_hero"),
+          template: "landing",
+          containerWidth: "boxed",
+          gap: "lg",
+          verticalAlign: "center",
+          columns: [
             {
-              q: "Do you accept my insurance?",
-              a: "We accept most major plans. Call us to verify.",
-            },
-            { q: "How fast can I be seen?", a: "Same-day urgent slots; routine within 48 hours." },
-            { q: "Is telehealth available?", a: "Yes — most specialties offer virtual visits." },
-          ],
-        },
-        {
-          id: uid(),
-          type: "map",
-          branches: [
-            { label: "Northgate Main Campus", address: "500 Health Way" },
-            { label: "Westside Clinic", address: "22 Oak Ave" },
-            { label: "Eastside Pediatrics", address: "9 Elm St" },
-          ],
-        },
-        ...contactBlock("Request appointment"),
-        ...footerBlock("Northgate Health"),
-      ],
-    }),
-  },
-  {
-    key: "lawyer",
-    name: "Hartwell & Associates",
-    industry: "Law firm",
-    tagline: "Trusted, conservative law-firm site with consultation booking.",
-    tier: "pro",
-
-    build: () => ({
-      sections: [
-        ...hero(
-          "Trusted counsel. Decisive results.",
-          "Three decades defending businesses and families across corporate, family, and immigration law.",
-          "Schedule a consultation",
-        ),
-        ...services("Practice areas", [
-          { q: "Corporate & contracts", a: "Formation, M&A, contracts, disputes." },
-          { q: "Family law", a: "Divorce, custody, estate planning." },
-          { q: "Immigration", a: "Visas, green cards, naturalization." },
-          { q: "Real estate", a: "Closings, leasing, zoning, title disputes." },
-        ]),
-        ...testimonialsBlock([
-          { quote: "Steady hand through a difficult case.", author: "R. Okafor", role: "Client" },
-          { quote: "Clear communication start to finish.", author: "L. Tanaka", role: "Client" },
-        ]),
-        {
-          id: uid(),
-          type: "faq",
-          items: [
-            { q: "Do you offer free consultations?", a: "Yes — 30 minutes, no obligation." },
-            {
-              q: "How are fees structured?",
-              a: "Hourly, flat fee, or contingency depending on matter.",
+              id: uid("col_hero"),
+              width: 24,
+              depth: 1,
+              verticalAlign: "center",
+              blocks: [
+                {
+                  id: uid("blk_hero"),
+                  type: "hero",
+                  props: {
+                    title: "Get clearer on your next 90 days",
+                    subtitle: "Executive coaching for ambitious founders and creators. Clarity in 90 days or your money back.",
+                    ctaLabel: "Book a Discovery Call",
+                    ctaHref: "#booking",
+                  },
+                  style: {
+                    fontRole: "display",
+                    textAlign: "center",
+                    paddingBottom: "xl",
+                  },
+                },
+              ],
             },
           ],
         },
-        ...contactBlock("Request a confidential consultation"),
-        ...footerBlock("Hartwell & Associates"),
+        {
+          id: uid("sec_content"),
+          template: "landing",
+          containerWidth: "boxed",
+          gap: "md",
+          verticalAlign: "top",
+          columns: [
+            {
+              id: uid("col_testim"),
+              width: 24,
+              depth: 1,
+              verticalAlign: "top",
+              blocks: [
+                {
+                  id: uid("blk_testim"),
+                  type: "testimonial",
+                  props: {
+                    quote: "Working with this program doubled our executive team's execution speed in two quarters.",
+                    author: "Alex Morgan",
+                    role: "Founder & CEO",
+                    rating: 5,
+                  },
+                  style: {
+                    radius: "lg",
+                    shadow: "md",
+                    borderWidth: "sm",
+                    borderColor: "border",
+                  },
+                },
+                {
+                  id: uid("blk_cta"),
+                  type: "cta",
+                  props: {
+                    title: "Ready to scale your leadership?",
+                    body: "Schedule a free 20-minute strategic consultation with our lead partner.",
+                    ctaLabel: "Reserve Consultation",
+                    ctaHref: "/book",
+                  },
+                  style: {
+                    bg: "bg-muted",
+                    radius: "lg",
+                    padding: "xl",
+                  },
+                  anchor: "booking",
+                },
+              ],
+            },
+          ],
+        },
       ],
+      seo: {
+        title: `${companyName} | Executive & Leadership Coaching`,
+        description: "1:1 executive coaching and strategy sprint for founders.",
+      },
+    }),
+  },
+  {
+    key: "medspa",
+    name: "Luxe Aesthetics & MedSpa",
+    industry: "Clinic / MedSpa",
+    tagline: "Serene aesthetic clinical site with online service booking.",
+    description: "Soothing violet accents, refined body typography, and integrated treatment consultation booking.",
+    version: 1,
+    tier: "pro",
+    previewGradient: "linear-gradient(135deg, #2e1065 0%, #0f172a 100%)",
+    accentColor: "#7C4DFF",
+    globalStyles: {
+      typography: {
+        headingRole: "display",
+        headingColor: "fg",
+        bodyRole: "body",
+        bodyColor: "fg-muted",
+      },
+      buttons: {
+        bg: "violet",
+        fg: "bg",
+        radius: "pill",
+        fontWeight: "medium",
+      },
+      layout: {
+        containerWidth: "boxed",
+        sectionGap: "xl",
+      },
+    },
+    buildTree: (companyName = "Luxe Aesthetics") => ({
+      schema_version: BUILDER_TREE_SCHEMA_VERSION,
+      globalStyles: {
+        typography: { headingRole: "display", headingColor: "fg", bodyRole: "body", bodyColor: "fg-muted" },
+        buttons: { bg: "violet", fg: "bg", radius: "pill", fontWeight: "medium" },
+        layout: { containerWidth: "boxed", sectionGap: "xl" },
+      },
+      root: [
+        {
+          id: uid("sec_medspa_hero"),
+          template: "landing",
+          containerWidth: "boxed",
+          gap: "xl",
+          verticalAlign: "center",
+          columns: [
+            {
+              id: uid("col_medspa_hero"),
+              width: 24,
+              depth: 1,
+              verticalAlign: "center",
+              blocks: [
+                {
+                  id: uid("blk_medspa_hero"),
+                  type: "hero",
+                  props: {
+                    title: "Advanced Medical Aesthetics & Wellness",
+                    subtitle: "Physician-led treatments designed to enhance your natural beauty with precision care.",
+                    ctaLabel: "Schedule Treatment",
+                    ctaHref: "#services",
+                  },
+                  style: {
+                    textAlign: "center",
+                    paddingBottom: "lg",
+                  },
+                },
+                {
+                  id: uid("blk_medspa_faq"),
+                  type: "faq",
+                  props: {
+                    title: "Common Treatment Questions",
+                    items: [
+                      { q: "How do I prepare for my first aesthetic consultation?", a: "Arrive makeup-free with a clean skin surface and list of current skincare regimens." },
+                      { q: "What is the expected recovery downtime?", a: "Most non-invasive treatments require zero downtime, allowing immediate resumption of daily activities." },
+                    ],
+                  },
+                  anchor: "services",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      seo: {
+        title: `${companyName} | Medical Aesthetics & Skin Clinic`,
+        description: "State-of-the-art medspa treatments and personalized aesthetic consultations.",
+      },
+    }),
+  },
+  {
+    key: "contractor",
+    name: "Apex Trades & Contracting",
+    industry: "Contractor / Trades",
+    tagline: "Reliable commercial and residential contracting site.",
+    description: "Monospace detail accents, crisp structural borders, and instant service quote requests.",
+    version: 1,
+    tier: "free",
+    previewGradient: "linear-gradient(135deg, #0b1528 0%, #172554 100%)",
+    accentColor: "#F5A524",
+    globalStyles: {
+      typography: {
+        headingRole: "display",
+        headingColor: "fg",
+        bodyRole: "mono",
+        bodyColor: "fg-muted",
+      },
+      buttons: {
+        bg: "accent",
+        fg: "bg",
+        radius: "sm",
+        fontWeight: "bold",
+      },
+      layout: {
+        containerWidth: "boxed",
+        sectionGap: "md",
+      },
+    },
+    buildTree: (companyName = "Apex Trades") => ({
+      schema_version: BUILDER_TREE_SCHEMA_VERSION,
+      globalStyles: {
+        typography: { headingRole: "display", headingColor: "fg", bodyRole: "mono", bodyColor: "fg-muted" },
+        buttons: { bg: "accent", fg: "bg", radius: "sm", fontWeight: "bold" },
+        layout: { containerWidth: "boxed", sectionGap: "md" },
+      },
+      root: [
+        {
+          id: uid("sec_trades_hero"),
+          template: "landing",
+          containerWidth: "boxed",
+          gap: "md",
+          verticalAlign: "center",
+          columns: [
+            {
+              id: uid("col_trades_hero"),
+              width: 24,
+              depth: 1,
+              verticalAlign: "center",
+              blocks: [
+                {
+                  id: uid("blk_trades_hero"),
+                  type: "hero",
+                  props: {
+                    title: "Quality Construction. Built to Last.",
+                    subtitle: "Licensed & bonded master contractors. Accurate estimates delivered within 24 hours.",
+                    ctaLabel: "Request Free Estimate",
+                    ctaHref: "/contact",
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      seo: {
+        title: `${companyName} | Certified Contractors`,
+        description: "Master trades and construction services with free instant estimates.",
+      },
     }),
   },
 ];
 
+/**
+ * Retrieve a theme definition by unique key.
+ */
 export function getBuilderTheme(key: string): BuilderTheme | undefined {
   return BUILDER_THEMES.find((t) => t.key === key);
+}
+
+/**
+ * Apply a theme's design tokens (typography, button styling, layout width) across an existing BuilderTree
+ * without erasing or corrupting any existing blocks.
+ */
+export function applyThemeTokensToTree(tree: BuilderTree, theme: BuilderTheme): BuilderTree {
+  return {
+    ...tree,
+    globalStyles: {
+      ...tree.globalStyles,
+      ...theme.globalStyles,
+      typography: {
+        ...tree.globalStyles?.typography,
+        ...theme.globalStyles.typography,
+      },
+      buttons: {
+        ...tree.globalStyles?.buttons,
+        ...theme.globalStyles.buttons,
+      },
+      layout: {
+        ...tree.globalStyles?.layout,
+        ...theme.globalStyles.layout,
+      },
+    },
+  };
+}
+
+/**
+ * Instantiate a fresh BuilderTree from a theme preset.
+ */
+export function instantiateThemeTree(theme: BuilderTheme, companyName?: string): BuilderTree {
+  return theme.buildTree(companyName);
 }

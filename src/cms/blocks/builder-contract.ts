@@ -95,6 +95,9 @@ export type ResponsiveOverrides = z.infer<typeof ResponsiveOverridesSchema>;
 // registry's keys, the single source of truth), plus style/responsive/anchor.
 const BLOCK_TYPE_KEYS = Object.keys(blockRegistry) as [Block["type"], ...Block["type"][]];
 
+export const BuilderMotionPresetSchema = z.enum(["none", "fade-in", "slide-up", "scale-in"]);
+export type BuilderMotionPreset = z.infer<typeof BuilderMotionPresetSchema>;
+
 const StyledBlockShape = z.object({
   id: z.string().min(1).max(64),
   type: z.enum(BLOCK_TYPE_KEYS),

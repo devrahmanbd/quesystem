@@ -34863,6 +34863,15 @@ mark.doc-mark {
   }
 }
 
+[data-motion="reduced"] .q-motion-fade-in,
+[data-motion="reduced"] .q-motion-slide-up,
+[data-motion="reduced"] .q-motion-scale-in {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
 /* Interactive widgets tokens (Step 111) */
 .q-widget-tabs [role="tab"]:focus-visible {
   outline: 2px solid var(--qf-acid, #d2ff3f);

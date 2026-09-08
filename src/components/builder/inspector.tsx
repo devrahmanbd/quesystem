@@ -24,6 +24,7 @@ import {
 
 import type { GlobalStyles } from "@/cms/blocks/builder-contract";
 import { createDefaultGlobalStyles } from "@/cms/blocks/builder-contract";
+import { evaluateBlockContrast } from "@/cms/builder/contrast-guard";
 
 type InspectorTab = "general" | "style" | "advanced" | "global";
 
@@ -40,9 +41,12 @@ export function Inspector({
   onUpdateBlockVisibility,
   onClearSelection,
   onUpdateGlobalStyles,
+  onSwitchDevice,
 }: {
   tree: BuilderTree;
   selectedId: string | null;
+  device?: DeviceMode;
+  onSwitchDevice?: (device: DeviceMode) => void;
   device?: DeviceMode;
   onInsert: (kind: BlockKind) => void;
   onUpdateBlockProp: (blockId: string, key: string, value: unknown) => void;
@@ -176,6 +180,8 @@ export function Inspector({
               <StyleTab
                 block={selectedBlock}
                 device={device}
+                globalStyles={tree.globalStyles}
+                onSwitchDevice={onSwitchDevice}
                 onUpdateStyle={(styleKey, value) => {
                   if (device === "desktop" || !onUpdateResponsiveStyle) {
                     onUpdateBlockStyle(selectedBlock!.id, styleKey, value);
@@ -647,15 +653,12 @@ function AdvancedTab({
           className="w-full rounded border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
         >
           <option value="none">None (Static)</option>
-          <option value="workspace-route-enter">Route Enter (Soft Fade)</option>
-          <option value="workspace-aurora-drift">Aurora Drift (Subtle Glow)</option>
-          <option value="workspace-panel-enter">Panel Enter (Slide Up)</option>
-          <option value="workspace-context-enter">Context Enter (Scale In)</option>
-          <option value="workspace-orient-in">Orient In (Fade Scale)</option>
-          <option value="workspace-settle-fade">Settle Fade</option>
+          <option value="fade-in">Fade In (Soft Entrance)</option>
+          <option value="slide-up">Slide Up (Vertical Rise)</option>
+          <option value="scale-in">Scale In (Zoom Entrance)</option>
         </select>
         <p className="text-[9px] text-muted-foreground">
-          Silenced automatically when user system prefers reduced motion per accessibility policy.
+          Honors REDUCED_MOTION_TOKENS: entrance animations go completely silent under prefers-reduced-motion without layout shift.
         </p>
       </div>
     </div>
@@ -684,11 +687,15 @@ type StyleAccordionId = (typeof STYLE_ACCORDIONS)[number]["id"];
 function StyleTab({
   block,
   device = "desktop",
+  globalStyles,
+  onSwitchDevice,
   onUpdateStyle,
   onClearOverride,
 }: {
   block: StyledBlock;
   device?: DeviceMode;
+  globalStyles?: GlobalStyles;
+  onSwitchDevice?: (device: DeviceMode) => void;
   onUpdateStyle: (key: string, value: string) => void;
   onClearOverride?: (key: string) => void;
 }) {
@@ -716,6 +723,25 @@ function StyleTab({
 
   return (
     <div className="divide-y divide-border">
+      {/* Step 119: Responsive Device Tabs */}
+      <div className="flex border-b border-border bg-muted/20 p-1.5 gap-1">
+        {(["desktop", "tablet", "mobile"] as const).map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => onSwitchDevice?.(d)}
+            className={`flex-1 flex items-center justify-center gap-1.5 rounded py-1 text-[11px] font-medium transition-colors ${
+              device === d
+                ? "bg-background text-foreground shadow-xs border border-border/60"
+                : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
+            }`}
+          >
+            <QueIcon name={d === "desktop" ? "laptop" : d === "tablet" ? "tablet" : "smartphone"} size={12} />
+            <span className="capitalize">{d}</span>
+          </button>
+        ))}
+      </div>
+
       {/* Device tier banner when previewing tablet/mobile */}
       {device !== "desktop" && (
         <div className="bg-primary/5 px-3 py-1.5 text-[10px] text-primary flex items-center justify-between">
@@ -768,6 +794,8 @@ function StyleTab({
                 <StyleAccordionContent
                   accordionId={acc.id}
                   style={effectiveStyle}
+                  block={block}
+                  globalStyles={globalStyles}
                   device={device}
                   responsive={block.responsive}
                   onUpdateStyle={onUpdateStyle}
@@ -785,6 +813,8 @@ function StyleTab({
 function StyleAccordionContent({
   accordionId,
   style,
+  block,
+  globalStyles,
   device = "desktop",
   responsive,
   onUpdateStyle,
@@ -792,11 +822,15 @@ function StyleAccordionContent({
 }: {
   accordionId: StyleAccordionId;
   style: Record<string, string>;
+  block: StyledBlock;
+  globalStyles?: GlobalStyles;
   device?: DeviceMode;
   responsive?: StyledBlock["responsive"];
   onUpdateStyle: (key: string, value: string) => void;
   onClearOverride?: (key: string) => void;
 }) {
+  const contrast = evaluateBlockContrast(block, globalStyles, device);
+
   const originBadge = (key: string) => {
     if (device === "desktop") return null;
     const origin = getOverrideOrigin(key, responsive, device);
@@ -1083,6 +1117,23 @@ function StyleAccordionContent({
               onChange={(val) => onUpdateStyle("fg", val)}
             />
           </PropField>
+
+          {/* Step 120: Live Contrast Guard */}
+          <div
+            className={`mt-2 flex items-center justify-between rounded px-2 py-1.5 text-[10px] ${
+              contrast.passes
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                : "bg-destructive/10 text-destructive border border-destructive/30"
+            }`}
+          >
+            <div className="flex items-center gap-1 font-mono font-medium">
+              <span>{contrast.passes ? "✓" : "⚠️"}</span>
+              <span>{contrast.ratio}:1 {contrast.passes ? (contrast.isLargeText ? "Large AA" : "AA Pass") : "Sub-AA"}</span>
+            </div>
+            <span className="text-[9px] opacity-75">
+              {contrast.passes ? "WCAG 2.1 Compliant" : "Blocks Publish"}
+            </span>
+          </div>
         </div>
       );
 
@@ -1095,6 +1146,23 @@ function StyleAccordionContent({
               onChange={(val) => onUpdateStyle("bg", val)}
             />
           </PropField>
+
+          {/* Step 120: Live Contrast Guard */}
+          <div
+            className={`flex items-center justify-between rounded px-2 py-1.5 text-[10px] ${
+              contrast.passes
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                : "bg-destructive/10 text-destructive border border-destructive/30"
+            }`}
+          >
+            <div className="flex items-center gap-1 font-mono font-medium">
+              <span>{contrast.passes ? "✓" : "⚠️"}</span>
+              <span>{contrast.ratio}:1 {contrast.passes ? (contrast.isLargeText ? "Large AA" : "AA Pass") : "Sub-AA"}</span>
+            </div>
+            <span className="text-[9px] opacity-75">
+              {contrast.passes ? "WCAG 2.1 Compliant" : "Blocks Publish"}
+            </span>
+          </div>
 
           {/* Gradient Presets (Step 113) */}
           <PropField label="Gradient Preset (Step 113)" badge={originBadge("bgGradient")}>

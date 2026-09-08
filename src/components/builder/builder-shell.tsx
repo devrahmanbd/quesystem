@@ -38,6 +38,8 @@ import {
 import type { DeviceMode } from "@/cms/builder/responsive-engine";
 import { newElementId, normalizeForEditor, serializeForSave } from "@/lib/builder-normalize";
 import { useBuilderHistory } from "@/lib/builder-history";
+import { ThemeGalleryModal } from "@/components/builder/theme-gallery-modal";
+import { applyThemeTokensToTree, type BuilderTheme } from "@/lib/builder-themes";
 
 /**
  * §U4 builder shell (TODO.md steps 80–89).
@@ -100,6 +102,7 @@ export function BuilderShell({
   // Step 85: container picker modal state.
   const [pickerOpen, setPickerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
   const [conflictBanner, setConflictBanner] = useState(false);
   const clipboardRef = useRef<ClipboardPayload | null>(null);
   // The container the next insert targets (handle-bar `+`, panel click).
@@ -263,6 +266,21 @@ export function BuilderShell({
       });
     },
     [markDirty, tree],
+  );
+
+  // Step 117: theme presets application.
+  const handleApplyThemeTokens = useCallback(
+    (theme: BuilderTheme) => {
+      markDirty(applyThemeTokensToTree(tree, theme));
+    },
+    [markDirty, tree],
+  );
+
+  const handleApplyFullTheme = useCallback(
+    (theme: BuilderTheme) => {
+      markDirty(theme.buildTree(title));
+    },
+    [markDirty, title],
   );
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -626,6 +644,11 @@ export function BuilderShell({
           <TopBarButton disabled label="Checklist" icon="list-checks" landingStep="TODO.md step 104" />
           <TopBarButton disabled label="Finder ⌘K" icon="search" landingStep="TODO.md step 104" />
           <TopBarButton
+            onClick={() => setThemesOpen(true)}
+            icon="palette"
+            label="Themes"
+          />
+          <TopBarButton
             active={shortcutsOpen}
             onClick={() => setShortcutsOpen((v) => !v)}
             icon="help-circle"
@@ -762,6 +785,7 @@ export function BuilderShell({
               onUpdateBlockVisibility={handleUpdateBlockVisibility}
               onClearSelection={() => setSelectedId(null)}
               onUpdateGlobalStyles={handleUpdateGlobalStyles}
+              onSwitchDevice={(dev) => setDevice(dev as BuilderBreakpointId)}
             />
           </div>
         )}
@@ -804,6 +828,14 @@ export function BuilderShell({
       <KeyboardShortcutsDialog
         open={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
+      />
+
+      {/* Step 117: Theme presets gallery modal */}
+      <ThemeGalleryModal
+        open={themesOpen}
+        onClose={() => setThemesOpen(false)}
+        onApplyThemeTokens={handleApplyThemeTokens}
+        onApplyFullTheme={handleApplyFullTheme}
       />
 
       {/* Selection status for assistive tech (the handle bar is visual-only) */}
