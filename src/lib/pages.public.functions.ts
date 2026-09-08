@@ -5,6 +5,11 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { BlocksSchema, blocksNeed, type Block } from "@/cms/blocks/registry";
 import { normalizeBuilderTree } from "@/lib/builder-normalize";
+import {
+  buildDefaultMaintenanceTree,
+  type SiteMaintenanceConfig,
+} from "./builder-maintenance.functions";
+import { generateThemeCssBundle } from "./builder-theme-css";
 
 // -----------------------------------------------------------------------------
 // PUBLIC, edge-cacheable read path. Uses the publishable key (no JWT verify per
@@ -54,6 +59,7 @@ export const getTenantPage = createServerFn({ method: "GET" })
       .object({
         slug: z.string().min(1).max(64),
         pageSlug: z.string().min(1).max(120).optional(),
+        previewToken: z.string().optional(),
       })
       .parse(input),
   )
@@ -72,7 +78,110 @@ export const getTenantPage = createServerFn({ method: "GET" })
     if (companyErr) throw companyErr;
     if (!company) return null;
 
+    // Load builder_sites for global theme, nav, footer, maintenance & route assignment
+    const { data: site } = await sb
+      .from("builder_sites")
+      .select("id, home_document_id, nav, footer, theme")
+      .eq("company_id", company.id)
+      .maybeSingle();
+
+    const siteTheme = (site?.theme as Record<string, unknown>) ?? {};
+    const maintenance = siteTheme.maintenance as SiteMaintenanceConfig | undefined;
+
+    // Step 138: Check owner/preview bypass for maintenance mode
+    let isBypassed = false;
+    if (data.previewToken && maintenance?.bypassToken && data.previewToken === maintenance.bypassToken) {
+      isBypassed = true;
+    }
+    if (!isBypassed) {
+      try {
+        const { getRequestHeader } = await import("@tanstack/react-start/server");
+        const headerToken = getRequestHeader("x-preview-token") ?? getRequestHeader("x-bypass-token");
+        if (headerToken && maintenance?.bypassToken && headerToken === maintenance.bypassToken) {
+          isBypassed = true;
+        }
+      } catch {
+        /* not in request scope */
+      }
+    }
+
+    const isMaintenanceActive = Boolean(maintenance?.enabled && !isBypassed);
+
+    // Resolve active theme CSS bundle (Step 140)
+    const activeThemeKey = (siteTheme.activeThemeKey as string) ?? "coaching";
+    const themeBundle = generateThemeCssBundle(activeThemeKey, {
+      accentColor: company.accent_color ?? undefined,
+      secondaryColor: company.secondary_color ?? undefined,
+      fontHeading: company.font_heading ?? undefined,
+      fontBody: company.font_body ?? undefined,
+    });
+
+    if (isMaintenanceActive) {
+      let maintenanceBlocks: Block[] = [];
+      if (maintenance?.documentId) {
+        const { data: mdoc } = await sb
+          .from("builder_documents")
+          .select("published_version_id")
+          .eq("id", maintenance.documentId)
+          .maybeSingle();
+        if (mdoc?.published_version_id) {
+          const { data: mv } = await sb
+            .from("builder_versions")
+            .select("tree")
+            .eq("id", mdoc.published_version_id)
+            .maybeSingle();
+          if (mv?.tree) {
+            maintenanceBlocks = normalizeBuilderTree(mv.tree);
+          }
+        }
+      }
+      if (maintenanceBlocks.length === 0) {
+        maintenanceBlocks = normalizeBuilderTree(
+          buildDefaultMaintenanceTree(company.name, maintenance?.headline, maintenance?.message),
+        );
+      }
+
+      return {
+        hasPage: true,
+        isMaintenanceMode: true,
+        origin: "",
+        company: { ...company, logo_url: await signMedia(company.logo_url), hero_image_url: await signMedia(company.hero_image_url) },
+        page: {
+          id: "maintenance",
+          slug: "maintenance",
+          title: maintenance?.headline ?? "Maintenance in Progress",
+          seoTitle: `${maintenance?.headline ?? "Maintenance"} — ${company.name}`,
+          seoDescription: maintenance?.message ?? "We are currently undergoing scheduled maintenance.",
+          seoOgImage: null,
+        },
+        seoMeta: {
+          title: `${maintenance?.headline ?? "Maintenance"} — ${company.name}`,
+          description: maintenance?.message ?? "Under maintenance.",
+          og_title: `${maintenance?.headline ?? "Maintenance"} — ${company.name}`,
+          og_description: maintenance?.message ?? "Under maintenance.",
+          og_image: null,
+          canonical: null,
+          twitter_card: "summary",
+          robots_index: false,
+          robots_follow: false,
+          schema_type: "LocalBusiness",
+          schema_json: null,
+        },
+        seoSettings: null,
+        blocks: maintenanceBlocks,
+        services: [],
+        staff: [],
+        gallery: [],
+        posts: [],
+        siteHeader: null,
+        siteFooter: null,
+        themeCss: themeBundle.css,
+        activeThemeKey,
+      };
+    }
+
     const pageSlug = data.pageSlug ?? "home";
+    const isHomeRoute = !data.pageSlug || data.pageSlug === "home";
 
     const { data: page, error: pageErr } = await sb
       .from("published_pages")
@@ -99,6 +208,51 @@ export const getTenantPage = createServerFn({ method: "GET" })
       pageSeoDescription = typeof seo.description === "string" ? seo.description : null;
       pageSeoOgImage = typeof seo.ogImage === "string" ? seo.ogImage : null;
       hasPage = true;
+    }
+
+    // Step 139: Homepage assignment check
+    if (!hasPage && isHomeRoute && site?.home_document_id) {
+      const { data: homeDoc } = await sb
+        .from("builder_documents")
+        .select("id, published_version_id, name")
+        .eq("id", site.home_document_id)
+        .eq("company_id", company.id)
+        .maybeSingle();
+      if (homeDoc?.published_version_id) {
+        const { data: hv } = await sb
+          .from("builder_versions")
+          .select("tree")
+          .eq("id", homeDoc.published_version_id)
+          .maybeSingle();
+        if (hv?.tree) {
+          blocks = normalizeBuilderTree(hv.tree);
+          hasPage = blocks.length > 0;
+          pageSeoTitle = homeDoc.name;
+        }
+      }
+    }
+
+    // Step 139: Blog index assignment check
+    const assignedBlogDocId = siteTheme.blog_document_id as string | undefined;
+    if (!hasPage && assignedBlogDocId && (pageSlug === "blog" || pageSlug === "posts")) {
+      const { data: blogDoc } = await sb
+        .from("builder_documents")
+        .select("id, published_version_id, name")
+        .eq("id", assignedBlogDocId)
+        .eq("company_id", company.id)
+        .maybeSingle();
+      if (blogDoc?.published_version_id) {
+        const { data: bv } = await sb
+          .from("builder_versions")
+          .select("tree")
+          .eq("id", blogDoc.published_version_id)
+          .maybeSingle();
+        if (bv?.tree) {
+          blocks = normalizeBuilderTree(bv.tree);
+          hasPage = blocks.length > 0;
+          pageSeoTitle = blogDoc.name;
+        }
+      }
     }
 
     // Fallback: render a published Page Builder document for this slug.
@@ -223,6 +377,7 @@ export const getTenantPage = createServerFn({ method: "GET" })
 
     return {
       hasPage,
+      isMaintenanceMode: false,
       origin,
       company: { ...company, logo_url: logo, hero_image_url: hero },
       page:
@@ -252,6 +407,10 @@ export const getTenantPage = createServerFn({ method: "GET" })
       staff: staffSigned,
       gallery: gallerySigned,
       posts: postsRes.data ?? [],
+      siteHeader: (site?.nav as any)?.tree ?? null,
+      siteFooter: (site?.footer as any)?.tree ?? null,
+      themeCss: themeBundle.css,
+      activeThemeKey,
     };
   });
 

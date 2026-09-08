@@ -19,6 +19,9 @@ import {
 import { renderMarkdown } from "@/lib/markdown";
 import { toast } from "sonner";
 import { SeoPanel } from "@/components/seo/SeoPanel";
+import { getMyCompany } from "@/lib/companies.functions";
+import { listPostsV2 } from "@/lib/posts.functions";
+import { PostsListV2 } from "@/components/posts/posts-list-v2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/cms")({ component: CmsPage });
 
@@ -74,6 +77,34 @@ function CmsConsole() {
   const [showAudit, setShowAudit] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
+  const getCompanyFn = useServerFn(getMyCompany);
+  const { data: myCompany } = useQuery({
+    queryKey: ["my-company"],
+    queryFn: () => getCompanyFn(),
+  });
+  const companyId = myCompany?.id;
+
+  const listPostsV2Fn = useServerFn(listPostsV2);
+  const [postStatusFilter, setPostStatusFilter] = useState("all");
+  const [postCategoryFilter, setPostCategoryFilter] = useState("");
+  const [postSearch, setPostSearch] = useState("");
+
+  const { data: v2Data, isLoading: isLoadingV2 } = useQuery({
+    queryKey: ["posts-list-v2", companyId, postStatusFilter, postCategoryFilter, postSearch],
+    queryFn: () =>
+      companyId
+        ? listPostsV2Fn({
+            data: {
+              companyId,
+              status: postStatusFilter as any,
+              categoryId: postCategoryFilter || undefined,
+              search: postSearch || undefined,
+            },
+          })
+        : { posts: [], counts: { all: 0 }, categories: [] },
+    enabled: !!companyId && kind === "blog",
+  });
+
   const { data: posts = [] } = useQuery({
     queryKey: ["cms-posts", kind],
     queryFn: () => listFn({ data: { kind } }),
@@ -81,8 +112,8 @@ function CmsConsole() {
 
   const { data: editing } = useQuery({
     queryKey: ["cms-post", editingId],
-    queryFn: () => (editingId ? getFn({ data: { id: editingId } }) : null),
-    enabled: !!editingId,
+    queryFn: () => (editingId && editingId !== "new" ? getFn({ data: { id: editingId } }) : null),
+    enabled: !!editingId && editingId !== "new",
   });
 
   const blank = useMemo(
@@ -321,8 +352,44 @@ function CmsConsole() {
         }}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        <aside className="space-y-2">
+      {kind === "blog" && !editingId && companyId ? (
+        <PostsListV2
+          companyId={companyId}
+          companySlug={myCompany?.slug}
+          posts={v2Data?.posts ?? []}
+          categories={v2Data?.categories ?? []}
+          counts={v2Data?.counts ?? { all: 0 }}
+          canEdit={true}
+          canPublish={true}
+          canDelete={true}
+          isLoading={isLoadingV2}
+          onOpen={(id) => setEditingId(id)}
+          onCreateNew={() => {
+            setEditingId("new");
+            setForm(blank);
+          }}
+          statusFilter={postStatusFilter}
+          onStatusChange={setPostStatusFilter}
+          categoryFilter={postCategoryFilter}
+          onCategoryChange={setPostCategoryFilter}
+          searchTerm={postSearch}
+          onSearchChange={setPostSearch}
+        />
+      ) : (
+        <div className="space-y-4">
+          {editingId && (
+            <div className="flex items-center justify-between pb-2 border-b border-border">
+              <button
+                type="button"
+                onClick={() => setEditingId(null)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+              >
+                ← Back to Posts table
+              </button>
+            </div>
+          )}
+          <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+            <aside className="space-y-2">
           <button
             onClick={() => {
               setEditingId(null);
@@ -509,6 +576,8 @@ function CmsConsole() {
           )}
         </section>
       </div>
+    </div>
+  )}
 
       {showHistory && editingId && (
         <HistoryDrawer

@@ -18,6 +18,13 @@ import {
   PostStatusSchema,
   type PostStatus,
 } from "@/lib/post-transitions";
+import {
+  mapPostSummary,
+  mapCategory,
+  type PostSummary,
+  type CategoryNode,
+  type PostTaxonomyItem,
+} from "@/lib/content-row-mappers";
 
 /**
  * Canonical tenant-post server functions (TODO.md steps 40 & 42, 2026-09-04).
@@ -466,6 +473,390 @@ export const listPostRevisions = createServerFn({ method: "GET" })
       .limit(50);
     if (error) throw new Response(error.message, { status: 500 });
     return rows ?? [];
+  });
+
+// -----------------------------------------------------------------------------
+// Step 143: Posts list v2 server functions per §U2 grammar
+// -----------------------------------------------------------------------------
+
+const ListPostsV2Schema = z.object({
+  companyId: z.string().uuid(),
+  status: z.enum(["all", "published", "draft", "scheduled", "in_review", "trashed"]).optional(),
+  categoryId: z.string().uuid().optional(),
+  search: z.string().max(100).optional(),
+  authorId: z.string().uuid().optional(),
+});
+
+export const listPostsV2 = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => ListPostsV2Schema.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertPostsCapability(context, data.companyId, "posts.read");
+
+    // 1. Fetch all categories for this workspace (for filtering & mapping)
+    const { data: catRows } = await context.supabase
+      .from("categories")
+      .select("id, name, slug, parent_id, is_default")
+      .eq("company_id", data.companyId)
+      .order("name", { ascending: true });
+
+    const categories: CategoryNode[] = (catRows ?? []).map(mapCategory);
+    const categoryMap = new Map<string, PostTaxonomyItem>();
+    for (const c of categories) {
+      categoryMap.set(c.id, { id: c.id, name: c.name, slug: c.slug });
+    }
+
+    // 2. Query posts for company
+    let query = context.supabase
+      .from("posts")
+      .select("id, company_id, slug, title, status, excerpt, published_at, updated_at, comment_status, author_id")
+      .eq("company_id", data.companyId);
+
+    if (data.status && data.status !== "all") {
+      query = query.eq("status", data.status);
+    } else {
+      // "all" view excludes trashed by default per §U2
+      query = query.neq("status", "trashed");
+    }
+
+    if (data.authorId) {
+      query = query.eq("author_id", data.authorId);
+    }
+
+    query = query.order("updated_at", { ascending: false });
+
+    const { data: postRows, error: postErr } = await query;
+    if (postErr) throw new Response(postErr.message, { status: 500 });
+
+    const rawPosts = postRows ?? [];
+    const postIds = rawPosts.map((p: any) => p.id);
+
+    // 3. Fetch category and tag associations if posts exist
+    const postCategoryMap = new Map<string, PostTaxonomyItem[]>();
+    const postTagMap = new Map<string, PostTaxonomyItem[]>();
+
+    if (postIds.length > 0) {
+      const [pcRes, ptRes] = await Promise.all([
+        context.supabase
+          .from("post_categories")
+          .select("post_id, category_id")
+          .in("post_id", postIds),
+        context.supabase
+          .from("post_tags")
+          .select("post_id, tag_id")
+          .in("post_id", postIds),
+      ]);
+
+      if (pcRes.data) {
+        for (const pc of pcRes.data) {
+          const cat = categoryMap.get(pc.category_id);
+          if (cat) {
+            const list = postCategoryMap.get(pc.post_id) ?? [];
+            list.push(cat);
+            postCategoryMap.set(pc.post_id, list);
+          }
+        }
+      }
+
+      if (ptRes.data && ptRes.data.length > 0) {
+        const tagIds = Array.from(new Set(ptRes.data.map((pt: any) => pt.tag_id)));
+        const { data: tagRows } = await context.supabase
+          .from("tags")
+          .select("id, name, slug")
+          .in("id", tagIds);
+
+        const tagLookup = new Map<string, PostTaxonomyItem>();
+        for (const t of tagRows ?? []) {
+          tagLookup.set(t.id, { id: t.id, name: t.name, slug: t.slug });
+        }
+
+        for (const pt of ptRes.data) {
+          const tag = tagLookup.get(pt.tag_id);
+          if (tag) {
+            const list = postTagMap.get(pt.post_id) ?? [];
+            list.push(tag);
+            postTagMap.set(pt.post_id, list);
+          }
+        }
+      }
+    }
+
+    // 4. Calculate total status counts for the §U2 switcher
+    const { data: allStatuses } = await context.supabase
+      .from("posts")
+      .select("status")
+      .eq("company_id", data.companyId);
+
+    const counts: Record<string, number> = {
+      all: 0,
+      published: 0,
+      draft: 0,
+      scheduled: 0,
+      in_review: 0,
+      trashed: 0,
+    };
+
+    for (const r of allStatuses ?? []) {
+      const s = r.status || "draft";
+      counts[s] = (counts[s] ?? 0) + 1;
+      if (s !== "trashed") {
+        counts.all++;
+      }
+    }
+
+    // 5. Map posts through domain mapper
+    let posts: PostSummary[] = rawPosts.map((p: any) =>
+      mapPostSummary({
+        ...p,
+        categories: postCategoryMap.get(p.id) ?? [],
+        tags: postTagMap.get(p.id) ?? [],
+        comment_count: 0,
+      }),
+    );
+
+    // Filter by category if requested
+    if (data.categoryId) {
+      posts = posts.filter((p) => (p.categories ?? []).some((c) => c.id === data.categoryId));
+    }
+
+    // Search filter if provided
+    if (data.search?.trim()) {
+      const term = data.search.trim().toLowerCase();
+      posts = posts.filter(
+        (p) =>
+          p.title.toLowerCase().includes(term) ||
+          p.slug.toLowerCase().includes(term) ||
+          (p.excerpt && p.excerpt.toLowerCase().includes(term)),
+      );
+    }
+
+    return {
+      posts,
+      counts,
+      categories,
+    };
+  });
+
+export const listPostCategories = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertPostsCapability(context, data.companyId, "posts.read");
+    const { data: rows, error } = await context.supabase
+      .from("categories")
+      .select("id, name, slug, parent_id, is_default")
+      .eq("company_id", data.companyId)
+      .order("name", { ascending: true });
+    if (error) throw new Response(error.message, { status: 500 });
+    return (rows ?? []).map(mapCategory);
+  });
+
+const QuickEditPostSchema = z.object({
+  companyId: z.string().uuid(),
+  postId: z.string().uuid(),
+  title: z.string().min(1).max(200),
+  slug: z
+    .string()
+    .min(1)
+    .max(120)
+    .regex(/^[a-z0-9-]+$/, "lowercase, numbers, dashes only"),
+  status: PostStatusSchema.optional(),
+  categoryIds: z.array(z.string().uuid()).optional(),
+  operationId: z.string().uuid(),
+});
+
+export const quickEditPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => QuickEditPostSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertPostsCapability(context, data.companyId, "posts.edit");
+    await rateLimitOrThrow(
+      context,
+      "content.save",
+      context.userId,
+      data.companyId,
+      "Too many edits. Please wait a moment.",
+    );
+
+    const { data: prev, error: prevErr } = await context.supabase
+      .from("posts")
+      .select("slug, status, title")
+      .eq("id", data.postId)
+      .eq("company_id", data.companyId)
+      .single();
+
+    if (prevErr || !prev) throw new Response("Post not found", { status: 404 });
+
+    let slug = prev.slug;
+    if (data.slug !== prev.slug) {
+      const wasPublished = prev.status === "published";
+      const target = slugify(data.slug);
+      if (!target || (RESERVED_SLUGS as readonly string[]).includes(target)) {
+        throw new Error("That slug is reserved for system pages. Choose another.");
+      }
+      const taken = await existingSlugs(context, data.companyId);
+      taken.delete(prev.slug);
+      slug = suggestSlug(target, taken);
+      const redirect = redirectForSlugChange(prev.slug, slug, { wasPublished, prefix: "blog" });
+      if (redirect) {
+        await context.supabase
+          .from("seo_redirects")
+          .upsert(
+            { ...redirect, company_id: data.companyId, created_by: context.userId },
+            { onConflict: "company_id,from_path" },
+          );
+      }
+    }
+
+    const patch: Record<string, unknown> = {
+      title: data.title,
+      slug,
+      updated_by: context.userId,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (data.status) {
+      patch.status = data.status;
+      if (data.status === "published" && !prev.published_at) {
+        patch.published_at = new Date().toISOString();
+      }
+    }
+
+    const { data: updated, error: updErr } = await context.supabase
+      .from("posts")
+      .update(patch)
+      .eq("id", data.postId)
+      .eq("company_id", data.companyId)
+      .select("id, company_id, slug, title, status, excerpt, published_at, updated_at")
+      .single();
+
+    if (updErr) throw new Response(updErr.message, { status: 500 });
+
+    // Update categories if provided
+    if (data.categoryIds !== undefined) {
+      await context.supabase.from("post_categories").delete().eq("post_id", data.postId);
+      if (data.categoryIds.length > 0) {
+        await context.supabase.from("post_categories").insert(
+          data.categoryIds.map((cid) => ({
+            post_id: data.postId,
+            category_id: cid,
+          })),
+        );
+      }
+    }
+
+    await auditOrThrow(context, "content.update", data.companyId, "post", data.postId, {
+      before: { title: prev.title, slug: prev.slug, status: prev.status },
+      after: { title: updated.title, slug: updated.slug, status: updated.status },
+    });
+
+    return mapPostSummary(updated);
+  });
+
+const BulkTransitionPostsSchema = z.object({
+  companyId: z.string().uuid(),
+  postIds: z.array(z.string().uuid()).min(1).max(50),
+  command: z.enum(["move_to_trash", "restore", "delete_permanently", "publish", "draft"]),
+  operationId: z.string().uuid(),
+});
+
+export const bulkTransitionPosts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => BulkTransitionPostsSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    const requiredCap =
+      data.command === "delete_permanently"
+        ? "posts.delete"
+        : data.command === "publish"
+          ? "posts.publish"
+          : "posts.edit";
+
+    await assertPostsCapability(context, data.companyId, requiredCap);
+    await rateLimitOrThrow(
+      context,
+      "content.save",
+      context.userId,
+      data.companyId,
+      "Too many bulk requests. Please wait a moment.",
+    );
+
+    const succeeded: string[] = [];
+    const failed: Array<{ postId: string; reason: string }> = [];
+
+    for (const postId of data.postIds) {
+      try {
+        if (data.command === "delete_permanently") {
+          const { error } = await context.supabase
+            .from("posts")
+            .delete()
+            .eq("id", postId)
+            .eq("company_id", data.companyId);
+          if (error) {
+            failed.push({ postId, reason: error.message });
+          } else {
+            succeeded.push(postId);
+          }
+        } else if (data.command === "move_to_trash") {
+          const { error } = await context.supabase
+            .from("posts")
+            .update({
+              status: "trashed",
+              trashed_at: new Date().toISOString(),
+              updated_by: context.userId,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", postId)
+            .eq("company_id", data.companyId);
+          if (error) {
+            failed.push({ postId, reason: error.message });
+          } else {
+            succeeded.push(postId);
+          }
+        } else if (data.command === "restore" || data.command === "draft") {
+          const { error } = await context.supabase
+            .from("posts")
+            .update({
+              status: "draft",
+              trashed_at: null,
+              updated_by: context.userId,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", postId)
+            .eq("company_id", data.companyId);
+          if (error) {
+            failed.push({ postId, reason: error.message });
+          } else {
+            succeeded.push(postId);
+          }
+        } else if (data.command === "publish") {
+          const { error } = await context.supabase
+            .from("posts")
+            .update({
+              status: "published",
+              published_at: new Date().toISOString(),
+              trashed_at: null,
+              updated_by: context.userId,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", postId)
+            .eq("company_id", data.companyId);
+          if (error) {
+            failed.push({ postId, reason: error.message });
+          } else {
+            succeeded.push(postId);
+          }
+        }
+      } catch (err: any) {
+        failed.push({ postId, reason: err.message ?? "Failed" });
+      }
+    }
+
+    await auditOrThrow(context, "content.update", data.companyId, "post_bulk", null, {
+      reason: `Bulk ${data.command}: ${succeeded.length} succeeded, ${failed.length} failed`,
+      after: { succeeded, failed },
+    });
+
+    return { succeeded, failed };
   });
 
 // Re-export for UI affordance derivation (single source of truth).
