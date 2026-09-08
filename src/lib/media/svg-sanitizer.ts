@@ -121,3 +121,34 @@ export function sanitizeSvg(svgContent: string): SvgSanitizeResult {
     removedThreats,
   };
 }
+
+/**
+ * Step 195: Log malicious SVG upload threats to security_events audit trail.
+ */
+export async function auditMaliciousSvgUpload(
+  tenantId: string,
+  userId: string | null,
+  fileName: string,
+  threats: string[],
+): Promise<void> {
+  if (!threats || threats.length === 0) return;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import(
+      "@/lib/security-events.server"
+    );
+    await logSecurityEvent(supabaseAdmin, {
+      tenantId,
+      event: SECURITY_EVENTS.CONTENT_SVG_SANITIZED_MALICIOUS,
+      severity: SECURITY_SEVERITY.WARNING,
+      actor: { user_id: userId },
+      payload: {
+        file_name: fileName,
+        threat_count: threats.length,
+        threats: threats.slice(0, 5),
+      },
+    });
+  } catch {
+    /* best-effort logging */
+  }
+}

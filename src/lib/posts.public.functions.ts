@@ -66,6 +66,12 @@ const GetTenantBlogIndexSchema = z.object({
 export const getPublicTenantBlogIndex = createServerFn({ method: "GET" })
   .inputValidator((i: unknown) => GetTenantBlogIndexSchema.parse(i))
   .handler(async ({ data }): Promise<PublicTenantBlogIndexData> => {
+    try {
+      const { setTenantPublicContentCacheHeaders } = await import("@/lib/public-tenant.server");
+      await setTenantPublicContentCacheHeaders();
+    } catch {
+      /* not in SSR context */
+    }
     const sb = publicClient();
 
     // 1. Resolve company
@@ -380,6 +386,10 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
     if (postErr) throw new Response(postErr.message, { status: 500 });
 
     if (!post) {
+      try {
+        const { setTenantPrivateNoStoreHeaders } = await import("@/lib/public-tenant.server");
+        await setTenantPrivateNoStoreHeaders();
+      } catch {}
       // Check 301 redirects table (seo_redirects)
       const fromPath = `/u/${company.slug}/blog/${data.postSlug}`;
       const { data: redirect } = await sb
@@ -408,6 +418,11 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
 
       throw new Response("Post not found", { status: 404 });
     }
+
+    try {
+      const { setTenantPublicContentCacheHeaders } = await import("@/lib/public-tenant.server");
+      await setTenantPublicContentCacheHeaders();
+    } catch {}
 
     // 3. Load author, media, categories, tags
     const [authorRes, mediaRes, pcRes, ptRes] = await Promise.all([

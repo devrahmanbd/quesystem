@@ -32,9 +32,17 @@ export const PageOperationIdSchema = z.string().uuid();
 export const PageExpectedVersionSchema = z.number().int().min(1);
 export const PageReviewReasonSchema = z.string().trim().min(1).max(500);
 export const PageNoteSchema = z.string().trim().max(200);
+import { PAYLOAD_CAP_BYTES } from "@/lib/builder-contract";
+
 export const GovernedBlocksSchema = BlocksSchema.refine(
   (blocks) => blocks.every((block) => block.type !== "form" && block.type !== "shortcode"),
   "Form capture and shortcode blocks are not enabled in governed page publishing.",
+).refine(
+  (blocks) => {
+    const size = typeof blocks === "string" ? blocks.length : JSON.stringify(blocks).length;
+    return size <= PAYLOAD_CAP_BYTES;
+  },
+  `Document exceeds maximum payload cap of ${PAYLOAD_CAP_BYTES / 1024}KB.`,
 );
 
 export const GovernedPageEnvelopeSchema = z.object({

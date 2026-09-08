@@ -113,38 +113,138 @@ export const getPublicTenantNav = createServerFn({ method: "GET" })
 // Step 191 — Cache header policy helpers
 // ---------------------------------------------------------------------------
 
+export type TenantRouteClass = "content" | "feed" | "robots" | "private";
+
+export const CACHE_POLICY_BY_ROUTE_CLASS: Record<
+  TenantRouteClass,
+  { cacheControl: string; vary: string; sMaxAge: number; swr: number }
+> = {
+  content: {
+    cacheControl: "public, s-maxage=60, stale-while-revalidate=600",
+    vary: "Accept-Encoding, x-preview-token, Host",
+    sMaxAge: 60,
+    swr: 600,
+  },
+  feed: {
+    cacheControl: "public, s-maxage=300, stale-while-revalidate=1800",
+    vary: "Accept-Encoding, Host",
+    sMaxAge: 300,
+    swr: 1800,
+  },
+  robots: {
+    cacheControl: "public, s-maxage=86400",
+    vary: "Accept-Encoding, Host",
+    sMaxAge: 86400,
+    swr: 0,
+  },
+  private: {
+    cacheControl: "private, no-store, no-cache, must-revalidate",
+    vary: "Accept-Encoding, Authorization, Cookie",
+    sMaxAge: 0,
+    swr: 0,
+  },
+};
+
 /**
- * Apply public cache headers to the current SSR response.
- * s-maxage=60 means Cloudflare/nginx holds for 60 s;
- * stale-while-revalidate=600 serves stale content for up to 10 min while
- * revalidating in the background.
+ * Returns cache headers dictionary for a given route class.
+ * Useful for pure testing and server responses.
  */
-export async function setPublicCacheHeaders(): Promise<void> {
+export function getRouteClassCacheHeaders(
+  routeClass: TenantRouteClass,
+  cacheVersion?: string | null,
+): Record<string, string> {
+  const policy = CACHE_POLICY_BY_ROUTE_CLASS[routeClass];
+  const headers: Record<string, string> = {
+    "cache-control": policy.cacheControl,
+    vary: policy.vary,
+  };
+  if (routeClass === "private") {
+    headers["pragma"] = "no-cache";
+  }
+  if (cacheVersion && routeClass !== "private") {
+    headers["x-cache-version"] = cacheVersion;
+  }
+  return headers;
+}
+
+/**
+ * Apply public content cache headers to the current SSR response (Step 191).
+ * s-maxage=60 holds at edge micro-cache; stale-while-revalidate=600 background revalidates.
+ */
+export async function setTenantPublicContentCacheHeaders(cacheVersion?: string | null): Promise<void> {
   if (typeof window !== "undefined") return;
   try {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
-    setResponseHeader(
-      "cache-control",
-      "public, s-maxage=60, stale-while-revalidate=600",
-    );
-    setResponseHeader("vary", "Accept-Encoding, x-preview-token");
+    const headers = getRouteClassCacheHeaders("content", cacheVersion);
+    for (const [key, value] of Object.entries(headers)) {
+      setResponseHeader(key, value);
+    }
   } catch {
     /* Not in SSR request context */
   }
 }
 
 /**
- * Apply private / no-store headers for unpublished, draft, or private routes.
- * Prevents CDN caching of auth-gated or unpublished content.
+ * Apply feed cache headers (sitemap / RSS) to the current SSR response.
  */
-export async function setPrivateCacheHeaders(): Promise<void> {
+export async function setTenantFeedCacheHeaders(cacheVersion?: string | null): Promise<void> {
   if (typeof window !== "undefined") return;
   try {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
-    setResponseHeader("cache-control", "private, no-store");
+    const headers = getRouteClassCacheHeaders("feed", cacheVersion);
+    for (const [key, value] of Object.entries(headers)) {
+      setResponseHeader(key, value);
+    }
   } catch {
     /* Not in SSR request context */
   }
+}
+
+/**
+ * Apply robots.txt cache headers to the current SSR response.
+ */
+export async function setTenantRobotsCacheHeaders(): Promise<void> {
+  if (typeof window !== "undefined") return;
+  try {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    const headers = getRouteClassCacheHeaders("robots");
+    for (const [key, value] of Object.entries(headers)) {
+      setResponseHeader(key, value);
+    }
+  } catch {
+    /* Not in SSR request context */
+  }
+}
+
+/**
+ * Backward-compatible alias for setTenantPublicContentCacheHeaders.
+ */
+export async function setPublicCacheHeaders(): Promise<void> {
+  return setTenantPublicContentCacheHeaders();
+}
+
+/**
+ * Apply private / no-store headers for unpublished, draft, preview, or private routes.
+ * Prevents CDN and edge caching of auth-gated or unpublished content.
+ */
+export async function setTenantPrivateNoStoreHeaders(): Promise<void> {
+  if (typeof window !== "undefined") return;
+  try {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    const headers = getRouteClassCacheHeaders("private");
+    for (const [key, value] of Object.entries(headers)) {
+      setResponseHeader(key, value);
+    }
+  } catch {
+    /* Not in SSR request context */
+  }
+}
+
+/**
+ * Backward-compatible alias for setTenantPrivateNoStoreHeaders.
+ */
+export async function setPrivateCacheHeaders(): Promise<void> {
+  return setTenantPrivateNoStoreHeaders();
 }
 
 // ---------------------------------------------------------------------------

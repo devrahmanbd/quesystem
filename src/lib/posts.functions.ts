@@ -716,6 +716,17 @@ export const transitionPost = createServerFn({ method: "POST" })
       before: { status: post.status },
       after: { status: to },
     });
+
+    // Step 191: bust tenant micro-cache when post transitions to/from published
+    if (to === "published" || post.status === "published") {
+      try {
+        const { purgePublicTenantCache } = await import("@/lib/public-tenant.server");
+        await purgePublicTenantCache(context.supabase, data.companyId);
+      } catch {
+        /* best-effort cache purge */
+      }
+    }
+
     return row;
   });
 
@@ -1085,6 +1096,15 @@ export const quickEditPost = createServerFn({ method: "POST" })
       after: { title: updated.title, slug: updated.slug, status: updated.status },
     });
 
+    if (updated.status === "published" || prev.status === "published") {
+      try {
+        const { purgePublicTenantCache } = await import("@/lib/public-tenant.server");
+        await purgePublicTenantCache(context.supabase, data.companyId);
+      } catch {
+        /* best-effort cache purge */
+      }
+    }
+
     return mapPostSummary(updated);
   });
 
@@ -1190,6 +1210,15 @@ export const bulkTransitionPosts = createServerFn({ method: "POST" })
       reason: `Bulk ${data.command}: ${succeeded.length} succeeded, ${failed.length} failed`,
       after: { succeeded, failed },
     });
+
+    if (succeeded.length > 0) {
+      try {
+        const { purgePublicTenantCache } = await import("@/lib/public-tenant.server");
+        await purgePublicTenantCache(context.supabase, data.companyId);
+      } catch {
+        /* best-effort cache purge */
+      }
+    }
 
     return { succeeded, failed };
   });
