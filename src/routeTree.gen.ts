@@ -147,6 +147,7 @@ import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/
 import { Route as ApiPublicCronDomainVerifyRouteImport } from './routes/api/public/cron.domain-verify'
 import { Route as ApiPublicCronDomainRecheckRouteImport } from './routes/api/public/cron.domain-recheck'
 import { Route as AuthenticatedDashboardIntegrationsStatusRouteImport } from './routes/_authenticated/dashboard.integrations.status'
+import { Route as AuthenticatedDashboardCmsIdRouteImport } from './routes/_authenticated/dashboard.cms.$id'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
 import { Route as ApiPublicScimV2SplatRouteImport } from './routes/api/public/scim.v2.$'
 import { Route as ApiPublicOauthMicrosoftCallbackRouteImport } from './routes/api/public/oauth.microsoft.callback'
@@ -908,6 +909,12 @@ const AuthenticatedDashboardIntegrationsStatusRoute =
     path: '/status',
     getParentRoute: () => AuthenticatedDashboardIntegrationsRoute,
   } as any)
+const AuthenticatedDashboardCmsIdRoute =
+  AuthenticatedDashboardCmsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedDashboardCmsRoute,
+  } as any)
 const AuthenticatedDashboardBuilderIdRoute =
   AuthenticatedDashboardBuilderIdRouteImport.update({
     id: '/builder/$id',
@@ -1007,7 +1014,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
   '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
-  '/dashboard/cms': typeof AuthenticatedDashboardCmsRoute
+  '/dashboard/cms': typeof AuthenticatedDashboardCmsRouteWithChildren
   '/dashboard/communications': typeof AuthenticatedDashboardCommunicationsRoute
   '/dashboard/content': typeof AuthenticatedDashboardContentRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
@@ -1058,6 +1065,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
+  '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
@@ -1150,7 +1158,7 @@ export interface FileRoutesByTo {
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
   '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
-  '/dashboard/cms': typeof AuthenticatedDashboardCmsRoute
+  '/dashboard/cms': typeof AuthenticatedDashboardCmsRouteWithChildren
   '/dashboard/communications': typeof AuthenticatedDashboardCommunicationsRoute
   '/dashboard/content': typeof AuthenticatedDashboardContentRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
@@ -1201,6 +1209,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug': typeof USlugIndexRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
+  '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
@@ -1297,7 +1306,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/_authenticated/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
   '/_authenticated/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
-  '/_authenticated/dashboard/cms': typeof AuthenticatedDashboardCmsRoute
+  '/_authenticated/dashboard/cms': typeof AuthenticatedDashboardCmsRouteWithChildren
   '/_authenticated/dashboard/communications': typeof AuthenticatedDashboardCommunicationsRoute
   '/_authenticated/dashboard/content': typeof AuthenticatedDashboardContentRoute
   '/_authenticated/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
@@ -1348,6 +1357,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
+  '/_authenticated/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/_authenticated/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
@@ -1495,6 +1505,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/u/$slug/'
     | '/dashboard/builder/$id'
+    | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
@@ -1638,6 +1649,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/u/$slug'
     | '/dashboard/builder/$id'
+    | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
@@ -1784,6 +1796,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/'
     | '/u/$slug/'
     | '/_authenticated/dashboard/builder/$id'
+    | '/_authenticated/dashboard/cms/$id'
     | '/_authenticated/dashboard/integrations/status'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
@@ -2854,6 +2867,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIntegrationsStatusRouteImport
       parentRoute: typeof AuthenticatedDashboardIntegrationsRoute
     }
+    '/_authenticated/dashboard/cms/$id': {
+      id: '/_authenticated/dashboard/cms/$id'
+      path: '/$id'
+      fullPath: '/dashboard/cms/$id'
+      preLoaderRoute: typeof AuthenticatedDashboardCmsIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardCmsRoute
+    }
     '/_authenticated/dashboard/builder/$id': {
       id: '/_authenticated/dashboard/builder/$id'
       path: '/builder/$id'
@@ -2945,6 +2965,20 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
 const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
+interface AuthenticatedDashboardCmsRouteChildren {
+  AuthenticatedDashboardCmsIdRoute: typeof AuthenticatedDashboardCmsIdRoute
+}
+
+const AuthenticatedDashboardCmsRouteChildren: AuthenticatedDashboardCmsRouteChildren =
+  {
+    AuthenticatedDashboardCmsIdRoute: AuthenticatedDashboardCmsIdRoute,
+  }
+
+const AuthenticatedDashboardCmsRouteWithChildren =
+  AuthenticatedDashboardCmsRoute._addFileChildren(
+    AuthenticatedDashboardCmsRouteChildren,
+  )
+
 interface AuthenticatedDashboardIntegrationsRouteChildren {
   AuthenticatedDashboardIntegrationsStatusRoute: typeof AuthenticatedDashboardIntegrationsStatusRoute
 }
@@ -2984,7 +3018,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardBookingsRoute: typeof AuthenticatedDashboardBookingsRoute
   AuthenticatedDashboardBrandingRoute: typeof AuthenticatedDashboardBrandingRoute
   AuthenticatedDashboardCalendarRoute: typeof AuthenticatedDashboardCalendarRoute
-  AuthenticatedDashboardCmsRoute: typeof AuthenticatedDashboardCmsRoute
+  AuthenticatedDashboardCmsRoute: typeof AuthenticatedDashboardCmsRouteWithChildren
   AuthenticatedDashboardCommunicationsRoute: typeof AuthenticatedDashboardCommunicationsRoute
   AuthenticatedDashboardContentRoute: typeof AuthenticatedDashboardContentRoute
   AuthenticatedDashboardCouponsRoute: typeof AuthenticatedDashboardCouponsRoute
@@ -3027,7 +3061,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardBookingsRoute: AuthenticatedDashboardBookingsRoute,
     AuthenticatedDashboardBrandingRoute: AuthenticatedDashboardBrandingRoute,
     AuthenticatedDashboardCalendarRoute: AuthenticatedDashboardCalendarRoute,
-    AuthenticatedDashboardCmsRoute: AuthenticatedDashboardCmsRoute,
+    AuthenticatedDashboardCmsRoute: AuthenticatedDashboardCmsRouteWithChildren,
     AuthenticatedDashboardCommunicationsRoute:
       AuthenticatedDashboardCommunicationsRoute,
     AuthenticatedDashboardContentRoute: AuthenticatedDashboardContentRoute,

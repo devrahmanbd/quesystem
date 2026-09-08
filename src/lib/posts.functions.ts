@@ -215,8 +215,11 @@ const SaveDraftSchema = z.object({
     .regex(/^[a-z0-9-]+$/),
   excerpt: z.string().max(500).nullable().optional(),
   contentJson: z.unknown().optional(),
+  contentText: z.string().optional(),
   seo: ObjectSeoSchema.partial().optional(),
   featuredMediaId: z.string().uuid().nullable().optional(),
+  categoryIds: z.array(z.string().uuid()).optional(),
+  tagIds: z.array(z.string().uuid()).optional(),
   operationId: z.string().uuid(),
 });
 
@@ -274,6 +277,7 @@ export const savePostDraft = createServerFn({ method: "POST" })
         slug,
         excerpt: data.excerpt ?? null,
         content_json: data.contentJson ?? undefined,
+        content_text: data.contentText ?? undefined,
         seo: data.seo ?? undefined,
         featured_media_id: data.featuredMediaId ?? null,
         updated_by: context.userId,
@@ -284,6 +288,32 @@ export const savePostDraft = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Response(error.message, { status: 500 });
 
+    // Sync categories if passed
+    if (data.categoryIds !== undefined) {
+      await context.supabase.from("post_categories").delete().eq("post_id", data.postId);
+      if (data.categoryIds.length > 0) {
+        await context.supabase.from("post_categories").insert(
+          data.categoryIds.map((cid) => ({
+            post_id: data.postId,
+            category_id: cid,
+          })),
+        );
+      }
+    }
+
+    // Sync tags if passed
+    if (data.tagIds !== undefined) {
+      await context.supabase.from("post_tags").delete().eq("post_id", data.postId);
+      if (data.tagIds.length > 0) {
+        await context.supabase.from("post_tags").insert(
+          data.tagIds.map((tid) => ({
+            post_id: data.postId,
+            tag_id: tid,
+          })),
+        );
+      }
+    }
+
     await recordPostOperation(context, data.operationId, "save_draft", row.id, data.companyId, {
       id: row.id,
       slug: row.slug,
@@ -293,6 +323,119 @@ export const savePostDraft = createServerFn({ method: "POST" })
       after: { slug: row.slug },
     });
     return row;
+  });
+
+const GetPostForEditorSchema = z.object({
+  companyId: z.string().uuid(),
+  postId: z.string().uuid(),
+});
+
+export const getPostForEditor = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => GetPostForEditorSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertPostsCapability(context, data.companyId, "posts.read");
+
+    const { data: post, error: postErr } = await context.supabase
+      .from("posts")
+      .select("id, company_id, slug, title, status, excerpt, content_json, content_text, seo, featured_media_id, published_at, updated_at, scheduled_for, author_id")
+      .eq("id", data.postId)
+      .eq("company_id", data.companyId)
+      .single();
+
+    if (postErr || !post) {
+      throw new Response("Post not found", { status: 404 });
+    }
+
+    const [catsRes, postCatsRes, tagsRes, postTagsRes, revRes] = await Promise.all([
+      context.supabase
+        .from("categories")
+        .select("id, name, slug, parent_id, is_default")
+        .eq("company_id", data.companyId)
+        .order("name", { ascending: true }),
+      context.supabase
+        .from("post_categories")
+        .select("category_id")
+        .eq("post_id", data.postId),
+      context.supabase
+        .from("tags")
+        .select("id, name, slug")
+        .eq("company_id", data.companyId)
+        .order("name", { ascending: true }),
+      context.supabase
+        .from("post_tags")
+        .select("tag_id")
+        .eq("post_id", data.postId),
+      context.supabase
+        .from("post_revisions")
+        .select("id, version_no, snapshot, created_at")
+        .eq("post_id", data.postId)
+        .eq("is_autosave", true)
+        .order("version_no", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    let featuredMedia = null;
+    if (post.featured_media_id) {
+      const { data: media } = await context.supabase
+        .from("media_assets")
+        .select("id, storage_path, alt, caption, mime_type, width, height")
+        .eq("id", post.featured_media_id)
+        .maybeSingle();
+      if (media) {
+        featuredMedia = media;
+      }
+    }
+
+    return {
+      post,
+      categories: catsRes.data ?? [],
+      assignedCategoryIds: (postCatsRes.data ?? []).map((r: any) => r.category_id as string),
+      tags: tagsRes.data ?? [],
+      assignedTagIds: (postTagsRes.data ?? []).map((r: any) => r.tag_id as string),
+      featuredMedia,
+      latestAutosave: revRes.data
+        ? {
+            versionNo: revRes.data.version_no,
+            createdAt: revRes.data.created_at,
+            snapshot: revRes.data.snapshot as Record<string, unknown>,
+          }
+        : null,
+    };
+  });
+
+const CreatePostTagSchema = z.object({
+  companyId: z.string().uuid(),
+  name: z.string().min(1).max(50),
+});
+
+export const createPostTag = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => CreatePostTagSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertPostsCapability(context, data.companyId, "posts.edit");
+    const slug = slugify(data.name) || `tag-${Date.now()}`;
+    const { data: existing } = await context.supabase
+      .from("tags")
+      .select("id, name, slug")
+      .eq("company_id", data.companyId)
+      .eq("name", data.name.trim())
+      .maybeSingle();
+    if (existing) return existing;
+
+    const { data: tag, error } = await context.supabase
+      .from("tags")
+      .insert({
+        company_id: data.companyId,
+        name: data.name.trim(),
+        slug,
+        created_by: context.userId,
+      })
+      .select("id, name, slug")
+      .single();
+    if (error) throw new Response(error.message, { status: 500 });
+    return tag;
   });
 
 const TransitionSchema = z.object({
