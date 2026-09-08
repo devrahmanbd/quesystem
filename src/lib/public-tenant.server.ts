@@ -271,6 +271,14 @@ export async function purgePublicTenantCache(
 ): Promise<CachePurgeResult> {
   const cacheVersion = new Date().toISOString();
   try {
+    // Purge zero-fee native in-memory cache tags
+    try {
+      const { nativeCache } = await import("./native-cache.server");
+      nativeCache.invalidateTags([`tenant:${companyId}`, `company:${companyId}`]);
+    } catch {
+      /* best-effort native cache purge */
+    }
+
     const { error } = await supabase
       .from("companies")
       .update({ cache_version: cacheVersion })
