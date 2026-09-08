@@ -43,6 +43,9 @@ import { newElementId, normalizeForEditor, serializeForSave } from "@/lib/builde
 import { useBuilderHistory } from "@/lib/builder-history";
 import { ThemeGalleryModal } from "@/components/builder/theme-gallery-modal";
 import { applyThemeTokensToTree, type BuilderTheme } from "@/lib/builder-themes";
+import { TemplatePickerModal } from "@/components/builder/template-picker-modal";
+import { SaveAsTemplateModal } from "@/components/builder/save-as-template-modal";
+import { saveAsCompanyTemplate } from "@/lib/builder-templates.functions";
 
 /**
  * §U4 builder shell (TODO.md steps 80–89).
@@ -106,6 +109,10 @@ export function BuilderShell({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const [templateToast, setTemplateToast] = useState<string | null>(null);
   const [conflictBanner, setConflictBanner] = useState(false);
   const clipboardRef = useRef<ClipboardPayload | null>(null);
   const styleClipboardRef = useRef<StyleClipboardPayload | null>(null);
@@ -312,6 +319,62 @@ export function BuilderShell({
       markDirty(theme.buildTree(title));
     },
     [markDirty, title],
+  );
+
+  // Step 131: Apply starter template (replace or append with undo support).
+  const handleApplyTemplate = useCallback(
+    (tplTree: BuilderTree, mode: "replace" | "append") => {
+      if (mode === "replace") {
+        markDirty(tplTree);
+        setTemplateToast("Template applied — replaced page. Undo with ⌘Z");
+        setTimeout(() => setTemplateToast(null), 3000);
+      } else {
+        // Append mode: generate fresh IDs for appended sections to prevent collisions
+        const appendedSections = tplTree.root.map((sec) => ({
+          ...sec,
+          id: newElementId("sec"),
+          columns: sec.columns.map((col) => ({
+            ...col,
+            id: newElementId("col"),
+            blocks: col.blocks.map((blk) => ({
+              ...blk,
+              id: newElementId("blk"),
+            })),
+          })),
+        }));
+        const nextTree: BuilderTree = {
+          ...tree,
+          root: [...tree.root, ...appendedSections],
+        };
+        markDirty(nextTree);
+        setTemplateToast("Template sections inserted at end. Undo with ⌘Z");
+        setTimeout(() => setTemplateToast(null), 3000);
+      }
+    },
+    [markDirty, tree],
+  );
+
+  // Step 130: Save current page as company template.
+  const handleSaveAsTemplate = useCallback(
+    async (data: { name: string; category: string; description: string }) => {
+      setIsSavingTemplate(true);
+      try {
+        await saveAsCompanyTemplate({
+          data: {
+            companyId: tenant.companyId,
+            name: data.name,
+            category: data.category,
+            description: data.description,
+            tree,
+          },
+        });
+        setTemplateToast(`Saved "${data.name}" to Company Templates.`);
+        setTimeout(() => setTemplateToast(null), 3000);
+      } finally {
+        setIsSavingTemplate(false);
+      }
+    },
+    [tenant.companyId, tree],
   );
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -706,6 +769,11 @@ export function BuilderShell({
             label="Themes"
           />
           <TopBarButton
+            onClick={() => setTemplatesOpen(true)}
+            icon="layout-panel-top"
+            label="Templates"
+          />
+          <TopBarButton
             active={shortcutsOpen}
             onClick={() => setShortcutsOpen((v) => !v)}
             icon="help-circle"
@@ -766,6 +834,19 @@ export function BuilderShell({
                   className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
                 >
                   Save draft
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setSaveMenuOpen(false);
+                    setSaveTemplateOpen(true);
+                  }}
+                  disabled={!canPublish}
+                  title={canPublish ? "Promote page into company template library" : "Requires publish capability"}
+                  className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
+                >
+                  Save as template
                 </button>
                 <button
                   type="button"
@@ -899,6 +980,23 @@ export function BuilderShell({
         onApplyFullTheme={handleApplyFullTheme}
       />
 
+      {/* Step 129 & 131: Template picker modal */}
+      <TemplatePickerModal
+        open={templatesOpen}
+        companyName={tenant.companyName}
+        onClose={() => setTemplatesOpen(false)}
+        onApplyTemplate={handleApplyTemplate}
+      />
+
+      {/* Step 130: Save as template modal */}
+      <SaveAsTemplateModal
+        open={saveTemplateOpen}
+        defaultName={title}
+        onClose={() => setSaveTemplateOpen(false)}
+        onSave={handleSaveAsTemplate}
+        isSaving={isSavingTemplate}
+      />
+
       {/* Step 122: Style Copied/Pasted Toast */}
       {styleCopiedToast && (
         <div
@@ -908,6 +1006,18 @@ export function BuilderShell({
         >
           <QueIcon name="check" size={14} className="text-primary" />
           <span>{styleCopiedToast}</span>
+        </div>
+      )}
+
+      {/* Step 130 & 131: Template Toast */}
+      {templateToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-md bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-lg transition-opacity animate-in fade-in slide-in-from-bottom-2"
+        >
+          <QueIcon name="check" size={14} />
+          <span>{templateToast}</span>
         </div>
       )}
 
