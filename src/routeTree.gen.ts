@@ -122,14 +122,17 @@ import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_auth
 import { Route as AuthenticatedAccountReviewsRouteImport } from './routes/_authenticated/account.reviews'
 import { Route as AuthenticatedAccountDevelopersRouteImport } from './routes/_authenticated/account.developers'
 import { Route as AuthenticatedAccountBookingsRouteImport } from './routes/_authenticated/account.bookings'
+import { Route as USlugBlogIndexRouteImport } from './routes/u.$slug.blog.index'
 import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
 import { Route as USlugBookingTokenRouteImport } from './routes/u.$slug.booking.$token'
+import { Route as USlugBlogPostSlugRouteImport } from './routes/u.$slug.blog.$postSlug'
 import { Route as ApiV1SchedulesIdRouteImport } from './routes/api/v1/schedules.$id'
 import { Route as ApiV1EventTypesIdRouteImport } from './routes/api/v1/event-types.$id'
 import { Route as ApiV1BookingsIdRouteImport } from './routes/api/v1/bookings/$id'
 import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/webhook.stripe'
 import { Route as ApiPublicWebhookAlertmanagerRouteImport } from './routes/api/public/webhook.alertmanager'
 import { Route as ApiPublicTenantSitemapSlugDotxmlRouteImport } from './routes/api/public/tenant-sitemap.$slug[.]xml'
+import { Route as ApiPublicTenantRssSlugDotxmlRouteImport } from './routes/api/public/tenant-rss.$slug[.]xml'
 import { Route as ApiPublicTenantRobotsSlugRouteImport } from './routes/api/public/tenant-robots.$slug'
 import { Route as ApiPublicPreviewTokenRouteImport } from './routes/api/public/preview.$token'
 import { Route as ApiPublicOgSlugDotsvgRouteImport } from './routes/api/public/og.$slug[.]svg'
@@ -774,6 +777,11 @@ const AuthenticatedAccountBookingsRoute =
     path: '/account/bookings',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const USlugBlogIndexRoute = USlugBlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => USlugRoute,
+} as any)
 const AuthenticatedDashboardBuilderIndexRoute =
   AuthenticatedDashboardBuilderIndexRouteImport.update({
     id: '/builder/',
@@ -783,6 +791,11 @@ const AuthenticatedDashboardBuilderIndexRoute =
 const USlugBookingTokenRoute = USlugBookingTokenRouteImport.update({
   id: '/booking/$token',
   path: '/booking/$token',
+  getParentRoute: () => USlugRoute,
+} as any)
+const USlugBlogPostSlugRoute = USlugBlogPostSlugRouteImport.update({
+  id: '/blog/$postSlug',
+  path: '/blog/$postSlug',
   getParentRoute: () => USlugRoute,
 } as any)
 const ApiV1SchedulesIdRoute = ApiV1SchedulesIdRouteImport.update({
@@ -815,6 +828,12 @@ const ApiPublicTenantSitemapSlugDotxmlRoute =
   ApiPublicTenantSitemapSlugDotxmlRouteImport.update({
     id: '/api/public/tenant-sitemap/$slug.xml',
     path: '/api/public/tenant-sitemap/$slug.xml',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicTenantRssSlugDotxmlRoute =
+  ApiPublicTenantRssSlugDotxmlRouteImport.update({
+    id: '/api/public/tenant-rss/$slug.xml',
+    path: '/api/public/tenant-rss/$slug.xml',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicTenantRobotsSlugRoute =
@@ -1083,14 +1102,17 @@ export interface FileRoutesByFullPath {
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
   '/api/public/preview/$token': typeof ApiPublicPreviewTokenRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
+  '/api/public/tenant-rss/$slug.xml': typeof ApiPublicTenantRssSlugDotxmlRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/api/v1/bookings/$id': typeof ApiV1BookingsIdRoute
   '/api/v1/event-types/$id': typeof ApiV1EventTypesIdRoute
   '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
+  '/u/$slug/blog/$postSlug': typeof USlugBlogPostSlugRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
+  '/u/$slug/blog/': typeof USlugBlogIndexRoute
   '/dashboard/pages/$id/build': typeof AuthenticatedDashboardPagesIdBuildRoute
   '/dashboard/pages/$id/preview': typeof AuthenticatedDashboardPagesIdPreviewRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
@@ -1227,14 +1249,17 @@ export interface FileRoutesByTo {
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
   '/api/public/preview/$token': typeof ApiPublicPreviewTokenRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
+  '/api/public/tenant-rss/$slug.xml': typeof ApiPublicTenantRssSlugDotxmlRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/api/v1/bookings/$id': typeof ApiV1BookingsIdRoute
   '/api/v1/event-types/$id': typeof ApiV1EventTypesIdRoute
   '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
+  '/u/$slug/blog/$postSlug': typeof USlugBlogPostSlugRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/dashboard/builder': typeof AuthenticatedDashboardBuilderIndexRoute
+  '/u/$slug/blog': typeof USlugBlogIndexRoute
   '/dashboard/pages/$id/build': typeof AuthenticatedDashboardPagesIdBuildRoute
   '/dashboard/pages/$id/preview': typeof AuthenticatedDashboardPagesIdPreviewRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
@@ -1375,14 +1400,17 @@ export interface FileRoutesById {
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
   '/api/public/preview/$token': typeof ApiPublicPreviewTokenRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
+  '/api/public/tenant-rss/$slug.xml': typeof ApiPublicTenantRssSlugDotxmlRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
   '/api/public/webhook/stripe': typeof ApiPublicWebhookStripeRoute
   '/api/v1/bookings/$id': typeof ApiV1BookingsIdRoute
   '/api/v1/event-types/$id': typeof ApiV1EventTypesIdRoute
   '/api/v1/schedules/$id': typeof ApiV1SchedulesIdRoute
+  '/u/$slug/blog/$postSlug': typeof USlugBlogPostSlugRoute
   '/u/$slug/booking/$token': typeof USlugBookingTokenRoute
   '/_authenticated/dashboard/builder/': typeof AuthenticatedDashboardBuilderIndexRoute
+  '/u/$slug/blog/': typeof USlugBlogIndexRoute
   '/_authenticated/dashboard/pages/$id/build': typeof AuthenticatedDashboardPagesIdBuildRoute
   '/_authenticated/dashboard/pages/$id/preview': typeof AuthenticatedDashboardPagesIdPreviewRoute
   '/api/public/oauth/google/callback': typeof ApiPublicOauthGoogleCallbackRoute
@@ -1523,14 +1551,17 @@ export interface FileRouteTypes {
     | '/api/public/og/$slug.svg'
     | '/api/public/preview/$token'
     | '/api/public/tenant-robots/$slug'
+    | '/api/public/tenant-rss/$slug.xml'
     | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/alertmanager'
     | '/api/public/webhook/stripe'
     | '/api/v1/bookings/$id'
     | '/api/v1/event-types/$id'
     | '/api/v1/schedules/$id'
+    | '/u/$slug/blog/$postSlug'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder/'
+    | '/u/$slug/blog/'
     | '/dashboard/pages/$id/build'
     | '/dashboard/pages/$id/preview'
     | '/api/public/oauth/google/callback'
@@ -1667,14 +1698,17 @@ export interface FileRouteTypes {
     | '/api/public/og/$slug.svg'
     | '/api/public/preview/$token'
     | '/api/public/tenant-robots/$slug'
+    | '/api/public/tenant-rss/$slug.xml'
     | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/alertmanager'
     | '/api/public/webhook/stripe'
     | '/api/v1/bookings/$id'
     | '/api/v1/event-types/$id'
     | '/api/v1/schedules/$id'
+    | '/u/$slug/blog/$postSlug'
     | '/u/$slug/booking/$token'
     | '/dashboard/builder'
+    | '/u/$slug/blog'
     | '/dashboard/pages/$id/build'
     | '/dashboard/pages/$id/preview'
     | '/api/public/oauth/google/callback'
@@ -1814,14 +1848,17 @@ export interface FileRouteTypes {
     | '/api/public/og/$slug.svg'
     | '/api/public/preview/$token'
     | '/api/public/tenant-robots/$slug'
+    | '/api/public/tenant-rss/$slug.xml'
     | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/alertmanager'
     | '/api/public/webhook/stripe'
     | '/api/v1/bookings/$id'
     | '/api/v1/event-types/$id'
     | '/api/v1/schedules/$id'
+    | '/u/$slug/blog/$postSlug'
     | '/u/$slug/booking/$token'
     | '/_authenticated/dashboard/builder/'
+    | '/u/$slug/blog/'
     | '/_authenticated/dashboard/pages/$id/build'
     | '/_authenticated/dashboard/pages/$id/preview'
     | '/api/public/oauth/google/callback'
@@ -1891,6 +1928,7 @@ export interface RootRouteChildren {
   ApiPublicOgSlugDotsvgRoute: typeof ApiPublicOgSlugDotsvgRoute
   ApiPublicPreviewTokenRoute: typeof ApiPublicPreviewTokenRoute
   ApiPublicTenantRobotsSlugRoute: typeof ApiPublicTenantRobotsSlugRoute
+  ApiPublicTenantRssSlugDotxmlRoute: typeof ApiPublicTenantRssSlugDotxmlRoute
   ApiPublicTenantSitemapSlugDotxmlRoute: typeof ApiPublicTenantSitemapSlugDotxmlRoute
   ApiPublicWebhookAlertmanagerRoute: typeof ApiPublicWebhookAlertmanagerRoute
   ApiPublicWebhookStripeRoute: typeof ApiPublicWebhookStripeRoute
@@ -2692,6 +2730,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountBookingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/u/$slug/blog/': {
+      id: '/u/$slug/blog/'
+      path: '/blog'
+      fullPath: '/u/$slug/blog/'
+      preLoaderRoute: typeof USlugBlogIndexRouteImport
+      parentRoute: typeof USlugRoute
+    }
     '/_authenticated/dashboard/builder/': {
       id: '/_authenticated/dashboard/builder/'
       path: '/builder'
@@ -2704,6 +2749,13 @@ declare module '@tanstack/react-router' {
       path: '/booking/$token'
       fullPath: '/u/$slug/booking/$token'
       preLoaderRoute: typeof USlugBookingTokenRouteImport
+      parentRoute: typeof USlugRoute
+    }
+    '/u/$slug/blog/$postSlug': {
+      id: '/u/$slug/blog/$postSlug'
+      path: '/blog/$postSlug'
+      fullPath: '/u/$slug/blog/$postSlug'
+      preLoaderRoute: typeof USlugBlogPostSlugRouteImport
       parentRoute: typeof USlugRoute
     }
     '/api/v1/schedules/$id': {
@@ -2746,6 +2798,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/tenant-sitemap/$slug.xml'
       fullPath: '/api/public/tenant-sitemap/$slug.xml'
       preLoaderRoute: typeof ApiPublicTenantSitemapSlugDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/tenant-rss/$slug.xml': {
+      id: '/api/public/tenant-rss/$slug.xml'
+      path: '/api/public/tenant-rss/$slug.xml'
+      fullPath: '/api/public/tenant-rss/$slug.xml'
+      preLoaderRoute: typeof ApiPublicTenantRssSlugDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/tenant-robots/$slug': {
@@ -3153,7 +3212,9 @@ interface USlugRouteChildren {
   USlugBookRoute: typeof USlugBookRoute
   USlugLoginRoute: typeof USlugLoginRoute
   USlugIndexRoute: typeof USlugIndexRoute
+  USlugBlogPostSlugRoute: typeof USlugBlogPostSlugRoute
   USlugBookingTokenRoute: typeof USlugBookingTokenRoute
+  USlugBlogIndexRoute: typeof USlugBlogIndexRoute
 }
 
 const USlugRouteChildren: USlugRouteChildren = {
@@ -3162,7 +3223,9 @@ const USlugRouteChildren: USlugRouteChildren = {
   USlugBookRoute: USlugBookRoute,
   USlugLoginRoute: USlugLoginRoute,
   USlugIndexRoute: USlugIndexRoute,
+  USlugBlogPostSlugRoute: USlugBlogPostSlugRoute,
   USlugBookingTokenRoute: USlugBookingTokenRoute,
+  USlugBlogIndexRoute: USlugBlogIndexRoute,
 }
 
 const USlugRouteWithChildren = USlugRoute._addFileChildren(USlugRouteChildren)
@@ -3265,6 +3328,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicOgSlugDotsvgRoute: ApiPublicOgSlugDotsvgRoute,
   ApiPublicPreviewTokenRoute: ApiPublicPreviewTokenRoute,
   ApiPublicTenantRobotsSlugRoute: ApiPublicTenantRobotsSlugRoute,
+  ApiPublicTenantRssSlugDotxmlRoute: ApiPublicTenantRssSlugDotxmlRoute,
   ApiPublicTenantSitemapSlugDotxmlRoute: ApiPublicTenantSitemapSlugDotxmlRoute,
   ApiPublicWebhookAlertmanagerRoute: ApiPublicWebhookAlertmanagerRoute,
   ApiPublicWebhookStripeRoute: ApiPublicWebhookStripeRoute,

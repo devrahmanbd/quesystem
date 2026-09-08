@@ -20,8 +20,8 @@ const childPageQuery = (slug: string, pageSlug: string, fetcher: Fetcher) =>
 
 export const Route = createFileRoute("/u/$slug/$pageSlug")({
   loader: async ({ params, context }) => {
-    // The "book" sub-route is owned by u.$slug.book.tsx — let that file match instead.
-    if (params.pageSlug === "book") throw notFound();
+    // The "book" and "blog" sub-routes are owned by dedicated files — let those match instead.
+    if (params.pageSlug === "book" || params.pageSlug === "blog") throw notFound();
     const data = await getTenantPage({ data: { slug: params.slug, pageSlug: params.pageSlug } });
     if (!data || !data.hasPage) throw notFound();
     context.queryClient.setQueryData(["tenant-page", params.slug, params.pageSlug], data);

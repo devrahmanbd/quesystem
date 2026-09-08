@@ -406,6 +406,44 @@ export function PostEditorShell({
     },
   });
 
+  // Step 159: Editor keyboard shortcuts (Ctrl/Cmd+S, Ctrl/Cmd+K, Ctrl/Cmd+B, Ctrl/Cmd+I)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isMod = e.metaKey || e.ctrlKey;
+      if (!isMod) return;
+
+      const key = e.key.toLowerCase();
+      if (key === "s") {
+        e.preventDefault();
+        saveMutation.mutate();
+      } else if (key === "k") {
+        e.preventDefault();
+        if (editor) {
+          const previousUrl = editor.getAttributes("link").href || "";
+          setLinkInitialData({
+            url: previousUrl,
+            text: editor.state.doc.textBetween(
+              editor.state.selection.from,
+              editor.state.selection.to,
+            ),
+            openInNewTab: editor.getAttributes("link").target === "_blank",
+            nofollow: Boolean(editor.getAttributes("link").rel?.includes("nofollow")),
+          });
+          setLinkDialogOpen(true);
+        }
+      } else if (key === "b" && editor && !editor.isFocused) {
+        e.preventDefault();
+        editor.chain().focus().toggleBold().run();
+      } else if (key === "i" && editor && !editor.isFocused) {
+        e.preventDefault();
+        editor.chain().focus().toggleItalic().run();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [editor, saveMutation]);
+
   // Handle HTML Source Toggle (Step 148)
   const handleToggleSource = () => {
     if (!editor) return;
@@ -820,14 +858,20 @@ export function PostEditorShell({
       {/* Formatting Bar (Sticky underneath top header)                             */}
       {/* ========================================================================= */}
       {viewMode === "visual" && editor && (
-        <div className="sticky top-14 z-30 flex flex-wrap items-center gap-1 border-b border-border bg-card/90 px-4 py-1.5 backdrop-blur">
+        <div
+          role="toolbar"
+          aria-label="Formatting toolbar"
+          className="sticky top-14 z-30 flex flex-wrap items-center gap-1 border-b border-border bg-card/90 px-4 py-1.5 backdrop-blur"
+        >
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBold().run()}
-            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors ${
+            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("bold") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             }`}
             title="Bold (⌘B)"
+            aria-label="Bold"
+            aria-pressed={editor.isActive("bold")}
           >
             <Bold className="h-3.5 w-3.5" />
           </button>
@@ -835,10 +879,12 @@ export function PostEditorShell({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleItalic().run()}
-            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors ${
+            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("italic") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             }`}
             title="Italic (⌘I)"
+            aria-label="Italic"
+            aria-pressed={editor.isActive("italic")}
           >
             <Italic className="h-3.5 w-3.5" />
           </button>
@@ -846,10 +892,12 @@ export function PostEditorShell({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleStrike().run()}
-            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors ${
+            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("strike") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             }`}
             title="Strikethrough"
+            aria-label="Strikethrough"
+            aria-pressed={editor.isActive("strike")}
           >
             <Strikethrough className="h-3.5 w-3.5" />
           </button>
@@ -860,12 +908,14 @@ export function PostEditorShell({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-            className={`flex h-7 px-2 items-center justify-center rounded text-xs font-semibold transition-colors ${
+            className={`flex h-7 px-2 items-center justify-center rounded text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("heading", { level: 2 })
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted"
             }`}
             title="Heading 2"
+            aria-label="Heading 2"
+            aria-pressed={editor.isActive("heading", { level: 2 })}
           >
             <Heading2 className="h-3.5 w-3.5" />
           </button>
@@ -873,12 +923,14 @@ export function PostEditorShell({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-            className={`flex h-7 px-2 items-center justify-center rounded text-xs font-semibold transition-colors ${
+            className={`flex h-7 px-2 items-center justify-center rounded text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("heading", { level: 3 })
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted"
             }`}
             title="Heading 3"
+            aria-label="Heading 3"
+            aria-pressed={editor.isActive("heading", { level: 3 })}
           >
             <Heading3 className="h-3.5 w-3.5" />
           </button>
@@ -886,12 +938,14 @@ export function PostEditorShell({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
-            className={`flex h-7 px-2 items-center justify-center rounded text-xs font-semibold transition-colors ${
+            className={`flex h-7 px-2 items-center justify-center rounded text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("heading", { level: 4 })
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted"
             }`}
             title="Heading 4"
+            aria-label="Heading 4"
+            aria-pressed={editor.isActive("heading", { level: 4 })}
           >
             <Heading4 className="h-3.5 w-3.5" />
           </button>
@@ -902,10 +956,12 @@ export function PostEditorShell({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBulletList().run()}
-            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors ${
+            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("bulletList") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             }`}
             title="Bullet List"
+            aria-label="Bullet list"
+            aria-pressed={editor.isActive("bulletList")}
           >
             <List className="h-3.5 w-3.5" />
           </button>
@@ -913,10 +969,12 @@ export function PostEditorShell({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
-            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors ${
+            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("orderedList") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             }`}
             title="Ordered List"
+            aria-label="Numbered list"
+            aria-pressed={editor.isActive("orderedList")}
           >
             <ListOrdered className="h-3.5 w-3.5" />
           </button>
@@ -925,10 +983,12 @@ export function PostEditorShell({
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
-            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors ${
+            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("blockquote") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             }`}
             title="Blockquote"
+            aria-label="Blockquote"
+            aria-pressed={editor.isActive("blockquote")}
           >
             <Quote className="h-3.5 w-3.5" />
           </button>
@@ -951,10 +1011,12 @@ export function PostEditorShell({
               });
               setLinkDialogOpen(true);
             }}
-            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors ${
+            className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
               editor.isActive("link") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             }`}
-            title="Insert / Edit Link"
+            title="Insert / Edit Link (⌘K)"
+            aria-label="Insert or edit link"
+            aria-pressed={editor.isActive("link")}
           >
             <Link2 className="h-3.5 w-3.5" />
           </button>
@@ -963,7 +1025,8 @@ export function PostEditorShell({
             <button
               type="button"
               onClick={() => editor.chain().focus().unsetLink().run()}
-              className="text-[11px] text-muted-foreground hover:text-foreground underline px-1"
+              className="text-[11px] text-muted-foreground hover:text-foreground underline px-1 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none rounded"
+              aria-label="Remove link"
             >
               Unlink
             </button>
@@ -976,8 +1039,9 @@ export function PostEditorShell({
               setIsSettingFeaturedImage(false);
               setImageDialogOpen(true);
             }}
-            className="flex h-7 w-7 items-center justify-center rounded text-xs text-muted-foreground hover:bg-muted"
+            className="flex h-7 w-7 items-center justify-center rounded text-xs text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             title="Insert Image"
+            aria-label="Insert image from media library"
           >
             <ImageIcon className="h-3.5 w-3.5" />
           </button>
@@ -986,8 +1050,9 @@ export function PostEditorShell({
           <button
             type="button"
             onClick={() => editor.chain().focus().setHorizontalRule().run()}
-            className="flex h-7 w-7 items-center justify-center rounded text-xs text-muted-foreground hover:bg-muted"
+            className="flex h-7 w-7 items-center justify-center rounded text-xs text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             title="Horizontal Rule"
+            aria-label="Horizontal line"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>

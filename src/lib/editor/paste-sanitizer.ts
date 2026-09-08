@@ -65,7 +65,7 @@ export function isSafeUrl(url: string | null | undefined): boolean {
     return false;
   }
   // Allow safe web protocols and relative URLs
-  return /^(?:https?:|mailto:|\/|#)/i.test(trimmed);
+  return /^(?:https?:|mailto:|tel:|\/|#)/i.test(trimmed);
 }
 
 /**
