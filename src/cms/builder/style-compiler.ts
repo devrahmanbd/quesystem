@@ -29,57 +29,155 @@ const SAFE_CUSTOM_CLASS_REGEX = /^[a-zA-Z0-9_-]+$/;
 export interface CompiledStyles {
   className: string;
   isHiddenOnDevice: boolean;
+  styleObject?: Record<string, string | number>;
 }
 
 /**
  * Map style schema tokens to scoped `q-` utility classes.
  */
-export function tokenToScopedClass(key: keyof BlockStyle, val: string | undefined): string | null {
-  if (!val) return null;
+export function tokenToScopedClass(key: keyof BlockStyle | string, val: string | number | undefined): string | null {
+  if (val === undefined || val === null || val === "") return null;
+  const strVal = String(val);
 
   switch (key) {
     case "bg":
-      return `q-bg-${val}`;
+      return `q-bg-${strVal}`;
     case "fg":
-      return `q-fg-${val}`;
+      return `q-fg-${strVal}`;
     case "padding":
-      return `q-p-${val}`;
+      return `q-p-${strVal}`;
+    case "paddingTop":
+      return `q-pt-${strVal}`;
+    case "paddingRight":
+      return `q-pr-${strVal}`;
+    case "paddingBottom":
+      return `q-pb-${strVal}`;
+    case "paddingLeft":
+      return `q-pl-${strVal}`;
     case "margin":
-      return `q-m-${val}`;
+      return `q-m-${strVal}`;
+    case "marginTop":
+      return `q-mt-${strVal}`;
+    case "marginRight":
+      return `q-mr-${strVal}`;
+    case "marginBottom":
+      return `q-mb-${strVal}`;
+    case "marginLeft":
+      return `q-ml-${strVal}`;
     case "radius":
-      return `q-rounded-${val === "pill" ? "full" : val}`;
+      return `q-rounded-${strVal === "pill" ? "full" : strVal}`;
     case "shadow":
-      return `q-shadow-${val}`;
+      return `q-shadow-${strVal}`;
     case "align":
-      return `q-align-${val}`;
+      return `q-align-${strVal}`;
+    case "fontRole":
+      return `q-font-role-${strVal}`;
     case "fontSize":
-      return `q-text-${val}`;
+      return `q-text-${strVal}`;
     case "fontWeight":
-      return `q-font-${val}`;
+      return `q-font-${strVal}`;
+    case "lineHeight":
+      return `q-leading-${strVal}`;
+    case "letterSpacing":
+      return `q-tracking-${strVal}`;
+    case "textAlign":
+      return `q-text-${strVal}`;
     case "borderWidth":
-      return `q-border-${val}`;
+      return `q-border-${strVal}`;
+    case "borderStyle":
+      return `q-border-${strVal}`;
     case "borderColor":
-      return `q-border-${val}`;
+      return `q-border-${strVal}`;
+    case "bgGradient":
+      return strVal === "none" ? "q-gradient-none" : `q-gradient-${strVal}`;
+    case "bgFocalPoint":
+      return `q-bg-focal-${strVal}`;
+    case "bgSize":
+      return `q-bg-size-${strVal}`;
     default:
       return null;
   }
 }
 
+import type { GlobalStyles } from "@/cms/blocks/builder-contract";
+
 /**
- * Pure compiler: maps a StyledBlock and optional DeviceMode into scoped `q-` classes.
+ * Resolve effective block styles taking device responsive cascade and global styles inheritance into account.
+ */
+export function resolveEffectiveBlockStyle(
+  block: StyledBlock,
+  globalStyles?: GlobalStyles,
+  device: DeviceMode = "desktop",
+): Record<string, string> {
+  const resolved = { ...resolveResponsiveStyle(block.style, block.responsive, device) };
+
+  // Step 116: Global styles inheritance
+  if (globalStyles) {
+    const isHeading = block.type === "heading" || block.type === "hero";
+    const isButton = block.type === "button";
+    const isText = block.type === "text" || block.type === "richText";
+
+    if (isHeading) {
+      if (!resolved.fontRole && globalStyles.typography?.headingRole) {
+        resolved.fontRole = globalStyles.typography.headingRole;
+      }
+      if (!resolved.fg && globalStyles.typography?.headingColor) {
+        resolved.fg = globalStyles.typography.headingColor;
+      }
+    } else if (isButton) {
+      if (!resolved.bg && globalStyles.buttons?.bg) {
+        resolved.bg = globalStyles.buttons.bg;
+      }
+      if (!resolved.fg && globalStyles.buttons?.fg) {
+        resolved.fg = globalStyles.buttons.fg;
+      }
+      if (!resolved.radius && globalStyles.buttons?.radius) {
+        resolved.radius = globalStyles.buttons.radius;
+      }
+      if (!resolved.fontWeight && globalStyles.buttons?.fontWeight) {
+        resolved.fontWeight = globalStyles.buttons.fontWeight;
+      }
+    } else if (isText) {
+      if (!resolved.fontRole && globalStyles.typography?.bodyRole) {
+        resolved.fontRole = globalStyles.typography.bodyRole;
+      }
+      if (!resolved.fg && globalStyles.typography?.bodyColor) {
+        resolved.fg = globalStyles.typography.bodyColor;
+      }
+    }
+  }
+
+  return resolved;
+}
+
+/**
+ * Pure compiler: maps a StyledBlock, optional GlobalStyles, and optional DeviceMode into scoped `q-` classes.
  */
 export function compileBlockClasses(
   block: StyledBlock,
   device: DeviceMode = "desktop",
+  globalStyles?: GlobalStyles,
 ): CompiledStyles {
   const classes: string[] = ["q-block", `q-block-${block.type}`];
+  const styleObject: Record<string, string | number> = {};
 
-  // 1. Resolve style cascade for active device mode
-  const resolved = resolveResponsiveStyle(block.style, block.responsive, device);
+  // 1. Resolve style cascade for active device mode + global styles inheritance
+  const resolved = resolveEffectiveBlockStyle(block, globalStyles, device);
 
   for (const [key, val] of Object.entries(resolved)) {
-    const cls = tokenToScopedClass(key as keyof BlockStyle, val);
+    const cls = tokenToScopedClass(key, val);
     if (cls) classes.push(cls);
+  }
+
+  // Handle dynamic background image & opacity in styleObject
+  if (resolved.bgImageUrl && typeof resolved.bgImageUrl === "string" && resolved.bgImageUrl.startsWith("http")) {
+    styleObject.backgroundImage = `url("${resolved.bgImageUrl.replace(/["\\]/g, "")}")`;
+  }
+  if (resolved.opacity && !Number.isNaN(Number(resolved.opacity))) {
+    const num = Number(resolved.opacity);
+    if (num >= 0 && num <= 100) {
+      styleObject.opacity = num / 100;
+    }
   }
 
   // 2. Device-specific visibility classes
@@ -114,6 +212,7 @@ export function compileBlockClasses(
   return {
     className: classes.join(" "),
     isHiddenOnDevice: isHidden,
+    ...(Object.keys(styleObject).length > 0 ? { styleObject } : {}),
   };
 }
 

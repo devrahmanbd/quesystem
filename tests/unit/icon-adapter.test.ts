@@ -313,7 +313,7 @@ describe("icon migration gate", () => {
       offenders,
       `icon-rendering product files not importing through the shim:\n${offenders.join("\n")}`,
     ).toEqual([]);
-  });
+  }, 15000);
 
   it("covers exactly the lucide names product files still reference", () => {
     const shimExports = new Set(

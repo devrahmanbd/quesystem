@@ -8,6 +8,22 @@ import {
   type Seo,
 } from "@/cms/blocks/registry";
 import { BlockStyleSchema as _RegBlockStyle } from "@/cms/blocks/registry";
+import {
+  ColorTokenSchema,
+  SpacingTokenSchema,
+  RadiusTokenSchema,
+  ShadowTokenSchema,
+  FontSizeTokenSchema,
+  FontWeightTokenSchema,
+  FontRoleTokenSchema,
+  LineHeightTokenSchema,
+  LetterSpacingTokenSchema,
+  BgGradientTokenSchema,
+  BgFocalPointSchema,
+  BgSizeSchema,
+  BorderWidthTokenSchema,
+  BorderStyleTokenSchema,
+} from "@/cms/blocks/registry";
 // re-export so consumers (and the contract test) have a single import surface
 export const BlockStyleSchema = _RegBlockStyle;
 
@@ -103,12 +119,103 @@ export const TreeSectionWithStylingSchema = TreeSectionSchema.extend({
   columns: z.array(TreeColumnWithStylingSchema).min(1).max(8),
 });
 
+export const GlobalStylesSchema = z.object({
+  typography: z
+    .object({
+      headingRole: FontRoleTokenSchema.default("display"),
+      headingColor: ColorTokenSchema.default("fg"),
+      bodyRole: FontRoleTokenSchema.default("body"),
+      bodyColor: ColorTokenSchema.default("fg-muted"),
+    })
+    .default({
+      headingRole: "display",
+      headingColor: "fg",
+      bodyRole: "body",
+      bodyColor: "fg-muted",
+    }),
+  buttons: z
+    .object({
+      bg: ColorTokenSchema.default("accent"),
+      fg: ColorTokenSchema.default("bg"),
+      radius: RadiusTokenSchema.default("md"),
+      fontWeight: FontWeightTokenSchema.default("semibold"),
+    })
+    .default({
+      bg: "accent",
+      fg: "bg",
+      radius: "md",
+      fontWeight: "semibold",
+    }),
+  layout: z
+    .object({
+      containerWidth: SectionContainerWidthSchema.default("boxed"),
+      maxWidth: z.number().int().min(480).max(2560).default(1152),
+      sectionGap: SectionGapSchema.default("md"),
+    })
+    .default({
+      containerWidth: "boxed",
+      maxWidth: 1152,
+      sectionGap: "md",
+    }),
+  colors: z
+    .object({
+      canvasBg: ColorTokenSchema.default("bg"),
+      cardBg: ColorTokenSchema.default("bg-elevated"),
+      borderColor: ColorTokenSchema.default("border"),
+    })
+    .default({
+      canvasBg: "bg",
+      cardBg: "bg-elevated",
+      borderColor: "border",
+    }),
+});
+export type GlobalStyles = z.infer<typeof GlobalStylesSchema>;
+
+export function createDefaultGlobalStyles(): GlobalStyles {
+  return GlobalStylesSchema.parse({});
+}
+
 export const BuilderTreeSchema = z.object({
   schema_version: z.number().int().positive().max(1_000), // migration-only bump; future versions must update the parser
   root: z.array(TreeSectionWithStylingSchema).min(0).max(50),
   seo: SeoSchema.optional(),
+  globalStyles: GlobalStylesSchema.optional(),
 });
 export type BuilderTree = z.infer<typeof BuilderTreeSchema>;
 
 /** Closed widget vocabulary — derived from the registry, never a free string. */
 export const BLOCK_KINDS = Object.keys(blockRegistry) as Array<Block["type"]>;
+
+export {
+  ColorTokenSchema,
+  SpacingTokenSchema,
+  RadiusTokenSchema,
+  ShadowTokenSchema,
+  FontSizeTokenSchema,
+  FontWeightTokenSchema,
+  FontRoleTokenSchema,
+  LineHeightTokenSchema,
+  LetterSpacingTokenSchema,
+  BgGradientTokenSchema,
+  BgFocalPointSchema,
+  BgSizeSchema,
+  BorderWidthTokenSchema,
+  BorderStyleTokenSchema,
+};
+export type {
+  ColorToken,
+  SpacingToken,
+  RadiusToken,
+  ShadowToken,
+  FontSizeToken,
+  FontWeightToken,
+  FontRoleToken,
+  LineHeightToken,
+  LetterSpacingToken,
+  BgGradientToken,
+  BgFocalPoint,
+  BgSize,
+  BorderWidthToken,
+  BorderStyleToken,
+} from "@/cms/blocks/registry";
+

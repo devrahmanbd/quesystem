@@ -286,6 +286,8 @@ export const ColorTokenSchema = z.enum([
   "fg-muted",
   "fg-subtle",
   "bg",
+  "bg-muted",
+  "bg-subtle",
   "bg-elevated",
   "bg-overlay",
   "accent",
@@ -294,13 +296,22 @@ export const ColorTokenSchema = z.enum([
   "success",
   "warning",
   "danger",
+  "transparent",
+  "ink",
+  "muted",
+  "subtle",
+  "aqua",
+  "violet",
+  "coral",
+  "border",
+  "border-strong",
 ]);
 export type ColorToken = z.infer<typeof ColorTokenSchema>;
 
-export const SpacingTokenSchema = z.enum(["xs", "sm", "md", "lg", "xl", "2xl", "3xl"]);
+export const SpacingTokenSchema = z.enum(["none", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"]);
 export type SpacingToken = z.infer<typeof SpacingTokenSchema>;
 
-export const RadiusTokenSchema = z.enum(["none", "sm", "md", "lg", "xl", "pill"]);
+export const RadiusTokenSchema = z.enum(["none", "sm", "md", "lg", "xl", "pill", "full"]);
 export type RadiusToken = z.infer<typeof RadiusTokenSchema>;
 
 export const ShadowTokenSchema = z.enum(["none", "sm", "md", "lg", "xl", "inner"]);
@@ -309,24 +320,99 @@ export type ShadowToken = z.infer<typeof ShadowTokenSchema>;
 export const FontSizeTokenSchema = z.enum(["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"]);
 export type FontSizeToken = z.infer<typeof FontSizeTokenSchema>;
 
-export const FontWeightTokenSchema = z.enum(["normal", "medium", "semibold", "bold"]);
+export const FontWeightTokenSchema = z.enum([
+  "300",
+  "400",
+  "500",
+  "600",
+  "700",
+  "800",
+  "light",
+  "normal",
+  "medium",
+  "semibold",
+  "bold",
+  "extrabold",
+]);
 export type FontWeightToken = z.infer<typeof FontWeightTokenSchema>;
 
-export const BorderWidthTokenSchema = z.enum(["none", "thin", "medium", "thick"]);
+export const FontRoleTokenSchema = z.enum(["display", "body", "mono"]);
+export type FontRoleToken = z.infer<typeof FontRoleTokenSchema>;
+
+export const LineHeightTokenSchema = z.enum(["none", "tight", "snug", "normal", "relaxed", "loose"]);
+export type LineHeightToken = z.infer<typeof LineHeightTokenSchema>;
+
+export const LetterSpacingTokenSchema = z.enum(["tighter", "tight", "normal", "wide", "wider", "widest"]);
+export type LetterSpacingToken = z.infer<typeof LetterSpacingTokenSchema>;
+
+export const BgGradientTokenSchema = z.enum([
+  "none",
+  "aurora-drift",
+  "aurora-glow",
+  "mineral-dark",
+  "signal-fade",
+  "subtle-surface",
+]);
+export type BgGradientToken = z.infer<typeof BgGradientTokenSchema>;
+
+export const BgFocalPointSchema = z.enum([
+  "center",
+  "top",
+  "bottom",
+  "left",
+  "right",
+  "top-left",
+  "top-right",
+  "bottom-left",
+  "bottom-right",
+]);
+export type BgFocalPoint = z.infer<typeof BgFocalPointSchema>;
+
+export const BgSizeSchema = z.enum(["cover", "contain", "auto"]);
+export type BgSize = z.infer<typeof BgSizeSchema>;
+
+export const BorderWidthTokenSchema = z.enum(["none", "thin", "medium", "thick", "sm", "md", "lg"]);
 export type BorderWidthToken = z.infer<typeof BorderWidthTokenSchema>;
+
+export const BorderStyleTokenSchema = z.enum(["none", "solid", "dashed", "dotted"]);
+export type BorderStyleToken = z.infer<typeof BorderStyleTokenSchema>;
 
 export const BlockStyleSchema = z.object({
   bg: ColorTokenSchema.optional(),
   fg: ColorTokenSchema.optional(),
   padding: SpacingTokenSchema.optional(),
+  paddingTop: SpacingTokenSchema.optional(),
+  paddingRight: SpacingTokenSchema.optional(),
+  paddingBottom: SpacingTokenSchema.optional(),
+  paddingLeft: SpacingTokenSchema.optional(),
   margin: SpacingTokenSchema.optional(),
+  marginTop: SpacingTokenSchema.optional(),
+  marginRight: SpacingTokenSchema.optional(),
+  marginBottom: SpacingTokenSchema.optional(),
+  marginLeft: SpacingTokenSchema.optional(),
   radius: RadiusTokenSchema.optional(),
   shadow: ShadowTokenSchema.optional(),
   align: z.enum(["start", "center", "end"]).optional(),
+  fontRole: FontRoleTokenSchema.optional(),
   fontSize: FontSizeTokenSchema.optional(),
   fontWeight: FontWeightTokenSchema.optional(),
+  lineHeight: LineHeightTokenSchema.optional(),
+  letterSpacing: LetterSpacingTokenSchema.optional(),
+  textAlign: z.enum(["left", "center", "right", "justify"]).optional(),
   borderWidth: BorderWidthTokenSchema.optional(),
+  borderStyle: BorderStyleTokenSchema.optional(),
   borderColor: ColorTokenSchema.optional(),
+  bgGradient: BgGradientTokenSchema.optional(),
+  bgImageUrl: z
+    .string()
+    .max(500)
+    .regex(/^(https?:\/\/|\/)[^\s"'>]+$/, "Must be a valid HTTP/HTTPS or absolute path URL")
+    .optional(),
+  bgFocalPoint: BgFocalPointSchema.optional(),
+  bgSize: BgSizeSchema.optional(),
+  bgOverlayOpacity: z.number().min(0).max(100).optional(),
+  bgOverlayColor: ColorTokenSchema.optional(),
+  opacity: z.number().min(0).max(100).optional(),
 });
 export type BlockStyle = z.infer<typeof BlockStyleSchema>;
 

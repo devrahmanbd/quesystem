@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { QueIcon } from "@/components/icon";
 import { BlockRenderer, type TenantData } from "@/cms/renderer";
 import type { BuilderBreakpointId } from "@/lib/builder-contract";
-import type { BuilderTree, StyledBlock } from "@/cms/blocks/builder-contract";
+import type { BuilderTree, StyledBlock, GlobalStyles } from "@/cms/blocks/builder-contract";
 import { BUILDER_WIDGET_LABELS } from "@/cms/builder/tree-ops";
 import { InlineTextEditor } from "@/components/builder/inline-editor";
 import {
@@ -10,6 +10,7 @@ import {
   isElementVisibleOnDevice,
   resolveResponsiveStyle,
 } from "@/cms/builder/responsive-engine";
+import { compileBlockClasses } from "@/cms/builder/style-compiler";
 
 /**
  * §U4 live canvas (TODO.md steps 81–88).
@@ -102,6 +103,7 @@ export function BuilderCanvas({
               onUpdateBlockProp={onUpdateBlockProp}
               tenant={tenant}
               columns={section.columns}
+              globalStyles={tree.globalStyles}
             />
           ))}
         </div>
@@ -123,6 +125,7 @@ function CanvasSection({
   onDuplicateBlock,
   onUpdateBlockProp,
   tenant,
+  globalStyles,
 }: {
   sectionId: string;
   device: DeviceMode;
@@ -136,6 +139,7 @@ function CanvasSection({
   onDuplicateBlock: (blockId: string) => void;
   onUpdateBlockProp: (blockId: string, key: string, value: unknown) => void;
   tenant: TenantData;
+  globalStyles?: GlobalStyles;
 }) {
   const selected = selectedId === sectionId;
   return (
@@ -176,6 +180,7 @@ function CanvasSection({
           onDuplicateBlock={onDuplicateBlock}
           onUpdateBlockProp={onUpdateBlockProp}
           tenant={tenant}
+          globalStyles={globalStyles}
         />
       ))}
     </div>
@@ -194,6 +199,7 @@ function CanvasColumn({
   onDuplicateBlock,
   onUpdateBlockProp,
   tenant,
+  globalStyles,
 }: {
   column: BuilderTree["root"][number]["columns"][number];
   device: DeviceMode;
@@ -206,6 +212,7 @@ function CanvasColumn({
   onDuplicateBlock: (blockId: string) => void;
   onUpdateBlockProp: (blockId: string, key: string, value: unknown) => void;
   tenant: TenantData;
+  globalStyles?: GlobalStyles;
 }) {
   // DnD state — which drop slot is highlighted (step 84).
   const [dropIndex, setDropIndex] = useState<number | null>(null);
@@ -273,6 +280,7 @@ function CanvasColumn({
             onDuplicateBlock={onDuplicateBlock}
             onUpdateBlockProp={onUpdateBlockProp}
             tenant={tenant}
+            globalStyles={globalStyles}
           />
         </div>
       ))}
@@ -333,6 +341,7 @@ function EditableBlock({
   onDuplicateBlock,
   onUpdateBlockProp,
   tenant,
+  globalStyles,
 }: {
   block: StyledBlock;
   columnId: string;
@@ -346,6 +355,7 @@ function EditableBlock({
   onDuplicateBlock: (blockId: string) => void;
   onUpdateBlockProp: (blockId: string, key: string, value: unknown) => void;
   tenant: TenantData;
+  globalStyles?: GlobalStyles;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // Keep the selected element in view when selection moves via the navigator.
@@ -368,6 +378,8 @@ function EditableBlock({
   const supportsInlineEdit = ["hero", "richText", "cta"].includes(block.type);
   const isVisible = isElementVisibleOnDevice(block.responsive, device);
   const effectiveStyle = resolveResponsiveStyle(block.style, block.responsive, device);
+  const { className: compiledClasses, styleObject } = compileBlockClasses(block, device, globalStyles);
+  const combinedStyle = { ...(effectiveStyle as React.CSSProperties), ...(styleObject ?? {}) };
 
   return (
     <div
@@ -396,14 +408,14 @@ function EditableBlock({
           onUpdateBlockProp(block.id, "__startEdit", true);
         }
       }}
-      style={effectiveStyle as React.CSSProperties}
-      className={`relative cursor-default transition-colors ${
+      style={combinedStyle}
+      className={`relative cursor-default transition-colors ${compiledClasses} ${
         !isVisible ? "opacity-40 ring-1 ring-dashed ring-warning/60" : ""
       } ${
         selected
           ? "outline outline-2 -outline-offset-2 outline-primary"
           : "hover:outline hover:outline-1 hover:-outline-offset-2 hover:outline-primary/40"
-      } ${block.customClasses?.join(" ") ?? ""}`}
+      }`}
       data-element-id={block.id}
       data-element-kind="block"
       data-widget-kind={block.type}

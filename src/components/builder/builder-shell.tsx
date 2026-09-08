@@ -10,7 +10,8 @@ import {
   BUILDER_BREAKPOINTS,
   type BuilderBreakpointId,
 } from "@/lib/builder-contract";
-import type { BuilderTree } from "@/cms/blocks/builder-contract";
+import type { BuilderTree, GlobalStyles } from "@/cms/blocks/builder-contract";
+import { createDefaultGlobalStyles } from "@/cms/blocks/builder-contract";
 import type { Block, BlockKind, Seo } from "@/cms/blocks/registry";
 import type { TenantData } from "@/cms/renderer";
 import {
@@ -245,6 +246,21 @@ export function BuilderShell({
     (blockId: string, dev: DeviceMode, styleKey: string) => {
       const result = opClearBlockResponsiveOverride(tree, blockId, dev, styleKey);
       if (result.ok) markDirty(result.tree);
+    },
+    [markDirty, tree],
+  );
+
+  // Step 116: global styles update.
+  const handleUpdateGlobalStyles = useCallback(
+    (patch: Partial<GlobalStyles>) => {
+      const nextGlobal = {
+        ...(tree.globalStyles ?? createDefaultGlobalStyles()),
+        ...patch,
+      };
+      markDirty({
+        ...tree,
+        globalStyles: nextGlobal,
+      });
     },
     [markDirty, tree],
   );
@@ -745,6 +761,7 @@ export function BuilderShell({
               onUpdateBlockAdvanced={handleUpdateBlockAdvanced}
               onUpdateBlockVisibility={handleUpdateBlockVisibility}
               onClearSelection={() => setSelectedId(null)}
+              onUpdateGlobalStyles={handleUpdateGlobalStyles}
             />
           </div>
         )}

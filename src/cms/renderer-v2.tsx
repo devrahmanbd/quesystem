@@ -1392,22 +1392,32 @@ function renderTypedWidget(block: StyledBlock) {
   }
 }
 
+import type { GlobalStyles } from "@/cms/blocks/builder-contract";
+
 /**
- * Single block wrapper with compiled scoped CSS classes.
+ * Single block wrapper with compiled scoped CSS classes and styles.
  */
 export function BlockRendererV2({
   block,
   device = "desktop",
+  globalStyles,
 }: {
   key?: React.Key;
   block: StyledBlock;
   device?: DeviceMode;
+  globalStyles?: GlobalStyles;
 }) {
-  const { className, isHiddenOnDevice } = compileBlockClasses(block, device);
+  const { className, isHiddenOnDevice, styleObject } = compileBlockClasses(block, device, globalStyles);
   if (isHiddenOnDevice) return null;
 
   return (
-    <div id={block.anchor} className={className} data-block-id={block.id} data-widget-type={block.type}>
+    <div
+      id={block.anchor}
+      className={className}
+      style={styleObject}
+      data-block-id={block.id}
+      data-widget-type={block.type}
+    >
       {renderTypedWidget(block)}
     </div>
   );
@@ -1486,6 +1496,7 @@ export function PublicRendererV2({
                           key={block.id}
                           block={block as StyledBlock}
                           device={device}
+                          globalStyles={parsedTree.globalStyles}
                         />
                       ))}
                     </div>
