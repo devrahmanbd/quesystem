@@ -1,11 +1,82 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireCapability } from "@/lib/require-capability.server";
 import { z } from "zod";
 
 /**
+ * Step 135: Brand sync & drift detection.
+ * Pulls workspace brand tokens (logo, accent color) into builder_sites.theme.
+ * Also detects drift between company workspace brand tokens and the active builder theme.
+ */
+
+export interface BrandDriftReport {
+  hasDrift: boolean;
+  driftFields: Array<{
+    field: string;
+    companyValue: string | null;
+    siteThemeValue: string | null;
+  }>;
+}
+
+export const detectBrandDrift = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }): Promise<BrandDriftReport> => {
+    const { supabase, userId } = context;
+
+    await requireCapability({
+      supabase,
+      userId,
+      companyId: data.companyId,
+      capability: ["themes.manage", "pages.edit"],
+    });
+
+    const [coRes, siteRes] = await Promise.all([
+      supabase
+        .from("companies")
+        .select("brand_primary, brand_secondary, brand_font, brand_logo_url")
+        .eq("id", data.companyId)
+        .single(),
+      supabase
+        .from("builder_sites")
+        .select("theme")
+        .eq("company_id", data.companyId)
+        .maybeSingle(),
+    ]);
+
+    const company = coRes.data;
+    const siteTheme = (siteRes.data?.theme as any)?.brand ?? {};
+
+    const driftFields: BrandDriftReport["driftFields"] = [];
+
+    const checks = [
+      { field: "primaryColor", co: company?.brand_primary, theme: siteTheme.primary },
+      { field: "secondaryColor", co: company?.brand_secondary, theme: siteTheme.secondary },
+      { field: "font", co: company?.brand_font, theme: siteTheme.font },
+      { field: "logoUrl", co: company?.brand_logo_url, theme: siteTheme.logo },
+    ];
+
+    for (const c of checks) {
+      const coVal = c.co ? String(c.co).trim() : null;
+      const thVal = c.theme ? String(c.theme).trim() : null;
+      if (coVal !== thVal && (coVal || thVal)) {
+        driftFields.push({
+          field: c.field,
+          companyValue: coVal,
+          siteThemeValue: thVal,
+        });
+      }
+    }
+
+    return {
+      hasDrift: driftFields.length > 0,
+      driftFields,
+    };
+  });
+
+/**
  * Pulls the owning company's brand settings into builder_sites.theme so the
- * builder render and the marketing chrome never drift apart. Called from the
- * builder save path and from the Branding panel on save.
+ * builder render and the marketing chrome never drift apart.
  */
 export const syncBuilderThemeFromCompany = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -15,7 +86,17 @@ export const syncBuilderThemeFromCompany = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+
+    const companyId = data.companyId;
+    if (companyId) {
+      await requireCapability({
+        supabase,
+        userId,
+        companyId,
+        capability: ["themes.manage", "pages.edit"],
+      });
+    }
 
     // Resolve sites to update.
     let sites: Array<{ id: string; company_id: string | null; theme: any }>;

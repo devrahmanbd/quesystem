@@ -6,6 +6,7 @@ import { listPublicReviews } from "@/lib/reviews.functions";
 import { BlockRenderer } from "@/cms/renderer";
 import { metadataForRoute } from "@/lib/public-seo";
 import { BrandStyle } from "@/components/brand-style";
+import { buildFaviconChain } from "@/lib/builder-site-identity";
 
 type Fetcher = (args: {
   data: { slug: string; pageSlug?: string };
@@ -96,7 +97,10 @@ export const Route = createFileRoute("/u/$slug/")({
           ? [{ name: "twitter:site" as const, content: seoSettings.twitter_handle }]
           : []),
       ],
-      links: [{ rel: "canonical", href: absoluteUrl }],
+      links: [
+        { rel: "canonical", href: absoluteUrl },
+        ...buildFaviconChain(),
+      ],
       scripts: [
         { type: "application/ld+json", children: JSON.stringify(ld) },
         ...(orgLd ? [{ type: "application/ld+json", children: JSON.stringify(orgLd) }] : []),
