@@ -103,6 +103,12 @@
 - **Social Image Fallback Hierarchy:** 5-tier fallback: (1) `seo_meta.og_image`, (2) post/page featured media, (3) tenant default OG, (4) company hero image, (5) platform vector SVG (`/api/public/og/:slug.svg`). Dynamic rasterization is explicitly deferred (ADR).
 - **Hierarchical Permalinks:** Parent-nested permalinks (`/u/$slug/*`) support multi-segment paths with honest 404 responses (`setResponseStatus(404)`) and editable 404 document fallback.
 
+### #12 MEMORY — ZERO EXTERNAL PAID SERVICES INVARIANT & NATIVE CACHING
+- **No Paid CDN/Cloudflare Dependence:** Microcaching runs 100% in-memory via `NativeTagCache` (`src/lib/native-cache.server.ts`) with deterministic SHA-1 ETags and HTTP 304 validation. Never introduce paid CDN/Cloudflare enterprise dependencies.
+- **Direct Carrier Telephony:** SMS uses carrier slots (`src/lib/sms-gateway.ts`) resolving directly to Twilio or local SMS HTTP endpoints without third-party aggregators.
+- **Client SDK:** Self-contained in `src/sdk/client.ts` with zero external dependencies.
+- **Plugin Sandboxing:** Validated via `src/lib/plugin-manifest.ts` ensuring reverse-DNS IDs, SemVer, and strict permission bounds without remote code execution.
+
 ---
 
 ## 3. Design System Standards (Signal Atlas)

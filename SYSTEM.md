@@ -199,3 +199,13 @@ A release candidate is approved when, and only when:
 4. **Clean Git Status:** No uncommitted changes, working directory clean.
 5. **Contract Pinned:** All `*_CONTRACT_VERSION` constants match active source files.
 6. **Release Evidence Sealed:** Verified exit report saved to `docs/evidence/` with named commit SHA.
+
+---
+
+## 9. Zero-Fee Self-Hosted Architecture & Ecosystem Extension
+
+To ensure maximum profit margins and zero operational lock-in:
+1. **No External CDN/Cloudflare Dependency:** Response microcaching is performed natively in-memory via `NativeTagCache` (`src/lib/native-cache.server.ts`) with deterministic SHA-1 ETag generation and HTTP 304 `If-None-Match` fast path. Publishing events call `purgePublicTenantCache` to evict tags in RAM instantly.
+2. **Carrier-Agnostic Direct SMS:** `src/lib/sms-gateway.ts` defines `SMS_GATEWAY_CONTRACT_VERSION = "1.0.0"`, supporting direct Twilio API or local HTTP SMS gateways without third-party aggregator subscriptions.
+3. **Self-Contained Client SDK (`src/sdk/`):** Zero-dependency typed client (`createQueClient`) providing typed sub-clients for `bookings`, `availability`, and `eventTypes` with RFC-compliant error mapping.
+4. **Declarative Sandboxed Plugin Manifest:** `src/lib/plugin-manifest.ts` defines `PLUGIN_MANIFEST_SPEC_VERSION = "1.0.0"` validating `que.plugin.json` schemas with reverse-DNS identifiers, SemVer versions, and strict capability permissions.
