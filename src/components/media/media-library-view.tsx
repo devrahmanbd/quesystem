@@ -21,12 +21,15 @@ import {
   detachMediaAsset,
   listAttachablePosts,
   updateMediaMetadata,
+  listMediaFolders,
 } from "@/lib/media.functions";
 import {
   MediaUploadModal,
   mediaProxyUrl,
   formatBytes,
 } from "./media-upload-modal";
+import { MediaFoldersBar } from "./media-folders-bar";
+import { MediaDetailsModal } from "./media-details-modal";
 
 export interface MediaLibraryViewProps {
   companyId: string;
@@ -55,9 +58,13 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
   const detachFn = useServerFn(detachMediaAsset);
   const listPostsFn = useServerFn(listAttachablePosts);
   const updateMetaFn = useServerFn(updateMediaMetadata);
+  const listFoldersFn = useServerFn(listMediaFolders);
 
   // View state: grid vs list (default grid)
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  // Folder scoping state (Step 167)
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null | "all">("all");
 
   // Selection state
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -76,13 +83,25 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
   } | null>(null);
   const [armedConfirmDelete, setArmedConfirmDelete] = useState(false);
 
-  // Detail drawer for single asset
+  // Detail modal for single asset (Step 168)
   const [inspectingAsset, setInspectingAsset] = useState<any | null>(null);
 
-  // Load media items
+  // Load folders
+  const { data: folderData } = useQuery({
+    queryKey: ["media-folders", companyId],
+    queryFn: () => listFoldersFn({ data: { companyId } }),
+  });
+
+  // Load media items (folder-scoped)
   const { data: mediaItems = [], isLoading } = useQuery({
-    queryKey: ["media-assets", companyId],
-    queryFn: () => listMediaFn({ data: { companyId } }),
+    queryKey: ["media-assets", companyId, selectedFolderId],
+    queryFn: () =>
+      listMediaFn({
+        data: {
+          companyId,
+          folderId: selectedFolderId === "all" ? undefined : selectedFolderId,
+        },
+      }),
   });
 
   // Load posts for attach dialog
@@ -285,6 +304,20 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
           Add Media File
         </button>
       </div>
+
+      {/* ========================================================================= */}
+      {/* Step 167: Folders & Collections Organization Strip                        */}
+      {/* ========================================================================= */}
+      <MediaFoldersBar
+        companyId={companyId}
+        folders={folderData?.folders || []}
+        selectedFolderId={selectedFolderId}
+        onSelectFolder={setSelectedFolderId}
+        unorganizedCount={folderData?.unorganizedCount || 0}
+        totalCount={folderData?.totalCount || 0}
+        selectedAssetIds={selectedIds}
+        onMoved={() => setSelectedIds([])}
+      />
 
       {/* ========================================================================= */}
       {/* 2. Controls & Filters: List/Grid toggle · Bulk · Type · Date · Search     */}
@@ -829,125 +862,19 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
       )}
 
       {/* ========================================================================= */}
-      {/* 7. Single Asset Detail Drawer                                             */}
+      {/* 7. Step 168: Media Details Modal (Focal Point · Alt · Replace · Delete)  */}
       {/* ========================================================================= */}
-      {inspectingAsset && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-end bg-black/60 p-4 backdrop-blur-sm"
-        >
-          <div className="flex h-full w-full max-w-md flex-col rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-display text-sm font-bold text-foreground">Media Details</h3>
-              <button
-                type="button"
-                onClick={() => setInspectingAsset(null)}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="relative aspect-video w-full rounded-xl border border-border bg-black/40 overflow-hidden flex items-center justify-center">
-              <img
-                src={mediaProxyUrl(inspectingAsset.storage_path)}
-                alt={inspectingAsset.alt || ""}
-                className="h-full w-full object-contain"
-              />
-            </div>
-
-            <div className="text-xs space-y-1 font-mono text-muted-foreground">
-              <p className="text-foreground font-semibold truncate">
-                {inspectingAsset.storage_path.split("/").pop()}
-              </p>
-              <p>Type: {inspectingAsset.mime_type || "file"}</p>
-              {inspectingAsset.width && inspectingAsset.height && (
-                <p>
-                  Dimensions: {inspectingAsset.width} × {inspectingAsset.height} px
-                </p>
-              )}
-              {inspectingAsset.size_bytes && <p>Size: {formatBytes(inspectingAsset.size_bytes)}</p>}
-              <p>Uploaded: {formatRelativeDate(inspectingAsset.created_at)}</p>
-              <p>Author: {inspectingAsset.author_name || "Admin"}</p>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-foreground">Alt Text</label>
-              <input
-                type="text"
-                value={inspectingAsset.alt || ""}
-                onChange={(e) =>
-                  setInspectingAsset({ ...inspectingAsset, alt: e.target.value })
-                }
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs focus:border-primary focus:outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-foreground">Caption</label>
-              <textarea
-                rows={2}
-                value={inspectingAsset.caption || ""}
-                onChange={(e) =>
-                  setInspectingAsset({ ...inspectingAsset, caption: e.target.value })
-                }
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs focus:border-primary focus:outline-none resize-none"
-              />
-            </div>
-
-            <div className="pt-2 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await updateMetaFn({
-                      data: {
-                        companyId,
-                        assetId: inspectingAsset.id,
-                        alt: inspectingAsset.alt,
-                        caption: inspectingAsset.caption,
-                      },
-                    });
-                    toast.success("Updated media details.");
-                    qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
-                  } catch (err: any) {
-                    toast.error(err?.message || "Failed to update details.");
-                  }
-                }}
-                className="w-full rounded-lg bg-primary py-2 text-xs font-semibold text-primary-foreground shadow hover:opacity-90"
-              >
-                Save Details
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(
-                    `${window.location.origin}${mediaProxyUrl(inspectingAsset.storage_path)}`,
-                  );
-                  toast.success("Media proxy URL copied to clipboard.");
-                }}
-                className="w-full rounded-lg border border-border bg-muted/40 py-2 text-xs font-semibold text-foreground hover:bg-muted"
-              >
-                Copy URL to Clipboard
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (confirm("Permanently delete this file?")) {
-                    void executeBulkDelete([inspectingAsset.id]);
-                  }
-                }}
-                className="w-full rounded-lg border border-destructive/30 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10"
-              >
-                Delete File
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MediaDetailsModal
+        isOpen={Boolean(inspectingAsset)}
+        asset={inspectingAsset}
+        companyId={companyId}
+        folders={folderData?.folders || []}
+        onClose={() => setInspectingAsset(null)}
+        onDeleted={() => {
+          setInspectingAsset(null);
+          qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
+        }}
+      />
     </div>
   );
 }

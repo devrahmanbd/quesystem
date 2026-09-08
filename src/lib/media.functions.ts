@@ -53,15 +53,33 @@ async function assertMediaCapability(
 
 export const listMedia = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        folderId: z.string().uuid().nullable().optional(),
+      })
+      .parse(input),
+  )
   .handler(async ({ data, context }) => {
     await assertMediaCapability(context, data.companyId, "media.read");
-    const { data: rows, error } = await context.supabase
+    let query = context.supabase
       .from("media_assets")
-      .select("id, storage_path, mime_type, size_bytes, width, height, alt, caption, created_by, created_at")
+      .select(
+        "id, storage_path, mime_type, size_bytes, width, height, alt, caption, folder_id, focal_point, created_by, created_at",
+      )
       .eq("company_id", data.companyId)
-      .order("created_at", { ascending: false })
-      .limit(300);
+      .order("created_at", { ascending: false });
+
+    if (data.folderId !== undefined) {
+      if (data.folderId === null) {
+        query = query.is("folder_id", null);
+      } else {
+        query = query.eq("folder_id", data.folderId);
+      }
+    }
+
+    const { data: rows, error } = await query.limit(300);
     if (error) throw error;
 
     const mediaList = rows ?? [];
@@ -430,3 +448,291 @@ export const bulkDeleteMediaAssets = createServerFn({ method: "POST" })
 
     return { deletedCount: assets.length };
   });
+
+// -----------------------------------------------------------------------------
+// Step 167: Folders & Collections
+// -----------------------------------------------------------------------------
+
+export const listMediaFolders = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.read");
+
+    const { data: folders, error } = await context.supabase
+      .from("media_folders")
+      .select("id, name, parent_id, created_at")
+      .eq("company_id", data.companyId)
+      .order("name", { ascending: true });
+    if (error) throw error;
+
+    // Fetch counts per folder
+    const { data: counts } = await context.supabase
+      .from("media_assets")
+      .select("folder_id")
+      .eq("company_id", data.companyId);
+
+    const countMap = new Map<string, number>();
+    let unorganizedCount = 0;
+    (counts ?? []).forEach((c: any) => {
+      if (c.folder_id) {
+        countMap.set(c.folder_id, (countMap.get(c.folder_id) || 0) + 1);
+      } else {
+        unorganizedCount++;
+      }
+    });
+
+    return {
+      folders: (folders ?? []).map((f: any) => ({
+        ...f,
+        itemCount: countMap.get(f.id) || 0,
+      })),
+      unorganizedCount,
+      totalCount: (counts ?? []).length,
+    };
+  });
+
+export const createMediaFolder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        name: z.string().min(1).max(100),
+        parentId: z.string().uuid().nullable().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.upload");
+
+    const { data: folder, error } = await context.supabase
+      .from("media_folders")
+      .insert({
+        company_id: data.companyId,
+        name: data.name.trim(),
+        parent_id: data.parentId ?? null,
+        created_by: context.userId,
+      })
+      .select("id, name, parent_id, created_at")
+      .single();
+    if (error) throw error;
+
+    return folder;
+  });
+
+export const renameMediaFolder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        folderId: z.string().uuid(),
+        name: z.string().min(1).max(100),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.upload");
+
+    const { data: folder, error } = await context.supabase
+      .from("media_folders")
+      .update({ name: data.name.trim() })
+      .eq("id", data.folderId)
+      .eq("company_id", data.companyId)
+      .select("id, name, parent_id")
+      .single();
+    if (error) throw error;
+
+    return folder;
+  });
+
+export const deleteMediaFolder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        folderId: z.string().uuid(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.upload");
+
+    // Unassign media assets from this folder
+    await context.supabase
+      .from("media_assets")
+      .update({ folder_id: null })
+      .eq("folder_id", data.folderId)
+      .eq("company_id", data.companyId);
+
+    const { error } = await context.supabase
+      .from("media_folders")
+      .delete()
+      .eq("id", data.folderId)
+      .eq("company_id", data.companyId);
+    if (error) throw error;
+
+    return { ok: true };
+  });
+
+export const moveMediaToFolder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        assetIds: z.array(z.string().uuid()).min(1),
+        folderId: z.string().uuid().nullable(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.upload");
+
+    const { error } = await context.supabase
+      .from("media_assets")
+      .update({ folder_id: data.folderId, updated_by: context.userId })
+      .in("id", data.assetIds)
+      .eq("company_id", data.companyId);
+    if (error) throw error;
+
+    return { ok: true, movedCount: data.assetIds.length };
+  });
+
+// -----------------------------------------------------------------------------
+// Step 168: Focal Point & Replace File
+// -----------------------------------------------------------------------------
+
+export const updateMediaFocalPoint = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        assetId: z.string().uuid(),
+        focalPoint: z
+          .object({
+            x: z.number().min(0).max(1),
+            y: z.number().min(0).max(1),
+          })
+          .nullable(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.upload");
+
+    const { data: updated, error } = await context.supabase
+      .from("media_assets")
+      .update({
+        focal_point: data.focalPoint,
+        updated_by: context.userId,
+      })
+      .eq("id", data.assetId)
+      .eq("company_id", data.companyId)
+      .select("id, focal_point, updated_at")
+      .single();
+    if (error) throw error;
+
+    return updated;
+  });
+
+export const updateMediaFileAttributes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        assetId: z.string().uuid(),
+        sizeBytes: z.number().int().nonnegative().optional(),
+        mimeType: z.string().max(120).optional(),
+        width: z.number().int().nonnegative().optional(),
+        height: z.number().int().nonnegative().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.upload");
+
+    const { data: updated, error } = await context.supabase
+      .from("media_assets")
+      .update({
+        size_bytes: data.sizeBytes,
+        mime_type: data.mimeType,
+        width: data.width,
+        height: data.height,
+        updated_by: context.userId,
+      })
+      .eq("id", data.assetId)
+      .eq("company_id", data.companyId)
+      .select("id, storage_path, size_bytes, mime_type, width, height, updated_at")
+      .single();
+    if (error) throw error;
+
+    return updated;
+  });
+
+// -----------------------------------------------------------------------------
+// Step 169: Storage RLS & Signed URLs (with cross-tenant denial enforcement)
+// -----------------------------------------------------------------------------
+
+export const createSignedMediaUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        storagePath: z.string().min(1),
+        expiresInSec: z.number().int().positive().max(86400).default(3600),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.read");
+
+    // Enforce tenant boundary: storagePath MUST start with the requesting companyId
+    if (!data.storagePath.startsWith(`${data.companyId}/`)) {
+      throw new Error("Cross-tenant media access denied");
+    }
+
+    const { data: signed, error } = await context.supabase.storage
+      .from("media")
+      .createSignedUrl(data.storagePath, data.expiresInSec);
+    if (error) throw error;
+
+    return { signedUrl: signed?.signedUrl ?? null };
+  });
+
+export const signMediaPaths = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        storagePaths: z.array(z.string()).min(1).max(100),
+        expiresInSec: z.number().int().positive().max(86400).default(3600),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.read");
+
+    const signedMap: Record<string, string> = {};
+
+    for (const path of data.storagePaths) {
+      if (!path.startsWith(`${data.companyId}/`)) {
+        continue; // Exclude cross-tenant path attempts
+      }
+      const { data: signed } = await context.supabase.storage
+        .from("media")
+        .createSignedUrl(path, data.expiresInSec);
+      if (signed?.signedUrl) {
+        signedMap[path] = signed.signedUrl;
+      }
+    }
+
+    return signedMap;
+  });
+
