@@ -7,9 +7,10 @@ import { BlockRenderer } from "@/cms/renderer";
 import { metadataForRoute } from "@/lib/public-seo";
 import { BrandStyle } from "@/components/brand-style";
 import { buildFaviconChain } from "@/lib/builder-site-identity";
+import { normalizeBuilderTree } from "@/lib/builder-normalize";
 
 type Fetcher = (args: {
-  data: { slug: string; pageSlug?: string };
+  data: { slug: string; pageSlug?: string; previewToken?: string };
 }) => Promise<Awaited<ReturnType<typeof getTenantPage>>>;
 
 const tenantHomeQuery = (slug: string, fetcher: Fetcher) =>
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/u/$slug/")({
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const { company, page, seoMeta, seoSettings, origin } = loaderData;
+    const { company, page, seoMeta, seoSettings, origin, isMaintenanceMode } = loaderData;
     const baseTitle = page?.seoTitle ?? `${company.name} — Que`;
     const tpl = seoSettings?.title_template ?? null;
     const title = tpl
@@ -56,8 +57,8 @@ export const Route = createFileRoute("/u/$slug/")({
       "",
     ).robots;
     const robotsParts: string[] = [];
-    if (seoMeta && seoMeta.robots_index === false) robotsParts.push("noindex");
-    if (seoMeta && seoMeta.robots_follow === false) robotsParts.push("nofollow");
+    if (isMaintenanceMode || (seoMeta && seoMeta.robots_index === false)) robotsParts.push("noindex");
+    if (isMaintenanceMode || (seoMeta && seoMeta.robots_follow === false)) robotsParts.push("nofollow");
     const tenantRobots = robotsParts.length ? robotsParts.join(",") : robots;
     const ld: Record<string, unknown> = (seoMeta?.schema_json as Record<
       string,
@@ -148,6 +149,40 @@ function TenantHome() {
     custom_css?: string | null;
     template_key?: string | null;
   };
+  if (data.isMaintenanceMode) {
+    return (
+      <div className="que-brand min-h-screen bg-background text-foreground flex flex-col justify-between">
+        <BrandStyle
+          accent={c.accent_color}
+          secondary={c.secondary_color}
+          fontHeading={c.font_heading}
+          fontBody={c.font_body}
+          customCss={c.custom_css}
+        />
+        {data.themeCss && <style dangerouslySetInnerHTML={{ __html: data.themeCss }} />}
+        <main className="flex-1 flex items-center justify-center p-6">
+          <BlockRenderer
+            blocks={blocks}
+            tenant={{
+              company: {
+                id: company.id,
+                slug: company.slug,
+                name: company.name,
+                accent_color: company.accent_color,
+              },
+              services: [],
+              staff: [],
+              gallery: [],
+            }}
+          />
+        </main>
+      </div>
+    );
+  }
+
+  const customHeaderBlocks = data.siteHeader ? normalizeBuilderTree(data.siteHeader) : null;
+  const customFooterBlocks = data.siteFooter ? normalizeBuilderTree(data.siteFooter) : null;
+
   return (
     <div className="que-brand min-h-screen bg-background">
       <BrandStyle
@@ -157,24 +192,43 @@ function TenantHome() {
         fontBody={c.font_body}
         customCss={c.custom_css}
       />
-      <header className="border-b border-border bg-background">
-        <nav className="container-editorial flex h-20 items-center justify-between">
-          <Link
-            to="/u/$slug"
-            params={{ slug }}
-            className="font-display text-2xl font-bold tracking-tight"
-          >
-            {company.name}
-          </Link>
-          <Link
-            to="/u/$slug/book"
-            params={{ slug }}
-            className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            Book Appointment
-          </Link>
-        </nav>
-      </header>
+      {data.themeCss && <style dangerouslySetInnerHTML={{ __html: data.themeCss }} />}
+
+      {customHeaderBlocks ? (
+        <BlockRenderer
+          blocks={customHeaderBlocks}
+          tenant={{
+            company: {
+              id: company.id,
+              slug: company.slug,
+              name: company.name,
+              accent_color: company.accent_color,
+            },
+            services,
+            staff,
+            gallery,
+          }}
+        />
+      ) : (
+        <header className="border-b border-border bg-background">
+          <nav className="container-editorial flex h-20 items-center justify-between">
+            <Link
+              to="/u/$slug"
+              params={{ slug }}
+              className="font-display text-2xl font-bold tracking-tight"
+            >
+              {company.name}
+            </Link>
+            <Link
+              to="/u/$slug/book"
+              params={{ slug }}
+              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+            >
+              Book Appointment
+            </Link>
+          </nav>
+        </header>
+      )}
 
       {hasPage ? (
         <BlockRenderer
@@ -354,12 +408,29 @@ function TenantHome() {
         </>
       )}
 
-      <footer className="container-editorial py-12 text-sm text-muted-foreground">
-        © {new Date().getFullYear()} {company.name} · Powered by{" "}
-        <Link to="/" className="underline">
-          Que
-        </Link>
-      </footer>
+      {customFooterBlocks ? (
+        <BlockRenderer
+          blocks={customFooterBlocks}
+          tenant={{
+            company: {
+              id: company.id,
+              slug: company.slug,
+              name: company.name,
+              accent_color: company.accent_color,
+            },
+            services,
+            staff,
+            gallery,
+          }}
+        />
+      ) : (
+        <footer className="container-editorial py-12 text-sm text-muted-foreground">
+          © {new Date().getFullYear()} {company.name} · Powered by{" "}
+          <Link to="/" className="underline">
+            Que
+          </Link>
+        </footer>
+      )}
     </div>
   );
 }

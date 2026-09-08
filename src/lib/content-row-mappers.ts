@@ -20,6 +20,12 @@ type NavMenuItemRow = Database["public"]["Tables"]["nav_menu_items"]["Row"];
 
 export type PostStatus = "draft" | "in_review" | "published" | "scheduled" | "trashed";
 
+export interface PostTaxonomyItem {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 export interface PostSummary {
   id: string;
   companyId: string;
@@ -29,6 +35,37 @@ export interface PostSummary {
   excerpt: string | null;
   publishedAt: string | null;
   updatedAt: string;
+  categories?: PostTaxonomyItem[];
+  tags?: PostTaxonomyItem[];
+  commentCount?: number;
+  relativeDate?: string;
+  authorName?: string;
+}
+
+export function formatRelativeTime(dateString: string | null | undefined): string {
+  if (!dateString) return "—";
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return "—";
+  const now = Date.now();
+  const diffSec = Math.floor((now - date.getTime()) / 1000);
+  if (diffSec < 0) {
+    // Scheduled in future
+    const futureSec = Math.abs(diffSec);
+    if (futureSec < 3600) return `in ${Math.floor(futureSec / 60)}m`;
+    if (futureSec < 86400) return `in ${Math.floor(futureSec / 3600)}h`;
+    return `in ${Math.floor(futureSec / 86400)}d`;
+  }
+  if (diffSec < 60) return "just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour}h ago`;
+  const diffDay = Math.floor(diffHour / 24);
+  if (diffDay < 30) return `${diffDay}d ago`;
+  const diffMonth = Math.floor(diffDay / 30);
+  if (diffMonth < 12) return `${diffMonth}mo ago`;
+  const diffYear = Math.floor(diffMonth / 12);
+  return `${diffYear}y ago`;
 }
 
 export interface PageSummary {
@@ -91,7 +128,16 @@ const asNumber = (v: unknown, fallback = 0): number =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
 const asStringOrNull = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
-export function mapPostSummary(row: Partial<PostRow>): PostSummary {
+export function mapPostSummary(
+  row: Partial<PostRow> & {
+    categories?: PostTaxonomyItem[];
+    tags?: PostTaxonomyItem[];
+    comment_count?: number;
+    author_name?: string;
+  },
+): PostSummary {
+  const publishedAt = asStringOrNull(row.published_at);
+  const updatedAt = asString(row.updated_at);
   return {
     id: asString(row.id),
     companyId: asString(row.company_id),
@@ -99,8 +145,13 @@ export function mapPostSummary(row: Partial<PostRow>): PostSummary {
     title: asString(row.title),
     status: (asString(row.status, "draft") as PostStatus) ?? "draft",
     excerpt: asStringOrNull(row.excerpt),
-    publishedAt: asStringOrNull(row.published_at),
-    updatedAt: asString(row.updated_at),
+    publishedAt,
+    updatedAt,
+    categories: row.categories ?? [],
+    tags: row.tags ?? [],
+    commentCount: asNumber(row.comment_count, 0),
+    relativeDate: formatRelativeTime(publishedAt || updatedAt),
+    authorName: row.author_name,
   };
 }
 
