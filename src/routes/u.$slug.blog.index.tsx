@@ -14,10 +14,9 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Pin,
-  Tag as TagIcon,
   BookOpen,
 } from "@/components/icons";
+import { Pin, Tag as TagIcon } from "@/components/editor/editor-glyphs";
 
 interface BlogSearchParams {
   page?: number;

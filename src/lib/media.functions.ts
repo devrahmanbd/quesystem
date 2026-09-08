@@ -58,12 +58,54 @@ export const listMedia = createServerFn({ method: "GET" })
     await assertMediaCapability(context, data.companyId, "media.read");
     const { data: rows, error } = await context.supabase
       .from("media_assets")
-      .select("id, storage_path, mime_type, size_bytes, width, height, alt, created_at")
+      .select("id, storage_path, mime_type, size_bytes, width, height, alt, caption, created_by, created_at")
       .eq("company_id", data.companyId)
       .order("created_at", { ascending: false })
-      .limit(200);
+      .limit(300);
     if (error) throw error;
-    return rows ?? [];
+
+    const mediaList = rows ?? [];
+    if (mediaList.length === 0) return [];
+
+    // Fetch author names
+    const creatorIds = Array.from(
+      new Set(mediaList.map((m: any) => m.created_by).filter(Boolean)),
+    );
+    const authorMap = new Map<string, string>();
+    if (creatorIds.length > 0) {
+      const { data: profs } = await context.supabase
+        .from("profiles")
+        .select("id, display_name")
+        .in("id", creatorIds);
+      (profs ?? []).forEach((p: any) => {
+        if (p.id && p.display_name) authorMap.set(p.id, p.display_name);
+      });
+    }
+
+    // Fetch attached posts
+    const { data: attachedPosts } = await context.supabase
+      .from("posts")
+      .select("id, title, slug, featured_media_id")
+      .eq("company_id", data.companyId)
+      .not("featured_media_id", "is", null);
+
+    const attachedMap = new Map<string, { type: "post"; id: string; title: string; slug: string }>();
+    (attachedPosts ?? []).forEach((p: any) => {
+      if (p.featured_media_id) {
+        attachedMap.set(p.featured_media_id, {
+          type: "post",
+          id: p.id,
+          title: p.title || "Untitled Post",
+          slug: p.slug,
+        });
+      }
+    });
+
+    return mediaList.map((item: any) => ({
+      ...item,
+      author_name: item.created_by ? authorMap.get(item.created_by) || "Admin" : "Admin",
+      attached_to: attachedMap.get(item.id) ?? null,
+    }));
   });
 
 export const registerMediaAsset = createServerFn({ method: "POST" })
@@ -174,4 +216,217 @@ export const deleteMediaAsset = createServerFn({ method: "POST" })
     });
 
     return { ok: true };
+  });
+
+export const updateMediaMetadata = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        assetId: z.string().uuid(),
+        alt: z.string().max(300).optional(),
+        caption: z.string().max(1000).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.upload");
+    const { data: updated, error } = await context.supabase
+      .from("media_assets")
+      .update({
+        alt: data.alt ?? null,
+        caption: data.caption ?? null,
+        updated_by: context.userId,
+      })
+      .eq("id", data.assetId)
+      .eq("company_id", data.companyId)
+      .select("id, storage_path, alt, caption, updated_at")
+      .single();
+    if (error) throw error;
+    return updated;
+  });
+
+export const attachMediaAsset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        assetId: z.string().uuid(),
+        targetType: z.literal("post"),
+        targetId: z.string().uuid(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.upload");
+
+    if (data.targetType === "post") {
+      const { data: post, error } = await context.supabase
+        .from("posts")
+        .update({ featured_media_id: data.assetId })
+        .eq("id", data.targetId)
+        .eq("company_id", data.companyId)
+        .select("id, title, slug")
+        .single();
+      if (error) throw error;
+
+      await recordContentAudit({
+        supabase: context.supabase,
+        actorId: context.userId,
+        action: "content.media_register",
+        targetType: "post",
+        targetId: post.id,
+        companyId: data.companyId,
+        after: { attached_media_id: data.assetId },
+      }).catch(() => null);
+
+      return { ok: true, post };
+    }
+
+    return { ok: true };
+  });
+
+export const detachMediaAsset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        assetId: z.string().uuid(),
+        targetType: z.literal("post"),
+        targetId: z.string().uuid(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.upload");
+
+    if (data.targetType === "post") {
+      const { error } = await context.supabase
+        .from("posts")
+        .update({ featured_media_id: null })
+        .eq("id", data.targetId)
+        .eq("featured_media_id", data.assetId)
+        .eq("company_id", data.companyId);
+      if (error) throw error;
+    }
+
+    return { ok: true };
+  });
+
+export const listAttachablePosts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.read");
+    const { data: posts, error } = await context.supabase
+      .from("posts")
+      .select("id, title, slug, status, featured_media_id, updated_at")
+      .eq("company_id", data.companyId)
+      .order("updated_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return posts ?? [];
+  });
+
+export const checkMediaReferences = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        assetIds: z.array(z.string().uuid()),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.read");
+    if (data.assetIds.length === 0) return { inUse: [] };
+
+    // 1. Fetch paths of the target assets
+    const { data: assets } = await context.supabase
+      .from("media_assets")
+      .select("id, storage_path")
+      .in("id", data.assetIds)
+      .eq("company_id", data.companyId);
+
+    const assetMap = new Map((assets ?? []).map((a: any) => [a.id, a.storage_path]));
+
+    // 2. Check posts featured media
+    const { data: featuredPosts } = await context.supabase
+      .from("posts")
+      .select("id, title, slug, featured_media_id")
+      .eq("company_id", data.companyId)
+      .in("featured_media_id", data.assetIds);
+
+    const inUseItems: Array<{
+      assetId: string;
+      storagePath: string;
+      referenceType: "post_featured" | "content_reference";
+      title: string;
+    }> = [];
+
+    (featuredPosts ?? []).forEach((p: any) => {
+      inUseItems.push({
+        assetId: p.featured_media_id,
+        storagePath: assetMap.get(p.featured_media_id) || "unknown",
+        referenceType: "post_featured",
+        title: `Post: ${p.title || p.slug}`,
+      });
+    });
+
+    return { inUse: inUseItems };
+  });
+
+export const bulkDeleteMediaAssets = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        assetIds: z.array(z.string().uuid()).min(1),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertMediaCapability(context, data.companyId, "media.delete");
+
+    const { data: assets, error } = await context.supabase
+      .from("media_assets")
+      .select("id, company_id, storage_path")
+      .in("id", data.assetIds)
+      .eq("company_id", data.companyId);
+    if (error) throw error;
+    if (!assets || assets.length === 0) return { deletedCount: 0 };
+
+    const storagePaths = assets.map((a: any) => a.storage_path);
+
+    // Remove from storage bucket
+    await context.supabase.storage.from("media").remove(storagePaths);
+
+    // Remove DB rows
+    const { error: dErr } = await context.supabase
+      .from("media_assets")
+      .delete()
+      .in("id", data.assetIds)
+      .eq("company_id", data.companyId);
+    if (dErr) throw dErr;
+
+    // Audit each deletion
+    for (const a of assets) {
+      await recordContentAudit({
+        supabase: context.supabase,
+        actorId: context.userId,
+        action: "content.media_delete",
+        targetType: "media_asset",
+        targetId: a.id,
+        companyId: data.companyId,
+        before: { storage_path: a.storage_path },
+        after: null,
+      }).catch(() => null);
+    }
+
+    return { deletedCount: assets.length };
   });

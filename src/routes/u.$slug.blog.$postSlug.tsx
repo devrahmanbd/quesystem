@@ -11,11 +11,10 @@ import {
   Calendar,
   Clock,
   User,
-  Share2,
   Check,
-  Tag as TagIcon,
   BookOpen,
 } from "@/components/icons";
+import { Share2, Tag as TagIcon } from "@/components/editor/editor-glyphs";
 import { useState } from "react";
 
 export const Route = createFileRoute("/u/$slug/blog/$postSlug")({

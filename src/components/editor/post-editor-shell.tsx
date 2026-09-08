@@ -44,6 +44,7 @@ import { ImageDialog, type ImageInsertData } from "@/components/editor/image-dia
 import { validateAndSanitizeSourceHtml } from "@/lib/editor/html-source-validator";
 import { calculateEditorStats, crashRecovery } from "@/lib/editor/editor-stats";
 import { SeoPanel } from "@/components/seo/SeoPanel";
+import { analyzeSeo } from "@/lib/seo/analyzer";
 import { PostPublishBox } from "@/components/editor/post-publish-box";
 import { CategoriesBox, type CategoryItem } from "@/components/editor/categories-box";
 import { TagsBox, type TagItem } from "@/components/editor/tags-box";
@@ -513,6 +514,17 @@ export function PostEditorShell({
     return items;
   }, [editor, editorHtml]);
 
+  // Step 161: Live SEO report from Phase J analyzer
+  const seoReport = useMemo(() => {
+    return analyzeSeo({
+      title,
+      slug,
+      description: excerpt,
+      content: editor?.getText() || post.content_text || "",
+      ogImage: featuredMedia?.storage_path,
+    });
+  }, [title, slug, excerpt, editor?.state.doc, post.content_text, featuredMedia?.storage_path]);
+
   return (
     <div className="flex h-screen flex-col bg-background text-foreground overflow-hidden">
       {/* ========================================================================= */}
@@ -636,6 +648,34 @@ export function PostEditorShell({
               Sticky
             </span>
           )}
+          {/* Step 161: SEO Badge reflecting Phase J analyzer */}
+          <button
+            type="button"
+            data-testid="seo-score-badge"
+            onClick={() => {
+              setIsSidebarOpen(true);
+              setSidebarTab("post");
+            }}
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border transition-all ${
+              seoReport.score >= 80
+                ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
+                : seoReport.score >= 50
+                  ? "bg-amber-500/15 text-amber-400 border-amber-500/30 hover:bg-amber-500/25"
+                  : "bg-rose-500/15 text-rose-400 border-rose-500/30 hover:bg-rose-500/25"
+            }`}
+            title={`SEO Score: ${seoReport.score}/100 (${seoReport.checks.filter((c) => c.passed).length}/${seoReport.checks.length} checks passed). Click to view SEO suite.`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                seoReport.score >= 80
+                  ? "bg-emerald-400"
+                  : seoReport.score >= 50
+                    ? "bg-amber-400"
+                    : "bg-rose-400"
+              }`}
+            />
+            <span>SEO {seoReport.score}</span>
+          </button>
           {isDirty && (
             <span
               className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"

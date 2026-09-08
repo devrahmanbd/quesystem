@@ -82,6 +82,7 @@ import { Route as AuthenticatedDashboardOnboardingRouteImport } from './routes/_
 import { Route as AuthenticatedDashboardNotificationsRouteImport } from './routes/_authenticated/dashboard.notifications'
 import { Route as AuthenticatedDashboardNewsletterRouteImport } from './routes/_authenticated/dashboard.newsletter'
 import { Route as AuthenticatedDashboardMeetingsRouteImport } from './routes/_authenticated/dashboard.meetings'
+import { Route as AuthenticatedDashboardMediaRouteImport } from './routes/_authenticated/dashboard.media'
 import { Route as AuthenticatedDashboardLocationsRouteImport } from './routes/_authenticated/dashboard.locations'
 import { Route as AuthenticatedDashboardLeadsRouteImport } from './routes/_authenticated/dashboard.leads'
 import { Route as AuthenticatedDashboardIntegrationsRouteImport } from './routes/_authenticated/dashboard.integrations'
@@ -538,6 +539,12 @@ const AuthenticatedDashboardMeetingsRoute =
   AuthenticatedDashboardMeetingsRouteImport.update({
     id: '/meetings',
     path: '/meetings',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardMediaRoute =
+  AuthenticatedDashboardMediaRouteImport.update({
+    id: '/media',
+    path: '/media',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardLocationsRoute =
@@ -1047,6 +1054,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
+  '/dashboard/media': typeof AuthenticatedDashboardMediaRoute
   '/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
   '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
@@ -1194,6 +1202,7 @@ export interface FileRoutesByTo {
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
+  '/dashboard/media': typeof AuthenticatedDashboardMediaRoute
   '/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
   '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
@@ -1345,6 +1354,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/_authenticated/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
+  '/_authenticated/dashboard/media': typeof AuthenticatedDashboardMediaRoute
   '/_authenticated/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
   '/_authenticated/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
   '/_authenticated/dashboard/notifications': typeof AuthenticatedDashboardNotificationsRoute
@@ -1496,6 +1506,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/leads'
     | '/dashboard/locations'
+    | '/dashboard/media'
     | '/dashboard/meetings'
     | '/dashboard/newsletter'
     | '/dashboard/notifications'
@@ -1643,6 +1654,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/leads'
     | '/dashboard/locations'
+    | '/dashboard/media'
     | '/dashboard/meetings'
     | '/dashboard/newsletter'
     | '/dashboard/notifications'
@@ -1793,6 +1805,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/integrations'
     | '/_authenticated/dashboard/leads'
     | '/_authenticated/dashboard/locations'
+    | '/_authenticated/dashboard/media'
     | '/_authenticated/dashboard/meetings'
     | '/_authenticated/dashboard/newsletter'
     | '/_authenticated/dashboard/notifications'
@@ -2450,6 +2463,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardMeetingsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/media': {
+      id: '/_authenticated/dashboard/media'
+      path: '/media'
+      fullPath: '/dashboard/media'
+      preLoaderRoute: typeof AuthenticatedDashboardMediaRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/locations': {
       id: '/_authenticated/dashboard/locations'
       path: '/locations'
@@ -3091,6 +3111,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
   AuthenticatedDashboardLocationsRoute: typeof AuthenticatedDashboardLocationsRoute
+  AuthenticatedDashboardMediaRoute: typeof AuthenticatedDashboardMediaRoute
   AuthenticatedDashboardMeetingsRoute: typeof AuthenticatedDashboardMeetingsRoute
   AuthenticatedDashboardNewsletterRoute: typeof AuthenticatedDashboardNewsletterRoute
   AuthenticatedDashboardNotificationsRoute: typeof AuthenticatedDashboardNotificationsRoute
@@ -3137,6 +3158,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardIntegrationsRouteWithChildren,
     AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
     AuthenticatedDashboardLocationsRoute: AuthenticatedDashboardLocationsRoute,
+    AuthenticatedDashboardMediaRoute: AuthenticatedDashboardMediaRoute,
     AuthenticatedDashboardMeetingsRoute: AuthenticatedDashboardMeetingsRoute,
     AuthenticatedDashboardNewsletterRoute:
       AuthenticatedDashboardNewsletterRoute,
