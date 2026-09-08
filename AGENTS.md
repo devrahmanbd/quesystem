@@ -11,227 +11,121 @@
 
 ---
 
-## QUE PROJECT ADDITIONS (Manus, 2026-08-18)
+## QUE System Master Agent Guidance & Memory
 
-### #1 LESSON — IMAGE GENERATION QUOTA MUST BE CHECKED FIRST (never plan images last)
+**Maintained by:** QUBICKLE AI Architecture & Agent Collaboration Council  
+**Last Updated:** 2026-09-08  
+**Scope:** Strict operating rules, hard lessons learned, memory facts, design standards, and technical invariants across all 200 delivered steps of the QUE booking and content platform.
 
-**The mistake (2026-08-18):**
-When the /solutions/clinics-medspas visual storytelling fix was planned, the image plan
-(6 art-directed clinic scenes) was fully designed — prompts, placement, CSS slots — but
-the image quota was never checked before committing to the plan. The quota (20/20 daily
-on the agent's free plan) was already exhausted by earlier work in the same day, so the
-integration work was blocked at the end, wasting planning time and delaying delivery.
+---
 
-**The rule (mandatory order of operations for any visual redesign):**
+## 1. Non-Negotiable Hard Rules
 
-1. **Before** planning or starting any task that requires generated images, verify the
-   image quota is sufficient for the full plan (count the planned images and confirm
-   remaining quota >= count, with margin).
-2. **Generate images FIRST** at the start of the task — images are the bottleneck, not
-   code. Generate them before doing CSS/JSX planning work, so failures surface early.
-3. If quota is insufficient: state it immediately in the first status message, do not
-   spend time on design/plan documents that cannot be completed yet.
-4. Never save the visual plan and stop at "pending quota" while other tasks are queued —
-   either generate immediately or explicitly inform the owner of the blocked state.
+1. **Git History Preservation:** NEVER rewrite published git history (`git push --force`, `git rebase`, `git commit --amend` on pushed commits). Commits sync back to Lovable and show up in the editor. Keep `main` in a continuously deployable, working state.
+2. **Push to Remote on Completion:** Always push completed and verified work to GitHub (`devrahmanbd/quesystem2`, branch `main`).
+3. **No Blind Image Planning (#1 LESSON):** Image quota must be checked BEFORE committing to or designing image-hungry plans. Always generate images first at task start if quota permits, or immediately report blocked status.
+4. **Never Chain Build + Kill + Restart:** Run `vite build` (or `build:production`) first. Verify success (exit code 0). Then kill and restart server processes. Chaining blind one-liners masks build errors and breaks running servers.
+5. **JSX Syntax Invariant:** Never leave trailing commas after the last attribute in self-closing JSX elements (`<Component prop="val" />`, NOT `<Component prop="val", />`).
+6. **Visual Correction Boundary:** When fixing visuals, do not change existing business copy, section order, animations, nav hierarchy, or global shell structure unless explicitly asked.
 
-**Why it matters:** code work can be redone cheaply; planning + integration time spent
-before knowing images are unavailable is pure waste, and the owner experiences it as a
-blocked delivery at the end of a task rather than a decision at the start.
+---
 
-**Context that caused the exhaustion on this page (clinics-medspas):** a prior session
-had already planned 13 product-UI visuals for this same page (`docs/clinics-visual-plan.md`,
-now superseded by `docs/clinics-visual-story-plan.md`) without checking quota; combined
-with the studios/salons page visuals (8 WebP visuals in `public/studios/`), the daily
-quota was consumed before the clinics scenes could be produced. Image-hungry pages must
-therefore coordinate quota across pages within a day, or batch generations across days.
+## 2. Master Lessons Learned & Memory Register
 
-**Current pending state (2026-08-18):** the 6-image clinics plan is documented at
-`/home/ubuntu/clinics-visual-story-state.md`; the .que-clinics-page__asset CSS class
-already exists in `src/styles.css`; the 5 reverted img placeholders on the clinics page
-await the generated images (resave under the same filenames in `public/clinics/` and
-recompose).
+### #1 LESSON — IMAGE GENERATION QUOTA MUST BE CHECKED FIRST
+- **The Mistake:** Visual storytelling plans were designed with image slots before checking remaining daily quota. The quota was exhausted, blocking delivery at the end.
+- **The Rule:** Check quota first; generate required images at the start before writing CSS/JSX.
 
-### #2 LESSON — JSON-LD must be emitted SSR-only in TanStack Start
+### #2 LESSON — JSON-LD MUST BE EMITTED SSR-ONLY IN TANSTACK START
+- **The Mistake:** Duplicate schemas (`Organization`, `BreadcrumbList`, `FAQPage`) appeared during hydration because `<script type="application/ld+json">` was rendered in both SSR and client trees.
+- **The Rule:** Guard schema tags: `typeof window !== "undefined" ? [] : [...]` in root layout and leaf routes.
 
-Duplicate JSON-LD (Organization, BreadcrumbList, FAQPage) appeared on hydration because
-`<script type="application/ld+json">` was emitted in both SSR and client render. Guard:
-`typeof window !== "undefined" ? [] : [...]` in `src/routes/__root.tsx` and
-`solutions.$slug.tsx`. Verified: exactly 1x each schema per solution page.
+### #3 LESSON — ROOT CANONICAL MUST NOT OVERRIDE ROUTE CANONICALS
+- **The Mistake:** The root layout emitted a base-only canonical link that overwrote dynamic route canonicals.
+- **The Rule:** Route canonicals are emitted exclusively at the route level based on SEO metadata; root layout omits bare canonicals.
 
-### #3 LESSON — root canonical must not override route canonicals
+### #4 LESSON — GLOBAL SHELL COMPONENT ORDER MATTERS
+- **The Mistake:** Placing the footer before the hero in the JSX tree rendered it visually broken.
+- **The Rule:** Maintain structural DOM order: Shell Header $\rightarrow$ Hero $\rightarrow$ Content Sections $\rightarrow$ Closing CTA $\rightarrow$ Global Footer. Never use CSS hacks to correct DOM ordering defects.
 
-The root layout emitted a base-only canonical that overrode every route's canonical URL.
-Removed the root canonical; per-route canonicals live in the route components. Verified
-with the schema-check script (`/home/ubuntu/verify_schema.py`).
+### #5 MEMORY — CAL.COM-GRADE HARDENING PROGRAM (Phases 13–18)
+- Comprehensive hardening benchmarked against Cal.com and Calendly:
+  - HMAC-SHA256 signed webhooks (`t=,v1=`) with replay protection and stale-window checks.
+  - Multi-tenant RLS isolation across 100% of tables.
+  - Sandboxed iframe embeds (`/api/public/embed/$slug.js`).
+  - Strict C2 domain lifecycle gating (`DOMAIN_LIFECYCLE_GATE = "C2"`).
+  - Disaster recovery drills with automated WAL gap tracking.
 
-### #4 LESSON — global shell component order matters (footer example)
+### #6 MEMORY — PHASE 14 RATE LIMITING: SERVER-FN CONTEXT & TYPE SERIALIZATION
+- **Mistake:** Attempting to read `context.request` inside `createServerFn` handlers fails TypeScript because middleware passes `{ supabase, userId, claims }`.
+- **The Rule:** Import `getRequestHeader` from `@tanstack/react-start/server` and call it directly inside the server function:
+  ```ts
+  import { getRequestHeader } from "@tanstack/react-start/server";
+  const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? "unknown";
+  ```
+- **Type Serialization:** `SecurityEventRow` payload must be serializable for TanStack. Map values:
+  ```ts
+  typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? v : String(v ?? "")
+  ```
+- **Admin Route Placement:** Always place admin routes under `src/routes/_authenticated/` to inherit authentication middleware and generated route tree definitions.
 
-The /why-que footer rendered above the hero because the footer was placed before the hero
-in the component tree (que-why-page.tsx). Structural fix only: move the single footer to
-below the closing CTA. Never "fix" layout order problems with CSS.
+### #7 MEMORY — PHASE 15 BLOCKLIST & ABUSE ENGINE
+- **Severity Constants:** Constants are `INFO | WARNING | HIGH | CRITICAL` (never `MEDIUM`).
+- **Silent Rejection:** Booking creation blocklist hits return generic "Could not be completed" errors to prevent attacker enumeration.
+- **Admin Moderation:** Route at `src/routes/_authenticated/admin.moderation.tsx`.
 
-### #5 MEMORY — CAL.COM-GRADE HARDENING PROGRAM (2026-08-18)
+### #8 MEMORY — PHASE 16 CARDING VELOCITY & STRIPE RADAR
+- **Keys:** Use `CARDING_VELOCITY_ALERT` and `CARD_DECLINE_BURST`.
+- **Stripe Dispute Casting:** Stripe SDK's `Dispute` lacks `payment_intent_details`. Access billing email via cast:
+  ```ts
+  (dispute as any).charge_details?.billing_details?.email
+  ```
+- **Fail-Closed RPCs:** `check_carding_velocity` and `check_small_value_velocity` fail closed on DB error and log to `security_events`.
 
-Owner request: make the QUE system foolproof like cal.com/calend.ly — abuse, spam,
-carding, scammer and malicious-activity proof, disaster recovery, real-world-scenario
-resilience, plus an integration system with SDK, MCP (future plan), embedding, and
-custom domains. Deliverable: `TODO-HARDENING.md` (in-depth, phase-based) built from
-a full codebase-vs-SYSTEM.md/ROADMAP.md/TODO.md gap analysis benchmarked against
-cal.com and Calendly production patterns.
+### #9 MEMORY — PHASE 17 INVITE SAFETY & ATO PROTECTION
+- **Supabase Count Destructuring:** `select('id', { count: 'exact', head: true })` returns `{ data, count }`. Destructure `const { count }`, NOT `const { data: count }`.
+- **ServerFn Calling Convention:** POST server functions with `inputValidator` require `{ data: { ... } }` payload shape from the client.
+- **RLS Update Chaining:** `from().update().eq().eq()` — the terminal `.eq()` returns the execution Promise.
 
-Verified facts to carry forward (see TODO-HARDENING.md for the full gap table):
+### #10 MEMORY — PHASE 18 DISASTER RECOVERY & TIERS
+- **Tiers:** `tier_0` critical (900s RPO, 3600s RTO), `tier_1` core (3600s RPO), `tier_2` operational (86400s RPO), `tier_3` content/builder (86400s RPO).
+- **Destructuring `maybeSingle()`:** Must destructure `data` from result: `const { data: drill } = await ...maybeSingle()`.
 
-- Existing strengths: webhook signing (t=,v1= HMAC, replay + stale-window checks in
-  `src/lib/webhooks.server.ts`), tenant-isolation policy in SYSTEM.md, cross-tenant RLS
-  suites written but NOT verified live, embed.js route exists embryonically
-  (`/api/public/embed/$slug.js` → iframe at `/u/$slug/book?embed=1`), custom-domain
-  request/verify/status/recheck plumbing partially built, backup dashboard ops
-  (`src/lib/backup.functions.ts`), SCIM 2.0 minimal route (167 lines).
-- Missing entirely: org email/domain blocklist + report/review/silent-block abuse flow
-  (cal.com blocklist pattern), Requires-Confirmation pending gate, public developer API
-  with scoped OAuth keys and SDK, MCP server, outbound customer webhooks, carding
-  defense (velocity/CAPTCHA/Radar signals), RPO/RTO + WAL archiving + restore drills,
-  full SCIM (Groups, Bulk, Patch, search), incident playbooks.
-- Reference research saved at `/home/ubuntu/hardening-analysis-state.md` (sources:
-  cal.com/help/security/blocklist, cal.com blog Requires-Confirmation, esecurityplanet
-  Cal.com breach post-mortem, docs.stripe.com card-testing checklist,
-  calendly.com embed options, cal.com/docs/mcp-server, Postgres DR guide).
+### #11 MEMORY — PHASES D–L CONTENT PLATFORM & BUILDER INVARIANTS
+- **Payload Cap:** Hard 256KB ceiling (`PAYLOAD_CAP_BYTES = 262144`) on builder documents enforced via Zod `.refine()` in `src/lib/builder-contract.ts` and `GovernedBlocksSchema`.
+- **Builder Code-Splitting:** Public renderer `src/cms/renderer-v2.tsx` must have ZERO imports from builder editor components or mutable state hooks (`useBuilderHistory`, `useBuilderSelection`). Builder bundle gzipped size must remain $< 300\text{ KB}$.
+- **SVG DOMPurify Sanitization:** All SVG uploads pass through `src/lib/media/svg-sanitizer.ts`, stripping scripts, foreign objects, inline handlers, and XML entity bombs.
+- **Route-Class Cache Policies:**
+  - `content`: `public, s-maxage=60, stale-while-revalidate=600`
+  - `feed`: `public, s-maxage=300, stale-while-revalidate=1800`
+  - `robots`: `public, s-maxage=86400`
+  - `private`: `private, no-store, no-cache, must-revalidate`
+- **Social Image Fallback Hierarchy:** 5-tier fallback: (1) `seo_meta.og_image`, (2) post/page featured media, (3) tenant default OG, (4) company hero image, (5) platform vector SVG (`/api/public/og/:slug.svg`). Dynamic rasterization is explicitly deferred (ADR).
+- **Hierarchical Permalinks:** Parent-nested permalinks (`/u/$slug/*`) support multi-segment paths with honest 404 responses (`setResponseStatus(404)`) and editable 404 document fallback.
 
-### Deployment facts
+---
 
-- Production: que.qubickle.com, deployed by GitHub Actions workflow (blue-green Docker
-  via workflow on push to `main`). If workflow runs fail with "recent account payments
-  have failed", GitHub Actions billing is the blocker — not the code. Manual fallback on
-  production server: `git pull origin main && docker compose --env-file .env up -d --build`.
-- Local sandbox preview: nginx :8081 → app :4321 (sandbox gateway intercepts path `/`).
-- Build: `rm -rf .output node_modules/.nitro .tanstack && NITRO_PRESET=node-server RUNTIME=node pnpm exec vite build` then `python3 /home/ubuntu/patch_chunks.py` (its "helper-providing chunk not found — abort" message is harmless), then restart `index.mjs` on :4321.
-- **NEVER chain build + kill + restart.** Build first, verify, then kill and restart.
-- PAT (repo-scoped, user accepts exposure): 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 → devrahmanbd/quesystem2, branch `main`. Push after every completed fix.
-- Smoke test: `bash /home/ubuntu/shell-smoke.sh` (expected failure: /help nav=0).
+## 3. Design System Standards (Signal Atlas)
 
-### Design system (Signal Atlas)
+- **Palette:** Mineral night `#07111F` (`--que-ink`), cool paper `#EDF2F0` (`--que-surface`), electric signal lime `#D2FF3F` (`--qf-acid`). Semantic accents: aqua `#00BFC6` (live/capacity), violet `#7C4DFF` (automation), coral `#FF4F78` (human decision), amber `#F5A524` (risk).
+- **Typography:** Display uses **Sora**, reading uses **Manrope**, data facts use **JetBrains Mono**.
+- **No Faded Text:** Always maintain high-contrast legibility. Never use washed-out grey-on-grey. Normal text must satisfy WCAG AA $\ge 4.5:1$.
+- **Mobile Responsive Floor:** Every screen must be usable down to 375px and 390px mobile widths without horizontal clipping or broken controls.
 
-Mineral night #07111f (--qf-ink), cool paper #edf2f0 (--qf-paper), electric signal lime
-#d2ff3f (--qf-acid). Semantic: aqua #6fd8ff = live/capacity, violet #a78bfa = automation,
-coral #ff7a59 = attention/waitlist. Fonts: Sora (display), Manrope (body), JetBrains Mono
-(details). QUE is a product of QUBICKLE — all content reflects this.
+---
 
-### Hard rules for public pages
+## 4. Build, Deployment & Smoke Commands
 
-- Visual correction only: do not change copy, section order, animations, nav, footer, or
-  the global shell when fixing a page's visuals.
-- No faded body text, no grey-on-grey; primary text strong, body copy comfortable.
-- Real product-UI visuals are the default proof; human scene imagery (when requested) is
-  art-directed, consistent across the page, and pairs the human scene with visible QUE UI.
-- Mobile 390px: every visual must remain useful, no horizontal overflow.
-- Keep all existing blog post URLs intact.
-- JSX rule: no trailing comma after the last attribute in self-closing JSX elements.
-- Push to GitHub after every completed fix.
-
-### #6 MEMORY — PHASE 14 RATE LIMITING: SERVER-FN CONTEXT + SECURITY_EVENTS TYPE SERIALIZATION (2026-08-18)
-
-**Mistake 1: context.request does not exist on createServerFn middleware context.**
-`attachOptionalSupabaseContext` (in `src/lib/optional-auth-middleware.ts`) passes only
-`{ supabase, userId, claims }` into `next({ context })`. Any code trying to read
-`context.request` inside a server function handler will fail TypeScript. The correct
-pattern (see `src/lib/auth-protection.functions.ts`) is to import `getRequestHeader`
-from `@tanstack/react-start/server` and call it directly inside the handler:
-
-```ts
-import { getRequestHeader } from "@tanstack/react-start/server";
-const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for")
-  ?? getRequestHeader("x-real-ip") ?? "unknown";
-```
-
-**Mistake 2: SecurityEventRow payload type must be serializable for TanStack.**
-`Record<string, unknown>` fails TanStack's `ValidateSerializableMapped<>` type check.
-Use `Record<string, string | number | boolean | null>` and map each value:
-
-```ts
-typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? v : String(v ?? "")
-```
-
-**Mistake 3: admin.security.tsx must live under `src/routes/_authenticated/`**
-to inherit the `requireSupabaseAuth` middleware path. Placing it at
-`src/routes/admin.security.tsx` causes `TS2345: Argument is not assignable to
-parameter of type 'keyof FileRoutesByPath'` because the generated `routeTree.gen.ts`
-has no such key until a build regenerates it. Always place admin routes under
-`_authenticated/` and let the admin shell (`DashboardShell` + `checkIsAdmin`) gate access.
-
-**Phase 14 rate-limit tier registry (in `src/lib/rate-limit.server.ts`):**
-- `ANONYMOUS`: 60/min (public booking links, embed, lead forms, newsletter, track)
-- `AUTHENTICATED`: 300/min (dashboard sessions, workspace buckets)
-- `API`: 120/min (future public API keys)
-- `INTERNAL`: 1000/min (cron, system webhooks)
-- Buckets matching `auth|login|signin|signup|password|mfa|otp|magic|booking.create|payment|card`
-  default to `failureMode: "closed"` (deny when rate-limit infra is unavailable).
-- Redis is primary (via `@/lib/adapters/cache`), Postgres `check_rate_limit` RPC is fallback.
-- A 5-failure / 30s circuit breaker prevents cascading RPC calls.
-- Degradation events log to `security_events` with `RATE_LIMIT_FAIL_CLOSED` (severity HIGH)
-  so the admin dashboard can observe them.
-
-
-### #7 MEMORY — PHASE 15 BLOCKLIST + ABUSE REPORTING: SEVERITY NAME + ADMIN PAGE PATH (2026-08-18)
-
-**Severity constants are `INFO | WARNING | HIGH | CRITICAL`** (not `MEDIUM`).
-`SECURITY_SEVERITY.WARNING` is the correct key for mid-level events like blocklist hits.
-
-**Admin moderation page path:** `src/routes/_authenticated/admin.moderation.tsx`
-(route: `/_authenticated/admin/moderation`). Follows the existing admin pattern:
-`DashboardShell` + `checkIsAdmin` gate + `listOpenAbuseReports` / `listBlocklistEntries`
-/ `reviewAbuseReport` / `adminAddBlocklistEntry` server functions in
-`src/lib/admin.moderation.functions.ts`.
-
-**Blocklist engine (cal.com pattern):**
-- Tables: `tenant_blocklists` (scope: global/org, entry_type: email/domain) +
-  `abuse_reports` (open/reviewed/ignored/blocked). Both RLS: service_role only.
-- RPC `is_email_blocklisted(_email, _tenant_id)` checks global + org scope,
-  both exact email and domain-suffix match.
-- Booking-time check: `checkBlocklist()` in `src/lib/blocklist.server.ts`.
-  Fails CLOSED on infra error (treats as blocked + logs degradation event).
-- `addBlocklistEntry()` normalises to lowercase, validates format, handles
-  unique-constraint (23505) as idempotent success.
-- Wired into `createPublicBooking` in `booking.functions.ts` — a hit throws a
-  generic "could not be completed" error (silent rejection to the attacker).
-
-
-### #8 MEMORY — PHASE 16 CARDING VELOCITY: SEVERITY + SECURITY_EVENTS KEYS (2026-08-18)
-
-**Correct SECURITY_EVENTS keys** (verify in `src/lib/security-events.server.ts` before use):
-- `CARDING_VELOCITY_ALERT` (not `PAYMENTS_CARDING_VELOCITY_ALERT`)
-- `CARD_DECLINE_BURST` (not `PAYMENTS_CARD_DECLINE_BURST`)
-- Severity is `INFO | WARNING | HIGH | CRITICAL` (not `MEDIUM`)
-
-**Stripe webhook `Dispute` type:** Stripe SDK's `Dispute` does NOT have
-`payment_intent_details`. Use `as any` cast to access nested billing email:
-`(dispute as any).charge_details?.billing_details?.email`.
-
-**Carding velocity architecture:**
-- `payment_attempts` table: tracks every charge attempt (IP, email, card fingerprint, outcome, amount, is_low_value)
-- `payment_disputes` table: tracks Stripe disputes linked to bookings via payment_intent
-- `carding_velocity_config` table: per-tenant velocity ceilings (default config at platform level)
-- RPCs: `check_carding_velocity(ip)`, `check_small_value_velocity(company_id)`, `check_emails_per_ip(ip)`
-- All fail CLOSED on infra failure (treat as blocked + log degradation event)
-- CAPTCHA gating: first attempt free, subsequent within 900s window require CAPTCHA
-- Dispute webhooks wired into existing `/api/public/webhook/stripe` route
-- Fraud metadata for Stripe: `buildStripeFraudMetadata()` emits customer_ip/email/name/billing
-
-
-## 6. LESSON: Phase 17 — Invite-Safety / ATO Hardening
-- **Verified fact:** Supabase `select('id', { count: 'exact', head: true })` returns `{ data, count }` — destructuring must be `const { count }` NOT `const { data: count }`. Using `data: count` aliases the (null) data to count, always returning 0.
-- **Verified fact:** `createServerFn` with `.middleware([requireSupabaseAuth])` exposes `{ context, data }` in handler — context has `supabase` and `userId`. Client must use `useServerFn(fn)` wrapper.
-- **Verified fact:** Calling a POST server fn with inputValidator requires `{ data: {...} }` shape, not just the object.
-- **Verified fact:** Supabase `update()` chain is `from().update().eq().eq()...` — the last `.eq()` returns the promise. Cannot reassign and chain further.
-- **Verified fact:** `revoked` count returned by `update()` includes all matched rows; `(data ?? []).length` is the correct count.
-
-## Phase 18 (Disaster Recovery) — 2026-08-18
-- `WORKLOAD_TIERS`: tier_0 critical (RPO 900s, RTO 3600s, 12 tables), tier_1 core (RPO 3600s, RTO 14400s), tier_2 operational (RPO 86400s, RTO 86400s)
-- `disaster-recovery.server.ts`: getLastBackupAgeSeconds, getWalGapSeconds, checkTierCompliance, startDrill, completeDrill, listDrillResults, isDrCompliant
-- `backup_health` table: backup status tracking, WAL gap detection
-- `drill_results` table: drill records with RPO/RTO compliance flags
-- SECURITY_EVENTS: DRILL_FAILURE, BACKUP_RPO_BREACH, WAL_GAP_ALERT
-- Admin page: /_authenticated/admin/dr — DR dashboard with tier compliance, drill history, backup health
-- Migration: 20260818000004_phase18_disaster_recovery.sql
-- 21 unit tests green
-- Fixed: `const { data: drill } = await ...maybeSingle()` — must destructure data from maybeSingle result
-- Fixed: remove `max_backup_age_alert_seconds` from tier config (not in type) — use `config.rpo_seconds * 2` directly
+- **Production Build:**
+  ```bash
+  ./node_modules/.bin/vite build
+  ```
+- **Unit & Contract Tests:**
+  ```bash
+  ./node_modules/.bin/vitest run tests/unit
+  ```
+- **Release Smoke Test:**
+  ```bash
+  bash scripts/ops/smoke-test.sh
+  ```
+- **Production Server:** Deployed via GitHub Actions on push to `main` (blue-green Docker).

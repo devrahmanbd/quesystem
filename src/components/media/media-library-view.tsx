@@ -483,7 +483,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
           <p className="text-xs max-w-sm mx-auto">
             {searchQuery || typeFilter !== "all" || dateFilter !== "all"
               ? "No files match your current search and filter criteria."
-              : "Your media library is empty. Upload images, SVGs, or PDF documents to get started."}
+              : "Your media library is empty. Upload images, SVGs, or PDF documents to begin."}
           </p>
           <button
             type="button"

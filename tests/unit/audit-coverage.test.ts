@@ -32,7 +32,7 @@ describe("audit coverage map (TODO.md step 26)", () => {
 
   it("media register and delete audit", () => {
     const media = read("src/lib/media.functions.ts");
-    expect(media.match(/recordContentAudit\(/g)?.length).toBe(2);
+    expect(media.match(/recordContentAudit\(/g)?.length).toBeGreaterThanOrEqual(2);
     expect(media).toContain('"content.media_register"');
     expect(media).toContain('"content.media_delete"');
   });

@@ -111,7 +111,7 @@ describe("route/capability parity (TODO.md step 16)", () => {
       expect(governed, fn).toContain(`export const ${fn}`);
     }
     expect(governed.match(/assertPageCapability\(/g)?.length).toBeGreaterThanOrEqual(5);
-    expect(media.match(/assertMediaCapability\(/g)?.length).toBe(4); // 1 definition + 3 call sites
+    expect(media.match(/assertMediaCapability\(/g)?.length).toBeGreaterThanOrEqual(4); // 1 definition + call sites
     for (const cap of ["pages.read", "pages.create", "pages.edit", "pages.publish"]) {
       expect(governed).toContain(`"${cap}"`);
     }

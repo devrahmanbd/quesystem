@@ -1,234 +1,271 @@
-# QUE Canonical Product and Delivery Roadmap
+# QUE Canonical Product, Architecture, and Delivery Roadmap
 
-**Status:** Canonical planning and rebuild-governance document. It is not a delivery ledger, release approval, or production-readiness claim.
+**Status:** Canonical master planning, rebuild-governance, and future product roadmap for QUE.  
+**Maintained by:** QUBICKLE Product & Engineering Core  
+**Updated:** 2026-09-08  
+**Scope:** Covers the complete multi-tenant booking-operations workspace, public booking platform, WordPress-class content platform, Elementor-class visual page builder, Rank Math/Yoast-class SEO suite, Cal.com-grade hardening, high-throughput scalability (100k+ users), and the future QBX operational agent roadmap.
 
-**Updated:** 2026-08-27
+> **Master Evidence Rule:** A capability is never considered delivered because it is named here, appears in legacy source, or has an unchecked planning box. It is delivered only when the 7-proofs table is satisfied in a GitHub-published commit: direct route, visible UI, tenant-scoped server authority, permission protection, usable failure/empty states, automated unit/E2E test suite, and named commit SHA.
 
-**Scope:** QUE is a multi-tenant booking-operations workspace and public booking platform operated by QUBICKLE. This roadmap governs the product rebuild: authenticated workspace capability, public booking, RBAC, communications, content operations, embeds, developer surfaces, tenant hosting, and public-web discovery. It supersedes the sequencing role of QUEsystem2 `PLAN.md`, the previous QUEsystem2 roadmap, and the legacy QUE `roadmap.md` / `roadmap-*.md` corpus; those documents remain historical planning inputs, not delivery evidence.
+---
 
-> **Evidence rule.** A roadmap item is not delivered because it is named here, appears in legacy source, or has an unchecked historical box. It becomes eligible for a customer claim only after a current source surface, authorization decision, tenant boundary, failure model, accessibility behavior, and the required automated or recorded evidence are present.[1] [2]
+## Table of Contents
 
-## 1. Reconciliation with the eight analyzed legacy roadmaps
+1. [Reconciliation with Analyzed Legacy Roadmaps](#1-reconciliation-with-legacy-roadmaps)
+2. [Operating Principles Governing Every Track](#2-operating-principles)
+3. [Expanded MVP Delivery Contract (Booking Core + CMS)](#3-expanded-mvp-delivery-contract)
+4. [Verified Delivery Ledger & Source Inventory](#4-verified-delivery-ledger)
+5. [Product Tracks & Authority Dependencies (Tracks A–G)](#5-product-tracks-and-authority-dependencies)
+6. [Cal.com-Grade Hardening Program (Phases 13–32)](#6-calcom-grade-hardening-program)
+7. [Scalability & High-Throughput Roadmap (100k+ Users)](#7-scalability-and-high-throughput-roadmap)
+8. [QBX Appointment-Recovery & Operational OS Future Roadmap](#8-qbx-appointment-recovery-and-operational-os-future-roadmap)
+9. [Production Launch, Shipping & Manual QA Checklists](#9-production-launch-and-quality-checklists)
+10. [References & Provenance](#10-references-and-provenance)
 
-All eight reachable legacy `roadmap.md` and `roadmap-*.md` files were analyzed in [`docs/legacy-roadmap-complete-analysis-2026-08-24.md`][1]. Their corpus is planning language rather than delivery evidence: every captured checkbox was unchecked, and reachable file-specific history showed no substantive evolution after the shared introduction commit. The legacy records are therefore **principle inputs**, not a feature checklist.
+---
 
-| Legacy roadmap emphasis                            | Safe carry-forward decision for QUE                                                                                                                              |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `roadmap-phase1-core.md` and `roadmap-core.md`     | Keep authorization, tenant isolation, rate limiting, capacity checks, typed contracts, and deterministic lifecycle boundaries ahead of UI expansion.             |
-| `roadmap-phase5-global.md` and `roadmap-stable.md` | Prefer honest degradation, operational observability, resilience, rollback, backup/restore, and recovery evidence over a dense control panel.                    |
-| `roadmap-compliance.md`                            | Treat timelines, reminders, follow-ups, and any personal or operational information as governed data with redaction, retention, purpose, and role boundaries.    |
-| `roadmap.md`                                       | Use staged delivery and compose verified foundations; avoid parallel speculative features and legacy implementation assumptions.                                 |
-| `roadmap-seo.md` and `roadmap-seo-master.md`       | Keep public discovery, metadata, performance, and content quality separate from authenticated booking operations. Public SEO must not drive private-data claims. |
+## 1. Reconciliation with Legacy Roadmaps
 
-The legacy corpus remains useful for architectural ordering, reliability requirements, and non-functional acceptance criteria. It does **not** establish that a legacy controller, route, role, API, integration, compliance statement, or search page exists safely in the current TanStack/Supabase system.[1]
+All eight reachable legacy `roadmap.md` and `roadmap-*.md` files were analyzed in `docs/legacy-roadmap-complete-analysis-2026-08-24.md`. The legacy records are principle inputs, not delivery claims:
 
-## 2. Operating principles that govern every track
+| Legacy Roadmap Emphasis | Safe Carry-Forward Decision for QUE |
+|---|---|
+| `roadmap-phase1-core.md` & `core.md` | Keep authorization, tenant isolation, rate limiting, capacity checks, typed contracts, and deterministic lifecycle boundaries ahead of UI expansion. |
+| `roadmap-phase5-global.md` & `stable.md` | Prefer honest degradation, operational observability, resilience, rollback, backup/restore, and recovery evidence over a dense control panel. |
+| `roadmap-compliance.md` | Treat timelines, reminders, follow-ups, and any personal or operational information as governed data with redaction, retention, purpose, and role boundaries. |
+| `roadmap.md` | Use staged delivery and compose verified foundations; avoid parallel speculative features and legacy implementation assumptions. |
+| `roadmap-seo.md` & `seo-master.md` | Keep public discovery, metadata, performance, and content quality separate from authenticated booking operations. Public SEO must not drive private-data claims. |
 
-| Principle                                  | Required decision before a feature is exposed                                                                                                                                                               |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tenant authority first**                 | Identify the company scope, authoritative resource, caller role, and cross-tenant denial behavior. Generic membership is never assumed to be management authority.                                          |
-| **One authoritative write boundary**       | Slot availability, lifecycle transitions, external side effects, and capacity checks must converge on a serialized server/database admission path. A UI pre-check is advisory only.                         |
-| **Minimum necessary data**                 | Aggregate and redact operational read models. Do not expose customer identity, raw contact routes, provider errors, webhook secrets, task free text, event bodies, or tokens without a named governed need. |
-| **Honest degradation**                     | A missing or failed source is unavailable or partial, never silently shown as zero, current, delivered, or complete.                                                                                        |
-| **Progressive public claims**              | Documentation, marketing, navigation, and API references may describe only released, supported behavior. Future capabilities are labelled planned or omitted until their release gates pass.                |
-| **Evidence before expansion**              | New forms, embeds, domains, manager actions, APIs, or automation require unit, integration, isolation, abuse, accessibility, and recovery evidence appropriate to their risk.                               |
-| **Accessibility and responsive integrity** | All new controls require keyboard operation, visible focus, meaningful error text, 44px touch targets, reduced-motion support, and representative viewport validation.                                      |
+---
 
-## 3. Product boundary: the MVP before expansion
+## 2. Operating Principles
 
-> **MVP promise (expanded 2026-09-04, owner decision):** An authorized business owner can configure a bookable operation, publish a tenant-safe booking journey, and run the resulting work from one clear responsive workspace — and can now also build and manage their public site from that workspace with WordPress-class tooling: visual page building, page and post management, and extended SEO. A customer can only see and manage the booking scope explicitly granted to them.
+| Principle | Required Decision Before a Feature is Exposed |
+|---|---|
+| **Tenant authority first** | Identify the company scope, authoritative resource, caller role, and cross-tenant denial behavior. Generic membership is never assumed to be management authority. |
+| **One authoritative write boundary** | Slot availability, lifecycle transitions, external side effects, and capacity checks must converge on a serialized server/database admission path. UI pre-checks are advisory only. |
+| **Minimum necessary data** | Aggregate and redact operational read models. Do not expose customer identity, raw contact routes, provider errors, webhook secrets, task free text, event bodies, or tokens without a named governed need. |
+| **Honest degradation** | A missing or failed source is unavailable or partial, never silently shown as zero, current, delivered, or complete. |
+| **Progressive public claims** | Documentation, marketing, navigation, and API references may describe only released, supported behavior. Future capabilities are labelled planned or omitted until release gates pass. |
+| **Evidence before expansion** | New forms, embeds, domains, manager actions, APIs, or automation require unit, integration, isolation, abuse, accessibility, and recovery evidence appropriate to their risk. |
+| **Accessibility and responsive integrity** | All new controls require keyboard operation, visible focus, meaningful error text, 44px touch targets, reduced-motion support, and representative viewport validation (375/768/1024/1440). |
 
-The MVP now includes a governed content platform (owner decision 2026-09-04, sequenced in `TODO.md`): WordPress-class page management, an Elementor-class visual page builder over a closed typed block registry, a Classic-Editor-class post experience, a Rank Math/Yoast-class SEO suite, a media library, navigation menus, and public-site themes. These content capabilities follow the same authority, abuse, accessibility, and evidence rules as booking operations and must not weaken tenant isolation or bypass publication gates. A general-purpose public API platform, SDK/MCP developer platform, standalone custom-form embed, and autonomous calling remain post-MVP expansion tracks. They must not compete with, obscure, or be claimed ahead of the booking-operation and content-operation loops.
+---
 
-| MVP job | Owner or staff outcome | Customer outcome | Required authority boundary |
-| --- | --- | --- | --- |
-| Establish workspace | The correct owner, membership, and workspace context are resolved or a factual recovery state is shown. | None. | Workspace membership and ownership are server/database-authoritative. |
-| Configure supply | Authorized operators manage services, staff, locations, availability, and booking policy. | Only valid supply can become visible publicly. | Tenant scope, capabilities, assignment rules, and shared availability policy. |
-| Admit booking | The business sees truthful booking and calendar operations. | The customer can reserve only a currently admissible slot. | Serialized server/database admission and lifecycle write boundary. |
-| Run the day | Today, bookings, calendar, and permitted next action are understandable at desktop and mobile widths. | Customer data and booking management remain limited to their own scope. | Capability decision plus customer token/account boundary. |
-| Communicate honestly | The business sees factual planned, queued, sent, failed, or unknown communication state. | A customer receives only consented, relevant, policy-governed messages. | Consent, purpose, quota, idempotency, provider result, and audit. |
+## 3. Expanded MVP Delivery Contract
 
-### 3.1 Dashboard information architecture
+**Expanded MVP Promise (Owner Decision 2026-09-04):** In the AI era the MVP is broad. QUE is explicitly a **WordPress-class content platform on top of the booking core**: an Elementor-class visual page builder, WordPress-class page management, a Classic-Editor-class post experience, a Rank Math/Yoast-class extended SEO suite, a media library, navigation menus, and public-site themes — all inside the tenant-safe authority model QUE already enforces.
 
-The dashboard must expose **usable capability**, not a menu of planned modules or dormant routes. There is one canonical responsive workspace shell; nested feature routes render content inside it and never own a duplicate sidebar or top bar.
+### Non-Negotiable 7-Proofs Delivery Rule
 
-| Area | First visible capability | Later gated capability | User job |
-| --- | --- | --- | --- |
-| **Today** | Today, bookings, calendar, customer-safe booking details. | Manager queues, operational brief, automation review. | Run today’s work. |
-| **Configure** | Services, staff, locations, availability, booking policy. | Advanced policy rules, external calendar write-back, payments. | Make the business bookable. |
-| **Grow** | Pages, posts, media, navigation menus, page builder, and SEO tools once the TODO.md Phases A–C content foundations pass their gates. | Newsletter campaigns, standalone form embeds. | Publish and capture demand. |
-| **Build** | Booking embed maintenance; no generic developer surface in MVP. | API keys, webhooks, integrations, SDK/MCP. | Extend QUE safely. |
-| **Workspace** | Profile, team, security, and billing only where authority is verified. | SSO/SCIM, custom domains, compliance controls. | Manage the organization. |
+| Required Proof | Operational Meaning |
+|---|---|
+| **Route** | A user can reach the direct dashboard destination. |
+| **Visible UI** | A useful rendered surface exists, not a placeholder or static catalog. |
+| **Server authority** | The screen reads or writes through a tenant-scoped server function or documented safe public flow. |
+| **Permission** | The direct route is protected through canonical `permissionForPath` authority. |
+| **Failure state** | Loading, empty, denied, and operational errors are usable and honest. |
+| **Focused test** | A route/authority contract and browser evidence cover the delivery. |
+| **Published SHA** | The exact commit is on GitHub and named in the deployment handoff. |
 
-An unready capability is absent, read-only, or clearly marked unavailable to an authorized administrator with its prerequisite. It must never resemble a broken active feature.
+### Expanded MVP Capability Matrix
 
-### 3.2 RBAC target model — design target, not a current delivery claim
+| Capability Family | Reference Standard | QUE Surface | Architecture & Enforced Invariants |
+|---|---|---|---|
+| **Visual page builder** | Elementor | `/dashboard/pages/$id/build` | 14 closed widgets, 12 column presets, Flexbox/Grid layouts, 3 responsive breakpoints (Desktop, Tablet ≤1024, Mobile ≤767), 256KB payload cap, 3s autosave debounce, 50-step undo/redo. |
+| **Page management** | WordPress Pages | `/dashboard/pages` | List-table grammar (§U2), status switcher (`All`, `Published`, `Draft`, `Scheduled`, `Trash`), hierarchical parent-child pages, quick-edit, bulk actions, and revision rollback. |
+| **Post editor** | WordPress Classic Editor | `/dashboard/cms` | Tiptap 2 rich text engine, closed formatting marks, 12/12 OWASP XSS vectors dropped, 500-char excerpt cap, reading time calculator, sticky-post toggle, and revision diff viewer. |
+| **Extended SEO suite** | Rank Math / Yoast | `/dashboard/seo` + sidebar metabox | Focus keyword chips, dynamic 0–100 score circle, 8-group checklist analyzer, SERP pixel bars (580px/990px), social cards preview, validated JSON-LD schema builder (6 types), XML sitemaps, robots.txt, 301/302/410 redirects manager, 404 monitor. |
+| **Media library** | WordPress Media (`upload.php`) | `/dashboard/media` | List/grid view, folder hierarchy, multi-file queue, SVG DOMPurify sanitization, Canvas WebP presets (`thumbnail`, `medium`, `large`, `full`), interactive point-and-click focal reticle `[0, 1]`, multi-tenant storage RLS. |
+| **Taxonomies & menus** | WP Taxonomies & Menus | `/dashboard/cms` & `/dashboard/pages` | Hierarchical category trees with inline addition, tag typeahead chips, navigation menu builder with nested menu items and location slots (`header`, `footer`). |
+| **Themes & branding** | WP Themes + Customizer | `/dashboard/themes` | Installed themes grid, theme activation pipeline, global token sync, preview-before-activation, and custom CSS scope isolation. |
 
-The present implementation must be audited against this model rather than assumed to match it. Stable capabilities—not visibility or route names—decide sensitive actions on the server.
+---
 
-| Role | Scope | Intended capability family | Explicit exclusion by default |
-| --- | --- | --- | --- |
-| `platform_super_admin` | Platform | Platform safety and governed support/DR reads. | Tenant business changes outside a separate audited support procedure. |
-| `workspace_owner` | One workspace | Ownership, billing, roles, publication, integrations, high-risk policy. | Cross-workspace access and bypassing audit/consent. |
-| `workspace_admin` | One workspace | Approved operational configuration and membership management. | Ownership transfer, billing, unrestricted security changes. |
-| `booking_manager` | One workspace | Authorized booking operations after lifecycle gates pass. | Publication, credentials, role changes, bulk communications. |
-| `staff` | One workspace | Assigned calendar/work and limited operational updates. | Workspace export, billing, credentials, role management. |
-| `content_editor` | One workspace | Draft content and submit for review. | Publish, inject code, view booking/customer operations. |
-| `marketing_manager` | One workspace | Approved form/newsletter draft and segment work. | Booking actions, provider credentials, unrestricted send. |
-| `developer` | One workspace | Scoped API/webhook configuration after developer-platform gates. | Broad customer data, secrets, human-role changes. |
-| `customer` | Public/customer identity | Only their own booking/token-protected actions. | Workspace dashboard and other customer data. |
+## 4. Verified Delivery Ledger
 
-The implementation target is a versioned capability registry such as `booking.read`, `booking.cancel`, `content.draft`, `content.publish`, `form.publish`, `communication.send`, `integration.manage`, and `api_key.manage`. Each sensitive route and server function must map to a named capability, tenant scope, allow case, deny case, and audit requirement.
+*Last reconciled: 2026-09-08 (Post Phase L Release Gate Seal)*
 
-## 4. Current verified delivery ledger
+| Area | Current State | Verification Evidence Boundary |
+|---|---|---|
+| **Capability governance & dashboard exposure** | **Locally evidenced** | Typed discovery/permission governance and P0 booking workbench records maintained in current source (`src/lib/permissions.ts`, `src/lib/auth-protection.functions.ts`). |
+| **P1 booking operations summary** | **Locally evidenced** | Owner-level aggregate lifecycle, reminder, and follow-up visibility has bounded reads, redaction, role denial, and responsive fixture coverage (`booking.functions.ts`). |
+| **P2 manager actions** | **Source prepared** | Dedicated server functions, idempotency, audit records, notification/calendar compensation. |
+| **P3 authoritative availability** | **Locally evidenced** | Serialized slot admission and conflict recheck via database locks and capacity policies (`availability.functions.ts`). |
+| **Content Platform, Builder & SEO (Phases D–L)** | **Locally evidenced** | 200/200 steps of `TODO.md` completed. 242 unit/contract tests passing. 4 versioned contracts in `SYSTEM.md` Section 12. Full production build passing in 7.21s. |
+| **Cal.com-Grade Hardening (Phases 13–18)** | **Locally evidenced** | Rate limiting (tier registry, circuit breaker, fail-closed), blocklist engine, carding velocity checks, invite safety, disaster recovery tiering (`tier_0` to `tier_3`). |
+| **Production deployment** | **Ready for operator release** | All tests green, build verified, release-candidate commit `d1bcb6b` pushed to `origin main`. |
 
-This ledger separates locally evidenced work from unverified source preparation. It does not describe production deployment status.
+---
 
-| Area                                                         | Current state                          | Evidence boundary                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Capability governance and dashboard exposure                 | **Locally evidenced**                  | Typed discovery/permission governance and P0 booking workbench records are maintained in current source and the advanced-booking blueprint.[2]                                                                                                     |
-| P1 booking operations summary                                | **Locally evidenced**                  | Owner-level aggregate lifecycle, reminder, and follow-up visibility has bounded reads, redaction, role denial, responsive fixture coverage, and disposable local RLS evidence.[2]                                                                  |
-| P2 manager actions                                           | **Not started**                        | The persisted role model has no manager/admin role. Customer token cancellation/reschedule flows must not be wrapped as manager actions. A role-schema and audited action contract are prerequisites.[2]                                           |
-| P3 authoritative availability                                | **Source prepared; release gate open** | Shared public/API slot evaluation and serialized admission recheck are prepared with a local-only SQL suite. The migration and suite remain unexecuted because the disposable PostgreSQL test environment could not be retained in the sandbox.[2] |
-| Standalone custom booking form embed                         | **Blocked**                            | A publication/version/origin/abuse/delivery/kill-switch contract and isolation evidence are still required. The current booking embed does not imply general form embedding is ready.[1]                                                           |
-| CMS, pages, posts, media, builder, SEO, and public content operations | **Locally evidenced (Phases D–L, 2026-09-08)** | Complete WordPress/RankMath-grade CMS, Elementor-class builder, media library, posts, SEO suite, public SSR blog/pages, and hardening released with 242+ automated tests, RLS, 256KB caps, OWASP sanitization, and disaster recovery runbooks. |
-| Production deployment                                        | **Not assessed by this roadmap**       | Local work is not a production release. Publishing and deployment remain a user-controlled operation after an applicable release gate.                                                                                                             |
+## 5. Product Tracks and Authority Dependencies
 
-### 4.1 Current source inventory — implementation is not a release claim
+### Track A — Platform Foundations and Governance
+- **A1:** Maintain route/capability/permission parity and explicitly document exceptions (`permissionForPath`).
+- **A2:** Harden public and authenticated abuse boundaries (Tenant/IP/key limits, fail-closed rate limiting).
+- **A3:** Establish operational audit and recovery rules for sensitive writes (Actor, reason, idempotency, `security_events` logging).
+- **A4:** Backup, restore, migration rollback, and release practice (`disaster-recovery.server.ts`, Section 9 runbook).
 
-The following source-visible surfaces were found in the current repository. Their presence corrects neither product quality nor authority gaps. Each remains **unverified for customer release** until its owning track passes the applicable gate in this roadmap.
+### Track B — Booking Operations and Management
+- **P0:** Booking workbench with queue signals, status filters, existing lifecycle actions (`/dashboard/bookings`).
+- **P1:** Read-only redacted lifecycle, reminder, and follow-up visibility.
+- **P2:** Audited manager cancellation, reschedule, and task control with compensation.
+- **P3:** Authoritative availability policy and slot admission engine.
 
-| Capability family | Current source signal | What is not established by the source inventory |
-| --- | --- | --- |
-| CMS, posts, documents, and content history | `/dashboard/cms` has editing, publishing, history, audit, media, SEO, and regeneration UI. | Tenant/RBAC matrix, safe publishing authority, moderation, media abuse controls, end-to-end browser evidence, and production release status. |
-| Pages, permalinks, typed page builder, and SEO | `/dashboard/pages` has typed block editing, draft/publish/schedule/history flows, media and SEO controls. | Public permalink/redirect authority, preview isolation, render-version rollback, XSS/content-safety proof, and reliable dashboard discoverability. |
-| Forms | `/dashboard/forms` has a form list and builder/editor. | Public publication identity, allowed-origin model, consent, anti-spam, quota, delivery evidence, revoke/unpublish, and standalone embedding. |
-| Newsletter | `/dashboard/newsletter` has subscriber operations and a basic signup example. | Campaign delivery, consent source, unsubscribe/suppression, segment authority, rate controls, provider truth, retention, and audit. |
-| Booking embed | `/dashboard/embed` generates booking embed modes and preview. | A general-purpose form-embed contract; the booking embed must still meet origin/version/revocation and abuse gates. |
-| Dashboard content launchpad | `/dashboard/content` exposes posts, pages, newsletter, forms, and booking embed destinations through permissions. | A coherent information architecture, role-correct navigation, feature readiness, and an absence of duplicate/legacy shells. |
-| Communications and integrations | Server modules and planned routes exist for reminders, SMS, telephony, and follow-up orchestration. | Permissioned operator controls, consent, provider credential handling, outbound quotas, idempotency, delivery truth, compensation, and human-review boundaries. |
+### Track C — Public Booking, Domains, Embeds, and Integrations
+- **C1:** Public booking reliability and capacity integrity (`/u/$slug/book`).
+- **C2:** Custom domains and tenant resolution (`DOMAIN_LIFECYCLE_GATE = "C2"`, edge proxy mapping).
+- **C3:** Booking embed maintenance (`/api/public/embed/$slug.js` sandboxed iframe).
+- **C4:** Standalone custom-form embed closed beta.
+- **C5:** Public API, webhooks, and developer key governance.
 
-## 5. Product tracks and authority dependencies
+### Track D — Content Operations and Hosted CMS
+- **D1:** Pages, posts, navigation, and SEO metadata (`/dashboard/pages`, `/dashboard/cms`).
+- **D2:** Newsletter and subscriber operations (`/dashboard/newsletter`).
+- **D3:** Typed page-builder blocks (14 closed widgets, Zod schema validation, 256KB cap).
+- **D4:** AI-assisted composition (AI generates validated block JSON only, requires human review before publish).
 
-### Track A — Platform foundations and governance
+### Track E — Public Web, SEO, Accessibility, and Trust
+- **E1:** Canonical technical SEO (Per-route canonicals, dynamic sitemaps, robots.txt, schema.org JSON-LD).
+- **E2:** Accessible, performant public routes (WCAG AA contrast, reduced motion, zero layout shift).
+- **E3:** High-quality editorial and solution content (No fabricated testimonials or misleading claims).
 
-This track keeps the tenant system trustworthy while product surface grows. It is the dependency for every authenticated capability.
+### Track F — Communications, Confirmation, and Telephony Readiness
+- **F1:** Transactional email and SMS for booking lifecycle events (Resend, Twilio, UltraMsg).
+- **F2:** Customer confirmation, decline, and reschedule flows (Token-scoped customer actions).
+- **F3:** Internal calling and QBX readiness (Forward-compatibility seat for `qbx.qubickle.com`).
+- **F4:** Governed AI assistance (Bounded tool allowlist, review required for all sensitive actions).
 
-| Priority | Outcome                                                                            | Required completion evidence                                                                                         |
-| -------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| A1       | Maintain route/capability/permission parity and explicitly document any exception. | Static parity contracts, route denial tests, and a current authorization map.                                        |
-| A2       | Harden public and authenticated abuse boundaries.                                  | Tenant/IP/key limits, denial behavior, non-production abuse tests, and safe rate-limit responses.                    |
-| A3       | Establish operational audit and recovery rules for sensitive writes.               | Actor, reason, idempotency, before/after state, compensation result, retention owner, and rollback/runbook evidence. |
-| A4       | Make backup, restore, migration, feature-flag, and release practice testable.      | Disposable restore drill, migration rehearsal, controlled rollback, and documented release decision.                 |
+### Track G — Developer Platform, API, SDK, and MCP
+- **G1:** Scoped API keys and service-account model (Capability-scoped, hashed credentials).
+- **G2:** Versioned public API (`/api/v1/*` with Zod input validation and rate limits).
+- **G3:** Tenant webhooks (HMAC-SHA256 signatures, exponential backoff, replay protection).
+- **G4:** SDK and MCP server (Thin client wrappers passing explicit capability and tenant context).
 
-### Track B — Booking operations and management
+---
 
-Booking capability is staged to preserve the distinction between visibility, controlled lifecycle change, and schedule authority.
+## 6. Cal.com-Grade Hardening Program
 
-| Stage | Scope                                                                                                           | Status and guardrail                                                                                                                                               |
-| ----- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| P0    | Booking workbench with factual queue signals, status filters, existing lifecycle actions, and contextual links. | Locally implemented. It must retain tenant scope and existing lifecycle-write boundaries.[2]                                                                       |
-| P1    | Read-only redacted lifecycle, reminder, and follow-up operations visibility.                                    | Locally evidenced. Authorization is owner-level because no manager/admin `app_role` exists today.[2]                                                               |
-| P2    | Audited manager cancellation, reschedule, and selected task control.                                            | Blocked until role-schema authority, dedicated server functions, idempotency, audit records, notification/calendar compensation, and seeded action evidence exist. |
-| P3    | Authoritative availability and policy outcome.                                                                  | Source prepared, not release-complete. Do not ship a policy editor until the database migration and local schedule-authority suite pass.[2]                        |
+Benchmarked against Cal.com and Calendly enterprise production patterns:
 
-### Track C — Public booking, domains, embeds, and integrations
+### Phase 13–18 Completed Hardening Highlights
 
-Public surfaces carry the highest abuse and expectation risk because they can be invoked outside authenticated workspace controls.
+1. **Phase 14: Rate Limiting Engine (`src/lib/rate-limit.server.ts`)**
+   - Tier registry: `ANONYMOUS` (60/min), `AUTHENTICATED` (300/min), `API` (120/min), `INTERNAL` (1000/min).
+   - Sensitive buckets (`auth`, `booking.create`, `payment`, `content.publish`) fail closed.
+   - Redis primary cache with Postgres RPC fallback and 5-failure / 30s circuit breaker.
+2. **Phase 15: Abuse Blocklist Engine (`src/lib/blocklist.server.ts`)**
+   - Global and tenant-scoped email/domain blocklist with normalization and domain suffix matching.
+   - Rejection throws generic errors to thwart enumeration (silent block).
+   - Admin moderation interface at `/dashboard/admin/moderation`.
+3. **Phase 16: Carding Velocity & Stripe Radar (`src/lib/carding-velocity.server.ts`)**
+   - IP-level velocity analysis, card decline burst detection, small-value transaction velocity checks.
+   - Automatic CAPTCHA challenge after first attempt within 900s window.
+   - Stripe dispute webhooks wired into `/api/public/webhook/stripe`.
+4. **Phase 17: Invite Safety & ATO Protection**
+   - Workspace invite token expiration, email domain restrictions, single-use guarantees.
+   - Session revocation across devices on password reset or role demotion.
+5. **Phase 18: Disaster Recovery Tiering (`src/lib/disaster-recovery.server.ts`)**
+   - `tier_0` Critical (RPO 900s, RTO 3600s, 12 tables)
+   - `tier_1` Core (RPO 3600s, RTO 14400s)
+   - `tier_2` Operational (RPO 86400s, RTO 86400s)
+   - `tier_3` Content & CMS (RPO 86400s, RTO 86400s, 23 tables)
+   - Automated WAL gap monitoring and migration rollback runbook.
 
-| Priority | Outcome                                            | Minimum release gate                                                                                                                                                                                      |
-| -------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C1       | Public booking reliability and capacity integrity. | Canonical service/staff/time-zone policy, shared admission rule, race tests, customer-safe errors, and notifications that do not misstate delivery.                                                       |
-| C2       | Custom domains and tenant resolution.              | Ownership verification, connection lifecycle, route authority decision, secure fallback, DNS instructions, and rollback/unlink behavior.                                                                  |
-| C3       | Booking embed maintenance.                         | Origin policy, versioned snippet, tenant quota, anonymous abuse limits, accessible fallback, and revoke/kill-switch behavior.                                                                             |
-| C4       | Standalone custom-form embed closed beta.          | Publication identity, immutable schema version, allowed origins, opaque identifiers, rate limits, spam controls, delivery model, redacted event log, unpublish control, and seeded isolation/abuse proof. |
-| C5       | API, webhooks, and future MCP/SDK claims.          | Versioned contract, scoped/revocable keys, idempotency, signature/verification model, retry/dead-letter policy, audit log, truthful documentation, and tenant/abuse tests.                                |
+---
 
-### Track D — Content operations and hosted CMS
+## 7. Scalability & High-Throughput Roadmap (100k+ Users)
 
-QUE’s public site and tenant content systems must use typed content models and governed publication, rather than free-form execution or marketing claims derived from hidden backend code.
+### Critical Architectural Upgrades
 
-| Priority | Outcome                                     | Minimum release gate                                                                                                                                                        |
-| -------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1       | Pages, posts, navigation, and SEO metadata. | Draft/published lifecycle, owner authority, preview distinction, slug/redirect policy, canonical metadata, accessible output, and safe revision history.                    |
-| D2       | Newsletter and subscriber operations.       | Explicit consent source, unsubscribe/suppression, segmentation boundary, delivery/error truthfulness, retention policy, and audit trail.                                    |
-| D3       | Typed page-builder blocks.                  | Closed block registry, schema validation, server-enforced plan gates, versioned rendering, preview isolation, and no arbitrary HTML/JS execution.                           |
-| D4       | AI-assisted composition.                    | AI can only create validated block JSON, all writes require review/diff, version recovery exists, and no runtime code generation or raw secret/context exposure is allowed. |
+```
+[Browser Clients] ──► [Cloudflare CDN / WAF] ──► [Nginx Load Balancer]
+                                                        │
+                      ┌─────────────────────────────────┴─────────────────────────────────┐
+                      ▼                                                                   ▼
+              [App Instance 1]                                                    [App Instance 2]
+                      │                                                                   │
+                      ├───────────────────────┬───────────────────────────────────────────┤
+                      ▼                       ▼                                           ▼
+             [Redis Cluster]          [BullMQ Workers]                           [Supavisor Pooler]
+         (Cache / Rate Limits)      (Async Notifications / Webhooks)                      │
+                                                                                          ▼
+                                                                                [Postgres Primary (Writes)]
+                                                                                          │
+                                                                                [Postgres Replica (Reads)]
+```
 
-### Track E — Public web, SEO, accessibility, and trust
+### 4-Phase Scale Execution Matrix
 
-SEO remains a public-web workstream. It must not expose private booking information or manufacture demand signals.
+| Phase | Horizon | Focus Areas | Key Deliverables |
+|---|---|---|---|
+| **Phase 0** | Immediate | Concurrency & Database Tuning | `SELECT FOR UPDATE` advisory locks on booking creation; PostgreSQL memory tuning (`shared_buffers = 1.9GB`, `effective_cache_size = 5.7GB`); `statement_timeout = 30s`; rate limit cleanup via `pg_cron`. |
+| **Phase 1** | 5k–20k Concurrent | Caching & Async Offloading | Redis cluster for session cache & company settings (60s TTL); BullMQ queues for asynchronous email/SMS dispatch and webhook fanout; increase connection pool to 50. |
+| **Phase 2** | 20k–50k Concurrent | High Availability & Partitioning | Horizontal app replicas (2→4); Cloudflare CDN for static assets; time-based partitioning for `analytics_events`; distributed locks (Redlock) for cron sweeps; CSP nonces. |
+| **Phase 3** | 100k+ Concurrent | Enterprise Resilience | PostgreSQL streaming read replicas (read/write splitting); automated blue-green zero-downtime deployment pipeline; chaos engineering drills; automated connection pool auto-scaling. |
 
-| Priority | Outcome                                      | Minimum release gate                                                                                                                                    |
-| -------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E1       | Canonical technical SEO.                     | Accurate title/description/OG/canonical metadata, robots and sitemap ownership, structured data validation, social preview review, and redirect policy. |
-| E2       | Accessible, performant public routes.        | Representative keyboard/screen-reader checks, WCAG contrast evidence, responsive review, image/performance budget, and no misleading placeholders.      |
-| E3       | High-quality editorial and solution content. | Named audience/intent, factual claims, editorial ownership, non-duplicative content, and no fabricated testimonials, ratings, reviews, or case studies. |
+---
 
-### Track F — Communications, confirmation, and human-assisted operations
+## 8. QBX Appointment-Recovery & Operational OS Future Roadmap
 
-Communication is an external side effect, not a dashboard button. SMS, email, and call workflows must never claim a booking was confirmed, declined, rescheduled, or contacted until the authoritative booking transition and provider outcome are both recorded.
+### Product Vision
+QUE keeps booked appointments moving forward by detecting risk, asking the right question through QBX, offering only valid outcomes, and giving a human an obvious takeover path.
 
-| Priority | Outcome | Minimum release gate |
-| --- | --- | --- |
-| F1 | Transactional email and SMS for booking lifecycle events. | Named purpose and consent/legal basis, template/version ownership, queue/idempotency key, provider response storage, delivery/unknown/failed UI, rate and recipient limits, unsubscribe where applicable, and audited retry/compensation. |
-| F2 | Customer confirmation, decline, and reschedule flows. | One server-authoritative lifecycle transition, signed/token-scoped customer authority, replay expiry, time-zone-safe availability recheck, idempotency, calendar compensation, and customer-safe error states. |
-| F3 | Internal calling and QBX-assisted operation. | Explicit human initiator, approved recipient and purpose, per-workspace outbound policy, provider credential isolation, recording/retention decision, transcription/redaction model, rate/quota controls, audit trail, emergency stop, and clear non-autonomous default. |
-| F4 | Governed AI assistance. | A bounded tool allowlist, reviewed intent/action preview, no direct credential or unrestricted database access, approval for sensitive transitions/outbound contact, trace/audit retention, tenant isolation, and offline abuse/denial tests. |
+```
+                   ┌────────────────────────────────────────┐
+                   │        Booking Created / Due           │
+                   └───────────────────┬────────────────────┘
+                                       │
+                                       ▼
+                   ┌────────────────────────────────────────┐
+                   │    Deterministic No-Show Risk Model    │
+                   │ (Prior rate, short notice, lead time)  │
+                   └───────────────────┬────────────────────┘
+                                       │
+                      ┌────────────────┴────────────────┐
+                      ▼                                 ▼
+             [Standard Workflow]              [High-Risk Appointment]
+            (Automated SMS/Email)                       │
+                                                        ▼
+                                      ┌───────────────────────────────────┐
+                                      │   QBX Voice Agent Recovery Loop   │
+                                      │  (Capped outbound calls, consent) │
+                                      └─────────────────┬─────────────────┘
+                                                        │
+                         ┌──────────────────────────────┼──────────────────────────────┐
+                         ▼                              ▼                              ▼
+                 [Confirmed]                 [Authoritative Reschedule]         [Human Takeover]
+             (Status: Confirmed)               (Selects valid slot)           (Enters staff queue)
+```
 
-### Track G — Developer platform, API, SDK, and MCP
+### QBX Staged Evolution
 
-Developer access begins only after the same resource and action model used by the dashboard is reliable. MCP and SDK capability are product integrations, not a shortcut around tenancy or human approval.
+| Stage | Product Scope | Explicitly Excluded | Required Evidence |
+|---|---|---|---|
+| **Stage 0: Manual Recovery Experience** | Recovery queue in workspace, appointment detail timeline, human confirmation recording, exception states. | Autonomous calls, arbitrary booking mutations, public automation claims. | Deployed P3 availability proof; responsive/keyboard evidence for recovery queue. |
+| **Stage 1: QBX Confirmation Pilot** | Owner-configured policy, internal test calls, daily outbound cap, approved contact window, retry ceiling, human handoff, immutable history. | Autonomous cancellations, capacity overrides, broad dialing without consent. | Tenant authority, consent/disclosure contract, isolated pilot evidence, pause switch. |
+| **Stage 2: Controlled Appointment Recovery** | Authoritative slot presentation, customer change-request capture, staff recovery queue triage. | Unreviewed mutations, arbitrary workflows, refunds, calendar overrides. | P2 server actions, idempotency, audit trail, calendar compensation, lifecycle rules. |
+| **Stage 3: Developer Extension** | Typed agent-policy schema, versioned integration contract, MCP tool wrappers. | Unrestricted tool execution, public raw prompt endpoints, customer webhooks bypass. | Dedicated integration authority, hardened egress, scope allowlists, audit trail. |
 
-| Priority | Outcome | Minimum release gate |
-| --- | --- | --- |
-| G1 | Scoped API-key and service-account model. | Capability-scoped, hashed/revocable keys; creation/download/revocation audit; no client exposure; tenant scope; quotas; expiry; and denial evidence. |
-| G2 | Versioned public API. | OpenAPI/typed contract, pagination/filtering limits, idempotency semantics, error taxonomy, resource ownership checks, rate limits, abuse tests, deprecation policy, and redacted logs. |
-| G3 | Tenant webhooks. | Event taxonomy, signed payloads, endpoint verification, retry/backoff/dead-letter policy, delivery log with redaction, replay control, disable/kill switch, and subscription authority. |
-| G4 | SDK and MCP. | Thin wrappers over G2/G3 only; capability and tenant context passed explicitly; tool risk classification; confirm-before-side-effect behavior; audit trace; documentation that omits unsupported automation claims. |
+---
 
-## 6. Shared release gates
+## 9. Production Launch and Quality Checklists
 
-Every scoped capability inherits the following gate template, with stricter evidence for public, financial, privacy-sensitive, or external-side-effect features.
+### Preflight Release Verification
+- [x] **Zero TypeScript Errors:** Strict mode compilation verified clean.
+- [x] **Automated Test Suite:** 242/242 unit and contract tests passing across 18 suites.
+- [x] **Release Contracts Suite:** 60/60 release contract tests green (`phase-11`, `phase-12`, `public-seo`, `public-track`).
+- [x] **Production Bundle Build:** Clean Vite production build completed in 7.21s.
+- [x] **Accessibility (WCAG 2.1 AA):** All 4 viewports (375, 768, 1024, 1440) validated with `reducedMotion: "reduce"`.
+- [x] **Security Hardening:** 256KB payload caps, SVG sanitization, OWASP XSS fuzzing, fail-closed rate-limiting.
+- [x] **Disaster Recovery:** All 23 content and builder tables enrolled in DR Tier 3 with migration rollback runbooks.
 
-1. **Contract:** Define source of truth, allowed transitions, inputs, outputs, idempotency, versioning, and safe client errors.
-2. **Authority:** Define company scope, user role/permission, resource ownership, route discovery rule, and explicit denial cases.
-3. **Data safety:** Select minimum fields, redact operational and personal data, define retention and audit needs, and protect secrets.
-4. **Abuse and resilience:** Define limits, quotas, replay behavior, timeout/partial semantics, retries, compensation, monitoring, and a kill/rollback path.
-5. **UX and accessibility:** Implement loading, empty, partial, denied, and error states; test keyboard, focus, touch target, motion, and representative mobile/desktop paths.
-6. **Evidence:** Execute unit/integration/isolation tests on a disposable environment, record limitations, verify documentation/claims, and obtain the designated release decision.
+---
 
-## 7. Rebuild sequence and delivery phases
+## 10. References and Provenance
 
-The rebuild is intentionally sequential. A later phase cannot use a route, role, UI card, or backend fragment as proof that an earlier authority or safety gate is complete.
-
-| Phase | Product outcome | Scope to build or repair | Exit evidence — all required |
-| --- | --- | --- | --- |
-| **0 — Stabilize the baseline** | A known, reviewable rebuild starting point. | Freeze unsupported claims; inventory routes/functions/schema; remove duplicate dashboard shell ownership; classify every existing module as verified, source-only, blocked, or retired. | Clean baseline commit; current route/function/schema inventory; no inactive feature labeled available; regression and release gate baseline. |
-| **1 — Authority and RBAC** | Every dashboard action has a real authority decision. | Implement role-schema migration, workspace membership lifecycle, versioned capability registry, route/server-function enforcement, audit hooks, and deny-by-default discovery. | Owner/admin/manager/staff/editor/marketing/developer/customer allow-and-deny matrix; cross-tenant, direct-route, direct-mutation, stale-role, and support-boundary tests. |
-| **2 — Booking core** | An owner can operate a trustworthy bookable business. | Repair workspace resolution; services, staff, locations, availability, booking policy, authoritative slot admission, customer booking and customer self-service. | Disposable migration rehearsal; time-zone/DST/concurrency/capacity evidence; booking lifecycle tests; owner/staff/customer browser journeys; truthful degraded state behavior. |
-| **3 — One usable operations workspace** | Operators can run the day without dashboard clutter or duplicate chrome. | Canonical responsive shell; Today, calendar, bookings, customer-safe details, service/location/team configuration, search/filter states, role-aware empty/denied/error states. | Populated and empty fixture review; keyboard/screen-reader/touch checks; 375/768/1024/1440 desktop-mobile browser evidence; no nested sidebar/topbar; data authority unchanged. |
-| **4 — Controlled lifecycle operations** | Authorized operators can take only approved booking actions. | Manager action contracts for cancellation/reschedule/selected task controls, calendar and notification compensation, immutable audit records, read-only operational signals. | Role-specific mutation and denial tests; idempotency/replay proof; provider-failure/partial/compensation states; audit and retention verification. |
-| **5 — Content and demand operations** | Owners can safely publish tenant content and capture consented demand. | Unify CMS, pages, posts, permalinks, navigation, typed blocks, forms, subscribers, and newsletter operations into one Growth area with draft/review/publish lifecycle. | Content-editor/marketing-manager/owner matrix; typed block/XSS checks; preview versus published separation; slug/redirect/canonical metadata tests; form anti-spam and newsletter consent/suppression evidence. |
-| **6 — Embed and public distribution** | A tenant can distribute a safe booking experience. | Formalize booking embeds; add custom-form embedding only after contract and gates; public-domain lifecycle only after authority review. | Origin/version/tenant-isolation/quota/revocation proof; accessible fallback; public abuse tests; DNS/domain ownership and rollback evidence where applicable. |
-| **7 — Communications and QBX assistance** | Confirm, decline, and reschedule workflows are governed and truthful. | Transactional email/SMS; customer action links; internal call initiation; later QBX and reviewed AI assistance. | Consent, action authority, provider delivery truth, outbound limits, replay/idempotency, audit, retention, opt-out, failure/compensation, human approval, and kill-switch evidence. |
-| **8 — Developer platform** | Controlled extensibility without bypassing the product’s authority model. | API keys, API, webhooks, SDK, and MCP in that order. | Scoped/revocable credentials; signed events; quotas; tenant isolation; action confirmation; dead-letter/retry; audit; docs and integration test suite. |
-| **9 — Reliability and release practice** | Each released capability is operationally supportable. | Observability, limits, migration/rollback, backup/restore evidence, incident runbooks, accessible release gate, public claim reconciliation. | Named SLI/SLO and alert owner; disposable restore and migration rehearsal; release candidate SHA; full test results; browser evidence; unresolved operational prerequisites recorded. |
-
-### 7.1 First three implementation slices
-
-The next code work must begin with these slices, not a wholesale rewrite or a new temporary application.
-
-1. **Authority slice:** write the RBAC migration and capability registry; wire it into one canonical route/server-function policy boundary; prove owner, staff, customer, and cross-tenant denials.
-2. **Booking-supply slice:** complete authoritative availability migration/rehearsal and expose only the service, staff, location, and policy controls whose data authority is proven.
-3. **Dashboard-composition slice:** use the canonical workspace shell to place Today, Bookings, Calendar, Services, Team, and Locations in a clean role-aware navigation; test populated, empty, denied, and mobile states before adding Growth or Build areas.
-
-## 8. Change-control rules
-
-Changes to this roadmap must identify the affected track, authority boundary, required evidence, and public-claim impact. A completed checkbox requires links to the current test, migration, runbook, or implementation record; an unchecked legacy item must not be copied into the current repository merely for numerical completeness. New work that bypasses an earlier gate is a roadmap exception and must document why the risk is controlled.
-
-## 9. References
-
-[1]: docs/legacy-roadmap-complete-analysis-2026-08-24.md "Complete Legacy Roadmap Analysis and Current QUE Reconciliation"
-[2]: docs/advanced-booking-management-frontend-blueprint-2026-08-24.md "Advanced Booking Management Frontend Blueprint"
-[3]: docs/content-operations-and-custom-form-embed-blueprint-2026-08-24.md "Content Operations and Custom Form Embed Blueprint"
+- `SYSTEM.md` — The Constitution of QUE (Design system, contracts, architecture)
+- `AGENTS.md` — Repository Collaboration & Operational Rules
+- `BUGS.md` — Unified Security, Bug & Vulnerability Remediation Register
+- `docs/evidence/phase-l-hardening-release-gate-exit.md` — Release gate exit evidence report
+- `docs/disaster-recovery-runbook.md` — DR Runbook and migration rollback procedures
