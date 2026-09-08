@@ -34876,4 +34876,182 @@ mark.doc-mark {
   color: var(--foreground);
 }
 
+/* =============================================================================
+ * Step 112: Typography Controls & Clamp Scales (Sora / Manrope / JetBrains)
+ * ============================================================================= */
+.q-font-role-display { font-family: "Sora", system-ui, -apple-system, sans-serif; }
+.q-font-role-body    { font-family: "Manrope", system-ui, -apple-system, sans-serif; }
+.q-font-role-mono    { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+.q-font-300, .q-font-light     { font-weight: 300; }
+.q-font-400, .q-font-normal    { font-weight: 400; }
+.q-font-500, .q-font-medium    { font-weight: 500; }
+.q-font-600, .q-font-semibold  { font-weight: 600; }
+.q-font-700, .q-font-bold      { font-weight: 700; }
+.q-font-800, .q-font-extrabold { font-weight: 800; }
+
+.q-leading-tight   { line-height: 1.15; }
+.q-leading-snug    { line-height: 1.25; }
+.q-leading-normal  { line-height: 1.5; }
+.q-leading-relaxed { line-height: 1.75; }
+.q-leading-loose   { line-height: 2; }
+
+.q-tracking-tighter { letter-spacing: -0.05em; }
+.q-tracking-tight   { letter-spacing: -0.025em; }
+.q-tracking-normal  { letter-spacing: 0em; }
+.q-tracking-wide    { letter-spacing: 0.025em; }
+.q-tracking-widest  { letter-spacing: 0.05em; }
+
+.q-text-left    { text-align: left; }
+.q-text-center  { text-align: center; }
+.q-text-right   { text-align: right; }
+.q-text-justify { text-align: justify; }
+
+.q-clamp-xs   { font-size: clamp(0.7rem, 0.65rem + 0.25vw, 0.75rem); }
+.q-clamp-sm   { font-size: clamp(0.8rem, 0.75rem + 0.25vw, 0.875rem); }
+.q-clamp-base { font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1rem); }
+.q-clamp-lg   { font-size: clamp(1.05rem, 1rem + 0.35vw, 1.125rem); }
+.q-clamp-xl   { font-size: clamp(1.15rem, 1.05rem + 0.5vw, 1.25rem); }
+.q-clamp-2xl  { font-size: clamp(1.35rem, 1.2rem + 0.75vw, 1.5rem); }
+.q-clamp-3xl  { font-size: clamp(1.65rem, 1.4rem + 1.2vw, 1.875rem); }
+.q-clamp-4xl  { font-size: clamp(2rem, 1.65rem + 1.75vw, 2.25rem); }
+.q-clamp-5xl  { font-size: clamp(2.5rem, 2rem + 2.5vw, 3rem); }
+
+.q-bg-transparent    { background-color: transparent; }
+.q-bg-ink            { background-color: #07111f; }
+.q-bg-muted          { background-color: #5d6b7c; }
+.q-bg-subtle         { background-color: #718095; }
+.q-bg-aqua           { background-color: #00bfc6; }
+.q-bg-violet         { background-color: #7c4dff; }
+.q-bg-coral          { background-color: #ff4f78; }
+.q-bg-border         { background-color: rgba(32, 43, 58, 0.13); }
+.q-bg-border-strong  { background-color: rgba(32, 43, 58, 0.22); }
+
+.q-fg-transparent    { color: transparent; }
+.q-fg-ink            { color: #07111f; }
+.q-fg-muted          { color: #5d6b7c; }
+.q-fg-subtle         { color: #718095; }
+.q-fg-aqua           { color: #00bfc6; }
+.q-fg-violet         { color: #7c4dff; }
+.q-fg-coral          { color: #ff4f78; }
+.q-fg-accent-strong  { color: var(--qf-acid, #d2ff3f); }
+.q-fg-success        { color: #22c55e; }
+.q-fg-warning        { color: #f59e0b; }
+.q-fg-danger         { color: var(--destructive); }
+
+/* =============================================================================
+ * Step 113: Background Controls & Gradient Presets
+ * ============================================================================= */
+.q-gradient-none           { background-image: none; }
+.q-gradient-aurora-drift   { background-image: linear-gradient(135deg, rgba(111, 216, 255, 0.12), rgba(167, 139, 250, 0.12)); }
+.q-gradient-aurora-glow    { background-image: linear-gradient(180deg, rgba(210, 255, 63, 0.15) 0%, transparent 70%); }
+.q-gradient-mineral-dark   { background-image: linear-gradient(180deg, #07111f 0%, #0d1b2e 100%); }
+.q-gradient-signal-fade    { background-image: linear-gradient(90deg, rgba(111, 155, 255, 0.15), transparent); }
+.q-gradient-subtle-surface { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)); }
+
+.q-bg-focal-center { background-position: center center; }
+.q-bg-focal-top    { background-position: center top; }
+.q-bg-focal-bottom { background-position: center bottom; }
+.q-bg-focal-left   { background-position: left center; }
+.q-bg-focal-right  { background-position: right center; }
+
+.q-bg-size-cover   { background-size: cover; }
+.q-bg-size-contain { background-size: contain; }
+.q-bg-size-auto    { background-size: auto; }
+
+/* =============================================================================
+ * Step 114: 4-Sided Spacing System
+ * ============================================================================= */
+.q-p-none  { padding: 0; }
+.q-m-none  { margin: 0; }
+
+.q-pt-none { padding-top: 0; }
+.q-pt-xs   { padding-top: 0.25rem; }
+.q-pt-sm   { padding-top: 0.5rem; }
+.q-pt-md   { padding-top: 1rem; }
+.q-pt-lg   { padding-top: 1.5rem; }
+.q-pt-xl   { padding-top: 2rem; }
+.q-pt-2xl  { padding-top: 3rem; }
+.q-pt-3xl  { padding-top: 4.5rem; }
+
+.q-pr-none { padding-right: 0; }
+.q-pr-xs   { padding-right: 0.25rem; }
+.q-pr-sm   { padding-right: 0.5rem; }
+.q-pr-md   { padding-right: 1rem; }
+.q-pr-lg   { padding-right: 1.5rem; }
+.q-pr-xl   { padding-right: 2rem; }
+.q-pr-2xl  { padding-right: 3rem; }
+.q-pr-3xl  { padding-right: 4.5rem; }
+
+.q-pb-none { padding-bottom: 0; }
+.q-pb-xs   { padding-bottom: 0.25rem; }
+.q-pb-sm   { padding-bottom: 0.5rem; }
+.q-pb-md   { padding-bottom: 1rem; }
+.q-pb-lg   { padding-bottom: 1.5rem; }
+.q-pb-xl   { padding-bottom: 2rem; }
+.q-pb-2xl  { padding-bottom: 3rem; }
+.q-pb-3xl  { padding-bottom: 4.5rem; }
+
+.q-pl-none { padding-left: 0; }
+.q-pl-xs   { padding-left: 0.25rem; }
+.q-pl-sm   { padding-left: 0.5rem; }
+.q-pl-md   { padding-left: 1rem; }
+.q-pl-lg   { padding-left: 1.5rem; }
+.q-pl-xl   { padding-left: 2rem; }
+.q-pl-2xl  { padding-left: 3rem; }
+.q-pl-3xl  { padding-left: 4.5rem; }
+
+.q-mt-none { margin-top: 0; }
+.q-mt-xs   { margin-top: 0.25rem; }
+.q-mt-sm   { margin-top: 0.5rem; }
+.q-mt-md   { margin-top: 1rem; }
+.q-mt-lg   { margin-top: 1.5rem; }
+.q-mt-xl   { margin-top: 2rem; }
+.q-mt-2xl  { margin-top: 3rem; }
+.q-mt-3xl  { margin-top: 4.5rem; }
+
+.q-mr-none { margin-right: 0; }
+.q-mr-xs   { margin-right: 0.25rem; }
+.q-mr-sm   { margin-right: 0.5rem; }
+.q-mr-md   { margin-right: 1rem; }
+.q-mr-lg   { margin-right: 1.5rem; }
+.q-mr-xl   { margin-right: 2rem; }
+.q-mr-2xl  { margin-right: 3rem; }
+.q-mr-3xl  { margin-right: 4.5rem; }
+
+.q-mb-none { margin-bottom: 0; }
+.q-mb-xs   { margin-bottom: 0.25rem; }
+.q-mb-sm   { margin-bottom: 0.5rem; }
+.q-mb-md   { margin-bottom: 1rem; }
+.q-mb-lg   { margin-bottom: 1.5rem; }
+.q-mb-xl   { margin-bottom: 2rem; }
+.q-mb-2xl  { margin-bottom: 3rem; }
+.q-mb-3xl  { margin-bottom: 4.5rem; }
+
+.q-ml-none { margin-left: 0; }
+.q-ml-xs   { margin-left: 0.25rem; }
+.q-ml-sm   { margin-left: 0.5rem; }
+.q-ml-md   { margin-left: 1rem; }
+.q-ml-lg   { margin-left: 1.5rem; }
+.q-ml-xl   { margin-left: 2rem; }
+.q-ml-2xl  { margin-left: 3rem; }
+.q-ml-3xl  { margin-left: 4.5rem; }
+
+/* =============================================================================
+ * Step 115: Border & Shadow Presets
+ * ============================================================================= */
+.q-border-solid  { border-style: solid; }
+.q-border-dashed { border-style: dashed; }
+.q-border-dotted { border-style: dotted; }
+
+.q-border-border        { border-color: var(--border); }
+.q-border-border-strong { border-color: rgba(32, 43, 58, 0.22); }
+.q-border-accent        { border-color: var(--primary); }
+.q-border-accent-strong { border-color: var(--qf-acid, #d2ff3f); }
+.q-border-aqua          { border-color: #00bfc6; }
+.q-border-violet        { border-color: #7c4dff; }
+.q-border-coral         { border-color: #ff4f78; }
+.q-border-muted         { border-color: #5d6b7c; }
+
+
 

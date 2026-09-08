@@ -22,7 +22,10 @@ import {
  *   - Advanced: element id/anchor, class allowlist, per-device visibility, motion presets
  */
 
-type InspectorTab = "general" | "style" | "advanced";
+import type { GlobalStyles } from "@/cms/blocks/builder-contract";
+import { createDefaultGlobalStyles } from "@/cms/blocks/builder-contract";
+
+type InspectorTab = "general" | "style" | "advanced" | "global";
 
 export function Inspector({
   tree,
@@ -36,6 +39,7 @@ export function Inspector({
   onUpdateBlockAdvanced,
   onUpdateBlockVisibility,
   onClearSelection,
+  onUpdateGlobalStyles,
 }: {
   tree: BuilderTree;
   selectedId: string | null;
@@ -64,6 +68,7 @@ export function Inspector({
     hidden: boolean,
   ) => void;
   onClearSelection: () => void;
+  onUpdateGlobalStyles?: (patch: Partial<GlobalStyles>) => void;
 }) {
   const [tab, setTab] = useState<InspectorTab>("general");
 
@@ -137,7 +142,7 @@ export function Inspector({
             role="tablist"
             aria-label="Inspector tabs"
           >
-            {(["general", "style", "advanced"] as InspectorTab[]).map((t) => (
+            {(["general", "style", "advanced", "global"] as InspectorTab[]).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -195,6 +200,12 @@ export function Inspector({
                 onUpdateVisibility={(dev, hidden) => {
                   if (onUpdateBlockVisibility) onUpdateBlockVisibility(selectedBlock!.id, dev, hidden);
                 }}
+              />
+            )}
+            {tab === "global" && (
+              <GlobalTab
+                tree={tree}
+                onUpdateGlobalStyles={onUpdateGlobalStyles}
               />
             )}
           </>
@@ -878,16 +889,20 @@ function StyleAccordionContent({
     case "spacing":
       return (
         <div className="space-y-3">
-          <FourSidedDimensionInput
-            label="Padding"
-            keys={["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]}
+          <SnappedFourSidedSpacing
+            label="Padding (Step 114)"
+            baseKey="padding"
+            sideKeys={["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]}
             style={style}
+            originBadge={originBadge}
             onUpdate={onUpdateStyle}
           />
-          <FourSidedDimensionInput
-            label="Margin"
-            keys={["marginTop", "marginRight", "marginBottom", "marginLeft"]}
+          <SnappedFourSidedSpacing
+            label="Margin (Step 114)"
+            baseKey="margin"
+            sideKeys={["marginTop", "marginRight", "marginBottom", "marginLeft"]}
             style={style}
+            originBadge={originBadge}
             onUpdate={onUpdateStyle}
           />
         </div>
@@ -952,93 +967,279 @@ function StyleAccordionContent({
 
     case "typography":
       return (
-        <div className="space-y-2 text-xs">
-          <DimensionWithUnitInput
-            label="Font Size"
-            styleKey="fontSize"
-            style={style}
-            onUpdate={onUpdateStyle}
-          />
-          <PropField label="Font Weight" badge={originBadge("fontWeight")}>
+        <div className="space-y-2.5 text-xs">
+          {/* Font Role Selector (Step 112) */}
+          <PropField label="Font Role (Step 112)" badge={originBadge("fontRole")}>
+            <div className="grid grid-cols-3 gap-1">
+              {[
+                { role: "display", label: "Display", desc: "Sora" },
+                { role: "body", label: "Body", desc: "Manrope" },
+                { role: "mono", label: "Mono", desc: "JetBrains" },
+              ].map((f) => (
+                <button
+                  key={f.role}
+                  type="button"
+                  onClick={() => onUpdateStyle("fontRole", f.role)}
+                  className={`rounded border px-2 py-1.5 text-center transition-colors ${
+                    style.fontRole === f.role
+                      ? "border-primary bg-primary/10 text-primary font-semibold"
+                      : "border-border bg-background hover:bg-accent text-foreground"
+                  }`}
+                >
+                  <div className="text-[11px] leading-none">{f.label}</div>
+                  <div className="text-[9px] text-muted-foreground mt-0.5">{f.desc}</div>
+                </button>
+              ))}
+            </div>
+          </PropField>
+
+          {/* Clamp-based Size Scale (Step 112) */}
+          <PropField label="Size Scale (Responsive Clamp)" badge={originBadge("fontSize")}>
             <select
-              value={style.fontWeight ?? "400"}
-              onChange={(e) => onUpdateStyle("fontWeight", e.target.value)}
+              value={style.fontSize ?? "base"}
+              onChange={(e) => onUpdateStyle("fontSize", e.target.value)}
               className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
             >
-              <option value="300">Light (300)</option>
-              <option value="400">Regular (400)</option>
-              <option value="500">Medium (500)</option>
-              <option value="600">Semibold (600)</option>
-              <option value="700">Bold (700)</option>
+              <option value="xs">XS — clamp(0.7rem, 0.75rem)</option>
+              <option value="sm">SM — clamp(0.8rem, 0.875rem)</option>
+              <option value="base">Base — clamp(0.95rem, 1rem)</option>
+              <option value="lg">LG — clamp(1.05rem, 1.125rem)</option>
+              <option value="xl">XL — clamp(1.15rem, 1.25rem)</option>
+              <option value="2xl">2XL — clamp(1.35rem, 1.5rem)</option>
+              <option value="3xl">3XL — clamp(1.65rem, 1.875rem)</option>
+              <option value="4xl">4XL — clamp(2rem, 2.25rem)</option>
+              <option value="5xl">5XL — clamp(2.5rem, 3rem)</option>
             </select>
           </PropField>
-          <PropField label="Text Align" badge={originBadge("textAlign")}>
-            <select
-              value={style.textAlign ?? "left"}
-              onChange={(e) => onUpdateStyle("textAlign", e.target.value)}
-              className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
-            >
-              <option value="left">Left</option>
-              <option value="center">Center</option>
-              <option value="right">Right</option>
-              <option value="justify">Justify</option>
-            </select>
+
+          {/* Font Weight & Line Height */}
+          <div className="grid grid-cols-2 gap-2">
+            <PropField label="Weight" badge={originBadge("fontWeight")}>
+              <select
+                value={style.fontWeight ?? "400"}
+                onChange={(e) => onUpdateStyle("fontWeight", e.target.value)}
+                className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+              >
+                <option value="300">Light (300)</option>
+                <option value="400">Regular (400)</option>
+                <option value="500">Medium (500)</option>
+                <option value="600">Semibold (600)</option>
+                <option value="700">Bold (700)</option>
+                <option value="800">Extra Bold (800)</option>
+              </select>
+            </PropField>
+
+            <PropField label="Line Height" badge={originBadge("lineHeight")}>
+              <select
+                value={style.lineHeight ?? "normal"}
+                onChange={(e) => onUpdateStyle("lineHeight", e.target.value)}
+                className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+              >
+                <option value="tight">Tight (1.15)</option>
+                <option value="snug">Snug (1.25)</option>
+                <option value="normal">Normal (1.5)</option>
+                <option value="relaxed">Relaxed (1.75)</option>
+                <option value="loose">Loose (2.0)</option>
+              </select>
+            </PropField>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <PropField label="Letter Spacing" badge={originBadge("letterSpacing")}>
+              <select
+                value={style.letterSpacing ?? "normal"}
+                onChange={(e) => onUpdateStyle("letterSpacing", e.target.value)}
+                className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+              >
+                <option value="tighter">Tighter (-0.05em)</option>
+                <option value="tight">Tight (-0.025em)</option>
+                <option value="normal">Normal (0em)</option>
+                <option value="wide">Wide (+0.025em)</option>
+                <option value="widest">Widest (+0.05em)</option>
+              </select>
+            </PropField>
+
+            <PropField label="Text Align" badge={originBadge("textAlign")}>
+              <select
+                value={style.textAlign ?? style.align ?? "left"}
+                onChange={(e) => {
+                  onUpdateStyle("textAlign", e.target.value);
+                  onUpdateStyle("align", e.target.value === "left" ? "start" : e.target.value === "right" ? "end" : e.target.value);
+                }}
+                className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+              >
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+                <option value="justify">Justify</option>
+              </select>
+            </PropField>
+          </div>
+
+          {/* Color Token */}
+          <PropField label="Text Color (Palette Bound)" badge={originBadge("fg")}>
+            <ColorTokenSelect
+              value={style.fg ?? "fg"}
+              onChange={(val) => onUpdateStyle("fg", val)}
+            />
           </PropField>
-          <DimensionWithUnitInput
-            label="Line Height"
-            styleKey="lineHeight"
-            style={style}
-            onUpdate={onUpdateStyle}
-          />
         </div>
       );
 
     case "background":
       return (
-        <div className="space-y-2 text-xs">
-          <PropField label="Background Color" badge={originBadge("backgroundColor")}>
-            <div className="flex gap-2">
-              <input
-                type="color"
-                value={style.backgroundColor ?? "#000000"}
-                onChange={(e) => onUpdateStyle("backgroundColor", e.target.value)}
-                className="h-7 w-8 cursor-pointer rounded border border-border bg-background p-0.5"
-              />
-              <input
-                type="text"
-                value={style.backgroundColor ?? ""}
-                onChange={(e) => onUpdateStyle("backgroundColor", e.target.value)}
-                placeholder="#ffffff or transparent"
-                className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs"
-              />
-            </div>
+        <div className="space-y-3 text-xs">
+          <PropField label="Background Color (Step 113)" badge={originBadge("bg")}>
+            <ColorTokenSelect
+              value={style.bg ?? "transparent"}
+              onChange={(val) => onUpdateStyle("bg", val)}
+            />
           </PropField>
+
+          {/* Gradient Presets (Step 113) */}
+          <PropField label="Gradient Preset (Step 113)" badge={originBadge("bgGradient")}>
+            <select
+              value={style.bgGradient ?? "none"}
+              onChange={(e) => onUpdateStyle("bgGradient", e.target.value)}
+              className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+            >
+              <option value="none">None (Solid Color)</option>
+              <option value="aurora-drift">Aurora Drift (Aqua/Violet)</option>
+              <option value="aurora-glow">Aurora Glow (Acid Radial)</option>
+              <option value="mineral-dark">Mineral Dark (Navy Depth)</option>
+              <option value="signal-fade">Signal Fade (Linear Shine)</option>
+              <option value="subtle-surface">Subtle Surface (Frost)</option>
+            </select>
+          </PropField>
+
+          {/* Background Image (Step 113) */}
+          <div className="space-y-2 rounded border border-border p-2">
+            <label className="text-[10px] font-semibold text-foreground">Background Image</label>
+            <PropField label="Image URL" badge={originBadge("bgImageUrl")}>
+              <input
+                type="url"
+                value={style.bgImageUrl ?? ""}
+                onChange={(e) => onUpdateStyle("bgImageUrl", e.target.value)}
+                placeholder="https://..."
+                className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+              />
+            </PropField>
+
+            {Boolean(style.bgImageUrl) && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <PropField label="Focal Point" badge={originBadge("bgFocalPoint")}>
+                    <select
+                      value={style.bgFocalPoint ?? "center"}
+                      onChange={(e) => onUpdateStyle("bgFocalPoint", e.target.value)}
+                      className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+                    >
+                      <option value="center">Center</option>
+                      <option value="top">Top</option>
+                      <option value="bottom">Bottom</option>
+                      <option value="left">Left</option>
+                      <option value="right">Right</option>
+                    </select>
+                  </PropField>
+                  <PropField label="Size" badge={originBadge("bgSize")}>
+                    <select
+                      value={style.bgSize ?? "cover"}
+                      onChange={(e) => onUpdateStyle("bgSize", e.target.value)}
+                      className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+                    >
+                      <option value="cover">Cover (Fill)</option>
+                      <option value="contain">Contain (Fit)</option>
+                      <option value="auto">Auto</option>
+                    </select>
+                  </PropField>
+                </div>
+
+                <PropField label={`Overlay Opacity: ${style.bgOverlayOpacity ?? 0}%`} badge={originBadge("bgOverlayOpacity")}>
+                  <input
+                    type="range"
+                    min="0"
+                    max="90"
+                    step="5"
+                    value={style.bgOverlayOpacity ?? 0}
+                    onChange={(e) => onUpdateStyle("bgOverlayOpacity", e.target.value)}
+                    className="w-full"
+                  />
+                </PropField>
+              </>
+            )}
+          </div>
         </div>
       );
 
     case "border":
       return (
-        <div className="space-y-2 text-xs">
-          <DimensionWithUnitInput
-            label="Border Radius"
-            styleKey="borderRadius"
-            style={style}
-            onUpdate={onUpdateStyle}
-          />
-          <DimensionWithUnitInput
-            label="Border Width"
-            styleKey="borderWidth"
-            style={style}
-            onUpdate={onUpdateStyle}
-          />
+        <div className="space-y-2.5 text-xs">
+          <div className="grid grid-cols-2 gap-2">
+            <PropField label="Border Width (Step 115)" badge={originBadge("borderWidth")}>
+              <select
+                value={style.borderWidth ?? "none"}
+                onChange={(e) => onUpdateStyle("borderWidth", e.target.value)}
+                className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+              >
+                <option value="none">None (0px)</option>
+                <option value="thin">Thin (1px)</option>
+                <option value="medium">Medium (2px)</option>
+                <option value="thick">Thick (4px)</option>
+              </select>
+            </PropField>
+
+            <PropField label="Border Style" badge={originBadge("borderStyle")}>
+              <select
+                value={style.borderStyle ?? "solid"}
+                onChange={(e) => onUpdateStyle("borderStyle", e.target.value)}
+                className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+              >
+                <option value="solid">Solid</option>
+                <option value="dashed">Dashed</option>
+                <option value="dotted">Dotted</option>
+                <option value="none">None</option>
+              </select>
+            </PropField>
+          </div>
+
           <PropField label="Border Color" badge={originBadge("borderColor")}>
-            <input
-              type="text"
-              value={style.borderColor ?? ""}
-              onChange={(e) => onUpdateStyle("borderColor", e.target.value)}
-              placeholder="#e2e8f0"
-              className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+            <ColorTokenSelect
+              value={style.borderColor ?? "border"}
+              onChange={(val) => onUpdateStyle("borderColor", val)}
             />
+          </PropField>
+
+          <PropField label="Corner Radius (Step 115)" badge={originBadge("radius")}>
+            <select
+              value={style.radius ?? "none"}
+              onChange={(e) => {
+                onUpdateStyle("radius", e.target.value);
+                onUpdateStyle("borderRadius", e.target.value);
+              }}
+              className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+            >
+              <option value="none">Square (0)</option>
+              <option value="sm">Small (4px / sm)</option>
+              <option value="md">Medium (8px / md)</option>
+              <option value="lg">Large (12px / lg)</option>
+              <option value="xl">XL (16px / xl)</option>
+              <option value="pill">Pill / Full Round</option>
+            </select>
+          </PropField>
+
+          <PropField label="Shadow Preset (Step 115)" badge={originBadge("shadow")}>
+            <select
+              value={style.shadow ?? "none"}
+              onChange={(e) => onUpdateStyle("shadow", e.target.value)}
+              className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+            >
+              <option value="none">None</option>
+              <option value="sm">Subtle (sm)</option>
+              <option value="md">Medium (md)</option>
+              <option value="lg">Elevated (lg)</option>
+              <option value="xl">High Float (xl)</option>
+              <option value="inner">Inner Inset</option>
+            </select>
           </PropField>
         </div>
       );
@@ -1050,9 +1251,9 @@ function StyleAccordionContent({
             <input
               type="range"
               min="0"
-              max="1"
-              step="0.05"
-              value={style.opacity ?? "1"}
+              max="100"
+              step="5"
+              value={style.opacity ?? "100"}
               onChange={(e) => onUpdateStyle("opacity", e.target.value)}
               className="w-full"
             />
@@ -1075,13 +1276,16 @@ function accordionStyleKeys(id: StyleAccordionId): string[] {
   switch (id) {
     case "classes": return [];
     case "layout": return ["display", "flexDirection", "justifyContent", "alignItems"];
-    case "spacing": return ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "marginRight", "marginBottom", "marginLeft"];
+    case "spacing": return [
+      "padding", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+      "margin", "marginTop", "marginRight", "marginBottom", "marginLeft"
+    ];
     case "size": return ["width", "height", "minWidth", "maxWidth"];
     case "position": return ["position", "zIndex", "top", "left", "right", "bottom"];
-    case "typography": return ["fontSize", "fontWeight", "textAlign", "lineHeight", "color"];
-    case "background": return ["backgroundColor", "backgroundImage"];
-    case "border": return ["borderRadius", "borderWidth", "borderColor", "borderStyle"];
-    case "effects": return ["opacity", "boxShadow"];
+    case "typography": return ["fontRole", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textAlign", "color", "fg"];
+    case "background": return ["bg", "backgroundColor", "bgGradient", "bgImageUrl", "bgFocalPoint", "bgSize", "bgOverlayOpacity", "bgOverlayColor"];
+    case "border": return ["borderWidth", "borderStyle", "borderColor", "radius", "borderRadius", "shadow"];
+    case "effects": return ["opacity", "shadow"];
     case "custom-css": return [];
   }
 }
@@ -1158,60 +1362,319 @@ function DimensionWithUnitInput({
   );
 }
 
-function FourSidedDimensionInput({
+const COLOR_PALETTE_SWATCHES: Array<{ token: string; label: string; bgClass: string }> = [
+  { token: "fg", label: "Foreground", bgClass: "bg-foreground" },
+  { token: "fg-muted", label: "Muted Text", bgClass: "bg-muted-foreground" },
+  { token: "fg-subtle", label: "Subtle Text", bgClass: "bg-muted-foreground/60" },
+  { token: "bg", label: "Canvas", bgClass: "bg-background border border-border" },
+  { token: "bg-elevated", label: "Card / Panel", bgClass: "bg-card border border-border" },
+  { token: "bg-overlay", label: "Overlay", bgClass: "bg-neutral-900" },
+  { token: "accent", label: "Primary Blue", bgClass: "bg-primary" },
+  { token: "accent-soft", label: "Soft Blue", bgClass: "bg-primary/20" },
+  { token: "accent-strong", label: "Signal Acid", bgClass: "bg-[#d2ff3f]" },
+  { token: "aqua", label: "Capacity Aqua", bgClass: "bg-[#00bfc6]" },
+  { token: "violet", label: "Aurora Violet", bgClass: "bg-[#7c4dff]" },
+  { token: "coral", label: "Attention Coral", bgClass: "bg-[#ff4f78]" },
+  { token: "success", label: "Success Green", bgClass: "bg-green-500" },
+  { token: "warning", label: "Warning Amber", bgClass: "bg-amber-500" },
+  { token: "danger", label: "Destructive Red", bgClass: "bg-destructive" },
+  { token: "transparent", label: "Transparent", bgClass: "bg-transparent border border-dashed border-border" },
+];
+
+function ColorTokenSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        <span
+          className={`h-5 w-5 rounded-full border border-border shrink-0 shadow-sm ${
+            COLOR_PALETTE_SWATCHES.find((s) => s.token === value)?.bgClass ?? "bg-background"
+          }`}
+        />
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+        >
+          {COLOR_PALETTE_SWATCHES.map((swatch) => (
+            <option key={swatch.token} value={swatch.token}>
+              {swatch.label} ({swatch.token})
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex flex-wrap gap-1 pt-1">
+        {COLOR_PALETTE_SWATCHES.slice(0, 10).map((swatch) => (
+          <button
+            key={swatch.token}
+            type="button"
+            title={swatch.label}
+            onClick={() => onChange(swatch.token)}
+            className={`h-4 w-4 rounded-full transition-transform hover:scale-110 ${swatch.bgClass} ${
+              value === swatch.token ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : ""
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SnappedFourSidedSpacing({
   label,
-  keys,
+  baseKey,
+  sideKeys,
   style,
+  originBadge,
   onUpdate,
 }: {
   label: string;
-  keys: [string, string, string, string];
+  baseKey: string;
+  sideKeys: [string, string, string, string];
   style: Record<string, string>;
+  originBadge: (key: string) => React.ReactNode;
   onUpdate: (key: string, value: string) => void;
 }) {
-  const [linked, setLinked] = useState(true);
-  const sides = ["Top", "Right", "Bottom", "Left"] as const;
+  const [linked, setLinked] = useState(() => {
+    const v0 = style[sideKeys[0]];
+    return sideKeys.every((k) => style[k] === v0);
+  });
+
+  const sides = [
+    { name: "Top", key: sideKeys[0] },
+    { name: "Right", key: sideKeys[1] },
+    { name: "Bottom", key: sideKeys[2] },
+    { name: "Left", key: sideKeys[3] },
+  ];
+
+  const scaleOptions = [
+    { value: "", label: "Inherit" },
+    { value: "none", label: "0" },
+    { value: "xs", label: "4px (xs)" },
+    { value: "sm", label: "8px (sm)" },
+    { value: "md", label: "16px (md)" },
+    { value: "lg", label: "24px (lg)" },
+    { value: "xl", label: "32px (xl)" },
+    { value: "2xl", label: "48px (2xl)" },
+    { value: "3xl", label: "72px (3xl)" },
+  ];
 
   return (
-    <div>
-      <div className="mb-1 flex items-center justify-between">
-        <span className="text-[10px] text-muted-foreground">{label}</span>
-        <button
-          type="button"
-          onClick={() => setLinked((v) => !v)}
-          title={linked ? "Unlink sides" : "Link all sides"}
-          aria-pressed={linked}
-          className="rounded p-0.5 hover:bg-accent"
-        >
-          <QueIcon name="lock" size={12} className={linked ? "text-primary" : "opacity-30"} />
-        </button>
+    <div className="space-y-1.5 text-xs">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+        <div className="flex items-center gap-1.5">
+          {originBadge(baseKey)}
+          <button
+            type="button"
+            onClick={() => setLinked((v) => !v)}
+            title={linked ? "Unlink sides for individual control" : "Link all 4 sides uniformly"}
+            aria-pressed={linked}
+            className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium transition-colors ${
+              linked
+                ? "bg-primary/15 text-primary"
+                : "bg-muted text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <QueIcon name="lock" size={10} className={linked ? "text-primary" : "opacity-40"} />
+            <span>{linked ? "Linked" : "Unlinked"}</span>
+          </button>
+        </div>
       </div>
+
       {linked ? (
-        <input
-          type="text"
-          value={style[keys[0]] ?? ""}
+        <select
+          value={style[baseKey] || style[sideKeys[0]] || ""}
           onChange={(e) => {
-            keys.forEach((k) => onUpdate(k, e.target.value));
+            const val = e.target.value;
+            onUpdate(baseKey, val);
+            sideKeys.forEach((k) => onUpdate(k, val));
           }}
-          placeholder="0px"
           className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
-        />
+        >
+          {scaleOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
       ) : (
         <div className="grid grid-cols-4 gap-1">
-          {sides.map((side, i) => (
-            <div key={side}>
-              <label className="block text-center text-[9px] text-muted-foreground">{side}</label>
-              <input
-                type="text"
-                value={style[keys[i]] ?? ""}
-                onChange={(e) => onUpdate(keys[i], e.target.value)}
-                placeholder="0"
-                className="w-full rounded border border-border bg-background px-1 py-1 text-center text-xs"
-              />
+          {sides.map((side) => (
+            <div key={side.key}>
+              <label className="block text-center text-[9px] text-muted-foreground">
+                {side.name}
+              </label>
+              <select
+                value={style[side.key] || ""}
+                onChange={(e) => onUpdate(side.key, e.target.value)}
+                className="w-full rounded border border-border bg-background px-1 py-1 text-[10px]"
+              >
+                {scaleOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function GlobalTab({
+  tree,
+  onUpdateGlobalStyles,
+}: {
+  tree: BuilderTree;
+  onUpdateGlobalStyles?: (patch: Partial<GlobalStyles>) => void;
+}) {
+  const globals = tree.globalStyles ?? createDefaultGlobalStyles();
+
+  return (
+    <div className="space-y-4 p-3 text-xs">
+      <div className="rounded border border-primary/20 bg-primary/5 p-2 text-[11px] text-primary">
+        <p className="font-semibold">Site-Wide Global Styles (Step 116)</p>
+        <p className="text-[10px] text-muted-foreground">
+          Widgets inherit these defaults across the entire page unless overridden locally.
+        </p>
+      </div>
+
+      {/* Typography Defaults */}
+      <div className="space-y-2">
+        <h4 className="font-semibold text-foreground text-[11px]">Typography Defaults</h4>
+        <PropField label="Heading Font Role">
+          <select
+            value={globals.typography?.headingRole ?? "display"}
+            onChange={(e) =>
+              onUpdateGlobalStyles?.({
+                typography: {
+                  ...globals.typography,
+                  headingRole: e.target.value as any,
+                },
+              })
+            }
+            className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+          >
+            <option value="display">Display (Sora)</option>
+            <option value="body">Body (Manrope)</option>
+            <option value="mono">Mono (JetBrains Mono)</option>
+          </select>
+        </PropField>
+        <PropField label="Heading Color">
+          <ColorTokenSelect
+            value={globals.typography?.headingColor ?? "fg"}
+            onChange={(val) =>
+              onUpdateGlobalStyles?.({
+                typography: {
+                  ...globals.typography,
+                  headingColor: val as any,
+                },
+              })
+            }
+          />
+        </PropField>
+        <PropField label="Body Font Role">
+          <select
+            value={globals.typography?.bodyRole ?? "body"}
+            onChange={(e) =>
+              onUpdateGlobalStyles?.({
+                typography: {
+                  ...globals.typography,
+                  bodyRole: e.target.value as any,
+                },
+              })
+            }
+            className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+          >
+            <option value="display">Display (Sora)</option>
+            <option value="body">Body (Manrope)</option>
+            <option value="mono">Mono (JetBrains Mono)</option>
+          </select>
+        </PropField>
+        <PropField label="Body Text Color">
+          <ColorTokenSelect
+            value={globals.typography?.bodyColor ?? "fg-muted"}
+            onChange={(val) =>
+              onUpdateGlobalStyles?.({
+                typography: {
+                  ...globals.typography,
+                  bodyColor: val as any,
+                },
+              })
+            }
+          />
+        </PropField>
+      </div>
+
+      {/* Button Defaults */}
+      <div className="space-y-2 pt-2 border-t border-border">
+        <h4 className="font-semibold text-foreground text-[11px]">Button Defaults</h4>
+        <PropField label="Primary Button Background">
+          <ColorTokenSelect
+            value={globals.buttons?.bg ?? "accent"}
+            onChange={(val) =>
+              onUpdateGlobalStyles?.({
+                buttons: {
+                  ...globals.buttons,
+                  bg: val as any,
+                },
+              })
+            }
+          />
+        </PropField>
+        <PropField label="Button Corner Radius">
+          <select
+            value={globals.buttons?.radius ?? "md"}
+            onChange={(e) =>
+              onUpdateGlobalStyles?.({
+                buttons: {
+                  ...globals.buttons,
+                  radius: e.target.value as any,
+                },
+              })
+            }
+            className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+          >
+            <option value="none">Square (0)</option>
+            <option value="sm">Subtle (sm)</option>
+            <option value="md">Rounded (md)</option>
+            <option value="lg">Soft (lg)</option>
+            <option value="xl">Pill (xl)</option>
+            <option value="pill">Full Round</option>
+          </select>
+        </PropField>
+      </div>
+
+      {/* Layout Defaults */}
+      <div className="space-y-2 pt-2 border-t border-border">
+        <h4 className="font-semibold text-foreground text-[11px]">Layout Defaults</h4>
+        <PropField label="Default Container Width">
+          <select
+            value={globals.layout?.containerWidth ?? "boxed"}
+            onChange={(e) =>
+              onUpdateGlobalStyles?.({
+                layout: {
+                  ...globals.layout,
+                  containerWidth: e.target.value as any,
+                },
+              })
+            }
+            className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
+          >
+            <option value="boxed">Boxed (Standard)</option>
+            <option value="full-width">Full Width</option>
+            <option value="narrow">Narrow (Editorial)</option>
+          </select>
+        </PropField>
+      </div>
     </div>
   );
 }
@@ -1249,3 +1712,4 @@ function ContainerSettings({
     </div>
   );
 }
+
