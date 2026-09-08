@@ -43,6 +43,7 @@ import { newElementId, normalizeForEditor, serializeForSave } from "@/lib/builde
 import { useBuilderHistory } from "@/lib/builder-history";
 import { ThemeGalleryModal } from "@/components/builder/theme-gallery-modal";
 import { applyThemeTokensToTree, type BuilderTheme } from "@/lib/builder-themes";
+import { SeoPanel } from "@/components/seo/SeoPanel";
 import { TemplatePickerModal } from "@/components/builder/template-picker-modal";
 import { SaveAsTemplateModal } from "@/components/builder/save-as-template-modal";
 import { saveAsCompanyTemplate } from "@/lib/builder-templates.functions";
@@ -111,6 +112,7 @@ export function BuilderShell({
   const [themesOpen, setThemesOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [pageSettingsOpen, setPageSettingsOpen] = useState(false);
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [templateToast, setTemplateToast] = useState<string | null>(null);
   const [conflictBanner, setConflictBanner] = useState(false);
@@ -645,7 +647,12 @@ export function BuilderShell({
             <TopBarButton disabled label="AI assist" icon="sparkles" landingStep="ROADMAP D4" />
           </span>
           <span className="hidden md:inline-flex">
-            <TopBarButton disabled label="Page Settings" icon="settings" landingStep="TODO.md step 90" />
+            <TopBarButton
+              active={pageSettingsOpen}
+              onClick={() => setPageSettingsOpen((v) => !v)}
+              label="Page Settings & SEO"
+              icon="settings"
+            />
           </span>
           {/* History button — step 87: enabled with undo/redo dropdown */}
           <div className="relative">
@@ -996,6 +1003,43 @@ export function BuilderShell({
         onSave={handleSaveAsTemplate}
         isSaving={isSavingTemplate}
       />
+
+      {/* Step 171 & 174: Page Settings & SEO Suite modal */}
+      {pageSettingsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Page Settings & SEO"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-150"
+        >
+          <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border/80 px-5 py-3.5 bg-muted/20">
+              <div className="flex items-center gap-2">
+                <QueIcon name="settings" size={16} className="text-primary" />
+                <h3 className="font-display text-sm font-bold">Page Settings &amp; SEO Suite</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPageSettingsOpen(false)}
+                className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                aria-label="Close modal"
+              >
+                <QueIcon name="close" size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5">
+              <SeoPanel
+                entityType="page"
+                entityId={page.id}
+                liveTitle={title}
+                liveSlug={page.slug}
+                siteName={tenant.companyName}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Step 122: Style Copied/Pasted Toast */}
       {styleCopiedToast && (
