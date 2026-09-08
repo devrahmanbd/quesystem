@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage } from "@/lib/pages.public.functions";
 import { metadataForRoute } from "@/lib/public-seo";
+import { buildFaviconChain } from "@/lib/builder-site-identity";
 import { BlockRenderer } from "@/cms/renderer";
 
 type Fetcher = (args: {
@@ -61,7 +62,10 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
           ? [{ name: "twitter:card" as const, content: seoMeta.twitter_card }]
           : []),
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [
+        { rel: "canonical", href: url },
+        ...buildFaviconChain(),
+      ],
       scripts: schemaLd
         ? [{ type: "application/ld+json", children: JSON.stringify(schemaLd) }]
         : [],

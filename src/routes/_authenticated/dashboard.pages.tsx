@@ -40,6 +40,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { SeoPanel } from "@/components/seo/SeoPanel";
 import { usePermissions } from "@/hooks/use-permissions";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
+import { NavMenuManager } from "@/components/nav/nav-menu-manager";
+import { ThemeManager } from "@/components/themes/theme-manager";
 
 export const Route = createFileRoute("/_authenticated/dashboard/pages")({
   component: PagesAdmin,
@@ -255,6 +257,8 @@ function PagesInner({ companyId }: { companyId: string }) {
     );
   }
 
+  const [activeTab, setActiveTab] = useState<"pages" | "menus" | "themes">("pages");
+
   if (selectedId) {
     return (
       <div className="space-y-4">
@@ -280,22 +284,71 @@ function PagesInner({ companyId }: { companyId: string }) {
   }
 
   return (
-    <PagesListV2
-      companyId={companyId}
-      pages={list.data ?? []}
-      canEdit={canEdit}
-      canPublish={canPublish}
-      canDelete={canDelete}
-      isLoading={list.isLoading}
-      onOpen={setSelectedId}
-      onCreate={async (input) => {
-        const page = await create.mutateAsync(input);
-        setSelectedId(page.id);
-        return page;
-      }}
-      createPending={create.isPending}
-      createError={createErr}
-    />
+    <div className="space-y-6">
+      {/* Primary Site Content Section Tabs */}
+      <div className="flex border-b border-border text-sm">
+        <button
+          type="button"
+          onClick={() => setActiveTab("pages")}
+          className={`border-b-2 px-4 py-2 font-medium transition-colors ${
+            activeTab === "pages"
+              ? "border-primary text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Pages
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("menus")}
+          className={`border-b-2 px-4 py-2 font-medium transition-colors ${
+            activeTab === "menus"
+              ? "border-primary text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Navigation Menus
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("themes")}
+          className={`border-b-2 px-4 py-2 font-medium transition-colors ${
+            activeTab === "themes"
+              ? "border-primary text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Themes & Identity
+        </button>
+      </div>
+
+      {activeTab === "pages" && (
+        <PagesListV2
+          companyId={companyId}
+          pages={list.data ?? []}
+          canEdit={canEdit}
+          canPublish={canPublish}
+          canDelete={canDelete}
+          isLoading={list.isLoading}
+          onOpen={setSelectedId}
+          onCreate={async (input) => {
+            const page = await create.mutateAsync(input);
+            setSelectedId(page.id);
+            return page;
+          }}
+          createPending={create.isPending}
+          createError={createErr}
+        />
+      )}
+
+      {activeTab === "menus" && (
+        <NavMenuManager companyId={companyId} canManage={canEdit || canPublish} />
+      )}
+
+      {activeTab === "themes" && (
+        <ThemeManager companyId={companyId} canManage={canPublish} />
+      )}
+    </div>
   );
 }
 
