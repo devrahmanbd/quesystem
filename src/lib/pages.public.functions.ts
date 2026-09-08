@@ -10,6 +10,10 @@ import {
   type SiteMaintenanceConfig,
 } from "./builder-maintenance.functions";
 import { generateThemeCssBundle } from "./builder-theme-css";
+import { resolvePageByPermalink, type PageHierarchyItem } from "./public-permalinks";
+import { buildDefault404Tree } from "./builder-404";
+import { BuilderTreeSchema } from "@/cms/blocks/builder-contract";
+import { recordNotFoundLog } from "./public-tenant.server";
 
 // -----------------------------------------------------------------------------
 // PUBLIC, edge-cacheable read path. Uses the publishable key (no JWT verify per
@@ -183,13 +187,67 @@ export const getTenantPage = createServerFn({ method: "GET" })
     const pageSlug = data.pageSlug ?? "home";
     const isHomeRoute = !data.pageSlug || data.pageSlug === "home";
 
-    const { data: page, error: pageErr } = await sb
-      .from("published_pages")
-      .select("page_id, slug, title, page_seo, version_id, blocks, version_seo")
-      .eq("company_id", company.id)
-      .eq("slug", pageSlug)
-      .maybeSingle();
-    if (pageErr) throw pageErr;
+    let page: any = null;
+    let resolvedPageId: string | null = null;
+    let canonicalPath: string | null = null;
+    let breadcrumbs: Array<{ label: string; href: string }> = [
+      { label: "Home", href: `/u/${company.slug}` },
+    ];
+
+    if (isHomeRoute) {
+      const { data: homePage, error: pageErr } = await sb
+        .from("published_pages")
+        .select("page_id, slug, title, page_seo, version_id, blocks, version_seo")
+        .eq("company_id", company.id)
+        .eq("slug", "home")
+        .maybeSingle();
+      if (pageErr) throw pageErr;
+      page = homePage;
+    } else {
+      // Step 189: Query page hierarchy to resolve parent-nested permalinks
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: pageRows } = await supabaseAdmin
+        .from("pages")
+        .select("id, slug, parent_id, title")
+        .eq("company_id", company.id)
+        .eq("status", "published");
+
+      if (pageRows && pageRows.length > 0) {
+        const resolution = resolvePageByPermalink(pageSlug, pageRows);
+        if (resolution) {
+          resolvedPageId = resolution.page.id;
+          canonicalPath = `/u/${company.slug}/${resolution.canonicalPermalink}`;
+          breadcrumbs = [
+            { label: "Home", href: `/u/${company.slug}` },
+            ...resolution.breadcrumbs.map((b) => ({
+              label: b.title,
+              href: `/u/${company.slug}/${b.permalink}`,
+            })),
+          ];
+        }
+      }
+
+      // Query published_pages for the resolved page or matching slug
+      if (resolvedPageId) {
+        const { data: matchedPage } = await sb
+          .from("published_pages")
+          .select("page_id, slug, title, page_seo, version_id, blocks, version_seo")
+          .eq("company_id", company.id)
+          .eq("page_id", resolvedPageId)
+          .maybeSingle();
+        page = matchedPage;
+      }
+
+      if (!page) {
+        const { data: matchedBySlug } = await sb
+          .from("published_pages")
+          .select("page_id, slug, title, page_seo, version_id, blocks, version_seo")
+          .eq("company_id", company.id)
+          .eq("slug", pageSlug)
+          .maybeSingle();
+        page = matchedBySlug;
+      }
+    }
 
     let blocks: Block[] = [];
     let pageSeoTitle: string | null = null;
@@ -258,11 +316,12 @@ export const getTenantPage = createServerFn({ method: "GET" })
     // Fallback: render a published Page Builder document for this slug.
     // builder_documents store a `tree` of legacy block types — normalize first.
     if (!hasPage) {
+      const leafSlug = pageSlug.split("/").pop() ?? pageSlug;
       const { data: bdoc } = await sb
         .from("builder_documents")
         .select("id, published_version_id, name")
         .eq("company_id", company.id)
-        .eq("slug", pageSlug)
+        .or(`slug.eq.${pageSlug},slug.eq.${leafSlug}`)
         .eq("status", "published")
         .maybeSingle();
       if (bdoc?.published_version_id) {
@@ -274,8 +333,105 @@ export const getTenantPage = createServerFn({ method: "GET" })
         if (bv?.tree) {
           blocks = normalizeBuilderTree(bv.tree);
           hasPage = blocks.length > 0;
+          pageSeoTitle = bdoc.name;
         }
       }
+    }
+
+    // Step 189: Honest 404 with editable 404 page (Step 137) when content does not exist
+    if (!hasPage && !isHomeRoute) {
+      try {
+        const { setResponseStatus } = await import("@tanstack/react-start/server");
+        setResponseStatus(404);
+      } catch {
+        /* not in SSR request scope */
+      }
+
+      await recordNotFoundLog(company.id, `/u/${company.slug}/${pageSlug}`);
+
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: doc404 } = await supabaseAdmin
+        .from("builder_documents")
+        .select("id, published_version_id, current_version_id")
+        .eq("company_id", company.id)
+        .eq("slug", "404")
+        .maybeSingle();
+
+      let tree404 = buildDefault404Tree(company.name);
+      if (doc404) {
+        const versionId = doc404.published_version_id ?? doc404.current_version_id;
+        if (versionId) {
+          const { data: v } = await supabaseAdmin
+            .from("builder_versions")
+            .select("tree")
+            .eq("id", versionId)
+            .maybeSingle();
+          if (v?.tree) {
+            const parsed = BuilderTreeSchema.safeParse(v.tree);
+            if (parsed.success) tree404 = parsed.data;
+          }
+        }
+      }
+
+      const blocks404 = normalizeBuilderTree(tree404);
+
+      let origin = "";
+      try {
+        const { getRequestHeader, getRequestHost } = await import("@tanstack/react-start/server");
+        const proto = getRequestHeader("x-forwarded-proto") ?? "https";
+        const host = getRequestHost();
+        if (host) origin = `${proto}://${host}`;
+      } catch {
+        /* not in request scope */
+      }
+
+      return {
+        hasPage: false,
+        is404: true,
+        isMaintenanceMode: false,
+        origin,
+        company: {
+          ...company,
+          logo_url: await signMedia(company.logo_url),
+          hero_image_url: await signMedia(company.hero_image_url),
+        },
+        page: {
+          id: "404",
+          slug: "404",
+          title: "Page Not Found (404)",
+          seoTitle: `Page Not Found (404) — ${company.name}`,
+          seoDescription: "The requested page does not exist.",
+          seoOgImage: null,
+        },
+        seoMeta: {
+          title: `Page Not Found (404) — ${company.name}`,
+          description: "The requested page does not exist.",
+          og_title: `Page Not Found (404) — ${company.name}`,
+          og_description: "The requested page does not exist.",
+          og_image: null,
+          canonical: null,
+          twitter_card: "summary",
+          robots_index: false,
+          robots_follow: false,
+          schema_type: "WebPage",
+          schema_json: null,
+        },
+        seoSettings: null,
+        blocks: blocks404,
+        services: [],
+        staff: [],
+        gallery: [],
+        posts: [],
+        siteHeader: (site?.nav as any)?.tree ?? null,
+        siteFooter: (site?.footer as any)?.tree ?? null,
+        themeCss: themeBundle.css,
+        activeThemeKey,
+        breadcrumbs: [
+          { label: "Home", href: `/u/${company.slug}` },
+          { label: "404 Not Found", href: "" },
+        ],
+        canonicalPath: null,
+      };
     }
 
     // SEO meta override (per-page) + tenant SEO settings (defaults)
@@ -411,6 +567,9 @@ export const getTenantPage = createServerFn({ method: "GET" })
       siteFooter: (site?.footer as any)?.tree ?? null,
       themeCss: themeBundle.css,
       activeThemeKey,
+      is404: false,
+      canonicalPath: canonicalPath ?? (origin ? `${origin}/u/${company.slug}/${page?.slug ?? ""}` : null),
+      breadcrumbs,
     };
   });
 

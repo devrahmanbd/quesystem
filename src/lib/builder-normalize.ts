@@ -23,6 +23,27 @@ let _n = 0;
 const uid = (p = "n") => `${p}_${Date.now().toString(36)}_${(_n++).toString(36)}`;
 
 export function normalizeBuilderTree(tree: unknown): Block[] {
+  // Support canonical BuilderTree root hierarchy: section -> column -> block
+  if ((tree as Loose)?.root && Array.isArray((tree as Loose).root)) {
+    const out: Block[] = [];
+    for (const section of (tree as Loose).root) {
+      if (!section) continue;
+      const columns = Array.isArray(section.columns) ? section.columns : [];
+      for (const col of columns) {
+        const blocks = Array.isArray(col.blocks) ? col.blocks : [];
+        for (const blk of blocks) {
+          if (!blk || !blk.type) continue;
+          out.push({
+            id: blk.id ?? uid(blk.type),
+            type: blk.type,
+            props: blk.props ?? {},
+          });
+        }
+      }
+    }
+    if (out.length > 0) return out;
+  }
+
   const sections: Loose[] =
     (tree as Loose)?.sections && Array.isArray((tree as Loose).sections)
       ? (tree as Loose).sections

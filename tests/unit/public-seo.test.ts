@@ -5,7 +5,7 @@
  * route handlers, so they assert the governance policy itself: the same
  * style as the 3.1/3.2/3.3 audits. Nothing is trusted that is not measured.
  *
- * Contract under audit: src/lib/public-seo.ts (PUBLIC_SEO_CONTRACT_VERSION 3.4.0)
+ * Contract under audit: src/lib/public-seo.ts (PUBLIC_SEO_CONTRACT_VERSION 4.0.0)
  */
 
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -28,8 +28,8 @@ const publicMeta = read("src/lib/public-meta.ts");
 // ---------------------------------------------------------------------------
 
 describe("public-seo contract identity (R1 directives)", () => {
-  it("declares contract version 3.4.0", () => {
-    expect(publicSeo).toMatch(/export const PUBLIC_SEO_CONTRACT_VERSION = "3\.4\.0";/);
+  it("declares contract version 4.0.0", () => {
+    expect(publicSeo).toMatch(/export const PUBLIC_SEO_CONTRACT_VERSION = "4\.0\.0";/);
   });
 
   it("keeps the public directive indexable", () => {
@@ -524,5 +524,65 @@ describe("dead-asset removal", () => {
     expect(existsSync(join(SRC, "components", "ui", "chart.tsx"))).toBe(false);
     const pkg = read("package.json");
     expect(pkg).not.toContain('"recharts"');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Step 186: Phase J per-object SEO fields and narrative interplay.
+// ---------------------------------------------------------------------------
+
+describe("per-object SEO fields and narrative interplay (Step 186)", () => {
+  it("declares per-object fields on PerRouteMetaInput and PublicMetaOutput", () => {
+    expect(publicSeo).toContain("canonicalOverride?: string;");
+    expect(publicSeo).toContain("robotsIndex?: boolean;");
+    expect(publicSeo).toContain("robotsFollow?: boolean;");
+    expect(publicSeo).toContain("focusKeyword?: string;");
+    expect(publicSeo).toContain("schemaType?: string;");
+    expect(publicSeo).toContain("schemaData?: Record<string, unknown>;");
+    expect(publicSeo).toContain('twitterCard?: "summary" | "summary_large_image";');
+  });
+
+  it("metadataForRoute applies canonical override and per-object robots directives", async () => {
+    const { metadataForRoute, AUTHENTICATED_ROBOTS_DIRECTIVE, PUBLIC_ROBOTS_DIRECTIVE } = await import(
+      "@/lib/public-seo"
+    );
+
+    const normal = metadataForRoute(
+      { path: "/pricing", title: "QUE Pricing — Modern Operating System" },
+      "https://que.com",
+    );
+    expect(normal.canonical).toBe("https://que.com/pricing");
+    expect(normal.robots).toBe(PUBLIC_ROBOTS_DIRECTIVE);
+
+    const overridden = metadataForRoute(
+      {
+        path: "/custom-page",
+        title: "QUE Custom Service — Operating System",
+        canonicalOverride: "https://customdomain.com/canonical-target",
+        robotsIndex: false,
+        robotsFollow: false,
+        focusKeyword: "custom service",
+        schemaType: "Service",
+        twitterCard: "summary",
+      },
+      "https://que.com",
+    );
+
+    expect(overridden.canonical).toBe("https://customdomain.com/canonical-target");
+    expect(overridden.robots).toBe(AUTHENTICATED_ROBOTS_DIRECTIVE);
+    expect(overridden.focusKeyword).toBe("custom service");
+    expect(overridden.schemaType).toBe("Service");
+    expect(overridden.twitterCard).toBe("summary");
+  });
+
+  it("preserves narrative-contract interplay between public-narrative and public-seo", async () => {
+    const { BRAND_NAME, BRAND_TAGLINE } = await import("@/lib/public-seo");
+    const { PUBLIC_MESSAGE_TERMS } = await import("@/lib/public-narrative");
+
+    expect(BRAND_NAME).toBe("QUE");
+    expect(PUBLIC_MESSAGE_TERMS).toContain("time-based");
+    expect(PUBLIC_MESSAGE_TERMS).toContain("operating system");
+    expect(BRAND_TAGLINE.toLowerCase()).toContain("operating system");
+    expect(BRAND_TAGLINE.toLowerCase()).toContain("time-based");
   });
 });

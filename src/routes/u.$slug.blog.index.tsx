@@ -6,6 +6,8 @@ import {
   getPublicTenantBlogIndex,
   type PublicTenantBlogIndexData,
 } from "@/lib/posts.public.functions";
+import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.server";
+import { resolveSocialImage, resolveTwitterCard, buildRobotsDirective } from "@/lib/public-rendering";
 import {
   Search,
   Calendar,
@@ -17,6 +19,7 @@ import {
   BookOpen,
 } from "@/components/icons";
 import { Pin, Tag as TagIcon } from "@/components/editor/editor-glyphs";
+import { TenantPublicShell } from "@/components/public/tenant-public-shell";
 
 interface BlogSearchParams {
   page?: number;
@@ -40,20 +43,25 @@ export const Route = createFileRoute("/u/$slug/blog/")({
   }),
   loader: async ({ params, deps, context }) => {
     const fetchBlogIndex = getPublicTenantBlogIndex;
-    const data = await fetchBlogIndex({
-      data: {
-        companySlug: params.slug,
-        page: deps.page ?? 1,
-        categorySlug: deps.category,
-        tagSlug: deps.tag,
-        search: deps.search,
-      },
-    });
+    const [data, navItems] = await Promise.all([
+      fetchBlogIndex({
+        data: {
+          companySlug: params.slug,
+          page: deps.page ?? 1,
+          categorySlug: deps.category,
+          tagSlug: deps.tag,
+          search: deps.search,
+        },
+      }),
+      getPublicTenantNav({ data: { companySlug: params.slug } }).catch(() => [] as PublicNavItem[]),
+    ]);
+    if (!data) throw notFound();
+    const result = { ...data, navItems: navItems ?? [] };
     context.queryClient.setQueryData(
       ["tenant-blog-index", params.slug, deps.page, deps.category, deps.tag, deps.search],
-      data,
+      result,
     );
-    return data;
+    return result;
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Blog" }] };
@@ -64,16 +72,27 @@ export const Route = createFileRoute("/u/$slug/blog/")({
 
     const description =
       company.tagline || `Read news, articles, and updates from ${company.name}.`;
+    // §193 — Social image: priority chain
+    const ogImage = resolveSocialImage({
+      defaultOgImage: (loaderData as any).seoSettings?.default_og_image,
+      heroImage: company.hero_image_url,
+      companySlug: params.slug,
+    });
+    // §194 — Robots: no per-post overrides at index level
+    const robots = buildRobotsDirective({});
+    const twitterCard = resolveTwitterCard(null, Boolean(ogImage));
     const canonicalUrl = `/u/${params.slug}/blog`;
 
     return {
       meta: [
         { title },
         { name: "description", content: description },
+        { name: "robots", content: robots },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary_large_image" },
+        ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
+        [{ name: "twitter:card" as const, content: twitterCard }],
       ],
       links: [
         { rel: "canonical", href: canonicalUrl },
@@ -141,49 +160,19 @@ function TenantBlogIndexPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Top Tenant Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link
-            to="/u/$slug"
-            params={{ slug: company.slug }}
-            className="flex items-center gap-2.5 font-display text-base font-bold text-foreground transition-opacity hover:opacity-85"
-          >
-            {company.logoUrl ? (
-              <img
-                src={company.logoUrl}
-                alt={company.name}
-                className="h-7 w-7 rounded-md object-contain"
-              />
-            ) : (
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary font-mono text-xs font-semibold text-primary-foreground">
-                {company.name.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <span>{company.name}</span>
-          </Link>
-
-          <nav className="flex items-center gap-3">
-            <Link
-              to="/u/$slug/blog"
-              params={{ slug: company.slug }}
-              className="text-xs font-semibold text-primary"
-            >
-              Blog
-            </Link>
-            <Link
-              to="/u/$slug/book"
-              params={{ slug: company.slug }}
-              className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-all hover:opacity-90"
-            >
-              Book Now
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      {/* Hero / Header Section */}
+    <TenantPublicShell
+      company={{
+        id: (company as any).id ?? "",
+        slug: company.slug,
+        name: company.name,
+        logo_url: company.logoUrl ?? null,
+        accent_color: (company as any).accent_color,
+      }}
+      navItems={(data as any).navItems ?? []}
+      seoSettings={(data as any).seoSettings}
+    >
+      <div className="bg-background text-foreground">
+        {/* Hero / Header Section */}
       <section className="border-b border-border/60 bg-muted/20 py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl space-y-3">
@@ -424,6 +413,7 @@ function TenantBlogIndexPage() {
           </div>
         )}
       </main>
-    </div>
+      </div>
+    </TenantPublicShell>
   );
 }

@@ -14,18 +14,24 @@ import {
   Check,
   BookOpen,
 } from "@/components/icons";
-import { Share2, Tag as TagIcon } from "@/components/editor/editor-glyphs";
+import { BreadcrumbNav } from "@/components/seo/breadcrumb-nav";
+import { resolveSocialImage, resolveTwitterCard, buildRobotsDirective } from "@/lib/public-rendering";
+import { TenantPublicShell } from "@/components/public/tenant-public-shell";
+import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.server";
 import { useState } from "react";
 
 export const Route = createFileRoute("/u/$slug/blog/$postSlug")({
   loader: async ({ params, context }) => {
     const fetchBlogPost = getPublicTenantBlogPost;
-    const data = await fetchBlogPost({
-      data: {
-        companySlug: params.slug,
-        postSlug: params.postSlug,
-      },
-    });
+    const [data, navItems] = await Promise.all([
+      fetchBlogPost({
+        data: {
+          companySlug: params.slug,
+          postSlug: params.postSlug,
+        },
+      }),
+      getPublicTenantNav({ data: { companySlug: params.slug } }).catch(() => [] as PublicNavItem[]),
+    ]);
 
     if (data.redirect) {
       throw redirect({
@@ -38,11 +44,12 @@ export const Route = createFileRoute("/u/$slug/blog/$postSlug")({
       throw notFound();
     }
 
+    const result = { ...data, navItems: navItems ?? [] };
     context.queryClient.setQueryData(
       ["tenant-blog-post", params.slug, params.postSlug],
-      data,
+      result,
     );
-    return data;
+    return result;
   },
   head: ({ loaderData, params }) => {
     if (!loaderData || !loaderData.post) return { meta: [{ title: "Article Not Found" }] };
@@ -55,7 +62,21 @@ export const Route = createFileRoute("/u/$slug/blog/$postSlug")({
       post.excerpt ||
       `Read ${post.title} on the ${company.name} blog.`;
     const canonicalUrl = `/u/${params.slug}/blog/${post.slug}`;
-    const ogImage = (seo.ogImage as string) || post.featuredImageUrl;
+    // §193 — Social image: seo override → post featured image → company default OG → platform SVG
+    const ogImage = resolveSocialImage({
+      seoMetaOgImage: (seo.ogImage as string) || null,
+      contentImage: post.featuredImageUrl || null,
+      defaultOgImage: (loaderData as any).seoSettings?.default_og_image || null,
+      heroImage: company.heroImage || null,
+      companySlug: params.slug,
+    });
+    // §194 — Robots: only published posts are indexable
+    const robots = buildRobotsDirective({
+      contentStatus: post.status as any ?? "published",
+      robotsIndex: (seo.robotsIndex as boolean | undefined) ?? null,
+      robotsFollow: (seo.robotsFollow as boolean | undefined) ?? null,
+    });
+    const twitterCard = resolveTwitterCard(null, Boolean(ogImage));
 
     // SSR-only JSON-LD Schema (Lesson #2 Guard)
     const jsonLd =
@@ -95,13 +116,15 @@ export const Route = createFileRoute("/u/$slug/blog/$postSlug")({
       meta: [
         { title },
         { name: "description", content: description },
+        { name: "robots", content: robots },
         { property: "og:title", content: (seo.ogTitle as string) || title },
         { property: "og:description", content: (seo.ogDescription as string) || description },
         { property: "og:type", content: "article" },
         { property: "og:url", content: canonicalUrl },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
         { property: "article:published_time", content: post.publishedAt },
-        { name: "twitter:card", content: "summary_large_image" },
+        [{ name: "twitter:card" as const, content: twitterCard }],
+        ...(ogImage ? [{ name: "twitter:image" as const, content: ogImage }] : []),
       ],
       links: [
         { rel: "canonical", href: canonicalUrl },
@@ -152,52 +175,22 @@ function TenantBlogPostDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Top Tenant Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link
-            to="/u/$slug"
-            params={{ slug: company.slug }}
-            className="flex items-center gap-2.5 font-display text-base font-bold text-foreground transition-opacity hover:opacity-85"
-          >
-            {company.logoUrl ? (
-              <img
-                src={company.logoUrl}
-                alt={company.name}
-                className="h-7 w-7 rounded-md object-contain"
-              />
-            ) : (
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary font-mono text-xs font-semibold text-primary-foreground">
-                {company.name.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <span>{company.name}</span>
-          </Link>
-
-          <nav className="flex items-center gap-3">
-            <Link
-              to="/u/$slug/blog"
-              params={{ slug: company.slug }}
-              className="text-xs font-semibold text-muted-foreground hover:text-foreground"
-            >
-              All Articles
-            </Link>
-            <Link
-              to="/u/$slug/book"
-              params={{ slug: company.slug }}
-              className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-all hover:opacity-90"
-            >
-              Book Now
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      {/* Main Post Container */}
+    <TenantPublicShell
+      company={{
+        id: (company as any).id ?? "",
+        slug: company.slug,
+        name: company.name,
+        logo_url: company.logoUrl ?? null,
+        accent_color: (company as any).accent_color,
+      }}
+      navItems={(data as any).navItems ?? []}
+      seoSettings={(data as any).seoSettings}
+    >
+      <div className="bg-background text-foreground">
+        {/* Main Post Container */}
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-        {/* Back Link */}
-        <div className="mb-6">
+        {/* Back Link & Visible Breadcrumbs */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/u/$slug/blog"
             params={{ slug: company.slug }}
@@ -206,6 +199,15 @@ function TenantBlogPostDetailPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to all articles</span>
           </Link>
+
+          <BreadcrumbNav
+            items={[
+              { label: "Home", href: `/u/${company.slug}` },
+              { label: "Blog", href: `/u/${company.slug}/blog` },
+              ...(post.primaryCategory ? [{ label: post.primaryCategory.name, href: `/u/${company.slug}/blog?category=${post.primaryCategory.slug}` }] : []),
+              { label: post.title },
+            ]}
+          />
         </div>
 
         {/* Post Meta Header */}
@@ -335,6 +337,7 @@ function TenantBlogPostDetailPage() {
           </div>
         </div>
       </main>
-    </div>
+      </div>
+    </TenantPublicShell>
   );
 }

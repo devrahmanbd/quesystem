@@ -1,7 +1,7 @@
 /**
- * Phase 3.4 — Public performance and SEO.
+ * Phase 3.4 & Phase J — Public performance and SEO.
  *
- * One typed contract (`PUBLIC_SEO_CONTRACT_VERSION 3.4.0`) governs every
+ * One typed contract (`PUBLIC_SEO_CONTRACT_VERSION 4.0.0`) governs every
  * public surface's machine-readable identity and every authenticated
  * surface's exclusion from search engines. The landing architecture
  * (§3.3) decides WHAT the visitor sees; this contract decides how the
@@ -22,6 +22,9 @@
  *       generated from the brand source of truth, never hand-typed JSON.
  *   R6. The sitemap statically covers every public route; robots.txt
  *       denies every gated path and points at the sitemap.
+ *   R7. Per-object SEO overrides (Step 186): canonical override, robotsIndex,
+ *       robotsFollow, focusKeyword, schemaType, and schemaData pass through
+ *       the governed public-seo contract.
  *
  * The audit comments here quote the directive tokens; visitors never read
  * this source.
@@ -31,7 +34,7 @@
 // Versioned contract marker.
 // ---------------------------------------------------------------------------
 
-export const PUBLIC_SEO_CONTRACT_VERSION = "3.4.0";
+export const PUBLIC_SEO_CONTRACT_VERSION = "4.0.0";
 
 // ---------------------------------------------------------------------------
 // R1 — Robots directives. Public surfaces stay indexable; everything behind
@@ -116,6 +119,20 @@ export interface PerRouteMetaInput {
   description?: string;
   /** Override when a page carries its own hero image. */
   ogImage?: string;
+  /** Step 186: per-object canonical override */
+  canonicalOverride?: string;
+  /** Step 186: per-object indexing directive (false = closed/noindex) */
+  robotsIndex?: boolean;
+  /** Step 186: per-object follow directive (false = nofollow) */
+  robotsFollow?: boolean;
+  /** Step 186: target focus keyword */
+  focusKeyword?: string;
+  /** Step 186: structured data schema type */
+  schemaType?: string;
+  /** Step 186: arbitrary structured data payload */
+  schemaData?: Record<string, unknown>;
+  /** Step 186: per-network Twitter card override */
+  twitterCard?: "summary" | "summary_large_image";
 }
 
 export interface PublicMetaOutput {
@@ -130,6 +147,9 @@ export interface PublicMetaOutput {
   ogImage: string;
   twitterCard: string;
   twitterImage: string;
+  focusKeyword?: string;
+  schemaType?: string;
+  schemaData?: Record<string, unknown>;
 }
 
 export const META_TITLE_MAX = 60;
@@ -229,19 +249,34 @@ export function metadataForRoute(input: PerRouteMetaInput, base: string): Public
       `metadataForRoute(${input.path}): invalid copy — ${validation.reasons.join("; ")}`,
     );
   }
-  const canonical = joinCanonical(base, input.path);
+  const canonical = input.canonicalOverride
+    ? input.canonicalOverride
+    : joinCanonical(base, input.path);
+
+  const robots =
+    input.robotsIndex === false
+      ? AUTHENTICATED_ROBOTS_DIRECTIVE
+      : input.robotsFollow === false
+      ? "index, nofollow"
+      : PUBLIC_ROBOTS_DIRECTIVE;
+
+  const twitterCard = input.twitterCard ?? BRAND_TWITTER_CARD;
+
   return {
     title: validation.title,
     description: validation.description,
     canonical,
-    robots: PUBLIC_ROBOTS_DIRECTIVE,
+    robots,
     ogTitle: validation.title,
     ogDescription: validation.description,
     ogType: "website",
     ogSiteName: BRAND_OG_SITE_NAME,
     ogImage: input.ogImage ?? BRAND_OG_IMAGE_PATH,
-    twitterCard: BRAND_TWITTER_CARD,
+    twitterCard,
     twitterImage: input.ogImage ?? BRAND_OG_IMAGE_PATH,
+    focusKeyword: input.focusKeyword,
+    schemaType: input.schemaType,
+    schemaData: input.schemaData,
   };
 }
 
