@@ -63,7 +63,7 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
       }
     }
 
-    const tree = theme.build();
+    const tree = theme.buildTree(data.name);
 
     const { data: doc, error } = await context.supabase
       .from("builder_documents")

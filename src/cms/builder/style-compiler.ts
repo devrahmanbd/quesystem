@@ -201,10 +201,10 @@ export function compileBlockClasses(
     }
   }
 
-  // 4. Motion preset token
-  if (block.motionPreset) {
+  // 4. Motion preset token (Step 118)
+  if (block.motionPreset && block.motionPreset !== "none") {
     const safeMotion = block.motionPreset.trim();
-    if (SAFE_CUSTOM_CLASS_REGEX.test(safeMotion)) {
+    if (["fade-in", "slide-up", "scale-in"].includes(safeMotion)) {
       classes.push(`q-motion-${safeMotion}`);
     }
   }

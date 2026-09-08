@@ -14,6 +14,7 @@ import {
 import { blockRegistry } from "@/cms/blocks/registry";
 import { validateLink } from "@/cms/builder/responsive-engine";
 import { treeToPersistedBlocks } from "@/lib/builder-normalize";
+import { auditTreeContrast } from "@/cms/builder/contrast-guard";
 
 /**
  * Step 96: Enterprise publish pipeline.
@@ -24,9 +25,10 @@ import { treeToPersistedBlocks } from "@/lib/builder-normalize";
  * 3. Closed block vocabulary check (type in BLOCK_KINDS).
  * 4. Per-block props schema validation against the block registry.
  * 5. URL protocol sanitization (rejects javascript:, data:, vbscript:).
- * 6. Capability check: requires 'pages.publish' in the target workspace.
- * 7. Rate limit: sensitive 'content.publish' tier, fail-closed policy.
- * 8. Atomic execution: snapshots page_version, bumps operation_version/render_version,
+ * 6. Contrast guard validation (blocks sub-AA contrast per ACCESSIBILITY_TRUST_CONTRACT_VERSION 8.0.0).
+ * 7. Capability check: requires 'pages.publish' in the target workspace.
+ * 8. Rate limit: sensitive 'content.publish' tier, fail-closed policy.
+ * 9. Atomic execution: snapshots page_version, bumps operation_version/render_version,
  *    updates published_version_id and status='published', appends to page_lifecycle_events.
  */
 
@@ -49,7 +51,11 @@ export type ValidationErrorDetail = {
 
 export type PayloadValidationResult =
   | { ok: true; tree: BuilderTree; flatBlocks: unknown[] }
-  | { ok: false; code: "PAYLOAD_TOO_LARGE" | "INVALID_SCHEMA" | "INVALID_BLOCK" | "XSS_DETECTED"; detail: string };
+  | {
+      ok: false;
+      code: "PAYLOAD_TOO_LARGE" | "INVALID_SCHEMA" | "INVALID_BLOCK" | "XSS_DETECTED" | "CONTRAST_VIOLATION";
+      detail: string;
+    };
 
 const DANGEROUS_PROTOCOLS = /^(javascript|data|vbscript|file):/i;
 
@@ -162,6 +168,17 @@ export function validatePublishPayload(input: unknown): PayloadValidationResult 
         }
       }
     }
+  }
+
+  // 7. Contrast Guard (Step 120 per ACCESSIBILITY_TRUST_CONTRACT_VERSION 8.0.0)
+  const contrastReport = auditTreeContrast(tree);
+  if (!contrastReport.valid) {
+    const first = contrastReport.violations[0];
+    return {
+      ok: false,
+      code: "CONTRAST_VIOLATION",
+      detail: `Publish blocked: accessibility contrast failure. ${first?.detail ?? "Sub-AA contrast detected."}`,
+    };
   }
 
   // Convert to flat blocks for compatibility with legacy public render readers
