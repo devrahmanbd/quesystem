@@ -448,6 +448,76 @@ export type ClipboardPayload =
   | { kind: "section"; section: BuilderTree["root"][number] };
 
 /**
+ * Step 122: Style-only clipboard payload.
+ * Transports block styles, responsive overrides, customClasses, and motion presets
+ * across blocks without altering widget props or structural identity.
+ */
+export interface StyleClipboardPayload {
+  style?: StyledBlock["style"];
+  responsive?: StyledBlock["responsive"];
+  customClasses?: string[];
+  motionPreset?: string;
+}
+
+/**
+ * Copy only the style properties from a block.
+ */
+export function copyBlockStyle(tree: BuilderTree, blockId: string): StyleClipboardPayload | null {
+  const lookup = findElement(tree, blockId);
+  if (!lookup.found || lookup.kind !== "block") return null;
+
+  const { sectionIndex, columnIndex, blockIndex } = lookup.location as {
+    sectionIndex: number;
+    columnIndex: number;
+    blockIndex: number;
+  };
+  const block = tree.root[sectionIndex].columns[columnIndex].blocks[blockIndex];
+
+  return {
+    style: block.style ? deepCloneTyped(block.style) : undefined,
+    responsive: block.responsive ? deepCloneTyped(block.responsive) : undefined,
+    customClasses: block.customClasses ? [...block.customClasses] : undefined,
+    motionPreset: block.motionPreset,
+  };
+}
+
+/**
+ * Paste style properties onto a destination block without altering its props, type, id, or anchor.
+ */
+export function pasteBlockStyle(
+  tree: BuilderTree,
+  targetBlockId: string,
+  payload: StyleClipboardPayload,
+): TreeOpResult {
+  const lookup = findElement(tree, targetBlockId);
+  if (!lookup.found || lookup.kind !== "block") {
+    return { ok: false, reason: "not-found", detail: "Target block not found for style paste." };
+  }
+
+  const next: BuilderTree = {
+    ...tree,
+    root: tree.root.map((section) => ({
+      ...section,
+      columns: section.columns.map((column) => ({
+        ...column,
+        blocks: column.blocks.map((block) => {
+          if (block.id !== targetBlockId) return block;
+          return {
+            ...block,
+            style: payload.style ? deepCloneTyped(payload.style) : undefined,
+            responsive: payload.responsive ? deepCloneTyped(payload.responsive) : undefined,
+            customClasses: payload.customClasses ? [...payload.customClasses] : undefined,
+            motionPreset: payload.motionPreset,
+          };
+        }),
+      })),
+    })),
+  };
+
+  return { ok: true, tree: next };
+}
+
+/**
  * Copy element into the internal clipboard. Returns null if not found.
  * (No system clipboard access — no innerHTML injection risk.)
  */

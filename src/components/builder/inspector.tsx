@@ -42,13 +42,16 @@ export function Inspector({
   onClearSelection,
   onUpdateGlobalStyles,
   onSwitchDevice,
+  onCopyStyle,
+  onPasteStyle,
 }: {
   tree: BuilderTree;
   selectedId: string | null;
   device?: DeviceMode;
   onSwitchDevice?: (device: DeviceMode) => void;
-  device?: DeviceMode;
   onInsert: (kind: BlockKind) => void;
+  onCopyStyle?: (blockId: string) => void;
+  onPasteStyle?: (blockId: string) => void;
   onUpdateBlockProp: (blockId: string, key: string, value: unknown) => void;
   onUpdateBlockStyle: (blockId: string, styleKey: string, value: string) => void;
   onUpdateResponsiveStyle?: (
@@ -182,6 +185,8 @@ export function Inspector({
                 device={device}
                 globalStyles={tree.globalStyles}
                 onSwitchDevice={onSwitchDevice}
+                onCopyStyle={onCopyStyle}
+                onPasteStyle={onPasteStyle}
                 onUpdateStyle={(styleKey, value) => {
                   if (device === "desktop" || !onUpdateResponsiveStyle) {
                     onUpdateBlockStyle(selectedBlock!.id, styleKey, value);
@@ -256,8 +261,9 @@ function GeneralTab({
     <div className="space-y-3 p-3">
       {/* Eyebrow field */}
       {("eyebrow" in props || block.type === "hero") && (
-        <PropField label="Eyebrow">
+        <PropField label="Eyebrow" htmlFor={`prop-eyebrow-${block.id}`}>
           <input
+            id={`prop-eyebrow-${block.id}`}
             type="text"
             value={(props.eyebrow as string) ?? ""}
             onChange={(e) => onUpdateProp("eyebrow", e.target.value)}
@@ -271,8 +277,9 @@ function GeneralTab({
       {("title" in props || block.type === "hero" || block.type === "cta") && (
         <div className="grid grid-cols-3 gap-2">
           <div className="col-span-2">
-            <PropField label="Title">
+            <PropField label="Title" htmlFor={`prop-title-${block.id}`}>
               <input
+                id={`prop-title-${block.id}`}
                 type="text"
                 value={(props.title as string) ?? ""}
                 onChange={(e) => onUpdateProp("title", e.target.value)}
@@ -282,8 +289,9 @@ function GeneralTab({
             </PropField>
           </div>
           <div>
-            <PropField label="HTML Tag">
+            <PropField label="HTML Tag" htmlFor={`prop-heading-level-${block.id}`}>
               <select
+                id={`prop-heading-level-${block.id}`}
                 value={(props.headingLevel as string) ?? (block.type === "hero" ? "h1" : "h2")}
                 onChange={(e) => onUpdateProp("headingLevel", e.target.value)}
                 className="w-full rounded border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
@@ -302,8 +310,9 @@ function GeneralTab({
 
       {/* Subtitle / Description */}
       {("subtitle" in props) && (
-        <PropField label="Subtitle">
+        <PropField label="Subtitle" htmlFor={`prop-subtitle-${block.id}`}>
           <input
+            id={`prop-subtitle-${block.id}`}
             type="text"
             value={(props.subtitle as string) ?? ""}
             onChange={(e) => onUpdateProp("subtitle", e.target.value)}
@@ -317,9 +326,11 @@ function GeneralTab({
       {("body" in props) && (
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <label className="text-[10px] font-medium text-muted-foreground">Body Content</label>
+            <label htmlFor={`prop-body-${block.id}`} className="text-[10px] font-medium text-muted-foreground">Body Content</label>
             {"format" in props && (
               <select
+                id={`prop-format-${block.id}`}
+                aria-label="Content format"
                 value={(props.format as string) ?? "plain"}
                 onChange={(e) => onUpdateProp("format", e.target.value)}
                 className="rounded border border-border bg-background px-1 py-0.5 text-[9px]"
@@ -331,6 +342,7 @@ function GeneralTab({
             )}
           </div>
           <textarea
+            id={`prop-body-${block.id}`}
             value={(props.body as string) ?? ""}
             onChange={(e) => onUpdateProp("body", e.target.value)}
             placeholder="Enter paragraphs or markdown..."
@@ -352,8 +364,9 @@ function GeneralTab({
               <span className="rounded bg-primary/10 px-1 py-0.5 text-[9px] text-primary">Attached</span>
             )}
           </div>
-          <PropField label="Image URL">
+          <PropField label="Image URL" htmlFor={`prop-image-url-${block.id}`}>
             <input
+              id={`prop-image-url-${block.id}`}
               type="url"
               value={(props.imageUrl as string) ?? ""}
               onChange={(e) => onUpdateProp("imageUrl", e.target.value)}
@@ -361,12 +374,14 @@ function GeneralTab({
               className="w-full rounded border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
             />
           </PropField>
-          <PropField label="Alt Text (Accessibility & SEO)">
+          <PropField label="Alt Text (Accessibility & SEO)" htmlFor={`prop-image-alt-${block.id}`}>
             <input
+              id={`prop-image-alt-${block.id}`}
               type="text"
               value={(props.imageAlt as string) ?? ""}
               onChange={(e) => onUpdateProp("imageAlt", e.target.value)}
               placeholder="Describe image for screen readers"
+              aria-describedby={props.imageUrl && !props.imageAlt ? `image-alt-warning-${block.id}` : undefined}
               className={`w-full rounded border px-2 py-1 text-xs focus:outline-none ${
                 props.imageUrl && !props.imageAlt
                   ? "border-warning bg-warning/5"
@@ -375,7 +390,7 @@ function GeneralTab({
             />
           </PropField>
           {Boolean(props.imageUrl && !props.imageAlt) && (
-            <p className="text-[10px] text-warning">
+            <p id={`image-alt-warning-${block.id}`} role="status" className="text-[10px] text-warning">
               Alt text is strongly recommended for accessibility.
             </p>
           )}
@@ -402,8 +417,9 @@ function GeneralTab({
             )}
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <PropField label="Button Text">
+            <PropField label="Button Text" htmlFor={`prop-cta-label-${block.id}`}>
               <input
+                id={`prop-cta-label-${block.id}`}
                 type="text"
                 value={(props.ctaLabel as string) ?? ""}
                 onChange={(e) => onUpdateProp("ctaLabel", e.target.value)}
@@ -411,8 +427,9 @@ function GeneralTab({
                 className="w-full rounded border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
               />
             </PropField>
-            <PropField label="Target Window">
+            <PropField label="Target Window" htmlFor={`prop-link-target-${block.id}`}>
               <select
+                id={`prop-link-target-${block.id}`}
                 value={(props.linkTarget as string) ?? "_self"}
                 onChange={(e) => onUpdateProp("linkTarget", e.target.value)}
                 className="w-full rounded border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
@@ -422,12 +439,15 @@ function GeneralTab({
               </select>
             </PropField>
           </div>
-          <PropField label="Destination Link">
+          <PropField label="Destination Link" htmlFor={`prop-cta-href-${block.id}`}>
             <input
+              id={`prop-cta-href-${block.id}`}
               type="text"
               value={(props.ctaHref as string) ?? ""}
               onChange={(e) => onUpdateProp("ctaHref", e.target.value)}
               placeholder="/services or https://..."
+              aria-invalid={linkValidation && !linkValidation.ok ? "true" : undefined}
+              aria-describedby={linkValidation && !linkValidation.ok ? `cta-link-error-${block.id}` : undefined}
               className={`w-full rounded border px-2 py-1 text-xs focus:outline-none ${
                 linkValidation && !linkValidation.ok
                   ? "border-destructive bg-destructive/5"
@@ -436,7 +456,9 @@ function GeneralTab({
             />
           </PropField>
           {linkValidation && !linkValidation.ok && (
-            <p className="text-[10px] text-destructive">{linkValidation.error}</p>
+            <p id={`cta-link-error-${block.id}`} role="alert" className="text-[10px] text-destructive">
+              {linkValidation.error}
+            </p>
           )}
         </div>
       )}
@@ -544,34 +566,40 @@ function AdvancedTab({
     <div className="space-y-4 p-3 text-xs">
       {/* Element Anchor / ID */}
       <div className="space-y-1">
-        <label className="block text-[10px] font-semibold text-foreground">
+        <label htmlFor={`adv-anchor-${block.id}`} className="block text-[10px] font-semibold text-foreground">
           Element ID / Anchor
         </label>
         <div className="flex items-center rounded border border-border bg-background px-2 py-1">
           <span className="text-muted-foreground">#</span>
           <input
+            id={`adv-anchor-${block.id}`}
             type="text"
             value={block.anchor ?? ""}
             onChange={(e) => onUpdateAdvanced({ anchor: e.target.value })}
             placeholder="about-section"
+            aria-invalid={!anchorValidation.ok ? "true" : undefined}
+            aria-describedby={!anchorValidation.ok ? `anchor-error-${block.id}` : undefined}
             className="ml-1 w-full bg-transparent text-xs focus:outline-none"
           />
         </div>
         {!anchorValidation.ok && (
-          <p className="text-[10px] text-destructive">{anchorValidation.error}</p>
+          <p id={`anchor-error-${block.id}`} role="alert" className="text-[10px] text-destructive">
+            {anchorValidation.error}
+          </p>
         )}
         <p className="text-[9px] text-muted-foreground">
-          Enables direct jump links like <code className="font-mono">#{block.anchor || "id"}</code>
+          Allows deep-linking to this element from nav links and buttons (e.g. #about-section).
         </p>
       </div>
 
       {/* Custom CSS Classes allowlist */}
       <div className="space-y-1">
-        <label className="block text-[10px] font-semibold text-foreground">
+        <label htmlFor={`adv-class-${block.id}`} className="block text-[10px] font-semibold text-foreground">
           CSS Classes ({classes.length}/10)
         </label>
         <div className="flex gap-1">
           <input
+            id={`adv-class-${block.id}`}
             type="text"
             value={newClass}
             onChange={(e) => setNewClass(e.target.value)}
@@ -644,10 +672,11 @@ function AdvancedTab({
 
       {/* Entrance Motion Preset */}
       <div className="space-y-1">
-        <label className="block text-[10px] font-semibold text-foreground">
+        <label htmlFor={`adv-motion-${block.id}`} className="block text-[10px] font-semibold text-foreground">
           Entrance Motion Preset
         </label>
         <select
+          id={`adv-motion-${block.id}`}
           value={block.motionPreset ?? "none"}
           onChange={(e) => onUpdateAdvanced({ motionPreset: e.target.value === "none" ? "" : e.target.value })}
           className="w-full rounded border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
@@ -689,6 +718,8 @@ function StyleTab({
   device = "desktop",
   globalStyles,
   onSwitchDevice,
+  onCopyStyle,
+  onPasteStyle,
   onUpdateStyle,
   onClearOverride,
 }: {
@@ -696,6 +727,8 @@ function StyleTab({
   device?: DeviceMode;
   globalStyles?: GlobalStyles;
   onSwitchDevice?: (device: DeviceMode) => void;
+  onCopyStyle?: (blockId: string) => void;
+  onPasteStyle?: (blockId: string) => void;
   onUpdateStyle: (key: string, value: string) => void;
   onClearOverride?: (key: string) => void;
 }) {
@@ -723,6 +756,37 @@ function StyleTab({
 
   return (
     <div className="divide-y divide-border">
+      {/* Step 122: Quick Style Actions (Copy / Paste Style) */}
+      {(onCopyStyle || onPasteStyle) && (
+        <div className="flex items-center justify-between border-b border-border bg-card/60 px-3 py-1.5 text-[11px]">
+          <span className="font-semibold text-muted-foreground uppercase tracking-wider text-[9px]">Style Clipboard</span>
+          <div className="flex items-center gap-1.5">
+            {onCopyStyle && (
+              <button
+                type="button"
+                onClick={() => onCopyStyle(block.id)}
+                title="Copy block style (⌥⌘C)"
+                className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 font-medium hover:bg-accent hover:text-foreground"
+              >
+                <QueIcon name="palette" size={11} />
+                Copy
+              </button>
+            )}
+            {onPasteStyle && (
+              <button
+                type="button"
+                onClick={() => onPasteStyle(block.id)}
+                title="Paste block style (⌥⌘V)"
+                className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 font-medium hover:bg-accent hover:text-foreground"
+              >
+                <QueIcon name="check" size={11} />
+                Paste
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Step 119: Responsive Device Tabs */}
       <div className="flex border-b border-border bg-muted/20 p-1.5 gap-1">
         {(["desktop", "tablet", "mobile"] as const).map((d) => (
@@ -1364,17 +1428,21 @@ function accordionStyleKeys(id: StyleAccordionId): string[] {
 
 function PropField({
   label,
+  htmlFor,
   badge,
   children,
 }: {
   label: string;
+  htmlFor?: string;
   badge?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
-        <label className="text-[10px] font-medium text-muted-foreground">{label}</label>
+        <label htmlFor={htmlFor} className="text-[10px] font-medium text-muted-foreground">
+          {label}
+        </label>
         {badge}
       </div>
       {children}
@@ -1397,12 +1465,14 @@ function DimensionWithUnitInput({
   const match = current.match(/^([\d.-]+)(px|rem|%|vw|vh|em)?$/);
   const numVal = match ? match[1] : current;
   const unitVal = match && match[2] ? match[2] : "px";
+  const inputId = `dim-${styleKey}`;
 
   return (
     <div>
-      <label className="block text-[10px] text-muted-foreground">{label}</label>
+      <label htmlFor={inputId} className="block text-[10px] text-muted-foreground">{label}</label>
       <div className="mt-0.5 flex">
         <input
+          id={inputId}
           type="text"
           value={numVal}
           onChange={(e) => {
@@ -1413,6 +1483,7 @@ function DimensionWithUnitInput({
           className="w-full rounded-l border border-r-0 border-border bg-background px-2 py-1 text-xs"
         />
         <select
+          aria-label={`${label} unit`}
           value={unitVal}
           onChange={(e) => {
             if (numVal) onUpdate(styleKey, `${numVal}${e.target.value}`);

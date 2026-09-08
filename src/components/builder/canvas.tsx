@@ -42,6 +42,8 @@ export function BuilderCanvas({
   onAddSection,
   onMoveBlock,
   onDuplicateBlock,
+  onCopyStyle,
+  onPasteStyle,
   onUpdateBlockProp,
   tenant,
 }: {
@@ -58,6 +60,9 @@ export function BuilderCanvas({
   onMoveBlock: (blockId: string, toColumnId: string, toIndex: number) => void;
   /** Duplicate the block in-place (step 86). */
   onDuplicateBlock: (blockId: string) => void;
+  /** Step 122: Style-only copy / paste */
+  onCopyStyle?: (blockId: string) => void;
+  onPasteStyle?: (blockId: string) => void;
   /** Inline prop update from contenteditable commit (step 88). */
   onUpdateBlockProp: (blockId: string, key: string, value: unknown) => void;
   tenant: TenantData;
@@ -73,7 +78,7 @@ export function BuilderCanvas({
 
   return (
     <div
-      className="flex-1 overflow-auto bg-muted/40 p-6"
+      className="flex-1 overflow-x-auto overflow-y-auto bg-muted/40 p-2 sm:p-4 md:p-6"
       data-testid="builder-canvas"
       data-device={device}
       onClick={(e) => {
@@ -84,7 +89,7 @@ export function BuilderCanvas({
         <EmptyCanvas onAddSection={onAddSection} />
       ) : (
         <div
-          className="mx-auto w-full bg-white text-neutral-900 shadow-sm transition-[max-width] duration-200"
+          className="mx-auto w-full max-w-full bg-white text-neutral-900 shadow-sm transition-[max-width] duration-200"
           style={{ maxWidth: DEVICE_FRAME_MAX[device] }}
           data-testid="builder-frame"
         >
@@ -100,6 +105,8 @@ export function BuilderCanvas({
               onRemoveBlock={onRemoveBlock}
               onMoveBlock={onMoveBlock}
               onDuplicateBlock={onDuplicateBlock}
+              onCopyStyle={onCopyStyle}
+              onPasteStyle={onPasteStyle}
               onUpdateBlockProp={onUpdateBlockProp}
               tenant={tenant}
               columns={section.columns}
@@ -123,6 +130,8 @@ function CanvasSection({
   onRemoveBlock,
   onMoveBlock,
   onDuplicateBlock,
+  onCopyStyle,
+  onPasteStyle,
   onUpdateBlockProp,
   tenant,
   globalStyles,
@@ -137,6 +146,8 @@ function CanvasSection({
   onRemoveBlock: (blockId: string) => void;
   onMoveBlock: (blockId: string, toColumnId: string, toIndex: number) => void;
   onDuplicateBlock: (blockId: string) => void;
+  onCopyStyle?: (blockId: string) => void;
+  onPasteStyle?: (blockId: string) => void;
   onUpdateBlockProp: (blockId: string, key: string, value: unknown) => void;
   tenant: TenantData;
   globalStyles?: GlobalStyles;
@@ -178,6 +189,8 @@ function CanvasSection({
           onRemoveBlock={onRemoveBlock}
           onMoveBlock={onMoveBlock}
           onDuplicateBlock={onDuplicateBlock}
+          onCopyStyle={onCopyStyle}
+          onPasteStyle={onPasteStyle}
           onUpdateBlockProp={onUpdateBlockProp}
           tenant={tenant}
           globalStyles={globalStyles}
@@ -197,6 +210,8 @@ function CanvasColumn({
   onRemoveBlock,
   onMoveBlock,
   onDuplicateBlock,
+  onCopyStyle,
+  onPasteStyle,
   onUpdateBlockProp,
   tenant,
   globalStyles,
@@ -210,6 +225,8 @@ function CanvasColumn({
   onRemoveBlock: (blockId: string) => void;
   onMoveBlock: (blockId: string, toColumnId: string, toIndex: number) => void;
   onDuplicateBlock: (blockId: string) => void;
+  onCopyStyle?: (blockId: string) => void;
+  onPasteStyle?: (blockId: string) => void;
   onUpdateBlockProp: (blockId: string, key: string, value: unknown) => void;
   tenant: TenantData;
   globalStyles?: GlobalStyles;
@@ -278,6 +295,8 @@ function CanvasColumn({
             onInsertIntoColumn={onInsertIntoColumn}
             onRemoveBlock={onRemoveBlock}
             onDuplicateBlock={onDuplicateBlock}
+            onCopyStyle={onCopyStyle}
+            onPasteStyle={onPasteStyle}
             onUpdateBlockProp={onUpdateBlockProp}
             tenant={tenant}
             globalStyles={globalStyles}
@@ -339,6 +358,8 @@ function EditableBlock({
   onInsertIntoColumn,
   onRemoveBlock,
   onDuplicateBlock,
+  onCopyStyle,
+  onPasteStyle,
   onUpdateBlockProp,
   tenant,
   globalStyles,
@@ -353,6 +374,8 @@ function EditableBlock({
   onInsertIntoColumn: (columnId: string) => void;
   onRemoveBlock: (blockId: string) => void;
   onDuplicateBlock: (blockId: string) => void;
+  onCopyStyle?: (blockId: string) => void;
+  onPasteStyle?: (blockId: string) => void;
   onUpdateBlockProp: (blockId: string, key: string, value: unknown) => void;
   tenant: TenantData;
   globalStyles?: GlobalStyles;
@@ -464,6 +487,30 @@ function EditableBlock({
           >
             <QueIcon name="clipboard-list" size={14} />
           </button>
+          {/* Step 122: Copy Style */}
+          {onCopyStyle && (
+            <button
+              type="button"
+              onClick={() => onCopyStyle(block.id)}
+              aria-label="Copy block style (⌥⌘C)"
+              title="Copy style only (⌥⌘C)"
+              className="rounded p-1 hover:bg-primary-foreground/20"
+            >
+              <QueIcon name="palette" size={14} />
+            </button>
+          )}
+          {/* Step 122: Paste Style */}
+          {onPasteStyle && (
+            <button
+              type="button"
+              onClick={() => onPasteStyle(block.id)}
+              aria-label="Paste block style (⌥⌘V)"
+              title="Paste style only (⌥⌘V)"
+              className="rounded p-1 hover:bg-primary-foreground/20"
+            >
+              <QueIcon name="check" size={14} />
+            </button>
+          )}
           {/* Remove */}
           <button
             type="button"
