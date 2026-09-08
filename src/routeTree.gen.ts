@@ -52,6 +52,7 @@ import { Route as USlugLoginRouteImport } from './routes/u.$slug.login'
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
 import { Route as USlugAccountRouteImport } from './routes/u.$slug.account'
 import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
+import { Route as USlugSplatRouteImport } from './routes/u.$slug.$'
 import { Route as EmbedQueEmbedV2RouteImport } from './routes/embed/que-embed.v2'
 import { Route as EmbedQueEmbedV1RouteImport } from './routes/embed/que-embed.v1'
 import { Route as ApiV1WebhooksRouteImport } from './routes/api/v1/webhooks'
@@ -71,6 +72,7 @@ import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardStaffOverridesRouteImport } from './routes/_authenticated/dashboard.staff-overrides'
 import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authenticated/dashboard.staff'
 import { Route as AuthenticatedDashboardServicesRouteImport } from './routes/_authenticated/dashboard.services'
+import { Route as AuthenticatedDashboardSeoRouteImport } from './routes/_authenticated/dashboard.seo'
 import { Route as AuthenticatedDashboardSecurityRouteImport } from './routes/_authenticated/dashboard.security'
 import { Route as AuthenticatedDashboardReviewsRouteImport } from './routes/_authenticated/dashboard.reviews'
 import { Route as AuthenticatedDashboardReliabilityRouteImport } from './routes/_authenticated/dashboard.reliability'
@@ -375,6 +377,11 @@ const USlugPageSlugRoute = USlugPageSlugRouteImport.update({
   path: '/$pageSlug',
   getParentRoute: () => USlugRoute,
 } as any)
+const USlugSplatRoute = USlugSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => USlugRoute,
+} as any)
 const EmbedQueEmbedV2Route = EmbedQueEmbedV2RouteImport.update({
   id: '/embed/que-embed/v2',
   path: '/embed/que-embed/v2',
@@ -474,6 +481,12 @@ const AuthenticatedDashboardServicesRoute =
   AuthenticatedDashboardServicesRouteImport.update({
     id: '/services',
     path: '/services',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardSeoRoute =
+  AuthenticatedDashboardSeoRouteImport.update({
+    id: '/seo',
+    path: '/seo',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardSecurityRoute =
@@ -1073,6 +1086,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/reliability': typeof AuthenticatedDashboardReliabilityRoute
   '/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
+  '/dashboard/seo': typeof AuthenticatedDashboardSeoRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
@@ -1092,6 +1106,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/webhooks': typeof ApiV1WebhooksRoute
   '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
   '/embed/que-embed/v2': typeof EmbedQueEmbedV2Route
+  '/u/$slug/$': typeof USlugSplatRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -1222,6 +1237,7 @@ export interface FileRoutesByTo {
   '/dashboard/reliability': typeof AuthenticatedDashboardReliabilityRoute
   '/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
+  '/dashboard/seo': typeof AuthenticatedDashboardSeoRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
@@ -1241,6 +1257,7 @@ export interface FileRoutesByTo {
   '/api/v1/webhooks': typeof ApiV1WebhooksRoute
   '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
   '/embed/que-embed/v2': typeof EmbedQueEmbedV2Route
+  '/u/$slug/$': typeof USlugSplatRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -1375,6 +1392,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/reliability': typeof AuthenticatedDashboardReliabilityRoute
   '/_authenticated/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/_authenticated/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
+  '/_authenticated/dashboard/seo': typeof AuthenticatedDashboardSeoRoute
   '/_authenticated/dashboard/services': typeof AuthenticatedDashboardServicesRoute
   '/_authenticated/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/_authenticated/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
@@ -1394,6 +1412,7 @@ export interface FileRoutesById {
   '/api/v1/webhooks': typeof ApiV1WebhooksRoute
   '/embed/que-embed/v1': typeof EmbedQueEmbedV1Route
   '/embed/que-embed/v2': typeof EmbedQueEmbedV2Route
+  '/u/$slug/$': typeof USlugSplatRoute
   '/u/$slug/$pageSlug': typeof USlugPageSlugRoute
   '/u/$slug/account': typeof USlugAccountRoute
   '/u/$slug/book': typeof USlugBookRoute
@@ -1528,6 +1547,7 @@ export interface FileRouteTypes {
     | '/dashboard/reliability'
     | '/dashboard/reviews'
     | '/dashboard/security'
+    | '/dashboard/seo'
     | '/dashboard/services'
     | '/dashboard/staff'
     | '/dashboard/staff-overrides'
@@ -1547,6 +1567,7 @@ export interface FileRouteTypes {
     | '/api/v1/webhooks'
     | '/embed/que-embed/v1'
     | '/embed/que-embed/v2'
+    | '/u/$slug/$'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
     | '/u/$slug/book'
@@ -1677,6 +1698,7 @@ export interface FileRouteTypes {
     | '/dashboard/reliability'
     | '/dashboard/reviews'
     | '/dashboard/security'
+    | '/dashboard/seo'
     | '/dashboard/services'
     | '/dashboard/staff'
     | '/dashboard/staff-overrides'
@@ -1696,6 +1718,7 @@ export interface FileRouteTypes {
     | '/api/v1/webhooks'
     | '/embed/que-embed/v1'
     | '/embed/que-embed/v2'
+    | '/u/$slug/$'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
     | '/u/$slug/book'
@@ -1829,6 +1852,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/reliability'
     | '/_authenticated/dashboard/reviews'
     | '/_authenticated/dashboard/security'
+    | '/_authenticated/dashboard/seo'
     | '/_authenticated/dashboard/services'
     | '/_authenticated/dashboard/staff'
     | '/_authenticated/dashboard/staff-overrides'
@@ -1848,6 +1872,7 @@ export interface FileRouteTypes {
     | '/api/v1/webhooks'
     | '/embed/que-embed/v1'
     | '/embed/que-embed/v2'
+    | '/u/$slug/$'
     | '/u/$slug/$pageSlug'
     | '/u/$slug/account'
     | '/u/$slug/book'
@@ -2267,6 +2292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof USlugPageSlugRouteImport
       parentRoute: typeof USlugRoute
     }
+    '/u/$slug/$': {
+      id: '/u/$slug/$'
+      path: '/$'
+      fullPath: '/u/$slug/$'
+      preLoaderRoute: typeof USlugSplatRouteImport
+      parentRoute: typeof USlugRoute
+    }
     '/embed/que-embed/v2': {
       id: '/embed/que-embed/v2'
       path: '/embed/que-embed/v2'
@@ -2398,6 +2430,13 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/dashboard/services'
       preLoaderRoute: typeof AuthenticatedDashboardServicesRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/seo': {
+      id: '/_authenticated/dashboard/seo'
+      path: '/seo'
+      fullPath: '/dashboard/seo'
+      preLoaderRoute: typeof AuthenticatedDashboardSeoRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/security': {
@@ -3144,6 +3183,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardReliabilityRoute: typeof AuthenticatedDashboardReliabilityRoute
   AuthenticatedDashboardReviewsRoute: typeof AuthenticatedDashboardReviewsRoute
   AuthenticatedDashboardSecurityRoute: typeof AuthenticatedDashboardSecurityRoute
+  AuthenticatedDashboardSeoRoute: typeof AuthenticatedDashboardSeoRoute
   AuthenticatedDashboardServicesRoute: typeof AuthenticatedDashboardServicesRoute
   AuthenticatedDashboardStaffRoute: typeof AuthenticatedDashboardStaffRoute
   AuthenticatedDashboardStaffOverridesRoute: typeof AuthenticatedDashboardStaffOverridesRoute
@@ -3196,6 +3236,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardReliabilityRoute,
     AuthenticatedDashboardReviewsRoute: AuthenticatedDashboardReviewsRoute,
     AuthenticatedDashboardSecurityRoute: AuthenticatedDashboardSecurityRoute,
+    AuthenticatedDashboardSeoRoute: AuthenticatedDashboardSeoRoute,
     AuthenticatedDashboardServicesRoute: AuthenticatedDashboardServicesRoute,
     AuthenticatedDashboardStaffRoute: AuthenticatedDashboardStaffRoute,
     AuthenticatedDashboardStaffOverridesRoute:
@@ -3250,6 +3291,7 @@ const BlogRouteChildren: BlogRouteChildren = {
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
 interface USlugRouteChildren {
+  USlugSplatRoute: typeof USlugSplatRoute
   USlugPageSlugRoute: typeof USlugPageSlugRoute
   USlugAccountRoute: typeof USlugAccountRoute
   USlugBookRoute: typeof USlugBookRoute
@@ -3261,6 +3303,7 @@ interface USlugRouteChildren {
 }
 
 const USlugRouteChildren: USlugRouteChildren = {
+  USlugSplatRoute: USlugSplatRoute,
   USlugPageSlugRoute: USlugPageSlugRoute,
   USlugAccountRoute: USlugAccountRoute,
   USlugBookRoute: USlugBookRoute,

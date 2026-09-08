@@ -2,9 +2,16 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage } from "@/lib/pages.public.functions";
-import { metadataForRoute } from "@/lib/public-seo";
+import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.server";
 import { buildFaviconChain } from "@/lib/builder-site-identity";
 import { BlockRenderer } from "@/cms/renderer";
+import { metadataForRoute } from "@/lib/public-seo";
+import { normalizeBuilderTree } from "@/lib/builder-normalize";
+import { BrandStyle } from "@/components/brand-style";
+import { resolveSocialImage, resolveTwitterCard, buildRobotsDirective } from "@/lib/public-rendering";
+import { TenantPublicShell } from "@/components/public/tenant-public-shell";
+
+import { normalizeCanonicalUrl, isReservedTenantPath } from "@/lib/public-permalinks";
 
 type Fetcher = (args: {
   data: { slug: string; pageSlug?: string };
@@ -20,34 +27,46 @@ const childPageQuery = (slug: string, pageSlug: string, fetcher: Fetcher) =>
 
 export const Route = createFileRoute("/u/$slug/$pageSlug")({
   loader: async ({ params, context }) => {
-    // The "book" and "blog" sub-routes are owned by dedicated files — let those match instead.
-    if (params.pageSlug === "book" || params.pageSlug === "blog") throw notFound();
-    const data = await getTenantPage({ data: { slug: params.slug, pageSlug: params.pageSlug } });
-    if (!data || !data.hasPage) throw notFound();
+    // Guard reserved public routes (book, blog, account, login, etc.)
+    if (isReservedTenantPath(params.pageSlug)) throw notFound();
+
+    const [data, navItems] = await Promise.all([
+      getTenantPage({ data: { slug: params.slug, pageSlug: params.pageSlug } }),
+      getPublicTenantNav({ data: { companySlug: params.slug } }).catch(() => [] as PublicNavItem[]),
+    ]);
+    if (!data) throw notFound();
     context.queryClient.setQueryData(["tenant-page", params.slug, params.pageSlug], data);
-    return data;
+    return { ...data, navItems: navItems ?? [] };
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const { company, page, seoMeta, seoSettings } = loaderData;
+    const { company, page, seoMeta, seoSettings, origin, is404 } = loaderData as any;
     const baseTitle = page?.seoTitle ?? `${page?.title ?? "Page"} — ${company.name}`;
     const tpl = seoSettings?.title_template ?? null;
-    const title = tpl
-      ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name)
-      : baseTitle;
+    const title = is404
+      ? (page?.seoTitle ?? `Page Not Found (404) — ${company.name}`)
+      : tpl
+        ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name)
+        : baseTitle;
     const description = page?.seoDescription ?? company.tagline ?? `${company.name}`;
-    const ogImage = page?.seoOgImage ?? seoSettings?.default_og_image ?? company.hero_image_url;
-    const url = seoMeta?.canonical ?? `/u/${params.slug}/${params.pageSlug}`;
-    // Phase 3.4: robots directives pass through the public-seo contract
-    // builder so the canonical gate stays in one place.
-    const baseRobots = metadataForRoute(
-      { path: `/u/${params.slug}/${params.pageSlug}`, title, description },
-      "",
-    ).robots;
-    const robotsParts: string[] = [];
-    if (seoMeta && seoMeta.robots_index === false) robotsParts.push("noindex");
-    if (seoMeta && seoMeta.robots_follow === false) robotsParts.push("nofollow");
-    const robots = robotsParts.length ? robotsParts.join(",") : baseRobots;
+    const base = origin || "";
+    // §193 — Social image priority chain
+    const ogImage = resolveSocialImage({
+      seoMetaOgImage: seoMeta?.og_image,
+      contentImage: page?.seoOgImage,
+      defaultOgImage: seoSettings?.default_og_image,
+      heroImage: company.hero_image_url,
+      companySlug: params.slug,
+      origin: base,
+    });
+    const rawUrl = (loaderData as any).canonicalPath ?? seoMeta?.canonical ?? `/u/${params.slug}/${params.pageSlug}`;
+    const url = normalizeCanonicalUrl(base, rawUrl);
+    // §194 — Robots: status gate + per-object overrides
+    const robots = buildRobotsDirective({
+      robotsIndex: seoMeta?.robots_index ?? null,
+      robotsFollow: seoMeta?.robots_follow ?? null,
+    });
+    const twitterCard = resolveTwitterCard(seoMeta?.twitter_card, Boolean(ogImage));
     const schemaLd = seoMeta?.schema_json as Record<string, unknown> | null;
     return {
       meta: [
@@ -56,10 +75,13 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
         { name: "robots", content: robots },
         { property: "og:title", content: seoMeta?.og_title ?? title },
         { property: "og:description", content: seoMeta?.og_description ?? description },
+        { property: "og:type", content: "website" },
         { property: "og:url", content: url },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
-        ...(seoMeta?.twitter_card
-          ? [{ name: "twitter:card" as const, content: seoMeta.twitter_card }]
+        [{ name: "twitter:card" as const, content: twitterCard }],
+        ...(ogImage ? [{ name: "twitter:image" as const, content: ogImage }] : []),
+        ...(seoSettings?.twitter_handle
+          ? [{ name: "twitter:site" as const, content: seoSettings.twitter_handle }]
           : []),
       ],
       links: [
@@ -98,47 +120,66 @@ function ChildPage() {
   const fetcher = useServerFn(getTenantPage) as Fetcher;
   const { data } = useSuspenseQuery(childPageQuery(slug, pageSlug, fetcher));
   if (!data) return null;
-  const { company, blocks, services, staff, gallery } = data;
+  const { company, blocks, services, staff, gallery, navItems, seoSettings } = data as typeof data & {
+    navItems?: PublicNavItem[];
+  };
+  const c = company as typeof company & {
+    secondary_color?: string | null;
+    font_heading?: string | null;
+    font_body?: string | null;
+    custom_css?: string | null;
+  };
+
+  const customHeaderBlocks = data.siteHeader ? normalizeBuilderTree(data.siteHeader) : null;
+  const customFooterBlocks = data.siteFooter ? normalizeBuilderTree(data.siteFooter) : null;
+  const tenantData = {
+    company: {
+      id: company.id,
+      slug: company.slug,
+      name: company.name,
+      accent_color: company.accent_color,
+    },
+    services,
+    staff,
+    gallery,
+  };
+
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-background">
-        <nav className="container-editorial flex h-20 items-center justify-between">
-          <Link
-            to="/u/$slug"
-            params={{ slug }}
-            className="font-display text-2xl font-bold tracking-tight"
-          >
-            {company.name}
-          </Link>
-          <Link
-            to="/u/$slug/book"
-            params={{ slug }}
-            className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            Book Appointment
-          </Link>
-        </nav>
-      </header>
-      <BlockRenderer
-        blocks={blocks}
-        tenant={{
-          company: {
-            id: company.id,
-            slug: company.slug,
-            name: company.name,
-            accent_color: company.accent_color,
-          },
-          services,
-          staff,
-          gallery,
-        }}
+    <div className="que-brand">
+      <BrandStyle
+        accent={c.accent_color}
+        secondary={c.secondary_color}
+        fontHeading={c.font_heading}
+        fontBody={c.font_body}
+        customCss={c.custom_css}
       />
-      <footer className="container-editorial py-12 text-sm text-muted-foreground">
-        © {new Date().getFullYear()} {company.name} · Powered by{" "}
-        <Link to="/" className="underline">
-          Que
-        </Link>
-      </footer>
+      {data.themeCss && <style dangerouslySetInnerHTML={{ __html: data.themeCss }} />}
+      <TenantPublicShell
+        company={{
+          id: company.id,
+          slug: company.slug,
+          name: company.name,
+          logo_url: company.logo_url,
+          accent_color: company.accent_color,
+          phone: (company as any).phone,
+          email: (company as any).email,
+          address: (company as any).address,
+        }}
+        navItems={navItems ?? []}
+        seoSettings={seoSettings}
+        customHeader={
+          customHeaderBlocks ? (
+            <BlockRenderer blocks={customHeaderBlocks} tenant={tenantData} />
+          ) : undefined
+        }
+        customFooter={
+          customFooterBlocks ? (
+            <BlockRenderer blocks={customFooterBlocks} tenant={tenantData} />
+          ) : undefined
+        }
+      >
+        <BlockRenderer blocks={blocks} tenant={tenantData} />
+      </TenantPublicShell>
     </div>
   );
 }

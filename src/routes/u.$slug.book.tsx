@@ -9,8 +9,9 @@ import { makeT, resolveLocale, BOOKER_LOCALES, type BookerLocale } from "@/lib/i
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { TenantPublicShell } from "@/components/public/tenant-public-shell";
+import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.server";
 
 type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
 
@@ -37,13 +38,16 @@ export const Route = createFileRoute("/u/$slug/book")({
         : undefined,
   }),
   loader: async ({ params, search }) => {
-    const config = await getBookingConfig({ data: { slug: params.slug } });
+    const [config, navItems] = await Promise.all([
+      getBookingConfig({ data: { slug: params.slug } }),
+      getPublicTenantNav({ data: { companySlug: params.slug } }).catch(() => [] as PublicNavItem[]),
+    ]);
     if (!config) throw notFound();
     const embedPolicy = await resolveGovernedBookingEmbedFramePolicy({
       data: { bookingSlug: params.slug, publicationId: search.publication },
     });
     await applyEmbedFrameAncestors(embedPolicy.frameAncestors);
-    return { config, embedPolicy };
+    return { config, embedPolicy, navItems: navItems ?? [] };
   },
   head: ({ params }) => {
     const base = `/u/${params.slug}/book`;
@@ -92,9 +96,10 @@ type Step = "service" | "staff" | "slot" | "details" | "done";
 
 function BookingPage() {
   const { slug } = Route.useParams();
-  const { config, embedPolicy } = Route.useLoaderData() as {
+  const { config, embedPolicy, navItems } = Route.useLoaderData() as {
     config: Config;
     embedPolicy: { frameAncestors: string; isActive: boolean };
+    navItems: PublicNavItem[];
   };
   const slotsFn = useServerFn(getAvailableSlots);
   const createFn = useServerFn(createPublicBooking);
@@ -322,48 +327,12 @@ function BookingPage() {
     }
   }
 
-  return (
-    <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
-      {isEmbed && !embedPolicy.isActive ? (
-        <main className="container-editorial max-w-xl py-10" aria-labelledby="embed-unavailable-title">
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-signature-coral">Booking frame unavailable</p>
-            <h1 id="embed-unavailable-title" className="mt-2 font-display text-2xl">This host is not authorized for the booking frame</h1>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Open the booking page directly to continue. The booking owner can create or update an approved embed publication for this host.
-            </p>
-            <a
-              href={`/u/${slug}/book`}
-              className="mt-5 inline-flex min-h-11 items-center rounded-md bg-foreground px-4 text-sm font-semibold text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Open booking page
-            </a>
-          </section>
-        </main>
-      ) : (
-        <>
-      {!isEmbed && (
-        <header className="border-b border-border">
-          <nav className="container-editorial flex h-20 items-center justify-between">
-            <Link to="/u/$slug" params={{ slug }} className="font-display text-2xl font-bold">
-              {config.company.name}
-            </Link>
-            <Link
-              to="/u/$slug"
-              params={{ slug }}
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              ← Back
-            </Link>
-          </nav>
-        </header>
-      )}
-
-      <main
-        className={
-          isEmbed ? "container-editorial max-w-3xl py-6" : "container-editorial max-w-3xl py-12"
-        }
-      >
+  const bookingContent = (
+    <main
+      className={
+        isEmbed ? "container-editorial max-w-3xl py-6" : "container-editorial max-w-3xl py-12"
+      }
+    >
         <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
           {t("book.reservation")}
         </p>
@@ -813,8 +782,46 @@ function BookingPage() {
           )}
         </div>
       </main>
-        </>
-      )}
-    </div>
-  );
-}
+    );
+
+    return (
+      <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
+        {isEmbed && !embedPolicy.isActive ? (
+          <main className="container-editorial max-w-xl py-10" aria-labelledby="embed-unavailable-title">
+            <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-signature-coral">
+                Booking frame unavailable
+              </p>
+              <h1 id="embed-unavailable-title" className="mt-2 font-display text-2xl">
+                This host is not authorized for the booking frame
+              </h1>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Open the booking page directly to continue. The booking owner can create or update an approved embed publication for this host.
+              </p>
+              <a
+                href={`/u/${slug}/book`}
+                className="mt-5 inline-flex min-h-11 items-center rounded-md bg-foreground px-4 text-sm font-semibold text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Open booking page
+              </a>
+            </section>
+          </main>
+        ) : isEmbed ? (
+          bookingContent
+        ) : (
+          <TenantPublicShell
+            company={{
+              id: config.company.id,
+              slug,
+              name: config.company.name,
+              logo_url: config.company.logo_url,
+              accent_color: config.company.accent_color,
+            }}
+            navItems={navItems ?? []}
+          >
+            {bookingContent}
+          </TenantPublicShell>
+        )}
+      </div>
+    );
+  }

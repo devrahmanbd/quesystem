@@ -606,6 +606,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     mode: "any",
   },
   {
+    prefix: "/dashboard/seo",
+    kind: "capability",
+    description: "SEO settings center",
+    requirement: "seo.manage",
+    mode: "any",
+  },
+  {
     prefix: "/dashboard/services",
     kind: "capability",
     description: "Services",

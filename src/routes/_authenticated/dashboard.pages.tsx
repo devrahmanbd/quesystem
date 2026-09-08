@@ -42,6 +42,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 import { NavMenuManager } from "@/components/nav/nav-menu-manager";
 import { ThemeManager } from "@/components/themes/theme-manager";
+import { SeoSettingsCenter } from "@/components/seo/seo-settings-center";
 
 export const Route = createFileRoute("/_authenticated/dashboard/pages")({
   component: PagesAdmin,
@@ -180,10 +181,24 @@ function PagesDataLoader() {
       </div>
     );
   }
-  return <PagesInner companyId={company.data.id} />;
+  return (
+    <PagesInner
+      companyId={company.data.id}
+      companyName={company.data.name}
+      companySlug={company.data.slug}
+    />
+  );
 }
 
-function PagesInner({ companyId }: { companyId: string }) {
+function PagesInner({
+  companyId,
+  companyName,
+  companySlug,
+}: {
+  companyId: string;
+  companyName?: string;
+  companySlug?: string;
+}) {
   const qc = useQueryClient();
   const {
     has,
@@ -196,6 +211,7 @@ function PagesInner({ companyId }: { companyId: string }) {
   const canEdit = has("pages.edit");
   const canPublish = has("pages.publish");
   const canDelete = has("pages.delete");
+  const canManageSeo = has("seo.manage") || canPublish;
 
   const list = useQuery({
     queryKey: ["my-pages", companyId],
@@ -257,7 +273,7 @@ function PagesInner({ companyId }: { companyId: string }) {
     );
   }
 
-  const [activeTab, setActiveTab] = useState<"pages" | "menus" | "themes">("pages");
+  const [activeTab, setActiveTab] = useState<"pages" | "menus" | "themes" | "seo">("pages");
 
   if (selectedId) {
     return (
@@ -320,6 +336,19 @@ function PagesInner({ companyId }: { companyId: string }) {
         >
           Themes & Identity
         </button>
+        {canManageSeo && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("seo")}
+            className={`border-b-2 px-4 py-2 font-medium transition-colors ${
+              activeTab === "seo"
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            SEO Settings
+          </button>
+        )}
       </div>
 
       {activeTab === "pages" && (
@@ -347,6 +376,15 @@ function PagesInner({ companyId }: { companyId: string }) {
 
       {activeTab === "themes" && (
         <ThemeManager companyId={companyId} canManage={canPublish} />
+      )}
+
+      {activeTab === "seo" && (
+        <SeoSettingsCenter
+          companyId={companyId}
+          companyName={companyName}
+          companySlug={companySlug}
+          canManage={canManageSeo}
+        />
       )}
     </div>
   );

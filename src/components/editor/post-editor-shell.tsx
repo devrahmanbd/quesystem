@@ -44,6 +44,7 @@ import { ImageDialog, type ImageInsertData } from "@/components/editor/image-dia
 import { validateAndSanitizeSourceHtml } from "@/lib/editor/html-source-validator";
 import { calculateEditorStats, crashRecovery } from "@/lib/editor/editor-stats";
 import { SeoPanel } from "@/components/seo/SeoPanel";
+import { InternalLinkingPanel } from "@/components/seo/internal-linking-panel";
 import { analyzeSeo } from "@/lib/seo/analyzer";
 import { PostPublishBox } from "@/components/editor/post-publish-box";
 import { CategoriesBox, type CategoryItem } from "@/components/editor/categories-box";
@@ -1374,6 +1375,25 @@ export function PostEditorShell({
                       liveDescription={excerpt}
                       liveSlug={slug}
                       liveContent={editorHtml}
+                    />
+                  </div>
+
+                  {/* Step 181: Internal Linking Suggestions Card */}
+                  <div className="pt-4">
+                    <InternalLinkingPanel
+                      companyId={post.company_id}
+                      currentId={post.id}
+                      title={title}
+                      content={editorHtml}
+                      onInsertLink={(linkText, linkUrl) => {
+                        if (!editor) return;
+                        editor
+                          .chain()
+                          .focus()
+                          .insertContent(` <a href="${linkUrl}">${linkText}</a> `)
+                          .run();
+                        setIsDirty(true);
+                      }}
                     />
                   </div>
                 </>
