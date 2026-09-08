@@ -199,25 +199,72 @@ function OnboardingWizard() {
       )}
 
       {step === 3 && (
-        <div className="space-y-4 rounded-lg border bg-card p-6">
-          <p className="text-sm">Paste this on your existing website to accept bookings:</p>
-          <pre className="overflow-x-auto rounded bg-muted p-3 text-xs">{snippet}</pre>
-          <Button
-            onClick={() => {
-              navigator.clipboard.writeText(snippet);
-              toast.success("Copied");
-            }}
-          >
-            Copy snippet
-          </Button>
-          <div className="flex gap-2 pt-4">
+        <div className="space-y-6 rounded-lg border bg-card p-6">
+          <div className="space-y-2">
+            <h2 className="text-xl font-semibold tracking-tight">Your booking page is ready!</h2>
+            <p className="text-sm text-muted-foreground">
+              Share your direct booking link with clients immediately, or embed the widget into your existing website.
+            </p>
+          </div>
+
+          <div className="space-y-3 rounded-lg border bg-background/50 p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Direct Booking Link (Share on WhatsApp, Bio, SMS)
+              </span>
+              <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">
+                Live Now
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                readOnly
+                value={`${embedHost}/u/${slug}/book`}
+                className="font-mono text-xs bg-muted/30"
+              />
+              <Button
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard.writeText(`${embedHost}/u/${slug}/book`);
+                  toast.success("Booking link copied to clipboard!");
+                }}
+              >
+                Copy Link
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-lg border bg-background/50 p-4">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Embed on Existing Website (HTML Snippet)
+            </span>
+            <pre className="overflow-x-auto rounded bg-muted/40 p-3 font-mono text-xs text-foreground/90">{snippet}</pre>
             <Button
               variant="outline"
+              size="sm"
+              onClick={() => {
+                navigator.clipboard.writeText(snippet);
+                toast.success("Embed snippet copied to clipboard!");
+              }}
+            >
+              Copy Embed Code
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Button
+              variant="default"
+              className="bg-primary text-primary-foreground font-medium"
               onClick={() => navigate({ to: "/u/$slug/book" as any, params: { slug } as any })}
             >
-              Preview booking page
+              View Live Booking Page →
             </Button>
-            <Button onClick={() => navigate({ to: "/dashboard" as any })}>Go to dashboard</Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate({ to: "/dashboard" as any })}
+            >
+              Go to Dashboard
+            </Button>
           </div>
         </div>
       )}
