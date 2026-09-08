@@ -397,6 +397,68 @@ LEFT JOIN companies c ON m.company_id = c.id
 WHERE c.id IS NULL;
 ```
 
+---
+
+## 9. Migration Rollback Runbook (Step 196)
+
+### 9.1 Purpose & Scope
+This section defines the operational protocol for safely rolling back database migrations without data loss, downtime, or foreign key corruption. Applies to all Supabase schema migrations across Tier 1 (booking data), Tier 2 (audit & ledgers), and Tier 3 (content & page builder tables).
+
+### 9.2 Pre-Migration Requirements (Mandatory Gate)
+Before applying ANY migration to production:
+1. **Pre-Migration Snapshot:**
+   ```bash
+   # Take a targeted table dump of all tables affected by the migration
+   pg_dump "postgresql://postgres:${DB_PASSWORD}@localhost:5432/que" \
+     --table="public.pages" \
+     --table="public.posts" \
+     --table="public.builder_documents" \
+     --data-only --format=custom \
+     --file="/backups/pre-migration-$(date +%Y%m%d%H%M%S).dump"
+   ```
+2. **Reversible DDL Guarantee:**
+   - Every migration must have a paired, tested `down.sql` rollback script in `supabase/migrations/rollbacks/`.
+   - Destructive commands (`DROP TABLE`, `DROP COLUMN`) are strictly forbidden in standard migrations. They must be executed via the 3-phase expand/contract lifecycle (1. Add new column nullable, 2. Dual-write in application code, 3. Drop deprecated column in subsequent release).
+
+### 9.3 Rollback Execution Protocol
+If a migration causes application errors, unexpected constraint violations, or database lock contention:
+
+```bash
+# Step 1: Place affected tenant paths into maintenance mode if necessary
+curl -X POST "http://localhost:4321/api/public/admin/maintenance" \
+  -H "Authorization: Bearer ${CRON_SECRET}" \
+  -d '{"mode": "enable", "reason": "schema_rollback"}'
+
+# Step 2: Apply the paired rollback script
+psql "postgresql://postgres:${DB_PASSWORD}@localhost:5432/que" \
+  -v ON_ERROR_STOP=1 \
+  -f "supabase/migrations/rollbacks/<migration_name>_down.sql"
+
+# Step 3: Verify schema integrity and foreign keys
+psql "postgresql://postgres:${DB_PASSWORD}@localhost:5432/que" -c "
+  SELECT conrelid::regclass, confrelid::regclass, conname
+  FROM pg_constraint
+  WHERE contype = 'f' AND NOT convalidated;
+"
+
+# Step 4: Re-run the application health checks
+curl -s http://localhost:4321/api/public/health | grep '"status":"ok"' || echo "UNHEALTHY"
+
+# Step 5: Restore production traffic
+curl -X POST "http://localhost:4321/api/public/admin/maintenance" \
+  -H "Authorization: Bearer ${CRON_SECRET}" \
+  -d '{"mode": "disable"}'
+```
+
+### 9.4 Rehearsal Evidence
+- Rollback scripts are verified during every DR drill.
+- Rehearsal verification query:
+  ```sql
+  SELECT id, tier, status, duration_ms, started_at, completed_at
+  FROM drill_results
+  ORDER BY started_at DESC
+  LIMIT 5;
+  ```
 
 ---
 

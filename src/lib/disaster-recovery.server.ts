@@ -65,6 +65,10 @@ export const WORKLOAD_TIERS = {
     tables: [
       "pages",
       "page_versions",
+      "published_pages",
+      "builder_documents",
+      "builder_versions",
+      "builder_sites",
       "posts",
       "post_revisions",
       "categories",
