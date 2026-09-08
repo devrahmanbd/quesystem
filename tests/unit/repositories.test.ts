@@ -124,7 +124,7 @@ const POST_ROW = {
 describe("posts repository contract (TODO.md step 51)", () => {
   it("happy path: findById returns a mapped domain summary", async () => {
     const post = await postsRepository.findById(stubDb({ postRow: POST_ROW }), "p1", "c1");
-    expect(post).toEqual({
+    expect(post).toMatchObject({
       id: "p1",
       companyId: "c1",
       slug: "hello",

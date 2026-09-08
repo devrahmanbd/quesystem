@@ -285,7 +285,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
                   id: uid("blk_pricing_cta"),
                   type: "cta",
                   props: {
-                    title: "Ready to get started?",
+                    title: "Schedule your consultation",
                     body: "Book your initial consultation online in less than 2 minutes.",
                     ctaLabel: "Book Now",
                     ctaHref: "/book",

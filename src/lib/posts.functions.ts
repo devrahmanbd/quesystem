@@ -220,6 +220,10 @@ const SaveDraftSchema = z.object({
   featuredMediaId: z.string().uuid().nullable().optional(),
   categoryIds: z.array(z.string().uuid()).optional(),
   tagIds: z.array(z.string().uuid()).optional(),
+  authorId: z.string().uuid().nullable().optional(),
+  isSticky: z.boolean().optional(),
+  visibility: z.enum(["public", "unlisted", "private"]).optional(),
+  scheduledFor: z.string().datetime().nullable().optional(),
   operationId: z.string().uuid(),
 });
 
@@ -270,21 +274,29 @@ export const savePostDraft = createServerFn({ method: "POST" })
       }
     }
 
+    const patch: Record<string, unknown> = {
+      title: data.title,
+      slug,
+      excerpt: data.excerpt ?? null,
+      content_json: data.contentJson ?? undefined,
+      content_text: data.contentText ?? undefined,
+      seo: data.seo ?? undefined,
+      featured_media_id: data.featuredMediaId ?? null,
+      updated_by: context.userId,
+    };
+    if (data.authorId !== undefined) {
+      patch.author_id = data.authorId;
+    }
+    if (data.scheduledFor !== undefined) {
+      patch.scheduled_for = data.scheduledFor;
+    }
+
     const { data: row, error } = await context.supabase
       .from("posts")
-      .update({
-        title: data.title,
-        slug,
-        excerpt: data.excerpt ?? null,
-        content_json: data.contentJson ?? undefined,
-        content_text: data.contentText ?? undefined,
-        seo: data.seo ?? undefined,
-        featured_media_id: data.featuredMediaId ?? null,
-        updated_by: context.userId,
-      })
+      .update(patch)
       .eq("id", data.postId)
       .eq("company_id", data.companyId)
-      .select("id, slug, title, status")
+      .select("id, slug, title, status, author_id, scheduled_for")
       .single();
     if (error) throw new Response(error.message, { status: 500 });
 
@@ -376,6 +388,34 @@ export const getPostForEditor = createServerFn({ method: "GET" })
         .maybeSingle(),
     ]);
 
+    // Fetch revisions count
+    const { count: revisionsCount } = await context.supabase
+      .from("post_revisions")
+      .select("id", { count: "exact", head: true })
+      .eq("post_id", data.postId);
+
+    // Fetch company members / authors
+    const { data: members } = await context.supabase
+      .from("company_members")
+      .select("user_id, role")
+      .eq("company_id", data.companyId);
+
+    let authors: Array<{ id: string; name: string; role: string }> = [];
+    if (members && members.length > 0) {
+      const userIds = members.map((m: any) => m.user_id);
+      const { data: profs } = await context.supabase
+        .from("profiles")
+        .select("id, display_name")
+        .in("id", userIds);
+
+      const profMap = new Map((profs ?? []).map((p: any) => [p.id, p.display_name]));
+      authors = members.map((m: any) => ({
+        id: m.user_id,
+        name: profMap.get(m.user_id) || "Author",
+        role: m.role || "member",
+      }));
+    }
+
     let featuredMedia = null;
     if (post.featured_media_id) {
       const { data: media } = await context.supabase
@@ -394,6 +434,8 @@ export const getPostForEditor = createServerFn({ method: "GET" })
       assignedCategoryIds: (postCatsRes.data ?? []).map((r: any) => r.category_id as string),
       tags: tagsRes.data ?? [],
       assignedTagIds: (postTagsRes.data ?? []).map((r: any) => r.tag_id as string),
+      authors,
+      revisionsCount: revisionsCount ?? 0,
       featuredMedia,
       latestAutosave: revRes.data
         ? {
@@ -403,6 +445,156 @@ export const getPostForEditor = createServerFn({ method: "GET" })
           }
         : null,
     };
+  });
+
+const CreatePostCategorySchema = z.object({
+  companyId: z.string().uuid(),
+  name: z.string().min(1).max(100),
+  parentId: z.string().uuid().nullable().optional(),
+  isDefault: z.boolean().optional(),
+});
+
+export const createPostCategory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => CreatePostCategorySchema.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertPostsCapability(context, data.companyId, "posts.edit");
+    const slug = slugify(data.name) || `cat-${Date.now()}`;
+    const { data: cat, error } = await context.supabase
+      .from("categories")
+      .insert({
+        company_id: data.companyId,
+        name: data.name.trim(),
+        slug,
+        parent_id: data.parentId ?? null,
+        is_default: data.isDefault ?? false,
+      })
+      .select("id, name, slug, parent_id, is_default")
+      .single();
+    if (error) throw new Response(error.message, { status: 500 });
+    await auditOrThrow(context, "content.create", data.companyId, "category", cat.id, {
+      after: { name: cat.name, slug: cat.slug },
+    });
+    return cat;
+  });
+
+const GetPostRevisionSchema = z.object({
+  postId: z.string().uuid(),
+  revisionId: z.string().uuid(),
+  companyId: z.string().uuid(),
+});
+
+export const getPostRevision = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => GetPostRevisionSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertPostsCapability(context, data.companyId, "posts.read");
+    const { data: rev, error } = await context.supabase
+      .from("post_revisions")
+      .select("id, post_id, version_no, snapshot, reason, is_autosave, created_at, created_by")
+      .eq("id", data.revisionId)
+      .eq("post_id", data.postId)
+      .single();
+    if (error || !rev) throw new Response("Revision not found", { status: 404 });
+    return rev;
+  });
+
+const RevertPostRevisionSchema = z.object({
+  postId: z.string().uuid(),
+  revisionId: z.string().uuid(),
+  companyId: z.string().uuid(),
+  operationId: z.string().uuid(),
+});
+
+export const revertPostRevision = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => RevertPostRevisionSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    await assertPostsCapability(context, data.companyId, "posts.edit");
+    await rateLimitOrThrow(
+      context,
+      "content.save",
+      context.userId,
+      data.companyId,
+      "Too many restore operations. Please wait a moment.",
+    );
+
+    const replay = await lookupReplay(context, data.operationId);
+    if (replay) return replay;
+
+    // Fetch target revision
+    const { data: targetRev, error: revErr } = await context.supabase
+      .from("post_revisions")
+      .select("id, version_no, snapshot")
+      .eq("id", data.revisionId)
+      .eq("post_id", data.postId)
+      .single();
+    if (revErr || !targetRev) throw new Response("Revision not found", { status: 404 });
+
+    const snap = (targetRev.snapshot as Record<string, unknown>) ?? {};
+    const title = typeof snap.title === "string" ? snap.title : "Untitled Post";
+    const contentJson = snap.content_json ?? null;
+    const contentText = typeof snap.content_text === "string" ? snap.content_text : null;
+    const seo = snap.seo ?? {};
+
+    // Get current post to record before/after
+    const { data: currentPost, error: postErr } = await context.supabase
+      .from("posts")
+      .select("id, slug, title, status")
+      .eq("id", data.postId)
+      .eq("company_id", data.companyId)
+      .single();
+    if (postErr || !currentPost) throw new Response("Post not found", { status: 404 });
+
+    // Update post row
+    const { data: updated, error: updErr } = await context.supabase
+      .from("posts")
+      .update({
+        title,
+        content_json: contentJson,
+        content_text: contentText,
+        seo,
+        updated_by: context.userId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.postId)
+      .eq("company_id", data.companyId)
+      .select("id, slug, title, status, updated_at")
+      .single();
+    if (updErr) throw new Response(updErr.message, { status: 500 });
+
+    // Find latest version_no
+    const { data: latest } = await context.supabase
+      .from("post_revisions")
+      .select("version_no")
+      .eq("post_id", data.postId)
+      .order("version_no", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const nextVer = (latest?.version_no ?? targetRev.version_no) + 1;
+
+    // Insert new revert revision entry
+    await context.supabase.from("post_revisions").insert({
+      post_id: data.postId,
+      version_no: nextVer,
+      snapshot: snap,
+      reason: `reverted_to_v${targetRev.version_no}`,
+      is_autosave: false,
+      created_by: context.userId,
+    });
+
+    await recordPostOperation(context, data.operationId, "save_draft", updated.id, data.companyId, {
+      id: updated.id,
+      reverted_to_version: targetRev.version_no,
+    });
+
+    await auditOrThrow(context, "content.restore", data.companyId, "post", updated.id, {
+      before: { title: currentPost.title },
+      after: { title: updated.title, restored_version: targetRev.version_no },
+    });
+
+    return updated;
   });
 
 const CreatePostTagSchema = z.object({
