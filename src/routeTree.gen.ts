@@ -134,6 +134,7 @@ import { Route as ApiPublicWebhookStripeRouteImport } from './routes/api/public/
 import { Route as ApiPublicWebhookAlertmanagerRouteImport } from './routes/api/public/webhook.alertmanager'
 import { Route as ApiPublicTenantSitemapSlugDotxmlRouteImport } from './routes/api/public/tenant-sitemap.$slug[.]xml'
 import { Route as ApiPublicTenantRssSlugDotxmlRouteImport } from './routes/api/public/tenant-rss.$slug[.]xml'
+import { Route as ApiPublicTenantRobotsSlugDottxtRouteImport } from './routes/api/public/tenant-robots.$slug[.]txt'
 import { Route as ApiPublicTenantRobotsSlugRouteImport } from './routes/api/public/tenant-robots.$slug'
 import { Route as ApiPublicPreviewTokenRouteImport } from './routes/api/public/preview.$token'
 import { Route as ApiPublicOgSlugDotsvgRouteImport } from './routes/api/public/og.$slug[.]svg'
@@ -843,6 +844,12 @@ const ApiPublicTenantRssSlugDotxmlRoute =
     path: '/api/public/tenant-rss/$slug.xml',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicTenantRobotsSlugDottxtRoute =
+  ApiPublicTenantRobotsSlugDottxtRouteImport.update({
+    id: '/api/public/tenant-robots/$slug.txt',
+    path: '/api/public/tenant-robots/$slug.txt',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicTenantRobotsSlugRoute =
   ApiPublicTenantRobotsSlugRouteImport.update({
     id: '/api/public/tenant-robots/$slug',
@@ -1110,6 +1117,7 @@ export interface FileRoutesByFullPath {
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
   '/api/public/preview/$token': typeof ApiPublicPreviewTokenRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
+  '/api/public/tenant-robots/$slug.txt': typeof ApiPublicTenantRobotsSlugDottxtRoute
   '/api/public/tenant-rss/$slug.xml': typeof ApiPublicTenantRssSlugDotxmlRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
@@ -1258,6 +1266,7 @@ export interface FileRoutesByTo {
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
   '/api/public/preview/$token': typeof ApiPublicPreviewTokenRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
+  '/api/public/tenant-robots/$slug.txt': typeof ApiPublicTenantRobotsSlugDottxtRoute
   '/api/public/tenant-rss/$slug.xml': typeof ApiPublicTenantRssSlugDotxmlRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
@@ -1410,6 +1419,7 @@ export interface FileRoutesById {
   '/api/public/og/$slug.svg': typeof ApiPublicOgSlugDotsvgRoute
   '/api/public/preview/$token': typeof ApiPublicPreviewTokenRoute
   '/api/public/tenant-robots/$slug': typeof ApiPublicTenantRobotsSlugRoute
+  '/api/public/tenant-robots/$slug.txt': typeof ApiPublicTenantRobotsSlugDottxtRoute
   '/api/public/tenant-rss/$slug.xml': typeof ApiPublicTenantRssSlugDotxmlRoute
   '/api/public/tenant-sitemap/$slug.xml': typeof ApiPublicTenantSitemapSlugDotxmlRoute
   '/api/public/webhook/alertmanager': typeof ApiPublicWebhookAlertmanagerRoute
@@ -1562,6 +1572,7 @@ export interface FileRouteTypes {
     | '/api/public/og/$slug.svg'
     | '/api/public/preview/$token'
     | '/api/public/tenant-robots/$slug'
+    | '/api/public/tenant-robots/$slug.txt'
     | '/api/public/tenant-rss/$slug.xml'
     | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/alertmanager'
@@ -1710,6 +1721,7 @@ export interface FileRouteTypes {
     | '/api/public/og/$slug.svg'
     | '/api/public/preview/$token'
     | '/api/public/tenant-robots/$slug'
+    | '/api/public/tenant-robots/$slug.txt'
     | '/api/public/tenant-rss/$slug.xml'
     | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/alertmanager'
@@ -1861,6 +1873,7 @@ export interface FileRouteTypes {
     | '/api/public/og/$slug.svg'
     | '/api/public/preview/$token'
     | '/api/public/tenant-robots/$slug'
+    | '/api/public/tenant-robots/$slug.txt'
     | '/api/public/tenant-rss/$slug.xml'
     | '/api/public/tenant-sitemap/$slug.xml'
     | '/api/public/webhook/alertmanager'
@@ -1941,6 +1954,7 @@ export interface RootRouteChildren {
   ApiPublicOgSlugDotsvgRoute: typeof ApiPublicOgSlugDotsvgRoute
   ApiPublicPreviewTokenRoute: typeof ApiPublicPreviewTokenRoute
   ApiPublicTenantRobotsSlugRoute: typeof ApiPublicTenantRobotsSlugRoute
+  ApiPublicTenantRobotsSlugDottxtRoute: typeof ApiPublicTenantRobotsSlugDottxtRoute
   ApiPublicTenantRssSlugDotxmlRoute: typeof ApiPublicTenantRssSlugDotxmlRoute
   ApiPublicTenantSitemapSlugDotxmlRoute: typeof ApiPublicTenantSitemapSlugDotxmlRoute
   ApiPublicWebhookAlertmanagerRoute: typeof ApiPublicWebhookAlertmanagerRoute
@@ -2827,6 +2841,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTenantRssSlugDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/tenant-robots/$slug.txt': {
+      id: '/api/public/tenant-robots/$slug.txt'
+      path: '/api/public/tenant-robots/$slug.txt'
+      fullPath: '/api/public/tenant-robots/$slug.txt'
+      preLoaderRoute: typeof ApiPublicTenantRobotsSlugDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/tenant-robots/$slug': {
       id: '/api/public/tenant-robots/$slug'
       path: '/api/public/tenant-robots/$slug'
@@ -3350,6 +3371,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicOgSlugDotsvgRoute: ApiPublicOgSlugDotsvgRoute,
   ApiPublicPreviewTokenRoute: ApiPublicPreviewTokenRoute,
   ApiPublicTenantRobotsSlugRoute: ApiPublicTenantRobotsSlugRoute,
+  ApiPublicTenantRobotsSlugDottxtRoute: ApiPublicTenantRobotsSlugDottxtRoute,
   ApiPublicTenantRssSlugDotxmlRoute: ApiPublicTenantRssSlugDotxmlRoute,
   ApiPublicTenantSitemapSlugDotxmlRoute: ApiPublicTenantSitemapSlugDotxmlRoute,
   ApiPublicWebhookAlertmanagerRoute: ApiPublicWebhookAlertmanagerRoute,

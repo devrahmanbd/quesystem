@@ -203,6 +203,7 @@ export const saveSeoRedirect = createServerFn({ method: "POST" })
         from_path: z.string().min(1),
         to_path: z.string().min(1),
         status_code: z.number().int().default(301),
+        active: z.boolean().default(true),
       })
       .parse(i),
   )
@@ -213,7 +214,7 @@ export const saveSeoRedirect = createServerFn({ method: "POST" })
     const { data: saved, error } = await context.supabase
       .from("seo_redirects")
       .upsert(
-        { ...data, company_id: data.company_id ?? null },
+        { ...data, company_id: data.company_id ?? null, created_by: context.userId },
         { onConflict: "company_id,from_path" },
       )
       .select("*")
@@ -223,6 +224,7 @@ export const saveSeoRedirect = createServerFn({ method: "POST" })
       from_path: saved.from_path,
       to_path: saved.to_path,
       status_code: saved.status_code,
+      active: saved.active,
     });
     return saved;
   });
@@ -234,6 +236,25 @@ export const deleteSeoRedirect = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("seo_redirects").delete().eq("id", data.id);
     if (error) throw new Response(error.message, { status: 500 });
     return { ok: true };
+  });
+
+export const listNotFoundLogs = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) =>
+    z.object({ company_id: z.string().uuid().nullable().optional() }).parse(i ?? {}),
+  )
+  .handler(async ({ data, context }) => {
+    if (data.company_id) {
+      await assertSeoCapability(context, data.company_id, "global");
+    }
+    let q = context.supabase
+      .from("not_found_log")
+      .select("*")
+      .order("hits", { ascending: false });
+    if (data.company_id) q = q.eq("company_id", data.company_id);
+    const { data: rows, error } = await q;
+    if (error) throw new Response(error.message, { status: 500 });
+    return rows ?? [];
   });
 
 export const getSeoSettings = createServerFn({ method: "GET" })
