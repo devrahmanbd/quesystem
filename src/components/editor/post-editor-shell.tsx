@@ -7,27 +7,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  Undo2,
-  Redo2,
-  ListTree,
   Eye,
-  PanelRightClose,
-  PanelRightOpen,
   Save,
   MoreHorizontal,
-  Bold,
-  Italic,
-  Strikethrough,
-  Heading2,
-  Heading3,
-  Heading4,
   List,
-  ListOrdered,
   Quote,
   Link2,
-  Image as ImageIcon,
   Minus,
-  Code2,
   Trash2,
   Plus,
   Check,
@@ -35,17 +21,40 @@ import {
   Clock,
   ExternalLink,
 } from "@/components/icons";
+import {
+  Undo2,
+  Redo2,
+  ListTree,
+  PanelRightClose,
+  PanelRightOpen,
+  Bold,
+  Italic,
+  Strikethrough,
+  Heading2,
+  Heading3,
+  Heading4,
+  ListOrdered,
+  Image as ImageIcon,
+  Code2,
+  History,
+} from "./editor-glyphs";
 import { sanitizePastedHtml } from "@/lib/editor/paste-sanitizer";
 import { LinkDialog } from "@/components/editor/link-dialog";
 import { ImageDialog, type ImageInsertData } from "@/components/editor/image-dialog";
 import { validateAndSanitizeSourceHtml } from "@/lib/editor/html-source-validator";
 import { calculateEditorStats, crashRecovery } from "@/lib/editor/editor-stats";
 import { SeoPanel } from "@/components/seo/SeoPanel";
+import { PostPublishBox } from "@/components/editor/post-publish-box";
+import { CategoriesBox, type CategoryItem } from "@/components/editor/categories-box";
+import { TagsBox, type TagItem } from "@/components/editor/tags-box";
+import { FeaturedImagePanel, type FeaturedMediaItem } from "@/components/editor/featured-image-panel";
+import { ExcerptPanel } from "@/components/editor/excerpt-panel";
+import { SlugPermalinkEditor } from "@/components/editor/slug-permalink-editor";
+import { PostRevisionsDialog } from "@/components/editor/post-revisions-dialog";
 import {
   savePostDraft,
   savePostAutosave,
   transitionPost,
-  createPostTag,
 } from "@/lib/posts.functions";
 
 export const CustomImageNode = Node.create({
@@ -101,22 +110,21 @@ export interface PostEditorShellProps {
     scheduled_for?: string | null;
     author_id?: string | null;
   };
-  categories: Array<{ id: string; name: string; slug: string; is_default: boolean }>;
+  categories: CategoryItem[];
   assignedCategoryIds: string[];
-  tags: Array<{ id: string; name: string; slug: string }>;
+  tags: TagItem[];
   assignedTagIds: string[];
-  featuredMedia?: {
-    id: string;
-    storage_path: string;
-    alt: string | null;
-    caption: string | null;
-  } | null;
+  authors?: Array<{ id: string; name: string; role: string }>;
+  revisionsCount?: number;
+  featuredMedia?: FeaturedMediaItem | null;
   latestAutosave?: {
     versionNo: number;
     createdAt: string;
     snapshot: Record<string, unknown>;
   } | null;
   companySlug?: string;
+  canPublish?: boolean;
+  canEditOthers?: boolean;
   onBack: () => void;
 }
 
@@ -126,27 +134,39 @@ export function PostEditorShell({
   assignedCategoryIds: initialAssignedCatIds,
   tags: initialTags,
   assignedTagIds: initialAssignedTagIds,
+  authors = [],
+  revisionsCount = 0,
   featuredMedia: initialFeaturedMedia,
   latestAutosave,
   companySlug = "demo",
+  canPublish = true,
+  canEditOthers = false,
   onBack,
 }: PostEditorShellProps) {
   const qc = useQueryClient();
   const saveDraftFn = useServerFn(savePostDraft);
   const saveAutosaveFn = useServerFn(savePostAutosave);
   const transitionFn = useServerFn(transitionPost);
-  const createTagFn = useServerFn(createPostTag);
 
-  // Core state
+  // Core metadata state
   const [title, setTitle] = useState(post.title || "Untitled Post");
   const [slug, setSlug] = useState(post.slug || "");
   const [excerpt, setExcerpt] = useState(post.excerpt || "");
   const [status, setStatus] = useState(post.status || "draft");
+  const [scheduledFor, setScheduledFor] = useState<string | null>(post.scheduled_for || null);
+  const [authorId, setAuthorId] = useState<string | null>(post.author_id || null);
+
+  // Stored in content_json meta
+  const postContentMeta = (post.content_json as any)?._meta || {};
+  const [visibility, setVisibility] = useState<"public" | "unlisted" | "private">(
+    postContentMeta.visibility || "public",
+  );
+  const [isSticky, setIsSticky] = useState<boolean>(postContentMeta.is_sticky || false);
+
+  // Taxonomy state
   const [categoryIds, setCategoryIds] = useState<string[]>(initialAssignedCatIds || []);
   const [tagIds, setTagIds] = useState<string[]>(initialAssignedTagIds || []);
-  const [allTags, setAllTags] = useState(initialTags || []);
-  const [newTagInput, setNewTagInput] = useState("");
-  const [featuredMedia, setFeaturedMedia] = useState(initialFeaturedMedia);
+  const [featuredMedia, setFeaturedMedia] = useState<FeaturedMediaItem | null>(initialFeaturedMedia || null);
 
   // Editor modes & toolbars
   const [viewMode, setViewMode] = useState<"visual" | "source">("visual");
@@ -161,6 +181,7 @@ export function PostEditorShell({
   const [showOutline, setShowOutline] = useState(false);
   const [showOverflow, setShowOverflow] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [showRevisionsDialog, setShowRevisionsDialog] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
 
   // Dialogs
@@ -174,7 +195,7 @@ export function PostEditorShell({
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [isSettingFeaturedImage, setIsSettingFeaturedImage] = useState(false);
 
-  // Crash Recovery Banner State
+  // Crash Recovery Banner State (Step 149)
   const [recoveryBanner, setRecoveryBanner] = useState<{
     type: "local" | "server";
     timestamp: string;
@@ -196,7 +217,7 @@ export function PostEditorShell({
 
     let initialContent: any = "<p></p>";
     if (post.content_json) {
-      initialContent = post.content_json;
+      initialContent = (post.content_json as any).tree || post.content_json;
     } else if (post.content_text) {
       initialContent = post.content_text;
     }
@@ -284,7 +305,10 @@ export function PostEditorShell({
           postId: post.id,
           companyId: post.company_id,
           title,
-          contentJson: editor.getJSON(),
+          contentJson: {
+            tree: editor.getJSON(),
+            _meta: { visibility, is_sticky: isSticky },
+          },
         },
       }).catch(() => {
         // Non-blocking autosave error
@@ -295,7 +319,7 @@ export function PostEditorShell({
       clearTimeout(localTimer);
       clearTimeout(serverTimer);
     };
-  }, [isDirty, title, editor, editorHtml, post.id, post.company_id]);
+  }, [isDirty, title, editor, editorHtml, post.id, post.company_id, visibility, isSticky]);
 
   // Save draft mutation
   const saveMutation = useMutation({
@@ -312,7 +336,10 @@ export function PostEditorShell({
         editor.commands.setContent(check.sanitizedHtml);
       }
 
-      const json = editor.getJSON();
+      const json = {
+        tree: editor.getJSON(),
+        _meta: { visibility, is_sticky: isSticky },
+      };
       const html = editor.getHTML();
 
       return saveDraftFn({
@@ -327,6 +354,10 @@ export function PostEditorShell({
           featuredMediaId: featuredMedia?.id ?? null,
           categoryIds,
           tagIds,
+          authorId,
+          isSticky,
+          visibility,
+          scheduledFor,
           operationId: crypto.randomUUID(),
         },
       });
@@ -338,6 +369,7 @@ export function PostEditorShell({
       toast.success("Draft saved successfully");
       void qc.invalidateQueries({ queryKey: ["posts-list-v2"] });
       void qc.invalidateQueries({ queryKey: ["post-editor", post.id] });
+      void qc.invalidateQueries({ queryKey: ["post-revisions", post.id] });
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to save draft");
@@ -346,19 +378,26 @@ export function PostEditorShell({
 
   // Status transition mutation
   const transitionMutation = useMutation({
-    mutationFn: async (command: "publish_reviewed" | "return_to_draft" | "trash") => {
+    mutationFn: async (payload: { command: "publish_reviewed" | "return_to_draft" | "trash" | "schedule"; scheduledFor?: string }) => {
       return transitionFn({
         data: {
           postId: post.id,
           companyId: post.company_id,
-          command,
+          command: payload.command,
+          scheduledFor: payload.scheduledFor ?? null,
           operationId: crypto.randomUUID(),
         },
       });
     },
     onSuccess: (res: any) => {
       setStatus(res.status);
-      toast.success(`Post is now ${res.status}`);
+      if (res.status === "scheduled") {
+        toast.success("Post scheduled successfully");
+      } else if (res.status === "published") {
+        toast.success("Post published successfully");
+      } else if (res.status === "draft") {
+        toast.success("Post returned to draft");
+      }
       void qc.invalidateQueries({ queryKey: ["posts-list-v2"] });
       void qc.invalidateQueries({ queryKey: ["post-editor", post.id] });
     },
@@ -367,7 +406,7 @@ export function PostEditorShell({
     },
   });
 
-  // Handle HTML Source Toggle
+  // Handle HTML Source Toggle (Step 148)
   const handleToggleSource = () => {
     if (!editor) return;
     if (viewMode === "visual") {
@@ -404,25 +443,21 @@ export function PostEditorShell({
     toast.success("Backup restored successfully!");
   };
 
-  // Tag creation handler
-  const handleAddTag = async () => {
-    const name = newTagInput.trim();
-    if (!name) return;
-    try {
-      const tag = await createTagFn({
-        data: { companyId: post.company_id, name },
-      });
-      if (!allTags.some((t) => t.id === tag.id)) {
-        setAllTags([...allTags, tag]);
+  // Revert revision callback (Step 155)
+  const handleRevisionRestored = (updatedPost: any) => {
+    if (updatedPost.title) setTitle(updatedPost.title);
+    if (updatedPost.slug) setSlug(updatedPost.slug);
+    if (editor) {
+      if (updatedPost.content_text) {
+        editor.commands.setContent(updatedPost.content_text);
+      } else if (updatedPost.content_json) {
+        editor.commands.setContent(
+          updatedPost.content_json.tree || updatedPost.content_json,
+        );
       }
-      if (!tagIds.includes(tag.id)) {
-        setTagIds([...tagIds, tag.id]);
-        setIsDirty(true);
-      }
-      setNewTagInput("");
-    } catch (e: any) {
-      toast.error(e.message || "Failed to add tag");
+      setEditorHtml(editor.getHTML());
     }
+    setIsDirty(false);
   };
 
   // Document Outline extractor
@@ -558,6 +593,11 @@ export function PostEditorShell({
           >
             {status}
           </span>
+          {isSticky && (
+            <span className="rounded bg-primary/20 text-primary px-1.5 py-0.5 text-[9px] font-semibold border border-primary/30 uppercase">
+              Sticky
+            </span>
+          )}
           {isDirty && (
             <span
               className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"
@@ -568,7 +608,7 @@ export function PostEditorShell({
 
         {/* Right Toolbar Group: Preview · Mode toggles · Sidebar toggle · Save · Overflow */}
         <div className="flex items-center gap-1.5">
-          {/* Step 145: Plain text paste toggle */}
+          {/* Plain text paste toggle (Step 145) */}
           <button
             type="button"
             onClick={() => {
@@ -588,7 +628,7 @@ export function PostEditorShell({
             <span className="text-[11px]">{pasteAsPlainText ? "Plain text" : "Formatted"}</span>
           </button>
 
-          {/* Step 148: Source Toggle */}
+          {/* HTML Source Toggle (Step 148) */}
           <button
             type="button"
             onClick={handleToggleSource}
@@ -601,6 +641,17 @@ export function PostEditorShell({
           >
             <Code2 className="h-4 w-4" />
             <span className="hidden sm:inline">HTML</span>
+          </button>
+
+          {/* Revisions History Trigger (Step 154) */}
+          <button
+            type="button"
+            onClick={() => setShowRevisionsDialog(true)}
+            className="flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            title="Open Revision History"
+          >
+            <History className="h-4 w-4" />
+            <span className="hidden lg:inline">{revisionsCount}</span>
           </button>
 
           {/* Preview Button */}
@@ -662,7 +713,7 @@ export function PostEditorShell({
                     type="button"
                     onClick={() => {
                       setShowOverflow(false);
-                      transitionMutation.mutate("publish_reviewed");
+                      transitionMutation.mutate({ command: "publish_reviewed" });
                     }}
                     className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-foreground hover:bg-muted"
                   >
@@ -674,7 +725,7 @@ export function PostEditorShell({
                     type="button"
                     onClick={() => {
                       setShowOverflow(false);
-                      transitionMutation.mutate("return_to_draft");
+                      transitionMutation.mutate({ command: "return_to_draft" });
                     }}
                     className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-foreground hover:bg-muted"
                   >
@@ -698,6 +749,18 @@ export function PostEditorShell({
                   Copy Public URL
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowOverflow(false);
+                    setShowRevisionsDialog(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-foreground hover:bg-muted"
+                >
+                  <History className="h-3.5 w-3.5 text-primary" />
+                  View Revisions ({revisionsCount})
+                </button>
+
                 <div className="my-1 border-t border-border" />
 
                 <button
@@ -705,7 +768,7 @@ export function PostEditorShell({
                   onClick={() => {
                     setShowOverflow(false);
                     if (confirm("Move this post to trash?")) {
-                      transitionMutation.mutate("trash");
+                      transitionMutation.mutate({ command: "trash" });
                     }
                   }}
                   className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-destructive hover:bg-destructive/10"
@@ -758,7 +821,6 @@ export function PostEditorShell({
       {/* ========================================================================= */}
       {viewMode === "visual" && editor && (
         <div className="sticky top-14 z-30 flex flex-wrap items-center gap-1 border-b border-border bg-card/90 px-4 py-1.5 backdrop-blur">
-          {/* Bold */}
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleBold().run()}
@@ -770,7 +832,6 @@ export function PostEditorShell({
             <Bold className="h-3.5 w-3.5" />
           </button>
 
-          {/* Italic */}
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleItalic().run()}
@@ -782,7 +843,6 @@ export function PostEditorShell({
             <Italic className="h-3.5 w-3.5" />
           </button>
 
-          {/* Strike */}
           <button
             type="button"
             onClick={() => editor.chain().focus().toggleStrike().run()}
@@ -875,7 +935,7 @@ export function PostEditorShell({
 
           <div className="mx-1 h-3.5 w-px bg-border" />
 
-          {/* Step 146: Link Dialog */}
+          {/* Link Dialog */}
           <button
             type="button"
             onClick={() => {
@@ -909,7 +969,7 @@ export function PostEditorShell({
             </button>
           )}
 
-          {/* Step 147: Image Dialog */}
+          {/* Image Dialog */}
           <button
             type="button"
             onClick={() => {
@@ -954,13 +1014,17 @@ export function PostEditorShell({
                 className="w-full border-0 bg-transparent text-3xl md:text-5xl font-display font-extrabold text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-0"
               />
 
-              {/* Permalink display under title (§U3) */}
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground pt-1">
-                <span>Permalink:</span>
-                <code className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[11px] text-primary">
-                  /u/{companySlug}/blog/{slug}
-                </code>
-              </div>
+              {/* Step 153: Slug & Permalink Editor with live inline edit */}
+              <SlugPermalinkEditor
+                slug={slug}
+                title={title}
+                companySlug={companySlug}
+                onSaveSlug={(newSlug) => {
+                  setSlug(newSlug);
+                  setIsDirty(true);
+                }}
+                canEdit={true}
+              />
             </div>
 
             {/* Featured Image Thumbnail banner if present */}
@@ -989,7 +1053,7 @@ export function PostEditorShell({
                 className="min-h-[450px] cursor-text rounded-xl border border-transparent p-2 focus-within:border-border/60 transition-colors"
               />
             ) : (
-              /* Step 148: HTML Source View with live validation */
+              /* HTML Source View with live validation (Step 148) */
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span className="font-mono">HTML Source Editor (Strict Sanitization)</span>
@@ -1068,38 +1132,56 @@ export function PostEditorShell({
             <div className="p-4 space-y-6 text-xs divide-y divide-border">
               {sidebarTab === "post" ? (
                 <>
-                  {/* Status Summary List (§U3) */}
-                  <div className="space-y-3 pt-2">
-                    <h3 className="font-display font-bold uppercase tracking-wider text-[11px] text-muted-foreground">
-                      Status & Visibility
-                    </h3>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">Status</span>
-                        <span className="font-semibold text-foreground uppercase">{status}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">Updated</span>
-                        <span className="text-foreground">
-                          {new Date(post.updated_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <div className="space-y-1 pt-1">
-                        <label className="block text-muted-foreground">Slug</label>
-                        <input
-                          type="text"
-                          value={slug}
-                          onChange={(e) => {
-                            setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
-                            setIsDirty(true);
-                          }}
-                          className="w-full rounded border border-border bg-background px-2 py-1 text-xs text-foreground font-mono"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                  {/* Step 150 & 154: WP-Style Publish Box */}
+                  <PostPublishBox
+                    status={status}
+                    visibility={visibility}
+                    onVisibilityChange={(v) => {
+                      setVisibility(v);
+                      setIsDirty(true);
+                    }}
+                    isSticky={isSticky}
+                    onStickyChange={(s) => {
+                      setIsSticky(s);
+                      setIsDirty(true);
+                    }}
+                    scheduledFor={scheduledFor}
+                    onSchedule={async (dt) => {
+                      setScheduledFor(dt);
+                      await transitionMutation.mutateAsync({
+                        command: "schedule",
+                        scheduledFor: dt,
+                      });
+                    }}
+                    onCancelSchedule={async () => {
+                      setScheduledFor(null);
+                      await transitionMutation.mutateAsync({
+                        command: "return_to_draft",
+                      });
+                    }}
+                    authorId={authorId}
+                    authors={authors}
+                    onAuthorChange={(aId) => {
+                      setAuthorId(aId);
+                      setIsDirty(true);
+                    }}
+                    revisionsCount={revisionsCount}
+                    onOpenRevisions={() => setShowRevisionsDialog(true)}
+                    onPublishNow={async () => {
+                      await transitionMutation.mutateAsync({ command: "publish_reviewed" });
+                    }}
+                    onRevertToDraft={async () => {
+                      await transitionMutation.mutateAsync({ command: "return_to_draft" });
+                    }}
+                    onMoveToTrash={async () => {
+                      await transitionMutation.mutateAsync({ command: "trash" });
+                    }}
+                    canPublish={canPublish}
+                    canEditOthers={canEditOthers}
+                    isSaving={saveMutation.isPending}
+                  />
 
-                  {/* Word Count & Reading Time (Step 149) */}
+                  {/* Word Count & Reading Time Stats */}
                   <div className="space-y-2 pt-4">
                     <h3 className="font-display font-bold uppercase tracking-wider text-[11px] text-muted-foreground">
                       Document Stats
@@ -1118,158 +1200,60 @@ export function PostEditorShell({
                     </div>
                   </div>
 
-                  {/* Categories Box */}
-                  <div className="space-y-2 pt-4">
-                    <h3 className="font-display font-bold uppercase tracking-wider text-[11px] text-muted-foreground">
-                      Categories
-                    </h3>
-                    <div className="max-h-36 overflow-y-auto space-y-1.5 rounded border border-border bg-background p-2">
-                      {initialCategories.map((cat) => (
-                        <label key={cat.id} className="flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={categoryIds.includes(cat.id)}
-                            onChange={(e) => {
-                              setIsDirty(true);
-                              if (e.target.checked) {
-                                setCategoryIds([...categoryIds, cat.id]);
-                              } else {
-                                setCategoryIds(categoryIds.filter((id) => id !== cat.id));
-                              }
-                            }}
-                            className="rounded border-border text-primary focus:ring-primary"
-                          />
-                          <span className="text-foreground">{cat.name}</span>
-                        </label>
-                      ))}
-                      {initialCategories.length === 0 && (
-                        <span className="text-muted-foreground text-[11px]">No categories yet.</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Tags Box */}
-                  <div className="space-y-2 pt-4">
-                    <h3 className="font-display font-bold uppercase tracking-wider text-[11px] text-muted-foreground">
-                      Tags
-                    </h3>
-                    <div className="flex flex-wrap gap-1 mb-2">
-                      {tagIds.map((tid) => {
-                        const tag = allTags.find((t) => t.id === tid);
-                        return (
-                          <span
-                            key={tid}
-                            className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2 py-0.5 text-[11px] text-primary"
-                          >
-                            #{tag ? tag.name : tid}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setTagIds(tagIds.filter((id) => id !== tid));
-                                setIsDirty(true);
-                              }}
-                              className="text-primary hover:text-foreground"
-                            >
-                              ✕
-                            </button>
-                          </span>
-                        );
-                      })}
-                    </div>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={newTagInput}
-                        onChange={(e) => setNewTagInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            void handleAddTag();
-                          }
-                        }}
-                        placeholder="New tag…"
-                        className="flex-1 rounded border border-border bg-background px-2 py-1 text-xs text-foreground"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void handleAddTag()}
-                        className="rounded bg-muted px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/80"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Excerpt Box */}
-                  <div className="space-y-2 pt-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-display font-bold uppercase tracking-wider text-[11px] text-muted-foreground">
-                        Excerpt
-                      </h3>
-                      <span className="text-[10px] text-muted-foreground">
-                        {excerpt.length} / 500
-                      </span>
-                    </div>
-                    <textarea
-                      value={excerpt}
-                      onChange={(e) => {
-                        setExcerpt(e.target.value);
+                  {/* Step 151: Hierarchical Categories Box */}
+                  <div className="pt-4">
+                    <CategoriesBox
+                      companyId={post.company_id}
+                      categories={initialCategories}
+                      selectedCategoryIds={categoryIds}
+                      onChange={(ids) => {
+                        setCategoryIds(ids);
                         setIsDirty(true);
                       }}
-                      rows={3}
-                      maxLength={500}
-                      placeholder="Write a short summary for listings and search previews…"
-                      className="w-full rounded border border-border bg-background p-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
+                      canEdit={true}
                     />
                   </div>
 
-                  {/* Featured Image Box */}
-                  <div className="space-y-2 pt-4">
-                    <h3 className="font-display font-bold uppercase tracking-wider text-[11px] text-muted-foreground">
-                      Featured Image
-                    </h3>
-                    {featuredMedia ? (
-                      <div className="space-y-2">
-                        <img
-                          src={featuredMedia.storage_path}
-                          alt={featuredMedia.alt || "Featured"}
-                          className="w-full h-32 object-cover rounded border border-border"
-                        />
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsSettingFeaturedImage(true);
-                              setImageDialogOpen(true);
-                            }}
-                            className="flex-1 rounded border border-border bg-muted py-1 text-xs text-foreground hover:bg-muted/80"
-                          >
-                            Replace
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFeaturedMedia(null);
-                              setIsDirty(true);
-                            }}
-                            className="rounded border border-destructive/30 px-2 py-1 text-xs text-destructive hover:bg-destructive/10"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSettingFeaturedImage(true);
-                          setImageDialogOpen(true);
-                        }}
-                        className="w-full rounded border border-dashed border-border py-4 text-center text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors"
-                      >
-                        + Set Featured Image
-                      </button>
-                    )}
+                  {/* Step 152: Autocomplete Tags Box */}
+                  <div className="pt-4">
+                    <TagsBox
+                      companyId={post.company_id}
+                      allTags={initialTags}
+                      selectedTagIds={tagIds}
+                      onChange={(ids) => {
+                        setTagIds(ids);
+                        setIsDirty(true);
+                      }}
+                      canEdit={true}
+                    />
+                  </div>
+
+                  {/* Step 153: Excerpt Panel with Counter */}
+                  <div className="pt-4">
+                    <ExcerptPanel
+                      excerpt={excerpt}
+                      onChange={(newExcerpt) => {
+                        setExcerpt(newExcerpt);
+                        setIsDirty(true);
+                      }}
+                      canEdit={true}
+                    />
+                  </div>
+
+                  {/* Step 153: Featured Image Panel */}
+                  <div className="pt-4">
+                    <FeaturedImagePanel
+                      featuredMedia={featuredMedia}
+                      onOpenPicker={() => {
+                        setIsSettingFeaturedImage(true);
+                        setImageDialogOpen(true);
+                      }}
+                      onRemove={() => {
+                        setFeaturedMedia(null);
+                        setIsDirty(true);
+                      }}
+                      canEdit={true}
+                    />
                   </div>
 
                   {/* §U6 SEO Card */}
@@ -1287,24 +1271,9 @@ export function PostEditorShell({
                       liveContent={editorHtml}
                     />
                   </div>
-
-                  {/* Move to trash red-outline button at bottom (§U3) */}
-                  <div className="pt-6">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (confirm("Are you sure you want to move this post to trash?")) {
-                          transitionMutation.mutate("trash");
-                        }
-                      }}
-                      className="w-full rounded border border-destructive/40 bg-destructive/5 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 transition-colors"
-                    >
-                      Move to Trash
-                    </button>
-                  </div>
                 </>
               ) : (
-                /* Block Tab: contextual block settings */
+                /* Block Tab */
                 <div className="space-y-4 pt-2">
                   <h3 className="font-display font-bold uppercase tracking-wider text-[11px] text-muted-foreground">
                     Selected Block
@@ -1321,7 +1290,7 @@ export function PostEditorShell({
       </div>
 
       {/* ========================================================================= */}
-      {/* Dialogs: Link Dialog, Image Dialog, Preview Modal                         */}
+      {/* Dialogs: Link Dialog, Image Dialog, Preview Modal, Revisions Dialog       */}
       {/* ========================================================================= */}
       <LinkDialog
         isOpen={linkDialogOpen}
@@ -1388,6 +1357,19 @@ export function PostEditorShell({
           setImageDialogOpen(false);
           setIsSettingFeaturedImage(false);
         }}
+      />
+
+      {/* Step 154 & 155: Post Revisions Dialog with Diff & Restore */}
+      <PostRevisionsDialog
+        isOpen={showRevisionsDialog}
+        postId={post.id}
+        companyId={post.company_id}
+        currentTitle={title}
+        currentContentHtml={editorHtml}
+        currentSlug={slug}
+        onRestore={handleRevisionRestored}
+        onClose={() => setShowRevisionsDialog(false)}
+        canRestore={canPublish}
       />
 
       {/* Preview Modal */}

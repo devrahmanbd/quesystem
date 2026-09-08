@@ -6,6 +6,7 @@ import { getPostForEditor } from "@/lib/posts.functions";
 import { PostEditorShell } from "@/components/editor/post-editor-shell";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { ArrowLeft } from "@/components/icons";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/cms/$id")({
   head: () => ({
@@ -20,6 +21,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/cms/$id")({
 function PostEditorPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const { has: hasPermission } = usePermissions();
+
+  const canPublish = hasPermission("posts.publish");
+  const canEditOthers = hasPermission("posts.edit_others") || hasPermission("posts.manage");
 
   const getCompanyFn = useServerFn(getMyCompany);
   const { data: myCompany, isLoading: isCompanyLoading } = useQuery({
@@ -86,9 +91,13 @@ function PostEditorPage() {
       assignedCategoryIds={editorData.assignedCategoryIds}
       tags={editorData.tags as any}
       assignedTagIds={editorData.assignedTagIds}
+      authors={editorData.authors || []}
+      revisionsCount={editorData.revisionsCount || 0}
       featuredMedia={editorData.featuredMedia}
       latestAutosave={editorData.latestAutosave}
       companySlug={myCompany?.slug || "my-org"}
+      canPublish={canPublish}
+      canEditOthers={canEditOthers}
       onBack={() => void navigate({ to: "/dashboard/cms" as any })}
     />
   );
