@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -59,6 +59,7 @@ function CmsPage() {
 }
 
 function CmsConsole() {
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const listFn = useServerFn(adminListPosts);
   const upsertFn = useServerFn(adminUpsertPost);
@@ -363,7 +364,7 @@ function CmsConsole() {
           canPublish={true}
           canDelete={true}
           isLoading={isLoadingV2}
-          onOpen={(id) => setEditingId(id)}
+          onOpen={(id) => void navigate({ to: "/dashboard/cms/$id" as any, params: { id } })}
           onCreateNew={() => {
             setEditingId("new");
             setForm(blank);
