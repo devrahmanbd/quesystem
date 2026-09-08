@@ -27,6 +27,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["⌘", "D"], description: "Duplicate selected block" },
       { keys: ["⌘", "C"], description: "Copy block to clipboard" },
       { keys: ["⌘", "V"], description: "Paste block into target column" },
+      { keys: ["⌥", "⌘", "C"], description: "Copy block style only" },
+      { keys: ["⌥", "⌘", "V"], description: "Paste block style onto selected block" },
       { keys: ["⌘", "Z"], description: "Undo last edit" },
       { keys: ["⌘", "⇧", "Z"], description: "Redo last undone edit" },
     ],

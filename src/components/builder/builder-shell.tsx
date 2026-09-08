@@ -28,6 +28,9 @@ import {
   updateBlockStyle as opUpdateBlockStyle,
   copyElement,
   pasteElement,
+  copyBlockStyle,
+  pasteBlockStyle,
+  type StyleClipboardPayload,
   updateBlockAdvanced as opUpdateBlockAdvanced,
   updateBlockVisibility as opUpdateBlockVisibility,
   updateBlockResponsiveStyle as opUpdateBlockResponsiveStyle,
@@ -105,6 +108,8 @@ export function BuilderShell({
   const [themesOpen, setThemesOpen] = useState(false);
   const [conflictBanner, setConflictBanner] = useState(false);
   const clipboardRef = useRef<ClipboardPayload | null>(null);
+  const styleClipboardRef = useRef<StyleClipboardPayload | null>(null);
+  const [styleCopiedToast, setStyleCopiedToast] = useState<string | null>(null);
   // The container the next insert targets (handle-bar `+`, panel click).
   const insertTargetRef = useRef<string | null>(null);
 
@@ -268,6 +273,32 @@ export function BuilderShell({
     [markDirty, tree],
   );
 
+  // Step 122: style-only clipboard handlers.
+  const handleCopyStyle = useCallback(
+    (blockId: string) => {
+      const payload = copyBlockStyle(tree, blockId);
+      if (payload) {
+        styleClipboardRef.current = payload;
+        setStyleCopiedToast("Block style copied to clipboard");
+        setTimeout(() => setStyleCopiedToast(null), 2500);
+      }
+    },
+    [tree],
+  );
+
+  const handlePasteStyle = useCallback(
+    (blockId: string) => {
+      if (!styleClipboardRef.current) return;
+      const result = pasteBlockStyle(tree, blockId, styleClipboardRef.current);
+      if (result.ok) {
+        markDirty(result.tree);
+        setStyleCopiedToast("Block style pasted successfully");
+        setTimeout(() => setStyleCopiedToast(null), 2500);
+      }
+    },
+    [markDirty, tree],
+  );
+
   // Step 117: theme presets application.
   const handleApplyThemeTokens = useCallback(
     (theme: BuilderTheme) => {
@@ -379,13 +410,35 @@ export function BuilderShell({
         return;
       }
 
+      // Step 122: Style-only copy (Alt+Cmd+C) and paste (Alt+Cmd+V).
+      if (meta && e.altKey && e.key.toLowerCase() === "c" && selectedId) {
+        e.preventDefault();
+        const stylePayload = copyBlockStyle(tree, selectedId);
+        if (stylePayload) {
+          styleClipboardRef.current = stylePayload;
+          setStyleCopiedToast("Block style copied to clipboard");
+          setTimeout(() => setStyleCopiedToast(null), 2500);
+        }
+        return;
+      }
+      if (meta && e.altKey && e.key.toLowerCase() === "v" && selectedId && styleClipboardRef.current) {
+        e.preventDefault();
+        const result = pasteBlockStyle(tree, selectedId, styleClipboardRef.current);
+        if (result.ok) {
+          markDirty(result.tree);
+          setStyleCopiedToast("Block style pasted successfully");
+          setTimeout(() => setStyleCopiedToast(null), 2500);
+        }
+        return;
+      }
+
       // Step 86: Copy (Cmd+C) / Paste (Cmd+V) / Duplicate (Cmd+D).
-      if (meta && e.key === "c" && selectedId) {
+      if (meta && !e.altKey && e.key === "c" && selectedId) {
         e.preventDefault();
         clipboardRef.current = copyElement(tree, selectedId);
         return;
       }
-      if (meta && e.key === "v" && clipboardRef.current) {
+      if (meta && !e.altKey && e.key === "v" && clipboardRef.current) {
         e.preventDefault();
         const newId = newElementId("el");
         const lookup = selectedId ? findElement(tree, selectedId) : null;
@@ -507,10 +560,10 @@ export function BuilderShell({
       role="application"
       aria-label={`Builder — ${title}`}
     >
-      {/* ══════════ §U4 top bar ══════════ */}
-      <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border bg-card px-2">
+      {/* ══════════ §U4 top bar (Responsive for mobile 390px chrome per Step 124) ══════════ */}
+      <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border bg-card px-2 overflow-x-auto overflow-y-hidden max-w-full">
         {/* Group 1 — tools */}
-        <div className="flex items-center gap-1" aria-label="Builder tools">
+        <div className="flex shrink-0 items-center gap-1" aria-label="Builder tools">
           <Link
             to="/dashboard/pages"
             aria-label="Back to pages"
@@ -525,8 +578,12 @@ export function BuilderShell({
             icon="plus"
             label="Add Element"
           />
-          <TopBarButton disabled label="AI assist" icon="sparkles" landingStep="ROADMAP D4" />
-          <TopBarButton disabled label="Page Settings" icon="settings" landingStep="TODO.md step 90" />
+          <span className="hidden sm:inline-flex">
+            <TopBarButton disabled label="AI assist" icon="sparkles" landingStep="ROADMAP D4" />
+          </span>
+          <span className="hidden md:inline-flex">
+            <TopBarButton disabled label="Page Settings" icon="settings" landingStep="TODO.md step 90" />
+          </span>
           {/* History button — step 87: enabled with undo/redo dropdown */}
           <div className="relative">
             <TopBarButton
@@ -768,9 +825,9 @@ export function BuilderShell({
       )}
 
       {/* ══════════ §U4 workspace: left panel + canvas + navigator ══════════ */}
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {widgetsOpen && (
-          <div className="w-72 shrink-0 overflow-y-auto border-r border-border">
+          <div className="w-72 shrink-0 overflow-y-auto border-r border-border bg-card max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-30 max-md:w-80 max-md:max-w-[85vw] max-md:shadow-2xl">
             {/* Step 89: Inspector replaces WidgetsPanel when block selected */}
             <Inspector
               tree={tree}
@@ -786,6 +843,8 @@ export function BuilderShell({
               onClearSelection={() => setSelectedId(null)}
               onUpdateGlobalStyles={handleUpdateGlobalStyles}
               onSwitchDevice={(dev) => setDevice(dev as BuilderBreakpointId)}
+              onCopyStyle={handleCopyStyle}
+              onPasteStyle={handlePasteStyle}
             />
           </div>
         )}
@@ -803,6 +862,8 @@ export function BuilderShell({
           onAddSection={handleAddSection}
           onMoveBlock={handleMoveBlock}
           onDuplicateBlock={handleDuplicateBlock}
+          onCopyStyle={handleCopyStyle}
+          onPasteStyle={handlePasteStyle}
           onUpdateBlockProp={handleUpdateBlockProp}
           tenant={tenant}
         />
@@ -837,6 +898,18 @@ export function BuilderShell({
         onApplyThemeTokens={handleApplyThemeTokens}
         onApplyFullTheme={handleApplyFullTheme}
       />
+
+      {/* Step 122: Style Copied/Pasted Toast */}
+      {styleCopiedToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-md bg-foreground px-3.5 py-2 text-xs font-medium text-background shadow-lg transition-opacity animate-in fade-in slide-in-from-bottom-2"
+        >
+          <QueIcon name="check" size={14} className="text-primary" />
+          <span>{styleCopiedToast}</span>
+        </div>
+      )}
 
       {/* Selection status for assistive tech (the handle bar is visual-only) */}
       <p className="sr-only" role="status" aria-live="polite">
