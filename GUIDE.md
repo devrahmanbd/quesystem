@@ -236,3 +236,86 @@ curl -sk --resolve random.flamelearner.com:443:127.0.0.1 https://random.flamelea
 # Deploy key
 cat ~/.ssh/id_ed25519.pub  # Add to authorized_keys on target host
 ```
+
+---
+
+## Content Platform User Guide
+
+### Chapter 1: Page Builder (`/dashboard/pages/$id/build`)
+
+The Page Builder is a full-screen creator environment inspired by Elementor, designed with the Signal Atlas design system.
+
+1. **Two UX Registers:**
+   - **Admin Register (`/dashboard/pages`):** Filter by status (`All`, `Published`, `Draft`, `Scheduled`, `Trash`), sort columns, quick-edit, bulk-manage, and click **Edit with Builder**.
+   - **Creator Register (`/dashboard/pages/$id/build`):** Immersive workspace takeover with top-bar controls, left widget/global styles drawer, live canvas, and right Structure Navigator.
+2. **Container & Layout Architecture:**
+   - Add new sections using Flexbox or CSS Grid with 12 preset responsive column configurations.
+   - 14 closed widgets: Hero, Heading, Text, Button, Image, Video, Container, Grid, Form, Booking Embed, Divider, Spacer, Accordion, and Icon.
+   - Breakpoint previews: Desktop, Tablet (≤1024px), and Mobile (≤767px).
+3. **Inspector Panels:**
+   - **General:** Content, text, links, widget-specific parameters.
+   - **Style:** Colors linked to site Global Tokens, typography presets, border radiuses, box shadows, and focal-point backgrounds.
+   - **Interactions:** Custom hover effects, transitions, and accessible visibility rules.
+4. **Safety & Revision Control:**
+   - 3-second debounced autosave, 50-step undo/redo stack (`⌘Z` / `⌘⇧Z`), 256KB payload enforcement, and one-click rollback from historical snapshots.
+
+---
+
+### Chapter 2: Posts & Editorial Workflow (`/dashboard/cms`)
+
+WordPress-grade classic editorial experience backed by Tiptap 2 and structured taxonomies.
+
+1. **Post Publishing Box (§U3):**
+   - Status transitions (`draft` → `review` → `scheduled` → `published` → `trash`). Direct transition from draft to published is prohibited; editorial review is mandatory.
+   - Visibility settings: `public`, `unlisted` (accessible only via direct link), or `private`.
+   - Sticky post toggle (`is_sticky`) pins high-priority articles to the top of public blog feeds.
+   - Schedule picker: Set future release dates with automatic timezone handling.
+2. **Taxonomies & Categorization:**
+   - **Categories:** Hierarchical parent-child taxonomy tree with inline category creation and slug auto-generation.
+   - **Tags:** Autocomplete typeahead with chip management and slug normalization.
+3. **Permalinks & Excerpts:**
+   - Permalink format: `/u/{companySlug}/blog/{slug}` with real-time collision detection against reserved slugs.
+   - Excerpt field capped at 500 characters with live word count and reading time estimator (200 words/minute).
+4. **Revisions & Audit History:**
+   - Side-by-side and unified diff viewer showing exact additions and removals across title, slug, excerpt, and body.
+   - Two-step armed rollback restoring historical revisions with full audit logging.
+
+---
+
+### Chapter 3: SEO Suite & Search Optimization (`/dashboard/seo`)
+
+Rank Math and Yoast-class search engine optimization integrated directly into the authoring workflows and available as a standalone settings center.
+
+1. **Focus Keywords & Dynamic Score Circle:**
+   - Define primary and secondary focus keywords.
+   - Live 0–100 score circle (red < 50, amber 50–79, green 80+) dynamically evaluated by `analyzeSeo()`.
+2. **SERP & Social Previews:**
+   - Google Mobile and Desktop snippet previews with font-calibrated pixel length bars (Title: 580px, Description: 990px).
+   - Social cards preview for Facebook Open Graph (`og:image`) and Twitter Cards (`summary_large_image` vs `summary`).
+3. **Structured Data Schemas (JSON-LD):**
+   - Per-object Schema Builder supporting `Article`, `Service`, `LocalBusiness`, `FAQPage`, `HowTo`, and `BreadcrumbList`.
+   - SSR-only emission prevents client hydration duplication.
+4. **Sitemaps, Robots, & Redirects:**
+   - Per-tenant XML sitemaps (`/api/public/tenant-sitemap/:slug.xml`) and dynamic `robots.txt` (`/api/public/tenant-robots/:slug.txt`).
+   - 301/302/410 redirect manager with hit tracking and one-click redirect creation from the 404 hit log.
+   - Self-crawl audit engine detecting missing titles, broken links, duplicate tags, and orphaned pages.
+
+---
+
+### Chapter 4: Media Library & Asset Operations (`/dashboard/media`)
+
+WordPress `upload.php` parity with enterprise asset sanitization and delivery.
+
+1. **Library Interface (§U7):**
+   - List and Grid view toggles, folder navigation bar, type/date filtering, and search.
+   - Multi-select batch operations with reference warnings preventing the accidental deletion of images currently embedded in active pages or posts.
+2. **Upload & Sanitization Pipeline:**
+   - Shared upload modal with drag-and-drop zone and multi-file progress queue.
+   - SVG sanitization pipeline strips scripts, event handlers, and entity bombs.
+   - Client-side Canvas image processor creates optimized WebP presets (`thumbnail`, `medium`, `large`, `full`).
+3. **Interactive Focal Reticle:**
+   - Click-to-set focal point crosshair storing normalized `[0, 1]` coordinates, ensuring banners and cards crop correctly across any viewport.
+4. **Storage Security & RLS:**
+   - Multi-tenant path prefix isolation (`{companyId}/...`).
+   - Signed URLs for sensitive assets and public CDN proxies for published pages.
+

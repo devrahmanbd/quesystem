@@ -233,7 +233,31 @@ Secrets rotate on a fixed cadence — every credential below has a maximum age o
 
 Every rotation is recorded in the release evidence trail: the runner re-seals with a new commit, and `tests/.artifacts/release-readiness.json` carries the post-rotation state. A fleet that cannot rotate a credential without downtime has a design defect — all nine scopes above are hot-rotatable within a single container restart or none at all.
 
-## 11. Definition of Done
+## 12. Content Platform & Web Authoring Contracts
+
+The content platform (Phases D through L) delivers a WordPress/Elementor/RankMath-grade publishing engine governed by strict versioned contracts, fail-closed security, and multi-tenant RLS isolation.
+
+### 12.1 Versioned Content Contracts
+
+| Contract | Version | Module | Enforced Invariants |
+|---|---|---|---|
+| `PAGE_BUILDER_CONTRACT_VERSION` | `1.0.0` | `src/lib/builder-contract.ts` | 14 closed widget types (`hero`, `heading`, `text`, `button`, `image`, `video`, `container`, `grid`, `form`, `booking_embed`, `divider`, `spacer`, `accordion`, `icon`), 3 responsive breakpoints (desktop, tablet ≤1024, mobile ≤767), 256 KB JSON payload cap (`PAYLOAD_CAP_BYTES = 262144`), 3s autosave debounce, 50-step undo/redo stack. Arbitrary script/HTML execution strictly prohibited. |
+| `CONTENT_EDITOR_CONTRACT_VERSION` | `1.0.0` | `src/lib/content-editor-contract.ts` | Tiptap-backed rich text engine, closed formatting mark/node vocabulary, 12/12 OWASP XSS vector dropping by schema, state machine mirroring server RPCs (`draft` ↔ `review` ↔ `scheduled` ↔ `published` ↔ `trash`), 500-char excerpt limits, reading time calculation (200 WPM), and revision restore with full audit logging. |
+| `SEO_SUITE_CONTRACT_VERSION` | `1.0.0` | `src/lib/seo-suite-contract.ts` | Closed 8-group checklist analyzer (`basic`, `title`, `description`, `content`, `media`, `schema`, `technical`, `modern`), SERP pixel budgets (title: 580px desktop / 560px mobile, description: 990px desktop / 680px mobile), 6 validated schema.org types (`Article`, `Service`, `LocalBusiness`, `FAQPage`, `HowTo`, `BreadcrumbList`), dynamic per-tenant XML sitemap & robots.txt, and 301/302/410 redirects manager with 404 hit monitoring. |
+| `PUBLIC_SEO_CONTRACT_VERSION` | `4.0.0` | `src/lib/public-seo.ts` | Bumped from 3.4.0 to 4.0.0 to incorporate per-object SEO fields (`focusKeyword`, `schemaType`, `twitterCard`, `twitterImage`), 5-tier social image fallback hierarchy, SSR-only JSON-LD emission (guarded against hydration duplication per AGENTS lesson #2), and per-route canonical link isolation (preventing root canonical overrides per AGENTS lesson #3). |
+
+### 12.2 Media Library & Asset Security (§U7)
+
+- **Sanitization Pipeline:** `src/lib/media/svg-sanitizer.ts` executes rigorous DOMPurify sanitization on all SVG uploads, stripping `<script>`, `<foreignObject>`, `<use>`, inline event handlers (`onload`, `onclick`, etc.), URI schemes (`javascript:`, `data:`), and billion-laughs XML entity bombs.
+- **Client-Side Image Processing:** `src/lib/media/image-processor.ts` generates standardized WebP presets (`thumbnail` 150×150 crop, `medium` 600px, `large` 1200px, `full`) via HTML5 Canvas before upload while preserving storage-backed originals.
+- **Interactive Focal Reticle:** Normalized `[0, 1]` coordinates persisted to `media_assets.focal_point` for CSS `object-position` background rendering.
+- **Multi-Tenant Storage RLS:** Company-prefixed storage buckets with fail-closed directory traversal rejection (`Forbidden: Cross-tenant media access denied`) and signed private asset URLs.
+
+### 12.3 Disaster Recovery Tiering (Step 196)
+
+All 23 new content tables (`pages`, `page_versions`, `published_pages`, `builder_documents`, `builder_versions`, `builder_sites`, `posts`, `post_revisions`, `categories`, `tags`, `post_categories`, `post_tags`, `media_assets`, `media_folders`, `nav_menus`, `nav_menu_items`, `content_settings`, `seo_meta`, `seo_redirects`, `seo_settings`, `cms_posts`, `marketing_leads`, `newsletter_subscribers`) are registered under `WORKLOAD_TIERS.tier_3` in `src/lib/disaster-recovery.server.ts` with 24-hour RPO and 24-hour RTO compliance guarantees, automated WAL archiving tracking, and documented migration rollback procedures (`docs/disaster-recovery-runbook.md`).
+
+## 13. Definition of Done
 
 A phase is done when, and only when, all of the following hold: zero TypeScript errors in strict mode; the phase's audit tests pass in the default suite and nothing regresses; both production builds (Cloudflare and Node) are green; ESLint is clean on changed files; TODO.md carries the phase's checklist item with attribution and a delivery-table row in §10; the phase's contract module is versioned, frozen, and rejects invented tokens by positive probe; and the runner artifact lands in `tests/.artifacts/` with an honest verdict — a verdict is never upgraded from `partial` to `sealed` to make a report look better.
 
