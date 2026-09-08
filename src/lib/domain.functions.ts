@@ -193,3 +193,94 @@ export async function recheckPendingDomainsWithAdmin(maxAttempts = 30) {
   }
   return checked;
 }
+
+/**
+ * Step 192: Custom domain route preparation and content-resolution parity.
+ *
+ * Full domain lifecycle claims (automated DNS provisioning, wildcard SSL issuance at scale)
+ * remain explicitly gated at C2 per ROADMAP.md and TODO.md step 192.
+ */
+export const DOMAIN_LIFECYCLE_GATE = "C2" as const;
+
+export interface DomainRouteResolution {
+  matched: boolean;
+  companyId: string | null;
+  companySlug: string | null;
+  domain: string | null;
+  isCustomDomain: boolean;
+  targetType: "home" | "page" | "blog_index" | "blog_post" | "book";
+  internalTenantPath: string; // The corresponding /u/:slug/... path
+  canonicalUrl: string; // The canonical URL on the custom domain (or platform apex)
+  pageSlug?: string;
+  postSlug?: string;
+}
+
+export function parseCustomDomainPath(pathname: string): {
+  targetType: "home" | "page" | "blog_index" | "blog_post" | "book";
+  pageSlug?: string;
+  postSlug?: string;
+} {
+  const clean = pathname.replace(/^\/+|\/+$/g, "");
+  if (!clean) {
+    return { targetType: "home" };
+  }
+  if (clean === "book") {
+    return { targetType: "book" };
+  }
+  if (clean === "blog" || clean === "posts") {
+    return { targetType: "blog_index" };
+  }
+  if (clean.startsWith("blog/")) {
+    const postSlug = clean.slice(5);
+    return { targetType: "blog_post", postSlug };
+  }
+  return { targetType: "page", pageSlug: clean };
+}
+
+export async function resolveCustomDomainRouteConfig(
+  host: string | null | undefined,
+  pathname: string,
+): Promise<DomainRouteResolution | null> {
+  if (!host) return null;
+  const bareHost = host.toLowerCase().split(":")[0].replace(/^www\./, "");
+  const { resolveCompanyByDomain } = await import("@/lib/public-tenant.server");
+  const company = await resolveCompanyByDomain(host);
+
+  if (!company) {
+    return null;
+  }
+
+  const parsed = parseCustomDomainPath(pathname);
+  const cleanPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  const normalizedPath = cleanPath === "/" ? "" : cleanPath.replace(/\/+$/, "");
+
+  let internalTenantPath = `/u/${company.slug}`;
+  if (parsed.targetType === "book") {
+    internalTenantPath = `/u/${company.slug}/book`;
+  } else if (parsed.targetType === "blog_index") {
+    internalTenantPath = `/u/${company.slug}/blog`;
+  } else if (parsed.targetType === "blog_post" && parsed.postSlug) {
+    internalTenantPath = `/u/${company.slug}/blog/${parsed.postSlug}`;
+  } else if (parsed.targetType === "page" && parsed.pageSlug) {
+    internalTenantPath = `/u/${company.slug}/${parsed.pageSlug}`;
+  }
+
+  const baseOrigin = company.isCustomDomain
+    ? `https://${bareHost}`
+    : `https://${company.slug}.${process.env.PLATFORM_APEX ?? "qubickle.com"}`;
+
+  const canonicalUrl = `${baseOrigin}${normalizedPath || "/"}`;
+
+  return {
+    matched: true,
+    companyId: company.id,
+    companySlug: company.slug,
+    domain: bareHost,
+    isCustomDomain: company.isCustomDomain,
+    targetType: parsed.targetType,
+    internalTenantPath,
+    canonicalUrl,
+    pageSlug: parsed.pageSlug,
+    postSlug: parsed.postSlug,
+  };
+}

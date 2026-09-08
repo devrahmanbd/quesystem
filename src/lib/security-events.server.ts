@@ -130,6 +130,11 @@ export const SECURITY_EVENTS = {
   COMPLIANCE_ERASURE_COMPLETED: "compliance.erasure_completed",
   COMPLIANCE_ERASURE_FAILED: "compliance.erasure_failed",
   COMPLIANCE_ERASURE_EXPIRED: "compliance.erasure_expired",
+  // Content security — Phase L / step 195
+  CONTENT_PAYLOAD_TOO_LARGE: "content.payload_too_large",
+  CONTENT_XSS_DETECTED: "content.xss_detected",
+  CONTENT_SVG_SANITIZED_MALICIOUS: "content.svg_sanitized_malicious",
+  CONTENT_RATE_LIMITED: "content.rate_limited",
 } as const;
 
 export type SecurityEventName = (typeof SECURITY_EVENTS)[keyof typeof SECURITY_EVENTS];

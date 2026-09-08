@@ -31,8 +31,8 @@ function publicClient() {
 async function setEdgeCache() {
   if (typeof window !== "undefined") return;
   try {
-    const { setResponseHeader } = await import("@tanstack/react-start/server");
-    setResponseHeader("cache-control", "public, s-maxage=60, stale-while-revalidate=600");
+    const { setTenantPublicContentCacheHeaders } = await import("@/lib/public-tenant.server");
+    await setTenantPublicContentCacheHeaders();
   } catch {
     /* Not in a server-request context (e.g. preview build). Safe to ignore. */
   }
@@ -121,6 +121,12 @@ export const getTenantPage = createServerFn({ method: "GET" })
     });
 
     if (isMaintenanceActive) {
+      try {
+        const { setTenantPrivateNoStoreHeaders } = await import("@/lib/public-tenant.server");
+        await setTenantPrivateNoStoreHeaders();
+      } catch {
+        /* ignore */
+      }
       let maintenanceBlocks: Block[] = [];
       if (maintenance?.documentId) {
         const { data: mdoc } = await sb
@@ -343,6 +349,8 @@ export const getTenantPage = createServerFn({ method: "GET" })
       try {
         const { setResponseStatus } = await import("@tanstack/react-start/server");
         setResponseStatus(404);
+        const { setTenantPrivateNoStoreHeaders } = await import("@/lib/public-tenant.server");
+        await setTenantPrivateNoStoreHeaders();
       } catch {
         /* not in SSR request scope */
       }

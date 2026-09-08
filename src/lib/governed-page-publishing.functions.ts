@@ -173,6 +173,32 @@ export const saveGovernedPageDraft = createServerFn({ method: "POST" })
       .eq("id", data.pageId)
       .single();
     if (pageLookupError) operationError(pageLookupError);
+    // Phase L (Step 195): enforce 256KB payload cap and log security event on violation
+    const { PAYLOAD_CAP_BYTES } = await import("@/lib/builder-contract");
+    const serializedSize = JSON.stringify(data.blocks).length;
+    if (serializedSize > PAYLOAD_CAP_BYTES) {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+        await logSecurityEvent(supabaseAdmin, {
+          tenantId: pageRow.company_id,
+          event: SECURITY_EVENTS.CONTENT_PAYLOAD_TOO_LARGE,
+          severity: SECURITY_SEVERITY.WARNING,
+          actor: { user_id: context.userId },
+          payload: {
+            page_id: data.pageId,
+            size_bytes: serializedSize,
+            cap_bytes: PAYLOAD_CAP_BYTES,
+          },
+        });
+      } catch {
+        /* best-effort logging */
+      }
+      throw new Error(
+        `Document exceeds maximum payload cap of ${PAYLOAD_CAP_BYTES / 1024}KB (${serializedSize} bytes).`,
+      );
+    }
+
     // Phase B (TODO.md step 22): autosave bursts are rate-limited per editor.
     const saveRl = await rateLimit({
       bucket: CONTENT_RATE_LIMITS["content.save"].bucket,
@@ -182,7 +208,22 @@ export const saveGovernedPageDraft = createServerFn({ method: "POST" })
       windowSec: CONTENT_RATE_LIMITS["content.save"].windowSec,
       tenantId: pageRow.company_id,
     });
-    if (!saveRl.ok) operationError({ code: "RATE_LIMITED" });
+    if (!saveRl.ok) {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+        await logSecurityEvent(supabaseAdmin, {
+          tenantId: pageRow.company_id,
+          event: SECURITY_EVENTS.CONTENT_RATE_LIMITED,
+          severity: SECURITY_SEVERITY.WARNING,
+          actor: { user_id: context.userId },
+          payload: { bucket: "content.save", key: context.userId },
+        });
+      } catch {
+        /* best-effort logging */
+      }
+      operationError({ code: "RATE_LIMITED" });
+    }
     await assertPageCapability(context, pageRow.company_id, "pages.edit");
     const { data: result, error } = await context.supabase.rpc("save_page_draft_for_editor", {
       _page_id: data.pageId,
@@ -223,7 +264,22 @@ export const transitionGovernedPage = createServerFn({ method: "POST" })
       windowSec: CONTENT_RATE_LIMITS["content.publish"].windowSec,
       tenantId: pageRow.company_id,
     });
-    if (!publishRl.ok) operationError({ code: "RATE_LIMITED" });
+    if (!publishRl.ok) {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+        await logSecurityEvent(supabaseAdmin, {
+          tenantId: pageRow.company_id,
+          event: SECURITY_EVENTS.CONTENT_RATE_LIMITED,
+          severity: SECURITY_SEVERITY.HIGH,
+          actor: { user_id: context.userId },
+          payload: { bucket: "content.publish", key: context.userId },
+        });
+      } catch {
+        /* best-effort logging */
+      }
+      operationError({ code: "RATE_LIMITED" });
+    }
     await assertPageCapability(context, pageRow.company_id, "pages.publish");
     const { data: result, error } = await context.supabase.rpc(
       "transition_page_for_governed_publication",
@@ -236,6 +292,17 @@ export const transitionGovernedPage = createServerFn({ method: "POST" })
       },
     );
     if (error) operationError(error);
+
+    // Step 191: purge tenant micro-cache on publication or return to draft
+    if (data.command === "publish_reviewed" || data.command === "return_to_draft") {
+      try {
+        const { purgePublicTenantCache } = await import("@/lib/public-tenant.server");
+        await purgePublicTenantCache(context.supabase, pageRow.company_id);
+      } catch {
+        /* best-effort cache purge */
+      }
+    }
+
     return parseRpcEnvelope(result);
   });
 
@@ -414,6 +481,15 @@ export const bulkTransitionGovernedPages = createServerFn({ method: "POST" })
       if (err instanceof AuditUnavailableError) operationError(err);
       throw err;
     });
+
+    if (succeeded.length > 0) {
+      try {
+        const { purgePublicTenantCache } = await import("@/lib/public-tenant.server");
+        await purgePublicTenantCache(context.supabase, data.companyId);
+      } catch {
+        /* best-effort cache purge */
+      }
+    }
 
     return { succeeded, failed };
   });
