@@ -87,11 +87,14 @@ function HeroWidget({ props }: { props: any }) {
         </div>
       )}
       {safeImg && (
-        <div className="mt-10 overflow-hidden rounded-xl border border-border bg-card">
+        <div className="mt-10 overflow-hidden rounded-xl border border-border bg-card aspect-[16/9] max-h-[500px]">
           <img
             src={safeImg}
             alt={props.imageAlt ?? props.title}
-            className="w-full h-auto object-cover max-h-[500px]"
+            width={1200}
+            height={675}
+            decoding="async"
+            className="w-full h-full object-cover"
             loading="lazy"
           />
         </div>
@@ -210,12 +213,17 @@ function StaffListWidget({ props }: { props: any }) {
             return (
               <div key={m.id} className="rounded-xl border border-border bg-card p-5 text-center">
                 {avatar && (
-                  <img
-                    src={avatar}
-                    alt={m.display_name}
-                    className="w-16 h-16 rounded-full mx-auto object-cover mb-3"
-                    loading="lazy"
-                  />
+                  <div className="w-16 h-16 rounded-full mx-auto mb-3 overflow-hidden bg-muted">
+                    <img
+                      src={avatar}
+                      alt={m.display_name}
+                      width={64}
+                      height={64}
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </div>
                 )}
                 <h4 className="font-semibold text-foreground">{m.display_name}</h4>
                 {m.title && <p className="text-xs text-primary font-medium mt-0.5">{m.title}</p>}
@@ -383,12 +391,17 @@ function GalleryWidget({ props }: { props: any }) {
                 key={item.id ?? idx}
                 className="overflow-hidden rounded-xl border border-border bg-card group"
               >
-                <img
-                  src={src}
-                  alt={altText}
-                  className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-                  loading="lazy"
-                />
+                <div className="w-full h-48 overflow-hidden bg-muted aspect-[4/3]">
+                  <img
+                    src={src}
+                    alt={altText}
+                    width={400}
+                    height={300}
+                    decoding="async"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                </div>
                 {(item.title || caption) && (
                   <figcaption className="p-3 bg-card">
                     {item.title && <p className="text-xs font-medium text-foreground">{item.title}</p>}
@@ -868,12 +881,17 @@ function TestimonialWidget({ props }: { props: any }) {
       </blockquote>
       <figcaption className="mt-4 flex items-center gap-3">
         {avatar && (
-          <img
-            src={avatar}
-            alt={props.author}
-            className="w-10 h-10 rounded-full object-cover border border-border"
-            loading="lazy"
-          />
+          <div className="w-10 h-10 rounded-full overflow-hidden bg-muted shrink-0 border border-border">
+            <img
+              src={avatar}
+              alt={props.author}
+              width={40}
+              height={40}
+              decoding="async"
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
+          </div>
         )}
         <div>
           <cite className="not-italic font-semibold text-sm text-foreground block">
