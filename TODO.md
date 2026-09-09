@@ -110,14 +110,14 @@
   - Formulates contextual, creative questions probing customer needs (e.g. skin type for medspas, group size for studios, urgency for consultations).
 
 ### Phase 8 — Action Agent Tools, ReAct Loop & Human Escalation
-- [ ] **8.1.** Implement Action Agent Tool Registry (`src/lib/ai/action-tools.server.ts`):
+- [x] **8.1.** Implement Action Agent Tool Registry (`src/lib/ai/action-tools.server.ts`):
   - `create_support_ticket`: Validates input, inserts into `support_tickets`, emits notification to staff.
   - `submit_callback_request`: Validates E.164 phone format, inserts into `callback_requests`.
   - `ask_discovery_question`: Generates qualification questions based on active services.
   - `check_availability_slots`: Queries `availability_slots_authoritative` via `booking.functions.ts`.
   - `search_knowledge_base`: Queries `company_knowledge_base` vectors.
   - `transfer_to_human_agent`: Pauses autonomous agent loop (`agent_paused = true`), updates status to `escalated`, sets priority to `high` or `urgent`, records transfer reason, and dispatches real-time alerts to `/root` and merchant consoles.
-- [ ] **8.2.** Implement ReAct Execution Loop (`src/lib/ai/agent-loop.server.ts`):
+- [x] **8.2.** Implement ReAct Execution Loop (`src/lib/ai/agent-loop.server.ts`):
   - Coordinates multi-turn ReAct reasoning loop using `nvidia/nemotron-3-ultra-550b-a55b:free`.
   - Enforces hard ceiling of 5 iterations per turn to prevent infinite loops.
   - Halts execution immediately if `agent_paused = true` (human takeover active).
