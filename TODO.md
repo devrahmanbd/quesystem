@@ -100,13 +100,13 @@
 - [x] **6.2.** Write unit test suite [`tests/unit/ai-atropos-harness.test.ts`](file:///Users/rahman/Documents/quesystem2/tests/unit/ai-atropos-harness.test.ts) asserting 100% boundary enforcement and honest uncertainty triggers.
 
 ### Phase 7 — RAG Knowledge Engine & Vector Embeddings
-- [ ] **7.1.** Implement Knowledge Base Indexer (`src/lib/ai/knowledge-indexer.server.ts`):
+- [x] **7.1.** Implement Knowledge Base Indexer (`src/lib/ai/knowledge-indexer.server.ts`):
   - Automatically indexes published services, staff profiles, and company FAQ policies into `company_knowledge_base`.
   - Computes dense vector representations via OpenRouter's `nvidia/llama-nemotron-embed-vl-1b-v2:free`.
-- [ ] **7.2.** Implement Semantic Vector Matcher (`src/lib/ai/semantic-search.server.ts`):
+- [x] **7.2.** Implement Semantic Vector Matcher (`src/lib/ai/semantic-search.server.ts`):
   - Performs cosine similarity query against tenant knowledge items.
   - Returns top-k relevant snippets with source attribution and confidence score.
-- [ ] **7.3.** Product Discovery Question Engine:
+- [x] **7.3.** Product Discovery Question Engine:
   - Formulates contextual, creative questions probing customer needs (e.g. skin type for medspas, group size for studios, urgency for consultations).
 
 ### Phase 8 — Action Agent Tools, ReAct Loop & Human Escalation
