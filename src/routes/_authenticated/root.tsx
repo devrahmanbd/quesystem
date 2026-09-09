@@ -70,6 +70,7 @@ import {
   upsertPlatformSetting,
   deletePlatformSetting,
   seedPlatformSettings,
+  testAiProviderConnection,
 } from "@/lib/platform-settings.functions";
 
 export const Route = createFileRoute("/_authenticated/root")({ component: AdminPage });
@@ -1211,6 +1212,14 @@ function SettingsPanel() {
     description: "",
   });
 
+  const testAi = useServerFn(testAiProviderConnection);
+  const [aiTestResult, setAiTestResult] = useState<any>(null);
+  const testAiMut = useMutation({
+    mutationFn: () => testAi(),
+    onSuccess: (res) => setAiTestResult(res),
+    onError: (err: any) => setAiTestResult({ ok: false, error: err.message }),
+  });
+
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading settings…</p>;
 
   const groups = (items as any[]).reduce<Record<string, any[]>>((acc, it) => {
@@ -1235,6 +1244,61 @@ function SettingsPanel() {
         >
           {seedMut.isPending ? "Seeding…" : "Seed default keys"}
         </button>
+      </div>
+
+      {/* Track 2: AI Autonomous Agent Configuration & Connection Health Probe */}
+      <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-display text-lg">AI Provider & Autonomous Agent Status</h3>
+            <p className="text-xs text-muted-foreground">
+              Powered by OpenRouter Free Tier: Nvidia Nemotron-3 Ultra 550B (Reasoning & ReAct) and Llama Nemotron Embed VL 1B (Embeddings).
+            </p>
+          </div>
+          <button
+            type="button"
+            className="rounded bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
+            disabled={testAiMut.isPending}
+            onClick={() => {
+              setAiTestResult(null);
+              testAiMut.mutate();
+            }}
+          >
+            {testAiMut.isPending ? "Testing Connection…" : "Test OpenRouter Connection"}
+          </button>
+        </div>
+
+        {aiTestResult && (
+          <div
+            className={`rounded-lg border p-3 text-xs ${
+              aiTestResult.ok
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "border-destructive/30 bg-destructive/10 text-destructive"
+            }`}
+          >
+            {aiTestResult.ok ? (
+              <div className="space-y-1">
+                <div className="font-semibold flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
+                  Connection Successful! OpenRouter API key is active.
+                </div>
+                <div>Chat Model: <span className="font-mono">{aiTestResult.chatModel}</span> ({aiTestResult.chatLatencyMs}ms)</div>
+                <div>Embedding Model: <span className="font-mono">{aiTestResult.embeddingModel}</span> ({aiTestResult.embeddingLatencyMs}ms)</div>
+                {aiTestResult.sampleResponse && (
+                  <div className="text-[11px] opacity-80">Sample reply: {aiTestResult.sampleResponse}</div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <div className="font-semibold flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-destructive inline-block" />
+                  Connection Failed
+                </div>
+                <div className="font-mono text-[11px]">{aiTestResult.error}</div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {Object.entries(groups).map(([cat, rows]) => (

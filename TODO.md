@@ -68,27 +68,27 @@
 ## Track 2: Autonomous Support Agent & Action Engine (Nemotron Stack)
 
 ### Phase 4 — OpenRouter Client & /root Platform Owner Console
-- [ ] **4.1.** Create OpenRouter API Client (`src/lib/ai/openrouter-client.server.ts`):
+- [x] **4.1.** Create OpenRouter API Client (`src/lib/ai/openrouter-client.server.ts`):
   - Support chat completion with `nvidia/nemotron-3-ultra-550b-a55b:free` (streaming and non-streaming, temperature, system prompt framing, tool call parsing).
   - Support embedding generation with `nvidia/llama-nemotron-embed-vl-1b-v2:free` (vector normalization, batching).
   - Handle rate limits (HTTP 429), exponential backoff, and provider timeouts.
-- [ ] **4.2.** Add AI Provider Management to the `/root` Super-Admin Console ([`src/routes/_authenticated/root.tsx`](file:///Users/rahman/Documents/quesystem2/src/routes/_authenticated/root.tsx)):
+- [x] **4.2.** Add AI Provider Management to the `/root` Super-Admin Console ([`src/routes/_authenticated/root.tsx`](file:///Users/rahman/Documents/quesystem2/src/routes/_authenticated/root.tsx)):
   - Read/write `OPENROUTER_API_KEY` in `platform_settings` table.
   - Pre-configure and verify active key `REDACTED`.
   - Add "Test OpenRouter Connection" probe verifying both model inference and embedding generation.
-- [ ] **4.3.** Register `OPENROUTER_API_KEY` in [`src/lib/platform-settings.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/platform-settings.server.ts) with cache invalidation on update.
+- [x] **4.3.** Register `OPENROUTER_API_KEY` in [`src/lib/platform-settings.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/platform-settings.server.ts) with cache invalidation on update.
 
 ### Phase 5 — Database Schema & Data Models (With ML Immortality & Moderation Invariants)
-- [ ] **5.1.** Create migration `20260910000000_ai_support_agent_tables.sql`:
+- [x] **5.1.** Create migration `20260910000000_ai_support_agent_tables.sql`:
   - `visitor_personas`: `id`, `company_id`, `fingerprint_hash`, `ip_address`, `cf_connecting_ip`, `country`, `city`, `user_agent`, `browser`, `os`, `device_class`, `screen_res`, `language`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `journey_pages` (text[]), `lead_score`, `created_at`, `updated_at`. Explicitly decoupled from `auth.users` to guarantee immortality.
   - `conversation_sessions`: `id`, `company_id`, `visitor_persona_id`, `customer_id` (`ON DELETE SET NULL`), `channel` (`web_chat`, `sms`, `whatsapp`), `status` (`active`, `human_takeover`, `escalated`, `waiting_customer`, `resolved`, `closed`), `priority` (`low`, `medium`, `high`, `urgent` default `medium`), `agent_paused` (boolean default false), `takeover_by` (uuid references `users(id)` `ON DELETE SET NULL`), `internal_notes` (text), `unread_staff_messages` (int default 0), `last_message_at` (timestamptz default now()), `turn_count`, `sentiment_score`, `satisfaction_rating`, `resolution_outcome`, `created_at`, `updated_at`.
   - `conversation_messages`: `id`, `session_id`, `company_id`, `role` (`user`, `assistant`, `system`, `tool`, `human_agent`), `sender_id` (uuid references `users(id)` `ON DELETE SET NULL`), `content`, `tool_name`, `tool_call_id`, `tool_args` (jsonb), `tool_result` (jsonb), `tokens_used`, `latency_ms`, `reward_score` (numeric), `is_pseudonymized` (boolean), `created_at`.
   - `support_tickets`: `id`, `company_id`, `session_id`, `ticket_number`, `customer_name`, `customer_email`, `customer_phone`, `subject`, `description`, `priority` (`low`, `medium`, `high`, `urgent`), `status` (`open`, `in_progress`, `closed`), `assigned_staff_id`, `internal_notes` (text), `created_at`, `updated_at`.
   - `callback_requests`: `id`, `company_id`, `session_id`, `customer_name`, `phone_e164`, `preferred_window`, `reason`, `status` (`pending`, `completed`, `cancelled`), `created_at`.
   - `company_knowledge_base`: `id`, `company_id`, `title`, `content`, `category`, `embedding` (vector/jsonb), `is_published`, `created_at`, `updated_at`.
-- [ ] **5.2.** Apply strict Multi-Tenant Row Level Security (RLS) to all 6 new tables (`company_id = auth.current_company_id()`), with platform owner `/root` super-admin bypass for global moderation.
-- [ ] **5.3.** Enroll all 6 new tables in `WORKLOAD_TIERS.tier_2` in [`src/lib/disaster-recovery.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/disaster-recovery.server.ts).
-- [ ] **5.4.** Regenerate Supabase TypeScript types (`scripts/gen-db-types.mjs`).
+- [x] **5.2.** Apply strict Multi-Tenant Row Level Security (RLS) to all 6 new tables (`company_id = auth.current_company_id()`), with platform owner `/root` super-admin bypass for global moderation.
+- [x] **5.3.** Enroll all 6 new tables in `WORKLOAD_TIERS.tier_2` in [`src/lib/disaster-recovery.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/disaster-recovery.server.ts).
+- [x] **5.4.** Regenerate Supabase TypeScript types (`scripts/gen-db-types.mjs`).
 
 ### Phase 6 — Atropos Safety Harness, Knowledge Boundary & Honest Uncertainty
 - [ ] **6.1.** Implement Atropos Harness (`src/lib/ai/atropos-harness.server.ts`):

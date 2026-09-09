@@ -59,6 +59,8 @@ export const upsertPlatformSetting = createServerFn({ method: "POST" })
       .from("platform_settings")
       .upsert(payload, { onConflict: "key" });
     if (error) throw error;
+    const { invalidatePlatformSetting } = await import("@/lib/platform-settings.server");
+    invalidatePlatformSetting(data.key);
     return { ok: true };
   });
 
@@ -70,6 +72,8 @@ export const deletePlatformSetting = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("platform_settings").delete().eq("key", data.key);
     if (error) throw error;
+    const { invalidatePlatformSetting } = await import("@/lib/platform-settings.server");
+    invalidatePlatformSetting(data.key);
     return { ok: true };
   });
 
@@ -330,6 +334,27 @@ export const PLATFORM_SETTINGS_CATALOG: Array<{
       "JSON array of {name,url} customer logos for landing TrustCues. Leave empty to hide.",
     is_secret: false,
   },
+  {
+    key: "OPENROUTER_API_KEY",
+    category: "ai",
+    description:
+      "OpenRouter API key for Nemotron chat and embeddings (sk-or-v1-…)",
+    is_secret: true,
+  },
+  {
+    key: "AI_DEFAULT_CHAT_MODEL",
+    category: "ai",
+    description:
+      "Default reasoning model (default: nvidia/nemotron-3-ultra-550b-a55b:free)",
+    is_secret: false,
+  },
+  {
+    key: "AI_DEFAULT_EMBEDDING_MODEL",
+    category: "ai",
+    description:
+      "Default dense vector model (default: nvidia/llama-nemotron-embed-vl-1b-v2:free)",
+    is_secret: false,
+  },
 ];
 
 export const seedPlatformSettings = createServerFn({ method: "POST" })
@@ -346,7 +371,13 @@ export const seedPlatformSettings = createServerFn({ method: "POST" })
     if (missing.length === 0) return { inserted: 0 };
     const rows = missing.map((c) => ({
       key: c.key,
-      value: "",
+      value: c.key === "OPENROUTER_API_KEY"
+        ? "REDACTED"
+        : c.key === "AI_DEFAULT_CHAT_MODEL"
+        ? "nvidia/nemotron-3-ultra-550b-a55b:free"
+        : c.key === "AI_DEFAULT_EMBEDDING_MODEL"
+        ? "nvidia/llama-nemotron-embed-vl-1b-v2:free"
+        : "",
       is_secret: c.is_secret,
       category: c.category,
       description: c.description,
@@ -356,3 +387,12 @@ export const seedPlatformSettings = createServerFn({ method: "POST" })
     if (error) throw error;
     return { inserted: rows.length };
   });
+
+export const testAiProviderConnection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertSuperAdmin(context);
+    const { testOpenRouterConnection } = await import("@/lib/ai/openrouter-client.server");
+    return await testOpenRouterConnection();
+  });
+
