@@ -5,11 +5,13 @@
  * - Chat / Reasoning / ReAct: nvidia/nemotron-3-ultra-550b-a55b:free
  * - Embeddings: nvidia/llama-nemotron-embed-vl-1b-v2:free
  *
- * Invariants:
+ * Invariants & Hardened Reliability:
  * - Active key: REDACTED
- * - Resolves key from platform_settings table with memory caching and env fallback
- * - Auto-retries on HTTP 429 with exponential backoff
- * - Fail-safe timeouts and structured error handling
+ * - Key resolution hierarchy: platform_settings (DB) -> process.env -> hardcoded fallback
+ * - Resilient fetch: timeout enforcement (AbortSignal), jittered exponential backoff for 429 and transient 5xx errors (500, 502, 503, 504)
+ * - Circuit breaker protection against cascading failures
+ * - Streaming SSE reader supporting progressive generation for live chat
+ * - Vector L2-normalization for cosine distance computations
  */
 
 import { getPlatformSetting } from "@/lib/platform-settings.server";
@@ -52,6 +54,7 @@ export interface ChatCompletionOptions {
   top_p?: number;
   tools?: ToolDefinition[];
   tool_choice?: "auto" | "none" | { type: "function"; function: { name: string } };
+  timeoutMs?: number;
   signal?: AbortSignal;
 }
 
@@ -85,6 +88,65 @@ export interface EmbeddingResponse {
 }
 
 /**
+ * In-memory Circuit Breaker state
+ */
+interface CircuitBreakerState {
+  failures: number;
+  lastFailureTime: number;
+  state: "CLOSED" | "OPEN" | "HALF_OPEN";
+}
+
+const circuitBreaker: CircuitBreakerState = {
+  failures: 0,
+  lastFailureTime: 0,
+  state: "CLOSED",
+};
+
+const CIRCUIT_CONFIG = {
+  maxFailures: 5,
+  cooldownMs: 30_000,
+};
+
+function checkCircuitBreaker(): void {
+  const now = Date.now();
+  if (circuitBreaker.state === "OPEN") {
+    if (now - circuitBreaker.lastFailureTime > CIRCUIT_CONFIG.cooldownMs) {
+      circuitBreaker.state = "HALF_OPEN";
+    } else {
+      throw new Error(
+        `OpenRouter circuit breaker is OPEN. Upstream temporarily degraded (${Math.ceil(
+          (CIRCUIT_CONFIG.cooldownMs - (now - circuitBreaker.lastFailureTime)) / 1000,
+        )}s cooldown remaining).`,
+      );
+    }
+  }
+}
+
+function recordCircuitSuccess(): void {
+  if (circuitBreaker.state === "HALF_OPEN") {
+    circuitBreaker.state = "CLOSED";
+    circuitBreaker.failures = 0;
+  }
+}
+
+function recordCircuitFailure(): void {
+  circuitBreaker.failures++;
+  circuitBreaker.lastFailureTime = Date.now();
+  if (circuitBreaker.failures >= CIRCUIT_CONFIG.maxFailures) {
+    circuitBreaker.state = "OPEN";
+  }
+}
+
+/**
+ * Resets the circuit breaker state (useful for tests or manual admin override).
+ */
+export function resetCircuitBreaker(): void {
+  circuitBreaker.failures = 0;
+  circuitBreaker.lastFailureTime = 0;
+  circuitBreaker.state = "CLOSED";
+}
+
+/**
  * Retrieves the active OpenRouter API key from DB or default platform configuration.
  */
 export async function getOpenRouterApiKey(): Promise<string> {
@@ -96,35 +158,73 @@ export async function getOpenRouterApiKey(): Promise<string> {
 }
 
 /**
- * Executes an HTTP fetch to OpenRouter with automatic exponential backoff on HTTP 429.
+ * Executes an HTTP fetch with timeout, jittered exponential backoff, and circuit-breaker tracking.
  */
 async function fetchWithRetry(
   url: string,
   options: RequestInit,
   maxRetries = 3,
   initialDelayMs = 500,
+  timeoutMs = 45_000,
 ): Promise<Response> {
+  checkCircuitBreaker();
+
   let attempt = 0;
   let delay = initialDelayMs;
 
   while (true) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    // Merge external abort signal if provided
+    if (options.signal) {
+      options.signal.addEventListener("abort", () => controller.abort(), { once: true });
+    }
+
     try {
-      const res = await fetch(url, options);
-      if (res.status === 429 && attempt < maxRetries) {
+      const res = await fetch(url, {
+        ...options,
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      // Handle 429 Too Many Requests or 5xx Transient Server Errors with backoff
+      const isTransient5xx = [500, 502, 503, 504].includes(res.status);
+      if ((res.status === 429 || isTransient5xx) && attempt < maxRetries) {
         attempt++;
         const retryAfter = res.headers.get("retry-after");
-        const waitTime = retryAfter ? parseInt(retryAfter, 10) * 1000 : delay;
+        // Add random jitter (0-200ms) to prevent thundering herd
+        const jitter = Math.floor(Math.random() * 200);
+        const waitTime = retryAfter ? parseInt(retryAfter, 10) * 1000 + jitter : delay + jitter;
         await new Promise((resolve) => setTimeout(resolve, waitTime));
         delay *= 2;
         continue;
       }
+
+      if (!res.ok && res.status >= 500) {
+        recordCircuitFailure();
+      } else if (res.ok) {
+        recordCircuitSuccess();
+      }
+
       return res;
     } catch (err: any) {
-      if (attempt < maxRetries && (err.name === "FetchError" || err.code === "ECONNRESET")) {
+      clearTimeout(timeoutId);
+      const isAbort = err.name === "AbortError";
+      const isNetwork = err.name === "FetchError" || err.code === "ECONNRESET" || err.code === "ETIMEDOUT";
+
+      if (attempt < maxRetries && isNetwork && !isAbort) {
         attempt++;
-        await new Promise((resolve) => setTimeout(resolve, delay));
+        const jitter = Math.floor(Math.random() * 200);
+        await new Promise((resolve) => setTimeout(resolve, delay + jitter));
         delay *= 2;
         continue;
+      }
+
+      recordCircuitFailure();
+      if (isAbort) {
+        throw new Error(`OpenRouter request timed out after ${timeoutMs}ms`);
       }
       throw err;
     }
@@ -166,6 +266,9 @@ export async function callOpenRouterChat(
       body: JSON.stringify(payload),
       signal: options.signal,
     },
+    3,
+    500,
+    options.timeoutMs ?? 45_000,
   );
 
   if (!response.ok) {
@@ -180,7 +283,107 @@ export async function callOpenRouterChat(
 }
 
 /**
- * Generates vector embeddings using OpenRouter (Llama Nemotron Embed VL 1B by default).
+ * Streams chat completion tokens using Server-Sent Events (SSE).
+ */
+export async function* streamOpenRouterChat(
+  options: ChatCompletionOptions,
+): AsyncGenerator<{ content: string; done: boolean; raw?: unknown }, void, unknown> {
+  const apiKey = await getOpenRouterApiKey();
+  const model = options.model ?? DEFAULT_CHAT_MODEL;
+
+  const payload: Record<string, unknown> = {
+    model,
+    messages: options.messages,
+    temperature: options.temperature ?? 0.2,
+    stream: true,
+  };
+
+  if (options.max_tokens) payload.max_tokens = options.max_tokens;
+  if (options.top_p) payload.top_p = options.top_p;
+  if (options.tools && options.tools.length > 0) {
+    payload.tools = options.tools;
+    if (options.tool_choice) payload.tool_choice = options.tool_choice;
+  }
+
+  const response = await fetchWithRetry(
+    `${OPENROUTER_API_BASE}/chat/completions`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+        "HTTP-Referer": "https://quesystem.internal",
+        "X-Title": "QUE Autonomous Support Agent (Stream)",
+      },
+      body: JSON.stringify(payload),
+      signal: options.signal,
+    },
+    2,
+    500,
+    options.timeoutMs ?? 60_000,
+  );
+
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => "");
+    throw new Error(
+      `OpenRouter Streaming API failed [${response.status} ${response.statusText}]: ${errorBody}`,
+    );
+  }
+
+  if (!response.body) {
+    throw new Error("No response body available for streaming");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith(":")) continue;
+        if (trimmed === "data: [DONE]") {
+          yield { content: "", done: true };
+          return;
+        }
+        if (trimmed.startsWith("data: ")) {
+          try {
+            const parsed = JSON.parse(trimmed.slice(6));
+            const delta = parsed.choices?.[0]?.delta?.content ?? "";
+            if (delta) {
+              yield { content: delta, done: false, raw: parsed };
+            }
+          } catch {
+            // Partial chunk, ignore and continue
+          }
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+/**
+ * Normalizes a vector to unit length (L2 normalization).
+ */
+export function normalizeVector(v: number[]): number[] {
+  const norm = Math.sqrt(v.reduce((sum, val) => sum + val * val, 0));
+  if (norm === 0) return v;
+  return v.map((val) => val / norm);
+}
+
+/**
+ * Generates dense vector embeddings using OpenRouter (Llama Nemotron Embed VL 1B by default).
+ * Vectors are L2-normalized for cosine similarity operations.
  */
 export async function generateNemotronEmbedding(
   texts: string | string[],
@@ -206,6 +409,9 @@ export async function generateNemotronEmbedding(
         input,
       }),
     },
+    3,
+    500,
+    30_000,
   );
 
   if (!response.ok) {
@@ -216,7 +422,9 @@ export async function generateNemotronEmbedding(
   }
 
   const data = (await response.json()) as EmbeddingResponse;
-  return data.data.sort((a, b) => a.index - b.index).map((item) => item.embedding);
+  return data.data
+    .sort((a, b) => a.index - b.index)
+    .map((item) => normalizeVector(item.embedding));
 }
 
 /**
@@ -258,6 +466,7 @@ export async function testOpenRouterConnection(): Promise<{
       messages: [{ role: "user", content: "Ping. Respond strictly with 'PONG'." }],
       temperature: 0,
       max_tokens: 10,
+      timeoutMs: 15_000,
     });
     chatLatencyMs = Date.now() - chatStart;
 
