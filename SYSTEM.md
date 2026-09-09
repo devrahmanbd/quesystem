@@ -259,3 +259,89 @@ To maximize training data density and customer understanding, the agent telemetr
 - **Training Pipeline Exporter:** Server function (`exportRlhfDataset`) extracts conversation histories into paired preference datasets (`prompt`, `chosen`, `rejected`, `reward`) in JSONL format for continuous fine-tuning and DPO alignment of local Nemotron models.
 - **Disaster Recovery Tiering:** AI agent conversation, ticket, and telemetry tables are enrolled in **`tier_2`** (Operational Communications, RPO $\le 1\text{h}$, RTO $\le 4\text{h}$).
 
+---
+
+## 11. Zero-Downtime Blue/Green Canary & Expand-Contract Deployments
+
+`DEPLOYMENT_ARCHITECTURE_VERSION 1.0.0` specifies the zero-downtime release protocol benchmarked against Shopify and WordPress.com enterprise infrastructure standards.
+
+```
+Git (main)
+ │
+ ▼
+CI/CD Automated Gate
+ │
+ ▼
+Build Immutable Artifact (Docker Image)
+ │
+ ▼
+Deploy to GREEN Fleet
+ ├── Automated Health Probes (:3000/api/public/healthz)
+ ├── Smoke Contract Tests
+ ├── Cache Warm-Up
+ └── DB Compatibility Check
+ │
+ ▼
+Pre-Deployment Time-Machine Snapshot (Database + Disk State)
+ │
+ ▼
+Canary Traffic Shifting (Nginx / OpenResty)
+ ├── 1% Traffic (or Internal Staff Cohort)
+ ├── 5% Traffic (10 Early-Adopter Tenants)
+ ├── 25% Traffic (100 Active Tenants)
+ └── 100% Traffic (Global Cutover)
+ │
+ ▼
+Keep BLUE Fleet in Hot-Standby (Instant Zero-Lag Rollback)
+```
+
+### 11.1 The Expand-and-Contract Database Migration Invariant
+The database is the hardest part of zero-downtime SaaS. Application versions change instantly, but databases hold state. All database changes must follow a **4-step expand-and-contract lifecycle** across releases:
+
+| Release Phase | Migration Action | Application Behavior | Rollback Safety |
+|---|---|---|---|
+| **Phase 1: Expand** | Add new columns/tables with `NULL` or backwards-compatible `DEFAULT`. Never drop or alter existing columns. | Existing code (BLUE) runs without knowing about new columns. Green code uses new columns with fallback. | Safe: BLUE continues running if GREEN is aborted. |
+| **Phase 2: Dual-Write** | Add background triggers or application dual-writes. | Code writes to both old and new schema columns. Reads still rely on the old column. | Safe: Both schemas stay fully synchronized in real time. |
+| **Phase 3: Switch Read** | Cut over queries to read from new schema columns only. | Application reads and writes exclusively via the new schema. | Safe: Can revert to Phase 2 instantly if read anomalies occur. |
+| **Phase 4: Contract** | Drop deprecated columns, unused triggers, or retired tables. | Executed only after 100% of traffic has been on new version for $\ge 7\text{ days}$ with zero errors. | Final cleanup: Irreversible without time-machine snapshot restore. |
+
+### 11.2 Automated Rollback Triggers
+The ingress load balancer monitors telemetry on the active canary fleet. An automated rollback trips immediately if:
+1. HTTP 5xx error rate exceeds **0.5%** within any rolling 60-second window.
+2. p95 server response latency degrades by $> 2\times$ over the baseline.
+3. PostgreSQL connection pool exhaustion or unhandled deadlock bursts are detected.
+- **Rollback Behavior:** Load balancer shifts 100% of traffic back to the running BLUE container in $< 200\text{ms}$. Zero requests are dropped.
+
+### 11.3 Tenant-Aware Progressive Canary Progression
+Rather than blind percentage shifts, enterprise rollouts follow tenant-cohort canary gates:
+1. **Internal Staff:** Platform team and test workspaces.
+2. **10 Canary Tenants:** Low-traffic opted-in beta merchants.
+3. **100 Production Tenants:** Representative mix of high-volume service providers.
+4. **1,000+ Tenants:** Broad deployment.
+5. **100% Global Cutover:** Full fleet activation.
+
+---
+
+## 12. Time-Machine Disaster Recovery & Immutable ML Data Preservation
+
+`DATA_IMMORTALITY_CONTRACT_VERSION 1.0.0` establishes QUE's immutable backup and data preservation model.
+
+### 12.1 The "Time Machine" Snapshot Engine
+To guarantee that the platform can recover from total hardware failure, disk corruption, or catastrophic operator error:
+1. **Pre-Deployment Atomic Snapshot:** Every deployment trigger automatically executes a full database dump and state snapshot tagged with the Git commit SHA (`snapshot_${COMMIT_SHA}_${TIMESTAMP}.tar.zst`).
+2. **Continuous WAL Streaming:** Write-Ahead Logs (WAL) are streamed continuously to secondary offsite storage (S3-compatible bucket or dedicated Germany backup node).
+3. **Point-in-Time Recovery (PITR):** Enables operators to "roll back the clock" like a Time Machine to any exact second in time, replaying transactions up to the exact moment before corruption occurred.
+4. **Isolated Restore Rehearsal:** Monthly automated drills restore the latest snapshot to an ephemeral disposable PostgreSQL instance and verify row checksums and application health probes before tear-down.
+
+### 12.2 ML & Telemetry Data Immortality Invariant
+When customers or merchants delete items from operational tables (e.g. deleting a user account, deleting a service, or offboarding a company):
+- **The Invariant:** **Operational deletion must NEVER purge AI training data, conversation histories, visitor personas, or prompt/reward pairs.**
+- **Foreign Key Decoupling:**
+  - In `conversation_sessions`, `customer_id` and `user_id` are defined with `ON DELETE SET NULL`.
+  - In `visitor_personas`, network and device fingerprints are decoupled from the authentication ID.
+- **Privacy-Compliant Redaction (GDPR Right-to-be-Forgotten):**
+  - Upon user deletion request, personally identifiable strings (name, email, phone) in conversation turns are pseudonymized to `[REDACTED_USER_<HASH>]`.
+  - The structural dialogue graph, customer intent tokens, assistant responses, tool invocation sequences, latency metrics, and RL reward signals **remain permanently preserved in the training vault**.
+- **Model Evolution Guarantee:** AI models trained on QUE interactions retain 100% of their learned dialogue knowledge even when individual tenants leave the platform.
+
+
