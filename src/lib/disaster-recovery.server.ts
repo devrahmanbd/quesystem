@@ -56,6 +56,13 @@ export const WORKLOAD_TIERS = {
       "post_operation_events",
       "company_member_role_history",
       "not_found_log",
+      // Track 2: AI Support Agent & Telemetry tables
+      "visitor_personas",
+      "conversation_sessions",
+      "conversation_messages",
+      "support_tickets",
+      "callback_requests",
+      "company_knowledge_base",
     ],
   },
   tier_3: {
