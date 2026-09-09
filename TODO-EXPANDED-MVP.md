@@ -3,7 +3,7 @@
 **Document status:** Rebuilt 2026-09-04 (owner decision: "In this AI era MVP is broad now"). This file replaces the archived phases 1–12 program, now at [`TODO-PHASES-1-12.md`](./TODO-PHASES-1-12.md).
 **Owner:** QUE product and engineering
 **Repository:** `devrahmanbd/quesystem2`
-**Plan:** [`PLAN.md`](./PLAN.md) (Expanded MVP Delivery Plan) · **Roadmap:** [`ROADMAP.md`](./ROADMAP.md) · **Hardening:** [`TODO-HARDENING.md`](./TODO-HARDENING.md) (phases 13–32 continue in parallel)
+**Roadmap:** [`ROADMAP.md`](./ROADMAP.md) · **Phases 1–12 Core Archive:** [`TODO-PHASES-1-12.md`](./TODO-PHASES-1-12.md) · **Active Master Plan:** [`TODO.md`](./TODO.md)
 
 > **MVP scope (owner decision):** Elementor-class visual page builder · WordPress-class page management · WordPress Classic-Editor-class post editor · Rank Math/Yoast-class extended SEO · media library · taxonomies · navigation menus · public-site themes · WordPress-class management — all inside QUE's tenant-safe authority model.
 

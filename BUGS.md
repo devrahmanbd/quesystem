@@ -71,7 +71,7 @@ Findings from the 5-agent ECAE Adversarial Security Council (Red Team, Blue Team
 |---|---|---|---|---|
 | **SEC-01** | Internal ports bound to `0.0.0.0` (Kong :8000, Supavisor :5432, Postgres :5432). | Critical | Direct attacker access bypassing edge proxy. | **Remediated:** All downstream ports rebound to `127.0.0.1`. Nginx is the singular public ingress. |
 | **SEC-02** | Privileged `SUPABASE_SERVICE_ROLE_KEY` used in client-reachable routes. | Critical | Bypass of PostgreSQL Row Level Security. | **Remediated:** Token-scoped client (`context.supabase`) enforced; service role restricted strictly to backend RPCs. |
-| **SEC-03** | Lack of transaction isolation on booking slot creation. | Critical | Double-booking under concurrent load. | **Remediated:** `SELECT FOR UPDATE` advisory locks and serialized slot admission in `availability.functions.ts`. |
+| **SEC-03** | Lack of transaction isolation on booking slot creation. | Critical | Double-booking under concurrent load. | **Remediated:** `SELECT FOR UPDATE` advisory locks and serialized slot admission in `src/lib/booking.functions.ts` (via `availability_slots_authoritative` RPC). |
 | **SEC-04** | Rate limiter failing open under database saturation. | High | Brute-force attacks during traffic spikes. | **Remediated:** Fail-closed rate limiting on sensitive buckets (`auth`, `booking.create`, `payment`, `publish`). |
 | **SEC-05** | CSP header with `'unsafe-inline'` and `'unsafe-eval'`. | High | Execution of injected JavaScript payloads. | **Remediated:** Cryptographic nonces and strict-dynamic directives injected into CSP headers. |
 | **SEC-06** | Supabase GraphQL endpoint publicly exposed at `/graphql/v1`. | Medium | Schema enumeration and query scraping. | **Remediated:** Location blocked with `return 404;` in nginx configuration. |
@@ -103,7 +103,7 @@ Findings from the 5-agent ECAE Adversarial Security Council (Red Team, Blue Team
 ## 5. Authorization & Capability Parity Verification
 
 ### Capability Registry & Route Mapping
-All server functions and dashboard routes are guarded by canonical permissions in `src/lib/permissions.ts`:
+All server functions and dashboard routes are guarded by canonical permissions in `src/lib/capability-registry.ts` and `src/lib/route-permissions.ts`:
 
 ```
 User Request ──► requireSupabaseAuth ──► permissionForPath ──► Capability Check ──► Handler

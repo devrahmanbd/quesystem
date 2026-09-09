@@ -88,12 +88,12 @@ All eight reachable legacy `roadmap.md` and `roadmap-*.md` files were analyzed i
 
 | Area | Current State | Verification Evidence Boundary |
 |---|---|---|
-| **Capability governance & dashboard exposure** | **Locally evidenced** | Typed discovery/permission governance and P0 booking workbench records maintained in current source (`src/lib/permissions.ts`, `src/lib/auth-protection.functions.ts`). |
+| **Capability governance & dashboard exposure** | **Locally evidenced** | Typed discovery/capability governance and P0 booking workbench records maintained in current source (`src/lib/capability-registry.ts`, `src/lib/route-permissions.ts`, `src/lib/auth-protection.functions.ts`). |
 | **P1 booking operations summary** | **Locally evidenced** | Owner-level aggregate lifecycle, reminder, and follow-up visibility has bounded reads, redaction, role denial, and responsive fixture coverage (`booking.functions.ts`). |
 | **P2 manager actions** | **Source prepared** | Dedicated server functions, idempotency, audit records, notification/calendar compensation. |
-| **P3 authoritative availability** | **Locally evidenced** | Serialized slot admission and conflict recheck via database locks and capacity policies (`availability.functions.ts`). |
+| **P3 authoritative availability** | **Locally evidenced** | Serialized slot admission and conflict recheck via database locks and capacity policies (`src/lib/booking.functions.ts` via `availability_slots_authoritative` RPC). |
 | **Content Platform, Builder & SEO (Phases D–L)** | **Locally evidenced** | 200/200 steps of `TODO.md` completed. 242 unit/contract tests passing. 4 versioned contracts in `SYSTEM.md` Section 12. Full production build passing in 7.21s. |
-| **Cal.com-Grade Hardening (Phases 13–18)** | **Locally evidenced** | Rate limiting (tier registry, circuit breaker, fail-closed), blocklist engine, carding velocity checks, invite safety, disaster recovery tiering (`tier_0` to `tier_3`). |
+| **Cal.com-Grade Hardening (Phases 13–18)** | **Locally evidenced** | Rate limiting (tier registry, circuit breaker, fail-closed), blocklist engine, carding velocity checks, invite safety, disaster recovery tiering (`tier_1` to `tier_3`). |
 | **Production deployment** | **Ready for operator release** | All tests green, build verified, release-candidate commit `d1bcb6b` pushed to `origin main`. |
 
 ---
@@ -166,10 +166,10 @@ Benchmarked against Cal.com and Calendly enterprise production patterns:
    - Workspace invite token expiration, email domain restrictions, single-use guarantees.
    - Session revocation across devices on password reset or role demotion.
 5. **Phase 18: Disaster Recovery Tiering (`src/lib/disaster-recovery.server.ts`)**
-   - `tier_0` Critical (RPO 900s, RTO 3600s, 12 tables)
-   - `tier_1` Core (RPO 3600s, RTO 14400s)
-   - `tier_2` Operational (RPO 86400s, RTO 86400s)
-   - `tier_3` Content & CMS (RPO 86400s, RTO 86400s, 23 tables)
+   - `tier_1` Critical booking data (RPO 900s, RTO 3600s, 10 tables)
+   - `tier_2` Operational records (RPO 3600s, RTO 14400s, 10 tables)
+   - `tier_3` Public-facing content & CMS (RPO 86400s, RTO 86400s, 22 tables)
+   - Cluster-level Time-Machine atomic snapshot backups (`snapshot_${COMMIT_SHA}_${TIMESTAMP}.tar.zst`) and continuous WAL streaming for sub-second Point-in-Time Recovery.
    - Automated WAL gap monitoring and migration rollback runbook.
 
 ---

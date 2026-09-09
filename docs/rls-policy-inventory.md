@@ -49,4 +49,4 @@ The following table summarizes the protection status of high-risk tables identif
 **New in Phase 13:** The `security_events` table is the first table to implement **Super Admin Only** RLS. Even tenant owners cannot see their own security event trail, preventing an attacker who gains owner access from "wiping their tracks" in the audit log.
 
 ## 5. Maintenance
-This inventory is updated every 5 phases of the **TODO-HARDENING.md** program. The next full audit is scheduled for **Phase 18**.
+This inventory is updated every 5 phases of the **TODO-PHASES-1-12.md** hardening program. The next full audit is scheduled for **Phase 18**.
