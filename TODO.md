@@ -48,8 +48,8 @@
 ## Track 1: System Alignment & Health Remediation (REPORT.md Fixes)
 
 ### Phase 1 — Test Suite Hardening & Offline Resilience
-- [ ] **1.1.** Fix [`tests/unit/domain-isolation-server.test.ts`](file:///Users/rahman/Documents/quesystem2/tests/unit/domain-isolation-server.test.ts) to detect offline/sandboxed environments or mock Supabase responses, eliminating the 5,000ms vitest network timeout.
-- [ ] **1.2.** Verify `./node_modules/.bin/vitest run tests/unit` achieves **181/181 passing test files** with zero failures in offline mode.
+- [x] **1.1.** Fix [`tests/unit/domain-isolation-server.test.ts`](file:///Users/rahman/Documents/quesystem2/tests/unit/domain-isolation-server.test.ts) to detect offline/sandboxed environments or mock Supabase responses, eliminating the 5,000ms vitest network timeout.
+- [x] **1.2.** Verify `./node_modules/.bin/vitest run tests/unit` achieves **181/181 passing test files** with zero failures in offline mode.
 
 ### Phase 2 — TanStack Router Compilation Cleanup
 - [ ] **2.1.** Rename [`src/routes/_authenticated/dashboard.analytics-page.tsx`](file:///Users/rahman/Documents/quesystem2/src/routes/_authenticated/dashboard.analytics-page.tsx) to `src/routes/_authenticated/-dashboard.analytics-page.tsx` to eliminate missing-route warnings.
