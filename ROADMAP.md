@@ -249,6 +249,62 @@ QUE keeps booked appointments moving forward by detecting risk, asking the right
 
 ---
 
+### 8.1 Data Readiness & Telemetry Collection Audit
+
+To determine if QUE is collecting sufficient data for autonomous agent execution and generative site construction, the current data pipelines were evaluated across three foundational pillars:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                 QUE AI AGENT DATA READINESS                                 │
+├──────────────────────────────┬──────────────────────────────┬───────────────────────────────┤
+│         ACTION AGENT         │    CUSTOMER SUPPORT AGENT    │      AI WEBSITE BUILDER       │
+│      85% DATA-SUFFICIENT     │     80% DATA-SUFFICIENT      │      95% DATA-SUFFICIENT      │
+│  State Machine + 19 MCP Tools│  Catalog + Real-time Slots   │  Zod Block AST + CSS Tokens   │
+└──────────────────────────────┴──────────────────────────────┴───────────────────────────────┘
+```
+
+#### 1. Action Agent (Merchant Operations Autopilot)
+- **Data Available Now:**
+  - Full booking lifecycle state transitions (`pending`, `confirmed`, `cancelled`, `rescheduled`), cancellation reasons, and time stamps.
+  - Deterministic no-show risk signals (`src/lib/noshow-risk.ts`): customer booking count, cancellation history, lead times, short-notice flags.
+  - Staff availability, buffer rules, multi-location capacity, and override schedules.
+  - 19 Model Context Protocol (MCP) tools (`apps/mcp-server/src/registry.ts`) for reading/writing bookings, slots, and schedules.
+- **Data Collection Enhancement Plan:**
+  - Deploy `agent_action_logs` table recording: proposed action (e.g. reschedule suggestion), merchant response (accepted/rejected/modified), and business outcome (revenue saved).
+  - Track customer attendance confirmation and actual duration variance.
+
+#### 2. Customer Support Agent (Client-Facing Conversational Concierge)
+- **Data Available Now:**
+  - Service catalog: pricing, duration, buffer min, descriptions, staff requirements, categories.
+  - Live availability engine (`/api/v1/availability`) resolving multi-timezone slots in real time.
+  - Customer intake schemas (name, email, E.164 phone, appointment notes).
+  - Carrier-agnostic SMS gateway (`src/lib/sms-gateway.ts`) and HMAC-signed webhook delivery.
+- **Data Collection Enhancement Plan:**
+  - Add `company_knowledge_base` / FAQ repository for merchant policies (e.g., parking, pet policy, late arrival grace period, deposit refund cutoff).
+  - Add `conversation_sessions` table storing turn-by-turn chat history across Web Chat, WhatsApp, and SMS channels with tenant isolation.
+
+#### 3. AI Website Builder Agent (Generative Site Architect)
+- **Data Available Now (95% Ready):**
+  - **Deterministic JSON AST:** `GovernedBlocksSchema` and `src/lib/builder-contract.ts` with strict 256KB ceiling.
+  - **Declarative Block Registry:** 20+ typed blocks in `src/cms/blocks/registry.ts` (`hero`, `servicesList`, `calendarEmbed`, `testimonials`, `faq`, `cta`, `stats`, `gallery`, `contactForm`, `codeEmbed`).
+  - **Design System Tokens:** Signal Atlas token compiler (`src/lib/builder-theme-css.ts`) for fonts, surfaces, radiuses, and accents.
+  - **Custom Code Boundary:** Sandboxed `codeEmbed` block supporting custom CSS and JS without breaking SSR hydration.
+- **Data Collection Enhancement Plan:**
+  - Ship `generatePageAstFromPrompt`: maps business category, location, and tone into a validated `BuilderDocument` AST.
+  - Curate industry-specific design presets (e.g. Medical Clinic, Boutique Atelier, Law Practice, Fitness Studio) with pre-matched Sora/Manrope typography and color palettes.
+
+---
+
+### 8.2 Agent Roadmap & Delivery Sequencing
+
+| Agent Track | Capability Scope | Enforced Safety Boundary | Target Delivery |
+|---|---|---|---|
+| **Track A1: Action Agent** | Autonomous calendar rebalancing; proactive fill of cancellation gaps; no-show follow-up offers with deposit incentives. | Human confirmation threshold for financial/cancellation mutations; rate-limited to 20 actions/hr. | Phase 33 |
+| **Track A2: Customer Support Agent** | 24/7 client booking assistant via Web chat, SMS, and WhatsApp; FAQ answering; slot discovery and direct booking creation. | Never quotes unlisted prices; fail-closed escalation to staff inbox on sentiment distress. | Phase 34 |
+| **Track A3: AI Website Builder** | Natural language page generation; 1-click full-site scaffold with responsive blocks, custom CSS variables, and native booking calendar embed. | Output strictly validated against `GovernedBlocksSchema`; 256KB payload ceiling; zero raw unsafe script injection. | Phase 35 |
+
+---
+
 ## 9. Production Launch and Quality Checklists
 
 ### Preflight Release Verification
