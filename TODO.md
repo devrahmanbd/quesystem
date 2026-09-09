@@ -78,25 +78,26 @@
   - Add "Test OpenRouter Connection" probe verifying both model inference and embedding generation.
 - [ ] **4.3.** Register `OPENROUTER_API_KEY` in [`src/lib/platform-settings.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/platform-settings.server.ts) with cache invalidation on update.
 
-### Phase 5 — Database Schema & Data Models (With ML Immortality Invariants)
+### Phase 5 — Database Schema & Data Models (With ML Immortality & Moderation Invariants)
 - [ ] **5.1.** Create migration `20260910000000_ai_support_agent_tables.sql`:
   - `visitor_personas`: `id`, `company_id`, `fingerprint_hash`, `ip_address`, `cf_connecting_ip`, `country`, `city`, `user_agent`, `browser`, `os`, `device_class`, `screen_res`, `language`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `journey_pages` (text[]), `lead_score`, `created_at`, `updated_at`. Explicitly decoupled from `auth.users` to guarantee immortality.
-  - `conversation_sessions`: `id`, `company_id`, `visitor_persona_id`, `customer_id` (`ON DELETE SET NULL`), `channel` (`web_chat`, `sms`, `whatsapp`), `status` (`active`, `resolved`, `escalated`, `abandoned`), `turn_count`, `sentiment_score`, `satisfaction_rating`, `resolution_outcome`, `created_at`, `updated_at`.
-  - `conversation_messages`: `id`, `session_id`, `company_id`, `role` (`user`, `assistant`, `system`, `tool`), `content`, `tool_name`, `tool_call_id`, `tool_args` (jsonb), `tool_result` (jsonb), `tokens_used`, `latency_ms`, `reward_score` (numeric), `is_pseudonymized` (boolean), `created_at`.
-  - `support_tickets`: `id`, `company_id`, `session_id`, `ticket_number`, `customer_name`, `customer_email`, `customer_phone`, `subject`, `description`, `priority` (`low`, `medium`, `high`, `urgent`), `status` (`open`, `in_progress`, `closed`), `assigned_staff_id`, `created_at`, `updated_at`.
+  - `conversation_sessions`: `id`, `company_id`, `visitor_persona_id`, `customer_id` (`ON DELETE SET NULL`), `channel` (`web_chat`, `sms`, `whatsapp`), `status` (`active`, `human_takeover`, `escalated`, `waiting_customer`, `resolved`, `closed`), `priority` (`low`, `medium`, `high`, `urgent` default `medium`), `agent_paused` (boolean default false), `takeover_by` (uuid references `users(id)` `ON DELETE SET NULL`), `internal_notes` (text), `unread_staff_messages` (int default 0), `last_message_at` (timestamptz default now()), `turn_count`, `sentiment_score`, `satisfaction_rating`, `resolution_outcome`, `created_at`, `updated_at`.
+  - `conversation_messages`: `id`, `session_id`, `company_id`, `role` (`user`, `assistant`, `system`, `tool`, `human_agent`), `sender_id` (uuid references `users(id)` `ON DELETE SET NULL`), `content`, `tool_name`, `tool_call_id`, `tool_args` (jsonb), `tool_result` (jsonb), `tokens_used`, `latency_ms`, `reward_score` (numeric), `is_pseudonymized` (boolean), `created_at`.
+  - `support_tickets`: `id`, `company_id`, `session_id`, `ticket_number`, `customer_name`, `customer_email`, `customer_phone`, `subject`, `description`, `priority` (`low`, `medium`, `high`, `urgent`), `status` (`open`, `in_progress`, `closed`), `assigned_staff_id`, `internal_notes` (text), `created_at`, `updated_at`.
   - `callback_requests`: `id`, `company_id`, `session_id`, `customer_name`, `phone_e164`, `preferred_window`, `reason`, `status` (`pending`, `completed`, `cancelled`), `created_at`.
   - `company_knowledge_base`: `id`, `company_id`, `title`, `content`, `category`, `embedding` (vector/jsonb), `is_published`, `created_at`, `updated_at`.
-- [ ] **5.2.** Apply strict Multi-Tenant Row Level Security (RLS) to all 6 new tables (`company_id = auth.current_company_id()`).
+- [ ] **5.2.** Apply strict Multi-Tenant Row Level Security (RLS) to all 6 new tables (`company_id = auth.current_company_id()`), with platform owner `/root` super-admin bypass for global moderation.
 - [ ] **5.3.** Enroll all 6 new tables in `WORKLOAD_TIERS.tier_2` in [`src/lib/disaster-recovery.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/disaster-recovery.server.ts).
 - [ ] **5.4.** Regenerate Supabase TypeScript types (`scripts/gen-db-types.mjs`).
 
-### Phase 6 — Atropos Safety Harness & Policy Boundary
+### Phase 6 — Atropos Safety Harness, Knowledge Boundary & Honest Uncertainty
 - [ ] **6.1.** Implement Atropos Harness (`src/lib/ai/atropos-harness.server.ts`):
   - `enforceGrounding`: Validates that any price, duration, or service quoted by the model exactly matches the tenant's `services` rows.
+  - `enforceUncertaintyGrace`: Evaluates RAG retrieval relevance against a threshold (cosine similarity $\ge 0.65$). When information is unindexed or confidence is low, strictly prohibits guessing and generates an honest admission (*"I don't have verified information on this in our database"*), automatically attaching verified tenant contact details (phone, email, hours) and offering human transfer.
   - `detectPromptInjection`: Scans incoming user messages for jailbreak patterns, system prompt overrides, or instructions to ignore previous constraints.
   - `detectSentimentDistress`: Evaluates user message sentiment and escalates to human staff when distress, legal threat, or severe frustration is detected.
   - `sanitizeOutput`: Removes any raw markdown script injection, unexpected tokens, or accidental internal identifier leaks before sending to the client.
-- [ ] **6.2.** Write unit test suite [`tests/unit/ai-atropos-harness.test.ts`](file:///Users/rahman/Documents/quesystem2/tests/unit/ai-atropos-harness.test.ts) asserting 100% boundary enforcement.
+- [ ] **6.2.** Write unit test suite [`tests/unit/ai-atropos-harness.test.ts`](file:///Users/rahman/Documents/quesystem2/tests/unit/ai-atropos-harness.test.ts) asserting 100% boundary enforcement and honest uncertainty triggers.
 
 ### Phase 7 — RAG Knowledge Engine & Vector Embeddings
 - [ ] **7.1.** Implement Knowledge Base Indexer (`src/lib/ai/knowledge-indexer.server.ts`):
@@ -104,53 +105,66 @@
   - Computes dense vector representations via OpenRouter's `nvidia/llama-nemotron-embed-vl-1b-v2:free`.
 - [ ] **7.2.** Implement Semantic Vector Matcher (`src/lib/ai/semantic-search.server.ts`):
   - Performs cosine similarity query against tenant knowledge items.
-  - Returns top-k relevant snippets with source attribution.
+  - Returns top-k relevant snippets with source attribution and confidence score.
 - [ ] **7.3.** Product Discovery Question Engine:
   - Formulates contextual, creative questions probing customer needs (e.g. skin type for medspas, group size for studios, urgency for consultations).
 
-### Phase 8 — Action Agent Tools & ReAct Execution Loop
+### Phase 8 — Action Agent Tools, ReAct Loop & Human Escalation
 - [ ] **8.1.** Implement Action Agent Tool Registry (`src/lib/ai/action-tools.server.ts`):
   - `create_support_ticket`: Validates input, inserts into `support_tickets`, emits notification to staff.
   - `submit_callback_request`: Validates E.164 phone format, inserts into `callback_requests`.
   - `ask_discovery_question`: Generates qualification questions based on active services.
   - `check_availability_slots`: Queries `availability_slots_authoritative` via `booking.functions.ts`.
   - `search_knowledge_base`: Queries `company_knowledge_base` vectors.
+  - `transfer_to_human_agent`: Pauses autonomous agent loop (`agent_paused = true`), updates status to `escalated`, sets priority to `high` or `urgent`, records transfer reason, and dispatches real-time alerts to `/root` and merchant consoles.
 - [ ] **8.2.** Implement ReAct Execution Loop (`src/lib/ai/agent-loop.server.ts`):
   - Coordinates multi-turn ReAct reasoning loop using `nvidia/nemotron-3-ultra-550b-a55b:free`.
   - Enforces hard ceiling of 5 iterations per turn to prevent infinite loops.
+  - Halts execution immediately if `agent_paused = true` (human takeover active).
   - Integrates Atropos pre-execution and post-execution guardrails.
 
 ### Phase 9 — Telemetry Harvesting & Reinforcement Learning Pipeline
 - [ ] **9.1.** Client-Side Visitor Telemetry Collector (`src/lib/ai/visitor-telemetry.ts`):
   - Captures IP, CF Connecting IP, User-Agent, platform, screen dimensions, viewport, language, dark/light theme, referrer, UTM params, and session page journey.
   - Hashes client fingerprint for privacy-compliant persistent persona linking across visits.
-- [ ] **9.2.** Server-Side Conversation & Feedback Engine (`src/lib/ai/conversation.functions.ts`):
+- [ ] **9.2.** Server-Side Conversation, Notification & Feedback Engine (`src/lib/ai/conversation.functions.ts`):
   - Logs turn-by-turn messages with token usage, latency, and tool invocations.
+  - Server function `sendHumanAgentMessage`: enables operators to send live messages (`role: 'human_agent'`) directly to the customer session.
+  - Server function `toggleHumanTakeover`: switches `agent_paused` on/off and updates session status (`human_takeover` vs `active`).
+  - Server function `updateSessionTriage`: updates session `priority` (`urgent`, `high`, `medium`, `low`), `status`, and appends `internal_notes`.
   - Server function `submitMessageFeedback`: records user thumbs up/down, 1–5 star rating, and resolution status to compute turn-level reward signals.
 - [ ] **9.3.** Training Dataset Exporter (`src/lib/ai/dataset-exporter.server.ts`):
   - Server function `exportRlhfDataset`: queries high-satisfaction and corrected conversations.
   - Generates standard JSONL dataset format (`{ prompt, chosen, rejected, reward }`) for DPO/RLHF fine-tuning of local Nemotron models.
 
-### Phase 10 — UI Surfaces & Client Experience
+### Phase 10 — UI Surfaces: Public Widget, Merchant Dashboard & /root Platform Owner Console
 - [ ] **10.1.** Public Tenant Support Chat Widget (`src/components/ai/support-chat-widget.tsx`):
   - Floating Signal Atlas button and expandable responsive chat window on `/u/$slug` and `/u/$slug/book`.
-  - Renders markdown formatting, interactive action buttons (e.g., "Schedule Callback", "Book Slot", "Create Ticket"), and thumbs up/down feedback controls.
-  - Displays typing indicators, latency feedback, and honest offline degradation when OpenRouter is unreachable.
+  - Renders markdown formatting, action buttons ("Talk to Human", "Schedule Callback", "Book Slot", "Create Ticket"), and thumbs up/down feedback controls.
+  - Displays honest uncertainty cards with verified contact details (phone, email, hours) when the agent cannot answer.
+  - Displays "Live Representative Connected" banner and live operator messages seamlessly when human takeover is active.
 - [ ] **10.2.** Merchant Dashboard Support Queue (`/dashboard/support`):
-  - View incoming support tickets, callback requests, and live customer conversation transcripts.
-  - Filter by status, priority, and sentiment score.
-- [ ] **10.3.** Super-Admin `/root` AI Telemetry & Dataset Download Panel:
-  - Token consumption gauges, average response latency, satisfaction rate.
-  - One-click "Download RLHF Training Dataset (.jsonl)" button.
+  - Live customer conversation transcript feed with WebSocket realtime updates.
+  - "Take Over Chat" / "Resume AI" instant toggle button.
+  - Live operator reply input sending messages with `role: 'human_agent'`.
+  - Triage management: Status switcher (`open`, `in_progress`, `waiting_customer`, `resolved`, `closed`), Priority dropdown (`urgent`, `high`, `medium`, `low`), and Internal Staff Notes editor.
+  - Auditory notification chime (`/audio/support-chime.mp3`) and pulsing unread indicator on incoming customer messages.
+- [ ] **10.3.** Super-Admin `/root` Platform Owner Support & Live Moderation Command Console:
+  - Global cross-tenant support session monitor in the `/root` console.
+  - Platform-level human takeover override: super-admins can intervene, reply live, reassign priority, and close or escalate any session.
+  - Internal audit notes log for cross-team coordination.
+  - Real-time auditory chime and visual notification badge for incoming customer messages.
+  - Token consumption gauges, average response latency, satisfaction rate, and one-click "Download RLHF Training Dataset (.jsonl)" button.
 
 ### Phase 11 — Verification, Security Fuzzing & Production Certification
 - [ ] **11.1.** Write AI Security Fuzzing Test Suite (`tests/unit/ai-security-fuzz.test.ts`):
   - Test 30+ prompt injection payloads, system prompt extraction attacks, and cross-tenant data probing.
-- [ ] **11.2.** Write Agent Loop Contract Tests (`tests/unit/ai-agent-loop.test.ts`):
-  - Verify ReAct loop execution, tool invocation, iteration cap, and fallback error handling.
+- [ ] **11.2.** Write Agent Loop & Human Takeover Contract Tests (`tests/unit/ai-agent-loop.test.ts`):
+  - Verify ReAct loop execution, tool invocation, 5-iteration cap, human takeover pause (`agent_paused`), and fallback error handling.
+  - Verify honest uncertainty triggers and fallback contact card presentation when confidence is low.
 - [ ] **11.3.** Run full test suite: `./node_modules/.bin/vitest run tests/unit` (100% passing).
 - [ ] **11.4.** Run production build: `./node_modules/.bin/vite build` (0 warnings, 0 errors).
-- [ ] **11.5.** Update `ROADMAP.md` Section 8 to reflect the delivered AI Support Agent & Action Engine.
+- [ ] **11.5.** Update `ROADMAP.md` Section 8 to reflect the delivered AI Support Agent, Moderation & Action Engine.
 
 ---
 

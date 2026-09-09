@@ -243,6 +243,7 @@ The agent operates via a bounded **Thought $\rightarrow$ Action $\rightarrow$ Ob
 | `ask_discovery_question` | `focus_area`, `creative_prompt`, `qualification_criteria` | Proactively asks contextual, high-value questions about customer needs based on tenant services and visitor history. |
 | `check_availability_slots` | `service_id`, `staff_id`, `date_yyyy_mm_dd`, `party_size` | Authoritative slot lookup via PostgreSQL RPC; returns valid booking times. |
 | `search_knowledge_base` | `query`, `limit` | Performs cosine similarity search over `company_knowledge_base` vectors. |
+| `transfer_to_human_agent` | `reason`, `urgency`, `summary` | Halts autonomous agent loop (`agent_paused = true`), transitions status to `escalated`, dispatches real-time notification to `/root` console and merchant dashboard. |
 
 ### 10.4 Rich Persona Telemetry & Data Harvesting Pipeline
 To maximize training data density and customer understanding, the agent telemetry subsystem captures rich visitor profile signals on every turn:
@@ -251,13 +252,44 @@ To maximize training data density and customer understanding, the agent telemetr
 - **Session & Attribution Journey:** First referrer URL, current page path, UTM parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`), complete session navigation history, page dwell times.
 - **Storage Entities:**
   - `visitor_personas`: Persistent visitor identity linking network/device fingerprint with customer accounts and past booking frequency.
-  - `conversation_sessions`: Session metadata, channel (`web_chat`, `sms`, `whatsapp`), status, turn count, overall sentiment.
-  - `conversation_messages`: Turn-by-turn log storing prompt, completion, tool calls, tool results, latency ms, token usage, and reward scores.
+  - `conversation_sessions`: Session metadata, channel (`web_chat`, `sms`, `whatsapp`), status (`active`, `human_takeover`, `escalated`, `resolved`, `closed`), priority (`low`, `medium`, `high`, `urgent`), `agent_paused` (boolean), `takeover_by` (uuid references users), `internal_notes` (staff notes), turn count, overall sentiment.
+  - `conversation_messages`: Turn-by-turn log storing role (`user`, `assistant`, `system`, `tool`, `human_agent`), prompt, completion, tool calls, tool results, latency ms, token usage, and reward scores.
 
 ### 10.5 Reinforcement Learning (RL) & Training Dataset Exporter
 - **Reward Signal Collection:** Captures explicit user feedback (thumbs up/down, 1–5 star rating) and implicit signals (successful booking conversion, task resolution without human intervention, conversation abandonment).
 - **Training Pipeline Exporter:** Server function (`exportRlhfDataset`) extracts conversation histories into paired preference datasets (`prompt`, `chosen`, `rejected`, `reward`) in JSONL format for continuous fine-tuning and DPO alignment of local Nemotron models.
 - **Disaster Recovery Tiering:** AI agent conversation, ticket, and telemetry tables are enrolled in **`tier_2`** (Operational Communications, RPO $\le 1\text{h}$, RTO $\le 4\text{h}$).
+
+### 10.6 /root Platform Owner Support Moderation & Human Takeover Console
+The platform owner retains absolute governance across all customer dialogues via the dedicated `/root` Support Command Console (`src/routes/_authenticated/root.tsx` or `/root/support`):
+1. **Live Multi-Tenant Oversight:** Super-admins can inspect live dialogue streams across every tenant or filter to platform-level inquiries.
+2. **Instant Human Takeover:** The platform owner or merchant operator can toggle **"Take Over Chat"** at any moment:
+   - Setting `agent_paused = true` instantly inhibits autonomous LLM inference for that session.
+   - Operator messages are tagged with `role: "human_agent"` and emitted directly to the customer's chat widget.
+   - The operator can release control back to the AI at any time by toggling **"Resume AI Agent"**.
+3. **Session Triage & State Lifecycle:**
+   - **Priority:** Configurable across `urgent` (disputes, chargeback threats, VIPs), `high` (unresolved bookings), `medium` (standard inquiry), `low` (casual browsing).
+   - **Status:** Triage states move through `open` $\rightarrow$ `in_progress` $\rightarrow$ `waiting_customer` $\rightarrow$ `resolved` $\rightarrow$ `closed`.
+   - **Internal Staff Notes:** Private, appendable staff markdown notes (`internal_notes`) visible exclusively to platform owners and tenant operators for shift handovers and incident context.
+
+### 10.7 Honest Uncertainty Protocol & Zero-Hallucination Fallback ("Accept It Doesn't Know")
+The autonomous agent is governed by a strict epistemic boundary to protect business integrity:
+1. **Zero-Hallucination Boundary:** When the RAG retrieval relevance score falls below the confidence cutoff ($\text{cosine similarity} < 0.65$) or when the inquiry concerns policies/services not in tenant records, the agent is **strictly prohibited from speculating, guessing, or fabricating answers**.
+2. **Transparent Uncertainty Sequence:**
+   - **Honest Admission:** The agent openly acknowledges: *"I want to be transparent with you — I do not have verified information regarding [topic] in our official database."*
+   - **Immediate Escalation Options:**
+     - **Transfer to Human Agent:** Triggers `transfer_to_human_agent`, immediately alerting active human operators.
+     - **Create Support Ticket:** Invokes `create_support_ticket` to queue an asynchronous staff resolution.
+     - **Request a Phone Callback:** Invokes `submit_callback_request` for direct telephone contact.
+     - **Direct Contact Card:** Automatically renders verified tenant phone numbers, email addresses, physical location, and operating hours.
+
+### 10.8 Real-Time Human Notification Pipeline
+To ensure rapid human response when human intervention is requested:
+1. **Auditory Alert Beacon:** Triggers a high-priority chime (`/audio/support-chime.mp3`) on the `/root` console and merchant dashboard when:
+   - A visitor requests human support or sends a message while in `escalated` or `human_takeover` state.
+   - A session priority is escalated to `urgent` or `high`.
+2. **Visual Badges & Unread Counter:** Live WebSocket / Supabase Realtime subscription (`conversation_messages:INSERT`) increments the unread counter on the navigation shell badge.
+3. **Desktop & Webhook Notifications:** Dispatches optional Web Push notifications and Slack/Discord operational webhook alerts for critical escalations.
 
 ---
 
