@@ -89,7 +89,7 @@ Row-Level Security (RLS) in PostgreSQL is the unbreakable boundary:
 - `SUPABASE_SERVICE_ROLE_KEY` is strictly confined to internal backend RPCs and automated background crons.
 
 ### 3.2 Capability-Based Access Control (CBAC)
-Access is decided by discrete, versioned capabilities (`src/lib/permissions.ts`):
+Access is decided by discrete, versioned capabilities (`src/lib/capability-registry.ts`, `src/lib/route-permissions.ts`):
 - `booking.read`, `booking.create`, `booking.cancel`
 - `pages.read`, `pages.edit`, `pages.publish`
 - `posts.read`, `posts.edit`, `posts.publish`
@@ -134,10 +134,10 @@ All database tables are assigned to strict DR workload tiers (`src/lib/disaster-
 
 | Tier | Workload Classification | RPO Contract | RTO Contract | Scope |
 |---|---|---|---|---|
-| **`tier_0`** | Critical Data Plane | 900 seconds (15m) | 3,600 seconds (1h) | `companies`, `users`, `company_members`, `bookings`, `wallet_ledgers`, `rate_limits`, `security_events`. |
-| **`tier_1`** | Core Business Config | 3,600 seconds (1h) | 14,400 seconds (4h) | `services`, `staff_members`, `availability_rules`, `locations`, `outbound_webhooks`. |
-| **`tier_2`** | Operational Communications | 86,400 seconds (24h) | 86,400 seconds (24h) | `reminders`, `followup_tasks`, `notification_templates`, `phone_numbers`. |
-| **`tier_3`** | Content, Builder & SEO | 86,400 seconds (24h) | 86,400 seconds (24h) | `pages`, `page_versions`, `published_pages`, `builder_documents`, `posts`, `categories`, `tags`, `media_assets`, `seo_meta`, `seo_redirects`. |
+| **`tier_1`** | Critical Booking Data | 900 seconds (15m) | 3,600 seconds (1h) | `bookings`, `customer_accounts`, `payment_accounts`, `payment_attempts`, `payment_disputes`, `domain_configurations`, `companies`, `company_members`, `services`, `staff_members`. |
+| **`tier_2`** | Operational Records | 3,600 seconds (1h) | 14,400 seconds (4h) | `notifications_sent`, `security_events`, `analytics_events`, `abuse_reports`, `audit_log`, `page_lifecycle_events`, `cms_operation_events`, `post_operation_events`, `company_member_role_history`, `not_found_log`. |
+| **`tier_3`** | Public-Facing Content | 86,400 seconds (24h) | 86,400 seconds (24h) | `pages`, `page_versions`, `published_pages`, `builder_documents`, `builder_versions`, `builder_sites`, `posts`, `post_revisions`, `categories`, `tags`, `media_assets`, `seo_meta`, `seo_redirects`. |
+*(Cluster-level Time-Machine snapshots and WAL streaming provide sub-second Point-in-Time Recovery across the entire database plane).*
 
 ---
 

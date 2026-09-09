@@ -88,7 +88,7 @@
 - **RLS Update Chaining:** `from().update().eq().eq()` — the terminal `.eq()` returns the execution Promise.
 
 ### #10 MEMORY — PHASE 18 DISASTER RECOVERY & TIERS
-- **Tiers:** `tier_0` critical (900s RPO, 3600s RTO), `tier_1` core (3600s RPO), `tier_2` operational (86400s RPO), `tier_3` content/builder (86400s RPO).
+- **Tiers:** `tier_1` critical (900s RPO, 3600s RTO), `tier_2` operational (3600s RPO, 14400s RTO), `tier_3` content/builder (86400s RPO, 86400s RTO). Cluster-level Time-Machine snapshots and continuous WAL streaming guarantee sub-second PITR.
 - **Destructuring `maybeSingle()`:** Must destructure `data` from result: `const { data: drill } = await ...maybeSingle()`.
 
 ### #11 MEMORY — PHASES D–L CONTENT PLATFORM & BUILDER INVARIANTS

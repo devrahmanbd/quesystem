@@ -1,6 +1,6 @@
 # Failure Matrices — QUE Operational Resilience
 
-This document defines the system's behavior under dependency failures. It is the living complement to SYSTEM.md section 5 (Infrastructure) and TODO-HARDENING.md Phase 26.
+This document defines the system's behavior under dependency failures. It is the living complement to SYSTEM.md section 5 (Infrastructure) and TODO-PHASES-1-12.md Phase 26.
 
 ---
 
