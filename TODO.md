@@ -124,16 +124,16 @@
   - Integrates Atropos pre-execution and post-execution guardrails.
 
 ### Phase 9 — Telemetry Harvesting & Reinforcement Learning Pipeline
-- [ ] **9.1.** Client-Side Visitor Telemetry Collector (`src/lib/ai/visitor-telemetry.ts`):
+- [x] **9.1.** Client-Side Visitor Telemetry Collector (`src/lib/ai/visitor-telemetry.ts`):
   - Captures IP, CF Connecting IP, User-Agent, platform, screen dimensions, viewport, language, dark/light theme, referrer, UTM params, and session page journey.
   - Hashes client fingerprint for privacy-compliant persistent persona linking across visits.
-- [ ] **9.2.** Server-Side Conversation, Notification & Feedback Engine (`src/lib/ai/conversation.functions.ts`):
+- [x] **9.2.** Server-Side Conversation, Notification & Feedback Engine (`src/lib/ai/conversation.functions.ts`):
   - Logs turn-by-turn messages with token usage, latency, and tool invocations.
   - Server function `sendHumanAgentMessage`: enables operators to send live messages (`role: 'human_agent'`) directly to the customer session.
   - Server function `toggleHumanTakeover`: switches `agent_paused` on/off and updates session status (`human_takeover` vs `active`).
   - Server function `updateSessionTriage`: updates session `priority` (`urgent`, `high`, `medium`, `low`), `status`, and appends `internal_notes`.
   - Server function `submitMessageFeedback`: records user thumbs up/down, 1–5 star rating, and resolution status to compute turn-level reward signals.
-- [ ] **9.3.** Training Dataset Exporter (`src/lib/ai/dataset-exporter.server.ts`):
+- [x] **9.3.** Training Dataset Exporter (`src/lib/ai/dataset-exporter.server.ts`):
   - Server function `exportRlhfDataset`: queries high-satisfaction and corrected conversations.
   - Generates standard JSONL dataset format (`{ prompt, chosen, rejected, reward }`) for DPO/RLHF fine-tuning of local Nemotron models.
 
