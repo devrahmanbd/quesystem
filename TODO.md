@@ -1,9 +1,14 @@
-# QUE — Autonomous Support Agent (Nemotron Engine) & System Remediation Program
+# QUE — Autonomous Support Agent (Nemotron Engine), Zero-Downtime Deployments & System Remediation Program
 
-**Document Status:** Rebuilt 2026-09-10. Master execution plan combining the **Autonomous Support Agent & Action Engine (Nemotron Stack)** and the **System Remediation Program ([`REPORT.md`](./REPORT.md))**.  
+**Document Status:** Rebuilt 2026-09-10. Master execution plan combining:
+1. **Autonomous Support Agent & Action Engine (Nemotron Stack)** (`AI_AGENT_CONTRACT_VERSION 1.0.0`)
+2. **Shopify/WordPress-Grade Zero-Downtime Canary Deployments & Expand-Contract Migrations** (`DEPLOYMENT_ARCHITECTURE_VERSION 1.0.0`)
+3. **Time-Machine Disaster Recovery & Immutable ML Data Preservation** (`DATA_IMMORTALITY_CONTRACT_VERSION 1.0.0`)
+4. **System Alignment & Health Remediation Program ([`REPORT.md`](./REPORT.md))**
+
 **Owner:** QUE Product, Engineering, Security & Systems Architecture  
 **Repository:** `devrahmanbd/quesystem2`  
-**Constitution:** [`SYSTEM.md`](./SYSTEM.md) Section 10 (`AI_AGENT_CONTRACT_VERSION 1.0.0`)  
+**Constitution:** [`SYSTEM.md`](./SYSTEM.md) Sections 10, 11, and 12  
 **Audit Source:** [`REPORT.md`](./REPORT.md)  
 **Historical Archives:**
 - [`TODO-EXPANDED-MVP.md`](./TODO-EXPANDED-MVP.md) — 200 delivered steps (Phases A–L) of the WordPress-class content platform & Elementor-class page builder.
@@ -11,8 +16,9 @@
 
 ---
 
-## AI Agent Stack Specification (Source of Truth)
+## Technical Specifications (Source of Truth)
 
+### AI Agent Stack Specification
 - **Provider:** OpenRouter (`https://openrouter.ai`)
 - **Chat & Action Inference Model:** `nvidia/nemotron-3-ultra-550b-a55b:free`
 - **Retrieval & Embedding Model:** `nvidia/llama-nemotron-embed-vl-1b-v2:free`
@@ -25,6 +31,17 @@
   4. **ReAct Looping:** Multi-step autonomous Thought $\rightarrow$ Action $\rightarrow$ Observation $\rightarrow$ Reflection loop capped at 5 iterations.
   5. **Action Agent Powers:** Support ticket creation, customer callback request scheduling, live slot checking, and proactive product discovery questioning.
   6. **Telemetry & Persona Harvesting:** Deep capture of client IP, CF IP, geo, User-Agent, browser, viewport, UTM tags, and session navigation journey.
+
+### Zero-Downtime Deployment & Canary Specification
+- **Architecture:** Immutable Docker artifact $\rightarrow$ Deploy Green $\rightarrow$ Health/Smoke/Warmup checks $\rightarrow$ Tenant/Percentage Canary Shifting (1% $\rightarrow$ 5% $\rightarrow$ 25% $\rightarrow$ 100%) $\rightarrow$ Blue hot-standby for $<200\text{ms}$ instant rollback.
+- **Database Migrations:** Strict 4-step **Expand $\rightarrow$ Dual-Write $\rightarrow$ Switch Read $\rightarrow$ Contract** protocol to prevent table-lock downtime and retain backward compatibility with Blue.
+- **Rollback Triggers:** Automated trip on 5xx error rate $>0.5\%$ over 60s, p95 latency $>2\times$ baseline, or connection pool exhaustion.
+
+### Time-Machine Disaster Recovery & ML Data Immortality Specification
+- **Time Machine Backups:** Automated atomic database + disk snapshots pre-deployment (`snapshot_${COMMIT_SHA}_${TIMESTAMP}.tar.zst`) with continuous WAL streaming for sub-second Point-in-Time Recovery (PITR).
+- **ML Data Immortality Invariant:** Operational deletions in `users` or `companies` NEVER purge training data, conversation histories, visitor personas, or reward signals.
+  - Foreign keys use `ON DELETE SET NULL` or decoupled ID mappings.
+  - GDPR right-to-be-forgotten requests pseudonymize PII (`[REDACTED_USER_<HASH>]`) while preserving dialogue tokens, tool calls, and RL rewards in the permanent training vault.
 
 ---
 
@@ -61,11 +78,11 @@
   - Add "Test OpenRouter Connection" probe verifying both model inference and embedding generation.
 - [ ] **4.3.** Register `OPENROUTER_API_KEY` in [`src/lib/platform-settings.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/platform-settings.server.ts) with cache invalidation on update.
 
-### Phase 5 — Database Schema & Data Models
+### Phase 5 — Database Schema & Data Models (With ML Immortality Invariants)
 - [ ] **5.1.** Create migration `20260910000000_ai_support_agent_tables.sql`:
-  - `visitor_personas`: `id`, `company_id`, `fingerprint_hash`, `ip_address`, `cf_connecting_ip`, `country`, `city`, `user_agent`, `browser`, `os`, `device_class`, `screen_res`, `language`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `journey_pages` (text[]), `lead_score`, `created_at`, `updated_at`.
-  - `conversation_sessions`: `id`, `company_id`, `visitor_persona_id`, `customer_id`, `channel` (`web_chat`, `sms`, `whatsapp`), `status` (`active`, `resolved`, `escalated`, `abandoned`), `turn_count`, `sentiment_score`, `satisfaction_rating`, `resolution_outcome`, `created_at`, `updated_at`.
-  - `conversation_messages`: `id`, `session_id`, `company_id`, `role` (`user`, `assistant`, `system`, `tool`), `content`, `tool_name`, `tool_call_id`, `tool_args` (jsonb), `tool_result` (jsonb), `tokens_used`, `latency_ms`, `reward_score` (numeric), `created_at`.
+  - `visitor_personas`: `id`, `company_id`, `fingerprint_hash`, `ip_address`, `cf_connecting_ip`, `country`, `city`, `user_agent`, `browser`, `os`, `device_class`, `screen_res`, `language`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `journey_pages` (text[]), `lead_score`, `created_at`, `updated_at`. Explicitly decoupled from `auth.users` to guarantee immortality.
+  - `conversation_sessions`: `id`, `company_id`, `visitor_persona_id`, `customer_id` (`ON DELETE SET NULL`), `channel` (`web_chat`, `sms`, `whatsapp`), `status` (`active`, `resolved`, `escalated`, `abandoned`), `turn_count`, `sentiment_score`, `satisfaction_rating`, `resolution_outcome`, `created_at`, `updated_at`.
+  - `conversation_messages`: `id`, `session_id`, `company_id`, `role` (`user`, `assistant`, `system`, `tool`), `content`, `tool_name`, `tool_call_id`, `tool_args` (jsonb), `tool_result` (jsonb), `tokens_used`, `latency_ms`, `reward_score` (numeric), `is_pseudonymized` (boolean), `created_at`.
   - `support_tickets`: `id`, `company_id`, `session_id`, `ticket_number`, `customer_name`, `customer_email`, `customer_phone`, `subject`, `description`, `priority` (`low`, `medium`, `high`, `urgent`), `status` (`open`, `in_progress`, `closed`), `assigned_staff_id`, `created_at`, `updated_at`.
   - `callback_requests`: `id`, `company_id`, `session_id`, `customer_name`, `phone_e164`, `preferred_window`, `reason`, `status` (`pending`, `completed`, `cancelled`), `created_at`.
   - `company_knowledge_base`: `id`, `company_id`, `title`, `content`, `category`, `embedding` (vector/jsonb), `is_published`, `created_at`, `updated_at`.
@@ -134,3 +151,75 @@
 - [ ] **11.3.** Run full test suite: `./node_modules/.bin/vitest run tests/unit` (100% passing).
 - [ ] **11.4.** Run production build: `./node_modules/.bin/vite build` (0 warnings, 0 errors).
 - [ ] **11.5.** Update `ROADMAP.md` Section 8 to reflect the delivered AI Support Agent & Action Engine.
+
+---
+
+## Track 3: Shopify/WordPress-Grade Zero-Downtime Canary Deployment & Expand-Contract Migrations
+
+### Phase 12 — Ingress & Canary Load Balancing Architecture
+- [ ] **12.1.** Create Canary Routing Ingress Configuration (`ops/nginx/canary-upstream.conf`):
+  - Configure Blue (`app_blue:3000`) and Green (`app_green:3000`) upstream pools.
+  - Support deterministic canary routing via cookie (`que_canary=green`), custom header (`X-Que-Canary-Cohort`), or weighted split (1%, 5%, 25%, 100%).
+  - Ensure zero connection drops through `proxy_next_upstream error timeout http_502 http_503 http_504`.
+- [ ] **12.2.** Implement Automated Rollback Circuit Breaker:
+  - Health probe monitor checking `:3000/api/public/healthz` every 2 seconds.
+  - Trip condition: HTTP 5xx rate $> 0.5\%$ over rolling 60s window or p95 latency $> 2\times$ baseline.
+  - Rollback action: Shift traffic instantly back to Blue in $< 200\text{ms}$ and log critical incident event.
+- [ ] **12.3.** Write Ingress & Rollback Contract Tests (`tests/unit/canary-routing.test.ts`).
+
+### Phase 13 — Expand-and-Contract Database Migration Framework
+- [ ] **13.1.** Implement Expand-and-Contract Migration Linter & Runner (`scripts/ops/verify-migration-safety.mjs`):
+  - Inspects new migrations for disallowed operations: `ALTER TABLE ... DROP COLUMN`, `ALTER TABLE ... ALTER COLUMN TYPE` without dual-write, non-concurrent index creation, or non-null column additions without default.
+  - Enforces the 4-phase lifecycle: **Phase 1 (Expand) $\rightarrow$ Phase 2 (Dual-Write) $\rightarrow$ Phase 3 (Switch Read) $\rightarrow$ Phase 4 (Contract)**.
+- [ ] **13.2.** Implement Dual-Write Compatibility Adapters for active entities to ensure Blue and Green containers run simultaneously against the same database schema without write conflicts.
+- [ ] **13.3.** Create Phase Contract Checklist and Contract Migration Template (`supabase/migrations/templates/contract_template.sql`).
+
+### Phase 14 — Automated Blue/Green Canary CI/CD Orchestration
+- [ ] **14.1.** Create Master Canary Deployment Pipeline Script (`scripts/ops/deploy-canary.sh`):
+  - Step 1: Pre-deployment time-machine snapshot (`scripts/ops/time-machine-snapshot.sh`).
+  - Step 2: Build immutable Docker image tagged with commit SHA.
+  - Step 3: Deploy to GREEN fleet.
+  - Step 4: Run automated health probes, smoke tests (`scripts/ops/smoke-test.sh`), cache warm-up, and DB compatibility checks.
+  - Step 5: Shift canary traffic progressively: 1% (Internal Staff) $\rightarrow$ 5% (10 Beta Tenants) $\rightarrow$ 25% (100 Active Tenants) $\rightarrow$ 100% (Global Cutover) with 3-minute soak times.
+  - Step 6: Keep BLUE fleet alive in hot-standby for 2 hours post-cutover before decommission.
+- [ ] **14.2.** Update GitHub Actions deployment workflow (`.github/workflows/deploy.yml` or blue-green workflow) to invoke `deploy-canary.sh`.
+- [ ] **14.3.** Write E2E Deployment Simulation Test (`tests/unit/deploy-canary-orchestration.test.ts`).
+
+---
+
+## Track 4: Time-Machine Disaster Recovery & Immutable ML Data Preservation
+
+### Phase 15 — Time-Machine Snapshot & Point-in-Time Recovery (PITR) Engine
+- [ ] **15.1.** Create Atomic Time-Machine Snapshot Script (`scripts/ops/time-machine-snapshot.sh`):
+  - Captures consistent PostgreSQL schema and data dump tagged with Git commit SHA and timestamp (`snapshot_${COMMIT_SHA}_${TIMESTAMP}.tar.zst`).
+  - Collects disk state, configuration files, and active migration version.
+  - Streams archive to redundant offsite backup target with SHA-256 integrity checksum manifest.
+- [ ] **15.2.** Create Point-in-Time Recovery Engine (`scripts/ops/time-machine-restore.sh`):
+  - Supports rolling back state to any specified snapshot or exact timestamp using WAL replay.
+  - Verifies database consistency and executes health probes before releasing to traffic.
+- [ ] **15.3.** Enroll Time-Machine Snapshot Engine into `WORKLOAD_TIERS.tier_0` in [`src/lib/disaster-recovery.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/disaster-recovery.server.ts).
+
+### Phase 16 — ML Training Data Immortality & PII Pseudonymization Engine
+- [ ] **16.1.** Implement Permanent Training Vault Architecture:
+  - Enforce `ON DELETE SET NULL` on all user and tenant foreign keys in `conversation_sessions`, `conversation_messages`, and `visitor_personas`.
+  - Decouple device fingerprints and persona behavioral metrics from tenant authentication tables.
+- [ ] **16.2.** Implement GDPR Right-to-be-Forgotten Pseudonymizer (`src/lib/ai/data-immortality.server.ts`):
+  - Server function `pseudonymizeUserData(userId: string)`:
+    - Scans conversation messages and visitor personas linked to the user.
+    - Replaces identifying strings (names, emails, phone numbers, exact addresses) with deterministic cryptographic hashes (`[REDACTED_USER_<SHA256>]`).
+    - Preserves message dialogue flow, intent tokens, tool call records, token latencies, and reinforcement learning reward scores intact.
+- [ ] **16.3.** Write ML Data Immortality Contract Tests (`tests/unit/ml-data-immortality.test.ts`):
+  - Verify that executing a hard delete of a customer or company in PostgreSQL retains 100% of conversation sessions, message turns, tool records, and visitor persona journey data.
+  - Verify that pseudonymized transcripts remain fully valid for DPO/RLHF training export.
+
+### Phase 17 — Automated Disaster Recovery Rehearsal & Verification Drill
+- [ ] **17.1.** Create Automated Restore Drill Script (`scripts/ops/dr-restore-rehearsal.sh`):
+  - Launches an ephemeral disposable PostgreSQL container.
+  - Restores the latest Time-Machine snapshot.
+  - Verifies row counts, table checksums, and runs `smoke-test.sh` against the restored replica.
+  - Logs verification proof to `docs/evidence/dr-rehearsals/`.
+- [ ] **17.2.** Add `/root` Super-Admin Disaster Recovery & Time-Machine Console:
+  - View existing snapshots with Git commit SHA, size, and timestamp.
+  - One-click "Trigger Manual Snapshot" and "Run Restore Dry-Run Drill".
+  - Display ML data preservation status and immutable training vault metrics.
+- [ ] **17.3.** Run full verification and produce release evidence.
