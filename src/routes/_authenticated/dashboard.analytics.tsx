@@ -35,5 +35,5 @@ export const Route = createFileRoute("/_authenticated/dashboard/analytics")({
       <div className="p-6">Not found</div>
     </DashboardShell>
   ),
-  component: lazyRouteComponent(() => import("./dashboard.analytics-page"), "AnalyticsPage"),
+  component: lazyRouteComponent(() => import("./-dashboard.analytics-page"), "AnalyticsPage"),
 });

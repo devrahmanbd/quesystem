@@ -163,9 +163,9 @@ describe("NONCRITICAL_HEAD_TOKENS", () => {
       "src/routes/_authenticated/dashboard.inbox.tsx",
       "src/routes/_authenticated/dashboard.services.tsx",
       "src/routes/_authenticated/dashboard.calendar.tsx",
-      "src/routes/_authenticated/dashboard.calendar-integrations.tsx",
+      "src/routes/_authenticated/-dashboard.calendar-integrations.tsx",
       "src/routes/_authenticated/dashboard.analytics.tsx",
-      "src/routes/_authenticated/dashboard.analytics-page.tsx",
+      "src/routes/_authenticated/-dashboard.analytics-page.tsx",
       "src/routes/_authenticated/dashboard.profile.tsx",
     ];
     for (const file of files) {
@@ -281,7 +281,7 @@ describe("HEAVY_SPLIT_ROUTES", () => {
     const route = read("src/routes/_authenticated/dashboard.analytics.tsx");
     const code = codeOnly(route);
     expect(code).toContain("lazyroutecomponent");
-    expect(code).toContain('import("./dashboard.analytics-page")');
+    expect(code).toContain('import("./-dashboard.analytics-page")');
     expect(code).toContain("analyticspage");
     expect(code).toContain("head");
     expect(code).toContain("loader");
@@ -291,7 +291,7 @@ describe("HEAVY_SPLIT_ROUTES", () => {
   });
 
   it("the extracted analytics page carries the export the shell expects", () => {
-    const page = read("src/routes/_authenticated/dashboard.analytics-page.tsx");
+    const page = read("src/routes/_authenticated/-dashboard.analytics-page.tsx");
     expect(page).toContain("export function AnalyticsPage()");
   });
 
@@ -299,7 +299,7 @@ describe("HEAVY_SPLIT_ROUTES", () => {
     const route = read("src/routes/_authenticated/dashboard.calendar.tsx");
     const code = codeOnly(route);
     expect(code).toContain("lazyroutecomponent");
-    expect(code).toContain('import("./dashboard.calendar-integrations")');
+    expect(code).toContain('import("./-dashboard.calendar-integrations")');
     expect(code).toContain("validatesearch");
     expect(code).toContain("connected");
     // OAuth/CalDAV plumbing is no longer in the shell.
@@ -307,7 +307,7 @@ describe("HEAVY_SPLIT_ROUTES", () => {
   });
 
   it("the extracted integrations panel carries the export the shell expects", () => {
-    const panel = read("src/routes/_authenticated/dashboard.calendar-integrations.tsx");
+    const panel = read("src/routes/_authenticated/-dashboard.calendar-integrations.tsx");
     expect(panel).toContain("export function CalendarIntegrations()");
     expect(codeOnly(panel)).toContain("startgooglecalendarconnect");
     expect(codeOnly(panel)).toContain("caldav");

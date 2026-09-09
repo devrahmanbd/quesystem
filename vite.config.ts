@@ -23,7 +23,7 @@ export default defineConfig({
   vite: {
     resolve: {
       alias: {
-        "react/jsx-dev-runtime": path.resolve(__dirname, "src/lib/jsx-dev-runtime-shim.ts"),
+        "react/jsx-dev-runtime": path.resolve(import.meta.dirname, "src/lib/jsx-dev-runtime-shim.ts"),
       },
     },
   },

@@ -10,7 +10,7 @@ import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 export const Route = createFileRoute("/_authenticated/dashboard/calendar")({
   validateSearch: (s: Record<string, unknown>) => ({ connected: s.connected ? "1" : undefined }),
   component: lazyRouteComponent(
-    () => import("./dashboard.calendar-integrations"),
+    () => import("./-dashboard.calendar-integrations"),
     "CalendarIntegrations",
   ),
 });
