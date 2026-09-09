@@ -209,3 +209,53 @@ To ensure maximum profit margins and zero operational lock-in:
 2. **Carrier-Agnostic Direct SMS:** `src/lib/sms-gateway.ts` defines `SMS_GATEWAY_CONTRACT_VERSION = "1.0.0"`, supporting direct Twilio API or local HTTP SMS gateways without third-party aggregator subscriptions.
 3. **Self-Contained Client SDK (`src/sdk/`):** Zero-dependency typed client (`createQueClient`) providing typed sub-clients for `bookings`, `availability`, and `eventTypes` with RFC-compliant error mapping.
 4. **Declarative Sandboxed Plugin Manifest:** `src/lib/plugin-manifest.ts` defines `PLUGIN_MANIFEST_SPEC_VERSION = "1.0.0"` validating `que.plugin.json` schemas with reverse-DNS identifiers, SemVer versions, and strict capability permissions.
+
+---
+
+## 10. Autonomous Customer Support & Action Agent System (Nemotron Engine)
+
+`AI_AGENT_CONTRACT_VERSION 1.0.0` governs the autonomous support and booking concierge layer. It specifies model providers, safety harnesses, action execution loops, reinforcement learning feedback, and comprehensive visitor telemetry harvesting.
+
+### 10.1 Model Architecture & Provider Stack
+- **Chat & Action Inference Model:** `nvidia/nemotron-3-ultra-550b-a55b:free` hosted via OpenRouter. High-parameter reasoning capable of structured JSON tool calls, complex service qualification, and empathetic customer dialogue.
+- **Semantic Retrieval & Embedding Model:** `nvidia/llama-nemotron-embed-vl-1b-v2:free` hosted via OpenRouter. Embeds company knowledge base articles, FAQs, service descriptions, and past resolution transcripts for retrieval-augmented generation (RAG).
+- **Credential & Provider Governance:**
+  - Configured at the `/root` Platform Owner / Super-Admin console.
+  - Stored in the `platform_settings` table (`key: "OPENROUTER_API_KEY"`) with runtime fallback to environment variable `OPENROUTER_API_KEY`.
+  - Default configured production key: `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`.
+  - Tenant-safe authority: Tenants never supply or see provider API keys; platform absorbs inference within tenant operational quotas.
+
+### 10.2 Atropos Safety Harness & Operational Guardrails
+The **Atropos Harness** (`src/lib/ai/atropos-harness.server.ts`) enforces strict behavioral constraints before and after inference:
+1. **Price & Capacity Grounding:** The agent is strictly prohibited from quoting prices, durations, or discounts not present in the authoritative `services` table.
+2. **Availability Integrity:** The agent cannot confirm bookings without calling `availability_slots_authoritative` and `create_public_booking_serialized`.
+3. **Sentiment & Crisis Escalation:** Detects customer distress, payment disputes, or explicit human escalation requests, immediately halting autonomous agent loop and routing to staff inbox with high priority.
+4. **Prompt Injection & Leak Defense:** Strips system prompt leakage attempts, ignores user-prompt instructions attempting to alter role bounds, and drops unsafe markdown/script payloads.
+5. **Multi-Tenant Isolation Invariant:** Retrieval embeddings and conversation queries are hard-scoped to `company_id`. An agent answering for Tenant A can never retrieve or index documents from Tenant B.
+
+### 10.3 ReAct Looping & Action Agent Tool Registry
+The agent operates via a bounded **Thought $\rightarrow$ Action $\rightarrow$ Observation $\rightarrow$ Reflection** loop capped at a maximum of 5 iterations per turn:
+
+| Action Agent Tool | Input Contract | Operational Execution |
+|---|---|---|
+| `create_support_ticket` | `subject`, `description`, `priority`, `customer_email`, `customer_name` | Inserts into `support_tickets` table; notifies staff inbox; generates ticket tracking reference. |
+| `submit_callback_request` | `customer_name`, `phone_e164`, `preferred_time_window`, `reason` | Validates E.164 phone format; inserts into `callback_requests` table; notifies merchant. |
+| `ask_discovery_question` | `focus_area`, `creative_prompt`, `qualification_criteria` | Proactively asks contextual, high-value questions about customer needs based on tenant services and visitor history. |
+| `check_availability_slots` | `service_id`, `staff_id`, `date_yyyy_mm_dd`, `party_size` | Authoritative slot lookup via PostgreSQL RPC; returns valid booking times. |
+| `search_knowledge_base` | `query`, `limit` | Performs cosine similarity search over `company_knowledge_base` vectors. |
+
+### 10.4 Rich Persona Telemetry & Data Harvesting Pipeline
+To maximize training data density and customer understanding, the agent telemetry subsystem captures rich visitor profile signals on every turn:
+- **Network & Geography:** IP address, Cloudflare connecting IP (`cf-connecting-ip`), real IP (`x-real-ip`), country, region, city.
+- **Client & Browser Characteristics:** User-Agent, browser engine, operating system, platform, screen resolution, viewport width/height, device class (mobile/tablet/desktop), language preferences, color-scheme preference (`dark`/`light`), reduced-motion flag.
+- **Session & Attribution Journey:** First referrer URL, current page path, UTM parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`), complete session navigation history, page dwell times.
+- **Storage Entities:**
+  - `visitor_personas`: Persistent visitor identity linking network/device fingerprint with customer accounts and past booking frequency.
+  - `conversation_sessions`: Session metadata, channel (`web_chat`, `sms`, `whatsapp`), status, turn count, overall sentiment.
+  - `conversation_messages`: Turn-by-turn log storing prompt, completion, tool calls, tool results, latency ms, token usage, and reward scores.
+
+### 10.5 Reinforcement Learning (RL) & Training Dataset Exporter
+- **Reward Signal Collection:** Captures explicit user feedback (thumbs up/down, 1–5 star rating) and implicit signals (successful booking conversion, task resolution without human intervention, conversation abandonment).
+- **Training Pipeline Exporter:** Server function (`exportRlhfDataset`) extracts conversation histories into paired preference datasets (`prompt`, `chosen`, `rejected`, `reward`) in JSONL format for continuous fine-tuning and DPO alignment of local Nemotron models.
+- **Disaster Recovery Tiering:** AI agent conversation, ticket, and telemetry tables are enrolled in **`tier_2`** (Operational Communications, RPO $\le 1\text{h}$, RTO $\le 4\text{h}$).
+
