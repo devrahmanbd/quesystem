@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantTheme } from "@/lib/tenant-theme.functions";
 import { BrandStyle } from "@/components/brand-style";
+import { SupportChatWidget } from "@/components/ai/support-chat-widget";
 
 const themeQuery = (slug: string, fetcher: (a: { data: { slug: string } }) => Promise<any>) =>
   queryOptions({
@@ -53,6 +54,9 @@ function TenantLayout() {
         />
       )}
       <Outlet />
+      {theme?.id && (
+        <SupportChatWidget companyId={theme.id} companyName={theme.name} />
+      )}
     </div>
   );
 }

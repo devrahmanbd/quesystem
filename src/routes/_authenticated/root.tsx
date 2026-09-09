@@ -9,6 +9,7 @@ import {
   Percent,
   Wallet,
   MessageSquareQuote,
+  MessageSquare,
   Settings,
   ScrollText,
   Activity,
@@ -52,6 +53,10 @@ const ObservabilityPanel = lazyRouteComponent(
 const BackupsPanel = lazyRouteComponent(
   () => import("@/components/admin/backups-panel"),
   "BackupsPanel",
+);
+const SupportModerationPanel = lazyRouteComponent(
+  () => import("@/components/admin/support-moderation-panel"),
+  "SupportModerationPanel",
 );
 
 import { PlanMatrixPanel } from "@/components/admin/plan-matrix";
@@ -105,6 +110,7 @@ function AdminPage() {
 
 const TABS = [
   { id: "tenants", label: "Tenants", icon: Building2 },
+  { id: "support", label: "Support AI", icon: MessageSquare },
   { id: "plans", label: "Plans", icon: CreditCard },
   { id: "matrix", label: "Plan matrix", icon: LayoutGrid },
   { id: "commission", label: "Commission", icon: Percent },
@@ -161,11 +167,11 @@ function AdminConsole() {
           <div
             role="tablist"
             aria-label="Admin sections"
-            className="-mx-1 flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 scrollbar-thin"
+            className="flex items-center gap-1 overflow-x-auto pb-1"
           >
             {TABS.map((t) => {
               const Icon = t.icon;
-              const isActive = tab === t.id;
+              const isActive = t.id === tab;
               return (
                 <button
                   key={t.id}
@@ -189,6 +195,7 @@ function AdminConsole() {
 
       <div className="min-h-[300px]">
         {tab === "tenants" && <TenantsPanel />}
+        {tab === "support" && <SupportModerationPanel />}
         {tab === "plans" && <PlansPanel />}
         {tab === "matrix" && <PlanMatrixPanel />}
         {tab === "commission" && <CommissionPanel />}

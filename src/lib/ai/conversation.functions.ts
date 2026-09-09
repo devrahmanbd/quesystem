@@ -252,3 +252,50 @@ export const submitMessageFeedback = createServerFn({ method: "POST" })
 
     return { success: true, rewardScore };
   });
+
+/**
+ * Super admin query: Fetches support sessions across all tenants with company metadata.
+ */
+export const listAdminSupportSessions = createServerFn({ method: "GET" })
+  .handler(async () => {
+    const supabase = await getAdminClient();
+    const { data: sessions, error } = await supabase
+      .from("conversation_sessions")
+      .select(`
+        id,
+        company_id,
+        channel,
+        status,
+        priority,
+        agent_paused,
+        internal_notes,
+        unread_staff_messages,
+        last_message_at,
+        turn_count,
+        created_at,
+        companies ( id, name, slug )
+      `)
+      .order("last_message_at", { ascending: false })
+      .limit(100);
+
+    if (error) throw error;
+    return sessions ?? [];
+  });
+
+/**
+ * Admin query: Fetches conversation messages for a given session.
+ */
+export const listAdminSessionMessages = createServerFn({ method: "POST" })
+  .inputValidator((input: { sessionId: string }) => input)
+  .handler(async ({ data }) => {
+    const supabase = await getAdminClient();
+    const { data: messages, error } = await supabase
+      .from("conversation_messages")
+      .select("id, role, content, tokens_used, reward_score, created_at")
+      .eq("session_id", data.sessionId)
+      .order("created_at", { ascending: true })
+      .limit(150);
+
+    if (error) throw error;
+    return messages ?? [];
+  });
