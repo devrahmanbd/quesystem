@@ -91,13 +91,13 @@
 - [x] **5.4.** Regenerate Supabase TypeScript types (`scripts/gen-db-types.mjs`).
 
 ### Phase 6 — Atropos Safety Harness, Knowledge Boundary & Honest Uncertainty
-- [ ] **6.1.** Implement Atropos Harness (`src/lib/ai/atropos-harness.server.ts`):
+- [x] **6.1.** Implement Atropos Harness (`src/lib/ai/atropos-harness.server.ts`):
   - `enforceGrounding`: Validates that any price, duration, or service quoted by the model exactly matches the tenant's `services` rows.
   - `enforceUncertaintyGrace`: Evaluates RAG retrieval relevance against a threshold (cosine similarity $\ge 0.65$). When information is unindexed or confidence is low, strictly prohibits guessing and generates an honest admission (*"I don't have verified information on this in our database"*), automatically attaching verified tenant contact details (phone, email, hours) and offering human transfer.
   - `detectPromptInjection`: Scans incoming user messages for jailbreak patterns, system prompt overrides, or instructions to ignore previous constraints.
   - `detectSentimentDistress`: Evaluates user message sentiment and escalates to human staff when distress, legal threat, or severe frustration is detected.
   - `sanitizeOutput`: Removes any raw markdown script injection, unexpected tokens, or accidental internal identifier leaks before sending to the client.
-- [ ] **6.2.** Write unit test suite [`tests/unit/ai-atropos-harness.test.ts`](file:///Users/rahman/Documents/quesystem2/tests/unit/ai-atropos-harness.test.ts) asserting 100% boundary enforcement and honest uncertainty triggers.
+- [x] **6.2.** Write unit test suite [`tests/unit/ai-atropos-harness.test.ts`](file:///Users/rahman/Documents/quesystem2/tests/unit/ai-atropos-harness.test.ts) asserting 100% boundary enforcement and honest uncertainty triggers.
 
 ### Phase 7 — RAG Knowledge Engine & Vector Embeddings
 - [ ] **7.1.** Implement Knowledge Base Indexer (`src/lib/ai/knowledge-indexer.server.ts`):
