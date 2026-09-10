@@ -227,13 +227,13 @@
   - Verify that pseudonymized transcripts remain fully valid for DPO/RLHF training export.
 
 ### Phase 17 — Automated Disaster Recovery Rehearsal & Verification Drill
-- [ ] **17.1.** Create Automated Restore Drill Script (`scripts/ops/dr-restore-rehearsal.sh`):
+- [x] **17.1.** Create Automated Restore Drill Script (`scripts/ops/dr-restore-rehearsal.sh`):
   - Launches an ephemeral disposable PostgreSQL container.
   - Restores the latest Time-Machine snapshot.
   - Verifies row counts, table checksums, and runs `smoke-test.sh` against the restored replica.
   - Logs verification proof to `docs/evidence/dr-rehearsals/`.
-- [ ] **17.2.** Add `/root` Super-Admin Disaster Recovery & Time-Machine Console:
+- [x] **17.2.** Add `/root` Super-Admin Disaster Recovery & Time-Machine Console:
   - View existing snapshots with Git commit SHA, size, and timestamp.
   - One-click "Trigger Manual Snapshot" and "Run Restore Dry-Run Drill".
   - Display ML data preservation status and immutable training vault metrics.
-- [ ] **17.3.** Run full verification and produce release evidence.
+- [x] **17.3.** Run full verification and produce release evidence.
