@@ -27,27 +27,27 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 const CHAPTER_EVIDENCE: Record<string, { src: string; alt: string; label: string }> = {
   bookings: {
     src: "/marketing/que-product-booking.png",
-    alt: "Placeholder: Active clinic consultation record in QUE showing patient intake form status, selected service (Initial Skin Analysis, 45 min), Dr. Reyes assigned, Consult Room 2 reserved, and Stripe deposit confirmed.",
+    alt: "Placeholder: Active clinic consultation record in QUE dark mode UI (#07111f). Displays patient intake form status, selected protocol (Initial Skin Analysis, 45 min), Dr. Reyes assigned, Consult Room 2 reserved, and Stripe deposit confirmed badge. High-contrast typography in Sora and JetBrains Mono, crisp card borders, 16:9 aspect ratio.",
     label: "BOOKINGS & CONTEXT",
   },
   schedule: {
     src: "/marketing/que-product-schedule.png",
-    alt: "Placeholder: Multi-practitioner timeline schedule in QUE showing real-time working windows, 15-minute sanitization buffers, and room capacity enforcement preventing overlapping laser treatments.",
+    alt: "Placeholder: Multi-practitioner timeline floor schedule in QUE. Shows real-time working windows, 15-minute sanitization buffers, and room capacity enforcement preventing overlapping laser treatments. Dark slate background, electric lime status chips (#d2ff3f), horizontal timeline layout, 16:9 aspect ratio.",
     label: "SMART AVAILABILITY",
   },
   team: {
     src: "/marketing/que-product-team.png",
-    alt: "Placeholder: Role-based staff workspace in QUE showing assigned appointments for the day, patient preparation notes, and room allocations without exposing administrative financials to staff.",
+    alt: "Placeholder: Role-based practitioner schedule workspace in QUE. Shows assigned client visits for the shift, patient prep notes, and room allocations without exposing administrative financials. Minimalist cards, focused column layout, soft drop shadows, 16:9 aspect ratio.",
     label: "ROLE-AWARE WORKSPACES",
   },
   customers: {
     src: "/marketing/que-product-customer.png",
-    alt: "Placeholder: Clean customer self-service booking page displaying real-time available time slots, service duration, deposit collection via Apple Pay/Stripe, and automated intake questionnaire.",
+    alt: "Placeholder: Client self-service mobile booking interface. Clean white paper card (#edf2f0) over deep midnight navy, real-time verified calendar slots, deposit checkout via Apple Pay and Stripe, and pre-visit intake waiver. Portrait mobile composition, 4:3 aspect ratio.",
     label: "CLIENT SELF-SERVE",
   },
   resources: {
     src: "/marketing/que-product-resources.png",
-    alt: "Placeholder: Dedicated resource management screen in QUE showing equipment allocation (laser machines, treatment beds, dental chairs) locked to practitioner schedules to stop resource double-booking.",
+    alt: "Placeholder: Dedicated physical resource and machine management grid in QUE. Displays medical device availability (HydraFacial machine, laser console, treatment beds) locked to practitioner bookings to prevent equipment double-booking. Grid composition, cyan and lime indicators, 16:9 aspect ratio.",
     label: "ROOM & EQUIPMENT LOCK",
   },
 };
@@ -55,15 +55,15 @@ const CHAPTER_EVIDENCE: Record<string, { src: string; alt: string; label: string
 const PRODUCT_IMAGE_MAP: Record<"owner" | "staff" | "customer", { src: string; alt: string }> = {
   owner: {
     src: "/marketing/que-product-booking.png",
-    alt: "Placeholder: Executive operational dashboard for business owners showing daily revenue, room occupancy rate, no-show reduction percentage, and upcoming appointment flow.",
+    alt: "Placeholder: Executive floor operations dashboard for practice owners. Shows daily revenue roll-up, room utilization metrics, no-show reduction rate, and live appointment workline. Dark mode UI, Sora display headings, clean tabular numbers, 16:9 aspect ratio.",
   },
   staff: {
     src: "/marketing/que-product-schedule.png",
-    alt: "Placeholder: Practitioner day view showing client history, service protocol notes, assigned treatment room, and automatic reschedule alerts.",
+    alt: "Placeholder: Staff practitioner day view. Displays upcoming client cards, service protocol guidelines, assigned consult room, and automated reschedule notifications. Compact schedule view, calm contrast, 16:9 aspect ratio.",
   },
   customer: {
     src: "/marketing/que-product-team.png",
-    alt: "Placeholder: Automated client follow-up timeline showing instant SMS booking confirmation, calendar invite, 24-hour reminder, and post-visit review request.",
+    alt: "Placeholder: Automated client communication timeline. Illustrates trigger-based SMS confirmation, calendar .ics invite, 24h SMS reminder, and post-session review prompt. Clean sequence diagram aesthetic, electric lime badges, 16:9 aspect ratio.",
   },
 };
 
@@ -298,12 +298,12 @@ export function QueFlagshipLanding() {
 
       <main id="que-main-content" tabIndex={-1}>
         {/* 1. HERO */}
-        <section id="hero" className="que-flagship__hero">
+        <section id="hero" className="que-flagship__hero que-mesh-backdrop">
           <div className="que-flagship__hero-aurora" data-que-aurora aria-hidden="true" />
           <div className="que-flagship__container que-flagship__hero-grid">
             <div className="que-flagship__hero-copy">
-              <div className="que-flagship__eyebrow" data-que-reveal>
-                <span className="que-flagship__status-dot" /> FOR APPOINTMENT & SERVICE BUSINESSES · ZERO NO-SHOWS
+              <div className="que-flagship__eyebrow que-pill-shimmer" data-que-reveal>
+                <span className="que-flagship__status-dot que-icon-pulse" /> FOR APPOINTMENT & SERVICE BUSINESSES · ZERO NO-SHOWS
               </div>
               <h1>
                 <span data-que-hero-line className="que-flagship__hero-line">
@@ -330,10 +330,10 @@ export function QueFlagshipLanding() {
                     track("public_cta_clicked", { location: "flagship_hero", action: "start" })
                   }
                 >
-                  Start Free 14-Day Trial <ArrowUpRight size={16} />
+                  Start Free 14-Day Trial <ArrowUpRight className="que-icon-hover-slide" size={16} />
                 </Link>
                 <a href="#system" className="que-flagship__secondary-button">
-                  <CirclePlay size={16} /> Explore Live Workflows
+                  <CirclePlay className="que-icon-hover-spin" size={16} /> Explore Live Workflows
                 </a>
               </div>
               <p className="que-flagship__hero-micro-note" data-que-reveal>
@@ -345,13 +345,13 @@ export function QueFlagshipLanding() {
               </div>
               <div className="que-flagship__hero-meta" data-que-reveal>
                 <span>
-                  <Check size={14} /> Eliminates no-shows
+                  <Check className="que-icon-hover-bounce" size={14} /> Eliminates no-shows
                 </span>
                 <span>
-                  <ShieldCheck size={14} /> Zero double-booked rooms
+                  <ShieldCheck className="que-icon-hover-wiggle" size={14} /> Zero double-booked rooms
                 </span>
                 <span>
-                  <Command size={14} /> 2-way Google/Outlook sync
+                  <Command className="que-icon-hover-spin" size={14} /> 2-way Google/Outlook sync
                 </span>
               </div>
             </div>
@@ -640,7 +640,7 @@ function ProductSurface({ caption }: { caption: string }) {
       <img
         className="que-product-surface__art"
         src="/marketing/que-hero-cinema.png"
-        alt="Placeholder: QUE high-resolution operational calendar interface showing multi-room schedule, real-time client booking arrival, buffer allocations, and Stripe deposit confirmation."
+        alt="Placeholder: High-fidelity dark mode operational calendar interface in mineral night (#07111f) with electric signal lime (#d2ff3f) accents. Shows multi-column practitioner and room allocation schedule, real-time client booking cards with live status badges (Confirmed, In-Session, Buffer), staff avatar indicators, and Stripe card deposit lock indicator. Crisp card layout, soft atmospheric glow, 16:9 aspect ratio."
         onError={(event) => {
           event.currentTarget.hidden = true;
         }}
@@ -731,12 +731,12 @@ function TransformationStage() {
         <img
           className="que-flagship__transformation-after"
           src="/marketing/que-brand-after.png"
-          alt="Placeholder: Modern unified workspace in QUE with coordinated calendar slots, instant deposit statuses, staff schedule assignments, and zero empty room gaps."
+          alt="Placeholder: Modern unified appointment workspace in QUE. Shows synchronized calendar timeline, instant deposit statuses, staff shift assignments, and zero empty room gaps. Mineral night theme (#07111f) with vibrant lime accents, clean card borders, 16:9 aspect ratio."
         />
         <div ref={afterRef} className="que-flagship__transformation-before" aria-hidden="true">
           <img
             src="/marketing/que-brand-before.png"
-            alt="Placeholder: Fragmented traditional setup showing scattered paper appointment books, WhatsApp message threads, disconnected spreadsheets, and missed client phone calls."
+            alt="Placeholder: Traditional fragmented scheduling setup before adopting QUE. Cluttered desk view with paper appointment book, contradictory handwritten notes, unread client messages on smartphone, and disjointed Excel spreadsheet. Desaturated cool grey and warning amber tones, 16:9 aspect ratio."
           />
         </div>
         <div ref={dividerRef} className="que-flagship__transformation-divider">
@@ -886,7 +886,7 @@ function SolutionsTeaserScene() {
       title: "Clinics & Medspas",
       img: "/marketing/que-sol-clinics.png",
       imgAlt:
-        "Placeholder: Clinical operating interface showing digital patient intake forms, medical waiver verification, consultation room reservation, and post-procedure SMS sequence.",
+        "Placeholder: Clinical floor management interface in QUE. Displays gated medical consent forms, aesthetic treatment room allocation, Dr. Reyes consultation schedule, and Stripe deposit confirmation badge. Mineral night aesthetic (#07111f), electric lime accent, 16:9 aspect ratio.",
       copy: "Eliminate front-desk delays with gated digital consent forms, laser/treatment room capacity rules, and automatic deposit collection.",
       path: "/solutions/clinics-medspas",
     },
@@ -894,7 +894,7 @@ function SolutionsTeaserScene() {
       title: "Studios & Salons",
       img: "/marketing/que-sol-studios.png",
       imgAlt:
-        "Placeholder: Studio timetable and salon floor schedule showing 1:1 stylist chair allocations, group fitness class waitlist promotions, and walk-in queue estimates.",
+        "Placeholder: Salon and studio floor schedule in QUE. Shows stylist station allocations, recurring class timetable with real-time capacity meters, waitlist auto-promotion indicators, and walk-in SMS queue. Clean contrast, vibrant cyan and lime tags, 16:9 aspect ratio.",
       copy: "Zero empty class seats. Instant waitlist auto-promotion, stylist commission tracking, membership credit limits, and walk-in SMS queue.",
       path: "/solutions/studios-salons",
     },
@@ -902,7 +902,7 @@ function SolutionsTeaserScene() {
       title: "Multi-location Teams",
       img: "/marketing/que-sol-multiloc.png",
       imgAlt:
-        "Placeholder: Multi-branch executive dashboard showing roll-up revenue, location-specific opening hours, central treatment catalog, and regional manager permissions.",
+        "Placeholder: Multi-unit practice overview dashboard in QUE. Displays central treatment catalog, location-specific opening hours and practitioner overrides, and executive roll-up metrics across 5 clinic doors. Slate cards, high-contrast typography, 16:9 aspect ratio.",
       copy: "Scale from 2 to 50+ doors without chaos. Centralized master service catalog, local practitioner overrides, and executive roll-up reporting.",
       path: "/solutions/multi-location-teams",
     },
@@ -927,7 +927,7 @@ function SolutionsTeaserScene() {
             <Link
               key={item.path}
               to={item.path}
-              className="que-flagship__solutions-teaser-card"
+              className="que-flagship__solutions-teaser-card que-interactive-card"
               data-que-reveal
               onClick={() =>
                 track("public_cta_clicked", { location: "flagship_solutions", path: item.path })
@@ -939,7 +939,7 @@ function SolutionsTeaserScene() {
               <span className="que-flagship__solutions-teaser-title">{item.title}</span>
               <span className="que-flagship__solutions-teaser-copy">{item.copy}</span>
               <span className="que-flagship__solutions-teaser-action">
-                See how it runs <ArrowUpRight size={15} />
+                See how it runs <ArrowUpRight className="que-icon-hover-slide" size={15} />
               </span>
             </Link>
           ))}

@@ -445,11 +445,11 @@ export function QueSolutionsPage() {
       <PublicSiteNav />
 
       {/* 1 — HERO */}
-      <header className="que-flagship__hero que-solutions-page__hero">
+      <header className="que-flagship__hero que-solutions-page__hero que-mesh-backdrop">
         <div className="que-flagship__container que-flagship__hero-grid que-solutions-page__hero-grid">
           <div>
-            <p className="que-flagship__eyebrow">
-              <span className="que-flagship__status-dot" aria-hidden="true" />
+            <p className="que-flagship__eyebrow que-pill-shimmer">
+              <span className="que-flagship__status-dot que-icon-pulse" aria-hidden="true" />
               SOLUTIONS · THE CHOOSER
             </p>
             <h1 className="que-solutions-page__hero-headline">
@@ -466,7 +466,7 @@ export function QueSolutionsPage() {
                 href="#operations"
                 onClick={() => track("cta_click", { name: "find_your_solution", page: "solutions_hero" })}
               >
-                Find your solution <ArrowRight size={16} strokeWidth={2.6} />
+                Find your solution <ArrowRight className="que-icon-hover-slide" size={16} strokeWidth={2.6} />
               </a>
               <Link
                 className="que-flagship__secondary-button"
@@ -614,12 +614,12 @@ export function QueSolutionsPage() {
               return (
                 <a
                   key={sol.id}
-                  className={`que-solutions-page__destination que-solutions-page__destination--${sol.id} que-solutions-page__reveal`}
+                  className={`que-solutions-page__destination que-interactive-card que-solutions-page__destination--${sol.id} que-solutions-page__reveal`}
                   href={sol.href}
                   onClick={() => track("cta_click", { name: sol.trackName, page: "solutions_destinations" })}
                 >
                   <div className="que-solutions-page__dest-head">
-                    <span className="que-solutions-page__dest-icon" aria-hidden="true">
+                    <span className="que-solutions-page__dest-icon que-icon-hover-bounce" aria-hidden="true">
                       <Icon size={17} strokeWidth={2} />
                     </span>
                     <p className="que-solutions-page__dest-eyebrow">{sol.eyebrow}</p>
@@ -635,7 +635,7 @@ export function QueSolutionsPage() {
                     ))}
                   </div>
                   <span className="que-solutions-page__dest-cta">
-                    {sol.cta} <ArrowRight size={15} strokeWidth={2.6} aria-hidden="true" />
+                    {sol.cta} <ArrowRight className="que-icon-hover-slide" size={15} strokeWidth={2.6} aria-hidden="true" />
                   </span>
                 </a>
               );

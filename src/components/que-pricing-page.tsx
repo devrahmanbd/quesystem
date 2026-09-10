@@ -409,7 +409,7 @@ export function QuePricingPage() {
             <div className="que-pricing-page__visual-frame">
               <img
                 src="/marketing/que-product-schedule.png"
-                alt="A QUE operational schedule: working windows, buffers and capacity applied to real availability"
+                alt="Placeholder: Multi-column practitioner and room schedule in QUE showing real-time working windows, buffer intervals, and live client booking statuses. Dark mode UI in mineral night (#07111f) with electric signal lime (#d2ff3f) highlights, 16:9 aspect ratio."
               />
               <p className="que-pricing-page__visual-caption">
                 QUE — the operational surface you are planning around.
@@ -447,7 +447,7 @@ export function QuePricingPage() {
                 className={`que-pricing-page__toggle-btn ${isAnnual ? "is-active" : ""}`}
                 onClick={() => setIsAnnual(true)}
               >
-                Annual billing <span className="que-pricing-page__save-pill">Save 20%</span>
+                Annual billing <span className="que-pricing-page__save-pill que-pill-shimmer">Save 20%</span>
               </button>
             </div>
           </div>
@@ -458,7 +458,7 @@ export function QuePricingPage() {
               return (
                 <article
                   key={shape.id}
-                  className={`que-pricing-page__shape que-pricing-page__reveal ${
+                  className={`que-pricing-page__shape que-interactive-card que-pricing-page__reveal ${
                     shape.id === "grow" ? "que-pricing-page__shape--recommended" : ""
                   }`}
                   style={{ transitionDelay: `${i * 90}ms` }}
@@ -487,7 +487,7 @@ export function QuePricingPage() {
                     <p className="que-pricing-page__shape-row-label">What's included</p>
                     {shape.needs.map((n) => (
                       <p key={n}>
-                        <Check size={15} strokeWidth={2.8} aria-hidden="true" />
+                        <Check className="que-icon-hover-bounce" size={15} strokeWidth={2.8} aria-hidden="true" />
                         {n}
                       </p>
                     ))}
@@ -500,7 +500,7 @@ export function QuePricingPage() {
                       track("cta_click", { name: `shape_${shape.id}`, page: "pricing_shapes" })
                     }
                   >
-                    {shape.cta} <ArrowRight size={15} strokeWidth={2.6} />
+                    {shape.cta} <ArrowRight className="que-icon-hover-slide" size={15} strokeWidth={2.6} />
                   </Link>
                 </article>
               );
