@@ -31,49 +31,61 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
     expect(fs.existsSync(scriptPath)).toBe(true);
 
     const tmpBackups = path.join(os.tmpdir(), `que_test_rehearsal_${Date.now()}`);
+    const tmpEvidenceDir = path.join(os.tmpdir(), `que_test_evidence_${Date.now()}`);
     fs.mkdirSync(tmpBackups, { recursive: true });
+    fs.mkdirSync(tmpEvidenceDir, { recursive: true });
 
-    // Generate a test snapshot first
-    execSync(`bash "${path.join(projectRoot, "scripts/ops/time-machine-snapshot.sh")}" "sha_rehearsal_test"`, {
-      cwd: projectRoot,
-      env: { ...process.env, BACKUP_TARGET_DIR: tmpBackups },
-      encoding: "utf8",
-    });
+    try {
+      // Generate a test snapshot first
+      execSync(`bash "${path.join(projectRoot, "scripts/ops/time-machine-snapshot.sh")}" "sha_rehearsal_test"`, {
+        cwd: projectRoot,
+        env: { ...process.env, BACKUP_TARGET_DIR: tmpBackups },
+        encoding: "utf8",
+      });
 
-    // Run the rehearsal drill
-    const output = execSync(`bash "${scriptPath}"`, {
-      cwd: projectRoot,
-      env: {
-        ...process.env,
-        BACKUP_TARGET_DIR: tmpBackups,
-      },
-      encoding: "utf8",
-    });
+      // Run the rehearsal drill
+      const output = execSync(`bash "${scriptPath}"`, {
+        cwd: projectRoot,
+        env: {
+          ...process.env,
+          BACKUP_TARGET_DIR: tmpBackups,
+          EVIDENCE_TARGET_DIR: tmpEvidenceDir,
+        },
+        encoding: "utf8",
+      });
 
-    expect(output).toContain("Starting Disaster Recovery Rehearsal Drill");
-    expect(output).toContain("Disaster Recovery Drill Complete!");
-    expect(output).toContain("Compliance:      COMPLIANT");
+      expect(output).toContain("Starting Disaster Recovery Rehearsal Drill");
+      expect(output).toContain("Disaster Recovery Drill Complete!");
+      expect(output).toContain("Compliance:      COMPLIANT");
 
-    // Verify evidence directory has JSON and Markdown outputs
-    expect(fs.existsSync(evidenceDir)).toBe(true);
-    const evidenceFiles = fs.readdirSync(evidenceDir);
-    const jsonFiles = evidenceFiles.filter((f) => f.startsWith("rehearsal_") && f.endsWith(".json"));
-    const mdFiles = evidenceFiles.filter((f) => f.startsWith("rehearsal_") && f.endsWith(".md"));
+      // Verify evidence directory has JSON and Markdown outputs
+      expect(fs.existsSync(tmpEvidenceDir)).toBe(true);
+      const evidenceFiles = fs.readdirSync(tmpEvidenceDir);
+      const jsonFiles = evidenceFiles.filter((f) => f.startsWith("rehearsal_") && f.endsWith(".json"));
+      const mdFiles = evidenceFiles.filter((f) => f.startsWith("rehearsal_") && f.endsWith(".md"));
 
-    expect(jsonFiles.length).toBeGreaterThan(0);
-    expect(mdFiles.length).toBeGreaterThan(0);
+      expect(jsonFiles.length).toBeGreaterThan(0);
+      expect(mdFiles.length).toBeGreaterThan(0);
 
-    // Verify evidence content
-    const latestJson = path.join(evidenceDir, jsonFiles.sort().reverse()[0]);
-    const evidence = JSON.parse(fs.readFileSync(latestJson, "utf8"));
+      // Verify evidence content
+      const latestJson = path.join(tmpEvidenceDir, jsonFiles.sort().reverse()[0]);
+      const evidence = JSON.parse(fs.readFileSync(latestJson, "utf8"));
 
-    expect(evidence.drill_id).toBeDefined();
-    expect(evidence.status).toBe("SUCCESS");
-    expect(evidence.rto_compliant).toBe(true);
-    expect(evidence.rto_target_seconds).toBe(300);
-    expect(evidence.duration_seconds).toBeLessThanOrEqual(300);
-    expect(evidence.ml_immortality_verified).toBe(true);
-    expect(evidence.tables_verified_count).toBeGreaterThanOrEqual(8);
+      expect(evidence.drill_id).toBeDefined();
+      expect(evidence.status).toBe("SUCCESS");
+      expect(evidence.rto_compliant).toBe(true);
+      expect(evidence.rto_target_seconds).toBe(300);
+      expect(evidence.duration_seconds).toBeLessThanOrEqual(300);
+      expect(evidence.ml_immortality_verified).toBe(true);
+      expect(evidence.tables_verified_count).toBeGreaterThanOrEqual(8);
+    } finally {
+      try {
+        fs.rmSync(tmpBackups, { recursive: true, force: true });
+        fs.rmSync(tmpEvidenceDir, { recursive: true, force: true });
+      } catch {
+        // Ignore cleanup
+      }
+    }
   });
 });
 
