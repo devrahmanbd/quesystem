@@ -65,7 +65,7 @@ async function assertCommunicationsManager(
 
 export const listGovernedCommunicationIntents = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => CompanyInputSchema.parse(input))
+  .inputValidator((input: unknown) => CompanyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertCommunicationsManager(context, data.companyId);
     const { data: intents, error } = await context.supabase

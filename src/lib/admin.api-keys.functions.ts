@@ -20,7 +20,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export const createKey = createServerFn()
   .middleware([requireSupabaseAuth])
-  .validator((data: { companyId: string; name: string; scopes: string[]; environment: "live" | "test" }) => data)
+  .inputValidator((data: { companyId: string; name: string; scopes: string[]; environment: "live" | "test" }) => data)
   .handler(async ({ data, context }) => {
     const { userId } = context;
     await requireCompanyAccess(supabaseAdmin, userId, data.companyId);
@@ -29,7 +29,7 @@ export const createKey = createServerFn()
 
 export const revokeKey = createServerFn()
   .middleware([requireSupabaseAuth])
-  .validator((data: { keyId: string; companyId: string }) => data)
+  .inputValidator((data: { keyId: string; companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { userId } = context;
     await requireCompanyAccess(supabaseAdmin, userId, data.companyId);
@@ -38,7 +38,7 @@ export const revokeKey = createServerFn()
 
 export const listKeys = createServerFn()
   .middleware([requireSupabaseAuth])
-  .validator((data: { companyId: string }) => data)
+  .inputValidator((data: { companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { userId } = context;
     await requireCompanyAccess(supabaseAdmin, userId, data.companyId);
@@ -47,7 +47,7 @@ export const listKeys = createServerFn()
 
 export const getUsage = createServerFn()
   .middleware([requireSupabaseAuth])
-  .validator((data: { companyId: string }) => data)
+  .inputValidator((data: { companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { userId } = context;
     await requireCompanyAccess(supabaseAdmin, userId, data.companyId);

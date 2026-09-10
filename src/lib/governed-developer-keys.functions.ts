@@ -83,7 +83,7 @@ function createOpaqueCredential() {
 
 export const listGovernedDeveloperKeys = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => CompanyInputSchema.parse(input))
+  .inputValidator((input: unknown) => CompanyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertDeveloperKeyManager(context, data.companyId);
     const { data: keys, error } = await context.supabase.rpc("list_governed_developer_keys", {
@@ -95,7 +95,7 @@ export const listGovernedDeveloperKeys = createServerFn({ method: "GET" })
 
 export const issueGovernedDeveloperKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => IssueGovernedDeveloperKeyInputSchema.parse(input))
+  .inputValidator((input: unknown) => IssueGovernedDeveloperKeyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertDeveloperKeyManager(context, data.companyId);
     const { secret, digest } = createOpaqueCredential();
@@ -110,7 +110,7 @@ export const issueGovernedDeveloperKey = createServerFn({ method: "POST" })
 
 export const revokeGovernedDeveloperKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => RevokeGovernedDeveloperKeyInputSchema.parse(input))
+  .inputValidator((input: unknown) => RevokeGovernedDeveloperKeyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertDeveloperKeyManager(context, data.companyId);
     const { data: result, error } = await context.supabase.rpc("revoke_governed_developer_key", {
