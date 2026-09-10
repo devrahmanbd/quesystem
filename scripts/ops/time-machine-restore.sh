@@ -23,7 +23,7 @@ echo "=================================================================="
 if [ -z "$SNAPSHOT_ARCHIVE" ]; then
   # Auto-discover latest snapshot if none specified
   BACKUP_DIR="${BACKUP_TARGET_DIR:-/tmp/que_backups}"
-  LATEST_FILE="$(ls -1t "$BACKUP_DIR"/snapshot_*.tar.* 2>/dev/null | head -n 1 || true)"
+  LATEST_FILE="$(ls -1t "$BACKUP_DIR"/snapshot_*.tar.* 2>/dev/null | grep -v '\.sha256$' | head -n 1 || true)"
   if [ -n "$LATEST_FILE" ]; then
     SNAPSHOT_ARCHIVE="$LATEST_FILE"
     echo "🔍 Auto-selected latest snapshot: $SNAPSHOT_ARCHIVE"
