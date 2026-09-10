@@ -34,6 +34,7 @@ import {
   canonicalAssetUrl,
   isApprovedLogoHex,
   isValidLogoTitle,
+  LOGO_ACCENT,
   LOGO_CORAL,
   LOGO_CORAL_LIGHT,
   LOGO_INK,
@@ -96,12 +97,12 @@ describe("asset-policy contract integrity", () => {
     expect(ASSET_POLICY_VERSION).toBe("2.3.0");
   });
 
-  it("declares the four approved identity hues", () => {
-    for (const hue of [LOGO_INK, LOGO_INK_DARK, LOGO_CORAL, LOGO_CORAL_LIGHT]) {
+  it("declares the approved identity hues", () => {
+    for (const hue of [LOGO_INK, LOGO_INK_DARK, LOGO_ACCENT]) {
       expect(APPROVED_LOGO_HEX).toContain(hue);
     }
     // Closed set: nothing else may enter the identity palette.
-    expect(APPROVED_LOGO_HEX).toHaveLength(4);
+    expect(APPROVED_LOGO_HEX).toHaveLength(3);
   });
 
   it("registers all five identity assets with public paths", () => {
@@ -157,13 +158,13 @@ describe("canonical asset enforcement", () => {
     }
   });
 
-  it("keeps the mark geometry canonical (rotation and stripe layout)", () => {
+  it("keeps the mark geometry canonical (frame.svg loop path and dot)", () => {
     const svg = readPublic("que-logo.svg");
-    expect(svg).toContain("rotate(45");
-    expect(svg).toContain('width="84"');
-    expect(svg).toContain('width="128"');
-    expect(svg).toContain('fill="#F43F5E"');
-    expect(svg).toContain("FB7185");
+    expect(svg).toContain("m277.11 429.41");
+    expect(svg).toContain("m381.32 616.96");
+    expect(svg).toContain('viewBox="0 0 832 832"');
+    expect(svg).toContain("#1A1A1A");
+    expect(svg).toContain("#33CC99");
   });
 
   it("renders every registered identity asset as valid files with expected dimensions", () => {
@@ -293,19 +294,13 @@ describe("identity usage audit across surfaces", () => {
   it("renders the canonical mark geometry in the QueLogo component", () => {
     const component = readFileSync(join(SRC_DIR, "components/que-logo.tsx"), "utf8");
     const svg = readPublic("que-logo.svg");
-    // The component must carry the same rotated-stripe skeleton as the
-    // canonical asset — a geometry drift means the two render paths
-    // silently produce different faces.
-    for (const fragment of ["rotate(45", 'x="58" y="59"', 'x="36" y="93"', 'cx="157" cy="66"']) {
+    // The component must carry the same geometry as the canonical asset
+    for (const fragment of ["m277.11 429.41", "m381.32 616.96", 'viewBox="0 0 832 832"']) {
       expect(component).toContain(fragment);
       expect(svg).toContain(fragment);
     }
-    // Coral dots resolve to the exact approved hues through the imported
-    // contract constants — the component never declares literal hues.
-    expect(component).toContain("LOGO_CORAL");
-    expect(component).toContain("LOGO_CORAL_LIGHT");
-    // The constants carry the approved values (verified in the contract
-    // suite), so importing them keeps the component bound to the policy.
+    // Accent dot resolves through the imported contract constant
+    expect(component).toContain("LOGO_ACCENT");
     expect(component).toContain('from "@/lib/asset-policy"');
     // The component must expose the accessibility gate.
     expect(component).toContain("contextual");
@@ -317,7 +312,7 @@ describe("identity usage audit across surfaces", () => {
     expect(og).toContain("LOGO_CORAL");
     expect(og).toContain("LOGO_CORAL_LIGHT");
     expect(og).toContain("LOGO_INK_DARK");
-    expect(og).toContain("rotate(45");
+    expect(og).toContain("m277.11 429.41");
     expect(og).toContain('font-family="Sora');
     expect(og).toContain('font-family="Manrope');
     expect(og).not.toContain("Inter Tight");

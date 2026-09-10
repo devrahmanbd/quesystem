@@ -1,23 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Que">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 832" width="832" height="832" role="img" aria-label="Que">
   <style>
-    .que-stripe { fill: #0A0A0A; }
+    .que-mark-loop { fill: #1A1A1A; }
+    .que-mark-dot { fill: #33CC99; }
     @media (prefers-color-scheme: dark) {
-      .que-stripe { fill: #FFFFFF; }
+      .que-mark-loop { fill: #FFFFFF; }
     }
   </style>
-  <defs>
-    <radialGradient id="que-logo-dot" cx="35%" cy="35%" r="75%">
-      <stop offset="0%" stop-color="#FB7185"/>
-      <stop offset="100%" stop-color="#F43F5E"/>
-    </radialGradient>
-  </defs>
-  <g transform="rotate(45 100 100)">
-    <rect class="que-stripe" x="58" y="59" width="84" height="14" rx="7"/>
-    <rect class="que-stripe" x="58" y="127" width="84" height="14" rx="7"/>
-    <rect class="que-stripe" x="36" y="93" width="128" height="14" rx="7"/>
-    <circle cx="157" cy="66" r="14" fill="#F43F5E" opacity="0.16"/>
-    <circle cx="157" cy="66" r="7.5" fill="url(#que-logo-dot)"/>
-    <circle cx="43" cy="134" r="14" fill="#F43F5E" opacity="0.16"/>
-    <circle cx="43" cy="134" r="7.5" fill="url(#que-logo-dot)"/>
+  <g id="que-brand-mark">
+    <path class="que-mark-loop" d="m277.11 429.41c-25.41-63.36 2.37-109.93 36.09-133.4 60.24-41.97 147-79.18 262.5-101.91 273.72-53.93 128.8-216.15-82.74-180.87-54.75 9.14-105.77 31.64-152.27 57.94-142.54 80.59-226.47 255.14-64.1 358.76-53.93 53.92-73.09 125.6 3.41 226.99-21.02-44.34-2-91.81 36.03-110.08 51.47-24.81 125.53-41.52 183.83-67 141.73-61.8 158.74-253.58-43.89-158.28-59.35 27.93-132.07 61.28-178.86 107.85z"/>
+    <path class="que-mark-dot" d="m381.32 616.96c-57.05 0-103.25 46.2-103.25 103.25 0 56.97 46.2 103.24 103.25 103.24 57.04 0 103.24-46.27 103.24-103.24 0-57.05-46.2-103.25-103.24-103.25z"/>
   </g>
 </svg>
