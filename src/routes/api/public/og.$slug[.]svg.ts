@@ -62,18 +62,11 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
   <rect width="1200" height="630" fill="url(#g)"/>
   <rect x="48" y="48" width="1104" height="534" rx="32" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.18)"/>
   <!-- Canonical QUE identity mark — geometry frozen by public/que-logo.svg
-       (Phase 2.3 asset policy; coral dots fixed, never tenant-tinted). -->
-  <g transform="translate(96, 408) scale(1.15)">
-    <g transform="rotate(45 100 100)">
-      <rect fill="${mark.stripes}" x="58" y="59" width="84" height="14" rx="7"/>
-      <rect fill="${mark.stripes}" x="58" y="127" width="84" height="14" rx="7"/>
-      <rect fill="${mark.stripes}" x="36" y="93" width="128" height="14" rx="7"/>
-      <circle cx="157" cy="66" r="14" fill="${mark.coral}" opacity="0.16"/>
-      <circle cx="157" cy="66" r="7.5" fill="${mark.coral}"/>
-      <circle cx="43" cy="134" r="14" fill="${mark.coral}" opacity="0.16"/>
-      <circle cx="43" cy="134" r="7.5" fill="${mark.coral}"/>
-    </g>
-    <text x="215" y="115" font-family="Sora, system-ui, -apple-system, sans-serif" font-size="40" font-weight="700" fill="#ffffff">QUE</text>
+       (Phase 2.3 asset policy; accent dot fixed, never tenant-tinted). -->
+  <g transform="translate(96, 408) scale(0.12)">
+    <path fill="${mark.stripes}" d="m277.11 429.41c-25.41-63.36 2.37-109.93 36.09-133.4 60.24-41.97 147-79.18 262.5-101.91 273.72-53.93 128.8-216.15-82.74-180.87-54.75 9.14-105.77 31.64-152.27 57.94-142.54 80.59-226.47 255.14-64.1 358.76-53.93 53.92-73.09 125.6 3.41 226.99-21.02-44.34-2-91.81 36.03-110.08 51.47-24.81 125.53-41.52 183.83-67 141.73-61.8 158.74-253.58-43.89-158.28-59.35 27.93-132.07 61.28-178.86 107.85z"/>
+    <path fill="${mark.coral}" d="m381.32 616.96c-57.05 0-103.25 46.2-103.25 103.25 0 56.97 46.2 103.24 103.25 103.24 57.04 0 103.24-46.27 103.24-103.24 0-57.05-46.2-103.25-103.24-103.25z"/>
+    <text x="960" y="580" font-family="Sora, system-ui, -apple-system, sans-serif" font-size="330" font-weight="700" fill="#ffffff">QUE</text>
   </g>
   <text x="96" y="220" font-family="Sora, system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" fill="#ffffff">${esc(name)}</text>
   <text x="96" y="300" font-family="Manrope, system-ui, -apple-system, sans-serif" font-size="34" font-weight="400" fill="rgba(255,255,255,0.85)">${esc(tagline)}</text>
