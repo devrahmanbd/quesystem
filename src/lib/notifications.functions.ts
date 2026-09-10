@@ -52,7 +52,7 @@ export const listMyTemplates = createServerFn({ method: "GET" })
 
 export const upsertMyTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => z.object({}).passthrough().parse(input))
+  .inputValidator((input: unknown) => z.object({}).passthrough().parse(input))
   .handler(async () => {
     throw new Error("Notification templates are unavailable while outbound delivery is disabled.");
   });
