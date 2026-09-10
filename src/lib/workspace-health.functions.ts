@@ -96,7 +96,7 @@ export const getWorkspaceHealth = createServerFn({ method: "GET" })
  */
 export const reportWorkspaceHealth = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => InputSchema.parse(d ?? {}))
+  .inputValidator((d: unknown) => InputSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     const request = getRequest();
     const check = request

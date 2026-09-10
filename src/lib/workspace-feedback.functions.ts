@@ -72,7 +72,7 @@ export interface FeedbackResult {
  */
 export const reportSignal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: unknown) => InputSchema.parse(d ?? {}))
+  .inputValidator((d: unknown) => InputSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     const startedAt = Date.now();
     const request = getRequest();

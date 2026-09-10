@@ -80,7 +80,7 @@ function parseEnvelope(data: unknown) {
 
 export const listGovernedBookingEmbeds = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => CompanyInputSchema.parse(input))
+  .inputValidator((input: unknown) => CompanyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertEmbedManager(context, data.companyId);
     const { data: publications, error } = await context.supabase
@@ -110,7 +110,7 @@ export const listGovernedBookingEmbeds = createServerFn({ method: "GET" })
 
 export const createGovernedBookingEmbedPublication = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => CreateBookingEmbedPublicationInputSchema.parse(input))
+  .inputValidator((input: unknown) => CreateBookingEmbedPublicationInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertEmbedManager(context, data.companyId);
     const { data: result, error } = await context.supabase.rpc("create_booking_embed_publication", {
@@ -125,7 +125,7 @@ export const createGovernedBookingEmbedPublication = createServerFn({ method: "P
 
 export const changeGovernedBookingEmbedOrigin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => ChangeBookingEmbedOriginInputSchema.parse(input))
+  .inputValidator((input: unknown) => ChangeBookingEmbedOriginInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: publication, error: lookupError } = await context.supabase
       .from("booking_embed_publications")
@@ -147,7 +147,7 @@ export const changeGovernedBookingEmbedOrigin = createServerFn({ method: "POST" 
 
 export const revokeGovernedBookingEmbedPublication = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => RevokeBookingEmbedPublicationInputSchema.parse(input))
+  .inputValidator((input: unknown) => RevokeBookingEmbedPublicationInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: publication, error: lookupError } = await context.supabase
       .from("booking_embed_publications")
@@ -172,7 +172,7 @@ export const revokeGovernedBookingEmbedPublication = createServerFn({ method: "P
  */
 export const resolveGovernedBookingEmbedFramePolicy = createServerFn({ method: "GET" })
   .middleware([attachOptionalSupabaseContext])
-  .validator((input: unknown) => PublicPolicyInputSchema.parse(input))
+  .inputValidator((input: unknown) => PublicPolicyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     if (!data.publicationId) return { frameAncestors: "frame-ancestors 'none'", isActive: false };
     const { data: result, error } = await context.supabase.rpc("resolve_booking_embed_frame_policy", {
