@@ -189,15 +189,15 @@
 - [x] **13.3.** Create Phase Contract Checklist and Contract Migration Template (`supabase/migrations/templates/contract_template.sql`).
 
 ### Phase 14 — Automated Blue/Green Canary CI/CD Orchestration
-- [ ] **14.1.** Create Master Canary Deployment Pipeline Script (`scripts/ops/deploy-canary.sh`):
+- [x] **14.1.** Create Master Canary Deployment Pipeline Script (`scripts/ops/deploy-canary.sh`):
   - Step 1: Pre-deployment time-machine snapshot (`scripts/ops/time-machine-snapshot.sh`).
   - Step 2: Build immutable Docker image tagged with commit SHA.
   - Step 3: Deploy to GREEN fleet.
   - Step 4: Run automated health probes, smoke tests (`scripts/ops/smoke-test.sh`), cache warm-up, and DB compatibility checks.
   - Step 5: Shift canary traffic progressively: 1% (Internal Staff) $\rightarrow$ 5% (10 Beta Tenants) $\rightarrow$ 25% (100 Active Tenants) $\rightarrow$ 100% (Global Cutover) with 3-minute soak times.
   - Step 6: Keep BLUE fleet alive in hot-standby for 2 hours post-cutover before decommission.
-- [ ] **14.2.** Update GitHub Actions deployment workflow (`.github/workflows/deploy.yml` or blue-green workflow) to invoke `deploy-canary.sh`.
-- [ ] **14.3.** Write E2E Deployment Simulation Test (`tests/unit/deploy-canary-orchestration.test.ts`).
+- [x] **14.2.** Update GitHub Actions deployment workflow (`.github/workflows/deploy.yml` or blue-green workflow) to invoke `deploy-canary.sh`.
+- [x] **14.3.** Write E2E Deployment Simulation Test (`tests/unit/deploy-canary-orchestration.test.ts`).
 
 ---
 

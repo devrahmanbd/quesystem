@@ -75,6 +75,12 @@ jobs:
             IMAGE="$IMAGE" HEALTHZ="$HEALTHZ" APP_ROOT="$APP_ROOT" SHA="${{ github.sha }}" bash -se <<'REMOTE'
           set -euo pipefail
           cd "$APP_ROOT"
+
+          # Phase 14: Automated Time-Machine Snapshot & Canary Deployment Pipeline
+          if [ -f "scripts/ops/deploy-canary.sh" ]; then
+            bash scripts/ops/deploy-canary.sh "$SHA"
+          fi
+
           PREV="$(readlink -f current 2>/dev/null || true)"
           REL="releases/$SHA"
           mkdir -p "$REL"
