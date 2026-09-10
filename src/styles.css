@@ -9814,18 +9814,119 @@ mark.doc-mark {
     min-width: 0;
   }
 }
+/* ---------- PRICING CONTROLS & BILLING TOGGLE ---------- */
+.que-pricing-page__billing-toggle-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 2.5rem 0 3.5rem;
+}
+.que-pricing-page__billing-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border: 1px solid var(--qf-line);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.85);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+.que-pricing-page__toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--qf-muted);
+  font-family: var(--que-font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.que-pricing-page__toggle-btn.is-active {
+  background: var(--qm-meridian-deep);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(33, 95, 128, 0.3);
+}
+.que-pricing-page__save-pill {
+  display: inline-flex;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #178460;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.que-pricing-page__price-block {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 1rem 0 0.8rem;
+}
+.que-pricing-page__price-amount {
+  font-family: var(--que-font-display);
+  font-size: clamp(2.4rem, 4vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--qf-ink);
+  font-variant-numeric: tabular-nums;
+}
+.que-pricing-page__price-period {
+  color: var(--qf-muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.que-flagship__hero-micro-note {
+  margin-top: 0.75rem;
+  color: var(--qf-muted-2);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Typography & Text Balance Polish (taste-skill & make-interfaces-feel-better) */
+.que-flagship h1,
+.que-flagship h2,
+.que-flagship h3 {
+  text-wrap: balance;
+}
+.que-flagship__hero-lede,
+.que-flagship__section-intro p,
+.que-flagship__shape-tagline {
+  text-wrap: pretty;
+}
+
 @media (max-width: 640px) {
+  .que-flagship__container {
+    width: min(100% - 2rem, 78rem);
+  }
+  .que-flagship h1 {
+    font-size: clamp(2.1rem, 7.5vw, 3.4rem);
+    line-height: 1.02;
+  }
   .que-flagship__hero {
-    padding: 7.5rem 0 4.5rem;
+    padding: 6.5rem 0 3.5rem;
   }
   .que-flagship__section {
-    padding: 5.5rem 0;
+    padding: 4.5rem 0;
   }
   .que-flagship__chain-section {
-    padding: 5.5rem 0;
+    padding: 4.5rem 0;
   }
   .que-flagship__chain {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .que-flagship__chain-step {
+    padding: 1rem 0.85rem;
+  }
+  .que-flagship__chain-step strong {
+    font-size: 1.05rem;
+  }
+  .que-flagship__chain-step span {
+    font-size: 0.75rem;
   }
   .que-flagship__capabilities {
     grid-template-columns: 1fr;
@@ -11054,15 +11155,38 @@ mark.doc-mark {
     flex: 0 0 auto;
   }
   .que-site-nav__mobile-group {
-    padding: 15px 0;
+    padding: 10px 0;
     border-top: 1px solid rgba(225, 239, 232, 0.11);
   }
-  .que-site-nav__mobile-group h2 {
-    margin: 0 0 8px;
+  .que-site-nav__mobile-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+  }
+  .que-site-nav__mobile-group-header h2 {
+    margin: 0;
     color: #d7ff38;
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
+  }
+  .que-site-nav__mobile-group-header svg {
+    width: 14px;
+    height: 14px;
+    color: #d7ff38;
+    transition: transform 180ms ease;
+  }
+  .que-site-nav__mobile-group-header svg[data-open="true"] {
+    transform: rotate(180deg);
+  }
+  .que-site-nav__mobile-group-items {
+    padding-top: 4px;
   }
   .que-site-nav__mobile-group a {
     display: flex;
@@ -14588,6 +14712,28 @@ mark.doc-mark {
   }
   .que-why-page__adopt-arrow {
     display: none;
+  }
+  .que-why-page__frag-grid {
+    grid-template-columns: 1fr;
+  }
+  .que-why-page__frag-center {
+    width: 100%;
+    max-width: 260px;
+  }
+  .que-features-page__problem-step {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .que-features-page__workline {
+    grid-template-columns: 1fr;
+  }
+  .que-features-page__tl-step {
+    flex-wrap: wrap;
+  }
+  .que-features-page__tl-detail {
+    margin-left: 0;
+    width: 100%;
+    padding-left: 2.8rem;
   }
 }
 

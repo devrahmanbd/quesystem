@@ -7,9 +7,9 @@ export const Route = createFileRoute("/features")({
   head: () => ({
     meta: publicMetaFor("/features", {
         keywords: keywordsFor("/features"),
-      title: "QUE Features — Everything that keeps a booking moving",
+      title: "QUE Features — Floor management, calendar sync, and deposit locks",
       description:
-        "QUE connects people, schedules, customers, resources, payments and communication around every booking into one operational context.",
+        "Everything your business needs to eliminate no-shows, stop double-bookings, and automate client intake, deposits, and SMS reminders in one unified floor view.",
     }),
   }),
   component: () => <QueFeaturesPage />,

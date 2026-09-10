@@ -46,37 +46,37 @@ gsap.registerPlugin(ScrollTrigger);
 const FEATURE_VISUALS = {
   schedule: {
     src: "/marketing/que-product-schedule.png",
-    alt: "The QUE scheduling surface: service length, staff working windows, buffers and capacity applied to availability.",
+    alt: "Floor schedule interface showing practitioner calendar columns, buffer intervals, working windows, and room capacity allocations for clinic and studio operations.",
     label: "QUE — SCHEDULE SURFACE",
   },
   booking: {
     src: "/marketing/que-product-booking.png",
-    alt: "A QUE booking record with customer, service, time, staff, resource, notes, status, payment and activity in one context.",
+    alt: "Unified booking detail view displaying client medical intake history, assigned specialist, room 2, payment deposit hold status, and two-way calendar sync log.",
     label: "QUE — BOOKING RECORD",
   },
   team: {
     src: "/marketing/que-product-team.png",
-    alt: "The QUE team view: role-aware assignments, availability and upcoming work in one place.",
+    alt: "Team management view displaying practitioner shifts, role-based permissions, automated break windows, and real-time appointment assignments.",
     label: "QUE — TEAM SURFACE",
   },
   resources: {
     src: "/marketing/que-product-resources.png",
-    alt: "Rooms, equipment and capacity tied to the QUE schedule, with competing bookings visible.",
+    alt: "Resource and room management dashboard tracking medical devices, private treatment rooms, and sanitation turnover windows across multiple locations.",
     label: "QUE — RESOURCE SURFACE",
   },
   customer: {
     src: "/marketing/que-product-customer.png",
-    alt: "A customer's self-service path with their history and next step already prepared.",
+    alt: "Client profile card showing lifetime appointment history, card hold on file, past treatment notes, intake consent forms, and upcoming scheduled sessions.",
     label: "QUE — CUSTOMER SURFACE",
   },
   flow: {
     src: "/marketing/que-brand-flow.png",
-    alt: "The QUE signal flow: one booking moving through availability, people, resources and communication.",
+    alt: "Operational signal flow diagram mapping client self-booking through deposit hold, automated SMS reminders, room allocation, and post-session follow-up review.",
     label: "QUE — SIGNAL FLOW",
   },
   grid: {
     src: "/marketing/que-features-grid.png",
-    alt: "The QUE operating surface: calendar, bookings workline and customer history in one connected view.",
+    alt: "Multi-panel operating dashboard combining day-at-a-glance workline, live room status, upcoming client arrivals, and revenue analytics.",
     label: "QUE — OPERATING SURFACE",
   },
 } as const;
