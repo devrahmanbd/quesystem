@@ -11,7 +11,7 @@
  */
 
 import { useState, useEffect, useRef } from "react";
-import { MessageSquare, X, Send, ThumbsUp, ThumbsDown, Phone, UserCheck, Calendar, LifeBuoy } from "lucide-react";
+import { MessageSquare, X, Send, ThumbsUp, ThumbsDown, Phone, UserCheck, Calendar, LifeBuoy } from "@/components/icons";
 import { useServerFn } from "@tanstack/react-start";
 import { sendCustomerMessage, submitMessageFeedback } from "@/lib/ai/conversation.functions";
 import { collectVisitorTelemetry } from "@/lib/ai/visitor-telemetry";

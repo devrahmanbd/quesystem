@@ -138,18 +138,18 @@
   - Generates standard JSONL dataset format (`{ prompt, chosen, rejected, reward }`) for DPO/RLHF fine-tuning of local Nemotron models.
 
 ### Phase 10 — UI Surfaces: Public Widget, Merchant Dashboard & /root Platform Owner Console
-- [ ] **10.1.** Public Tenant Support Chat Widget (`src/components/ai/support-chat-widget.tsx`):
+- [x] **10.1.** Public Tenant Support Chat Widget (`src/components/ai/support-chat-widget.tsx`):
   - Floating Signal Atlas button and expandable responsive chat window on `/u/$slug` and `/u/$slug/book`.
   - Renders markdown formatting, action buttons ("Talk to Human", "Schedule Callback", "Book Slot", "Create Ticket"), and thumbs up/down feedback controls.
   - Displays honest uncertainty cards with verified contact details (phone, email, hours) when the agent cannot answer.
   - Displays "Live Representative Connected" banner and live operator messages seamlessly when human takeover is active.
-- [ ] **10.2.** Merchant Dashboard Support Queue (`/dashboard/support`):
+- [x] **10.2.** Merchant Dashboard Support Queue (`/dashboard/support`):
   - Live customer conversation transcript feed with WebSocket realtime updates.
   - "Take Over Chat" / "Resume AI" instant toggle button.
   - Live operator reply input sending messages with `role: 'human_agent'`.
   - Triage management: Status switcher (`open`, `in_progress`, `waiting_customer`, `resolved`, `closed`), Priority dropdown (`urgent`, `high`, `medium`, `low`), and Internal Staff Notes editor.
   - Auditory notification chime (`/audio/support-chime.mp3`) and pulsing unread indicator on incoming customer messages.
-- [ ] **10.3.** Super-Admin `/root` Platform Owner Support & Live Moderation Command Console:
+- [x] **10.3.** Super-Admin `/root` Platform Owner Support & Live Moderation Command Console:
   - Global cross-tenant support session monitor in the `/root` console.
   - Platform-level human takeover override: super-admins can intervene, reply live, reassign priority, and close or escalate any session.
   - Internal audit notes log for cross-team coordination.
@@ -157,14 +157,14 @@
   - Token consumption gauges, average response latency, satisfaction rate, and one-click "Download RLHF Training Dataset (.jsonl)" button.
 
 ### Phase 11 — Verification, Security Fuzzing & Production Certification
-- [ ] **11.1.** Write AI Security Fuzzing Test Suite (`tests/unit/ai-security-fuzz.test.ts`):
+- [x] **11.1.** Write AI Security Fuzzing Test Suite (`tests/unit/ai-security-fuzz.test.ts`):
   - Test 30+ prompt injection payloads, system prompt extraction attacks, and cross-tenant data probing.
-- [ ] **11.2.** Write Agent Loop & Human Takeover Contract Tests (`tests/unit/ai-agent-loop.test.ts`):
+- [x] **11.2.** Write Agent Loop & Human Takeover Contract Tests (`tests/unit/ai-agent-loop.test.ts`):
   - Verify ReAct loop execution, tool invocation, 5-iteration cap, human takeover pause (`agent_paused`), and fallback error handling.
   - Verify honest uncertainty triggers and fallback contact card presentation when confidence is low.
-- [ ] **11.3.** Run full test suite: `./node_modules/.bin/vitest run tests/unit` (100% passing).
-- [ ] **11.4.** Run production build: `./node_modules/.bin/vite build` (0 warnings, 0 errors).
-- [ ] **11.5.** Update `ROADMAP.md` Section 8 to reflect the delivered AI Support Agent, Moderation & Action Engine.
+- [x] **11.3.** Run full test suite: `./node_modules/.bin/vitest run tests/unit` (100% passing).
+- [x] **11.4.** Run production build: `./node_modules/.bin/vite build` (0 warnings, 0 errors).
+- [x] **11.5.** Update `ROADMAP.md` Section 8 to reflect the delivered AI Support Agent, Moderation & Action Engine.
 
 ---
 

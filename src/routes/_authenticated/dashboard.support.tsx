@@ -24,7 +24,7 @@ import {
   CheckCircle2,
   FileText,
   User,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   sendHumanAgentMessage,
   toggleHumanTakeover,

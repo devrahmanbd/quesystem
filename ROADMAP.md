@@ -297,11 +297,11 @@ To determine if QUE is collecting sufficient data for autonomous agent execution
 
 ### 8.2 Agent Roadmap & Delivery Sequencing
 
-| Agent Track | Capability Scope | Enforced Safety Boundary | Target Delivery |
-|---|---|---|---|
-| **Track A1: Action Agent** | Autonomous calendar rebalancing; proactive fill of cancellation gaps; no-show follow-up offers with deposit incentives. | Human confirmation threshold for financial/cancellation mutations; rate-limited to 20 actions/hr. | Phase 33 |
-| **Track A2: Customer Support Agent** | 24/7 client booking assistant via Web chat, SMS, and WhatsApp; FAQ answering; slot discovery and direct booking creation. | Never quotes unlisted prices; fail-closed escalation to staff inbox on sentiment distress. | Phase 34 |
-| **Track A3: AI Website Builder** | Natural language page generation; 1-click full-site scaffold with responsive blocks, custom CSS variables, and native booking calendar embed. | Output strictly validated against `GovernedBlocksSchema`; 256KB payload ceiling; zero raw unsafe script injection. | Phase 35 |
+| Agent Track | Capability Scope | Enforced Safety Boundary | Target Delivery | Status |
+|---|---|---|---|---|
+| **Track A1: Action Agent** | Autonomous calendar rebalancing; proactive fill of cancellation gaps; no-show follow-up offers with deposit incentives; ticket & callback automation. | Human confirmation threshold for financial/cancellation mutations; rate-limited to 20 actions/hr. | Phase 33 | **DELIVERED (Phases 4-11)** |
+| **Track A2: Customer Support Agent** | 24/7 client booking assistant via Web chat, SMS, and WhatsApp; FAQ answering; slot discovery and direct booking creation; multi-tenant live takeover console. | Never quotes unlisted prices; fail-closed escalation to staff inbox on sentiment distress; Atropos safety harness; honest uncertainty protocol. | Phase 34 | **DELIVERED (Phases 4-11)** |
+| **Track A3: AI Website Builder** | Natural language page generation; 1-click full-site scaffold with responsive blocks, custom CSS variables, and native booking calendar embed. | Output strictly validated against `GovernedBlocksSchema`; 256KB payload ceiling; zero raw unsafe script injection. | Phase 35 | In Progress |
 
 ---
 
