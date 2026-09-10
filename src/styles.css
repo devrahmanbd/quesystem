@@ -476,6 +476,8 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
   * {
     border-color: var(--color-border);
@@ -484,9 +486,19 @@
   h2,
   h3,
   h4,
+  h5,
+  h6,
   .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-style: normal;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
   }
 }
 
@@ -8693,14 +8705,22 @@ mark.doc-mark {
 .que-flagship {
   --qf-ink: #07111f;
   --qf-ink-2: #0b1727;
-  --qf-paper: #edf2f0;
-  --qf-muted: #91a0ad;
-  --qf-muted-2: #7f92a8;
-  --qf-line: rgba(218, 231, 232, 0.13);
-  --qf-line-strong: rgba(218, 231, 232, 0.24);
-  --qf-acid: #d2ff3f;
-  --qf-blue: #5c8cff;
-  --qf-coral: #ff8767;
+  --qf-paper: #f8fafc;
+  --qf-muted: #94a3b8;
+  --qf-muted-2: #64748b;
+  --qf-line: rgba(226, 232, 240, 0.12);
+  --qf-line-strong: rgba(226, 232, 240, 0.22);
+  --qf-action: #1877F2;
+  --qf-action-hover: #0C63E4;
+  --qf-action-active: #0854C7;
+  --qf-acid: #1877F2; /* mapped to Facebook Blue for action buttons, links, accents */
+  --qf-blue: #1877F2;
+  --qf-blue-soft: #EFF6FF;
+  --qf-coral: #FB7185; /* Favicon soft pink */
+  --qf-pink: #F43F5E;
+  --qf-pink-soft: #FFF1F3;
+  --qf-pink-border: #FFE4E8;
+  --qf-pink-text: #BE123C;
   --qf-radius: 1.25rem;
   --qf-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
@@ -8742,8 +8762,8 @@ mark.doc-mark {
   top: 1rem;
   z-index: 30;
   border-radius: 0.6rem;
-  background: var(--qf-acid);
-  color: var(--qf-ink);
+  background: #1877F2;
+  color: #ffffff;
   padding: 0.75rem 1rem;
   font-weight: 700;
   transform: translateY(-5rem);
@@ -8784,11 +8804,11 @@ mark.doc-mark {
   background: rgba(7, 17, 31, 0.6);
 }
 .que-flagship__status-dot {
-  width: 0.42rem;
-  height: 0.42rem;
+  width: 0.45rem;
+  height: 0.45rem;
   border-radius: 50%;
-  background: var(--qf-acid);
-  box-shadow: 0 0 0 0.25rem rgba(210, 255, 63, 0.12);
+  background: #F43F5E;
+  box-shadow: 0 0 0 0.25rem rgba(244, 63, 94, 0.2);
 }
 .que-flagship h1 {
   margin: 1.6rem 0 0;
@@ -8800,7 +8820,7 @@ mark.doc-mark {
   letter-spacing: -0.03em;
 }
 .que-flagship__hero-accent {
-  color: var(--qf-acid);
+  color: #60A5FA;
 }
 .que-flagship__hero-lede {
   max-width: 34rem;
@@ -8820,43 +8840,52 @@ mark.doc-mark {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 3.2rem;
+  min-height: 48px;
   border-radius: 999px;
-  background: var(--qf-acid);
-  color: #101800;
-  padding: 0 1.8rem;
-  font-size: 0.92rem;
-  font-weight: 800;
+  background: #1877F2;
+  color: #ffffff;
+  padding: 0.75rem 1.8rem;
+  font-size: 0.95rem;
+  font-weight: 700;
   text-decoration: none;
-  transition:
-    transform 0.25s var(--qf-ease),
-    background 0.25s,
-    box-shadow 0.25s;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(24, 119, 242, 0.25);
+  transition-property: transform, background-color, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
 }
 .que-flagship__primary-button:hover {
+  background: #0C63E4;
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(210, 255, 63, 0.25);
+  box-shadow: 0 10px 28px rgba(24, 119, 242, 0.35);
+}
+.que-flagship__primary-button:active {
+  background: #0854C7;
+  transform: translateY(0);
 }
 .que-flagship__secondary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 3.2rem;
+  min-height: 48px;
   border: 1px solid var(--qf-line-strong);
   border-radius: 999px;
   color: var(--qf-paper);
-  padding: 0 1.8rem;
-  font-size: 0.92rem;
-  font-weight: 700;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.75rem 1.8rem;
+  font-size: 0.95rem;
+  font-weight: 600;
   text-decoration: none;
-  transition:
-    border-color 0.25s,
-    background 0.25s;
+  white-space: nowrap;
+  transition-property: border-color, background-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
 }
 .que-flagship__secondary-button:hover {
-  border-color: var(--qf-acid);
-  background: rgba(210, 255, 63, 0.06);
+  border-color: #1877F2;
+  background: rgba(24, 119, 242, 0.08);
+  color: #ffffff;
 }
 .que-flagship__hero-meta {
   display: flex;
@@ -11504,7 +11533,7 @@ mark.doc-mark {
   gap: 0.5rem;
 }
 .que-site-footer__rail::before {
-  background: var(--qf-acid);
+  background: #F43F5E;
   content: "";
   display: inline-block;
   height: 0.45rem;
@@ -11518,14 +11547,20 @@ mark.doc-mark {
 .que-site-palette {
   --qf-ink: #07111f;
   --qf-ink-2: #0b1727;
-  --qf-paper: #edf2f0;
-  --qf-muted: #91a0ad;
-  --qf-muted-2: #7f92a8;
-  --qf-line: rgba(218, 231, 232, 0.13);
-  --qf-line-strong: rgba(218, 231, 232, 0.24);
-  --qf-acid: #d2ff3f;
-  --qf-blue: #5c8cff;
-  --qf-coral: #ff8767;
+  --qf-paper: #f8fafc;
+  --qf-muted: #94a3b8;
+  --qf-muted-2: #64748b;
+  --qf-line: rgba(226, 232, 240, 0.12);
+  --qf-line-strong: rgba(226, 232, 240, 0.22);
+  --qf-action: #1877F2;
+  --qf-action-hover: #0C63E4;
+  --qf-acid: #1877F2;
+  --qf-blue: #1877F2;
+  --qf-coral: #FB7185;
+  --qf-pink: #F43F5E;
+  --qf-pink-soft: #FFF1F3;
+  --qf-pink-border: #FFE4E8;
+  --qf-pink-text: #BE123C;
 }
 
 /* P4: homepage teasers — solutions, pricing, resources (one brand, shared visual language) */
