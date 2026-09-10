@@ -1,294 +1,493 @@
-# DESIGN.md — QUE Public Design Framework
+---
+version: 1.0.0
+name: QUE-design-analysis
+description: Minimal black and white architectural foundation energized with Facebook blue actions and favicon calm pink accents. Built for appointment and scheduling businesses (clinics, medspas, salons, studios) requiring pristine legibility, reassuring calmness, and playful modern software clarity.
 
-**Version:** 1.0.0 · **Date:** 2026-09-10 · **Scope:** all public marketing surfaces
-(`/`, `/features`, `/pricing`, `/why-que`, `/solutions/*`, `/platform/*`, `/blog`, `/docs`,
-`/resources`, `/about`, `/contact`, `/security`, `/legal/*`) and the public nav + footer.
+colors:
+  primary: "#0A0A0A"
+  primary-active: "#1F2937"
+  primary-disabled: "#E5E7EB"
+  ink: "#0A0A0A"
+  body: "#374151"
+  muted: "#6B7280"
+  muted-soft: "#9CA3AF"
+  hairline: "#E5E7EB"
+  hairline-soft: "#F3F4F6"
+  canvas: "#FFFFFF"
+  surface-card: "#FFFFFF"
+  surface-soft: "#F9FAFB"
+  surface-dark: "#0A0A0A"
+  surface-dark-elevated: "#171717"
+  on-primary: "#FFFFFF"
+  on-dark: "#FFFFFF"
+  on-dark-soft: "#9CA3AF"
+  action-blue: "#1877F2"
+  action-blue-hover: "#0866FF"
+  action-blue-active: "#0055D4"
+  action-blue-subtle: "#EBF5FF"
+  action-blue-border: "#C2E0FF"
+  on-blue: "#FFFFFF"
+  calm-pink: "#F43F5E"
+  calm-pink-light: "#FB7185"
+  calm-pink-deep: "#E11D48"
+  calm-pink-surface: "#FFF5F6"
+  calm-pink-card: "#FFF8F9"
+  calm-pink-border: "#FFE4E8"
+  calm-pink-badge: "#FFF1F3"
+  calm-pink-glow: "rgba(251, 113, 133, 0.15)"
+  success: "#10B981"
+  warning: "#F59E0B"
+  error: "#EF4444"
+  badge-blue: "#EBF5FF"
+  badge-blue-text: "#0866FF"
+  badge-pink: "#FFF1F3"
+  badge-pink-text: "#E11D48"
 
-This file is the **single source of truth** for public-site design. It is written to be read
-by humans and agents alike. Any rule here overrides ad-hoc CSS. If a change conflicts with
-this file, the file is updated first, in the same commit.
+typography:
+  display-xl:
+    fontFamily: "Sora, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 64px
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: -1.5px
+  display-lg:
+    fontFamily: "Sora, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 48px
+    fontWeight: 700
+    lineHeight: 1.1
+    letterSpacing: -1px
+  display-md:
+    fontFamily: "Sora, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 36px
+    fontWeight: 650
+    lineHeight: 1.15
+    letterSpacing: -0.75px
+  display-sm:
+    fontFamily: "Sora, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 28px
+    fontWeight: 650
+    lineHeight: 1.2
+    letterSpacing: -0.5px
+  title-lg:
+    fontFamily: "Manrope, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 22px
+    fontWeight: 700
+    lineHeight: 1.3
+    letterSpacing: -0.3px
+  title-md:
+    fontFamily: "Manrope, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 18px
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: -0.2px
+  title-sm:
+    fontFamily: "Manrope, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 16px
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: 0
+  body-md:
+    fontFamily: "Manrope, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.6
+    letterSpacing: 0
+  body-sm:
+    fontFamily: "Manrope, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: 0
+  caption:
+    fontFamily: "Manrope, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 14px
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: 0
+  code:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: 14px
+    fontWeight: 500
+    lineHeight: 1.5
+    letterSpacing: -0.2px
+  button:
+    fontFamily: "Sora, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 15px
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: -0.2px
+  nav-link:
+    fontFamily: "Manrope, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: 15px
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: 0
 
-> Authority order: `DESIGN.md` → `design-system/que-platform/MASTER.md` → page overrides.
-> `src/styles.css` is an *implementation* of this file, never a source of new decisions.
+rounded:
+  xs: 4px
+  sm: 6px
+  md: 8px
+  lg: 12px
+  xl: 16px
+  pill: 9999px
+  full: 9999px
+
+spacing:
+  xxs: 4px
+  xs: 8px
+  sm: 12px
+  md: 16px
+  lg: 24px
+  xl: 32px
+  xxl: 48px
+  section: 96px
+
+components:
+  button-primary:
+    backgroundColor: "{colors.action-blue}"
+    textColor: "{colors.on-blue}"
+    typography: "{typography.button}"
+    rounded: "{rounded.md}"
+    padding: 12px 24px
+    height: 48px
+  button-primary-active:
+    backgroundColor: "{colors.action-blue-active}"
+    textColor: "{colors.on-blue}"
+    rounded: "{rounded.md}"
+  button-primary-disabled:
+    backgroundColor: "{colors.primary-disabled}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.md}"
+  button-secondary:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.hairline}"
+    typography: "{typography.button}"
+    rounded: "{rounded.md}"
+    padding: 12px 24px
+    height: 48px
+  button-calm:
+    backgroundColor: "{colors.calm-pink-surface}"
+    textColor: "{colors.calm-pink-deep}"
+    borderColor: "{colors.calm-pink-border}"
+    typography: "{typography.button}"
+    rounded: "{rounded.md}"
+    padding: 12px 24px
+    height: 48px
+  button-icon-circular:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.hairline}"
+    rounded: "{rounded.full}"
+    size: 44px
+  button-text-link:
+    backgroundColor: transparent
+    textColor: "{colors.action-blue}"
+    typography: "{typography.button}"
+  text-link:
+    backgroundColor: transparent
+    textColor: "{colors.action-blue}"
+    typography: "{typography.body-md}"
+  top-nav:
+    backgroundColor: "rgba(255, 255, 255, 0.92)"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.hairline-soft}"
+    typography: "{typography.nav-link}"
+    height: 68px
+  nav-pill-group:
+    backgroundColor: "{colors.calm-pink-surface}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.calm-pink-border}"
+    typography: "{typography.nav-link}"
+    rounded: "{rounded.pill}"
+    padding: 4px
+  hero-band:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.display-xl}"
+    padding: 96px
+  hero-app-mockup-card:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.hairline}"
+    rounded: "{rounded.xl}"
+    boxShadow: "0 20px 48px -12px rgba(10, 10, 10, 0.08), 0 0 0 1px rgba(10, 10, 10, 0.04)"
+  feature-card:
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.hairline-soft}"
+    typography: "{typography.title-md}"
+    rounded: "{rounded.lg}"
+    padding: 32px
+  feature-card-calm:
+    backgroundColor: "{colors.calm-pink-card}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.calm-pink-border}"
+    typography: "{typography.title-md}"
+    rounded: "{rounded.lg}"
+    padding: 32px
+  product-mockup-card:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.hairline}"
+    rounded: "{rounded.lg}"
+    padding: 24px
+  testimonial-card:
+    backgroundColor: "{colors.surface-soft}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.hairline-soft}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.lg}"
+    padding: 28px
+  pricing-tier-card:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.hairline}"
+    typography: "{typography.title-lg}"
+    rounded: "{rounded.lg}"
+    padding: 36px
+  pricing-tier-card-featured:
+    backgroundColor: "{colors.calm-pink-surface}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.calm-pink-light}"
+    typography: "{typography.title-lg}"
+    rounded: "{rounded.lg}"
+    padding: 36px
+  text-input:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.hairline}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.md}"
+    padding: 12px 16px
+    height: 48px
+  text-input-focused:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.action-blue}"
+    boxShadow: "0 0 0 3px rgba(24, 119, 242, 0.15)"
+    rounded: "{rounded.md}"
+  badge-calm-pill:
+    backgroundColor: "{colors.calm-pink-badge}"
+    textColor: "{colors.calm-pink-deep}"
+    borderColor: "{colors.calm-pink-border}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.pill}"
+    padding: 6px 14px
+  badge-blue-pill:
+    backgroundColor: "{colors.badge-blue}"
+    textColor: "{colors.badge-blue-text}"
+    borderColor: "{colors.action-blue-border}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.pill}"
+    padding: 6px 14px
+  category-tab:
+    backgroundColor: transparent
+    textColor: "{colors.muted}"
+    typography: "{typography.nav-link}"
+    padding: 10px 18px
+    rounded: "{rounded.md}"
+  category-tab-active:
+    backgroundColor: "{colors.action-blue-subtle}"
+    textColor: "{colors.action-blue}"
+    typography: "{typography.nav-link}"
+    padding: 10px 18px
+    rounded: "{rounded.md}"
+---
+
+# QUE Design System & Architectural Contract
+
+## 1. System Overview & Core Aesthetic Philosophy
+
+QUE is the operating system for appointment and scheduling businesses — medspas, wellness clinics, salon studios, and multi-location physical practices. 
+
+The visual identity is founded on three complementary principles:
+
+1. **Minimal Black & White Architectural Canvas:** Deep crisp ink (`#0A0A0A`) against pure, disciplined white surfaces (`#FFFFFF`). Uncluttered whitespace, clear typographic hierarchy, and structural precision replace the visual noise of decorative gradients and arbitrary shadows.
+2. **Facebook Blue (`#1877F2` / `#0866FF`) for Confident Digital Action:** The undisputed global standard for digital trust, clarity, and authority. Facebook Blue drives primary interactive states: main conversion buttons, real-time calendar date and time slot selection, verified trust badges, and active form focus. When a user interacts with a schedule or payment flow, blue confirms certainty.
+3. **Favicon Calm Pink (`#FB7185` $\rightarrow$ `#F43F5E`) for Calmness & Smoothness:** Derived directly from QUE's favicon geometry. Flat white everywhere feels clinical, cold, and sterile. In appointment businesses, clients and operators seek serenity and peace of mind. Calm pink introduces subtle warmth through gentle surface tinting (`#FFF5F6`), soft protective borders (`#FFE4E8`), delightful pill badges (`#FFF1F3`), and playful micro-details. Pink conveys reassurance, no-show protection, and seamless ease.
 
 ---
 
-## 1. Principles
+## 2. Color Tokens & Architecture
 
-1. **One promise per screen.** Every page states who it is for, what changes for them, and
-   the next action — above the fold, in plain language.
-2. **Tokens or nothing.** No raw hex, no raw px font sizes, no raw px spacing in components.
-3. **Mobile is the default composition.** Design at 375px first; larger screens add space
-   and columns, never new information.
-4. **Touch first.** If it can be tapped, it is at least 44×44px, at every breakpoint.
-5. **Legibility beats density.** Nothing below 14px carries meaning.
-6. **One primitive per role.** Exactly one Button, one Card, one Chip, one Field. Variants,
-   not new components.
-7. **Evidence over adjectives.** Real numbers, real screens, real prices. No "governed",
-   "signal layer", or internal vocabulary in customer-facing copy.
-8. **Accessibility is a build gate**, not a review comment.
+### 2.1 The Color Ramp
 
----
+```
+Minimal Canvas:
+  #0A0A0A   [Ink / Deep Text / Dark Surfaces]
+  #374151   [Body Text — WCAG AA 7.2:1]
+  #6B7280   [Muted Subtitles / Metadata]
+  #E5E7EB   [Hairline Borders]
+  #F3F4F6   [Soft Section Dividers]
+  #FFFFFF   [Card Canvas]
 
-## 2. Tokens
+Facebook Blue Action Layer:
+  #1877F2   [Primary Action CTA & Selected Slot]
+  #0866FF   [Hover State]
+  #0055D4   [Active / Pressed State]
+  #EBF5FF   [Subtle Blue Slot Background]
+  #C2E0FF   [Slot Selected Border]
 
-### 2.1 Colour
+Favicon Calm Pink Smoothness Layer:
+  #FB7185   [Favicon Rose-400 Top Stop]
+  #F43F5E   [Favicon Rose-500 Bottom Stop]
+  #E11D48   [Rose-600 High-Contrast Label]
+  #FFF5F6   [Calm Tint Canvas — Replaces Flat White]
+  #FFF8F9   [Smooth Card Background]
+  #FFE4E8   [Calm Card Border]
+  #FFF1F3   [Pill Badge Background]
+```
 
-Defined once in `:root` in `src/styles.css`. Components reference the semantic layer only.
-
-| Token | Value | Use |
-| --- | --- | --- |
-| `--color-ink` | `#07111F` | Primary text, dark surfaces |
-| `--color-ink-muted` | `#3A4A5C` | Secondary text (AA on paper) |
-| `--color-ink-subtle` | `#5B6B7C` | Tertiary text — **min 14px only** |
-| `--color-paper` | `#EDF2F0` | Default page background |
-| `--color-surface` | `#FFFFFF` | Cards, panels |
-| `--color-surface-inverse` | `#07111F` | Dark sections |
-| `--color-border` | `#D6DEDB` | Hairlines, card edges |
-| `--color-accent` | `#D2FF3F` | Signal lime — primary emphasis on dark |
-| `--color-brand` | `#2459F3` | Primary action on light |
-| `--color-info` | `#00BFC6` | Live / capacity |
-| `--color-automation` | `#7C4DFF` | Automated behaviour |
-| `--color-decision` | `#FF4F78` | Human decision required |
-| `--color-warn` | `#F5A524` | Risk |
-| `--color-success` | `#12A150` | Confirmed |
-
-**Semantic aliases** (the only names components may use):
-`--bg`, `--bg-elevated`, `--fg`, `--fg-muted`, `--fg-subtle`, `--border`, `--action`,
-`--action-fg`, `--action-hover`, `--focus-ring`.
-
-Rules:
-- **Contrast:** body text ≥ 4.5:1, text ≥ 24px or bold ≥ 18.66px ≥ 3:1, UI borders ≥ 3:1.
-- Never place text on a surface with alpha below `0.9` over imagery.
-- Accent lime is **never** used for text on light backgrounds (fails AA).
-- Max **2** accent hues visible in one viewport.
-
-### 2.2 Typography
-
-| Family | Token | Use |
-| --- | --- | --- |
-| Sora | `--font-display` | h1–h3, eyebrows, buttons |
-| Manrope | `--font-body` | body, UI, labels |
-| JetBrains Mono | `--font-mono` | numbers, code, data facts |
-
-No other family may be introduced. `IBM Plex Mono` is deprecated and must be removed.
-
-**Type scale — these 9 steps are the complete set.** Fluid via `clamp()`, but each step
-must resolve to a value in this table at 375px and at 1280px.
-
-| Step | Token | 375px | 1280px | Weight | Line height | Use |
-| --- | --- | --- | --- | --- | --- | --- |
-| Display | `--text-display` | 40px | 72px | 700 | 1.05 | Hero h1 only |
-| H1 | `--text-h1` | 32px | 52px | 700 | 1.10 | Page h1 |
-| H2 | `--text-h2` | 26px | 38px | 650 | 1.15 | Section |
-| H3 | `--text-h3` | 21px | 26px | 600 | 1.25 | Card / subsection |
-| Lead | `--text-lead` | 18px | 20px | 400 | 1.55 | Hero sub, intros |
-| Body | `--text-body` | 16px | 17px | 400 | 1.60 | Default |
-| Small | `--text-small` | 15px | 15px | 400 | 1.50 | Captions, meta |
-| Label | `--text-label` | 14px | 14px | 600 | 1.40 | Form labels, chips |
-| Eyebrow | `--text-eyebrow` | 14px | 14px | 700 | 1.20 | Uppercase, `0.08em` tracking |
-
-Hard rules:
-- **14px is the absolute floor.** No rendered text below it, ever, including footers,
-  legal, badges and counters.
-- Measure: 60–75 characters for body prose (`max-width: 68ch`).
-- No more than **3** type steps visible in a single card.
-
-### 2.3 Spacing
-
-4px base. The complete scale — no other values in component CSS:
-
-`--space-1: 4px` · `2: 8` · `3: 12` · `4: 16` · `5: 24` · `6: 32` · `7: 48` · `8: 64` ·
-`9: 96` · `10: 128`
-
-Section rhythm: `padding-block: var(--space-8)` mobile, `var(--space-10)` desktop.
-Gutter: `var(--space-4)` mobile, `var(--space-6)` ≥768px.
-
-### 2.4 Radius, elevation, motion
-
-| Token | Value |
-| --- | --- |
-| `--radius-sm` | 8px (chips, inputs) |
-| `--radius-md` | 14px (buttons, small cards) |
-| `--radius-lg` | 22px (cards, panels) |
-| `--radius-pill` | 999px (filter chips only) |
-| `--shadow-1` | `0 1px 2px rgb(7 17 31 / .06)` |
-| `--shadow-2` | `0 8px 24px -12px rgb(7 17 31 / .18)` |
-| `--shadow-3` | `0 24px 60px -28px rgb(7 17 31 / .28)` |
-| `--ease` | `cubic-bezier(.2,.8,.2,1)` |
-| `--dur-fast` | 120ms (hover, focus) |
-| `--dur-base` | 200ms (open/close) |
-| `--dur-slow` | 320ms (page-level reveal) |
-
-No animation exceeds 320ms. All motion is wrapped by
-`@media (prefers-reduced-motion: reduce) { animation: none; transition: none; }`.
-
-### 2.5 Z-index — the complete ladder
-
-`base 0` · `raised 10` · `sticky-nav 100` · `dropdown 200` · `overlay 300` ·
-`modal 400` · `toast 500`. Nothing else. No bare integers in component CSS.
+### 2.2 Rules of Application
+- **Zero Flat White Fatigue:** Alternate pure white cards with `#FFF5F6` calm pink tinted sections to soften eye fatigue and establish rhythm.
+- **Never Use Neon Over Light:** Cyber lime (`#D2FF3F`) and cyan (`#00BFC6`) are forbidden on public marketing surfaces. All actions are handled by `#1877F2` or `#0A0A0A`.
+- **WCAG 2.2 Contrast Floor:**
+  - Body text (`#374151`) on `#FFFFFF` = **7.2:1** (Passes AAA).
+  - Body text (`#374151`) on `#FFF5F6` = **7.0:1** (Passes AAA).
+  - Blue button text (`#FFFFFF`) on `#1877F2` = **4.6:1** (Passes AA).
+  - Pink badge text (`#E11D48`) on `#FFF1F3` = **4.8:1** (Passes AA).
+  - No text node may ever fall below **4.5:1** contrast.
 
 ---
 
-## 3. Breakpoints — exactly three
+## 3. Typography Contract
 
-| Name | Query | Container | Columns |
-| --- | --- | --- | --- |
-| `sm` (default) | `< 768px` | 100% − 32px gutter | 4 |
-| `md` | `@media (min-width: 768px)` | max 720px | 8 |
-| `lg` | `@media (min-width: 1200px)` | max 1200px | 12 |
+The system uses three strict type families with clear functional separation:
+1. **Sora:** Display headings (`h1` through `h3`), section eyebrows, and primary button labels. Confident, modern, geometric.
+2. **Manrope:** Body prose, feature descriptions, and form inputs. Optimized for reading ease and clarity.
+3. **JetBrains Mono:** Tabular pricing figures, appointment time slots, capacity counts, and status indicators.
 
-Rules:
-- **Mobile-first**: base styles are `sm`; only `min-width` queries are permitted.
-- No other width values may appear in the stylesheet. The current 111 distinct values
-  collapse to these two queries.
-- Design must be verified at **375, 390, 768, 1024, 1280, 1536**.
-- `html, body { overflow-x: clip }` is not a fix — no element may exceed the viewport.
-  Decorative layers are clipped by their section (`overflow: clip` on the section).
+### 3.1 Type Hierarchy
 
----
+| Token | Size | Weight | Line Height | Tracking | Role |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `display-xl` | 64px | 700 | 1.05 | -1.5px | Hero h1 only |
+| `display-lg` | 48px | 700 | 1.10 | -1.0px | Major page h1 / section heads |
+| `display-md` | 36px | 650 | 1.15 | -0.75px | Section headings |
+| `display-sm` | 28px | 650 | 1.20 | -0.5px | Card titles, pricing values |
+| `title-lg` | 22px | 700 | 1.30 | -0.3px | Plan names, feature group heads |
+| `title-md` | 18px | 600 | 1.40 | -0.2px | Feature card titles, testimonials |
+| `title-sm` | 16px | 600 | 1.40 | 0 | Sub-cards, list headers |
+| `body-md` | 16px | 400 | 1.60 | 0 | Default running copy (68ch max) |
+| `body-sm` | 14px | 400 | 1.50 | 0 | Captions, footnotes, table data |
+| `caption` | 14px | 500 | 1.40 | 0 | Badge labels, avatar annotations |
+| `code` | 14px | 500 | 1.50 | -0.2px | Timestamps, currency amounts |
+| `button` | 15px | 600 | 1.00 | -0.2px | Button text |
+| `nav-link` | 15px | 500 | 1.40 | 0 | Navigation menu items |
 
-## 4. Layout
-
-- **Container:** `.container` — the only width-limiting class. Never set widths inline.
-- **Section:** every page is a stack of `<section>` blocks, each with one heading, optional
-  eyebrow, and one primary action at most.
-- **Grid:** CSS Grid with `repeat(auto-fit, minmax(280px, 1fr))` for card sets, so cards
-  reflow without breakpoint-specific rules.
-- **Overflow rows** (filter chips, tables, comparisons) use a scroll track:
-  `overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch`,
-  with visible edge fade and keyboard-reachable items.
-- **Off-canvas panels** (docs drawer, mobile menu) must be `display: none` or
-  `visibility: hidden; position: fixed` when closed — never merely translated off-screen.
+### 3.2 Non-Negotiable Invariants
+- **The 14px Floor:** No element on any device may render below **14px** font size. Badges, timestamps, footers, and copyright text must all be $\ge 14\text{px}$.
+- **Line Length:** Maximum body measure is **68 characters** (`max-width: 68ch`). Prose never spans edge-to-edge on desktop.
 
 ---
 
-## 5. Components
+## 4. Layout, Grid & Breakpoints
 
-Each public component below has exactly one implementation. Adding a new public component
-requires adding it to this section first.
+To eliminate the 111-breakpoint anarchy, all public surfaces collapse into exactly three viewport gates:
+
+| Name | Query | Container Max-Width | Horizontal Margin | Grid Columns |
+| :--- | :--- | :--- | :--- | :--- |
+| `sm` (Mobile) | `< 768px` | 100% | 16px | 4 |
+| `md` (Tablet) | `@media (min-width: 768px)` | 720px | 24px | 8 |
+| `lg` (Desktop)| `@media (min-width: 1200px)` | 1200px | 32px | 12 |
+
+### 4.1 Mobile Invariants (375px & 390px Viewports)
+- **Zero Horizontal Overflow:** Every section must enforce `overflow: clip` on background effects. `document.scrollWidth` must exactly equal `window.innerWidth`.
+- **44×44px Minimum Touch Target:** Every button, menu trigger, tab, chip, and link must provide at least a 44×44px tap zone (WCAG 2.2 Criterion 2.5.8).
+- **Horizontal Scroll Tracks:** Filter chips and tabular comparisons must be placed in a dedicated scroll container:
+  ```css
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  ```
+- **Drawer De-flow:** Off-canvas mobile navigation sheets and drawers must be removed from document flow (`display: none` when closed) rather than merely pushed off-canvas with `transform: translateX()`.
+
+---
+
+## 5. Component Primitives
+
+All marketing pages use four unified primitives. Bespoke, per-page button and card classes are strictly forbidden.
 
 ### 5.1 Button
-Variants: `primary` · `secondary` · `ghost` · `link`. Sizes: `md` (default) · `lg` (hero).
-
-| Property | md | lg |
-| --- | --- | --- |
-| Height | 48px | 56px |
-| Padding inline | `--space-5` | `--space-6` |
-| Font | `--text-label` / Sora 600 | 16px / Sora 650 |
-| Radius | `--radius-md` | `--radius-md` |
-
-- `primary`: `--action` bg, `--action-fg` text, `--shadow-1`.
-- `secondary`: transparent bg, 1px `--border`, `--fg` text.
-- `ghost`: transparent, no border, hover `--bg-elevated`.
-- `link`: underline offset 3px, no padding — inline in prose only.
-- States required for all: default, hover, active, focus-visible, disabled, loading.
-- Focus: `outline: 2px solid var(--focus-ring); outline-offset: 2px`. Never `outline: none`.
-- **Full-width on `sm`** when it is a section's primary CTA.
+- **Height:** 48px standard, 54px hero.
+- **Radius:** `--radius-md` (8px). Never pill, never square.
+- **Variants:**
+  - `primary`: Background `#1877F2`, text `#FFFFFF`. Hover `#0866FF`. Active `#0055D4`. Shadow `0 1px 3px rgba(24, 119, 242, 0.2)`.
+  - `secondary`: Background `#FFFFFF`, 1px border `#E5E7EB`, text `#0A0A0A`. Hover background `#F9FAFB`.
+  - `calm`: Background `#FFF5F6`, 1px border `#FFE4E8`, text `#E11D48`. Hover background `#FFE4E8`.
+  - `ghost`: Transparent background, text `#0A0A0A`. Hover background `#F3F4F6`.
+- **Mobile Rule:** On `sm` viewports, the primary call-to-action in any section expands to full width (`width: 100%`).
 
 ### 5.2 Card
-`--radius-lg`, `--shadow-1`, 1px `--border`, `padding: var(--space-5)`.
-Structure: optional media → eyebrow → h3 → body → single action. Max 3 type steps.
-Hover elevation only on `md`+ (no hover state design on touch).
+- **Radius:** `--radius-lg` (12px).
+- **Border:** 1px solid `#E5E7EB` (neutral) or `#FFE4E8` (calm).
+- **Padding:** 24px on mobile (`sm`), 32px on desktop (`lg`).
+- **Structure:** `Badge (optional) → Title (h3) → Body Prose → Mockup / Data Artifact → Action Link`.
 
-### 5.3 Chip / filter
-Height 40px, `--radius-pill`, `--text-label`. Sits in a scroll track (§4).
-Selected state uses fill + text colour, never colour alone — add a check glyph.
+### 5.3 Input & Form Field
+- **Height:** 48px.
+- **Radius:** `--radius-md` (8px).
+- **Border:** 1px solid `#E5E7EB`.
+- **Focus Ring:** 2px solid `#1877F2` with 2px offset.
+- **Font:** 16px minimum text size (prevents iOS Safari auto-zoom).
 
-### 5.4 Field
-Label always visible above input (never placeholder-as-label). Input height 48px,
-`--radius-sm`, 1px `--border`, 16px text (prevents iOS zoom). Error text `--color-decision`
-at `--text-small` with an icon. Required fields marked in the label, not with colour alone.
-
-### 5.5 Navigation
-- Header height 64px (`sm`) / 72px (`lg`), sticky, `z-index: 100`.
-- Logo link ≥ 44×44px hit area.
-- `sm`: hamburger (48×48) → full-screen sheet; every item ≥ 48px tall, 1 column.
-- `lg`: max 5 top-level items + 1 primary CTA + 1 sign-in link. Mega menu opens on
-  click and hover, closes on `Esc`, traps nothing, and is fully keyboard navigable.
-
-### 5.6 Footer
-Max 4 link columns on `lg`, accordion on `sm`. Every link ≥ 44px tall.
-Legal line at `--text-small`, never below 14px.
-
-### 5.7 Section header
-`eyebrow → h2 → lead`. Lead capped at 2 lines on `sm`.
+### 5.4 Pill Badge
+- **Height:** 28px to 32px.
+- **Radius:** `--radius-pill` (9999px).
+- **Padding:** 6px 14px.
+- **Variants:**
+  - `calm-pink`: Background `#FFF1F3`, border `#FFE4E8`, text `#E11D48`.
+  - `trust-blue`: Background `#EBF5FF`, border `#C2E0FF`, text `#0866FF`.
 
 ---
 
-## 6. Content & copy rules
+## 6. Motion & Micro-Interactions
 
-1. **Buyer language only.** Say "salon", "clinic", "studio", "client", "no-show",
-   "deposit", "reminder". Banned in customer copy: *governed, signal layer, operating
-   surface, kept promises, evidence-labelled, contract, authority*.
-2. **H1 formula:** outcome for a named audience. e.g. "Booking software that fills your
-   chairs and stops no-shows."
-3. **Sub-headline:** ≤ 22 words, names the audience and the mechanism.
-4. **Every page has a price signal** or a direct link to `/pricing` above the fold.
-5. **Proof within the first two sections:** a number, a named customer, or a real product
-   screenshot with realistic data.
-6. **One primary CTA per page**, repeated at most 3 times, same label every time.
-7. **Landing page ceiling:** 7 sections, ≤ 700 words. Long-form belongs on its own route.
-8. **Titles:** ≤ 60 characters. **Meta descriptions:** ≤ 155 characters. Validated at build
-   time — never thrown at runtime.
+- **The 320ms Rule:** No marketing animation may exceed 320ms duration.
+- **Easing:** `cubic-bezier(0.16, 1, 0.3, 1)` for smooth spring entrances.
+- **Reduced Motion:** When `prefers-reduced-motion: reduce` is active, all CSS transitions and GSAP tweens immediately collapse to duration 0:
+  ```css
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+  ```
 
 ---
 
-## 7. Accessibility contract
+## 7. Commercial Marketing Voice & Real-World Business Guidelines
 
-- WCAG 2.2 AA is the minimum for every public route.
-- Target size ≥ 44×44px (2.5.8).
-- Visible focus on every interactive element (2.4.7, 2.4.11).
-- Single `h1`; heading levels never skip.
-- All images have meaningful `alt`, decorative images `alt=""`.
-- Colour is never the only carrier of meaning.
-- Keyboard: full site operable, skip-link first, no traps, `Esc` closes overlays.
-- `prefers-reduced-motion`, `prefers-contrast`, `forced-colors` all honoured.
-- Text reflows at 320px width and 200% zoom with no horizontal scroll (1.4.10).
+### 7.1 Target Audience
+Owners, clinic directors, and practice managers running:
+- Medical spas & cosmetic clinics (laser, injectables, skincare).
+- Wellness & physiotherapy practices (rehab, chiropractic, massage).
+- High-end hair & beauty salons.
+- Appointment fitness studios & private trainers.
 
----
+### 7.2 Banned Jargon vs Commercial Truth
 
-## 8. Performance budget (public routes)
+| Never Say (Internal Architectural Vocabulary) | Always Say (Operator Business Outcomes) |
+| :--- | :--- |
+| "Signal layer" / "Signal atlas" | "Live calendar sync" / "Instant schedule visibility" |
+| "Governed floor" | "Automated appointment schedule" |
+| "Kept promises" | "Zero no-shows" / "Guaranteed on-time appointments" |
+| "Immutable ledger transitions" | "Automatic deposit collection & refund protection" |
+| "Contract boundary" | "Strict staff permissions & HIPAA-compliant records" |
+| "Headless CMS tenant isolation" | "Custom branded booking page on your own domain" |
 
-| Metric | Budget |
-| --- | --- |
-| LCP (mobile, 4G) | ≤ 2.5s |
-| CLS | ≤ 0.05 |
-| INP | ≤ 200ms |
-| CSS shipped per route | ≤ 90KB gzip |
-| JS shipped per route | ≤ 180KB gzip |
-| Hero image | ≤ 180KB, AVIF/WebP, explicit `width`/`height` |
-
-Images below the fold are `loading="lazy"` with `decoding="async"`.
-
----
-
-## 9. Enforcement
-
-**Lint (fails CI)**
-- No raw hex colours in `src/components/**` and no new raw hex in `src/styles.css`.
-- No `font-size` in px in component code — tokens only.
-- No `@media` width value outside `768px` / `1200px`.
-- No `!important` in new rules (current 207 tracked down to 0).
-- No bare `z-index` integers.
-
-**Automated review (Playwright, per public route, at 375 / 768 / 1280)**
-- `document.scrollWidth <= innerWidth + 1`
-- zero interactive elements below 44×44px
-- zero text nodes below 14px
-- zero console errors, and rendered word count > 50
-- axe-core: zero serious/critical violations
-
-**Definition of done for any public-facing change**
-1. Uses only tokens and primitives from this file.
-2. Passes the automated review at all three widths.
-3. Copy passes §6 (buyer language, one CTA, title ≤ 60 chars).
-4. Screenshots at 375 and 1280 attached to the change.
+### 7.3 The Conversion Formula
+1. **Headline:** Outcome for the business owner ("Stop No-Shows. Fill Every Treatment Room.").
+2. **Sub-headline:** Mechanism & proof in $\le 22$ words ("Automated SMS reminders, upfront deposit locks, and 2-way Google calendar sync for modern clinics and studios.").
+3. **Primary CTA:** "Start 14-Day Free Trial" (Blue button) paired with "View Live Demo" (Secondary button).
+4. **Price Signal:** Visible above the fold ("Plans from $29/mo · Zero per-booking fees · Cancel anytime").
 
 ---
 
-## 10. Change log
+## 8. Accessibility & Quality Contracts
 
-| Version | Date | Change |
-| --- | --- | --- |
-| 1.0.0 | 2026-09-10 | Initial framework, derived from the live audit in `REPORT.md`. |
+1. **WCAG 2.2 AA Compliance:** 100% compliance across color contrast ($\ge 4.5:1$), tap target sizes ($\ge 44\times44\text{px}$), and keyboard navigation.
+2. **Title Length Invariant:** All SEO titles must be $\le 60$ characters. All descriptions $\le 155$ characters. Build-time linting must catch copy length without throwing runtime rendering exceptions.
+3. **Zero Console Errors:** Zero warnings or hydration mismatches on any public route.

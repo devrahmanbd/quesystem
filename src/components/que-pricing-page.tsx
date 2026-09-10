@@ -12,7 +12,7 @@
  * Follows the flagship shell used by Home, Features, Why QUE, Booking
  * Engine and Headless CMS: same nav, footer, tokens, typography, buttons.
  */
-import React, { useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";

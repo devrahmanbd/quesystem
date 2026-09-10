@@ -8759,6 +8759,7 @@ mark.doc-mark {
 /* ---------- HERO ---------- */
 .que-flagship__hero {
   position: relative;
+  overflow: clip;
   padding: 9rem 0 6.5rem;
   border-bottom: 1px solid var(--qf-line);
 }
@@ -11466,19 +11467,21 @@ mark.doc-mark {
 }
 .que-site-footer__column a {
   border-radius: 0.375rem;
-  color: rgba(237, 242, 240, 0.86);
-  display: inline-block;
-  font-size: 0.835rem;
+  color: rgba(237, 242, 240, 0.9);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
   font-weight: 500;
-  padding: 0.3rem 0.25rem;
+  padding: 0.4rem 0.5rem;
   text-decoration: none;
   transition:
     background 0.15s ease,
     color 0.15s ease;
 }
 .que-site-footer__column a:hover {
-  background: rgba(210, 255, 63, 0.08);
-  color: var(--qf-acid);
+  background: rgba(24, 119, 242, 0.12);
+  color: #1877F2;
 }
 .que-site-footer__bottom {
   display: flex;
@@ -11487,12 +11490,12 @@ mark.doc-mark {
   justify-content: space-between;
   gap: 1rem;
   border-top: 1px solid rgba(214, 230, 232, 0.14);
-  color: rgba(237, 242, 240, 0.45);
+  color: rgba(237, 242, 240, 0.7);
   font-family: var(--que-font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.09em;
+  font-size: 14px;
+  letter-spacing: 0.04em;
   margin-inline: auto;
-  padding: 1.1rem 1.5rem;
+  padding: 1.25rem 1.5rem;
   width: min(100% - 3rem, 80rem);
 }
 .que-site-footer__rail {
@@ -18147,13 +18150,15 @@ mark.doc-mark {
   background: #0a1628;
   border-left: 1px solid var(--qf-line-strong);
   transform: translateX(100%);
-  transition: transform 0.25s ease;
+  visibility: hidden;
+  transition: transform 0.25s ease, visibility 0.25s ease;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
 }
 .que-docs-page__drawer--open {
   transform: translateX(0);
+  visibility: visible;
 }
 .que-docs-page__drawer-head {
   display: flex;
@@ -32283,7 +32288,7 @@ mark.doc-mark {
 /* Daylight Relay cascade correction: Signal Meridian actions used !important.
  * These selectors stay nested under the flagship root to avoid altering other public routes. */
 .que-flagship .que-flagship__hero-accent {
-  background: linear-gradient(104deg, #4355f5 4%, #6672ff 48%, #d86d83 100%) !important;
+  background: linear-gradient(105deg, #1877F2 15%, #0866FF 55%, #F43F5E 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
@@ -32294,8 +32299,9 @@ mark.doc-mark {
 .que-flagship .que-site-nav__cta,
 .que-flagship .que-site-nav__mobile-cta {
   border-color: transparent !important;
-  background: linear-gradient(122deg, #4355f5, #5867ff 52%, #8c7cf2) !important;
-  box-shadow: 0 0.9rem 2.4rem -1.35rem rgba(67, 85, 245, 0.7) !important;
+  background: #1877F2 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px -2px rgba(24, 119, 242, 0.35) !important;
 }
 
 .que-flagship .que-flagship__primary-button:hover,
@@ -32304,8 +32310,14 @@ mark.doc-mark {
 .que-flagship .que-site-nav__cta:focus-visible,
 .que-flagship .que-site-nav__mobile-cta:hover,
 .que-flagship .que-site-nav__mobile-cta:focus-visible {
-  background: linear-gradient(122deg, #2e3fc5, #4355f5 52%, #7362df) !important;
-  box-shadow: 0 1.15rem 2.8rem -1.35rem rgba(46, 63, 197, 0.75) !important;
+  background: #0866FF !important;
+  box-shadow: 0 6px 20px -2px rgba(24, 119, 242, 0.45) !important;
+}
+
+.que-flagship .que-flagship__primary-button:active,
+.que-flagship .que-site-nav__cta:active,
+.que-flagship .que-site-nav__mobile-cta:active {
+  background: #0055D4 !important;
 }
 
 /* Daylight Relay refinement: the workspace reads as a bright operating canvas,
@@ -35264,11 +35276,11 @@ a:hover .que-icon-hover-slide {
   50% {
     transform: scale(1.15);
     opacity: 1;
-    filter: drop-shadow(0 0 6px rgba(210, 255, 63, 0.6));
+    filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.5));
   }
 }
 
-/* 2. Kinetic Shimmer Pill (text-effects.colorion.co / skiper-ui.com) */
+/* 2. Kinetic Shimmer Pill */
 .que-pill-shimmer {
   position: relative;
   overflow: hidden;
@@ -35283,7 +35295,7 @@ a:hover .que-icon-hover-slide {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(210, 255, 63, 0.18) 50%,
+    rgba(244, 63, 94, 0.15) 50%,
     transparent 100%
   );
   animation: queShimmerSweep 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
@@ -35293,45 +35305,7 @@ a:hover .que-icon-hover-slide {
   50%, 100% { left: 150%; }
 }
 
-/* 3. Ambient Dynamic Gradient Mesh (shadergradient.co / ripplix.com) */
-.que-mesh-backdrop {
-  position: relative;
-  overflow: hidden;
-}
-.que-mesh-backdrop::before {
-  content: '';
-  position: absolute;
-  top: -20%;
-  right: -10%;
-  width: 600px;
-  height: 600px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(210, 255, 63, 0.045) 0%, transparent 70%);
-  filter: blur(60px);
-  pointer-events: none;
-  z-index: 0;
-  animation: queGlowFloat 8s ease-in-out infinite alternate;
-}
-.que-mesh-backdrop::after {
-  content: '';
-  position: absolute;
-  bottom: -15%;
-  left: -10%;
-  width: 500px;
-  height: 500px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(0, 191, 198, 0.04) 0%, transparent 70%);
-  filter: blur(60px);
-  pointer-events: none;
-  z-index: 0;
-  animation: queGlowFloat 10s ease-in-out infinite alternate-reverse;
-}
-@keyframes queGlowFloat {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(30px, -20px) scale(1.12); }
-}
-
-/* 4. Interactive Card Spotlight Highlight (animmasterlab.dev / vengenceui.com) */
+/* 3. Interactive Card Highlight (Calm Pink & Minimal Elevation) */
 .que-interactive-card {
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
@@ -35339,12 +35313,12 @@ a:hover .que-icon-hover-slide {
 }
 .que-interactive-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(210, 255, 63, 0.35) !important;
-  box-shadow: 0 12px 32px -8px rgba(7, 17, 31, 0.8),
-              0 0 16px -2px rgba(210, 255, 63, 0.12);
+  border-color: #FFE4E8 !important;
+  box-shadow: 0 12px 32px -8px rgba(10, 10, 10, 0.08),
+              0 0 16px -2px rgba(244, 63, 94, 0.08);
 }
 
-/* 5. Tactile Button Micro-Press (affaan-m-make-interfaces-feel-better) */
+/* 4. Tactile Button Micro-Press */
 .que-flagship__primary-button,
 .que-pricing__cta,
 .que-flagship__secondary-button {
@@ -35356,7 +35330,7 @@ a:hover .que-icon-hover-slide {
   transform: scale(0.975);
 }
 
-/* 6. Reduced Motion Accessibility Support */
+/* 5. Reduced Motion Accessibility Support */
 @media (prefers-reduced-motion: reduce) {
   .que-icon-hover-slide,
   .que-icon-hover-bounce,
@@ -35364,11 +35338,10 @@ a:hover .que-icon-hover-slide {
   .que-icon-hover-spin,
   .que-icon-pulse,
   .que-pill-shimmer::after,
-  .que-mesh-backdrop::before,
-  .que-mesh-backdrop::after,
   .que-interactive-card {
     animation: none !important;
     transition: none !important;
     transform: none !important;
+    opacity: 1 !important;
   }
 }

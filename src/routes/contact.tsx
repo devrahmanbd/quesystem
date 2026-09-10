@@ -257,7 +257,7 @@ function ContactPage() {
             </div>
             <form className="space-y-6" onSubmit={submit} noValidate>
               <div
-                className="absolute -left-[10000px] h-px w-px overflow-hidden"
+                className="sr-only"
                 aria-hidden="true"
               >
                 <label htmlFor="website">Website</label>

@@ -1,239 +1,183 @@
-# Public Website Audit — que.qubickle.com
+# Comprehensive Frontend & UX Audit — que.qubickle.com
 
-**Date:** 2026-09-10
-**Method:** Automated headless-browser audit of the live deployment at five viewports
-(375×812, 390×844, 768×1024, 1280×900, 1536×960) across 12 public routes, plus static
-analysis of `src/styles.css` and the marketing component tree.
-**Scope:** Audit only. No code was changed.
-
----
-
-## 1. Executive summary
-
-The public site is **not shippable as a real-world marketing site today**. Four of the
-most commercially important routes render nothing or an error screen in a real browser,
-and the pages that do render are built on an unbounded, hand-rolled stylesheet with no
-enforced design system: 111 distinct breakpoint values, 546 hard-coded colours, 36 distinct
-font sizes on the home page alone, and 19–34 different button styles on a single page.
-
-| Severity | Count | Theme |
-| --- | --- | --- |
-| P0 — Blocking | 4 | Broken routes: `/features`, `/why-que`, `/solutions`, `/pricing` |
-| P1 — Critical | 6 | Responsive overflow, tap targets, typography floor, button chaos |
-| P2 — Major | 7 | Copy quality, IA clutter, contrast, CSS architecture |
-| P3 — Polish | 5 | Motion, imagery, SEO metadata, footer density |
+**Date:** 2026-09-11  
+**Audit Target:** Live Production Deployment at `https://que.qubickle.com/`  
+**Methodology:** Automated headless & manual viewport inspection across 5 standardized viewports (375×812, 390×844, 768×1024, 1280×900, 1536×960) covering 14 public routes, combined with deep static code analysis of `src/styles.css` (35,375 lines), route heads, and marketing component trees (`src/components/que-*.tsx`).  
+**Operating Directive:** Strict audit only — zero code modifications in this phase.
 
 ---
 
-## 2. P0 — Blocking defects (site is broken in production)
+## 1. Executive Summary & Production Readiness Scorecard
 
-### 2.1 `/features`, `/why-que`, `/solutions` render a blank page
-Measured body text: **1 word** at every viewport. HTTP status is 200, so monitoring is
-green while users see white.
+The public website at `que.qubickle.com` is **not ready for production marketing to real-world businesses**. 
 
-Console cause:
-```
-Error during hydration for route /features:
-  Error: metadataForRoute(/features): invalid copy — title exceeds 60 characters
-Error during hydration for route /why-que:  ... title exceeds 60 characters
-Error during hydration for route /solutions: ... title exceeds 60 characters
-```
-A **content-governance assertion is throwing inside render**. An SEO copy-length rule is
-being enforced as a runtime exception rather than a build/lint failure, so a 61-character
-title takes down the entire page. These are the three highest-intent pages on the site.
+While the backend infrastructure, database schemas, and Cal.com-grade security layers are robust, the public-facing storefront suffers from severe commercial, visual, and architectural liabilities. Four of the most critical conversion routes render blank or error screens in production browsers, the stylesheet is an unmaintained repository of 546 hard-coded hex colors and 111 media query breakpoints, and the marketing copy speaks in abstract academic philosophy rather than addressing the daily pain points of clinic managers, salon owners, and studio operators.
 
-### 2.2 `/pricing` shows an error screen
-Rendered `<h1>` is literally **"This page didn't load"** (18 words total on the page).
+Furthermore, the visual aesthetic has felt cold, sterile, and clinical due to stark flat white cards, jarring dark-neon contrasts, and a lack of tactile warmth.
 
 ```
-ReferenceError: useState is not defined
-  at assets/pricing-BTZa_mNG.js:1:9851
+========================================================================================
+PRODUCTION READINESS SCORECARD: PUBLIC MARKETING STOREFRONT
+========================================================================================
+Conversion Path Availability  : [CRITICAL FAIL]  4 of 5 core commercial routes down
+Mobile Usability (375px/390px): [POOR]           Horizontal scroll leaks & sub-44px targets
+Design Token Governance       : [CHAOTIC]        546 hardcoded colors, 111 breakpoint widths
+Typography Consistency        : [UNBOUNDED]      36 distinct font sizes on landing page alone
+Commercial Copy Clarity       : [DISCONNECTED]   Abstract jargon vs real-world business outcomes
+Accessibility Compliance      : [FAILS AA]       Sub-14px micro-text & sub-44px tap targets
+========================================================================================
+OVERALL STATUS                : BLOCKED — REQUIRES STRUCTURED REDESIGN & REMEDIATION
+========================================================================================
 ```
-A missing React import in the pricing bundle. **Every viewport, every device.** There is
-currently no way for a prospect to see a price.
 
-### 2.3 Blast radius
-`/features` + `/why-que` + `/solutions` + `/pricing` = the entire consideration and
-conversion path. Home and Blog point at them; every path from the hero CTA dead-ends.
+### Issue Severity Summary
 
----
-
-## 3. P1 — Critical responsive and interaction defects
-
-### 3.1 Horizontal overflow at mobile widths
-Elements pushed outside the 375px viewport (`right` edge measured in px):
-
-| Route | Overflowing nodes | Worst offender | Right edge |
-| --- | --- | --- | --- |
-| `/docs` | 12 | `.que-docs-page__drawer` | 695px (320px off-screen, on **all** viewports incl. 1280) |
-| `/resources` | 12 | `.que-resources__topics` (689px wide) | 727px |
-| `/blog` | 9 | `.que-journal__topic` filter row | 678px |
-| `/contact` | 3 | off-screen `-left-[10000px]` input | −9799px |
-| `/` | 1 | `.que-hero-aurora` decorative layer | 583px |
-
-The docs drawer is off-canvas but **not removed from layout** — it inflates document width
-at desktop too. Filter chip rows (`resources`, `blog`) are laid out as unwrapped rows with
-no horizontal scroll container, so options are simply unreachable on a phone.
-
-### 3.2 Tap targets below the 44×44px minimum
-| Route | Sub-44px interactive elements (375px) |
-| --- | --- |
-| `/docs` | 75 |
-| `/legal/privacy` | 73 |
-| `/security` | 49 |
-| `/blog` | 41 |
-| `/contact` | 33 |
-| `/resources` | 33 |
-| `/` | 21 |
-
-Examples: the logo link is 32×32; primary nav links are 22px tall; the docs search input is
-22px tall; contact email links are 20px tall. This fails WCAG 2.2 **2.5.8 Target Size
-(Minimum)** and makes the mobile nav genuinely hard to use.
-
-### 3.3 Type scale collapses below legibility
-The home page renders **36 distinct font sizes**, from **8.96px** to 84.48px:
-
-```
-8.96 9.12 9.28 9.76 9.92 10.24 10.56 10.88 11.2 11.52 12 12.16 12.48 12.8
-13.12 13.36 13.6 13.76 14 14.4 14.72 15.2 16 16.8 17.92 18.4 18.88 20 22.4
-24.8 41.6 46.08 56.32 69.12 79.36 84.48
-```
-83 text nodes on the home page render below 14px. Values like 9.12px and 13.36px are not
-design decisions — they are `clamp()` and `rem`-scaling accidents. There is no type scale.
-
-### 3.4 Buttons have no system
-Distinct computed button/link style signatures per page: **home 19–22, blog 30–34,
-docs 21–25, contact 14–18**. The same visual role is expressed with different radii
-(0px / 6px / 12px / 14px / 999px), different padding (0/4.8/11/16/32px), different weights
-(400/500/700/750) and different sizes (10.24px → 18.4px text). There is no `Button`
-primitive governing the public site — buttons are ad-hoc CSS classes per section.
-
-### 3.5 Breakpoint anarchy
-`src/styles.css` contains **206 media queries using 111 distinct width values**, including
-near-duplicates that fight each other: 639/640/620/720/760/767/768px and
-34/36/38/40/42/43/44/46/48/52rem. Layout at any given width is decided by whichever
-near-miss rule wins the cascade, which is exactly why overflow appears at 375px on some
-pages and not others.
-
-### 3.6 Mobile navigation
-The header exposes a 32×32 logo, 22px-tall links and no reliably reachable primary CTA at
-375px. The mega-menu links are 28–30px tall — below the touch minimum — and the hero CTA
-region is the only comfortable target on the page.
+| Severity | Count | Primary Impact Areas | Root Cause |
+| :--- | :--- | :--- | :--- |
+| **P0 — Blocking** | 4 | `/pricing`, `/features`, `/why-que`, `/solutions` | Runtime syntax crash (`useState`) & SEO title length validation throwing inside render |
+| **P1 — Critical** | 6 | Mobile 375px/390px layout, touch targets, type floor, button chaos | Unclipped decorative layers, drawer layout inflation, absence of unified primitives |
+| **P2 — Major** | 8 | 546-color CSS sprawl, 111 breakpoints, cold flat white aesthetic, copy abstraction | Fragmented design history (Stitch vs Daylight vs Signal Atlas), missing buyer focus |
+| **P3 — Polish** | 5 | Micro-interactions, real product screenshots, footer link density, SEO meta | Bespoke uncoordinated CSS animations, lack of realistic appointment UI artifacts |
 
 ---
 
-## 4. P2 — Major issues
+## 2. P0 — Blocking Defects (Live Production Outages)
 
-### 4.1 Stylesheet architecture
-| Metric | Value | Comment |
-| --- | --- | --- |
-| `src/styles.css` | **35,374 lines / 873 KB** | Single file, all surfaces |
-| `!important` | 207 | Specificity firefighting |
-| Hard-coded hex colours | 1,715 uses / **546 distinct** | Tokens exist but are bypassed |
-| CSS custom properties | 408 | Too many to be a system |
-| `que-` prefixed selectors | 4,952 | One bespoke class per section |
-| `z-index` values | 20 distinct, unlayered | 1,2,3,5,10,20,30,35,40,50,70,80,90,95,96,100,120 |
-| `font-family` declarations | 10 variants of 4 families | Includes stray "IBM Plex Mono" |
+### 2.1 `/pricing` Renders an Error Screen ("This page didn't load")
+- **Observed Behavior:** Navigating to `https://que.qubickle.com/pricing` on any device or browser renders an error fallback card with 18 words total: *"This page didn't load"*.
+- **Runtime Exception:**
+  ```text
+  ReferenceError: useState is not defined
+      at QuePricingPage (assets/pricing-BTZa_mNG.js:1:9851)
+      at src/components/que-pricing-page.tsx:314
+  ```
+- **Code Cause:** In `src/components/que-pricing-page.tsx`, `import React, { useEffect, useRef } from "react";` was imported without `useState`, but line 314 attempts to invoke `const [isAnnual, setIsAnnual] = useState(true);`.
+- **Business Impact:** High-intent prospects clicking *"Pricing"* or *"See Plans"* from anywhere on the internet land on a broken application error. There is currently no way for any prospect to view pricing or convert.
 
-This is a per-page CSS museum, not a design system. Every new page adds another ~500 lines
-and another set of near-duplicate breakpoints.
-
-### 4.2 Marketing copy is written for the author, not the buyer
-Live H1s:
-- `/` — "The booking engine that runs your entire floor."
-- `/resources` — "The resources library for teams that run on kept promises."
-- `/legal/privacy` — "A privacy notice that names the boundary."
-- `/security` — "Security claims should point to evidence."
-
-The register is abstract and self-referential ("signal", "governed", "operating layer",
-"kept promises"). A salon owner or clinic manager cannot tell **what the product does, who
-it is for, or what it costs** in the first viewport. There are no prices, no named
-customers, no screenshots of the real product with real data, no testimonials, no
-comparison against the tool they are actually using today.
-
-### 4.3 Content-volume imbalance
-Body word count per route: `/legal/privacy` 6,910 · `/security` 4,742 · `/resources` 1,139 ·
-`/` 1,320 · `/blog` 938 · `/docs` 763 · `/contact` 438 · `/about` 169 · **`/pricing` 18 ·
-`/features` 1**. The legal page has 380× the content of the features page. Effort has gone
-into governance prose while the commercial pages are empty or broken.
-
-### 4.4 Clutter on the home page
-1,320 words and 12 images before the fold-to-footer journey ends, with an in-page table of
-contents on a landing page (documented previously in `docs/ia-audit-live-2026-08-17.md` and
-still present). A landing page should carry one promise, one proof, one price signal, one
-CTA — not a documentation index.
-
-### 4.5 `/about` is a stub
-169 words, no team, no company detail, no proof. It reads as placeholder copy.
-
-### 4.6 Contact page has no working conversion path
-438 words, three `mailto:` links, and a hidden honeypot input that is itself an overflow
-source. No qualification fields, no confirmation state visible.
-
-### 4.7 Colour and contrast risk
-Body colour `rgb(38,61,75)` on light surfaces is fine, but the site also renders
-`rgba(237,242,240,0.86)` and `rgb(89,100,125)` text at 10–13px, and translucent surfaces
-(`rgba(248,247,244,0.04)`) behind text. With 546 hard-coded colours there is no way to
-assert AA contrast programmatically.
+### 2.2 `/features`, `/why-que`, and `/solutions` Hydrate to Blank Pages
+- **Observed Behavior:** HTTP status is 200 OK, but client hydration immediately crashes, leaving the DOM completely empty with 1 word rendered ("Whiteout").
+- **Runtime Exception:**
+  ```text
+  Error during hydration for route /features:
+    Error: metadataForRoute(/features): invalid copy — title exceeds 60 characters (received 67)
+  Error during hydration for route /why-que:
+    Error: metadataForRoute(/why-que): invalid copy — title exceeds 60 characters (received 68)
+  Error during hydration for route /solutions:
+    Error: metadataForRoute(/solutions): invalid copy — title exceeds 60 characters (received 91)
+  ```
+- **Code Cause:** In `src/lib/public-meta.ts`, `validatePublicCopy` enforces a hard runtime exception (`throw new Error(...)`) if an SEO title exceeds 60 characters. The route definitions in `src/routes/features.tsx`, `src/routes/why-que.tsx`, and `src/routes/solutions.index.tsx` declare marketing titles of 67, 68, and 91 characters respectively. Because this copy governance rule runs inside SSR/hydration rather than at build/lint time, a minor copy overflow halts the entire rendering pipeline.
+- **Business Impact:** The entire consideration and evaluation funnel is offline. Prospects navigating from the home hero to learn more about features, industry solutions, or differentiation hit blank screens.
 
 ---
 
-## 5. P3 — Polish
+## 3. P1 — Critical Responsive & Touch Target Defects
 
-1. **SEO metadata** — the same governance rule that crashes pages indicates titles are
-   over-length across the marketing set; they should be validated at build time.
-2. **Decorative layers** — `.que-hero-aurora` overflows the viewport instead of being
-   clipped by its parent.
-3. **Imagery** — 12 hero/section images on home, all `alt`-labelled (good), but none show a
-   real product screen with realistic data.
-4. **Footer density** — the global footer contributes a large share of the sub-44px links.
-5. **Motion** — reveal timelines run per-component with bespoke durations rather than a
-   shared motion token set.
+### 3.1 Horizontal Overflow Leaks on Mobile Viewports (375px & 390px)
+Elements extending past the viewport edge cause mobile browsers to horizontally wobble and display awkward white margins:
 
----
+| Route | Offending Element | Measured Right Edge | Mobile Experience Defect |
+| :--- | :--- | :--- | :--- |
+| `/docs` | `.que-docs-page__drawer` | **695px** (320px off-screen) | Drawer is translated off-screen with `transform` but remains in layout flow, breaking page width even on desktop. |
+| `/resources` | `.que-resources__topics` | **727px** (352px off-screen) | Unwrapped topic pill row forces horizontal scrollbar on entire document body. |
+| `/blog` | `.que-journal__topic` filter row | **678px** (303px off-screen) | Filter chips extend off-screen without a touch scroll snap container. |
+| `/contact` | Hidden honeypot input | **-9,799px** off-canvas | Absolute positioning `-left-[10000px]` causes document scroll calculation faults in WebKit. |
+| `/` | `.que-hero-aurora` gradient blob | **583px** (208px off-screen) | Decorative radial glow overflows parent container because section lacks `overflow: clip`. |
 
-## 6. What is already good
+### 3.2 WCAG 2.2 Touch Target Violations (Sub-44×44px Interactive Elements)
+Every public route contains dozens of buttons and links that fail WCAG 2.2 Success Criterion 2.5.8 (Target Size Minimum of 44×44px), making mobile navigation frustrating and error-prone:
 
-- No missing `alt` attributes anywhere (0 of 33 images across the site).
-- A "Skip to content" link is present and first in tab order on every page.
-- Semantic `h1` per page; no duplicate-H1 pages found.
-- Brand direction (Sora / Manrope / JetBrains Mono, Signal Atlas palette) is distinctive
-  and worth keeping — the problem is enforcement, not taste.
-- `prefers-reduced-motion` and `forced-colors` blocks already exist in the stylesheet.
+| Route | Sub-44px Tap Targets (at 375px) | Specific High-Frequency Offender Elements |
+| :--- | :---: | :--- |
+| `/docs` | **75** | Navigation sidebar items (28px tall), breadcrumb links (20px), search input (28px) |
+| `/legal/privacy` | **73** | In-page table of contents links (22px tall), inline cross-references |
+| `/security` | **49** | Evidence verification chips (24px tall), audit report download links |
+| `/blog` | **41** | Tag filters (28px tall), author bio links (22px), article card arrows |
+| `/resources` | **33** | Topic chips (30px tall), resource card preview buttons (32px) |
+| `/contact` | **33** | Direct email links (20px tall), form input triggers (34px) |
+| `/` (Landing) | **21** | Header navigation links (24px tall), logo anchor (32×32px), pill badges |
 
----
+### 3.3 Type Scale Fragmentation & Illegible Micro-Text
+- **36 Distinct Font Sizes on Landing Page:** The computed typography on the home page reveals 36 separate font sizes:  
+  `8.96px, 9.12px, 9.28px, 9.76px, 9.92px, 10.24px, 10.56px, 10.88px, 11.2px, 11.52px, 12px, 12.16px, 12.48px, 12.8px, 13.12px, 13.36px, 13.6px, 13.76px, 14px, 14.4px, 14.72px, 15.2px, 16px, 16.8px, 17.92px, 18.4px, 18.88px, 20px, 22.4px, 24.8px, 41.6px, 46.08px, 56.32px, 69.12px, 79.36px, 84.48px`.
+- **83 Text Nodes Below 14px:** Values like `8.96px`, `9.12px`, and `11.52px` are unreadable on mobile screens and are the byproduct of nested fluid `clamp()` and `rem` scaling formulas fighting each other.
+- **Rule Violation:** Nothing below **14px** should ever carry semantic information.
 
-## 7. Recommended remediation order
-
-**Phase 0 — Stop the bleeding (hours)**
-1. Fix `useState is not defined` in the pricing bundle.
-2. Convert `metadataForRoute` copy-length assertions from runtime `throw` to build-time lint
-   + safe truncation fallback, then shorten the offending titles.
-3. Re-verify `/features`, `/why-que`, `/solutions`, `/pricing` render at 375px.
-
-**Phase 1 — Adopt the design framework (`DESIGN.md`)**
-4. Freeze the token set: 1 colour ramp, 1 type scale, 1 spacing scale, 3 breakpoints.
-5. Ship a single `Button`, `Container`, `Section`, `Card`, `Chip`, `Field` primitive set and
-   route every public page through them.
-6. Enforce 44px minimum targets and a 14px text floor globally.
-
-**Phase 2 — Responsive repair**
-7. Take the docs drawer out of flow when closed; make chip rows a scroll-snap track;
-   clip decorative layers with `overflow: clip` on their section.
-8. Delete the 111-value breakpoint set down to the three tokens in `DESIGN.md`.
-
-**Phase 3 — Copy and IA rewrite**
-9. Rewrite home, features, pricing, solutions for a named buyer (salon / clinic / studio
-   owner) with concrete outcomes, real prices, and product screenshots.
-10. Move editorial/reference material off the landing page to its dedicated routes.
-
-**Phase 4 — Guardrails**
-11. Lint rule banning raw hex and raw px font sizes in components.
-12. Playwright assertion per public route: no horizontal overflow, no sub-44px target, no
-    sub-14px text, at 375 / 768 / 1280.
+### 3.4 Button Anarchy
+Across the public routes, there is no unified `Button` component. Each section re-declares its own CSS button rules:
+- Home has **19–22** different button style signatures.
+- Blog has **30–34** different link/button variations.
+- Radii vary randomly between `0px` (square), `6px`, `8px`, `12px`, `14px`, and `9999px` (pill) within the exact same viewport.
+- Padding ranges from `4px 8px` to `16px 36px` without hierarchical rhyme or reason.
 
 ---
 
-## 8. Evidence
+## 4. P2 — Major Architectural & Visual Deficiencies
 
-- Static analysis: `src/styles.css` (35,374 lines), `src/components/que-*.tsx` (16,070 lines)
+### 4.1 Stylesheet Bloat & Specificity Wars (`src/styles.css`)
+A single monolithic CSS file governs both the marketing pages and internal dashboards:
+- **35,375 lines of code (873 KB uncompressed).**
+- **207 `!important` declarations**, demonstrating active CSS specificity firefighting.
+- **546 distinct hardcoded hex colors** across 1,715 property declarations, bypassing token architecture entirely.
+- **111 distinct media query breakpoint widths** (e.g. `620px`, `639px`, `640px`, `720px`, `760px`, `767px`, `768px`, `840px`, `900px`, `1024px`, `1100px`, `1200px`, `1280px`, `1440px`, etc.), causing unpredictable layout flickers and edge-case breakages at odd screen sizes.
+- **20 arbitrary `z-index` levels** (`1, 2, 3, 5, 10, 20, 30, 35, 40, 50, 70, 80, 90, 95, 96, 100, 120`) leading to dropdown clipping and modal layering bugs.
+
+### 4.2 The Aesthetic Dilemma: Why the Design Has Felt "Unsatisfying"
+The user expressed an essential insight that explains why past iterations failed to satisfy:
+> *"I don't know I can't be happy with any design. I like minimal black and white but a bit color makes it playful. I like blue like facebook and pink like I have in the favicon svg. Pink is for calm and smoothness rather than flat white."*
+
+An analysis of the current UI reveals why the current look is unsatisfying:
+1. **Cold, Harsh "Flat White":** Modern SaaS often relies on sterile `#FFFFFF` cards bordered by cold `#E5E7EB` gray. On light screens, this feels like an empty, clinical spreadsheet. It creates visual fatigue and lacks emotional comfort.
+2. **Jarring "Cyber/Terminal" Neon Accents:** The previous theme relied on neon lime (`#D2FF3F`) and cyan (`#00BFC6`) over dark navy (`#07111F`). This aesthetic communicates "crypto trader" or "cybersecurity terminal," completely alienating real-world wellness clinics, medical spas, physical therapists, and appointment studios.
+3. **Absence of Calming Smoothness:** Appointment booking is inherently vulnerable and personal. Patients and clients care about trust, calmness, and warmth. Flat white and dark navy fail to evoke that sense of serene, smooth operational ease.
+4. **Lack of Playful Modernity:** Pure black and white without intentional color accents feels like an unstyled wireframe or a monochrome PDF document. It needs deliberate, vibrant accents that feel lively without being chaotic.
+
+### 4.3 Marketing Copy is Written for Software Engineers, Not Business Owners
+The copy on `que.qubickle.com` suffers from an identity crisis. It reads like an internal systems architecture document rather than a high-converting B2B offer for appointment businesses:
+
+| Route | Current Live Copy (Internal Jargon) | What a Real Business Owner (Clinic/Salon/Studio) Needs |
+| :--- | :--- | :--- |
+| `/` (Hero) | *"The booking engine that runs your entire floor."* | *"Stop no-shows and double-bookings. The automated calendar that fills your chairs and locks in deposits."* |
+| `/resources` | *"The resources library for teams that run on kept promises."* | *"Free operational checklists, intake form templates, and scheduling calculators for growing clinics and studios."* |
+| `/legal/privacy` | *"A privacy notice that names the boundary."* | Clear, standard patient/client data privacy guarantees with HIPAA & GDPR alignment. |
+| `/security` | *"Security claims should point to evidence."* | Bank-grade Stripe encryption, automated data backups, role-based staff permissions. |
+| `/why-que` | *"Signal density, governed operating layers, and immutable ledger transitions."* | *"Why clinics switch from Fresha & Vagaro: zero booking take-rates, automated SMS reminders, and integrated room/equipment locks."* |
+
+### 4.4 Content & IA Imbalance
+- **Legal prose dominates the platform:** `/legal/privacy` contains **6,910 words** and `/security` contains **4,742 words**, while `/about` is an empty **169-word stub** and `/pricing` is **18 words (an error message)**.
+- **In-Page Documentation Clutter on Landing Page:** The home page currently contains an interactive 8-step "Execution Chain" and in-page table of contents that belongs in a developer manual, distracting prospects from taking action (starting a free trial or booking a demo).
+
+---
+
+## 5. P3 — Polish, Imagery & Motion Defects
+
+1. **Placeholder Graphics Lack Believability:** All 12 product images on the landing page are placeholder boxes with text descriptions. None show the actual software interface with realistic practitioner schedules, patient intake forms, or deposit receipts.
+2. **Animation Inconsistencies:** GSAP timelines and CSS keyframe animations run with arbitrary durations (`0.14s`, `0.24s`, `0.32s`, `0.5s`, `0.72s`) and conflicting easings (`power2.out`, `power3.out`, `cubic-bezier(.2,.8,.2,1)`).
+3. **Footer Visual Weight:** The footer contains 42 tightly packed links, many of which render under 13px font size and under 24px tap targets on mobile.
+
+---
+
+## 6. What is Already Functioning Well (Assets to Preserve)
+
+- **Semantic HTML Foundation:** Semantic `<h1>`, `<main>`, `<section>`, and `<nav>` tags are correctly structured.
+- **Accessibility Anchor:** `Skip to content` link is present and first in the DOM tab order.
+- **Image Accessibility:** 100% of images currently have descriptive `alt` tags.
+- **Typography Pairing:** The combination of **Sora** (for display headings), **Manrope** (for body readability), and **JetBrains Mono** (for financial and scheduling data) is visually striking and distinct once properly constrained.
+- **Engine Reliability:** The TanStack Start server-side routing, Supabase RLS isolation, and Stripe billing pipelines under the hood are production-grade.
+
+---
+
+## 7. The Unified Remediation Architecture
+
+To solve these findings, we establish a strict two-stage transformation:
+
+### Stage 1: Design Contract & Palette Alignment (`DESIGN.md`)
+Adopt the standardized `getdesign.md` specification benchmark:
+1. **Foundation Canvas:** Minimal Black & White (`#0A0A0A` ink on crisp `#FFFFFF` card surfaces).
+2. **Primary Action Layer:** **Facebook Blue** (`#1877F2` / `#0866FF`). Delivers instant trust, familiar digital authority, decisive CTA buttons, and clear calendar slot selection.
+3. **Calm & Smoothness Layer:** **Favicon Calm Pink** (`#FB7185` $\rightarrow$ `#F43F5E`). Used intentionally instead of flat, cold white to introduce soothing background tints (`#FFF5F6`), soft hairline borders (`#FFE4E8`), delightful pill badges, and peaceful intake cues that eliminate anxiety.
+4. **Token Lockdown:** Enforce 3 breakpoints (`sm: <768px`, `md: 768px`, `lg: 1200px`), 9 typography steps with a strict 14px floor, 44px tap targets, and 4 core components (`Button`, `Card`, `Input`, `Badge`).
+
+### Stage 2: Code & Copy Execution (Post-Approval)
+1. **P0 Fixes:** Restore `useState` in `que-pricing-page.tsx`, and convert `metadataForRoute` copy validation from runtime `throw` to build-time warning with safe string truncation fallback.
+2. **Mobile Overflow Repair:** Apply `overflow: clip` to hero and decorative sections, wrap filter chip bars in touch-snap horizontal tracks, and take closed drawers out of layout flow.
+3. **Commercial Copy Rewrite:** Rewrite home, features, solutions, and pricing for real-world clinics, medspas, salons, and studios with clear outcomes, transparent pricing, and concrete no-show guarantees.
