@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/admin/webhooks")({
 
 const listSubscriptionsFn = createServerFn()
   .middleware([requireSupabaseAuth])
-  .validator((data: { companyId: string }) => data)
+  .inputValidator((data: { companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireCompanyAccess(supabase, userId, data.companyId);
@@ -46,7 +46,7 @@ const listSubscriptionsFn = createServerFn()
 
 const getDeliveryLogsFn = createServerFn()
   .middleware([requireSupabaseAuth])
-  .validator((data: { subscriptionId: string; companyId: string; limit?: number }) => data)
+  .inputValidator((data: { subscriptionId: string; companyId: string; limit?: number }) => data)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireCompanyAccess(supabase, userId, data.companyId);
@@ -60,7 +60,7 @@ const getDeliveryLogsFn = createServerFn()
 
 const sendTestFn = createServerFn()
   .middleware([requireSupabaseAuth])
-  .validator((data: { subscriptionId: string; companyId: string }) => data)
+  .inputValidator((data: { subscriptionId: string; companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireCompanyAccess(supabase, userId, data.companyId);
@@ -73,7 +73,7 @@ const sendTestFn = createServerFn()
 
 const redeliverLastFn = createServerFn()
   .middleware([requireSupabaseAuth])
-  .validator((data: { subscriptionId: string; companyId: string }) => data)
+  .inputValidator((data: { subscriptionId: string; companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireCompanyAccess(supabase, userId, data.companyId);
@@ -86,7 +86,7 @@ const redeliverLastFn = createServerFn()
 
 const reactivateFn = createServerFn()
   .middleware([requireSupabaseAuth])
-  .validator((data: { subscriptionId: string; companyId: string }) => data)
+  .inputValidator((data: { subscriptionId: string; companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireCompanyAccess(supabase, userId, data.companyId);

@@ -16,20 +16,20 @@ function legacyEmbedRetired(): never {
 
 export const listEmbedAllowlist = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator(RetiredEmbedInputSchema)
+  .inputValidator(RetiredEmbedInputSchema)
   .handler(legacyEmbedRetired);
 
 export const addEmbedOrigin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(RetiredEmbedInputSchema)
+  .inputValidator(RetiredEmbedInputSchema)
   .handler(legacyEmbedRetired);
 
 export const removeEmbedOrigin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(RetiredEmbedInputSchema)
+  .inputValidator(RetiredEmbedInputSchema)
   .handler(legacyEmbedRetired);
 
 export const getEmbedAnalytics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator(RetiredEmbedInputSchema)
+  .inputValidator(RetiredEmbedInputSchema)
   .handler(legacyEmbedRetired);
