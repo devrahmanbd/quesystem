@@ -13,7 +13,7 @@ TIMESTAMP="$(date -u +"%Y%m%d_%H%M%SZ")"
 START_TIME="$(date +%s)"
 DRILL_ID="drill_${TIMESTAMP}"
 BACKUP_DIR="${BACKUP_TARGET_DIR:-/tmp/que_backups}"
-EVIDENCE_DIR="docs/evidence/dr-rehearsals"
+EVIDENCE_DIR="${EVIDENCE_TARGET_DIR:-${EVIDENCE_DIR:-docs/evidence/dr-rehearsals}}"
 SNAPSHOT_PATH="${1:-}"
 
 mkdir -p "$BACKUP_DIR"
