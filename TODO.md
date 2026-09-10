@@ -214,15 +214,15 @@
 - [x] **15.3.** Enroll Time-Machine Snapshot Engine into `WORKLOAD_TIERS.tier_0` in [`src/lib/disaster-recovery.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/disaster-recovery.server.ts).
 
 ### Phase 16 — ML Training Data Immortality & PII Pseudonymization Engine
-- [ ] **16.1.** Implement Permanent Training Vault Architecture:
+- [x] **16.1.** Implement Permanent Training Vault Architecture:
   - Enforce `ON DELETE SET NULL` on all user and tenant foreign keys in `conversation_sessions`, `conversation_messages`, and `visitor_personas`.
   - Decouple device fingerprints and persona behavioral metrics from tenant authentication tables.
-- [ ] **16.2.** Implement GDPR Right-to-be-Forgotten Pseudonymizer (`src/lib/ai/data-immortality.server.ts`):
+- [x] **16.2.** Implement GDPR Right-to-be-Forgotten Pseudonymizer (`src/lib/ai/data-immortality.server.ts`):
   - Server function `pseudonymizeUserData(userId: string)`:
     - Scans conversation messages and visitor personas linked to the user.
     - Replaces identifying strings (names, emails, phone numbers, exact addresses) with deterministic cryptographic hashes (`[REDACTED_USER_<SHA256>]`).
     - Preserves message dialogue flow, intent tokens, tool call records, token latencies, and reinforcement learning reward scores intact.
-- [ ] **16.3.** Write ML Data Immortality Contract Tests (`tests/unit/ml-data-immortality.test.ts`):
+- [x] **16.3.** Write ML Data Immortality Contract Tests (`tests/unit/ml-data-immortality.test.ts`):
   - Verify that executing a hard delete of a customer or company in PostgreSQL retains 100% of conversation sessions, message turns, tool records, and visitor persona journey data.
   - Verify that pseudonymized transcripts remain fully valid for DPO/RLHF training export.
 
