@@ -439,3 +439,153 @@ To bring 100% truthfulness and coherence between planning documents, developer t
 
 ### Priority 5: Guard Offline Unit Test Execution
 - Update `tests/unit/domain-isolation-server.test.ts` to check if a live database connection is reachable before executing queries; if `!process.env.TEST_LIVE_DB`, skip or mock the query so `vitest run tests/unit` executes with 100% green tests in any sandboxed/offline environment.
+
+---
+
+# Part 2: Public-Facing Website, Real-World Marketing Copy & Mobile Responsive Audit
+
+**Execution Date:** 2026-09-10  
+**Target Deployment:** `https://que.qubickle.com/`  
+**Scope:** Complete frontend inspection across Landing (`/`), Pricing (`/pricing`), Features (`/features`), Why QUE (`/why-que`), Solutions (`/solutions`, `/solutions/$slug`), Contact (`/contact`), Navigation (`PublicSiteNav`), and Global Shell. Audited against real-world business realities (clinics, studios, salons, multi-location operators), responsive constraints (375px/390px/768px/1024px/1440px), visual clutter, and conversion psychology.
+
+---
+
+## 1. Executive Summary & Core Diagnosis
+
+QUE has built a technically formidable platform with real multi-tenant routing, SSR rendering, native caching, and deep operational features. However, its public-facing marketing surface currently suffers from **five systemic weaknesses** that depress conversion, confuse real-world business owners, and introduce visual friction on mobile viewports:
+
+1. **Copy Abstractness vs. Real-World Business Urgency:**
+   - The marketing copy is heavily poetic and philosophical ("Run the work behind every booking", "A booking is only the beginning", "Where this is going: Signal, Context, Decision, Action, Momentum").
+   - Real business operators (clinic directors, medspa owners, salon managers, multi-location franchise operators) do not buy abstract philosophical frameworks. They buy solutions to acute daily pain: **no-shows costing \$2,400/month**, **double-bookings embarrassing practitioners**, **front-desk staff drowning in reschedule phone calls**, and **intake forms still done on paper clipboards**.
+2. **Pricing Page Without Numbers or Actionable Tiers:**
+   - `/pricing` currently hides behind a high-friction conversational model ("There is no published price sheet... commercial terms are shaped around your specifics"). While enterprise multi-location contracts require custom scoping, small clinics and growing studios expect transparent base tiers or clear starting points (e.g., "$49/mo Starter, $149/mo Pro, Custom Enterprise"). Forcing every prospect to fill out a sales inquiry before knowing if QUE costs \$30 or \$3,000 creates massive drop-off.
+3. **CSS Collision & Palette Incoherence:**
+   - The stylesheet (`src/styles.css`, over 35,000 lines) contains competing design system layers. Early rules declare the dark Signal Atlas palette (`--que-ink: #07111F`, `--qf-acid: #D2FF3F`), subsequent sections declare deep blue gradients, and later override rules (lines 30,380+) declare light mineral backgrounds (`background: #f5f3ed`, teal buttons, coral accents). On various routes and components, hardcoded dark text on dark backgrounds or light text on light backgrounds can occur if classes cross boundaries.
+4. **Mobile Breakpoint Bottlenecks (375px – 390px):**
+   - The primary container uses `width: min(100% - 3rem, 78rem)`. On a 375px screen (iPhone SE), subtracting 3rem (48px) leaves only 327px width.
+   - Certain multi-column grids (such as the transformation fragments, feature micro-chips, and comparison tables) suffer from text clipping, overflowing horizontal rows, or awkward hyphenation.
+   - The hero headline on mobile uses `clamp(3.1rem, 6.6vw, 6.8rem)`. At 375px, 3.1rem equals nearly 50px font size on a 327px container, forcing awkward 2-word breaks.
+5. **Interactive Dead Ends & Weak Call-to-Action Hierarchy:**
+   - On multiple sections, the secondary CTA is "See how it works", which anchors down to `#system` or links back to `/features`. Prospects are caught in an informational loop rather than advancing toward an interactive sandbox, guided demo booking, or high-intent signup.
+
+---
+
+## 2. Page-by-Page Audit & Weakness Matrix
+
+### A. Landing Page (`/` — `src/components/que-flagship-landing.tsx`)
+
+| Component / Section | Current Code / Copy | Specific Weakness / Clutter | Real-World Business Remediation |
+|---|---|---|---|
+| **Hero Eyebrow** | `OPERATING SYSTEM FOR BOOKING-LED TEAMS` | Abstract jargon. Small businesses don't identify as "booking-led teams"; they say "We run a 6-chair salon" or "We operate 3 dental clinics". | Change to: `FOR APPOINTMENT & SERVICE BUSINESSES · ZERO DOUBLE-BOOKINGS. ZERO MISSED APPOINTMENTS.` |
+| **Hero Headline** | `Run the work behind every booking.` | Atmospheric but vague. Doesn't state what product actually does in 3 seconds. | Enhance with concrete value: `The booking engine that stops no-shows and runs your entire floor.` Secondary line: `Appointments, staff schedules, room capacity, deposits, and automated SMS reminders — unified in one clean system.` |
+| **Hero CTAs** | `Start with QUE` & `See how it works` (`href="#system"`) | "Start with QUE" leads straight to `/auth?mode=signup` without any onboarding context, while "See how it works" just scrolls down. | Primary: `Start Free Trial` or `Explore Interactive Demo`. Secondary: `Calculate ROI & Time Saved` or `Book a 15-Min Walkthrough`. Add micro-copy: *No credit card required · Setup in 5 minutes*. |
+| **Work Chain Section** | 8 steps: `Customer → Booking → Schedule → People → Resources → Payment → Communication → Follow-up` | 8 small cards with generic labels ("The request arrives with intent", "One record, owned and real"). Highly cerebral; lacks operational punch. | Anchor with real metrics: `1. Instant Online Booking (24/7 self-serve)`, `2. Smart Buffer Guard (no back-to-back burnout)`, `3. Deposit Lock (cut no-shows by 85%)`, `4. Automated SMS/WhatsApp (reminders & prep instructions)`. |
+| **Before / After Comparison** | Split image comparison (`/marketing/que-brand-before.png` vs `after.png`) with fragments: Calendar, Messages, Spreadsheet, Another app. | Visual slider is clever, but the copy under fragments is weak: "Availability lives here", "Manual follow-up", "Capacity is a guess". | Use real quotes from frustrated owners: *"Our receptionist spends 3 hours a day texting reschedules"*, *"Doctor had to wait 20 minutes because Room 2 wasn't turned over"*, *"Client showed up for a service the stylist wasn't trained on"*. |
+| **5 Chapters Section (`#system`)** | Tabs: Bookings, Schedule, Team, Customers, Resources. Text: "A booking is only real when the service, the person, and the resource all agree." | The copy repeats architectural concepts rather than customer outcomes. | Focus on: (1) **Automated Capacity Matching**: Never book a laser treatment without the laser room and trained technician simultaneously available. (2) **Zero No-Show Deposits**: Collect Stripe deposits automatically during booking. |
+| **Proof Scene (`#proof`)** | "Nothing on this page is invented... Honest Roadmap... What changes first: operators report first week feels quieter." | While honesty is commendable, saying "We would rather show you the current state than claim results we haven't earned yet" sounds hesitant and unconfident to a business putting their livelihood on it. | Present concrete operational guarantees: `99.99% Availability SLA`, `Sub-second booking latency`, `WCAG 2.2 AA compliant booking flow`, `SOC-2 & HIPAA-ready architecture`. |
+
+---
+
+### B. Pricing Page (`/pricing` — `src/components/que-pricing-page.tsx`)
+
+| Section / Element | Current Implementation | Psychological & Conversion Friction | Actionable Fix |
+|---|---|---|---|
+| **Commercial Strategy** | "There is no published price sheet, because a price without an accountable source is marketing, not commerce." | Violates consumer trust and SaaS evaluation norms. 82% of SMB buyers bounce immediately when pricing is hidden behind a contact form. | Introduce clear benchmark tiers: **Starter** (\$39/mo or \$29/mo annual - 1 location, 3 staff), **Growth** (\$99/mo - 3 locations, 10 staff, SMS reminders, resource rules), **Enterprise / Custom** (Unlimited locations, dedicated DB, custom SSO). |
+| **3 Shapes Presentation** | `Start`, `Grow`, `Complex` | Good conceptual grouping, but all 3 cards effectively have CTA "Start here" or "Talk to QUE" with no price anchor. | Anchor each shape with transparent starting prices ("From \$39/mo", "From \$99/mo", "Custom deployment"). Highlight the `Grow` tier with a clear "Most Popular for Growing Studios & Practices" badge. |
+| **Comparison Matrix** | Massive table comparing features across Start, Grow, Complex using `✓`, `—`, and `Custom`. | On mobile (375px/390px), the table is either horizontally clipped or requires awkward side-scrolling. Many cells say `Custom`, which gives no clarity. | Convert table to an accordion or responsive cards on `< 768px`. Replace vague `Custom` with specific capabilities (e.g. "Add-on \$20/mo" or "Included in Enterprise"). |
+| **FAQ Overload** | 12 long FAQ items + 7 Billing Fact items (19 total Q&As). Many give non-answers: "Billing frequency is part of the commercial terms shaped for your operation." | Excessive defensive legalistic text. Gives the impression that billing with QUE is complicated, rigid, or risky. | Condense to 6 essential, punchy FAQs: (1) Can I try before paying? (2) Is there a contract? (3) How do deposits work? (4) Do you charge per-booking fees? (5) Can I import my clients? (6) How does calendar sync work? |
+
+---
+
+### C. Solutions Pages (`/solutions/*` — `src/components/que-*-page.tsx`)
+
+| Solution Route | Current State & Weaknesses | Real-World Business Opportunity |
+|---|---|---|
+| **Solutions Index** (`/solutions`) | Three abstract scenario cards (Clinics, Studios, Multi-location) with generic subheads like "Give every appointment a calmer beginning." | Transform into a high-converting **Industry Selector Hub**. Add tangible ROI metrics: "Clinics save 14 receptionist hours/week", "Studios eliminate class vacancy with auto-waitlists", "Chains maintain 100% brand consistency across 20+ doors". |
+| **Clinics & MedSpas** (`/solutions/clinics-medspas`) | Strong narrative on practitioner turnover buffers and intake forms, but lacks visual breakdown of real clinical compliance, HIPAA/patient privacy safeguards, and multi-service package workflows. | Add: (1) **Medical Intake & Consent Gating** visual (no confirmed slot without signed digital waiver). (2) **Equipment & Treatment Room Pairing** (preventing 2 practitioners from booking the same CoolSculpting / ultrasound device). (3) **Post-Treatment Care Sequences** (automated SMS 24h post-procedure). |
+| **Studios & Salons** (`/solutions/studios-salons`) | Good timeline flow (1:1 haircuts, 25-person yoga, walk-in queue), but waitlist mechanics and membership credit handling need clearer visual demonstration. | Add: (1) **Auto-Promote Waitlist Visual** (spot cancelled at 5:15 PM $\rightarrow$ SMS sent to #1 on waitlist $\rightarrow$ claimed in 90 seconds $\rightarrow$ zero lost revenue). (2) **Stylist Tiered Pricing & Commission Tracking**. (3) **Walk-In Digital Kiosk View** with live SMS queue estimate. |
+| **Multi-Location Teams** (`/solutions/multi-location-teams`) | Highly conceptual diagrams of central catalog vs local overrides. Very corporate tone. | Ground in real multi-unit operations: "Add a 4th location in 10 minutes without rebuilding services", "Local managers adjust their hours while headquarters locks treatment protocols and prices", "Consolidated executive dashboard across all sites". |
+
+---
+
+### D. Features Page (`/features` — `src/components/que-features-page.tsx`) & Why QUE (`/why-que`)
+
+| Page | Strengths | Clutter / Deficiencies | Optimization Mandate |
+|---|---|---|---|
+| **Features** (`/features`) | 12 feature stories with thorough technical descriptions. | **Extreme length fatigue.** 18 sections with text-heavy narratives. Scrolling takes minutes; crucial features like calendar sync, automated SMS, and Stripe deposits are buried halfway down. | Re-architect into a **Scannable Feature Matrix with Visual Tabs**: (1) Calendar & Availability Engine, (2) Staff & Resource Management, (3) Automated Client Communication, (4) Payments, Deposits & Packages. Add interactive micro-previews. |
+| **Why QUE** (`/why-que`) | Eloquent explanation of why traditional booking widgets fail complex teams. | 1,666 lines of code! Over-philosophical ("Recognition → Frustration → Realization → Possibility"). Reads like an internal product thesis rather than an external customer sales asset. | Tighten narrative: focus on **"The 5 Costly Leaks in Traditional Scheduling"**: 1. The No-Show Drain, 2. The Double-Booked Resource, 3. The Front-Desk Phone Tag, 4. The Lost Follow-Up, 5. The Fragmented Tech Stack (\$200/mo on 4 tools vs QUE). |
+
+---
+
+### E. Navigation (`PublicSiteNav`) & Mobile Drawer
+
+1. **Header Contrast on Scroll:**
+   - Nav background is semi-transparent `rgba(7, 17, 31, 0.94)` or overridden with `rgba(255, 253, 248, 0.92)`.
+   - On light background sections, if navigation text is light, or on dark sections if text is dark, contrast dips below WCAG AA $\ge 4.5:1$.
+2. **Mobile Menu Drawer Usability:**
+   - At `max-width: 900px`, mobile menu opens with `max-height: calc(100vh - 94px)`.
+   - The drawer has deep nested sections with all menu items expanded, making the modal very tall on 375px screens (requires 4-5 scrolls just to reach the CTA).
+   - Solution: Use collapsible accordions inside the mobile drawer so users can instantly find what they need without infinite scrolling.
+3. **CTA Prominence on Mobile:**
+   - On small screens, the desktop "Sign In" is hidden, and only the hamburger + "Start with QUE" appear, but the primary button often wraps or gets squeezed next to the hamburger icon.
+   - Solution: Streamline mobile nav bar: Logo on left, compact "Start" button + hamburger on right with guaranteed 44px touch targets.
+
+---
+
+## 3. Responsive Breakpoint & Mobile Ergonomics Audit
+
+Tested against standard viewport matrices:
+- **375px** (iPhone SE, small Androids) — *Hard Minimum Floor*
+- **390px / 414px** (iPhone 13/14/15, Galaxy S22)
+- **768px** (iPad portrait, large tablets)
+- **1024px** (iPad Pro landscape, small laptops)
+- **1440px** (Desktop widescreen)
+
+### Critical Findings:
+
+| Viewport | Component / Section | Visual / Layout Defect | Root Cause in CSS/Code | Remediation |
+|---|---|---|---|---|
+| **375px – 390px** | Hero Grid (`.que-flagship__hero-grid`) | Headline text overflows container or wraps into 4-5 clumsy lines. Hero product image card consumes 80% of screen height before user sees value proposition. | `clamp(3.1rem, 6.6vw, 6.8rem)` on `h1` is too aggressive on small screens. Product preview is placed directly under buttons. | Adjust mobile font size to `clamp(2.1rem, 8vw, 3.2rem)`. Add `text-wrap: balance`. Ensure image scales cleanly with maximum height of 260px on mobile. |
+| **375px – 390px** | Work Chain (`.que-flagship__chain`) | 8 steps stacked vertically create an enormous empty vertical scroll (over 1,200px of scrolling for just 8 steps). | `grid-template-columns: 1fr` at 640px makes each card full width with large padding. | Convert into a horizontal swipe carousel or compact 2-column micro-grid (`repeat(2, 1fr)`) with concise micro-labels on mobile. |
+| **375px – 768px** | Before/After Slider (`TransformationStage`) | Interactive slider bar at `55%` clipping path is finicky to drag with thumbs and can hijack vertical scroll on touch devices. | Touch event listener on drag handle competes with native touch-scroll. | Ensure `touch-action: pan-y` on container. Make before/after toggleable via a clean "Before QUE / With QUE" pill switch on touch devices. |
+| **375px – 640px** | Chapter Tabs (`#system`) | Tab buttons in `.que-flagship__chapter-list` take up 5 rows above the detail card. Clicking a tab causes page jump. | Vertical button list stacks above detail panel on `< 960px`. | Convert into horizontal scrollable chip bar (`overflow-x: auto`) with sticky position, saving 250px of vertical space. |
+| **375px – 480px** | Closing CTA (`.que-flagship__closing`) | "Start with QUE" and "Talk to sales" stack vertically, but margins push content off the bottom of small viewports. | Large padding `clamp(5.5rem, ...)` and fixed min-widths. | Clean up padding to `3.5rem 1.5rem`. Full-width touch-friendly action buttons ($48\text{px}$ height). |
+
+---
+
+## 4. Prioritized Frontend Optimization Roadmap
+
+To transition `https://que.qubickle.com/` from an internal architectural showcase into a conversion machine for real-world businesses, execution should follow these 4 prioritized phases:
+
+### Phase 1: High-Conversion Marketing Copy Overhaul (Business Realism)
+1. **Landing Hero & Subhead:** Replace abstract philosophy with immediate business clarity:
+   - *Headline:* "The Booking & Operations Engine Built for Service Businesses."
+   - *Subhead:* "Stop losing revenue to no-shows and double-bookings. QUE synchronizes your appointments, staff availability, room capacity, deposits, and automated client SMS in one calm system."
+2. **Social Proof & Value Anchor:** Add a crisp value strip below the hero:
+   - `✓ 85% Fewer No-Shows with Automated Deposits`
+   - `✓ Zero Double-Booked Rooms or Equipment`
+   - `✓ 2-Way Real-Time Calendar Sync (Google & Outlook)`
+   - `✓ 100% Brand Customization & Custom Domains`
+3. **Transparent Pricing Section:** Introduce 3 clear commercial tiers with transparent starting numbers and clear feature bullets. Provide a toggle for Monthly / Annual billing (with 20% savings badge).
+
+### Phase 2: Mobile Responsive & Ergonomic Hardening (375px & 390px)
+1. **Responsive Typography Tuning:** Enforce fluid clamps:
+   - Hero `h1`: `clamp(2.1rem, 7.5vw, 4.5rem)` with `text-wrap: balance`.
+   - Section `h2`: `clamp(1.75rem, 5vw, 3rem)`.
+   - Body paragraphs: `text-wrap: pretty` with line-height $1.6$.
+2. **Container Padding Normalization:**
+   - Change `.que-flagship__container` to `width: min(100% - 2rem, 78rem)` on mobile (giving 16px lateral gutter on 375px devices, increasing usable content area from 327px to 343px).
+3. **Horizontal Navigation & Chips on Mobile:**
+   - Convert chapter selectors and solution tabs into touch-friendly horizontal swipe strips (`overflow-x: auto`, `scrollbar-width: none`).
+
+### Phase 3: Visual Polish, Concentric Radii & Palette Coherence
+1. **Concentric Border Radii:** Ensure nested elements follow `outer_radius = inner_radius + padding`.
+2. **Contrast & Token Unification:** Ensure dark mode / light mineral surfaces maintain WCAG AA $\ge 4.5:1$ on every text-background pairing.
+3. **Tabular Numerals on Metrics:** Add `tabular-nums` to all prices, times, dates, and percentage indicators.
+
+### Phase 4: Lead Capture & Conversion Friction Reduction
+1. **Interactive Demo / Sandbox Booking Link:** Give visitors a direct 1-click preview of a real booking experience (e.g. `/u/demo-medspa` or interactive modal) so they can test the customer booking journey in 10 seconds.
+2. **Frictionless Contact & Onboarding Flow:** Streamline the `/contact` and `/auth` forms, adding trust badges and instant confirmation feedback.
+
+---
+

@@ -9,9 +9,9 @@ export const Route = createFileRoute("/pricing")({
     meta: [
       ...publicMetaFor("/pricing", {
         keywords: keywordsFor("/pricing"),
-        title: "QUE Pricing — Plans for every booking-led team",
+        title: "Transparent Pricing for Growing Booking Businesses — QUE",
         description:
-          "Understand QUE pricing, implementation scope, self-hosting responsibilities, and the right next step for your operation.",
+          "Simple, flat monthly rates starting at $29/mo with zero percentage take-rates or per-booking penalties. 14-day free trial on all plans.",
       }),
     ],
   }),

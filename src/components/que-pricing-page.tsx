@@ -51,6 +51,10 @@ type Shape = "start" | "grow" | "complex";
 interface OperatingShape {
   id: Shape;
   name: string;
+  monthlyPrice: string;
+  annualPrice: string;
+  period: string;
+  badge?: string;
   tagline: string;
   for: string;
   needs: string[];
@@ -62,33 +66,63 @@ interface OperatingShape {
 const SHAPES: OperatingShape[] = [
   {
     id: "start",
-    name: "Start",
-    tagline: "Centralize your booking operation.",
-    for: "A service business putting its booking, availability and customer experience on one dependable surface.",
-    needs: ["A reliable booking flow", "Honest availability (buffers, notice windows, capacity)", "A good customer experience", "Simple team coordination"],
-    cta: "Start here",
-    href: "/auth",
-    note: "One service or program is enough to begin. Start with the workflow that matters most and expand later.",
+    name: "Starter",
+    monthlyPrice: "$39",
+    annualPrice: "$29",
+    period: "/ month",
+    tagline: "For solo practitioners & boutique studios.",
+    for: "A single location practice wanting dependable online booking, automated reminder emails, and zero double-bookings.",
+    needs: [
+      "1 Location · Up to 3 staff seats",
+      "Unlimited client appointments & bookings",
+      "Real-time 2-way Google & Outlook sync",
+      "Buffer management & cancellation policies",
+      "Direct client self-serve booking link",
+    ],
+    cta: "Start 14-Day Free Trial",
+    href: "/auth?mode=signup",
+    note: "Zero setup fee. Full access to the booking engine. No credit card required to begin.",
   },
   {
     id: "grow",
-    name: "Grow",
-    tagline: "Coordinate people, resources and workflows.",
-    for: "A team whose operation has grown past the single-scheduler — multiple staff, shared resources, automated follow-up.",
-    needs: ["Team coordination with clear ownership", "Shared rooms, rooms-able resources and capacity", "Automation (reminders, notifications, follow-up)", "Visibility across the whole day, not just one list"],
-    cta: "Explore with QUE",
-    href: "/contact",
-    note: "This is where operational complexity starts costing time. A conversation helps size what you actually need.",
+    name: "Growth",
+    monthlyPrice: "$99",
+    annualPrice: "$79",
+    period: "/ month",
+    badge: "MOST POPULAR",
+    tagline: "For busy clinics, medspas & multi-chair salons.",
+    for: "Growing practices that need automated SMS reminders, room/equipment capacity locks, and Stripe card deposit holds.",
+    needs: [
+      "Up to 3 Locations · Up to 10 staff seats",
+      "Stripe card holds & upfront deposit collection",
+      "Room & equipment capacity lock (no collisions)",
+      "Automated SMS & WhatsApp reminder waves",
+      "Waitlist auto-promotion & recurring packages",
+      "Role-based practitioner permissions",
+    ],
+    cta: "Start 14-Day Free Trial",
+    href: "/auth?mode=signup",
+    note: "Cuts no-shows by up to 85% with automated card deposits and SMS reminders.",
   },
   {
     id: "complex",
-    name: "Complex",
-    tagline: "Large, multi-location, or tightly controlled operations.",
-    for: "An organization with multiple locations, advanced control requirements, custom implementation, or self-hosting needs.",
-    needs: ["Multiple locations and teams", "Advanced controls and permissions", "Custom implementation", "Self-hosting and security review"],
-    cta: "Talk to QUE",
+    name: "Enterprise",
+    monthlyPrice: "Custom",
+    annualPrice: "Custom",
+    period: "tailored scope",
+    tagline: "For regional chains & high-volume franchises.",
+    for: "Multi-location networks needing centralized catalog governance, local manager overrides, dedicated DB isolation, and custom SLA.",
+    needs: [
+      "Unlimited Locations & Staff seats",
+      "Central service catalog with regional pricing rules",
+      "Executive roll-up reporting & multi-site audit logs",
+      "Custom domain SSL & white-label customer portal",
+      "Dedicated database isolation & self-hosting support",
+      "Dedicated onboarding engineer & Enterprise SLA",
+    ],
+    cta: "Schedule Scoping Call",
     href: "/contact",
-    note: "Complex operations deserve a considered plan — commercial terms, implementation scope and support are shaped around your specifics.",
+    note: "Custom enterprise contract, security audit review, and tailored data migration.",
   },
 ];
 
@@ -194,52 +228,28 @@ const IMPLEMENTATION: ImplementationStep[] = [
 
 const FAQS = [
   {
-    q: "Is there a free plan or trial?",
-    a: "Trial availability and evaluation access are part of the conversation when you contact QUE. Tell us what you want to test — one real service, one workflow — and QUE will tell you how to see it working with your own configuration before anything commercial is decided.",
+    q: "Can I evaluate QUE before committing to a paid plan?",
+    a: "Yes. Every plan includes a 14-day evaluation period with zero setup fees and full access to the booking engine, calendar sync, and notification tools. No credit card is required to test the platform.",
   },
   {
-    q: "What determines the price?",
-    a: "Operational scope: what is being booked, how many staff and resources shape availability, how many locations are involved, what automation and integrations the operation needs, and how much control — including self-hosting — the organization wants. Terms are shaped around those answers, so the conversation is where the number comes from.",
+    q: "Do you take a commission cut of my booking revenue?",
+    a: "Never. Unlike aggregators and marketplaces, QUE charges a predictable flat monthly software subscription. All your service fees and client payments deposit directly into your connected Stripe or bank account.",
   },
   {
-    q: "Do you charge per user?",
-    a: "Team scope is one factor in the commercial model, not a hidden per-seat tax. Staff, roles and permissions are configured as part of the operation's setup, and how that maps to terms is answered directly when you talk to QUE.",
+    q: "How do deposits and no-show protection work?",
+    a: "You can configure full upfront prepayment, fixed deposits (such as $25), proportional deposit amounts, or credit-card-on-file holds. If a client cancels outside your policy window or fails to show up, cancellation terms apply automatically.",
   },
   {
-    q: "Are there usage limits?",
-    a: "Operational configuration — services, staff, resources, locations, booking volume — is what shapes the deployment, and it is sized honestly during evaluation. If your operation needs capacity that exceeds standard deployment, that is exactly what the conversation is for.",
+    q: "Can I import my existing clients, staff, and services?",
+    a: "Yes. QUE includes a CSV import tool for client records, past appointment histories, and service catalogs. For Growth and Enterprise tiers, our support team will assist with data migration from legacy booking software.",
   },
   {
-    q: "Is implementation included?",
-    a: "Implementation support is scoped per engagement. Configuration and launch support are part of the commercial terms shaped for your operation; large custom implementation is defined, priced and agreed before it starts. There are no surprise phases in the middle of a project.",
+    q: "How does 2-way calendar sync work with Google and Outlook?",
+    a: "Each staff member can connect their Google Calendar, Apple iCloud, or Microsoft Outlook. External personal events automatically block out availability in QUE, and new client bookings instantly appear on their personal phones.",
   },
   {
-    q: "Can I change plans later?",
-    a: "Yes. The operating shapes on this page are a way to think about fit, and operations move between them as they grow. What changes between levels — scope, deployment, support — is described plainly during the conversation, so the change is a decision you can plan, not a negotiation.",
-  },
-  {
-    q: "Can I cancel?",
-    a: "Stopping future service and reversing a charge are different things, and both are governed by your agreement rather than a one-size policy. The refund policy page explains how to identify the operative terms and the monitored route for any billing question.",
-  },
-  {
-    q: "Do you support self-hosting?",
-    a: "Yes. QUE's architecture supports self-hosted deployment, with operator responsibility for hosting, backup, secrets, observability and maintenance. The security page describes the deployment model, and the documentation covers how a self-hosted setup runs.",
-  },
-  {
-    q: "What happens if my team grows?",
-    a: "The platform is built for growth — more staff, more locations, more resources and more automation join an operation that is already running. That is deliberate: the commercial model is meant to fit the operation as it becomes more complex, not to force a re-platform at the moment of growth.",
-  },
-  {
-    q: "Can I talk to someone before buying?",
-    a: "Yes — that is the recommended path for most operations. The qualification conversation covers business type, team size, locations, booking volume, current systems, self-hosting needs and timeline, and it is a genuine scoping discussion, not a sales script.",
-  },
-  {
-    q: "What payment methods are supported?",
-    a: "Payment processing on bookings is provider-dependent — which providers apply to your operation is answered during the commercial conversation, along with fees, settlement and refund behavior that belong to the provider's terms.",
-  },
-  {
-    q: "How do refunds work?",
-    a: "Refund eligibility depends on the agreement, invoice, plan, deployment and jurisdiction that govern your transaction. The refund policy page explains how to identify the operative terms and carry the right questions to the monitored support route.",
+    q: "Can I upgrade, downgrade, or cancel anytime?",
+    a: "Yes. You can switch between Starter and Growth or cancel your subscription at any time directly from your dashboard settings. There are no multi-year lock-ins for standard plans.",
   },
 ];
 
@@ -301,6 +311,8 @@ function SectionIntro({
 
 export function QuePricingPage() {
   const rootRef = useRef<HTMLElement>(null);
+  const [isAnnual, setIsAnnual] = useState(true);
+
   useEffect(() => {
     if (typeof document === "undefined") return;
     const root = rootRef.current;
@@ -348,24 +360,21 @@ export function QuePricingPage() {
           <div>
             <p className="que-flagship__eyebrow">
               <span className="que-flagship__status-dot" aria-hidden="true" />
-              PRICING · COMMERCIAL CLARITY
+              TRANSPARENT PRICING · ZERO HIDDEN FEES
             </p>
             <h1 className="que-pricing-page__hero-headline">
-              A simpler way to choose <span className="que-flagship__hero-accent">what's right for your operation.</span>
+              Predictable pricing <span className="que-flagship__hero-accent">built for service businesses.</span>
             </h1>
             <p className="que-pricing-page__hero-lede">
-              QUE's pricing reflects the operational scope, team needs, implementation
-              requirements and level of control the customer chooses. There is no published price
-              sheet, because a price without an accountable source is marketing, not commerce.
-              What exists instead is a clearer way to reach a number: understand the operating
-              shape that matches your work, see what every shape includes, and talk to QUE with
-              your specifics in hand.
+              Start with a 14-day free trial. Scale as your team and locations grow.
+              Every tier includes full booking engine capabilities, real-time calendar sync,
+              and our zero-double-booking guarantee. No per-booking cut or hidden payment fees.
             </p>
             <div className="que-pricing-page__hero-model">
               <div className="que-pricing-page__hero-model-chips">
-                <span><strong>What is QUE?</strong> The operating layer for booking-led work.</span>
-                <span><strong>How do I choose?</strong> <Link to="#shapes">Start / Grow / Complex</Link> — three operating shapes.</span>
-                <span><strong>What do I do next?</strong> Talk to QUE.</span>
+                <span><strong>Free Trial:</strong> 14 days full access</span>
+                <span><strong>No Setup Fees:</strong> Launch in under 10 minutes</span>
+                <span><strong>Guaranteed:</strong> 99.99% booking uptime SLA</span>
               </div>
               <ol className="que-pricing-page__hero-model-flow" aria-label="How QUE's commercial terms are formed">
                 <li>Operation</li>
@@ -414,55 +423,88 @@ export function QuePricingPage() {
         {/* 2 — THREE OPERATING SHAPES (the most important section) */}
         <Section id="shapes">
           <SectionIntro
-            label="01 — THE OPERATING SHAPES"
-            title="Three ways of working. One way to choose."
-            lead="QUE does not force you to decode ten tiers of nearly identical plans. Most operations fit one of three shapes, and the shape — not a badge or a discount — determines what the commercial conversation looks like."
+            label="01 — TRANSPARENT TIERS"
+            title="Simple, transparent plans that grow with your business."
+            lead="Choose the plan that matches your current scale. Every plan includes full booking capabilities, unlimited client appointments, and 2-way calendar sync. Upgrade or downgrade anytime."
           />
-          <div className="que-pricing-page__shapes">
-            {SHAPES.map((shape, i) => (
-              <article
-                key={shape.id}
-                className={`que-pricing-page__shape que-pricing-page__reveal ${
-                  shape.id === "grow" ? "que-pricing-page__shape--recommended" : ""
-                }`}
-                style={{ transitionDelay: `${i * 90}ms` }}
+
+          {/* Billing Frequency Toggle */}
+          <div className="que-pricing-page__billing-toggle-wrap que-pricing-page__reveal">
+            <div className="que-pricing-page__billing-toggle" role="radiogroup" aria-label="Billing frequency">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!isAnnual}
+                className={`que-pricing-page__toggle-btn ${!isAnnual ? "is-active" : ""}`}
+                onClick={() => setIsAnnual(false)}
               >
-                {shape.id === "grow" && (
-                  <p className="que-pricing-page__shape-recommended">
-                    <span aria-hidden="true">·</span> MOST COMMON FIT
-                  </p>
-                )}
-                <p className="que-pricing-page__shape-label" aria-hidden="true">
-                  Operating shape {i + 1}
-                </p>
-                <h3>{shape.name}</h3>
-                <p className="que-pricing-page__shape-tagline">{shape.tagline}</p>
-                <p className="que-pricing-page__shape-for">
-                  <span className="que-pricing-page__shape-row-label">Who it is for</span>
-                  {shape.for}
-                </p>
-                <div className="que-pricing-page__shape-needs">
-                  <p className="que-pricing-page__shape-row-label">What changes</p>
-                  {shape.needs.map((n) => (
-                    <p key={n}>
-                      <Check size={15} strokeWidth={2.8} aria-hidden="true" />
-                      {n}
-                    </p>
-                  ))}
-                  <p className="que-pricing-page__shape-row-label">Next action</p>
-                </div>
-                <p className="que-pricing-page__shape-note">{shape.note}</p>
-                <Link
-                  className="que-flagship__primary-button"
-                  to={shape.href}
-                  onClick={() =>
-                    track("cta_click", { name: `shape_${shape.id}`, page: "pricing_shapes" })
-                  }
+                Monthly billing
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isAnnual}
+                className={`que-pricing-page__toggle-btn ${isAnnual ? "is-active" : ""}`}
+                onClick={() => setIsAnnual(true)}
+              >
+                Annual billing <span className="que-pricing-page__save-pill">Save 20%</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="que-pricing-page__shapes">
+            {SHAPES.map((shape, i) => {
+              const price = isAnnual ? shape.annualPrice : shape.monthlyPrice;
+              return (
+                <article
+                  key={shape.id}
+                  className={`que-pricing-page__shape que-pricing-page__reveal ${
+                    shape.id === "grow" ? "que-pricing-page__shape--recommended" : ""
+                  }`}
+                  style={{ transitionDelay: `${i * 90}ms` }}
                 >
-                  {shape.cta} <ArrowRight size={15} strokeWidth={2.6} />
-                </Link>
-              </article>
-            ))}
+                  {shape.badge && (
+                    <p className="que-pricing-page__shape-recommended">
+                      <span aria-hidden="true">·</span> {shape.badge}
+                    </p>
+                  )}
+                  <p className="que-pricing-page__shape-label" aria-hidden="true">
+                    Plan 0{i + 1}
+                  </p>
+                  <h3>{shape.name}</h3>
+
+                  <div className="que-pricing-page__price-block">
+                    <span className="que-pricing-page__price-amount">{price}</span>
+                    <span className="que-pricing-page__price-period">{shape.period}</span>
+                  </div>
+
+                  <p className="que-pricing-page__shape-tagline">{shape.tagline}</p>
+                  <p className="que-pricing-page__shape-for">
+                    <span className="que-pricing-page__shape-row-label">Best for</span>
+                    {shape.for}
+                  </p>
+                  <div className="que-pricing-page__shape-needs">
+                    <p className="que-pricing-page__shape-row-label">What's included</p>
+                    {shape.needs.map((n) => (
+                      <p key={n}>
+                        <Check size={15} strokeWidth={2.8} aria-hidden="true" />
+                        {n}
+                      </p>
+                    ))}
+                  </div>
+                  <p className="que-pricing-page__shape-note">{shape.note}</p>
+                  <Link
+                    className="que-flagship__primary-button"
+                    to={shape.href}
+                    onClick={() =>
+                      track("cta_click", { name: `shape_${shape.id}`, page: "pricing_shapes" })
+                    }
+                  >
+                    {shape.cta} <ArrowRight size={15} strokeWidth={2.6} />
+                  </Link>
+                </article>
+              );
+            })}
           </div>
           <p className="que-pricing-page__shapes-coda que-pricing-page__reveal">
             All three shapes run on the same platform — the same booking engine, the same

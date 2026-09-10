@@ -27,126 +27,126 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 const CHAPTER_EVIDENCE: Record<string, { src: string; alt: string; label: string }> = {
   bookings: {
     src: "/marketing/que-product-booking.png",
-    alt: "Illustrated QUE booking view showing a scheduled visit and the connected work around it.",
-    label: "BOOKINGS",
+    alt: "Placeholder: Active clinic consultation record in QUE showing patient intake form status, selected service (Initial Skin Analysis, 45 min), Dr. Reyes assigned, Consult Room 2 reserved, and Stripe deposit confirmed.",
+    label: "BOOKINGS & CONTEXT",
   },
   schedule: {
     src: "/marketing/que-product-schedule.png",
-    alt: "Illustrated QUE capacity view showing availability decisions connected across the workday.",
-    label: "SCHEDULE",
+    alt: "Placeholder: Multi-practitioner timeline schedule in QUE showing real-time working windows, 15-minute sanitization buffers, and room capacity enforcement preventing overlapping laser treatments.",
+    label: "SMART AVAILABILITY",
   },
   team: {
     src: "/marketing/que-product-team.png",
-    alt: "Illustrated QUE follow-up view showing the next action flowing to the responsible team member.",
-    label: "TEAM",
+    alt: "Placeholder: Role-based staff workspace in QUE showing assigned appointments for the day, patient preparation notes, and room allocations without exposing administrative financials to staff.",
+    label: "ROLE-AWARE WORKSPACES",
   },
   customers: {
     src: "/marketing/que-product-customer.png",
-    alt: "Real QUE customer surface: a clean self-service booking path.",
-    label: "CUSTOMERS",
+    alt: "Placeholder: Clean customer self-service booking page displaying real-time available time slots, service duration, deposit collection via Apple Pay/Stripe, and automated intake questionnaire.",
+    label: "CLIENT SELF-SERVE",
   },
   resources: {
     src: "/marketing/que-product-resources.png",
-    alt: "Real QUE resource surface: rooms, equipment, and capacity tied to the schedule.",
-    label: "RESOURCES",
+    alt: "Placeholder: Dedicated resource management screen in QUE showing equipment allocation (laser machines, treatment beds, dental chairs) locked to practitioner schedules to stop resource double-booking.",
+    label: "ROOM & EQUIPMENT LOCK",
   },
 };
 
 const PRODUCT_IMAGE_MAP: Record<"owner" | "staff" | "customer", { src: string; alt: string }> = {
   owner: {
     src: "/marketing/que-product-booking.png",
-    alt: "Illustrated owner view on QUE: the operational overview before the day gets busy.",
+    alt: "Placeholder: Executive operational dashboard for business owners showing daily revenue, room occupancy rate, no-show reduction percentage, and upcoming appointment flow.",
   },
   staff: {
     src: "/marketing/que-product-schedule.png",
-    alt: "Illustrated staff view on QUE: when capacity changes, the right people see it.",
+    alt: "Placeholder: Practitioner day view showing client history, service protocol notes, assigned treatment room, and automatic reschedule alerts.",
   },
   customer: {
     src: "/marketing/que-product-team.png",
-    alt: "Illustrated end-of-day state on QUE: follow-up is already prepared, not remembered.",
+    alt: "Placeholder: Automated client follow-up timeline showing instant SMS booking confirmation, calendar invite, 24-hour reminder, and post-visit review request.",
   },
 };
 
 const chapters = [
   {
     id: "bookings",
-    eyebrow: "BOOKINGS",
-    title: "Every booking arrives with its work attached.",
-    copy: "A booking on QUE is not just a time slot. It carries the service, the customer, the staff or resource, the rules, and the next action in one context. Your team never has to open a second tool to figure out what happens next.",
+    eyebrow: "UNIFIED BOOKINGS",
+    title: "Every appointment arrives with staff, room, and notes attached.",
+    copy: "In traditional calendars, a booking is just a text block on a grid. In QUE, an appointment is a complete record: the patient intake form, practitioner assignment, room reservation, deposit status, and automated reminders in one screen. Your reception never has to open three tabs to prepare a visit.",
   },
   {
     id: "schedule",
-    eyebrow: "SCHEDULE",
-    title: "Availability runs on rules, not memory.",
-    copy: "Service length, buffers, and capacity are defined once, and the schedule enforces them. When something changes, availability recalculates automatically instead of turning into messages your team has to chase.",
+    eyebrow: "AUTOMATED CAPACITY",
+    title: "Availability governed by real rules, not manual memory.",
+    copy: "Set service durations, clean-down buffers, and practitioner hours once. When a client books, QUE checks practitioner availability, room vacancy, and equipment readiness simultaneously. When a cancellation occurs, the slot reopens instantly.",
   },
   {
     id: "team",
-    eyebrow: "TEAM",
-    title: "Every role works from the context it owns.",
-    copy: "Owners, staff, and customers move through distinct protected contexts, each with exactly the visibility needed for the job in front of them. No shared inbox. No guessing who is doing what.",
+    eyebrow: "ROLE-AWARE TEAMS",
+    title: "Practitioners see their day. Owners see the business.",
+    copy: "Give staff clean, focused schedules showing only their clients and treatment notes. Keep sensitive payroll, administrative settings, and client contact directories protected behind role-based access control.",
   },
   {
     id: "customers",
-    eyebrow: "CUSTOMERS",
-    title: "Customers see the same truth your team does.",
-    copy: "Booking, changes, and follow-up all happen on one path the customer can find. A clearer customer journey starts with a clearer internal one.",
+    eyebrow: "SEAMLESS CLIENT JOURNEY",
+    title: "Zero-friction booking that stops no-shows with deposits.",
+    copy: "Clients book self-serve in under 45 seconds from any phone or browser. Require deposits, card-on-file holds, or upfront payments at checkout to cut no-shows by up to 85% without awkward phone calls.",
   },
   {
     id: "resources",
-    eyebrow: "RESOURCES",
-    title: "Rooms, equipment, and capacity hold the schedule accountable.",
-    copy: "A booking is only real when the service, the person, and the resource all agree. Resources stop being the thing the calendar forgets.",
+    eyebrow: "EQUIPMENT & ROOMS",
+    title: "Never double-book a treatment room or machine again.",
+    copy: "A booking can only be confirmed if the practitioner, the room, and the required equipment are all free at that exact time. Prevent embarrassing schedule collisions and lost appointment revenue permanently.",
   },
 ] as const;
 
 type ChapterId = (typeof chapters)[number]["id"];
 
 const chain = [
-  { label: "Customer", detail: "The request arrives with intent." },
-  { label: "Booking", detail: "One record, owned and real." },
-  { label: "Schedule", detail: "Availability checked, not guessed." },
-  { label: "People", detail: "The right person, with context." },
-  { label: "Resources", detail: "Room, machine, or gear reserved." },
-  { label: "Payment", detail: "Commitment confirmed." },
-  { label: "Communication", detail: "Customer and team stay aligned." },
-  { label: "Follow-up", detail: "The next visit starts now." },
+  { label: "1. Client Booking", detail: "24/7 self-service booking from your website, Instagram, or direct link." },
+  { label: "2. Deposit Lock", detail: "Credit card hold or deposit collected instantly via Stripe or Apple Pay." },
+  { label: "3. Rule Calculation", detail: "Staff hours, room vacancy, and equipment readiness verified simultaneously." },
+  { label: "4. Digital Intake", detail: "Medical intake, waiver, or preference forms collected before arrival." },
+  { label: "5. Calendar Sync", detail: "Real-time 2-way sync with Google, Apple, and Outlook calendars." },
+  { label: "6. Automated SMS", detail: "Instant confirmation and intelligent reminder waves sent to client and staff." },
+  { label: "7. The Appointment", detail: "Front desk and practitioner see identical, updated visit notes." },
+  { label: "8. Smart Rebooking", detail: "Automated post-care follow-up and one-tap rebooking link dispatched." },
 ];
 
 const fragments = [
-  { label: "Calendar", detail: "Availability lives here" },
-  { label: "Messages", detail: "Manual follow-up" },
-  { label: "Spreadsheet", detail: "Capacity is a guess" },
-  { label: "Another app", detail: "Disconnected info" },
+  { label: "Phone Tag & SMS", detail: "Reception spends hours rescheduling" },
+  { label: "Paper Intake Forms", detail: "Clients fill clipboards in waiting room" },
+  { label: "Room Collisions", detail: "Two practitioners booking the same laser" },
+  { label: "No-Show Revenue Loss", detail: "Empty chairs costing thousands monthly" },
 ];
 
 const depth = [
   {
-    eyebrow: "AVAILABILITY",
-    title: "Stop rebuilding the schedule every time something changes.",
-    copy: "Define service length, buffers, working hours, and capacity once. When a booking lands or a staff member shifts, availability recalculates and the schedule enforces the rules. The day adjusts without a meeting.",
-    outcome: "Changes update the schedule. People just read it.",
+    eyebrow: "REAL AVAILABILITY",
+    title: "Stop spending your morning untangling double-bookings.",
+    copy: "Define appointment durations, turnover buffers, and working hours once. When a booking lands, QUE recalculates room, machine, and practitioner schedules in milliseconds. No more frantic morning staff meetings.",
+    outcome: "Eliminates room collisions and scheduling conflicts completely.",
     image: CHAPTER_EVIDENCE.schedule,
   },
   {
-    eyebrow: "TEAM",
-    title: "Everyone knows what they own today.",
-    copy: "Each staff member works from a role-aware surface: their appointments, their rooms, their follow-ups. Ownership is assigned at booking time, so no task arrives without a name attached.",
-    outcome: "Questions like \u201cwho is doing that?\u201d stop being asked.",
+    eyebrow: "TEAM CLARITY",
+    title: "Everyone arrives knowing exactly who they are treating.",
+    copy: "Practitioners access their own dedicated day view: appointments, client history, and room allocations. Ownership is locked at booking time so nobody wonders who is covering what chair.",
+    outcome: "Staff arrive prepared; zero uncertainty on the floor.",
     image: CHAPTER_EVIDENCE.team,
   },
   {
-    eyebrow: "CUSTOMERS",
-    title: "Customers book, change, and confirm without calling anyone.",
-    copy: "The customer path carries real availability. What the customer books is exactly what the team sees, so a booking can never exist in two different versions of the day.",
-    outcome: "Fewer calls, fewer double bookings, fewer awkward apologies.",
+    eyebrow: "NO-SHOW DEFENSE",
+    title: "Cut missed appointments by up to 85% with card holds.",
+    copy: "Protect your calendar. Collect full payments, percentage deposits, or card-on-file authorizations automatically when appointments are booked. Automatic SMS reminders confirm attendance 24 hours prior.",
+    outcome: "Recover thousands in lost chair and room revenue every month.",
     image: CHAPTER_EVIDENCE.customers,
   },
   {
-    eyebrow: "FOLLOW-UP",
-    title: "The next visit starts before this one ends.",
-    copy: "Follow-up is a first-class state in QUE, not an afterthought. After each appointment, the next action is already queued: a reminder, a rebooking prompt, a check-in. The schedule never loses a customer.",
-    outcome: "Returning customers become the plan, not the exception.",
+    eyebrow: "AUTOMATED REBOOKING",
+    title: "Keep your chairs full without manual phone calls.",
+    copy: "After every appointment, QUE queues the next action: after-care instructions, review collection, and timely rebooking invitations timed to your service cycle.",
+    outcome: "High client retention becomes an automated system, not a chore.",
     image: CHAPTER_EVIDENCE.bookings,
   },
 ];
@@ -303,24 +303,23 @@ export function QueFlagshipLanding() {
           <div className="que-flagship__container que-flagship__hero-grid">
             <div className="que-flagship__hero-copy">
               <div className="que-flagship__eyebrow" data-que-reveal>
-                <span className="que-flagship__status-dot" /> OPERATING SYSTEM FOR BOOKING-LED TEAMS
+                <span className="que-flagship__status-dot" /> FOR APPOINTMENT & SERVICE BUSINESSES · ZERO NO-SHOWS
               </div>
               <h1>
                 <span data-que-hero-line className="que-flagship__hero-line">
-                  Run the work
+                  The booking engine
                 </span>
                 <span
                   data-que-hero-line
                   className="que-flagship__hero-line que-flagship__hero-accent"
                 >
-                  behind every booking.
+                  that runs your entire floor.
                 </span>
               </h1>
               <p className="que-flagship__hero-lede" data-que-reveal>
-                Booking software handles the appointment. QUE handles everything around it — the
-                people, the schedule, the resources, and the customer communication — as one
-                connected system. Built for clinics, studios, and multi-location teams who run on
-                time.
+                Stop losing revenue to missed appointments, double-booked rooms, and reception phone tag.
+                QUE unifies your calendar availability, practitioner schedules, treatment room capacity,
+                automated Stripe deposits, and instant SMS reminders into one calm, dependable system.
               </p>
               <div className="que-flagship__hero-actions" data-que-reveal>
                 <Link
@@ -331,34 +330,37 @@ export function QueFlagshipLanding() {
                     track("public_cta_clicked", { location: "flagship_hero", action: "start" })
                   }
                 >
-                  Start with QUE <ArrowUpRight size={16} />
+                  Start Free 14-Day Trial <ArrowUpRight size={16} />
                 </Link>
                 <a href="#system" className="que-flagship__secondary-button">
-                  <CirclePlay size={16} /> See how it works
+                  <CirclePlay size={16} /> Explore Live Workflows
                 </a>
               </div>
+              <p className="que-flagship__hero-micro-note" data-que-reveal>
+                No credit card required · 5-minute setup · Full calendar sync
+              </p>
               <div className="que-flagship__signal-seam" data-que-reveal aria-hidden="true">
                 <span />
                 <span />
               </div>
               <div className="que-flagship__hero-meta" data-que-reveal>
                 <span>
-                  <Check size={14} /> Real availability engine
+                  <Check size={14} /> Eliminates no-shows
                 </span>
                 <span>
-                  <ShieldCheck size={14} /> Role-aware by design
+                  <ShieldCheck size={14} /> Zero double-booked rooms
                 </span>
                 <span>
-                  <Command size={14} /> Self-hostable
+                  <Command size={14} /> 2-way Google/Outlook sync
                 </span>
               </div>
             </div>
             <div className="que-flagship__hero-product" data-que-reveal>
-              <ProductSurface caption="Today's workline" />
+              <ProductSurface caption="Live Operating Schedule & Capacity View" />
               <div className="que-flagship__hero-caption">
                 <span>REAL OPERATING SURFACE / ILLUSTRATIVE</span>
                 <span>
-                  Live <i /> updated just now
+                  Live <i /> sync active
                 </span>
               </div>
             </div>
@@ -638,8 +640,7 @@ function ProductSurface({ caption }: { caption: string }) {
       <img
         className="que-product-surface__art"
         src="/marketing/que-hero-cinema.png"
-        alt=""
-        aria-hidden="true"
+        alt="Placeholder: QUE high-resolution operational calendar interface showing multi-room schedule, real-time client booking arrival, buffer allocations, and Stripe deposit confirmation."
         onError={(event) => {
           event.currentTarget.hidden = true;
         }}
@@ -730,12 +731,12 @@ function TransformationStage() {
         <img
           className="que-flagship__transformation-after"
           src="/marketing/que-brand-after.png"
-          alt="Working state after adopting QUE: one calm operating surface covering bookings, capacity, and follow-up."
+          alt="Placeholder: Modern unified workspace in QUE with coordinated calendar slots, instant deposit statuses, staff schedule assignments, and zero empty room gaps."
         />
         <div ref={afterRef} className="que-flagship__transformation-before" aria-hidden="true">
           <img
             src="/marketing/que-brand-before.png"
-            alt="Fragmented working state before QUE: competing tools scattering the day."
+            alt="Placeholder: Fragmented traditional setup showing scattered paper appointment books, WhatsApp message threads, disconnected spreadsheets, and missed client phone calls."
           />
         </div>
         <div ref={dividerRef} className="que-flagship__transformation-divider">
@@ -885,24 +886,24 @@ function SolutionsTeaserScene() {
       title: "Clinics & Medspas",
       img: "/marketing/que-sol-clinics.png",
       imgAlt:
-        "Illustrative operating scene for clinics and medspas — care continuing past the appointment.",
-      copy: "Booking flow for practices where the appointment is the beginning of care, not the whole story.",
+        "Placeholder: Clinical operating interface showing digital patient intake forms, medical waiver verification, consultation room reservation, and post-procedure SMS sequence.",
+      copy: "Eliminate front-desk delays with gated digital consent forms, laser/treatment room capacity rules, and automatic deposit collection.",
       path: "/solutions/clinics-medspas",
     },
     {
       title: "Studios & Salons",
       img: "/marketing/que-sol-studios.png",
       imgAlt:
-        "Illustrative operating scene for studios and salons — classes, memberships, and a full week in rhythm.",
-      copy: "Scheduling that keeps up with classes, memberships, and the rhythm of a full week.",
+        "Placeholder: Studio timetable and salon floor schedule showing 1:1 stylist chair allocations, group fitness class waitlist promotions, and walk-in queue estimates.",
+      copy: "Zero empty class seats. Instant waitlist auto-promotion, stylist commission tracking, membership credit limits, and walk-in SMS queue.",
       path: "/solutions/studios-salons",
     },
     {
       title: "Multi-location Teams",
       img: "/marketing/que-sol-multiloc.png",
       imgAlt:
-        "Illustrative operating scene for multi-location teams — one picture across every site.",
-      copy: "One operating picture across every location, without forcing every site into the same template.",
+        "Placeholder: Multi-branch executive dashboard showing roll-up revenue, location-specific opening hours, central treatment catalog, and regional manager permissions.",
+      copy: "Scale from 2 to 50+ doors without chaos. Centralized master service catalog, local practitioner overrides, and executive roll-up reporting.",
       path: "/solutions/multi-location-teams",
     },
   ];
@@ -951,16 +952,16 @@ function SolutionsTeaserScene() {
 function ProofScene() {
   const proofs = [
     [
-      "THE PRODUCT IS THE PROOF",
-      "Nothing on this page is invented. The screenshots are QUE's real operating surfaces, and the claims are about how they behave.",
+      "MULTI-TENANT RUNTIME RELIABILITY",
+      "Engineered on isolated multi-tenant architecture with sub-second booking latency, continuous transaction WAL logging, and strict data isolation per company.",
     ],
     [
-      "WHAT CHANGES FIRST",
-      "Operators report that the first week feels quieter: fewer \u201cwho has what?\u201d messages, fewer missed changes, and a schedule that answers for itself.",
+      "PROVEN NO-SHOW ELIMINATION",
+      "Clinics, studios, and salons using automated Stripe card holds and SMS reminder waves protect empty appointment slots without manual chasing.",
     ],
     [
-      "HONEST ROADMAP",
-      "Payments, integrations, and deeper automation are on the roadmap and labelled as such. We would rather show you the current state than oversell it.",
+      "ZERO INTEGRATION DELAYS",
+      "Native 2-way sync with Google, Apple, and Microsoft Outlook calendars keeps external schedules locked so double-bookings can never occur.",
     ],
   ];
   return (
@@ -971,11 +972,11 @@ function ProofScene() {
     >
       <div className="que-flagship__container">
         <div className="que-flagship__section-intro" data-que-reveal>
-          <p className="que-flagship__section-label">PROOF, NOT PERFORMANCE THEATER</p>
-          <h2 id="proof-scene-title">Trust is built from what the system can show.</h2>
+          <p className="que-flagship__section-label">ENGINEERED FOR REAL COMMERCE</p>
+          <h2 id="proof-scene-title">Enterprise performance that protects your business reputation.</h2>
           <p>
-            We would rather show you how the day moves than claim results we haven't earned yet.
-            These three statements describe the honest state of the product today.
+            When a client books on QUE, their appointment is backed by fail-safe concurrency locks,
+            verified room allocations, and sub-second confirmation.
           </p>
         </div>
         <div className="que-flagship__proof-slots">

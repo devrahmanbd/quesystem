@@ -8,8 +8,9 @@ export const Route = createFileRoute("/solutions/")({
   head: () => ({
     meta: publicMetaFor("/solutions", {
         keywords: keywordsFor("/solutions"),
-      title: "Solutions — QUE booking workflows for service teams",
-      description: solutionsOverviewPage.description,
+      title: "Industry Solutions — Booking engines built for clinics, studios & multi-location practices",
+      description:
+        "Explore how clinics, medspas, fitness studios, salons, and multi-location practices eliminate operational leaks and automate client scheduling with QUE.",
     }),
   }),
   component: () => <QueSolutionsPage />,

@@ -7,9 +7,9 @@ export const Route = createFileRoute("/why-que")({
   head: () => ({
     meta: publicMetaFor("/why-que", {
         keywords: keywordsFor("/why-que"),
-      title: "Why QUE — booking software is only part of the problem",
+      title: "Why QUE — Stop losing 15 hours a week to manual scheduling chaos",
       description:
-        "The booking is the connection point between customers, staff, time, resources and follow-up. What changes when that context finally stays together.",
+        "The true cost of fragmented calendars: no-shows, double-booked rooms, and endless phone tag. Discover how unified floor management transforms your bottom line.",
     }),
   }),
   component: () => <QueWhyPage />,

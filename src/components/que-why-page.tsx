@@ -64,32 +64,32 @@ gsap.registerPlugin(ScrollTrigger);
 const VISUALS = {
   disconnected: {
     src: "/marketing/que-why-disconnected.png",
-    alt: "The fragmented model: one booking scattered across separate tools, each holding only a piece.",
+    alt: "Diagram contrasting fragmented software silos (disjointed calendar, SMS threads, paper charts, manual card charges) against unified real-time floor scheduling.",
     label: "THE FRAGMENTED MODEL",
   },
   booking: {
     src: "/marketing/que-product-booking.png",
-    alt: "A QUE booking record: customer, service, time, staff, resource, payment and status in one context.",
+    alt: "Unified booking detail view displaying client medical intake history, assigned specialist, room 2, payment deposit hold status, and two-way calendar sync log.",
     label: "QUE — BOOKING RECORD",
   },
   schedule: {
     src: "/marketing/que-product-schedule.png",
-    alt: "The QUE schedule surface: what is booked now, what is next, and what is at risk in one view.",
+    alt: "Live floor schedule categorizing appointments into Now, Next, and At-Risk states with buffer intervals and staff assignment cards.",
     label: "QUE — OPERATIONAL VIEW",
   },
   team: {
     src: "/marketing/que-product-team.png",
-    alt: "The QUE team surface: focused work views where each role sees what belongs to them.",
+    alt: "Practitioner and floor staff coordination interface displaying shifts, room assignments, active client sessions, and handover notes.",
     label: "QUE — TEAM SURFACE",
   },
   customer: {
     src: "/marketing/que-product-customer.png",
-    alt: "The customer-facing booking surface: service selection, real availability, confirmation.",
+    alt: "Client-facing self-service booking portal displaying live verified availability, upfront deposit hold, intake form questions, and instant booking confirmation.",
     label: "QUE — CUSTOMER BOOKING SURFACE",
   },
   flow: {
     src: "/marketing/que-home-flow.png",
-    alt: "The QUE signal flow: one booking moving through context, people, resources and follow-up.",
+    alt: "Signal flow diagram tracking an appointment from initial client reservation through deposit capture, calendar sync, SMS confirmation, and post-visit review.",
     label: "QUE — SIGNAL FLOW",
   },
 } as const;

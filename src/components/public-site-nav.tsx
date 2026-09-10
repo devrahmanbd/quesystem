@@ -153,6 +153,7 @@ const MENU_GROUPS: MenuGroup[] = [
 export function PublicSiteNav({ className = "" }: { className?: string }) {
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileAccordion, setMobileAccordion] = useState<string | null>("Product");
   const [navigationReady, setNavigationReady] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -432,24 +433,39 @@ export function PublicSiteNav({ className = "" }: { className?: string }) {
           </span>
           <ArrowUpRight aria-hidden="true" />
         </Link>
-        {MENU_GROUPS.filter((group) => group.label !== "Pricing").map((group) => (
-          <section
-            key={group.label}
-            className="que-site-nav__mobile-group"
-            aria-labelledby={`mobile-${group.label}`}
-          >
-            <h2 id={`mobile-${group.label}`}>{group.label}</h2>
-            {group.items.map((item) => (
-              <Link key={item.label} to={item.to} params={item.params} onClick={close}>
-                <span>
-                  <strong>{item.label}</strong>
-                  <small>{item.description}</small>
-                </span>
-                <ArrowUpRight aria-hidden="true" />
-              </Link>
-            ))}
-          </section>
-        ))}
+        {MENU_GROUPS.filter((group) => group.label !== "Pricing").map((group) => {
+          const isOpen = mobileAccordion === group.label;
+          return (
+            <section
+              key={group.label}
+              className="que-site-nav__mobile-group"
+              aria-labelledby={`mobile-${group.label}`}
+            >
+              <button
+                type="button"
+                className="que-site-nav__mobile-group-header"
+                onClick={() => setMobileAccordion(isOpen ? null : group.label)}
+                aria-expanded={isOpen}
+              >
+                <h2 id={`mobile-${group.label}`}>{group.label}</h2>
+                <ChevronDown aria-hidden="true" data-open={isOpen} />
+              </button>
+              {isOpen && (
+                <div className="que-site-nav__mobile-group-items">
+                  {group.items.map((item) => (
+                    <Link key={item.label} to={item.to} params={item.params} onClick={close}>
+                      <span>
+                        <strong>{item.label}</strong>
+                        <small>{item.description}</small>
+                      </span>
+                      <ArrowUpRight aria-hidden="true" />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
         <Link
           to="/auth"
           search={{ mode: "signup" }}

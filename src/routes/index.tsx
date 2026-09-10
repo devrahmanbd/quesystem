@@ -154,13 +154,13 @@ export const landingHead = ({ loaderData }: { loaderData?: { marketing?: { socia
       meta: [
         ...publicMetaFor("/", {
         keywords: keywordsFor("/"),
-          title: "QUE — Run the work behind every booking",
+          title: "QUE — The booking engine that runs your entire floor",
           description:
-            "QUE connects bookings, people, schedules, resources, and customer communication into one operating system for booking-led teams.",
+            "The booking engine that runs your entire floor. Replace fragmented calendars, eliminate no-shows with card holds, stop double-booked rooms, and automate intake and reminders.",
         }),
         { name: "theme-color", content: "#07111f" },
-        { name: "twitter:title", content: "QUE — The operations layer for booking-led teams" },
-        { name: "twitter:description", content: "A clearer operating flow for booking-led teams." },
+        { name: "twitter:title", content: "QUE — The booking engine that runs your entire floor" },
+        { name: "twitter:description", content: "Eliminate no-shows, stop double-booked rooms, and automate client intake with QUE." },
       ],
       scripts: [
         {
