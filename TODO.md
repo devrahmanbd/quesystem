@@ -171,15 +171,15 @@
 ## Track 3: Shopify/WordPress-Grade Zero-Downtime Canary Deployment & Expand-Contract Migrations
 
 ### Phase 12 — Ingress & Canary Load Balancing Architecture
-- [ ] **12.1.** Create Canary Routing Ingress Configuration (`ops/nginx/canary-upstream.conf`):
+- [x] **12.1.** Create Canary Routing Ingress Configuration (`ops/nginx/canary-upstream.conf`):
   - Configure Blue (`app_blue:3000`) and Green (`app_green:3000`) upstream pools.
   - Support deterministic canary routing via cookie (`que_canary=green`), custom header (`X-Que-Canary-Cohort`), or weighted split (1%, 5%, 25%, 100%).
   - Ensure zero connection drops through `proxy_next_upstream error timeout http_502 http_503 http_504`.
-- [ ] **12.2.** Implement Automated Rollback Circuit Breaker:
+- [x] **12.2.** Implement Automated Rollback Circuit Breaker:
   - Health probe monitor checking `:3000/api/public/healthz` every 2 seconds.
   - Trip condition: HTTP 5xx rate $> 0.5\%$ over rolling 60s window or p95 latency $> 2\times$ baseline.
   - Rollback action: Shift traffic instantly back to Blue in $< 200\text{ms}$ and log critical incident event.
-- [ ] **12.3.** Write Ingress & Rollback Contract Tests (`tests/unit/canary-routing.test.ts`).
+- [x] **12.3.** Write Ingress & Rollback Contract Tests (`tests/unit/canary-routing.test.ts`).
 
 ### Phase 13 — Expand-and-Contract Database Migration Framework
 - [ ] **13.1.** Implement Expand-and-Contract Migration Linter & Runner (`scripts/ops/verify-migration-safety.mjs`):
