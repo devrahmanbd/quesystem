@@ -64,32 +64,32 @@ gsap.registerPlugin(ScrollTrigger);
 const VISUALS = {
   disconnected: {
     src: "/marketing/que-why-disconnected.png",
-    alt: "Diagram contrasting fragmented software silos (disjointed calendar, SMS threads, paper charts, manual card charges) against unified real-time floor scheduling.",
+    alt: "Placeholder: Conceptual diagram contrasting traditional fragmented software silos (disjointed calendar, SMS threads, paper charts, manual card charges) against unified real-time floor scheduling. Isometric layout, red collision alerts vs. calm green lines, 16:9 aspect ratio.",
     label: "THE FRAGMENTED MODEL",
   },
   booking: {
     src: "/marketing/que-product-booking.png",
-    alt: "Unified booking detail view displaying client medical intake history, assigned specialist, room 2, payment deposit hold status, and two-way calendar sync log.",
+    alt: "Placeholder: Unified booking detail view in QUE. Displays client medical intake history, assigned specialist (Dr. Reyes), Room 2 reservation, Stripe deposit hold status, and two-way calendar sync log. Clean high-contrast card UI, 16:9 aspect ratio.",
     label: "QUE — BOOKING RECORD",
   },
   schedule: {
     src: "/marketing/que-product-schedule.png",
-    alt: "Live floor schedule categorizing appointments into Now, Next, and At-Risk states with buffer intervals and staff assignment cards.",
+    alt: "Placeholder: Live floor schedule in QUE categorizing appointments into Now, Next, and At-Risk states with buffer intervals and staff assignment cards. Dark slate background (#07111f), electric lime highlights (#d2ff3f), 16:9 aspect ratio.",
     label: "QUE — OPERATIONAL VIEW",
   },
   team: {
     src: "/marketing/que-product-team.png",
-    alt: "Practitioner and floor staff coordination interface displaying shifts, room assignments, active client sessions, and handover notes.",
+    alt: "Placeholder: Practitioner and floor staff coordination interface in QUE displaying shifts, room assignments, active client sessions, and handover notes. Clean grid, 16:9 aspect ratio.",
     label: "QUE — TEAM SURFACE",
   },
   customer: {
     src: "/marketing/que-product-customer.png",
-    alt: "Client-facing self-service booking portal displaying live verified availability, upfront deposit hold, intake form questions, and instant booking confirmation.",
+    alt: "Placeholder: Client-facing self-service booking portal displaying live verified availability, upfront deposit hold, intake form questions, and instant booking confirmation. Minimal paper-on-dark layout, 4:3 aspect ratio.",
     label: "QUE — CUSTOMER BOOKING SURFACE",
   },
   flow: {
     src: "/marketing/que-home-flow.png",
-    alt: "Signal flow diagram tracking an appointment from initial client reservation through deposit capture, calendar sync, SMS confirmation, and post-visit review.",
+    alt: "Placeholder: Signal flow diagram tracking an appointment from initial client reservation through deposit capture, calendar sync, SMS confirmation, and post-visit review. Glowing vector paths, 16:9 aspect ratio.",
     label: "QUE — SIGNAL FLOW",
   },
 } as const;
@@ -813,10 +813,10 @@ export function QueWhyPage() {
       <PublicSiteNav />
       <main id="que-main-content" tabIndex={-1}>
       {/* 1 — HERO */}
-      <header className="que-flagship__hero que-why-page__hero" aria-label="Why QUE">
+      <header className="que-flagship__hero que-why-page__hero que-mesh-backdrop" aria-label="Why QUE">
         <div className="que-flagship__container que-why-page__container">
-          <p className="que-flagship__eyebrow">
-            <span className="que-flagship__status-dot" aria-hidden="true" />
+          <p className="que-flagship__eyebrow que-pill-shimmer">
+            <span className="que-flagship__status-dot que-icon-pulse" aria-hidden="true" />
             WHY QUE
           </p>
           <h1 className="que-why-page__hero-headline">
@@ -838,14 +838,14 @@ export function QueWhyPage() {
               to="/features"
               onClick={() => track("cta_click", { name: "see_how_que_works", page: "why_que_hero" })}
             >
-              See how QUE works <ArrowRight size={16} strokeWidth={2.6} />
+              See how QUE works <ArrowRight className="que-icon-hover-slide" size={16} strokeWidth={2.6} />
             </Link>
             <Link
               className="que-flagship__secondary-button"
               to="/features"
               onClick={() => track("cta_click", { name: "explore_features", page: "why_que_hero" })}
             >
-              Explore Features <ArrowUpRight size={16} strokeWidth={2.6} />
+              Explore Features <ArrowUpRight className="que-icon-hover-slide" size={16} strokeWidth={2.6} />
             </Link>
           </div>
           <p className="que-flagship__hero-caption que-why-page__hero-caption">

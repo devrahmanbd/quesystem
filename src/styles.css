@@ -35208,5 +35208,167 @@ mark.doc-mark {
 .q-border-coral         { border-color: #ff4f78; }
 .q-border-muted         { border-color: #5d6b7c; }
 
+/* =============================================================================
+ * Modern Motion, Animated Icons & Micro-Interactions
+ * Inspired by: lucide-animated.com, itshover.com, animate-ui.com, motionsites.ai,
+ * shadergradient.co, text-effects.colorion.co, animmasterlab.dev
+ * ============================================================================= */
 
+/* 1. Icon Motion Utilities */
+.que-icon-hover-slide {
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-block;
+  vertical-align: middle;
+}
+:hover > .que-icon-hover-slide,
+button:hover .que-icon-hover-slide,
+a:hover .que-icon-hover-slide {
+  transform: translateX(4px) translateY(-1px);
+}
 
+.que-icon-hover-bounce {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: inline-block;
+}
+:hover > .que-icon-hover-bounce,
+.que-flagship__hero-meta span:hover .que-icon-hover-bounce {
+  transform: scale(1.22) rotate(-6deg);
+}
+
+.que-icon-hover-wiggle {
+  transition: transform 0.25s ease-out;
+  display: inline-block;
+}
+:hover > .que-icon-hover-wiggle,
+.que-flagship__hero-meta span:hover .que-icon-hover-wiggle {
+  transform: rotate(14deg) scale(1.12);
+}
+
+.que-icon-hover-spin {
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-block;
+}
+:hover > .que-icon-hover-spin,
+.que-flagship__hero-meta span:hover .que-icon-hover-spin {
+  transform: rotate(180deg);
+}
+
+.que-icon-pulse {
+  animation: queIconPulse 2.4s ease-in-out infinite;
+}
+@keyframes queIconPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(210, 255, 63, 0.6));
+  }
+}
+
+/* 2. Kinetic Shimmer Pill (text-effects.colorion.co / skiper-ui.com) */
+.que-pill-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.que-pill-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -150%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(210, 255, 63, 0.18) 50%,
+    transparent 100%
+  );
+  animation: queShimmerSweep 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes queShimmerSweep {
+  0% { left: -150%; }
+  50%, 100% { left: 150%; }
+}
+
+/* 3. Ambient Dynamic Gradient Mesh (shadergradient.co / ripplix.com) */
+.que-mesh-backdrop {
+  position: relative;
+  overflow: hidden;
+}
+.que-mesh-backdrop::before {
+  content: '';
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(210, 255, 63, 0.045) 0%, transparent 70%);
+  filter: blur(60px);
+  pointer-events: none;
+  z-index: 0;
+  animation: queGlowFloat 8s ease-in-out infinite alternate;
+}
+.que-mesh-backdrop::after {
+  content: '';
+  position: absolute;
+  bottom: -15%;
+  left: -10%;
+  width: 500px;
+  height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 191, 198, 0.04) 0%, transparent 70%);
+  filter: blur(60px);
+  pointer-events: none;
+  z-index: 0;
+  animation: queGlowFloat 10s ease-in-out infinite alternate-reverse;
+}
+@keyframes queGlowFloat {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(30px, -20px) scale(1.12); }
+}
+
+/* 4. Interactive Card Spotlight Highlight (animmasterlab.dev / vengenceui.com) */
+.que-interactive-card {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.que-interactive-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(210, 255, 63, 0.35) !important;
+  box-shadow: 0 12px 32px -8px rgba(7, 17, 31, 0.8),
+              0 0 16px -2px rgba(210, 255, 63, 0.12);
+}
+
+/* 5. Tactile Button Micro-Press (affaan-m-make-interfaces-feel-better) */
+.que-flagship__primary-button,
+.que-pricing__cta,
+.que-flagship__secondary-button {
+  transition: transform 0.14s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.que-flagship__primary-button:active,
+.que-pricing__cta:active,
+.que-flagship__secondary-button:active {
+  transform: scale(0.975);
+}
+
+/* 6. Reduced Motion Accessibility Support */
+@media (prefers-reduced-motion: reduce) {
+  .que-icon-hover-slide,
+  .que-icon-hover-bounce,
+  .que-icon-hover-wiggle,
+  .que-icon-hover-spin,
+  .que-icon-pulse,
+  .que-pill-shimmer::after,
+  .que-mesh-backdrop::before,
+  .que-mesh-backdrop::after,
+  .que-interactive-card {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

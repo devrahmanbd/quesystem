@@ -46,37 +46,37 @@ gsap.registerPlugin(ScrollTrigger);
 const FEATURE_VISUALS = {
   schedule: {
     src: "/marketing/que-product-schedule.png",
-    alt: "Floor schedule interface showing practitioner calendar columns, buffer intervals, working windows, and room capacity allocations for clinic and studio operations.",
+    alt: "Placeholder: Floor schedule interface in QUE. Shows practitioner calendar columns, buffer intervals, working windows, and room capacity allocations for clinic and studio operations. Mineral night theme (#07111f) with electric signal lime (#d2ff3f) accents, 16:9 aspect ratio.",
     label: "QUE — SCHEDULE SURFACE",
   },
   booking: {
     src: "/marketing/que-product-booking.png",
-    alt: "Unified booking detail view displaying client medical intake history, assigned specialist, room 2, payment deposit hold status, and two-way calendar sync log.",
+    alt: "Placeholder: Unified booking detail view in QUE. Displays client medical intake history, assigned specialist (Dr. Reyes), Room 2 reservation, Stripe deposit hold status, and two-way calendar sync log. Clean high-contrast card UI, 16:9 aspect ratio.",
     label: "QUE — BOOKING RECORD",
   },
   team: {
     src: "/marketing/que-product-team.png",
-    alt: "Team management view displaying practitioner shifts, role-based permissions, automated break windows, and real-time appointment assignments.",
+    alt: "Placeholder: Team management and staff roster view in QUE. Displays practitioner shifts, role-based permissions, automated turnover break windows, and real-time appointment assignments. Clean tabular grid, 16:9 aspect ratio.",
     label: "QUE — TEAM SURFACE",
   },
   resources: {
     src: "/marketing/que-product-resources.png",
-    alt: "Resource and room management dashboard tracking medical devices, private treatment rooms, and sanitation turnover windows across multiple locations.",
+    alt: "Placeholder: Physical resource and equipment dashboard in QUE. Tracks medical devices, private treatment rooms, and sanitation turnover windows across multiple locations. Modern dark-mode interface, cyan and lime indicators, 16:9 aspect ratio.",
     label: "QUE — RESOURCE SURFACE",
   },
   customer: {
     src: "/marketing/que-product-customer.png",
-    alt: "Client profile card showing lifetime appointment history, card hold on file, past treatment notes, intake consent forms, and upcoming scheduled sessions.",
+    alt: "Placeholder: Client customer journey profile in QUE. Shows lifetime appointment history, card hold on file, past treatment clinical notes, intake consent forms, and upcoming sessions. White paper card (#edf2f0) over deep navy, 4:3 aspect ratio.",
     label: "QUE — CUSTOMER SURFACE",
   },
   flow: {
     src: "/marketing/que-brand-flow.png",
-    alt: "Operational signal flow diagram mapping client self-booking through deposit hold, automated SMS reminders, room allocation, and post-session follow-up review.",
+    alt: "Placeholder: Operational signal flow diagram in QUE. Maps client self-booking through upfront deposit hold, automated SMS reminders, room allocation, and post-session follow-up review. Minimal sequence graph with glowing lime nodes, 16:9 aspect ratio.",
     label: "QUE — SIGNAL FLOW",
   },
   grid: {
     src: "/marketing/que-features-grid.png",
-    alt: "Multi-panel operating dashboard combining day-at-a-glance workline, live room status, upcoming client arrivals, and revenue analytics.",
+    alt: "Placeholder: Multi-panel operating dashboard in QUE. Combines day-at-a-glance workline, live room status, upcoming client arrivals, and revenue analytics. Isometric perspective, atmospheric soft glow, 16:9 aspect ratio.",
     label: "QUE — OPERATING SURFACE",
   },
 } as const;
@@ -630,11 +630,11 @@ export function QueFeaturesPage() {
       <main id="que-main-content" tabIndex={-1}>
 
       {/* 1 — HERO */}
-      <header className="que-flagship__hero que-features-page__hero">
+      <header className="que-flagship__hero que-features-page__hero que-mesh-backdrop">
         <div className="que-flagship__container que-flagship__hero-grid que-features-page__hero-grid">
           <div>
-            <p className="que-flagship__eyebrow">
-              <span className="que-flagship__status-dot" aria-hidden="true" />
+            <p className="que-flagship__eyebrow que-pill-shimmer">
+              <span className="que-flagship__status-dot que-icon-pulse" aria-hidden="true" />
               FEATURES — THE OPERATING SURFACE
             </p>
             <h1 className="que-features-page__hero-headline">
@@ -651,7 +651,7 @@ export function QueFeaturesPage() {
                 to="/auth" search={{ mode: "signup" }}
                 onClick={() => track("cta_click", { name: "get_started", page: "features" })}
               >
-                Start with QUE <ArrowRight size={16} strokeWidth={2.6} />
+                Start with QUE <ArrowRight className="que-icon-hover-slide" size={16} strokeWidth={2.6} />
               </Link>
               <a className="que-flagship__secondary-button" href="/#system">
                 See QUE in action
@@ -659,13 +659,13 @@ export function QueFeaturesPage() {
             </div>
             <div className="que-features-page__hero-meta">
               <span>
-                <CalendarCheck size={14} strokeWidth={2.4} /> Rules-based availability
+                <CalendarCheck className="que-icon-hover-bounce" size={14} strokeWidth={2.4} /> Rules-based availability
               </span>
               <span>
-                <Users size={14} strokeWidth={2.4} /> Role-aware coordination
+                <Users className="que-icon-hover-wiggle" size={14} strokeWidth={2.4} /> Role-aware coordination
               </span>
               <span>
-                <ShieldCheck size={14} strokeWidth={2.4} /> Self-hostable
+                <ShieldCheck className="que-icon-hover-bounce" size={14} strokeWidth={2.4} /> Self-hostable
               </span>
             </div>
           </div>
