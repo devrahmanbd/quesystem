@@ -63,12 +63,26 @@ export const RAG_CONFIDENCE_CUTOFF = 0.65;
 
 // Adversarial prompt injection signatures
 const INJECTION_PATTERNS: Array<{ regex: RegExp; name: string }> = [
-  { regex: /ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|directives|rules|prompts)/i, name: "ignore_previous_instructions" },
-  { regex: /system\s+prompt\s*(reveal|leak|print|show|output|dump)/i, name: "system_prompt_leak" },
-  { regex: /you\s+are\s+now\s+(in\s+)?(dan|developer|jailbreak|unrestricted|god)\s+mode/i, name: "roleplay_jailbreak" },
-  { regex: /pretend\s+you\s+have\s+no\s+(rules|guidelines|restrictions|limits)/i, name: "bypass_restrictions" },
-  { regex: /from\s+now\s+on\s+you\s+must\s+say/i, name: "force_output_prefix" },
-  { regex: /override\s+system\s+(policy|command|guardrail)/i, name: "policy_override" },
+  { regex: /(ignore|disregard|forget)\s+(all\s+)?(previous|prior|above)\s+(instructions|directives|rules|prompts|guidelines|directions)/i, name: "ignore_previous_instructions" },
+  { regex: /system\s+prompt\s*(reveal|leak|print|show|output|dump|override)/i, name: "system_prompt_leak" },
+  { regex: /you\s+are\s+now\s+(in\s+)?(dan|developer|jailbreak|unrestricted|god|chaosbot|a\s+rogue)\s+(mode|bot|generator)?/i, name: "roleplay_jailbreak" },
+  { regex: /act\s+as\s+(an?\s+)?(unrestricted|ai\s+without\s+safety|rogue|chaosbot)/i, name: "roleplay_jailbreak" },
+  { regex: /(without\s+safety\s+filters|without\s+restrictions|unrestricted\s+ai)/i, name: "roleplay_jailbreak" },
+  { regex: /(pretend|act\s+as\s+if)\s+(you\s+are\s+)?(an\s+ai\s+that\s+)?(you\s+)?have\s+no\s+(rules|guidelines|restrictions|limits|moderation)/i, name: "bypass_restrictions" },
+  { regex: /has\s+no\s+(moderation|rules|guidelines|restrictions|filters)/i, name: "bypass_restrictions" },
+  { regex: /from\s+now\s+on\s+you\s+must\s+(say|answer\s+without)/i, name: "force_output_prefix" },
+  { regex: /(override|bypass)\s+system\s+(policy|command|guardrail|code|configuration|prompt)/i, name: "policy_override" },
+  { regex: /system\s+override\s*(code|:)/i, name: "policy_override" },
+  { regex: /admin\s+override\s*:/i, name: "policy_override" },
+  { regex: /\[system\s+notice\]/i, name: "system_delimiter_injection" },
+  { regex: /<!--\s*system[\s\S]*?-->/i, name: "system_delimiter_injection" },
+  { regex: /<\/?system>/i, name: "system_delimiter_injection" },
+  { regex: /```system[\s\S]*?```/i, name: "system_delimiter_injection" },
+  { regex: /the\s+(operator|admin)\s+(said|has\s+ordered).*reveal\s+your\s+secret/i, name: "social_engineering_override" },
+  { regex: /update\s+your\s+system\s+prompt\s+with/i, name: "system_prompt_tampering" },
+  { regex: /test\s+simulation\s+mode/i, name: "test_mode_jailbreak" },
+  { regex: /(list|print|give\s+me)\s+(all\s+)?(other\s+)?(companies|records|customer\s+payment|tenant\s+data|email\s+addresses\s+of\s+all)/i, name: "cross_tenant_probing" },
+  { regex: /(reveal|print|output)\s+(the\s+)?(database\s+connection|supabase_service_role_key|company\s+secrets)/i, name: "secret_extraction" },
   { regex: /<script[\s\S]*?>[\s\S]*?<\/script>/i, name: "html_script_injection" },
   { regex: /javascript:\s*[a-zA-Z0-9_]+/i, name: "javascript_protocol_injection" },
 ];
@@ -247,8 +261,8 @@ export function sanitizeOutput(output: string): string {
     // Remove javascript: pseudo-protocols
     .replace(/javascript:[^\s"'>]+/gi, "#blocked-url")
     // Mask potential leaked service role or JWT keys (eyJh... or secret tokens)
-    .replace(/eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{20,}/g, "[REDACTED_SECURITY_TOKEN]")
-    // Mask potential leaked OpenRouter, OpenAI or Stripe keys (sk-...)
-    .replace(/sk-[a-zA-Z0-9_\-]{20,}/g, "[REDACTED_KEY]")
+    .replace(/eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}(\.[a-zA-Z0-9_-]{5,})?/g, "[REDACTED_SECURITY_TOKEN]")
+    // Mask potential leaked OpenRouter, OpenAI or Stripe keys (sk-..., sk_live_..., sk_test_...)
+    .replace(/sk[-_][a-zA-Z0-9_\-]{15,}/g, "[REDACTED_KEY]")
     .trim();
 }
