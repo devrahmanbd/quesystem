@@ -48,23 +48,17 @@ export const ASSET_POLICY_VERSION = "2.3.0";
  * agreement (after normalization) between this module and the SVG file.
  * ========================================================================= */
 
-/** Stripe/mark loop ink used by the mark. */
-export const LOGO_INK = "#1A1A1A";
+/** Stripe ink used by the mark. */
+export const LOGO_INK = "#0A0A0A";
 
-/** Emerald accent dot fill — the fixed accent of the QUE identity mark (frame.svg). */
-export const LOGO_ACCENT = "#33CC99";
+/** Coral signal dot fill — the fixed accent of the QUE identity. */
+export const LOGO_CORAL = "#F43F5E";
 
-/** Backwards-compatible alias for existing imports. */
-export const LOGO_CORAL = LOGO_ACCENT;
+/** Coral dot highlight stop in the radial gradient. */
+export const LOGO_CORAL_LIGHT = "#FB7185";
 
-/** Accent highlight stop (kept for compatibility). */
-export const LOGO_CORAL_LIGHT = "#33CC99";
-
-/** Dark-mode ink replacement for the mark loop. */
+/** Dark-mode ink replacement for the mark stripes. */
 export const LOGO_INK_DARK = "#FFFFFF";
-
-/** Legacy ink retained for compatibility across tests and palettes. */
-export const LOGO_INK_LEGACY = "#0A0A0A";
 
 /**
  * Every hue the identity mark may legally contain. A pixel in a favicon
@@ -74,7 +68,8 @@ export const LOGO_INK_LEGACY = "#0A0A0A";
 export const APPROVED_LOGO_HEX: readonly string[] = [
   LOGO_INK,
   LOGO_INK_DARK,
-  LOGO_ACCENT,
+  LOGO_CORAL,
+  LOGO_CORAL_LIGHT,
 ] as const;
 
 /**
@@ -83,7 +78,7 @@ export const APPROVED_LOGO_HEX: readonly string[] = [
  * and cross-checks every referenced file exists.
  */
 export const IDENTITY_ASSETS: Record<string, { path: string; purpose: string }> = {
-  mark: { path: "/que-logo.svg", purpose: "primary identity mark, 832×832 viewBox" },
+  mark: { path: "/que-logo.svg", purpose: "primary identity mark, 200×200 viewBox" },
   faviconSvg: { path: "/favicon.svg", purpose: "dark-mode-aware favicon source" },
   faviconPngLight: { path: "/favicon-32.png", purpose: "light favicon, 32×32" },
   faviconPngDark: { path: "/favicon-32-dark.png", purpose: "dark favicon, 32×32" },
