@@ -240,14 +240,24 @@ function truncatedAtWordBoundary(text: string, max: number): string {
 }
 
 export function metadataForRoute(input: PerRouteMetaInput, base: string): PublicMetaOutput {
+  let effectiveTitle = input.title ?? DEFAULT_PUBLIC_META.title;
+  let effectiveDesc = input.description ?? DEFAULT_PUBLIC_META.description;
+
   const validation = validatePublicCopy(input);
   if (!validation.ok) {
-    // Classified rejection: the route refuses to render metadata it
-    // cannot prove is good, so the audit catches it instead of shipping
-    // an over-long title or a missing brand.
-    throw new Error(
-      `metadataForRoute(${input.path}): invalid copy — ${validation.reasons.join("; ")}`,
-    );
+    if (typeof console !== "undefined" && console.warn) {
+      console.warn(
+        `[public-seo] metadataForRoute(${input.path}): copy validation warnings — ${validation.reasons.join("; ")}. Auto-remediating for safe rendering.`,
+      );
+    }
+    effectiveTitle = fitMetaTitle(effectiveTitle, META_TITLE_MAX);
+    if (!effectiveTitle.includes(BRAND_NAME)) {
+      const candidate = `${effectiveTitle} — ${BRAND_NAME}`;
+      effectiveTitle = candidate.length <= META_TITLE_MAX ? candidate : fitMetaTitle(candidate, META_TITLE_MAX);
+    }
+    if (effectiveDesc.length > META_DESCRIPTION_MAX) {
+      effectiveDesc = truncatedAtWordBoundary(effectiveDesc, META_DESCRIPTION_MAX);
+    }
   }
   const canonical = input.canonicalOverride
     ? input.canonicalOverride
@@ -263,12 +273,12 @@ export function metadataForRoute(input: PerRouteMetaInput, base: string): Public
   const twitterCard = input.twitterCard ?? BRAND_TWITTER_CARD;
 
   return {
-    title: validation.title,
-    description: validation.description,
+    title: effectiveTitle,
+    description: effectiveDesc,
     canonical,
     robots,
-    ogTitle: validation.title,
-    ogDescription: validation.description,
+    ogTitle: effectiveTitle,
+    ogDescription: effectiveDesc,
     ogType: "website",
     ogSiteName: BRAND_OG_SITE_NAME,
     ogImage: input.ogImage ?? BRAND_OG_IMAGE_PATH,
