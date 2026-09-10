@@ -182,11 +182,11 @@
 - [x] **12.3.** Write Ingress & Rollback Contract Tests (`tests/unit/canary-routing.test.ts`).
 
 ### Phase 13 — Expand-and-Contract Database Migration Framework
-- [ ] **13.1.** Implement Expand-and-Contract Migration Linter & Runner (`scripts/ops/verify-migration-safety.mjs`):
+- [x] **13.1.** Implement Expand-and-Contract Migration Linter & Runner (`scripts/ops/verify-migration-safety.mjs`):
   - Inspects new migrations for disallowed operations: `ALTER TABLE ... DROP COLUMN`, `ALTER TABLE ... ALTER COLUMN TYPE` without dual-write, non-concurrent index creation, or non-null column additions without default.
   - Enforces the 4-phase lifecycle: **Phase 1 (Expand) $\rightarrow$ Phase 2 (Dual-Write) $\rightarrow$ Phase 3 (Switch Read) $\rightarrow$ Phase 4 (Contract)**.
-- [ ] **13.2.** Implement Dual-Write Compatibility Adapters for active entities to ensure Blue and Green containers run simultaneously against the same database schema without write conflicts.
-- [ ] **13.3.** Create Phase Contract Checklist and Contract Migration Template (`supabase/migrations/templates/contract_template.sql`).
+- [x] **13.2.** Implement Dual-Write Compatibility Adapters for active entities to ensure Blue and Green containers run simultaneously against the same database schema without write conflicts.
+- [x] **13.3.** Create Phase Contract Checklist and Contract Migration Template (`supabase/migrations/templates/contract_template.sql`).
 
 ### Phase 14 — Automated Blue/Green Canary CI/CD Orchestration
 - [ ] **14.1.** Create Master Canary Deployment Pipeline Script (`scripts/ops/deploy-canary.sh`):
