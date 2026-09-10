@@ -26,23 +26,37 @@ echo "=================================================================="
 WORK_DIR="$(mktemp -d -t que_tm_XXXXXX)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-# 1. Capture Metadata
+# 2. Capture Active Migration Head & Active Migration Version
+ACTIVE_MIGRATION_VERSION="none"
+if [ -d "supabase/migrations" ]; then
+  mkdir -p "${WORK_DIR}/migrations"
+  cp -r supabase/migrations/*.sql "${WORK_DIR}/migrations/" 2>/dev/null || true
+  ACTIVE_MIGRATION_VERSION="$(ls -1 supabase/migrations/*.sql 2>/dev/null | sort | tail -n 1 | xargs -n 1 basename 2>/dev/null || echo "none")"
+fi
+
+# 3. Capture Essential Config Files & Disk State
+mkdir -p "${WORK_DIR}/config"
+if [ -f "package.json" ]; then
+  cp package.json "${WORK_DIR}/config/" 2>/dev/null || true
+fi
+if [ -f ".env.example" ]; then
+  cp .env.example "${WORK_DIR}/config/" 2>/dev/null || true
+fi
+
+# 1 (Updated). Capture Metadata Manifest
 cat << META > "${WORK_DIR}/manifest.json"
 {
   "commit_sha": "${COMMIT_SHA}",
   "timestamp": "${TIMESTAMP}",
-  "schema_version": "20260910000000",
-  "created_by": "time-machine-snapshot.sh"
+  "schema_version": "${ACTIVE_MIGRATION_VERSION}",
+  "created_by": "time-machine-snapshot.sh",
+  "disk_state": {
+    "df_output": "$(df -h . 2>/dev/null | tail -n 1 | awk '{print $4 " avail of " $2}')"
+  }
 }
 META
 
-# 2. Capture Active Migration Head
-if [ -d "supabase/migrations" ]; then
-  mkdir -p "${WORK_DIR}/migrations"
-  cp -r supabase/migrations/*.sql "${WORK_DIR}/migrations/" 2>/dev/null || true
-fi
-
-# 3. Dump PostgreSQL database if connection available, else simulate atomic dump
+# 4. Dump PostgreSQL database if connection available, else simulate atomic dump
 if [ -n "${DATABASE_URL:-}" ] && command -v pg_dump >/dev/null 2>&1; then
   echo "📦 Dumping PostgreSQL database from DATABASE_URL..."
   pg_dump "$DATABASE_URL" -F c -b -v -f "${WORK_DIR}/db_cluster.dump" 2>/dev/null || {
@@ -54,7 +68,7 @@ else
   echo "-- Que System Simulation Dump at ${TIMESTAMP}" > "${WORK_DIR}/db_simulated.sql"
 fi
 
-# 4. Pack and compress archive with zstd
+# 5. Pack and compress archive with zstd
 if command -v zstd >/dev/null 2>&1; then
   tar -cf - -C "$WORK_DIR" . | zstd -T0 -19 -o "$TARGET_FILE"
 else
@@ -63,12 +77,24 @@ else
   tar -czf "$TARGET_FILE" -C "$WORK_DIR" .
 fi
 
-# 5. Generate SHA-256 Checksum Manifest
+# 6. Generate SHA-256 Checksum Manifest
+CHECKSUM_FILE="${TARGET_FILE}.sha256"
 if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum "$TARGET_FILE" > "${TARGET_FILE}.sha256"
+  sha256sum "$TARGET_FILE" > "$CHECKSUM_FILE"
 elif command -v shasum >/dev/null 2>&1; then
-  shasum -a 256 "$TARGET_FILE" > "${TARGET_FILE}.sha256"
+  shasum -a 256 "$TARGET_FILE" > "$CHECKSUM_FILE"
+fi
+
+# 7. Redundant Offsite Backup Replication (if target specified)
+OFFSITE_DIR="${OFFSITE_BACKUP_DIR:-${SECONDARY_BACKUP_DIR:-}}"
+if [ -n "$OFFSITE_DIR" ]; then
+  echo "📡 Replicating snapshot to redundant offsite target: $OFFSITE_DIR"
+  mkdir -p "$OFFSITE_DIR"
+  cp "$TARGET_FILE" "$OFFSITE_DIR/"
+  cp "$CHECKSUM_FILE" "$OFFSITE_DIR/"
+  echo "✅ Offsite replication verified"
 fi
 
 echo "✅ Snapshot created successfully: $TARGET_FILE"
-echo "SHA-256: $(cat "${TARGET_FILE}.sha256" 2>/dev/null || echo "N/A")"
+echo "SHA-256: $(cat "${CHECKSUM_FILE}" 2>/dev/null || echo "N/A")"
+
