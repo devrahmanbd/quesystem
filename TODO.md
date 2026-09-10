@@ -204,14 +204,14 @@
 ## Track 4: Time-Machine Disaster Recovery & Immutable ML Data Preservation
 
 ### Phase 15 — Time-Machine Snapshot & Point-in-Time Recovery (PITR) Engine
-- [ ] **15.1.** Create Atomic Time-Machine Snapshot Script (`scripts/ops/time-machine-snapshot.sh`):
+- [x] **15.1.** Create Atomic Time-Machine Snapshot Script (`scripts/ops/time-machine-snapshot.sh`):
   - Captures consistent PostgreSQL schema and data dump tagged with Git commit SHA and timestamp (`snapshot_${COMMIT_SHA}_${TIMESTAMP}.tar.zst`).
   - Collects disk state, configuration files, and active migration version.
   - Streams archive to redundant offsite backup target with SHA-256 integrity checksum manifest.
-- [ ] **15.2.** Create Point-in-Time Recovery Engine (`scripts/ops/time-machine-restore.sh`):
+- [x] **15.2.** Create Point-in-Time Recovery Engine (`scripts/ops/time-machine-restore.sh`):
   - Supports rolling back state to any specified snapshot or exact timestamp using WAL replay.
   - Verifies database consistency and executes health probes before releasing to traffic.
-- [ ] **15.3.** Enroll Time-Machine Snapshot Engine into `WORKLOAD_TIERS.tier_0` in [`src/lib/disaster-recovery.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/disaster-recovery.server.ts).
+- [x] **15.3.** Enroll Time-Machine Snapshot Engine into `WORKLOAD_TIERS.tier_0` in [`src/lib/disaster-recovery.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/disaster-recovery.server.ts).
 
 ### Phase 16 — ML Training Data Immortality & PII Pseudonymization Engine
 - [ ] **16.1.** Implement Permanent Training Vault Architecture:

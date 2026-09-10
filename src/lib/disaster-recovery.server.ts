@@ -23,6 +23,21 @@ import { retiredDisasterRecoveryOperation } from "./disaster-recovery-retirement
 
 /** Tables belonging to each workload tier */
 export const WORKLOAD_TIERS = {
+  tier_0: {
+    label: "Continuous Time-Machine PITR & Immutable ML Vault",
+    rpo_seconds: 0, // Continuous WAL streaming / sub-second point-in-time recovery
+    rto_seconds: 300, // 5 minutes recovery objective
+    tables: [
+      "conversation_sessions",
+      "conversation_messages",
+      "visitor_personas",
+      "support_tickets",
+      "time_machine_snapshots",
+      "bookings",
+      "customer_accounts",
+      "companies",
+    ],
+  },
   tier_1: {
     label: "Critical booking data",
     rpo_seconds: 900, // 15 minutes
@@ -216,7 +231,8 @@ export function assessWalArchiveEvidence(
   tier: WorkloadTier = "tier_1",
   now = Date.now(),
 ): WalArchiveEvidence {
-  const threshold_seconds = WORKLOAD_TIERS[tier].rpo_seconds / 3;
+  const rpo = WORKLOAD_TIERS[tier].rpo_seconds;
+  const threshold_seconds = rpo === 0 ? 10 : rpo / 3;
   if (!state || !Number.isFinite(state.gap_seconds) || state.gap_seconds < 0) {
     return {
       state: "unknown",
