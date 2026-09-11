@@ -1,57 +1,31 @@
-## Goal
+# Full review: codebase vs. database.backup
 
-Close the gaps between the v2 self-host plan and the current codebase, in dependency order. Each phase is independently shippable and type-checks clean.
+Goal: a written report that says exactly what the database snapshot contains, what the app expects, and which pieces are missing or mismatched.
 
----
+## What I already confirmed
 
-### Phase 1 — Domain add-on gating & billing (§3.3) — DONE
+- `database.backup` in the project root is a PostgreSQL custom-format dump (v17.6 source, ~1.2 MB, 180 data sections).
+- It covers the app schema (145 app tables) plus the auth, storage, cron and vault system schemas.
+- The migration chain (138 migration files, 146 tables) lines up with the snapshot almost exactly. Only gaps found so far:
+  - `api_key_usage_2026_08` — a monthly partition present in migrations, absent from the snapshot.
+  - `media` and `published_pages` — used in app code but not present as tables in the snapshot (`published_pages` is likely a view; `media` needs confirming).
 
-- Hard-gate `addTenantDomain` on `plans.allow_custom_domain` plus a per-plan domain count (`quota_enforce` pattern already in `src/lib/quota-enforce.ts`).
-- Migration: add `plans.max_custom_domains` (int, default 1) and a `domain_addon` SKU marker column.
-- UI: `/dashboard/domains` shows quota used/remaining, disables Add when exhausted, links to upgrade.
-- Pro-ration on downgrade recorded through existing `wallet_ledger`.
+So the shape is broadly right. The "missing pieces" are most likely at the level of data, functions, policies and constraints rather than tables — which is exactly what the review will pin down.
 
-### Phase 2 — Adapter layer (§6.1, M2) — DONE
+## Review steps
 
-Create `src/lib/adapters/` with narrow interfaces + default drivers:
+1. **Restore the snapshot into a disposable local database** in the sandbox (throwaway cluster, mock auth schema, nothing touching any live database) so it can be inspected as a real database rather than guessed at from the file.
+2. **Inventory what actually restored**: per-table row counts, views, functions/RPCs, triggers, enums, indexes, foreign keys, extensions, RLS status and policy counts. Record every restore error or skipped object.
+3. **Compare against the migration chain**: replay-order check, objects migrations create that the snapshot lacks, objects the snapshot has that no migration creates (drift), and enum values or columns that differ.
+4. **Compare against the app code**: every table, view and RPC the app calls, checked against what exists in the restored database — including the RPCs relied on by booking, availability, blocklist, permission and webhook paths, and the tables with zero rows that the app treats as required (plans, permissions, role/permission mappings, feature flags, settings).
+5. **Check tenancy and access safety**: tables carrying tenant data with RLS disabled or no policy, missing Data API grants, and public-read policies that expose more than intended.
+6. **Write the report** to `docs/DATABASE-BACKUP-ANALYSIS.md`, ordered by severity, each finding naming the table/function, what the app expects, what the snapshot has, and the concrete fix (migration, seed, or code change).
 
-```text
-adapters/
-  cache.ts     Redis (REST/Webdis) | in-memory fallback
-  queue.ts     RabbitMQ over HTTP mgmt API | Postgres table fallback
-  storage.ts   S3/MinIO signed URLs | Supabase storage fallback
-  mail.ts      SMTP-over-HTTP | existing notifications.server
-  errors.ts    OTLP/GlitchTip | existing error-capture
-```
+Step 6 is the deliverable. No application code, migrations or live data are changed in this pass — the report proposes the fixes, and a follow-up pass can apply the ones you approve.
 
-Each driver is env-selected and no-ops safely when unconfigured (same pattern as the Redis allow-list writer). Then point `rate-limit.server.ts` at `cache.ts` (Redis token bucket, Postgres RPC as fallback).
+## Technical notes
 
-### Phase 3 — ACME retry queue + drift alerting (§2.3, §3.5, §8) — DONE
-
-- `acme_retry` queue rows + backoff consumer folded into the existing verify cron.
-- Reconciler already diffs Postgres vs Redis; emit drift/failure counters into `platform_observability`.
-- New Grafana dashboards `ops/grafana/dashboards/tls-edge.json` and `tenant-domains.json`; Prometheus rules for cert-expiry <7d, ACME failure >2%, allow-list drift.
-
-### Phase 4 — Registrar adapter (§3.4) — DONE
-
-`src/lib/registrar/` with `search/register/renew/setRecords` interface, a Namecheap driver, and a null driver. "Buy domain" button hidden unless `REGISTRAR_PROVIDER` is set.
-
-### Phase 5 — Node dual-target runtime (M1) — DONE
-
-`bun run build:node`, `RUNTIME=node|worker` flag, verify no Worker-only APIs in server code, systemd/PM2 notes in DEPLOYMENT.md.
-
-### Phase 6 — Tests & docs (M8/M9) — DONE
-
-- `tests/e2e/tenant-domain.spec.ts` (add → verify stub → allow-list assertion).
-- k6 SNI-storm script; DR playbook + operator runbook additions.
-
-Not in scope (infra, not code): Patroni/PgBouncer/Sentinel/MinIO EC cluster build-out (M6) and self-hosted GoTrue migration (M3) — those are server provisioning tasks and belong in Ansible, not this repo's app code.
-
----
-
-## Technical details
-
-- All new env reads happen inside handlers, never at module scope.
-- Adapters degrade to today's behaviour when env is unset, so preview keeps working.
-- Migrations follow CREATE TABLE → GRANT → RLS → POLICY ordering.
-- Order of execution: 1 → 2 → 3 → 4 → 5 → 6; I'll pause after each phase for a type check.
+- Restore target: local throwaway cluster in `/tmp`, following the pattern already in `scripts/dev-local-postgres.sh` (mock `auth` schema, `authenticated`/`anon`/`service_role` roles) so RLS policies and `auth.uid()`-based functions restore cleanly.
+- The snapshot's `auth.users`, `storage.objects` and `vault.secrets` sections are restored for structural comparison only; no credential values are printed, logged, or included in the report.
+- Migration replay check uses the existing `supabase/migrations` order; findings reference migration filenames.
+- Row counts and drift tables are included as summary tables in the report, not raw dumps of data.
