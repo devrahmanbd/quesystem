@@ -276,14 +276,8 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 </h2>
               </div>
               <div className="mt-12 grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {useCases.map((u, idx) => {
-                  const badgeClasses = [
-                    "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]",
-                    "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
-                    "bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]",
-                    "bg-[#FFF1F3] text-[#BE123C] border-[#FFE4E8]",
-                  ];
-                  const badgeClass = badgeClasses[idx % badgeClasses.length];
+                {useCases.map((u) => {
+                  const badgeClass = "bg-[#EFF6FF] text-[#1877F2] border-[#BFDBFE]";
                   return (
                     <article
                       key={u.title}

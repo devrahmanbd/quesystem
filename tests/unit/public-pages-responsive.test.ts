@@ -173,4 +173,25 @@ describe("Anti-Slop & Cheerful Design Verification", () => {
     const index = read("src/routes/index.tsx");
     expect(index).not.toContain("99.999% uptime guaranteed");
   });
+
+  it("enforces single primary accent discipline and eliminates rogue rose accents in public navigation", () => {
+    const css = read("src/styles.css");
+
+    // Nav bar uses Electric Blue for primary action, eyebrow, and badges
+    expect(css).toContain(".que-site-nav__eyebrow {\n  color: #1877F2;");
+    expect(css).toContain(".que-site-nav__mega-item em {\n  padding: 2px 7px;\n  border-radius: 999px;\n  color: #1877F2;");
+    expect(css).toContain(".que-site-nav__mega-item small {\n  max-width: 220px;\n  color: #334155;");
+
+    // Hero gradient does not contain pink background
+    expect(css).not.toContain("background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 60%, #FFF5F6 100%)");
+    expect(css).toContain("linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 60%, #F0F7FF 100%)");
+  });
+
+  it("enforces typography discipline without rogue serif fallbacks in prose or why page", () => {
+    const css = read("src/styles.css");
+
+    // Headings lock to Sora
+    expect(css).toContain('.doc-prose h4 {\n  font-family: var(--font-display, "Sora", sans-serif);');
+    expect(css).not.toContain("ui-serif, Georgia, serif");
+  });
 });

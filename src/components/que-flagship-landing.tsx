@@ -994,24 +994,13 @@ function PricingCalloutScene() {
   return (
     <section
       id="pricing-callout"
-      className="que-flagship__section"
-      style={{
-        background: "#FFF5F6",
-        borderTop: "1px solid #FFE4E8",
-        borderBottom: "1px solid #FFE4E8",
-      }}
+      className="que-flagship__section bg-[#F8FAFC] border-y border-[#E2E8F0]"
       aria-labelledby="pricing-callout-title"
     >
       <div className="que-flagship__container">
         <div className="que-flagship__section-intro" data-que-reveal>
-          <div
-            className="que-flagship__eyebrow que-pill-shimmer inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider mb-4"
-            style={{ background: "#FFF5F6", border: "1px solid #FFE4E8", color: "#BE123C" }}
-          >
-            <span
-              className="w-2 h-2 rounded-full inline-block animate-pulse"
-              style={{ background: "#F43F5E" }}
-            />{" "}
+          <div className="que-flagship__eyebrow que-pill-shimmer inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider mb-4 bg-[#EFF6FF] border border-[#BFDBFE] text-[#1877F2]">
+            <span className="w-2 h-2 rounded-full inline-block animate-pulse bg-[#1877F2]" />{" "}
             SIMPLE, FLAT PRICING · ZERO TAKE RATES
           </div>
           <h2 id="pricing-callout-title" style={{ color: "#0F172A" }}>
@@ -1059,7 +1048,7 @@ function PricingCalloutScene() {
           </div>
 
           <div className="bg-white rounded-xl p-8 border-2 border-[#1877F2] shadow-md relative flex flex-col justify-between">
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#BE123C] text-white text-[12px] font-bold uppercase tracking-wider px-3.5 py-0.5 rounded-full shadow-xs">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#1877F2] text-white text-[12px] font-bold uppercase tracking-wider px-3.5 py-0.5 rounded-full shadow-xs">
               Most Popular for Clinics
             </div>
             <div>

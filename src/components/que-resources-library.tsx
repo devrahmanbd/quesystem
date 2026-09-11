@@ -230,9 +230,9 @@ export const FAQS = [
 ];
 
 const ACCENT_HEX: Record<string, string> = {
-  lime: "#d2ff3f",
-  aqua: "#6fd8ff",
-  violet: "#a78bfa",
+  lime: "#1877F2",
+  aqua: "#0284C7",
+  violet: "#7C3AED",
 };
 
 /* ================================================================ section */
@@ -282,10 +282,15 @@ function SectionIntro({
 
 /* ================================================================ card */
 function FormatBadge({ format, accent }: { format: string; accent: string }) {
+  const hex = ACCENT_HEX[accent] || "#1877F2";
   return (
     <span
       className="que-resources__badge"
-      style={{ color: ACCENT_HEX[accent], borderColor: `color-mix(in srgb, ${ACCENT_HEX[accent]} 42%, transparent)` }}
+      style={{
+        color: hex,
+        backgroundColor: `color-mix(in srgb, ${hex} 10%, transparent)`,
+        borderColor: `color-mix(in srgb, ${hex} 28%, transparent)`,
+      }}
     >
       {format.toUpperCase()}
     </span>
