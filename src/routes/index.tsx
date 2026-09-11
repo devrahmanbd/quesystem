@@ -425,7 +425,7 @@ export function Landing() {
 
   const config = marketing ?? { plans: [], social: emptySocial, trustLogos: [] };
   return (
-    <div ref={rootRef} className="que-public" data-motion="reduced" data-transparency="reduced">
+    <div ref={rootRef} className="que-public" data-motion="standard" data-transparency="standard">
       <QueFlagshipLanding />
     </div>
   );
