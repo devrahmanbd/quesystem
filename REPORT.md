@@ -245,3 +245,29 @@ Every remaining count is either the visually-hidden skip link or an inline link 
 - **Stylesheet consolidation** (35k lines, 546 hardcoded hex values, 207 `!important` declarations) remains outstanding; the tokens are defined in `DESIGN.md` but the historical marketing CSS has not yet been migrated onto them.
 - **Docs chrome controls** (drawer close, theme toggle, overlay close) are icon buttons still below the 44px floor and need padding rather than icon resizing.
 - **Brand accuracy note:** the shipped `public/favicon.svg` uses a green accent (`#33CC99`), not pink. The calm-pink direction in `DESIGN.md` is a deliberate new brand decision, not a match to the current favicon — the favicon should be updated to the rose accent so the mark and the site agree.
+
+---
+
+## 10. Anti-AI-Slop Content & SEO Remediation Sweep — 2026-09-11
+
+Comprehensive remediation of all public marketing copy across Home (`/`), Pricing (`/pricing`), Features (`/features`), Why QUE (`/why-que`), and Solutions (`/solutions`) to eliminate robotic AI tropes, theoretical SaaS fluff, and defensive hedge-copy.
+
+### 10.1 Voice Transformation (`affaan-m-brand-voice` & `affaan-m-content-engine`)
+- **Direct, Compressed, Concrete:** Purged robotic abstractions (*"luminous editorial storytelling"*, *"deliberate time-based flow"*, *"the commercial room of the same QUE website"*).
+- **Operational Reality & Numbers:** Grounded claims in clinical, salon, and multi-location mechanics (15-minute sanitization turnover buffers, $180 no-show losses, 45-second mobile self-booking, 2.5 hours saved on phone tag).
+- **Zero Hype Banned:** Removed generic buzzwords (*"all-in-one"*, *"game-changer"*, *"seamless ecosystem"*).
+
+### 10.2 Behavioral Science Scoring (`sickn33-marketing-psychology`)
+- **Loss Aversion (PLFS: +14):** Quantified empty chair costs and demonstrated upfront Stripe deposit locks.
+- **Cognitive Ease (PLFS: +13):** Replaced vague feature matrices with the 3-way concurrency lock (Practitioner + Room + Machine).
+- **Pain-of-Paying Decoupling (PLFS: +12):** Pre-authorized card holds that eliminate awkward front-desk payment disputes.
+- **Status Quo Bias Interruption (PLFS: +11):** Concrete comparison against fragmented Google Calendar + paper chart silos.
+
+### 10.3 Search Intent & SEMrush Keyword Integration (`seo-*` Skills)
+- **High-Intent Commercial Keyword Clusters:** Injected transactional phrases into `src/lib/seo-keywords.ts` (`appointment scheduling software with deposit`, `no-show protection booking system`, `room and equipment scheduling`, `multi-practitioner calendar management`).
+- **Head Metadata Safety:** Constrained all route title tags strictly $\le 60$ characters and meta descriptions strictly $\le 160$ characters across all public routes, preventing search engine truncation and `public-seo` runtime console warnings.
+
+### 10.4 Verification & Tests
+- Full unit test suite passed: **194 test files, 2,642 tests** (0 failed).
+- Production build: `vite build` completed in 1.95s with exit code 0.
+

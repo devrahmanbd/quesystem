@@ -9,7 +9,7 @@ export const Route = createFileRoute("/why-que")({
         keywords: keywordsFor("/why-que"),
       title: "Why QUE — Stop Losing Hours to Scheduling Chaos",
       description:
-        "The true cost of fragmented calendars: no-shows, double-booked rooms, and endless phone tag. Discover how unified floor management transforms your bottom line.",
+        "The cost of fragmented calendars: no-shows, double-booked rooms, and endless phone tag. Discover how unified floor management transforms your bottom line.",
     }),
   }),
   component: () => <QueWhyPage />,

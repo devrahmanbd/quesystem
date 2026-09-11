@@ -160,7 +160,7 @@ export const META_DESCRIPTION_MAX = 160;
 export const DEFAULT_PUBLIC_META = {
   title: `${BRAND_NAME} — ${BRAND_TAGLINE}`,
   description:
-    "QUE books, schedules, and follows up with customers in one deliberate time-based flow — editorial public profiles and an operating system for time-based teams.",
+    "QUE connects availability, treatment rooms, and Stripe deposits in one reliable booking engine — zero no-shows for clinics, salons, and time-based teams.",
 };
 
 /** Validate a title/description pair before it ships to the browser head.
