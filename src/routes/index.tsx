@@ -156,7 +156,7 @@ export const landingHead = ({ loaderData }: { loaderData?: { marketing?: { socia
         keywords: keywordsFor("/"),
           title: "QUE — The booking engine that runs your entire floor",
           description:
-            "The booking engine that runs your entire floor. Replace fragmented calendars, eliminate no-shows with card holds, stop double-booked rooms, and automate intake and reminders.",
+            "QUE runs your appointment floor: eliminate no-shows with Stripe card holds, stop double-booked treatment rooms, and automate client intake and reminders.",
         }),
         { name: "theme-color", content: "#07111f" },
         { name: "twitter:title", content: "QUE — The booking engine that runs your entire floor" },

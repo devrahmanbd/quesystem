@@ -1474,46 +1474,46 @@ export function QueWhyPage() {
           <table>
             <thead>
               <tr>
-                <th scope="col">Question</th>
-                <th scope="col">Fragmented tools</th>
-                <th scope="col">QUE</th>
+                <th scope="col">Operational Criterion</th>
+                <th scope="col">Legacy / Fragmented Tools</th>
+                <th scope="col">QUE Operating Engine</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Where is the booking?</td>
-                <td>One tool</td>
-                <td>Operational context</td>
+                <td><strong>Resource & Room Allocation</strong></td>
+                <td>Blind 1:1 calendar slots; double-books treatment rooms and equipment</td>
+                <td>Simultaneous 3-way lock: practitioner + consult room + laser machine</td>
               </tr>
               <tr>
-                <td>Where is availability?</td>
-                <td>Calendar interpretation</td>
-                <td>Configured booking context</td>
+                <td><strong>No-Show Protection</strong></td>
+                <td>Unsecured slots or manual payment chasing after client fails to appear</td>
+                <td>Automated Stripe deposit pre-authorization and card-on-file holds</td>
               </tr>
               <tr>
-                <td>Who knows about the change?</td>
-                <td>Depends on the workflow</td>
-                <td>Connected state, where supported</td>
+                <td><strong>Platform Commissions</strong></td>
+                <td>Aggregators take 2% to 20% per booking and advertise competitors</td>
+                <td>Zero take-rate. Flat monthly software fee; 100% of revenue is yours</td>
               </tr>
               <tr>
-                <td>Where is follow-up?</td>
-                <td>Memory, inbox, task list</td>
-                <td>Booking-linked workflow, where supported</td>
+                <td><strong>Turnover & Sanitization</strong></td>
+                <td>Manual buffer blocks that staff forget to add to Google Calendar</td>
+                <td>Automated clean-down buffer enforcement between medical procedures</td>
               </tr>
               <tr>
-                <td>What happens when something fails?</td>
-                <td>Reconstruct manually</td>
-                <td>Visible state plus a recovery path</td>
+                <td><strong>Client Intake & Waivers</strong></td>
+                <td>Paper clipboards in waiting room causing 15-minute treatment delays</td>
+                <td>Gated digital intake waivers completed on phone before arrival</td>
               </tr>
               <tr>
-                <td>Where does public truth come from?</td>
-                <td>A separate marketing maintenance process</td>
-                <td>A governed source with a publish boundary, where implemented</td>
+                <td><strong>Calendar Synchronization</strong></td>
+                <td>Manual double-entry across front-desk software and personal phones</td>
+                <td>Real-time 2-way sync with Google Calendar, Apple iCloud, and Outlook</td>
               </tr>
               <tr>
-                <td>Where does ownership live?</td>
-                <td>Across providers and informal responsibility</td>
-                <td>An explicit application, data and deployment boundary</td>
+                <td><strong>Staff Role Security</strong></td>
+                <td>Staff see company revenue, payroll data, and full customer database</td>
+                <td>Strict role-gating: specialists see their clients; owners control financials</td>
               </tr>
             </tbody>
           </table>

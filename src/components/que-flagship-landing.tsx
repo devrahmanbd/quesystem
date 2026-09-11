@@ -71,60 +71,60 @@ const chapters = [
   {
     id: "bookings",
     eyebrow: "UNIFIED BOOKINGS",
-    title: "Every appointment arrives with staff, room, and notes attached.",
-    copy: "In traditional calendars, a booking is just a text block on a grid. In QUE, an appointment is a complete record: the patient intake form, practitioner assignment, room reservation, deposit status, and automated reminders in one screen. Your reception never has to open three tabs to prepare a visit.",
+    title: "Every appointment arrives with assigned staff, reserved room, and intake notes attached.",
+    copy: "In generic calendar apps, a booking is just a floating text box. In QUE, an appointment is a complete operational record: digital medical intake, assigned specialist, consult room reservation, Stripe card deposit, and two-way SMS reminder. Front desk never has to cross-check three tabs to seat a patient.",
   },
   {
     id: "schedule",
     eyebrow: "AUTOMATED CAPACITY",
-    title: "Availability governed by real rules, not manual memory.",
-    copy: "Set service durations, clean-down buffers, and practitioner hours once. When a client books, QUE checks practitioner availability, room vacancy, and equipment readiness simultaneously. When a cancellation occurs, the slot reopens instantly.",
+    title: "Availability calculated by 3-way constraints, not receptionist memory.",
+    copy: "Set treatment durations, 15-minute sanitization buffers, and practitioner rosters once. When a client books online, QUE verifies practitioner hours, room vacancy, and laser/machine readiness simultaneously. When an appointment is cancelled, that slot returns to your live website in seconds.",
   },
   {
     id: "team",
     eyebrow: "ROLE-AWARE TEAMS",
-    title: "Practitioners see their day. Owners see the business.",
-    copy: "Give staff clean, focused schedules showing only their clients and treatment notes. Keep sensitive payroll, administrative settings, and client contact directories protected behind role-based access control.",
+    title: "Practitioners see their schedule. Owners protect their business.",
+    copy: "Give specialists clean, distraction-free day views showing only their clients and treatment notes. Keep sensitive payroll, revenue reports, administrative settings, and confidential contact books strictly locked behind role-based permissions.",
   },
   {
     id: "customers",
-    eyebrow: "SEAMLESS CLIENT JOURNEY",
-    title: "Zero-friction booking that stops no-shows with deposits.",
-    copy: "Clients book self-serve in under 45 seconds from any phone or browser. Require deposits, card-on-file holds, or upfront payments at checkout to cut no-shows by up to 85% without awkward phone calls.",
+    eyebrow: "ZERO-FRICTION BOOKING",
+    title: "Self-serve client booking that stops no-shows with card holds.",
+    copy: "Clients book in 45 seconds from any phone or browser. Pre-authorize card holds or require upfront deposits through Stripe to cut no-shows by up to 85% without awkward reception disputes.",
   },
   {
     id: "resources",
     eyebrow: "EQUIPMENT & ROOMS",
     title: "Never double-book a treatment room or machine again.",
-    copy: "A booking can only be confirmed if the practitioner, the room, and the required equipment are all free at that exact time. Prevent embarrassing schedule collisions and lost appointment revenue permanently.",
+    copy: "An appointment is only confirmed when practitioner, room, and equipment are all free at that exact time. Prevent embarrassing hallway collisions, delayed patients, and lost chair revenue permanently.",
   },
 ] as const;
 
 type ChapterId = (typeof chapters)[number]["id"];
 
 const chain = [
-  { label: "1. Client Booking", detail: "24/7 self-service booking from your website, Instagram, or direct link." },
-  { label: "2. Deposit Lock", detail: "Credit card hold or deposit collected instantly via Stripe or Apple Pay." },
-  { label: "3. Rule Calculation", detail: "Staff hours, room vacancy, and equipment readiness verified simultaneously." },
-  { label: "4. Digital Intake", detail: "Medical intake, waiver, or preference forms collected before arrival." },
-  { label: "5. Calendar Sync", detail: "Real-time 2-way sync with Google, Apple, and Outlook calendars." },
-  { label: "6. Automated SMS", detail: "Instant confirmation and intelligent reminder waves sent to client and staff." },
-  { label: "7. The Appointment", detail: "Front desk and practitioner see identical, updated visit notes." },
-  { label: "8. Smart Rebooking", detail: "Automated post-care follow-up and one-tap rebooking link dispatched." },
+  { label: "1. Client Self-Books", detail: "24/7 web or mobile booking in under 45 seconds from your site or Instagram." },
+  { label: "2. Deposit Pre-Authorized", detail: "Stripe card hold or partial deposit locks the commitment before calendar confirmation." },
+  { label: "3. 3-Way Constraint Engine", detail: "Simultaneously verifies practitioner shift, treatment room vacancy, and equipment readiness." },
+  { label: "4. Digital Waiver & Intake", detail: "Medical intake questions, allergies, and consent signed before arrival." },
+  { label: "5. Real-Time 2-Way Sync", detail: "Instantly synchronizes across Google Calendar, Apple, and Outlook in milliseconds." },
+  { label: "6. Automated SMS Dispatch", detail: "Branded confirmation text and 24-hour reminder wave sent with one-tap reschedule rules." },
+  { label: "7. Floor Execution", detail: "Reception and practitioner view identical client notes, allergies, and consult room assignments." },
+  { label: "8. Timed Retention Recall", detail: "Automated aftercare check-in and rebooking prompt dispatched based on treatment cycle." },
 ];
 
 const fragments = [
-  { label: "Phone Tag & SMS", detail: "Reception spends hours rescheduling" },
-  { label: "Paper Intake Forms", detail: "Clients fill clipboards in waiting room" },
-  { label: "Room Collisions", detail: "Two practitioners booking the same laser" },
-  { label: "No-Show Revenue Loss", detail: "Empty chairs costing thousands monthly" },
+  { label: "Phone Tag & Text Chaos", detail: "2.5 hours lost per day rescheduling over SMS and voicemail" },
+  { label: "Clipboard Intake Delays", detail: "Patients filling paper forms in waiting rooms eats into treatment time" },
+  { label: "Room & Laser Collisions", detail: "Two practitioners promised the same consult room or device at 2 PM" },
+  { label: "Unprotected No-Shows", detail: "An empty $180 slot with zero deposit collected is gone forever" },
 ];
 
 const depth = [
   {
     eyebrow: "REAL AVAILABILITY",
     title: "Stop spending your morning untangling double-bookings.",
-    copy: "Define appointment durations, turnover buffers, and working hours once. When a booking lands, QUE recalculates room, machine, and practitioner schedules in milliseconds. No more frantic morning staff meetings.",
+    copy: "Set appointment lengths, clean-down buffers, and working hours once. When a booking lands, QUE recalculates room, machine, and practitioner schedules in milliseconds. No more frantic morning staff meetings.",
     outcome: "Eliminates room collisions and scheduling conflicts completely.",
     image: CHAPTER_EVIDENCE.schedule,
   },
@@ -145,7 +145,7 @@ const depth = [
   {
     eyebrow: "AUTOMATED REBOOKING",
     title: "Keep your chairs full without manual phone calls.",
-    copy: "After every appointment, QUE queues the next action: after-care instructions, review collection, and timely rebooking invitations timed to your service cycle.",
+    copy: "After every appointment, QUE queues the next action: aftercare instructions, review collection, and timely rebooking invitations timed to your service cycle.",
     outcome: "High client retention becomes an automated system, not a chore.",
     image: CHAPTER_EVIDENCE.bookings,
   },
@@ -154,46 +154,46 @@ const depth = [
 const capabilities = [
   {
     icon: CalendarDays,
-    label: "Booking engine",
-    copy: "Real availability, real capacity, one record.",
+    label: "3-Way Availability Lock",
+    copy: "Simultaneous checks for practitioner, room, and equipment before confirming.",
   },
   {
     icon: CalendarCheck,
-    label: "Schedule rules",
-    copy: "Rules enforce the day instead of memory.",
+    label: "Deposit & Card Holds",
+    copy: "Stripe pre-authorization cuts no-shows and recovers late cancellation revenue.",
   },
   {
     icon: Users,
-    label: "Role-aware surfaces",
-    copy: "Owners, staff, and customers each get theirs.",
+    label: "Role-Gated Workspaces",
+    copy: "Staff view their schedule and client notes; owners control rates and payroll.",
   },
-  { icon: MapPin, label: "Resource tracking", copy: "Rooms, equipment, and capacity stay honest." },
+  { icon: MapPin, label: "Resource Sanitation Buffers", copy: "Enforce 15-minute clean-down windows automatically between procedures." },
   {
     icon: BellRing,
-    label: "Built-in communication",
-    copy: "Reminders and updates travel with the booking.",
+    label: "Two-Way SMS Reminders",
+    copy: "Direct confirmation links and directions sent straight to client phones.",
   },
-  { icon: Zap, label: "Follow-up states", copy: "The next visit starts before this one ends." },
+  { icon: Zap, label: "Smart Rebooking Cadence", copy: "Automated treatment recall reminders timed to your service cycle." },
 ];
 
 const moments = [
   {
     id: "owner",
-    tab: "Morning",
-    headline: "Know what needs attention before the day gets busy.",
-    copy: "Open QUE and the whole day is already laid out: who is booked, what needs attention, and what capacity remains. The operational overview replaces the first ten messages of the day.",
+    tab: "Morning (7:30 AM)",
+    headline: "See every practitioner caseload, room reservation, and deposit before doors unlock.",
+    copy: "Open QUE and the entire day is already organized: who is booked, which rooms are reserved, and what deposits are secured. The operational overview eliminates the morning scramble and missing client charts.",
   },
   {
     id: "staff",
-    tab: "During the day",
-    headline: "When something changes, the right people see it.",
-    copy: "A cancellation, a late arrival, a room conflict — the change lands on the surfaces of exactly the people it affects. State moves through the system instead of through memory.",
+    tab: "Midday (1:15 PM)",
+    headline: "When a client reschedules, the room buffer adjusts and staff are notified instantly.",
+    copy: "A cancellation, a late arrival, or an extended procedure updates the floor in real time. Your assigned specialist receives the alert on their phone without the front desk shouting down the corridor.",
   },
   {
     id: "customer",
-    tab: "End of day",
-    headline: "Finish with fewer loose ends.",
-    copy: "Closing is a state, not a ritual. Follow-ups are queued, confirmations are sent, and tomorrow's shape is already visible. The day ends on a record, not on recollection.",
+    tab: "Evening (6:00 PM)",
+    headline: "Intakes filed, payments reconciled, and tomorrow's SMS waves dispatched.",
+    copy: "Closing is fast and predictable. Completed treatment notes are saved, Stripe deposits are balanced, and 24-hour reminder texts for tomorrow are already queued. Staff leave on time.",
   },
 ];
 
@@ -372,12 +372,9 @@ export function QueFlagshipLanding() {
           <div className="que-flagship__container">
             <div className="que-flagship__section-intro" data-que-reveal>
               <p className="que-flagship__section-label">THE PROBLEM EVERY BOOKING HIDES</p>
-              <h2 id="chain-title">A booking is only the beginning.</h2>
+              <h2 id="chain-title">A booking is never just a time slot.</h2>
               <p>
-                Behind every appointment sits a chain of work — the customer, the booking, the
-                schedule, the people, the resources, the payment, the communication, the follow-up.
-                When the chain is visible, no one has to remember it. When it is hidden, someone
-                always pays for it.
+                Behind every appointment sits an unyielding operational chain: patient intake, practitioner shifts, consult room sanitation, Stripe deposit holds, automated SMS reminders, and post-care recalls. When any link breaks, the business loses revenue or double-books a room.
               </p>
             </div>
             <ol
@@ -397,8 +394,7 @@ export function QueFlagshipLanding() {
               ))}
             </ol>
             <p className="que-flagship__chain-note" data-que-reveal>
-              Eight pieces of work, one connected record. That is the difference between a calendar
-              and an operating system.
+              Eight operational links, one unified record. That is the difference between a passive calendar grid and an active booking engine.
             </p>
           </div>
         </section>
@@ -414,11 +410,10 @@ export function QueFlagshipLanding() {
         >
           <div className="que-flagship__container">
             <div className="que-flagship__section-intro" data-que-reveal>
-              <p className="que-flagship__section-label">SEE THE SYSTEM MOVE</p>
-              <h2 id="system-title">See how QUE keeps the day moving.</h2>
+              <p className="que-flagship__section-label">THE 5 CORE WORKFLOWS</p>
+              <h2 id="system-title">How QUE coordinates your entire floor.</h2>
               <p>
-                Five surfaces, one system. Pick a chapter and watch how the day stays coordinated
-                without meetings, spreadsheets, or shared inboxes.
+                Five connected operational surfaces. Select a workflow below to see how practitioners, consult rooms, equipment, and customer deposits stay locked in real time.
               </p>
             </div>
             <div className="que-flagship__chapter-layout">
@@ -467,11 +462,10 @@ export function QueFlagshipLanding() {
         >
           <div className="que-flagship__container que-flagship__moments-grid">
             <div className="que-flagship__section-intro" data-que-reveal>
-              <p className="que-flagship__section-label">WHAT THE DAY FEELS LIKE</p>
-              <h2 id="moments-title">Your team gets their focus back.</h2>
+              <p className="que-flagship__section-label">OPERATIONAL RHYTHM</p>
+              <h2 id="moments-title">No more running the floor on memory and sticky notes.</h2>
               <p>
-                The quiet value of an operating system is not speed. It is that the work stops
-                living in people's heads. Morning, midday, and closing each have one place to look.
+                The real payoff of an active booking engine is calm execution. Front desk, practitioners, and practice owners check one unified floor schedule from morning setup to evening lock-up.
               </p>
               <div
                 className="que-flagship__moment-switcher"
@@ -532,8 +526,8 @@ export function QueFlagshipLanding() {
         <section id="conversion" className="que-flagship__closing que-flagship__section">
           <div className="que-flagship__container que-flagship__closing-inner">
             <div>
-              <p className="que-flagship__section-label">READY WHEN THE DAY IS</p>
-              <h2>Give your team a better way to run the day.</h2>
+              <p className="que-flagship__section-label">UPGRADE YOUR FLOOR OPERATIONS</p>
+              <h2>Stop losing billable hours to empty chairs and double-bookings.</h2>
             </div>
             <div className="que-flagship__closing-actions">
               <Link
@@ -544,7 +538,7 @@ export function QueFlagshipLanding() {
                   track("public_cta_clicked", { location: "flagship_closing", action: "start" })
                 }
               >
-                Start with QUE <ArrowUpRight size={17} />
+                Start Free 14-Day Trial <ArrowUpRight size={17} />
               </Link>
               <Link
                 to="/contact"

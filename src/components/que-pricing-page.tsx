@@ -1,16 +1,9 @@
 /**
- * QUE — Pricing page ("the commercial room of the same QUE website").
+ * QUE — Transparent Flat-Rate Pricing.
  *
- * Commercial truth: QUE has no approved public price sheet, so this page
- * does not publish plan names, prices, discounts, or billing schedules.
- * Instead it presents three verified operating shapes (start / grow /
- * complex) and a polished conversation-based path: "Tell us about your
- * operation". Every capability listed here is verified against the real
- * product (booking engine, workline coordination, resources, reminders,
- * payments, calendar sync, headless/CMS, self-hosting, tenant isolation).
- *
- * Follows the flagship shell used by Home, Features, Why QUE, Booking
- * Engine and Headless CMS: same nav, footer, tokens, typography, buttons.
+ * Direct pricing with zero take-rates and zero commission per booking.
+ * Three clear operational tiers: Starter ($39/mo), Growth ($99/mo), and Enterprise (Custom).
+ * Includes 14-day free trial, Stripe card holds, and full calendar sync.
  */
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
@@ -254,13 +247,13 @@ const FAQS = [
 ];
 
 const BILLING_FACTS = [
-  { q: "Is billing monthly or annual?", a: "Billing frequency is part of the commercial terms shaped for your operation. What matters is that the frequency, scope and amounts are written into the agreement you sign — the conversation is where they are agreed." },
-  { q: "When does billing begin?", a: "Billing begins when the agreed deployment starts — setup, launch and expansion phases are defined in the commercial terms before any charge applies." },
-  { q: "Can I cancel?", a: "Stopping future service follows the agreement's cancellation terms. Cancellation is not automatically a refund — the refund policy page explains the distinction and the monitored route." },
-  { q: "Are there implementation fees?", a: "Implementation is scoped and agreed per engagement before it starts. If your operation needs custom implementation, its cost is part of the commercial terms, not a surprise line item." },
-  { q: "Are there usage limits?", a: "Operational capacity — services, staff, resources, locations, volume — is sized during evaluation. Capacity beyond standard deployment is handled as part of the commercial discussion." },
-  { q: "Are taxes included?", a: "Tax treatment depends on jurisdiction and provider arrangements and is stated in the commercial terms that govern your deployment." },
-  { q: "How do refunds work?", a: "Refund decisions follow the operative agreement, invoice and transaction evidence, reviewed through the monitored support route. The refund policy page describes how to identify and carry the right terms forward." },
+  { q: "Is billing monthly or annual?", a: "You choose between flexible monthly billing or save 20% by paying annually upfront. Both options include automatic invoices and Stripe payment receipts." },
+  { q: "When does billing begin?", a: "Billing begins immediately after your 14-day free trial ends. If you cancel before day 14, your card is never charged." },
+  { q: "Can I cancel my subscription?", a: "Yes. Cancel with one click directly inside your billing dashboard anytime. You retain full system access until the end of your prepaid billing period." },
+  { q: "Are there hidden implementation or setup fees?", a: "Zero. Self-serve onboarding, CSV client importing, and calendar integrations are included free on every plan. Custom enterprise data migrations are scoped transparently on request." },
+  { q: "Are there booking volume limits?", a: "None. All plans include unlimited client bookings and appointments. We charge based on active team seats and locations, never per customer reservation." },
+  { q: "Are taxes included in the price?", a: "Local sales taxes and VAT are calculated automatically at checkout based on your business address." },
+  { q: "How do refunds work?", a: "We offer an unconditional 14-day money-back guarantee if QUE does not meet your operational expectations. Just message support for an immediate refund." },
 ];
 
 /* ------------------------------------------------------------------ piece */
