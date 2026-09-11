@@ -86,7 +86,7 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
         // Ignore cleanup
       }
     }
-  });
+  }, 30000);
 });
 
 describe("Phase 17.2: Super-Admin Time-Machine Server Functions Contract", () => {

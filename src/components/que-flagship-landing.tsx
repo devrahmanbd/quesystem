@@ -1012,7 +1012,7 @@ function PricingCalloutScene() {
         <div className="que-flagship__section-intro" data-que-reveal>
           <div
             className="que-flagship__eyebrow que-pill-shimmer inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider mb-4"
-            style={{ background: "#FFF1F3", border: "1px solid #FFE4E8", color: "#E11D48" }}
+            style={{ background: "#FFF5F6", border: "1px solid #FFE4E8", color: "#BE123C" }}
           >
             <span
               className="w-2 h-2 rounded-full inline-block animate-pulse"
@@ -1020,52 +1020,52 @@ function PricingCalloutScene() {
             />{" "}
             SIMPLE, FLAT PRICING · ZERO TAKE RATES
           </div>
-          <h2 id="pricing-callout-title" style={{ color: "#0A0A0A" }}>
+          <h2 id="pricing-callout-title" style={{ color: "#0F172A" }}>
             No percentage take-rates. No booking fees. Ever.
           </h2>
-          <p style={{ color: "#4B5563" }}>
+          <p style={{ color: "#334155" }}>
             Legacy platforms take 2% to 20% on every client appointment. QUE charges a flat,
             predictable monthly rate. 100% of your service revenue belongs to your practice.
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-10" data-que-reveal>
-          <div className="bg-white rounded-xl p-8 border border-[#E5E7EB] shadow-xs flex flex-col justify-between">
+          <div className="bg-white rounded-xl p-8 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
             <div>
-              <span className="text-[14px] font-mono uppercase tracking-wider text-[#6B7280] font-semibold">
+              <span className="text-[14px] font-mono uppercase tracking-wider text-[#475569] font-semibold">
                 Starter Studio
               </span>
               <div className="mt-4 mb-2 flex items-baseline gap-1">
-                <span className="text-4xl font-bold font-display text-[#0A0A0A]">$29</span>
-                <span className="text-sm text-[#6B7280]">/month</span>
+                <span className="text-4xl font-bold font-display text-[#0F172A]">$29</span>
+                <span className="text-sm text-[#475569]">/month</span>
               </div>
-              <p className="text-sm text-[#4B5563] mt-2 mb-6">
+              <p className="text-sm text-[#334155] mt-2 mb-6">
                 For solo practitioners, stylists, and boutique operators wanting zero no-shows.
               </p>
-              <ul className="space-y-3 text-sm text-[#374151]">
+              <ul className="space-y-3 text-sm text-[#334155]">
                 <li className="flex items-center gap-2">
-                  <Check className="text-[#10B981]" size={16} /> Up to 2 staff calendars
+                  <Check className="text-[#1877F2]" size={16} /> Up to 2 staff calendars
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="text-[#10B981]" size={16} /> Automated Stripe deposit locks
+                  <Check className="text-[#1877F2]" size={16} /> Automated Stripe deposit locks
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="text-[#10B981]" size={16} /> 2-way Google & Outlook sync
+                  <Check className="text-[#1877F2]" size={16} /> 2-way Google & Outlook sync
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="text-[#10B981]" size={16} /> Automated SMS reminders
+                  <Check className="text-[#1877F2]" size={16} /> Automated SMS reminders
                 </li>
               </ul>
             </div>
             <Link
               to="/pricing"
-              className="mt-8 block text-center py-3 px-4 rounded-lg font-semibold text-sm bg-[#F9FAFB] hover:bg-[#F3F4F6] text-[#0A0A0A] border border-[#E5E7EB] transition-colors"
+              className="mt-8 block text-center py-3 px-4 rounded-lg font-semibold text-sm bg-[#FFFFFF] hover:bg-[#EFF6FF] text-[#0F172A] hover:text-[#1877F2] border border-[#E2E8F0] hover:border-[#1877F2] transition-colors"
             >
               Explore Plan
             </Link>
           </div>
 
           <div className="bg-white rounded-xl p-8 border-2 border-[#1877F2] shadow-md relative flex flex-col justify-between">
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#1877F2] text-white text-[12px] font-bold uppercase tracking-wider px-3.5 py-0.5 rounded-full shadow-xs">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#BE123C] text-white text-[12px] font-bold uppercase tracking-wider px-3.5 py-0.5 rounded-full shadow-xs">
               Most Popular for Clinics
             </div>
             <div>
@@ -1073,13 +1073,13 @@ function PricingCalloutScene() {
                 Growing Practice
               </span>
               <div className="mt-4 mb-2 flex items-baseline gap-1">
-                <span className="text-4xl font-bold font-display text-[#0A0A0A]">$79</span>
-                <span className="text-sm text-[#6B7280]">/month</span>
+                <span className="text-4xl font-bold font-display text-[#0F172A]">$79</span>
+                <span className="text-sm text-[#475569]">/month</span>
               </div>
-              <p className="text-sm text-[#4B5563] mt-2 mb-6">
+              <p className="text-sm text-[#334155] mt-2 mb-6">
                 For multi-practitioner clinics, medspas, wellness practices, and busy salons.
               </p>
-              <ul className="space-y-3 text-sm text-[#374151]">
+              <ul className="space-y-3 text-sm text-[#334155]">
                 <li className="flex items-center gap-2">
                   <Check className="text-[#1877F2]" size={16} /> Up to 8 staff & treatment rooms
                 </li>
@@ -1097,42 +1097,42 @@ function PricingCalloutScene() {
             <Link
               to="/auth"
               search={{ mode: "signup" }}
-              className="mt-8 block text-center py-3 px-4 rounded-lg font-semibold text-sm bg-[#1877F2] hover:bg-[#0866FF] text-white shadow-sm transition-colors"
+              className="mt-8 block text-center py-3 px-4 rounded-lg font-semibold text-sm bg-[#1877F2] hover:bg-[#0C63E4] text-white shadow-sm transition-colors"
             >
               Start 14-Day Free Trial
             </Link>
           </div>
 
-          <div className="bg-white rounded-xl p-8 border border-[#E5E7EB] shadow-xs flex flex-col justify-between">
+          <div className="bg-white rounded-xl p-8 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
             <div>
-              <span className="text-[14px] font-mono uppercase tracking-wider text-[#6B7280] font-semibold">
+              <span className="text-[14px] font-mono uppercase tracking-wider text-[#475569] font-semibold">
                 Multi-Location
               </span>
               <div className="mt-4 mb-2 flex items-baseline gap-1">
-                <span className="text-4xl font-bold font-display text-[#0A0A0A]">$199</span>
-                <span className="text-sm text-[#6B7280]">/month</span>
+                <span className="text-4xl font-bold font-display text-[#0F172A]">$199</span>
+                <span className="text-sm text-[#475569]">/month</span>
               </div>
-              <p className="text-sm text-[#4B5563] mt-2 mb-6">
+              <p className="text-sm text-[#334155] mt-2 mb-6">
                 For multi-unit wellness networks, franchise studios, and regional clinical groups.
               </p>
-              <ul className="space-y-3 text-sm text-[#374151]">
+              <ul className="space-y-3 text-sm text-[#334155]">
                 <li className="flex items-center gap-2">
-                  <Check className="text-[#10B981]" size={16} /> Unlimited staff, rooms & locations
+                  <Check className="text-[#1877F2]" size={16} /> Unlimited staff, rooms & locations
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="text-[#10B981]" size={16} /> Central service catalog & roll-up
+                  <Check className="text-[#1877F2]" size={16} /> Central service catalog & roll-up
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="text-[#10B981]" size={16} /> Priority 24/7 operator support
+                  <Check className="text-[#1877F2]" size={16} /> Priority 24/7 operator support
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="text-[#10B981]" size={16} /> Webhooks & custom EHR integration
+                  <Check className="text-[#1877F2]" size={16} /> Webhooks & custom EHR integration
                 </li>
               </ul>
             </div>
             <Link
               to="/pricing"
-              className="mt-8 block text-center py-3 px-4 rounded-lg font-semibold text-sm bg-[#F9FAFB] hover:bg-[#F3F4F6] text-[#0A0A0A] border border-[#E5E7EB] transition-colors"
+              className="mt-8 block text-center py-3 px-4 rounded-lg font-semibold text-sm bg-[#FFFFFF] hover:bg-[#EFF6FF] text-[#0F172A] hover:text-[#1877F2] border border-[#E2E8F0] hover:border-[#1877F2] transition-colors"
             >
               View Details & Features
             </Link>
@@ -1141,7 +1141,7 @@ function PricingCalloutScene() {
         <div className="text-center" data-que-reveal>
           <Link
             to="/pricing"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#1877F2] hover:text-[#0866FF]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#1877F2] hover:text-[#0C63E4]"
           >
             Compare all plan features and volume discounts <ArrowRight size={16} />
           </Link>
