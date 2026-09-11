@@ -117,16 +117,16 @@ export function GovernedPhase10TrustPage({
               Bring the exact question and context.
             </h2>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-4">
             <Link
               to={primaryHref}
-              className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-background transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+              className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#1877F2] px-6 py-3 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(24,119,242,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0C63E4] hover:shadow-[0_8px_20px_rgba(24,119,242,0.35)] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1877F2]"
             >
               {primaryLabel}
             </Link>
             <Link
               to="/contact"
-              className="rounded-full border border-hairline-strong px-6 py-3 text-sm font-medium text-ink transition hover:bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+              className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-hairline-strong bg-background px-6 py-3 text-sm font-semibold text-ink shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1877F2] hover:bg-[#EFF6FF] hover:text-[#1877F2] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1877F2]"
             >
               Contact the responsible team
             </Link>

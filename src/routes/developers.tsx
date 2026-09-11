@@ -236,43 +236,43 @@ function DevelopersPortalPage() {
           <Link
             to="/docs"
             search={{ slug: "api-v1" }}
-            className="p-4 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-lg hover:border-[--qf-acid]/30 transition-colors"
+            className="group p-5 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 hover:-translate-y-1 hover:border-[#1877F2] hover:shadow-[0_12px_24px_rgba(24,119,242,0.15)]"
           >
-            <h3 className="font-semibold text-[--qf-acid] mb-1">API Reference</h3>
-            <p className="text-xs text-[--qf-paper]/50">Full endpoint documentation</p>
+            <h3 className="font-semibold text-[#1877F2] mb-1 group-hover:text-white transition-colors">API Reference →</h3>
+            <p className="text-xs text-[--qf-paper]/60">Full endpoint documentation & schemas</p>
           </Link>
           <Link
             to="/account/developers"
-            className="p-4 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-lg hover:border-[--qf-acid]/30 transition-colors"
+            className="group p-5 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 hover:-translate-y-1 hover:border-[#1877F2] hover:shadow-[0_12px_24px_rgba(24,119,242,0.15)]"
           >
-            <h3 className="font-semibold text-[--qf-acid] mb-1">API Keys</h3>
-            <p className="text-xs text-[--qf-paper]/50">Manage scoped keys</p>
+            <h3 className="font-semibold text-[#1877F2] mb-1 group-hover:text-white transition-colors">API Keys →</h3>
+            <p className="text-xs text-[--qf-paper]/60">Manage production & test scoped keys</p>
           </Link>
-          <div className="p-4 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-lg">
-            <h3 className="font-semibold text-[--qf-acid] mb-1">@que/sdk</h3>
-            <p className="text-xs text-[--qf-paper]/50">npm install @que/sdk</p>
+          <div className="p-5 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+            <h3 className="font-semibold text-[#10B981] mb-1">@que/sdk v1.0</h3>
+            <p className="text-xs text-[--qf-paper]/60 font-mono">npm install @que/sdk</p>
           </div>
         </div>
 
         {/* Quickstart Tabs */}
         <div className="mb-8">
-          <div className="flex gap-2 mb-6">
+          <div className="flex flex-wrap gap-3 mb-6">
             {(["api", "embed", "webhooks"] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-4 py-2 text-sm rounded transition-colors ${
+                className={`inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 text-sm rounded-full transition-all duration-200 ${
                   activeTab === tab
-                    ? "bg-[--qf-acid] text-[--qf-ink] font-semibold"
-                    : "bg-[--qf-paper]/5 text-[--qf-paper]/60 hover:text-[--qf-paper]"
+                    ? "bg-[#1877F2] text-white font-bold shadow-[0_2px_10px_rgba(24,119,242,0.35)]"
+                    : "bg-[--qf-paper]/5 text-[--qf-paper]/70 hover:bg-[--qf-paper]/10 hover:text-white"
                 }`}
               >
-                {tab === "api" ? "API" : tab === "embed" ? "Embed Widget" : "Webhooks"}
+                {tab === "api" ? "API Booking" : tab === "embed" ? "Embed Widget" : "Webhooks"}
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             <div>
               <h2 className="text-xl font-semibold mb-2">{content.title}</h2>
               <p className="text-sm text-[--qf-paper]/60 mb-4">{content.description}</p>
