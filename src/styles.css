@@ -35446,3 +35446,77 @@ a:hover .que-icon-hover-slide {
     opacity: 1 !important;
   }
 }
+
+/* =========================================================================
+   PUBLIC SURFACE — WCAG 2.5.8 TAP TARGET FLOOR (44x44)
+   Scope: standalone marketing/docs controls only. Inline prose links inside
+   running sentences are exempt per WCAG 2.5.8 and are intentionally excluded.
+   ========================================================================= */
+.que-site-nav__top-link,
+.que-site-nav__brand,
+.que-site-footer__brand,
+.que-site-footer__link,
+.que-docs-page__sidebar-link,
+.que-docs-page__sidebar-group-head,
+.que-docs-page__path-btn,
+.que-docs-page__breadcrumb-link,
+.que-journal__type-chip,
+.que-journal__topic,
+.que-journal__read-more,
+.que-journal__entry-footer a,
+.que-journal__final-links a,
+.que-resources__topic,
+.que-resources__path-next,
+.que-resources__map-link,
+.que-pricing-page__stack-link,
+.que-pricing-page__trust-item a,
+.que-pricing-page__support-item a,
+.que-pricing-page__stack-coda a,
+.que-pricing-page__deploy-links a,
+.que-pricing-page__billing-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.que-docs-page__sidebar-link,
+.que-docs-page__sidebar-group-head,
+.que-site-footer__link,
+.que-pricing-page__stack-link {
+  width: 100%;
+}
+
+.que-journal__type-chip,
+.que-journal__topic,
+.que-resources__topic,
+.que-docs-page__path-btn {
+  padding-inline: 0.875rem;
+  justify-content: center;
+}
+
+/* Legibility floor: nothing carrying meaning may render below 14px on the
+   public surface. Guards against nested clamp()/rem compounding. */
+.que-marketing-page,
+.que-docs-page,
+.que-journal,
+.que-resources,
+.que-pricing-page,
+.que-site-footer {
+  --que-type-floor: 0.875rem;
+}
+.que-marketing-page p,
+.que-marketing-page li,
+.que-marketing-page a,
+.que-docs-page p,
+.que-docs-page li,
+.que-journal p,
+.que-journal li,
+.que-resources p,
+.que-resources li,
+.que-pricing-page p,
+.que-pricing-page li,
+.que-site-footer a,
+.que-site-footer p {
+  font-size: max(0.875rem, 1em);
+}
