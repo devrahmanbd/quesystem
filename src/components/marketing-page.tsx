@@ -65,17 +65,17 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 <p className="mt-8 max-w-2xl text-lg leading-relaxed text-ink-muted md:text-xl">
                   {page.lede}
                 </p>
-                <div className="mt-10 flex flex-wrap gap-3">
+                <div className="mt-10 flex flex-wrap gap-4">
                   <Link
                     to="/auth"
                     search={{ mode: "signup" }}
-                    className="rounded-full bg-ink px-7 py-3.5 text-sm font-medium text-background transition hover:opacity-90"
+                    className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#1877F2] px-7 py-3 text-sm font-bold text-white shadow-[0_2px_8px_rgba(24,119,242,0.25)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#0C63E4] hover:shadow-[0_8px_20px_rgba(24,119,242,0.35)] active:scale-[0.98]"
                   >
                     {"Start with QUE"}
                   </Link>
                   <Link
                     to="/contact"
-                    className="rounded-full border border-hairline-strong px-7 py-3.5 text-sm font-medium text-ink transition hover:bg-surface-1"
+                    className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-hairline-strong bg-background px-7 py-3 text-sm font-semibold text-ink shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[#1877F2] hover:bg-[#EFF6FF] hover:text-[#1877F2] active:scale-[0.98]"
                   >
                     Talk to sales
                   </Link>
@@ -156,10 +156,10 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
         {sections.length > 0 ? (
           <section className="que-marketing-page__section que-marketing-page__wash border-b border-hairline bg-surface-1">
             <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
-              <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {sections.map((s, i) => (
-                  <article key={s.heading} className="border-t border-ink pt-6">
-                    <span className="font-display text-xs uppercase tracking-[0.2em] text-ink-muted tabular-nums">
+                  <article key={s.heading} className="group relative rounded-2xl border border-hairline bg-background p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-[0_12px_24px_rgba(24,119,242,0.08)]">
+                    <span className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#1877F2] tabular-nums">
                       {String(i + 1).padStart(2, "0")}
                     </span>
                     <h2 className="mt-3 font-display text-2xl font-semibold leading-snug text-ink">
@@ -215,7 +215,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                           <ul className="mt-5 space-y-2 text-[15px] text-ink-muted">
                             {d.bullets.map((b) => (
                               <li key={b} className="flex gap-3">
-                                <span className="mt-2 inline-block h-1 w-3 shrink-0 bg-ink" />
+                                <span className="mt-2 inline-block h-1 w-3 shrink-0 bg-[#1877F2]" />
                                 <span>{b}</span>
                               </li>
                             ))}
@@ -275,23 +275,34 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   Real teams, real outcomes
                 </h2>
               </div>
-              <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {useCases.map((u) => (
-                  <article
-                    key={u.title}
-                    className="rounded-3xl border border-hairline bg-background p-7"
-                  >
-                    <p className="text-xs uppercase tracking-[0.2em] text-ink-muted">{u.tag}</p>
-                    <h3 className="mt-3 font-display text-xl font-semibold text-ink">{u.title}</h3>
-                    <p className="mt-3 text-sm leading-relaxed text-ink-muted">{u.body}</p>
-                    {u.outcome ? (
-                      <p className="mt-5 border-t border-hairline pt-4 text-sm text-ink">
-                        <span className="font-display font-semibold">Outcome · </span>
-                        <span className="text-ink-muted">{u.outcome}</span>
-                      </p>
-                    ) : null}
-                  </article>
-                ))}
+              <div className="mt-12 grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {useCases.map((u, idx) => {
+                  const badgeClasses = [
+                    "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]",
+                    "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
+                    "bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]",
+                    "bg-[#FFF1F3] text-[#BE123C] border-[#FFE4E8]",
+                  ];
+                  const badgeClass = badgeClasses[idx % badgeClasses.length];
+                  return (
+                    <article
+                      key={u.title}
+                      className="group relative rounded-3xl border border-hairline bg-background p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-[0_14px_28px_rgba(24,119,242,0.08)]"
+                    >
+                      <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${badgeClass}`}>
+                        {u.tag}
+                      </span>
+                      <h3 className="mt-3 font-display text-xl font-semibold text-ink">{u.title}</h3>
+                      <p className="mt-3 text-sm leading-relaxed text-ink-muted">{u.body}</p>
+                      {u.outcome ? (
+                        <p className="mt-5 border-t border-hairline pt-4 text-sm text-ink">
+                          <span className="font-display font-semibold text-[#1877F2]">Outcome · </span>
+                          <span className="text-ink-muted">{u.outcome}</span>
+                        </p>
+                      ) : null}
+                    </article>
+                  );
+                })}
               </div>
             </div>
           </section>
@@ -324,9 +335,9 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 </div>
                 <Link
                   to="/pricing"
-                  className="text-sm font-medium text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-ink"
+                  className="text-sm font-semibold text-[#1877F2] underline decoration-[#BFDBFE] underline-offset-4 hover:decoration-[#1877F2]"
                 >
-                  Compare plans
+                  Compare plans →
                 </Link>
               </div>
               <div className="mt-12 grid auto-rows-[minmax(180px,auto)] grid-cols-1 gap-4 md:grid-cols-6">
@@ -337,20 +348,22 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                     <div
                       key={f.t}
                       className={[
-                        "group relative overflow-hidden rounded-3xl border border-hairline p-7 transition hover:border-ink-muted",
+                        "group relative overflow-hidden rounded-3xl border border-hairline p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_14px_28px_rgba(24,119,242,0.1)]",
                         isHero
-                          ? "bg-ink text-background"
+                          ? "bg-[#0F172A] text-white hover:border-[#1877F2]"
                           : i % 4 === 2
-                            ? "bg-surface-1"
-                            : "bg-background",
+                            ? "bg-[#EFF6FF]/60 hover:border-[#93C5FD]"
+                            : i % 4 === 1
+                              ? "bg-[#FAFBFD] hover:border-[#93C5FD]"
+                              : "bg-background hover:border-[#93C5FD]",
                         span,
                       ].join(" ")}
                     >
                       <div className="flex h-full flex-col justify-between gap-6">
                         <span
                           className={[
-                            "font-display text-xs uppercase tracking-[0.2em] tabular-nums",
-                            isHero ? "text-background/60" : "text-ink-muted",
+                            "font-display text-xs font-bold uppercase tracking-[0.2em] tabular-nums",
+                            isHero ? "text-[#1877F2]" : "text-[#1877F2]",
                           ].join(" ")}
                         >
                           {String(i + 1).padStart(2, "0")}
@@ -367,7 +380,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                           <p
                             className={[
                               "mt-3 text-sm leading-relaxed",
-                              isHero ? "text-background/75 md:text-base" : "text-ink-muted",
+                              isHero ? "text-white/80 md:text-base" : "text-ink-muted",
                             ].join(" ")}
                           >
                             {f.d}
@@ -405,10 +418,10 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   </thead>
                   <tbody className="divide-y divide-hairline">
                     {compare.map((row) => (
-                      <tr key={row.need}>
+                      <tr key={row.need} className="transition-colors hover:bg-[#FAFBFD]">
                         <td className="px-6 py-5 font-medium text-ink">{row.need}</td>
                         <td className="px-6 py-5 text-ink-muted">{row.legacy}</td>
-                        <td className="px-6 py-5 text-ink">{row.que}</td>
+                        <td className="px-6 py-5 font-semibold text-[#047857] bg-[#ECFDF5]/30">{row.que}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -424,9 +437,9 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
         {/* CTA */}
         <section className="que-marketing-page__section que-marketing-page__cta bg-surface-1">
           <div className="que-marketing-page__container mx-auto max-w-7xl px-6 py-24 lg:px-10">
-            <div className="que-marketing-page__cta-card grid gap-10 rounded-3xl border border-ink bg-background p-10 md:grid-cols-[1.4fr_1fr] md:p-16">
+            <div className="que-marketing-page__cta-card grid gap-10 rounded-3xl border border-hairline bg-background p-10 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_30px_rgba(15,23,42,0.06)] md:grid-cols-[1.4fr_1fr] md:p-16">
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
+                <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[#1877F2]">
                   {"Start with QUE"}
                 </p>
                 <h2 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-tight text-ink md:text-5xl">
@@ -437,23 +450,23 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                     "Configuration that adapts to the booking flow your team already runs."}
                 </p>
               </div>
-              <div className="flex flex-col justify-end gap-3">
+              <div className="flex flex-col justify-end gap-4">
                 <Link
                   to={page.cta?.href ?? "/auth"}
                   search={page.cta?.href ? undefined : { mode: "signup" }}
-                  className="rounded-full bg-ink px-7 py-4 text-center text-sm font-medium text-background transition hover:opacity-90"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#1877F2] px-7 py-3.5 text-center text-sm font-bold text-white shadow-[0_2px_8px_rgba(24,119,242,0.25)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#0C63E4] hover:shadow-[0_8px_20px_rgba(24,119,242,0.35)] active:scale-[0.98]"
                 >
                   {page.cta?.label ?? "Start with QUE"}
                 </Link>
                 <Link
                   to="/pricing"
-                  className="rounded-full border border-hairline-strong px-7 py-4 text-center text-sm font-medium text-ink transition hover:bg-surface-1"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-hairline-strong bg-background px-7 py-3.5 text-center text-sm font-semibold text-ink shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[#1877F2] hover:bg-[#EFF6FF] hover:text-[#1877F2] active:scale-[0.98]"
                 >
                   See pricing
                 </Link>
                 <Link
                   to="/contact"
-                  className="rounded-full px-7 py-3 text-center text-sm font-medium text-ink-muted hover:text-ink"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full px-7 py-2.5 text-center text-sm font-semibold text-ink-muted transition hover:text-[#1877F2] active:scale-[0.98]"
                 >
                   Talk to sales
                 </Link>

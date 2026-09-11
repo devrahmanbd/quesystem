@@ -8062,9 +8062,9 @@ mark.doc-mark {
 .que-marketing-page__section article:hover,
 .que-marketing-page__feature-card:hover,
 .que-marketing-page__pricing-card:hover {
-  border-color: rgba(124, 77, 255, 0.42);
-  box-shadow: 0 1.5rem 3.5rem rgba(7, 17, 31, 0.09);
-  transform: translateY(-3px);
+  border-color: #93C5FD;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 16px 36px -8px rgba(24, 119, 242, 0.12);
+  transform: translateY(-4px) scale(1.01);
 }
 .que-marketing-page__dark {
   background: #070b14 !important;
@@ -8090,7 +8090,7 @@ mark.doc-mark {
   left: 0;
   width: 3rem;
   height: 0.2rem;
-  background: var(--qp-violet, #7c4dff);
+  background: #1877F2;
   content: "";
 }
 .que-marketing-page__compare {
@@ -8102,7 +8102,8 @@ mark.doc-mark {
 }
 .que-marketing-page__compare th:last-child,
 .que-marketing-page__compare td:last-child {
-  background: rgba(124, 77, 255, 0.07);
+  background: rgba(236, 253, 245, 0.6);
+  color: #047857;
 }
 .que-marketing-page__cta-card {
   position: relative;
@@ -10049,7 +10050,7 @@ mark.doc-mark {
   }
   .que-flagship__chain {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: 1rem;
   }
   .que-flagship__chain-step {
     padding: 1rem 0.85rem;
@@ -10062,12 +10063,15 @@ mark.doc-mark {
   }
   .que-flagship__capabilities {
     grid-template-columns: 1fr;
+    gap: 1rem;
   }
   .que-flagship__proof-slots {
     grid-template-columns: 1fr;
+    gap: 1rem;
   }
   .que-product-surface__body {
     grid-template-columns: 1fr;
+    gap: 1rem;
   }
 }
 .home-content-page {
@@ -11938,22 +11942,31 @@ mark.doc-mark {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.7rem;
+  gap: 1rem;
 }
 .que-features-page__problem-step {
   position: relative;
   flex: 1 1 12.5rem;
   min-width: 9.5rem;
   padding: 1.4rem 1.2rem 1.3rem;
-  border: 1px solid var(--qf-line-strong);
+  border: 1px solid #E2E8F0;
   border-radius: 1rem;
-  background: rgba(11, 23, 39, 0.45);
+  background: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  transition: transform 0.25s var(--qf-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+              box-shadow 0.25s var(--qf-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+              border-color 0.2s ease;
+}
+.que-features-page__problem-step:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 16px 32px -8px rgba(24, 119, 242, 0.12);
+  border-color: #93C5FD;
 }
 .que-features-page__problem-index {
-  color: var(--qf-acid);
+  color: #1877F2;
   font-family: var(--que-font-mono);
   font-size: 0.66rem;
   font-weight: 700;
@@ -14681,7 +14694,7 @@ mark.doc-mark {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.7rem;
+  gap: 1rem;
   list-style: none;
   margin: 2.4rem 0 0;
   padding: 0;
@@ -14690,10 +14703,18 @@ mark.doc-mark {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.65rem 1rem;
-  border: 1px solid var(--why-line);
+  padding: 0.65rem 1.15rem;
+  border: 1px solid #CBD5E1;
+  border-radius: 999px;
   background: #fff;
   color: var(--why-ink);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.que-why-page__adopt-step:hover {
+  transform: translateY(-2px);
+  border-color: #1877F2;
+  box-shadow: 0 6px 16px rgba(24, 119, 242, 0.12);
 }
 .que-why-page__adopt-index {
   color: #0a5c3f;
@@ -16967,31 +16988,39 @@ mark.doc-mark {
 @media (max-width: 1023px) {
   .que-pricing-page__shapes {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
   .que-pricing-page__choose-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
   .que-pricing-page__deploy-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
   .que-pricing-page__support-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
   .que-pricing-page__trust-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 }
 
 @media (max-width: 639px) {
   .que-pricing-page__stack {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
   .que-pricing-page__value-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
   .que-pricing-page__hero-actions,
   .que-pricing-page__closing-actions {
     flex-direction: column;
+    gap: 16px;
   }
   .que-pricing-page__hero-actions > *,
   .que-pricing-page__closing-actions > * {
@@ -18438,20 +18467,23 @@ mark.doc-mark {
   display: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
   border-radius: 9px;
   border: 1px solid var(--qf-line-strong);
   background: transparent;
   color: var(--qf-paper);
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 /* closing */
 .que-docs-page__closing-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 16px;
   margin-top: 26px;
 }
 
@@ -18485,6 +18517,9 @@ mark.doc-mark {
   }
   .que-docs-page__search-btn {
     padding: 8px;
+    min-height: 44px;
+    min-width: 44px;
+    box-sizing: border-box;
   }
   .que-docs-page__hero-grid {
     grid-template-columns: 1fr;
@@ -18492,12 +18527,15 @@ mark.doc-mark {
   }
   .que-docs-page__paths {
     grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
   }
   .que-docs-page__cards {
     grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
   }
   .que-docs-page__verified {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
   .que-docs-page__doc-top-left {
     width: 100%;
@@ -18506,12 +18544,15 @@ mark.doc-mark {
 @media (max-width: 640px) {
   .que-docs-page__paths {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
   .que-docs-page__cards {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
   .que-docs-page__neighbors {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
   .que-docs-page__hero {
     padding-top: 84px;
@@ -19724,6 +19765,7 @@ mark.doc-mark {
 
   .que-solutions-page__destinations {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
 
   .que-solutions-page__foundation-capabilities {
@@ -19931,7 +19973,7 @@ mark.doc-mark {
 
   .que-solutions-page__destinations {
     margin-top: 30px;
-    gap: 18px;
+    gap: 16px;
   }
 
   .que-solutions-page__hero-headline {
@@ -25259,21 +25301,29 @@ mark.doc-mark {
   font-weight: 600;
   font-size: 0.92rem;
   padding: 0.72rem 1.35rem;
+  min-height: 44px;
   border-radius: 999px;
+  box-sizing: border-box;
   transition:
     background 0.18s ease,
     color 0.18s ease,
     border-color 0.18s ease,
-    transform 0.18s ease;
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s ease;
   white-space: nowrap;
+}
+.que-journal__cta:active {
+  transform: scale(0.97);
 }
 .que-journal__cta--solid {
   background: var(--qf-acid, #d2ff3f);
   color: var(--qf-ink, #07111f);
+  box-shadow: 0 4px 14px rgba(210, 255, 63, 0.28);
 }
 .que-journal__cta--solid:hover {
   background: #c2f02f;
   transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(210, 255, 63, 0.4);
 }
 .que-journal__cta--ghost {
   background: transparent;
@@ -25443,22 +25493,27 @@ mark.doc-mark {
 .que-journal__topic-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
+  gap: 1rem;
 }
 .que-journal__topic {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
+  min-height: 44px;
   gap: 0.6rem;
   font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
   font-size: 0.88rem;
   font-weight: 600;
-  padding: 0.6rem 1.05rem;
+  padding: 0.6rem 1.15rem;
   border-radius: 999px;
   border: 1.5px solid var(--qf-line-strong, rgba(218, 231, 232, 0.24));
   background: transparent;
   color: var(--qf-paper, #edf2f0);
   cursor: pointer;
-  transition: all 0.18s ease;
+  box-sizing: border-box;
+  transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.que-journal__topic:active {
+  transform: scale(0.97);
 }
 .que-journal__topic:hover {
   border-color: var(--qf-acid, #d2ff3f);
@@ -25468,6 +25523,7 @@ mark.doc-mark {
   background: var(--qf-acid, #d2ff3f);
   color: var(--qf-ink, #07111f);
   border-color: var(--qf-acid, #d2ff3f);
+  box-shadow: 0 2px 10px rgba(210, 255, 63, 0.3);
 }
 .que-journal__topic.is-active .que-journal__topic-count {
   color: #3d5018;
@@ -25489,6 +25545,7 @@ mark.doc-mark {
 }
 .que-journal__search input {
   width: 100%;
+  min-height: 44px;
   font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
   font-size: 0.95rem;
   padding: 0.85rem 1rem 0.85rem 2.8rem;
@@ -25497,6 +25554,7 @@ mark.doc-mark {
   background: var(--qf-ink-2, #0b1727);
   color: var(--qf-paper, #edf2f0);
   outline: none;
+  box-sizing: border-box;
   transition: border-color 0.18s ease;
 }
 .que-journal__search input:focus {
@@ -25538,19 +25596,27 @@ mark.doc-mark {
 .que-journal__filter-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 1rem;
 }
 .que-journal__type-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  box-sizing: border-box;
   font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
   font-size: 0.82rem;
   font-weight: 600;
-  padding: 0.45rem 0.95rem;
+  padding: 0.5rem 1.1rem;
   border-radius: 999px;
   border: 1.5px solid var(--qf-line-strong, rgba(218, 231, 232, 0.24));
   background: transparent;
   color: var(--qf-paper, #edf2f0);
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.que-journal__type-chip:active {
+  transform: scale(0.97);
 }
 .que-journal__type-chip:hover {
   border-color: var(--qf-acid, #d2ff3f);
@@ -25560,6 +25626,7 @@ mark.doc-mark {
   background: var(--qf-acid, #d2ff3f);
   color: var(--qf-ink, #07111f);
   border-color: var(--qf-acid, #d2ff3f);
+  box-shadow: 0 2px 10px rgba(210, 255, 63, 0.3);
 }
 .que-journal__active-filters {
   display: flex;
@@ -26151,7 +26218,7 @@ mark.doc-mark {
   }
   .que-journal__grid {
     grid-template-columns: 1fr;
-    gap: 2rem;
+    gap: 1rem;
   }
   .que-journal__pov-item a {
     gap: 0.8rem;

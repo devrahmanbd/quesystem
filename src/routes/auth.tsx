@@ -301,14 +301,14 @@ function AuthPage() {
             <p className="que-auth__panel-copy">
               Create an account for a new workspace, or continue to the work already in motion.
             </p>
-            <div className="mt-7 space-y-3">
+            <div className="mt-7 space-y-4">
               <button
                 type="button"
                 onClick={() => {
                   setMode("signup");
                   setView("main");
                 }}
-                className="que-auth__primary w-full px-6 py-3.5 text-base font-semibold"
+                className="que-auth__primary w-full min-h-[46px] px-6 py-3.5 text-base font-semibold active:scale-[0.98] transition-transform"
               >
                 Create your account
               </button>
@@ -318,7 +318,7 @@ function AuthPage() {
                   setMode("signin");
                   setView("main");
                 }}
-                className="que-auth__secondary w-full px-6 py-3.5 text-base font-semibold"
+                className="que-auth__secondary w-full min-h-[46px] px-6 py-3.5 text-base font-semibold active:scale-[0.98] transition-transform"
               >
                 Sign in
               </button>
@@ -414,7 +414,7 @@ function AuthPage() {
                 </div>
               )}
 
-              <form onSubmit={handlePassword} className="space-y-3 mt-4">
+              <form onSubmit={handlePassword} className="space-y-4 mt-4">
                 <input
                   type="email"
                   aria-label="Email"
@@ -422,7 +422,7 @@ function AuthPage() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  className="w-full min-h-[44px] rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
                 />
                 <input
                   type="password"
@@ -433,12 +433,12 @@ function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={passwordLocked}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none disabled:opacity-60"
+                  className="w-full min-h-[44px] rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={busy || passwordLocked}
-                  className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                  className="w-full min-h-[44px] rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 active:scale-[0.98] transition-transform disabled:opacity-60"
                 >
                   {busy ? "Working…" : mode === "signup" ? "Create account" : "Sign in"}
                 </button>
@@ -498,12 +498,12 @@ function AuthPage() {
                 <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Step 2 — How should we sign you in?
                 </p>
-                <div className="grid gap-2">
+                <div className="grid gap-4">
                   <button
                     type="button"
                     onClick={sendEmailCode}
                     disabled={busy || !email}
-                    className="que-auth__method flex items-start gap-3 p-3 text-left text-sm disabled:opacity-60"
+                    className="que-auth__method flex items-start gap-3 p-3.5 min-h-[48px] rounded-xl text-left text-sm transition-all duration-200 hover:border-primary/60 active:scale-[0.98] disabled:opacity-60"
                   >
                     <span className="que-auth__method-icon" aria-hidden="true">
                       <Mail className="h-4 w-4" strokeWidth={1.9} />
@@ -519,7 +519,7 @@ function AuthPage() {
                     type="button"
                     onClick={sendMagicLink}
                     disabled={busy || !email}
-                    className="que-auth__method flex items-start gap-3 p-3 text-left text-sm disabled:opacity-60"
+                    className="que-auth__method flex items-start gap-3 p-3.5 min-h-[48px] rounded-xl text-left text-sm transition-all duration-200 hover:border-primary/60 active:scale-[0.98] disabled:opacity-60"
                   >
                     <span className="que-auth__method-icon" aria-hidden="true">
                       <Lock className="h-4 w-4" strokeWidth={1.9} />
@@ -544,7 +544,7 @@ function AuthPage() {
           )}
 
           {view === "otp" && (
-            <form onSubmit={handleOtpVerify} className="mt-6 space-y-3">
+            <form onSubmit={handleOtpVerify} className="mt-6 space-y-4">
               {accountLocked && (
                 <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
                   <p className="font-medium">Account locked after 3 resend attempts.</p>
@@ -568,12 +568,12 @@ function AuthPage() {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                 disabled={accountLocked}
-                className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-center font-mono text-lg tracking-[0.5em] focus:border-primary focus:outline-none disabled:opacity-60"
+                className="w-full min-h-[48px] rounded-lg border border-input bg-background px-3 py-2.5 text-center font-mono text-lg tracking-[0.5em] focus:border-primary focus:outline-none disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={busy || otp.length !== 6 || accountLocked}
-                className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                className="w-full min-h-[44px] rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 active:scale-[0.98] transition-transform disabled:opacity-60"
               >
                 {busy ? "Verifying…" : "Verify & sign in"}
               </button>
@@ -607,7 +607,7 @@ function AuthPage() {
 
           {view === "forgot" && (
             <div className="mt-6 space-y-4">
-              <form onSubmit={handleForgot} className="space-y-3">
+              <form onSubmit={handleForgot} className="space-y-4">
                 <input
                   type="email"
                   aria-label="Email"
@@ -615,12 +615,12 @@ function AuthPage() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+                  className="w-full min-h-[44px] rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={busy || !email}
-                  className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                  className="w-full min-h-[44px] rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 active:scale-[0.98] transition-transform disabled:opacity-60"
                 >
                   {busy ? "Sending…" : "Send reset link"}
                 </button>

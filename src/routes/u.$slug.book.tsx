@@ -365,12 +365,12 @@ function BookingPage() {
               {config.services.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">No services available.</p>
               ) : (
-                <ul className="mt-6 grid gap-3">
+                <ul className="mt-6 grid gap-4">
                   {config.services.map((s: any) => (
                     <li key={s.id}>
                       <button
                         onClick={() => pickService(s)}
-                        className={`flex w-full items-start justify-between gap-4 rounded-lg border p-5 text-left transition hover:border-foreground ${serviceId === s.id ? "border-foreground" : "border-border"}`}
+                        className={`flex w-full items-start justify-between gap-4 rounded-xl border p-5 text-left transition hover:border-foreground active:scale-[0.99] ${serviceId === s.id ? "border-foreground" : "border-border"}`}
                       >
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
@@ -418,7 +418,7 @@ function BookingPage() {
                   No providers are accepting bookings yet.
                 </p>
               ) : (
-                <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                <ul className="mt-6 grid gap-4 sm:grid-cols-2">
                   {staffWithAvail.map((m) => (
                     <li key={m.id}>
                       <button
@@ -426,7 +426,7 @@ function BookingPage() {
                           setStaffId(m.id);
                           setStep(service?.is_event ? "details" : "slot");
                         }}
-                        className={`w-full rounded-lg border p-5 text-left transition hover:border-foreground ${staffId === m.id ? "border-foreground" : "border-border"}`}
+                        className={`w-full rounded-xl border p-5 text-left transition hover:border-foreground active:scale-[0.99] ${staffId === m.id ? "border-foreground" : "border-border"}`}
                       >
                         <h3 className="font-display text-xl">{m.display_name}</h3>
                         {m.title && (
@@ -450,7 +450,7 @@ function BookingPage() {
           {step === "slot" && (
             <section>
               <h2 className="font-display text-2xl">Choose a time</h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="date">Date</Label>
                   <Input
@@ -462,7 +462,7 @@ function BookingPage() {
                       setDate(e.target.value);
                       setSlot("");
                     }}
-                    className="mt-1"
+                    className="mt-1 min-h-[44px]"
                   />
                 </div>
                 <div>
@@ -471,7 +471,7 @@ function BookingPage() {
                     id="tz"
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    className="mt-1 w-full min-h-[44px] rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
                     {[
                       timezone,
@@ -524,7 +524,7 @@ function BookingPage() {
                   <div
                     role="radiogroup"
                     aria-label={t("book.choose_time")}
-                    className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5"
+                    className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5"
                   >
                     {availableSlots.map((iso) => {
                       const label = fmtTime(iso);
@@ -537,7 +537,7 @@ function BookingPage() {
                           aria-checked={selected}
                           aria-label={fmtDateTime(iso)}
                           onClick={() => setSlot(iso)}
-                          className={`rounded-lg border p-3 text-sm tabular-nums transition hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground ${selected ? "border-foreground bg-muted" : "border-border"}`}
+                          className={`min-h-[44px] flex items-center justify-center rounded-lg border p-3 text-sm tabular-nums transition active:scale-[0.97] hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground ${selected ? "border-foreground bg-muted font-semibold" : "border-border"}`}
                         >
                           {label}
                         </button>
@@ -623,7 +623,7 @@ function BookingPage() {
                   </div>
                 )}
                 {!service?.is_event && (
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <Label htmlFor="repeat">Repeat (extra dates)</Label>
                       <Input
