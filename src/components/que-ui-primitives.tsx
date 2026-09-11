@@ -20,7 +20,7 @@ export const QueButton = React.forwardRef<HTMLButtonElement, QueButtonProps>(
     {
       variant = "primary",
       size = "md",
-      fullWidthMobile = true,
+      fullWidthMobile,
       to,
       href,
       children,
@@ -43,7 +43,10 @@ export const QueButton = React.forwardRef<HTMLButtonElement, QueButtonProps>(
       ghost: "bg-transparent hover:bg-[#F1F5F9] text-[#1E293B]",
     }[variant];
 
-    const mobileStyles = fullWidthMobile ? "w-full sm:w-auto" : "";
+    // DESIGN.md §5.1: only a section's PRIMARY call to action expands on
+    // mobile. Secondary/calm/ghost controls keep their intrinsic width.
+    const shouldFillMobile = fullWidthMobile ?? variant === "primary";
+    const mobileStyles = shouldFillMobile ? "w-full sm:w-auto" : "w-auto";
     const combinedClassName = `${baseStyles} ${sizeStyles} ${variantStyles} ${mobileStyles} ${className}`.trim();
 
     if (to) {

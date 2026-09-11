@@ -35584,6 +35584,9 @@ a:hover .que-icon-hover-slide {
    Scope: standalone marketing/docs controls only. Inline prose links inside
    running sentences are exempt per WCAG 2.5.8 and are intentionally excluded.
    ========================================================================= */
+/* The hit area is expanded with a transparent pseudo-target so the control's
+   VISUAL box keeps its intrinsic size. Never stretch a link to 100% width or
+   force a 44px box height just to satisfy the criterion. */
 .que-site-nav__top-link,
 .que-site-nav__brand,
 .que-site-footer__brand,
@@ -35606,26 +35609,49 @@ a:hover .que-icon-hover-slide {
 .que-pricing-page__stack-coda a,
 .que-pricing-page__deploy-links a,
 .que-pricing-page__billing-links a {
-  min-height: 44px;
+  position: relative;
   display: inline-flex;
   align-items: center;
+  width: auto;
   cursor: pointer;
 }
-
-.que-docs-page__sidebar-link,
-.que-docs-page__sidebar-group-head,
-.que-site-footer__link,
-.que-pricing-page__stack-link {
-  width: 100%;
+.que-site-nav__top-link::after,
+.que-site-nav__brand::after,
+.que-site-footer__link::after,
+.que-docs-page__sidebar-link::after,
+.que-docs-page__sidebar-group-head::after,
+.que-docs-page__breadcrumb-link::after,
+.que-journal__read-more::after,
+.que-journal__entry-footer a::after,
+.que-journal__final-links a::after,
+.que-resources__path-next::after,
+.que-resources__map-link::after,
+.que-pricing-page__stack-link::after,
+.que-pricing-page__trust-item a::after,
+.que-pricing-page__support-item a::after,
+.que-pricing-page__stack-coda a::after,
+.que-pricing-page__deploy-links a::after,
+.que-pricing-page__billing-links a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  translate: 0 -50%;
+  min-height: 44px;
+  height: 100%;
+  pointer-events: auto;
 }
 
+/* Chips keep a real 44px box — they are standalone targets, not prose links. */
 .que-journal__type-chip,
 .que-journal__topic,
 .que-resources__topic,
 .que-docs-page__path-btn {
+  min-height: 44px;
   padding-inline: 0.875rem;
   justify-content: center;
 }
+
 
 /* Legibility floor: nothing carrying meaning may render below 14px on the
    public surface. Guards against nested clamp()/rem compounding. */
@@ -35701,3 +35727,160 @@ a:hover .que-icon-hover-bounce {
   border-color: #93C5FD;
 }
 
+
+/* =========================================================================
+   QUE PUBLIC LAYOUT SYSTEM — DESIGN.md §4 (three gates: sm / md >=768 / lg >=1200)
+   Canonical flex + grid vocabulary for every public page. Bespoke per-page
+   grid arithmetic is drift; compose these classes instead.
+   ========================================================================= */
+.que-container {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 16px;
+  max-width: 100%;
+}
+@media (min-width: 768px) {
+  .que-container { max-width: 768px; padding-inline: 24px; }
+}
+@media (min-width: 1200px) {
+  .que-container { max-width: 1264px; padding-inline: 32px; }
+}
+.que-container--narrow { max-width: 100%; }
+@media (min-width: 1200px) { .que-container--narrow { max-width: 880px; } }
+
+/* Base grid: 4 / 8 / 12 columns */
+.que-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (min-width: 768px) {
+  .que-grid { gap: 24px; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .que-grid { gap: 32px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+}
+
+/* Auto-fit card grid — the workhorse for card decks. Never overflows. */
+.que-cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 768px) {
+  .que-cards { gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+}
+@media (min-width: 1200px) { .que-cards { gap: 28px; } }
+.que-cards--2 > * { min-width: 0; }
+@media (min-width: 1200px) {
+  .que-cards--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .que-cards--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Split screen (hero 60/40, symmetric 50/50) */
+.que-split {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+@media (min-width: 1200px) {
+  .que-split { gap: 48px; grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); }
+  .que-split--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .que-split--reverse > :first-child { order: 2; }
+}
+
+/* Magazine: lead story + rail */
+.que-magazine {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1200px) {
+  .que-magazine { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+}
+
+/* Bento: 2x2 anchor tile + 1x1 satellites */
+.que-bento {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 768px) {
+  .que-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+}
+@media (min-width: 1200px) {
+  .que-bento { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(180px, auto); gap: 24px; }
+  .que-bento__anchor { grid-column: span 2; grid-row: span 2; }
+  .que-bento__wide { grid-column: span 2; }
+}
+
+/* Z-pattern / zig-zag deep dive — 80px eye spacing per layout policy */
+.que-zigzag { display: grid; gap: 48px; }
+@media (min-width: 1200px) { .que-zigzag { gap: 80px; } }
+.que-zigzag > * { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: center; }
+@media (min-width: 1200px) {
+  .que-zigzag > * { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+  .que-zigzag > :nth-child(even) > :first-child { order: 2; }
+}
+
+/* F-pattern reading column: measure-capped prose, left anchored */
+.que-fpattern { display: grid; gap: 16px; max-width: 68ch; }
+
+/* Symmetry helpers */
+.que-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.que-row--between { justify-content: space-between; }
+.que-row--center { justify-content: center; }
+.que-row > * { min-width: 0; }
+.que-stack { display: grid; gap: 16px; min-width: 0; }
+.que-stack--tight { gap: 8px; }
+.que-stack--loose { gap: 32px; }
+
+/* Horizontal scroll track (chips, comparison tables) */
+.que-track {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.que-track > * { scroll-snap-align: start; flex: 0 0 auto; }
+
+/* Section rhythm + overflow clip (mobile invariant: scrollWidth == innerWidth) */
+.que-section { position: relative; overflow-x: clip; padding-block: 48px; }
+@media (min-width: 768px) { .que-section { padding-block: 72px; } }
+@media (min-width: 1200px) { .que-section { padding-block: 96px; } }
+
+/* =========================================================================
+   CONTROL SIZING NORMALISATION — DESIGN.md §5.1
+   Only a section's PRIMARY cta may go full width on mobile. Nav, footer and
+   secondary controls keep their intrinsic width at every breakpoint.
+   ========================================================================= */
+.que-site-nav__signin,
+.que-site-nav__cta,
+.que-site-nav__trigger,
+.que-site-nav__top-link {
+  width: auto;
+  flex: 0 0 auto;
+  min-height: 44px;
+  white-space: nowrap;
+}
+@media (max-width: 1199px) {
+  .que-site-nav__signin,
+  .que-site-nav__cta {
+    width: auto;
+    padding-block: 0;
+    font-size: 0.82rem;
+  }
+}
+.que-site-nav__mobile-cta { width: 100%; justify-content: center; }
+.que-cta-full { width: 100%; justify-content: center; }
+@media (min-width: 768px) { .que-cta-full { width: auto; } }
