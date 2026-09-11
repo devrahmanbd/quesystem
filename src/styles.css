@@ -1095,7 +1095,7 @@
 .doc-prose h2,
 .doc-prose h3,
 .doc-prose h4 {
-  font-family: var(--font-display, ui-serif, Georgia, serif);
+  font-family: var(--font-display, "Sora", sans-serif);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: hsl(var(--foreground));
@@ -8723,10 +8723,10 @@ mark.doc-mark {
   --qf-blue: #1877F2;
   --qf-blue-soft: #EFF6FF;
   --qf-coral: #FB7185;
-  --qf-pink: #F43F5E;
-  --qf-pink-soft: #FFF5F6;
-  --qf-pink-border: #FFE4E8;
-  --qf-pink-text: #BE123C;
+  --qf-pink: #1877F2;
+  --qf-pink-soft: #EFF6FF;
+  --qf-pink-border: #BFDBFE;
+  --qf-pink-text: #1877F2;
   --qf-emerald: #10B981;
   --qf-emerald-soft: #ECFDF5;
   --qf-emerald-border: #A7F3D0;
@@ -8797,7 +8797,7 @@ mark.doc-mark {
   overflow: clip;
   padding: 9rem 0 6.5rem;
   border-bottom: 1px solid var(--qf-line);
-  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 60%, #FFF5F6 100%);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 60%, #F0F7FF 100%);
 }
 .que-flagship__hero-grid {
   display: grid;
@@ -8818,14 +8818,14 @@ mark.doc-mark {
   font-weight: 700;
   letter-spacing: 0.14em;
   background: var(--qf-pink-soft);
-  box-shadow: 0 1px 2px rgba(190, 18, 60, 0.04);
+  box-shadow: 0 1px 2px rgba(24, 119, 242, 0.05);
 }
 .que-flagship__status-dot {
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: #F43F5E;
-  box-shadow: 0 0 0 0.25rem rgba(244, 63, 94, 0.2);
+  background: #1877F2;
+  box-shadow: 0 0 0 0.25rem rgba(24, 119, 242, 0.2);
   animation: que-pulse-subtle 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 @keyframes que-pulse-subtle {
@@ -9125,7 +9125,7 @@ mark.doc-mark {
   border-radius: 1.1rem;
   border: 1px solid #E2E8F0;
   overflow: hidden;
-  background: #FFF5F6;
+  background: #F8FAFC;
   box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.1);
 }
 .que-flagship__transformation-frame img {
@@ -9296,9 +9296,9 @@ mark.doc-mark {
   top: 1rem;
   z-index: 2;
   border-radius: 999px;
-  background: #FFF5F6;
-  border: 1px solid #FFE4E8;
-  color: #BE123C;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1877F2;
   padding: 0.3rem 0.75rem;
   font-family: var(--que-font-mono);
   font-size: 0.58rem;
@@ -9470,9 +9470,9 @@ mark.doc-mark {
   left: 1rem;
   top: 1rem;
   border-radius: 999px;
-  background: #FFF5F6;
-  border: 1px solid #FFE4E8;
-  color: #BE123C;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1877F2;
   padding: 0.3rem 0.75rem;
   font-family: var(--que-font-mono);
   font-size: 0.58rem;
@@ -9673,8 +9673,8 @@ mark.doc-mark {
 /* ---------- 10. CLOSING ---------- */
 .que-flagship__closing {
   padding: 8rem 0;
-  background: #FFF5F6;
-  border-bottom: 1px solid #FFE4E8;
+  background: #FAFBFD;
+  border-bottom: 1px solid #E2E8F0;
 }
 .que-flagship__closing-inner {
   display: flex;
@@ -9984,11 +9984,11 @@ mark.doc-mark {
 }
 .que-pricing-page__save-pill {
   display: inline-flex;
-  padding: 0.15rem 0.5rem;
+  padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: #FFF1F3;
-  color: #BE123C;
-  border: 1px solid #FFE4E8;
+  background: #EFF6FF;
+  color: #1877F2;
+  border: 1px solid #BFDBFE;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -10980,6 +10980,7 @@ mark.doc-mark {
   z-index: 80;
   padding: 18px 28px;
   color: #0F172A;
+  font-family: var(--que-font-body, "Manrope", sans-serif);
 }
 .que-site-nav__inner {
   position: relative;
@@ -10991,7 +10992,7 @@ mark.doc-mark {
   padding: 10px 14px;
   border: 1px solid #E2E8F0;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.07);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -11064,7 +11065,7 @@ mark.doc-mark {
 .que-site-nav__trigger svg {
   width: 14px;
   height: 14px;
-  color: #64748B;
+  color: #475569;
   transition: transform 180ms ease, color 150ms ease;
 }
 .que-site-nav__trigger:hover svg,
@@ -11139,17 +11140,19 @@ mark.doc-mark {
   padding: 6px 8px;
 }
 .que-site-nav__eyebrow {
-  color: #BE123C;
+  color: #1877F2;
+  font-family: var(--que-font-mono, "JetBrains Mono", monospace);
   font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .que-site-nav__mega-intro strong {
   max-width: 180px;
   color: #0F172A;
+  font-family: var(--que-font-display, "Sora", sans-serif);
   font-size: 1.18rem;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .que-site-nav__mega-grid {
   display: grid;
@@ -11189,13 +11192,15 @@ mark.doc-mark {
   font-size: 0.88rem;
   font-weight: 600;
   color: #0F172A;
+  font-family: var(--que-font-body, "Manrope", sans-serif);
 }
 .que-site-nav__mega-item em {
   padding: 2px 7px;
   border-radius: 999px;
-  color: #BE123C;
-  background: #FFF5F6;
-  border: 1px solid #FFE4E8;
+  color: #1877F2;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  font-family: var(--que-font-mono, "JetBrains Mono", monospace);
   font-size: 0.6rem;
   font-style: normal;
   font-weight: 700;
@@ -11203,9 +11208,10 @@ mark.doc-mark {
 }
 .que-site-nav__mega-item small {
   max-width: 220px;
-  color: #475569;
-  font-size: 0.74rem;
-  line-height: 1.4;
+  color: #334155;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  font-family: var(--que-font-body, "Manrope", sans-serif);
 }
 .que-site-nav__mega-item > svg {
   width: 15px;
@@ -11352,8 +11358,10 @@ mark.doc-mark {
   }
   .que-site-nav__mobile-group-header h2 {
     margin: 0;
-    color: #BE123C;
+    color: #0F172A;
+    font-family: var(--que-font-mono, "JetBrains Mono", monospace);
     font-size: 0.72rem;
+    font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
@@ -11377,6 +11385,7 @@ mark.doc-mark {
     padding: 10px 0;
     color: #0F172A;
     text-decoration: none;
+    font-family: var(--que-font-body, "Manrope", sans-serif);
   }
   .que-site-nav__mobile-group a:hover,
   .que-site-nav__mobile-group a:focus-visible {
@@ -11388,11 +11397,14 @@ mark.doc-mark {
   }
   .que-site-nav__mobile-group a strong {
     font-size: 0.92rem;
+    color: #0F172A;
+    font-family: var(--que-font-body, "Manrope", sans-serif);
   }
   .que-site-nav__mobile-group a small {
-    color: #475569;
-    font-size: 0.72rem;
-    line-height: 1.35;
+    color: #334155;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    font-family: var(--que-font-body, "Manrope", sans-serif);
   }
   .que-site-nav__mobile-group a svg {
     width: 15px;
@@ -11713,10 +11725,10 @@ mark.doc-mark {
   --qf-acid: #1877F2;
   --qf-blue: #1877F2;
   --qf-coral: #FB7185;
-  --qf-pink: #F43F5E;
-  --qf-pink-soft: #FFF5F6;
-  --qf-pink-border: #FFE4E8;
-  --qf-pink-text: #BE123C;
+  --qf-pink: #1877F2;
+  --qf-pink-soft: #EFF6FF;
+  --qf-pink-border: #BFDBFE;
+  --qf-pink-text: #1877F2;
 }
 
 /* P4: homepage teasers — solutions, pricing, resources (one brand, shared visual language) */
@@ -12109,10 +12121,10 @@ mark.doc-mark {
   color: var(--qf-ink);
 }
 .que-features-page__light-accent {
-  color: #4f8f1f;
+  color: #1877F2;
 }
 .que-features-page__section--light .que-features-page__feature-copy p {
-  color: #3d4a54;
+  color: #334155;
 }
 .que-features-page__section--light .que-features-page__lead {
   color: var(--qf-ink) !important;
@@ -12129,10 +12141,10 @@ mark.doc-mark {
   color: var(--qf-ink);
 }
 .que-features-page__section--light .que-features-page__problem-detail {
-  color: #7f92a8;
+  color: #334155;
 }
 .que-features-page__section--light .que-features-page__hero-accent {
-  color: #4f8f1f;
+  color: #1877F2;
 }
 
 /* ---------- TIMELINE MICRO-UI ---------- */
@@ -13701,7 +13713,7 @@ mark.doc-mark {
   color: #f8f7f4;
 }
 .que-why-page__intro-title {
-  font-family: "Sora", "Sora fallback", sans-serif;
+  font-family: var(--que-font-display, "Sora", sans-serif);
   font-weight: 600;
   font-size: clamp(1.85rem, 3.6vw, 2.6rem);
   line-height: 1.18;
@@ -13710,7 +13722,7 @@ mark.doc-mark {
   margin-top: 0.7rem;
 }
 .que-why-page__light-accent {
-  color: #0a5c3f;
+  color: #1877F2;
 }
 .que-why-page__section--light .que-why-page__lead {
   max-width: 64ch;
@@ -13732,7 +13744,7 @@ mark.doc-mark {
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  font-family: "Sora", sans-serif;
+  font-family: var(--que-font-display, "Sora", sans-serif);
   font-weight: 600;
   font-size: 1.05rem;
   margin-top: 1.8rem;
@@ -13747,7 +13759,7 @@ mark.doc-mark {
   background: #d2ff3f;
 }
 .que-why-page__section--light .que-why-page__outcome-mark {
-  background: #0a5c3f;
+  background: #1877F2;
 }
 
 /* ---------- HERO ---------- */
@@ -13756,7 +13768,7 @@ mark.doc-mark {
   color: #f8f7f4;
 }
 .que-why-page__hero-headline {
-  font-family: "Sora", "Sora fallback", sans-serif;
+  font-family: var(--que-font-display, "Sora", sans-serif);
   font-weight: 600;
   font-size: clamp(2.55rem, 5.4vw, 3.9rem);
   line-height: 1.1;
@@ -16352,9 +16364,9 @@ mark.doc-mark {
   background: transparent;
 }
 .que-pricing-page__section--light {
-  background: #FFF5F6;
-  border-top: 1px solid #FFE4E8;
-  border-bottom: 1px solid #FFE4E8;
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
 }
 
 /* -- Operating shapes ------------------------------------------------------ */
@@ -26569,7 +26581,7 @@ mark.doc-mark {
   margin-left: auto;
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.68rem;
-  color: var(--qf-muted-2, #7f92a8);
+  color: #475569;
 }
 .que-resources__card-body h3 {
   font-size: 1.13rem;
@@ -30845,10 +30857,10 @@ mark.doc-mark {
   --qf-acid: #1877F2;
   --qf-blue: #1877F2;
   --qf-coral: #FB7185;
-  --qf-pink: #F43F5E;
-  --qf-pink-soft: #FFF5F6;
-  --qf-pink-border: #FFE4E8;
-  --qf-pink-text: #BE123C;
+  --qf-pink: #1877F2;
+  --qf-pink-soft: #EFF6FF;
+  --qf-pink-border: #BFDBFE;
+  --qf-pink-text: #1877F2;
   background: #FAFBFD !important;
   color: #0F172A !important;
 }
@@ -30863,7 +30875,7 @@ mark.doc-mark {
 .que-flagship__hero {
   border-bottom-color: #E2E8F0 !important;
   background-color: #FAFBFD !important;
-  background-image: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 60%, #FFF5F6 100%) !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 60%, #F0F7FF 100%) !important;
 }
 
 .que-flagship__hero::after {
@@ -30871,15 +30883,15 @@ mark.doc-mark {
 }
 
 .que-flagship__eyebrow {
-  border-color: #FFE4E8 !important;
-  background: #FFF5F6 !important;
-  color: #BE123C !important;
-  box-shadow: 0 1px 2px rgba(190, 18, 60, 0.04) !important;
+  border-color: #BFDBFE !important;
+  background: #EFF6FF !important;
+  color: #1877F2 !important;
+  box-shadow: 0 1px 2px rgba(24, 119, 242, 0.05) !important;
 }
 
 .que-flagship__status-dot {
-  background: #F43F5E !important;
-  box-shadow: 0 0 0 0.25rem rgba(244, 63, 94, 0.2) !important;
+  background: #1877F2 !important;
+  box-shadow: 0 0 0 0.25rem rgba(24, 119, 242, 0.2) !important;
 }
 
 .que-flagship__hero-product,
@@ -30898,7 +30910,7 @@ mark.doc-mark {
 
 .que-flagship__hero-caption,
 .que-flagship__hero-meta {
-  color: #64748B !important;
+  color: #475569 !important;
 }
 
 .que-flagship__hero-accent {
@@ -30907,7 +30919,7 @@ mark.doc-mark {
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .que-flagship__hero-accent {
-    background: linear-gradient(104deg, #1877F2 0%, #0C63E4 60%, #BE123C 100%) !important;
+    background: linear-gradient(104deg, #1877F2 0%, #0C63E4 100%) !important;
     -webkit-background-clip: text !important;
     background-clip: text !important;
     color: transparent !important;
@@ -30967,9 +30979,9 @@ mark.doc-mark {
 
 .que-evidence-frame__label,
 .que-flagship__depth-visual span {
-  background: #FFF5F6 !important;
-  border: 1px solid #FFE4E8 !important;
-  color: #BE123C !important;
+  background: #EFF6FF !important;
+  border: 1px solid #BFDBFE !important;
+  color: #1877F2 !important;
 }
 
 .que-flagship__section-label,
@@ -33292,7 +33304,7 @@ mark.doc-mark {
   max-width: 12ch;
   margin: 0.7rem 0 0;
   color: #202837;
-  font-family: var(--font-display, ui-serif, Georgia, serif);
+  font-family: var(--font-display, "Sora", sans-serif);
   font-size: clamp(2.45rem, 5.2vw, 4.7rem);
   font-weight: 650;
   letter-spacing: -0.055em;
@@ -33342,7 +33354,7 @@ mark.doc-mark {
 .que-auth__panel h2 {
   margin: 0.35rem 0 0;
   color: #202837;
-  font-family: var(--font-display, ui-serif, Georgia, serif);
+  font-family: var(--font-display, "Sora", sans-serif);
   font-size: clamp(1.8rem, 3vw, 2.5rem);
   font-weight: 680;
   letter-spacing: -0.04em;
@@ -33545,7 +33557,7 @@ mark.doc-mark {
 .que-workspace .developer-keys h2 {
   margin: 0.48rem 0 0;
   color: var(--ws-ink);
-  font-family: var(--font-display, ui-serif, Georgia, serif);
+  font-family: var(--font-display, "Sora", sans-serif);
   font-weight: 680;
   letter-spacing: -0.04em;
   line-height: 1.08;
@@ -35538,7 +35550,7 @@ a:hover .que-icon-hover-slide {
   50%, 100% { left: 150%; }
 }
 
-/* 3. Interactive Card Highlight (Calm Pink & Minimal Elevation) */
+/* 3. Interactive Card Highlight (Calm Blue & Minimal Elevation) */
 .que-interactive-card {
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
@@ -35546,9 +35558,9 @@ a:hover .que-icon-hover-slide {
 }
 .que-interactive-card:hover {
   transform: translateY(-3px);
-  border-color: #FFE4E8 !important;
-  box-shadow: 0 12px 32px -8px rgba(10, 10, 10, 0.08),
-              0 0 16px -2px rgba(244, 63, 94, 0.08);
+  border-color: #93C5FD !important;
+  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08),
+              0 0 16px -2px rgba(24, 119, 242, 0.08);
 }
 
 /* 4. Tactile Button Micro-Press */
