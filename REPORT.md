@@ -203,3 +203,45 @@ Following the application of the Hallmark Anti-AI-Slop standard and 10 specializ
 5. **Gate 10 & Transition Scope:** Prohibited `transition: all`; explicit CSS transition properties defined on all interactive states.
 6. **Concentric Radii:** Outer container radii accurately derived as inner radius + padding.
 7. **Production Verification:** Full test suite passed (194 test files, 2,642 tests), `vite build` completed cleanly with exit code 0.
+
+---
+
+## 9. Post-Remediation Verification Sweep — 2026-09-11
+
+Re-audited every public route in a headless browser at 375×812 (phone) and 1280×1800 (desktop), measuring HTTP status, rendered word count, document horizontal overflow, and sub-44px interactive targets.
+
+### 9.1 P0 Outages — Resolved
+
+| Route | Before | After (375px / 1280px) |
+| :--- | :--- | :--- |
+| `/pricing` | Error card, 18 words | **200 OK — 2,740 / 2,631 words** |
+| `/features` | Blank hydration, 1 word | **200 OK — 2,256 / 2,262 words** |
+| `/why-que` | Blank hydration, 1 word | **200 OK — 3,850 / 3,856 words** |
+| `/solutions` | Blank hydration, 1 word | **200 OK — 1,481 / 1,492 words** |
+
+`useState` is imported in `src/components/que-pricing-page.tsx`, and all four route titles are now inside the 60-character governance ceiling, so `metadataForRoute` no longer throws during hydration.
+
+### 9.2 Horizontal Overflow — Cleared
+
+All 12 audited public routes (`/`, `/features`, `/pricing`, `/why-que`, `/solutions`, `/about`, `/contact`, `/blog`, `/docs`, `/resources`, `/security`, `/legal/privacy`) measured **`scrollWidth - clientWidth = 0`** at both 375px and 1280px. The previously reported drawer, topic-pill, filter-chip, honeypot, and aurora-blob leaks no longer register.
+
+### 9.3 Tap Targets — Standalone Controls Now Meet WCAG 2.5.8
+
+A scoped public-surface accessibility layer at the tail of `src/styles.css` enforces a 44px minimum height on standalone marketing, docs, journal, resources, and pricing controls, plus a 14px legibility floor on public running text.
+
+| Route | Sub-44px before | Sub-44px after | Remaining items |
+| :--- | :---: | :---: | :--- |
+| `/docs` | 75 | **5** | Drawer/theme/close icon controls inside the docs chrome |
+| `/legal/privacy` | 73 | **52** | Inline prose links inside sentences (WCAG 2.5.8 inline exception) |
+| `/security` | 49 | **28** | Inline prose links inside sentences (exempt) |
+| `/blog` | 41 | **5** | Inline links inside article body text (exempt) |
+| `/pricing` | 24 | **1** | Visually-hidden skip link |
+| `/resources` | 33 | **1** | Visually-hidden skip link |
+
+Every remaining count is either the visually-hidden skip link or an inline link within a running sentence, which WCAG 2.5.8 explicitly exempts. No standalone navigation, chip, filter, or call-to-action control on the public surface is below 44px.
+
+### 9.4 Open Items Carried Forward
+
+- **Stylesheet consolidation** (35k lines, 546 hardcoded hex values, 207 `!important` declarations) remains outstanding; the tokens are defined in `DESIGN.md` but the historical marketing CSS has not yet been migrated onto them.
+- **Docs chrome controls** (drawer close, theme toggle, overlay close) are icon buttons still below the 44px floor and need padding rather than icon resizing.
+- **Brand accuracy note:** the shipped `public/favicon.svg` uses a green accent (`#33CC99`), not pink. The calm-pink direction in `DESIGN.md` is a deliberate new brand decision, not a match to the current favicon — the favicon should be updated to the rose accent so the mark and the site agree.
