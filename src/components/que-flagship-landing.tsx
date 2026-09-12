@@ -1000,7 +1000,7 @@ function PricingCalloutScene() {
       <div className="que-flagship__container">
         <div className="que-flagship__section-intro" data-que-reveal>
           <div className="que-flagship__eyebrow que-pill-shimmer inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider mb-4 bg-[#EFF6FF] border border-[#BFDBFE] text-[#1877F2]">
-            <span className="w-2 h-2 rounded-full inline-block animate-pulse bg-[#1877F2]" />{" "}
+            <span className="w-2 h-2 rounded-full inline-block animate-pulse bg-[#0E56C0]" />{" "}
             SIMPLE, FLAT PRICING · ZERO TAKE RATES
           </div>
           <h2 id="pricing-callout-title" style={{ color: "#0F172A" }}>
@@ -1048,7 +1048,7 @@ function PricingCalloutScene() {
           </div>
 
           <div className="bg-white rounded-xl p-8 border-2 border-[#1877F2] shadow-md relative flex flex-col justify-between">
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#1877F2] text-white text-[12px] font-bold uppercase tracking-wider px-3.5 py-0.5 rounded-full shadow-xs">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#0E56C0] text-white text-[12px] font-bold uppercase tracking-wider px-3.5 py-0.5 rounded-full shadow-xs">
               Most Popular for Clinics
             </div>
             <div>
@@ -1080,7 +1080,7 @@ function PricingCalloutScene() {
             <Link
               to="/auth"
               search={{ mode: "signup" }}
-              className="mt-8 block text-center py-3 px-4 rounded-lg font-semibold text-sm bg-[#1877F2] hover:bg-[#0C63E4] text-white shadow-sm transition-colors"
+              className="mt-8 block text-center py-3 px-4 rounded-lg font-semibold text-sm bg-[#0E56C0] hover:bg-[#0C63E4] text-white shadow-sm transition-colors"
             >
               Start 14-Day Free Trial
             </Link>
