@@ -120,7 +120,7 @@ export function GovernedPhase10TrustPage({
           <div className="flex flex-wrap gap-4">
             <Link
               to={primaryHref}
-              className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#1877F2] px-6 py-3 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(24,119,242,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0C63E4] hover:shadow-[0_8px_20px_rgba(24,119,242,0.35)] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1877F2]"
+              className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#0E56C0] px-6 py-3 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(24,119,242,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0C63E4] hover:shadow-[0_8px_20px_rgba(24,119,242,0.35)] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1877F2]"
             >
               {primaryLabel}
             </Link>

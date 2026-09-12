@@ -119,7 +119,7 @@ function StatusPage() {
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <a
               href="mailto:status@que.app"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1877F2] px-6 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:bg-[#166FE5] hover:shadow-lg active:scale-[0.98]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0E56C0] px-6 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:bg-[#0B47A0] hover:shadow-lg active:scale-[0.98]"
             >
               Subscribe via email
             </a>

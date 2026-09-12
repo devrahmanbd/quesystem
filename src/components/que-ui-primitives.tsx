@@ -100,7 +100,7 @@ export function QuePillBadge({
     <div className={`${base} ${variants} ${className}`} {...props}>
       {hasPulseDot && (
         <span
-          className="w-2 h-2 rounded-full animate-pulse bg-[#1877F2]"
+          className="w-2 h-2 rounded-full animate-pulse bg-[#0E56C0]"
         />
       )}
       {children}
