@@ -206,7 +206,7 @@
   --que-surface-4: #d4d4d8;
   --que-ink: #18181b;
   --que-ink-muted: #52525b;
-  --que-ink-subtle: #71717a;
+  --que-ink-subtle: #62626b; /* was #71717A: 4.3:1 on the paper surface, below the AA floor */
   --que-ink-disabled: #a1a1aa;
   --que-hairline: #e4e4e7;
   --que-hairline-strong: #a1a1aa;
@@ -11231,7 +11231,7 @@ mark.doc-mark {
 .que-site-nav__mobile-backdrop {
   display: none;
 }
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .que-site-nav {
     padding: 12px 14px;
   }
@@ -35896,3 +35896,77 @@ a:hover .que-icon-hover-bounce {
 .que-site-nav__mobile-cta { width: 100%; justify-content: center; }
 .que-cta-full { width: 100%; justify-content: center; }
 @media (min-width: 768px) { .que-cta-full { width: auto; } }
+
+/* Accessibility pass: AA contrast repairs found by the public-surface audit.
+   The dark public nav shell (rgba(7,26,51,.94)) had inherited light-theme ink
+   colours, leaving primary links at ~1.2:1. */
+.que-site-nav__inner .que-site-nav__top-link,
+.que-site-nav__inner .que-site-nav__trigger,
+.que-site-nav__inner .que-site-nav__signin {
+  color: #eaf0ff;
+}
+.que-site-nav__inner .que-site-nav__trigger svg {
+  color: #b7c8ee;
+}
+.que-site-nav__inner .que-site-nav__top-link:hover,
+.que-site-nav__inner .que-site-nav__top-link:focus-visible {
+  color: #ffffff;
+  background: rgba(93, 136, 255, 0.16);
+}
+.que-site-nav__inner .que-site-nav__brand {
+  color: #f4f7ff;
+}
+.que-site-nav__mega-item small {
+  color: #c3d1ee;
+}
+
+/* Brand blue #1877F2 measures 4.2:1 on white — below the 4.5:1 floor for small
+   text. Text-only usages step down to a darker tint; solid buttons keep the
+   brand colour with white text. */
+/* Earlier theme layers set these with !important, so the repair matches. */
+.que-flagship__section-label,
+.que-flagship__eyebrow,
+.que-flagship__chain-index,
+.que-features-page__problem-index,
+.que-solutions-page__chain-num,
+.que-marketing-page__eyebrow,
+.que-resources__badge,
+.que-flagship__vision-index {
+  color: #0e56c0 !important;
+}
+
+/* Active tabs: white on brand blue reads 4.2:1 at small sizes. */
+.que-flagship .que-flagship__chapter-list button.is-active,
+.que-flagship .que-flagship__moment-switcher button.is-active,
+.que-flagship .que-flagship__day-tab.is-active {
+  background: #0e56c0 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+}
+
+/* 50%-opacity muted labels dropped to 3.5:1 on the paper surface. */
+.que-why-page__day-who {
+  color: rgba(7, 17, 31, 0.72);
+}
+
+/* Lime chips read at 1.1:1 on the pale closing surface. */
+.que-resources__closing-chip.que-resources__closing-chip {
+  color: #1d2b06;
+  background: #d2ff3f;
+}
+
+/* The why-QUE closing band is ink-dark; its heading and body inherited ink text.
+   The eyebrow pill keeps its own light-surface treatment. */
+.que-why-page__closing-inner h2,
+.que-why-page__closing-inner h2 span,
+.que-why-page__closing-inner > p:not(.que-flagship__eyebrow),
+.que-solutions-page__closing-inner h2,
+.que-solutions-page__closing-inner h2 span,
+.que-solutions-page__closing-inner > p:not(.que-flagship__eyebrow) {
+  color: #f4f7ff !important;
+}
+
+/* Brand blue on the ink code panel reads 4.3:1; use the light tint instead. */
+.que-docs-page__visual-label {
+  color: #8fb8ff !important;
+}

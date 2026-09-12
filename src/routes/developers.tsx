@@ -263,7 +263,7 @@ function DevelopersPortalPage() {
                 onClick={() => setActiveTab(tab)}
                 className={`inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 text-sm rounded-full transition-all duration-200 ${
                   activeTab === tab
-                    ? "bg-[#1877F2] text-white font-bold shadow-[0_2px_10px_rgba(24,119,242,0.35)]"
+                    ? "bg-[#0E56C0] text-white font-bold shadow-[0_2px_10px_rgba(24,119,242,0.35)]"
                     : "bg-[--qf-paper]/5 text-[--qf-paper]/70 hover:bg-[--qf-paper]/10 hover:text-white"
                 }`}
               >
