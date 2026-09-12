@@ -69,7 +69,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   <Link
                     to="/auth"
                     search={{ mode: "signup" }}
-                    className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#1877F2] px-7 py-3 text-sm font-bold text-white shadow-[0_2px_8px_rgba(24,119,242,0.25)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#0C63E4] hover:shadow-[0_8px_20px_rgba(24,119,242,0.35)] active:scale-[0.98]"
+                    className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#0E56C0] px-7 py-3 text-sm font-bold text-white shadow-[0_2px_8px_rgba(24,119,242,0.25)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#0C63E4] hover:shadow-[0_8px_20px_rgba(24,119,242,0.35)] active:scale-[0.98]"
                   >
                     {"Start with QUE"}
                   </Link>
@@ -215,7 +215,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                           <ul className="mt-5 space-y-2 text-[15px] text-ink-muted">
                             {d.bullets.map((b) => (
                               <li key={b} className="flex gap-3">
-                                <span className="mt-2 inline-block h-1 w-3 shrink-0 bg-[#1877F2]" />
+                                <span className="mt-2 inline-block h-1 w-3 shrink-0 bg-[#0E56C0]" />
                                 <span>{b}</span>
                               </li>
                             ))}
@@ -448,7 +448,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 <Link
                   to={page.cta?.href ?? "/auth"}
                   search={page.cta?.href ? undefined : { mode: "signup" }}
-                  className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#1877F2] px-7 py-3.5 text-center text-sm font-bold text-white shadow-[0_2px_8px_rgba(24,119,242,0.25)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#0C63E4] hover:shadow-[0_8px_20px_rgba(24,119,242,0.35)] active:scale-[0.98]"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#0E56C0] px-7 py-3.5 text-center text-sm font-bold text-white shadow-[0_2px_8px_rgba(24,119,242,0.25)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#0C63E4] hover:shadow-[0_8px_20px_rgba(24,119,242,0.35)] active:scale-[0.98]"
                 >
                   {page.cta?.label ?? "Start with QUE"}
                 </Link>
