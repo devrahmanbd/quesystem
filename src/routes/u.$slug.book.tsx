@@ -20,7 +20,7 @@ type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
  * writes the per-publication CSP returned by the database resolver.
  */
 const applyEmbedFrameAncestors = createIsomorphicFn()
-  .client(() => undefined)
+  .client(() => {})
   .server(async (frameAncestors: string) => {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("content-security-policy", frameAncestors);
@@ -98,7 +98,7 @@ function BookingPage() {
   const { slug } = Route.useParams();
   const { config, embedPolicy, navItems } = Route.useLoaderData() as {
     config: Config;
-    embedPolicy: { frameAncestors: string; isActive: boolean };
+    embedPolicy?: { frameAncestors: string; isActive: boolean };
     navItems: PublicNavItem[];
   };
   const slotsFn = useServerFn(getAvailableSlots);
