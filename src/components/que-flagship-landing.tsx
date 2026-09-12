@@ -6,6 +6,9 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 import {
   ArrowRight,
   ArrowUpRight,
@@ -203,84 +206,7 @@ export function QueFlagshipLanding() {
   const [moment, setMoment] = React.useState<"owner" | "staff" | "customer">("owner");
   const active = chapters.find((chapter) => chapter.id === activeChapter) ?? chapters[0];
 
-  React.useLayoutEffect(() => {
-    const root = pageRef.current;
-    if (!root) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ctx = gsap.context(() => {
-      if (reduce) {
-        gsap.set("[data-que-reveal]", { opacity: 1, y: 0 });
-        gsap.set("[data-que-aurora]", { opacity: 1, xPercent: 0, yPercent: 0 });
-        return;
-      }
-      gsap.fromTo(
-        "[data-que-hero-line]",
-        { opacity: 0, y: 14 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.32,
-          stagger: 0.06,
-          ease: "power3.out",
-          delay: 0.04,
-          clearProps: "transform",
-        },
-      );
-      gsap.fromTo(
-        "[data-que-reveal]:not(.que-flagship__hero-product)",
-        { opacity: 0, y: 10 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.24,
-          stagger: 0.05,
-          ease: "power2.out",
-          delay: 0.14,
-          clearProps: "transform",
-        },
-      );
-      gsap.fromTo(
-        ".que-flagship__hero-product",
-        { opacity: 0, y: 18, rotate: 0.25 },
-        {
-          opacity: 1,
-          y: 0,
-          rotate: 0,
-          duration: 0.5,
-          ease: "power3.out",
-          delay: 0.12,
-          clearProps: "transform",
-        },
-      );
-      gsap.fromTo(
-        "[data-que-aurora]",
-        { opacity: 0, xPercent: 5, yPercent: -3 },
-        {
-          opacity: 0.92,
-          xPercent: 0,
-          yPercent: 0,
-          duration: 0.72,
-          ease: "power2.out",
-          delay: 0.06,
-          clearProps: "transform",
-        },
-      );
-      gsap.fromTo(
-        ".que-flagship__chain-step",
-        { opacity: 0, x: -6 },
-        {
-          opacity: 1,
-          x: 0,
-          duration: 0.28,
-          stagger: 0.05,
-          ease: "power2.out",
-          scrollTrigger: { trigger: ".que-flagship__chain", start: "top 82%", once: true },
-          clearProps: "transform",
-        },
-      );
-    }, root);
-    return () => ctx.revert();
-  }, []);
+  // Animation handled by root component
 
   React.useEffect(() => {
     const root = pageRef.current;
