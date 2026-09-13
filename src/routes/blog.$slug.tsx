@@ -76,52 +76,55 @@ export const Route = createFileRoute("/blog/$slug")({
           ? [{ name: "keywords", content: loaderData.keywords.join(", ") }]
           : []),
       ],
-      scripts: [
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Article",
-            headline: loaderData.title,
-            description,
-            datePublished: loaderData.publishedAt,
-            dateModified: loaderData.updatedAt,
-            image: loaderData.coverUrl ?? undefined,
-            keywords: loaderData.keywords.length ? loaderData.keywords.join(", ") : undefined,
-            wordCount: meaningfulEditorialWordCount(loaderData.body),
-            mainEntityOfPage: { "@type": "WebPage", "@id": fullUrl },
-            author: { "@type": "Organization", name: "QUE — a product of QUBICKLE" },
-            reviewer: { "@type": "Organization", name: loaderData.reviewer },
-            publisher: {
-              "@type": "Organization",
-              name: "QUBICKLE",
-              url: "https://que.qubickle.com/",
-              logo: { "@type": "ImageObject", url: "/que-logo.svg" },
-            },
-          }),
-        },
-        {
-          type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
+      scripts:
+        typeof window !== "undefined"
+          ? []
+          : [
               {
-                "@type": "ListItem",
-                position: 1,
-                name: "Blog",
-                item: "https://que.qubickle.com/blog",
+                type: "application/ld+json",
+                children: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "Article",
+                  headline: loaderData.title,
+                  description,
+                  datePublished: loaderData.publishedAt,
+                  dateModified: loaderData.updatedAt,
+                  image: loaderData.coverUrl ?? undefined,
+                  keywords: loaderData.keywords.length ? loaderData.keywords.join(", ") : undefined,
+                  wordCount: meaningfulEditorialWordCount(loaderData.body),
+                  mainEntityOfPage: { "@type": "WebPage", "@id": fullUrl },
+                  author: { "@type": "Organization", name: "QUE — a product of QUBICKLE" },
+                  reviewer: { "@type": "Organization", name: loaderData.reviewer },
+                  publisher: {
+                    "@type": "Organization",
+                    name: "QUBICKLE",
+                    url: "https://que.qubickle.com/",
+                    logo: { "@type": "ImageObject", url: "/que-logo.svg" },
+                  },
+                }),
               },
               {
-                "@type": "ListItem",
-                position: 2,
-                name: loaderData.title,
-                item: fullUrl,
+                type: "application/ld+json",
+                children: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    {
+                      "@type": "ListItem",
+                      position: 1,
+                      name: "Blog",
+                      item: "https://que.qubickle.com/blog",
+                    },
+                    {
+                      "@type": "ListItem",
+                      position: 2,
+                      name: loaderData.title,
+                      item: fullUrl,
+                    },
+                  ],
+                }),
               },
             ],
-          }),
-        },
-      ],
     };
   },
   notFoundComponent: () => (

@@ -21,6 +21,7 @@ import { CookieConsent } from "@/components/cookie-consent";
 // hand-typed JSON.
 import {
   buildOrganizationJsonLd,
+  buildSoftwareApplicationJsonLd,
   computePreloadLinks,
   resolveCanonicalBase,
 } from "@/lib/public-seo";
@@ -104,6 +105,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         type: "application/ld+json",
         children: JSON.stringify(
           buildOrganizationJsonLd({ baseUrl: canonicalBase }),
+        ),
+      });
+      scripts.push({
+        type: "application/ld+json",
+        children: JSON.stringify(
+          buildSoftwareApplicationJsonLd({ baseUrl: canonicalBase }),
         ),
       });
     }
