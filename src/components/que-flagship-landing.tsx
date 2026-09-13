@@ -303,11 +303,11 @@ export function QueFlagshipLanding() {
           <div className="que-flagship__container que-flagship__hero-grid">
             <div className="que-flagship__hero-copy">
               <div className="que-flagship__eyebrow que-pill-shimmer" data-que-reveal>
-                <span className="que-flagship__status-dot que-icon-pulse" /> FOR APPOINTMENT & SERVICE BUSINESSES · ZERO NO-SHOWS
+                <span className="que-flagship__status-dot que-icon-pulse" /> SOVEREIGN APPOINTMENT OS · CLINICS, SALONS & TIME-BASED TEAMS
               </div>
               <h1>
                 <span data-que-hero-line className="que-flagship__hero-line">
-                  The booking engine
+                  The appointment assistant
                 </span>
                 <span
                   data-que-hero-line
@@ -318,7 +318,7 @@ export function QueFlagshipLanding() {
               </h1>
               <p className="que-flagship__hero-lede" data-que-reveal>
                 Stop losing revenue to missed appointments, double-booked rooms, and reception phone tag.
-                QUE unifies your calendar availability, practitioner schedules, treatment room capacity,
+                QUE unifies your practitioner schedules, treatment room capacity, equipment locks,
                 automated Stripe deposits, and instant SMS reminders into one calm, dependable system.
               </p>
               <div className="que-flagship__hero-actions" data-que-reveal>
@@ -348,10 +348,10 @@ export function QueFlagshipLanding() {
                   <Check className="que-icon-hover-bounce" size={14} /> Eliminates no-shows
                 </span>
                 <span>
-                  <ShieldCheck className="que-icon-hover-wiggle" size={14} /> Zero double-booked rooms
+                  <ShieldCheck className="que-icon-hover-wiggle" size={14} /> 3-way constraint lock
                 </span>
                 <span>
-                  <Command className="que-icon-hover-spin" size={14} /> 2-way Google/Outlook sync
+                  <Command className="que-icon-hover-spin" size={14} /> 0% marketplace commission
                 </span>
               </div>
             </div>
