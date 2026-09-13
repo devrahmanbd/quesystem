@@ -34,6 +34,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
+import { Route as CompareIndexRouteImport } from './routes/compare.index'
 import { Route as USlugRouteImport } from './routes/u.$slug'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as PlatformSlugRouteImport } from './routes/platform.$slug'
@@ -41,6 +42,7 @@ import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
 import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
+import { Route as CompareSlugRouteImport } from './routes/compare.$slug'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as AuthenticatedRootRouteImport } from './routes/_authenticated/root'
@@ -286,6 +288,11 @@ const DocsIndexRoute = DocsIndexRouteImport.update({
   path: '/docs/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompareIndexRoute = CompareIndexRouteImport.update({
+  id: '/compare/',
+  path: '/compare/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const USlugRoute = USlugRouteImport.update({
   id: '/u/$slug',
   path: '/u/$slug',
@@ -319,6 +326,11 @@ const LegalSlugRoute = LegalSlugRouteImport.update({
 const DocsSlugRoute = DocsSlugRouteImport.update({
   id: '/docs/$slug',
   path: '/docs/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompareSlugRoute = CompareSlugRouteImport.update({
+  id: '/compare/$slug',
+  path: '/compare/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogSlugRoute = BlogSlugRouteImport.update({
@@ -1025,6 +1037,7 @@ export interface FileRoutesByFullPath {
   '/root': typeof AuthenticatedRootRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/compare/$slug': typeof CompareSlugRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -1032,6 +1045,7 @@ export interface FileRoutesByFullPath {
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
+  '/compare/': typeof CompareIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
@@ -1177,12 +1191,14 @@ export interface FileRoutesByTo {
   '/root': typeof AuthenticatedRootRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/compare/$slug': typeof CompareSlugRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/compare': typeof CompareIndexRoute
   '/docs': typeof DocsIndexRoute
   '/solutions': typeof SolutionsIndexRoute
   '/account/bookings': typeof AuthenticatedAccountBookingsRoute
@@ -1331,6 +1347,7 @@ export interface FileRoutesById {
   '/_authenticated/root': typeof AuthenticatedRootRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/compare/$slug': typeof CompareSlugRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -1338,6 +1355,7 @@ export interface FileRoutesById {
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
+  '/compare/': typeof CompareIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
   '/_authenticated/account/bookings': typeof AuthenticatedAccountBookingsRoute
@@ -1486,6 +1504,7 @@ export interface FileRouteTypes {
     | '/root'
     | '/staff'
     | '/blog/$slug'
+    | '/compare/$slug'
     | '/docs/$slug'
     | '/legal/$slug'
     | '/legal/privacy'
@@ -1493,6 +1512,7 @@ export interface FileRouteTypes {
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/u/$slug'
+    | '/compare/'
     | '/docs/'
     | '/solutions/'
     | '/account/bookings'
@@ -1638,12 +1658,14 @@ export interface FileRouteTypes {
     | '/root'
     | '/staff'
     | '/blog/$slug'
+    | '/compare/$slug'
     | '/docs/$slug'
     | '/legal/$slug'
     | '/legal/privacy'
     | '/legal/terms'
     | '/platform/$slug'
     | '/solutions/$slug'
+    | '/compare'
     | '/docs'
     | '/solutions'
     | '/account/bookings'
@@ -1791,6 +1813,7 @@ export interface FileRouteTypes {
     | '/_authenticated/root'
     | '/_authenticated/staff'
     | '/blog/$slug'
+    | '/compare/$slug'
     | '/docs/$slug'
     | '/legal/$slug'
     | '/legal/privacy'
@@ -1798,6 +1821,7 @@ export interface FileRouteTypes {
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/u/$slug'
+    | '/compare/'
     | '/docs/'
     | '/solutions/'
     | '/_authenticated/account/bookings'
@@ -1941,6 +1965,7 @@ export interface RootRouteChildren {
   StatusRoute: typeof StatusRoute
   SupportRoute: typeof SupportRoute
   WhyQueRoute: typeof WhyQueRoute
+  CompareSlugRoute: typeof CompareSlugRoute
   DocsSlugRoute: typeof DocsSlugRoute
   LegalSlugRoute: typeof LegalSlugRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
@@ -1948,6 +1973,7 @@ export interface RootRouteChildren {
   PlatformSlugRoute: typeof PlatformSlugRoute
   SolutionsSlugRoute: typeof SolutionsSlugRoute
   USlugRoute: typeof USlugRouteWithChildren
+  CompareIndexRoute: typeof CompareIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
   SolutionsIndexRoute: typeof SolutionsIndexRoute
   ApiPublicHealthzRoute: typeof ApiPublicHealthzRoute
@@ -2166,6 +2192,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/compare/': {
+      id: '/compare/'
+      path: '/compare'
+      fullPath: '/compare/'
+      preLoaderRoute: typeof CompareIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$slug': {
       id: '/u/$slug'
       path: '/u/$slug'
@@ -2213,6 +2246,13 @@ declare module '@tanstack/react-router' {
       path: '/docs/$slug'
       fullPath: '/docs/$slug'
       preLoaderRoute: typeof DocsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare/$slug': {
+      id: '/compare/$slug'
+      path: '/compare/$slug'
+      fullPath: '/compare/$slug'
+      preLoaderRoute: typeof CompareSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/$slug': {
@@ -3376,6 +3416,7 @@ const rootRouteChildren: RootRouteChildren = {
   StatusRoute: StatusRoute,
   SupportRoute: SupportRoute,
   WhyQueRoute: WhyQueRoute,
+  CompareSlugRoute: CompareSlugRoute,
   DocsSlugRoute: DocsSlugRoute,
   LegalSlugRoute: LegalSlugRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
@@ -3383,6 +3424,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlatformSlugRoute: PlatformSlugRoute,
   SolutionsSlugRoute: SolutionsSlugRoute,
   USlugRoute: USlugRouteWithChildren,
+  CompareIndexRoute: CompareIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
   SolutionsIndexRoute: SolutionsIndexRoute,
   ApiPublicHealthzRoute: ApiPublicHealthzRoute,

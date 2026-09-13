@@ -7,4 +7,31 @@ Disallow: /admin
 Disallow: /staff
 Disallow: /api/
 
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /auth
+Disallow: /dashboard
+Disallow: /account
+Disallow: /admin
+Disallow: /staff
+Disallow: /api/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /auth
+Disallow: /dashboard
+Disallow: /account
+Disallow: /admin
+Disallow: /staff
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /auth
+Disallow: /dashboard
+Disallow: /account
+Disallow: /admin
+Disallow: /staff
+Disallow: /api/
+
 Sitemap: /sitemap.xml

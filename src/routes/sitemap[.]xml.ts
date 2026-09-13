@@ -5,6 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { platformPages, solutionPages } from "@/lib/marketing-content";
 import { validateSitemap, type SitemapEntry } from "@/lib/public-seo";
 import { editorialArticles } from "@/lib/phase-9-editorial";
+import { listCompetitors } from "@/lib/comparison-data";
 
 function resolveBaseUrl(request: Request): string {
   const envBase = process.env.PUBLIC_SITE_URL ?? process.env.SITE_URL;
@@ -51,6 +52,12 @@ export const Route = createFileRoute("/sitemap.xml")({
           ...Object.keys(solutionPages).map((slug) => ({
             path: `/solutions/${slug}`,
             changefreq: "monthly" as const,
+            priority: "0.8",
+          })),
+          { path: "/compare", changefreq: "weekly" as const, priority: "0.8" },
+          ...listCompetitors().map((c) => ({
+            path: `/compare/${c.slug}`,
+            changefreq: "weekly" as const,
             priority: "0.8",
           })),
         ];
