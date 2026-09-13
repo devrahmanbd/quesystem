@@ -55,6 +55,17 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
     "que solutions",
     "industry booking templates",
   ],
+  "/compare": [
+    "calendly alternative",
+    "cal com alternative",
+    "acuity scheduling alternative",
+    "fresha alternative",
+    "scheduling software comparison",
+    "que vs calendly",
+    "que vs cal com",
+    "que",
+    "qubickle",
+  ],
   "/solutions/studios-salons": [
     "salon appointment management",
     "studio booking system",
