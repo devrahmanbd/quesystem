@@ -286,6 +286,8 @@ describe("styles.css implements the brand contract", () => {
         // service form + public proof accents
         "#FFF9EB",
         "#8A4B06",
+        // AA contrast floor repair on --que-ink-subtle (was #71717A)
+        "#62626B",
       ].map((h) => h.toUpperCase()),
     );
     // Legacy is the stylesheet that existed before the Phase 2.1 semantic
