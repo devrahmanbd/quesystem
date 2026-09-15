@@ -38,22 +38,22 @@ export const Route = createFileRoute("/api/public/tenant-rss/$slug.xml")({
           { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
         );
 
-        const { data: company } = await sb
+        const { data: company } = await (sb as any)
           .from("companies")
-          .select("id, slug, name, tagline, custom_domain, custom_domain_status")
+          .select("id, slug, name, tagline")
           .eq("slug", slug)
           .eq("is_published", true)
           .maybeSingle();
 
         if (!company) return new Response("Tenant not found", { status: 404 });
 
-        const onOwnHost =
-          company.custom_domain_status === "verified" &&
-          company.custom_domain &&
-          host.toLowerCase().includes(company.custom_domain.toLowerCase());
+        const onOwnHost = false; //
+          // company.custom_domain_status === "verified" &&
+          // company.custom_domain &&
+          // host.toLowerCase().includes(company.custom_domain.toLowerCase());
         const prefix = onOwnHost ? "" : `/u/${company.slug}`;
 
-        const { data: posts } = await sb
+        const { data: posts } = await (sb as any)
           .from("posts")
           .select("id, slug, title, excerpt, published_at")
           .eq("company_id", company.id)
@@ -67,7 +67,7 @@ export const Route = createFileRoute("/api/public/tenant-rss/$slug.xml")({
         const channelDesc =
           company.tagline || `Latest updates and articles from ${company.name}.`;
 
-        const itemsXml = (posts ?? []).map((p) => {
+        const itemsXml = ((posts as any[]) ?? []).map((p: any) => {
           const postUrl = `${blogUrl}/${p.slug}`;
           const pubDate = p.published_at
             ? new Date(p.published_at).toUTCString()

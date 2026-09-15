@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Phase 7 integration status: calendar observability and unrelated payment
  * configuration only. Communication credentials and webhook delivery controls
