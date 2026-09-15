@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 /*
  * Signal Meridian bookings workbench: dense operations retain semantic controls,

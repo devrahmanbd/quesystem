@@ -93,7 +93,7 @@ export const Route = createFileRoute("/sitemap.xml")({
               path: `/u/${row.slug}`,
               changefreq: "weekly",
               priority: "0.8",
-              lastmod: row.updated_at ? new Date(row.updated_at).toISOString() : undefined,
+              lastmod: row.updated_at ? new Date(row.updated_at as string).toISOString() : undefined,
             });
           }
           const { data: posts } = await sb

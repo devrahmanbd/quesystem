@@ -35,7 +35,7 @@ export const Route = createFileRoute("/api/public/tenant-robots/$slug.txt")({
 
         const { data: company } = await sb
           .from("companies")
-          .select("id, slug, is_published, custom_domain, custom_domain_status")
+          .select("id, slug, is_published")
           .eq("slug", slug)
           .eq("is_published", true)
           .maybeSingle();
@@ -54,10 +54,10 @@ export const Route = createFileRoute("/api/public/tenant-robots/$slug.txt")({
           .eq("company_id", company.id)
           .maybeSingle();
 
-        const onOwnHost =
-          company.custom_domain_status === "verified" &&
-          company.custom_domain &&
-          host.toLowerCase().includes(company.custom_domain.toLowerCase());
+        const onOwnHost = false; //
+          // company.custom_domain_status === "verified" &&
+          // company.custom_domain &&
+          // host.toLowerCase().includes(company.custom_domain.toLowerCase());
 
         const sitemapUrl = onOwnHost
           ? `${base}/sitemap.xml`
