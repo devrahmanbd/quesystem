@@ -72,7 +72,7 @@ export function QueSiteFooter() {
     <footer className="que-site-footer" aria-label="Site footer">
       <div className="que-site-footer__container">
         <div className="que-site-footer__brand-col">
-          <Link to="/" className="que-site-footer__brand" title="QUE home">
+          <Link to="/" className="que-site-footer__brand" aria-label="QUE home" title="QUE home">
             <QueLogo contextual className="h-7 w-7" />
           </Link>
           <p className="que-site-footer__statement">
