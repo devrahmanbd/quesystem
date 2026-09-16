@@ -1,349 +1,195 @@
 import { Link } from "@tanstack/react-router";
-/**
- * QUE public navigation — 7 items: Home, Products, Pricing, About, Blog, Docs, CTA.
- * Products is a simple dropdown (Why QUE + Features).
- * All other routes are flat top-level links.
- */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ExternalLink as ArrowUpRight, Menu, X } from "@/components/icons";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { QueLogo } from "@/components/que-logo";
-import { track } from "@/lib/analytics";
 
-type PublicRoute =
-  | "/"
-  | "/features"
-  | "/why-que"
-  | "/pricing"
-  | "/about"
-  | "/blog"
-  | "/docs"
-  | "/auth";
-
-type NavItem = {
-  label: string;
-  to: PublicRoute;
-  description?: string;
-  params?: { slug: string };
-};
-
-const NAV_ITEMS: NavItem[] = [
+const NAV_ITEMS = [
   { label: "Home", to: "/" },
-];
-
-const PRODUCT_DROPDOWN: NavItem[] = [
   {
-    label: "Why QUE",
-    to: "/why-que",
-    description: "Why teams switch to QUE over other booking tools.",
+    label: "Products",
+    isDropdown: true,
+    items: [
+      { label: "Why QUE", to: "/why-que", desc: "See why teams switch to QUE" },
+      { label: "Features", to: "/features", desc: "Explore the full floor toolkit" }
+    ]
   },
-  {
-    label: "Features",
-    to: "/features",
-    description: "Everything your appointment floor needs.",
-  },
-];
-
-const FLAT_LINKS: NavItem[] = [
   { label: "Pricing", to: "/pricing" },
   { label: "About", to: "/about" },
   { label: "Blog", to: "/blog" },
-  { label: "Docs", to: "/docs" },
+  { label: "Docs", to: "/docs" }
 ];
 
-export function PublicSiteNav({ className = "" }: { className?: string }) {
-  const [productOpen, setProductOpen] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [navigationReady, setNavigationReady] = useState(false);
-  const navRef = useRef<HTMLElement>(null);
-  const productTriggerRef = useRef<HTMLButtonElement>(null);
-  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
-  const mobileCloseRef = useRef<HTMLButtonElement>(null);
-  const mobilePanelRef = useRef<HTMLDivElement>(null);
+export function PublicSiteNav() {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const navRef = useRef<HTMLDivElement>(null);
 
-  const returnFocus = useCallback((element: HTMLElement | null) => {
-    window.requestAnimationFrame(() => element?.focus());
-  }, []);
-
-  const closeDesktop = useCallback(
-    (returnToTrigger = false) => {
-      setProductOpen(false);
-      if (returnToTrigger) returnFocus(productTriggerRef.current);
-    },
-    [returnFocus],
-  );
-
-  const closeMobile = useCallback(
-    (returnToTrigger = false) => {
-      setMobileOpen(false);
-      if (returnToTrigger) returnFocus(mobileTriggerRef.current);
-    },
-    [returnFocus],
-  );
-
-  const close = useCallback(() => {
-    setProductOpen(false);
-    setMobileOpen(false);
-  }, []);
-
-  useLayoutEffect(() => {
-    setNavigationReady(true);
-  }, []);
-
+  // Close dropdown when clicking outside
   useEffect(() => {
-    if (!productOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeDesktop(true);
+    function handleClickOutside(event: MouseEvent) {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        setActiveDropdown(null);
       }
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (!navRef.current?.contains(event.target as Node)) closeDesktop();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
+      document.body.style.overflow = "";
     };
-  }, [productOpen, closeDesktop]);
+  }, [isMobileMenuOpen]);
 
-  useEffect(() => {
-    if (!mobileOpen) return;
+  const toggleMobileMenu = useCallback(() => {
+    setIsMobileMenuOpen((prev) => !prev);
+  }, []);
 
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const focusInitialControl = window.requestAnimationFrame(() => mobileCloseRef.current?.focus());
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeMobile(true);
-        return;
-      }
-      if (event.key !== "Tab") return;
-
-      const focusable = Array.from(
-        mobilePanelRef.current?.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ) ?? [],
-      ).filter((element) => !element.hasAttribute("disabled"));
-      if (!focusable.length) return;
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.cancelAnimationFrame(focusInitialControl);
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [closeMobile, mobileOpen]);
-
-  useEffect(() => {
-    const breakpoint = window.matchMedia("(max-width: 900px)");
-    const closeIncompatibleDisclosure = () => close();
-    breakpoint.addEventListener("change", closeIncompatibleDisclosure);
-    return () => breakpoint.removeEventListener("change", closeIncompatibleDisclosure);
-  }, [close]);
+  const closeMobileMenu = useCallback(() => {
+    setIsMobileMenuOpen(false);
+    setActiveDropdown(null);
+  }, []);
 
   return (
-    <header
-      ref={navRef}
-      className={`que-site-nav ${className}`}
-      data-navigation-ready={navigationReady ? "true" : "false"}
-    >
-      <nav className="que-site-nav__inner" aria-label="Primary navigation">
-        <Link to="/" className="que-site-nav__brand" aria-label="QUE home" onClick={close}>
-          <QueLogo contextual className="h-8 w-8" />
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-[#E5E7EB]" ref={navRef}>
+      <nav className="mx-auto max-w-[1200px] px-6 h-16 flex items-center justify-between" aria-label="Primary navigation">
+        {/* Logo */}
+        <Link to="/" onClick={closeMobileMenu} className="flex-shrink-0 flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2] rounded-md" aria-label="QUE home">
+          <QueLogo />
         </Link>
 
-        {/* Desktop flat links */}
-        <div className="que-site-nav__desktop-links">
-          <Link to="/" className="que-site-nav__top-link" onClick={close}>
-            Home
-          </Link>
+        {/* Desktop Navigation */}
+        <div className="hidden lg:flex items-center gap-1">
+          {NAV_ITEMS.map((item) => {
+            if (item.isDropdown) {
+              const isOpen = activeDropdown === item.label;
+              return (
+                <div key={item.label} className="relative">
+                  <button
+                    onClick={() => setActiveDropdown(isOpen ? null : item.label)}
+                    onMouseEnter={() => setActiveDropdown(item.label)}
+                    className="flex items-center gap-1 px-4 py-2 rounded-md text-[15px] font-bold text-[#374151] hover:text-[#0A0A0A] hover:bg-[#F9FAFB] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2]"
+                    aria-expanded={isOpen}
+                    aria-haspopup="true"
+                  >
+                    {item.label}
+                    <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
 
-          {/* Products dropdown */}
-          <div className="que-site-nav__group">
-            <button
-              ref={productTriggerRef}
-              className="que-site-nav__trigger"
-              type="button"
-              aria-expanded={productOpen}
-              aria-controls="que-mega-product"
-              onClick={() => setProductOpen(!productOpen)}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowDown") {
-                  event.preventDefault();
-                  setProductOpen(true);
-                  window.requestAnimationFrame(() => {
-                    document
-                      .getElementById("que-mega-product")
-                      ?.querySelector<HTMLElement>("a[href]")
-                      ?.focus();
-                  });
-                }
-              }}
-            >
-              Products <ChevronDown aria-hidden="true" data-open={productOpen} />
-            </button>
-            <div
-              id="que-mega-product"
-              className="que-site-nav__mega que-site-nav__mega--compact"
-              role="region"
-              aria-label="Products menu"
-              hidden={!productOpen}
-            >
-              {PRODUCT_DROPDOWN.map((item) => (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  className="que-site-nav__mega-item"
-                  onClick={close}
-                >
-                  <span>
-                    <strong>{item.label}</strong>
-                  </span>
-                  {item.description && <small>{item.description}</small>}
-                  <ArrowUpRight aria-hidden="true" />
-                </Link>
-              ))}
-            </div>
-          </div>
+                  {/* Dropdown Menu */}
+                  {isOpen && (
+                    <div
+                      className="absolute top-full left-1/2 -translate-x-1/2 mt-1 w-64 bg-white rounded-[12px] border border-[#E5E7EB] shadow-lg p-2 animate-in fade-in slide-in-from-top-2 duration-200"
+                      onMouseLeave={() => setActiveDropdown(null)}
+                    >
+                      {item.items?.map((subItem) => (
+                        <Link
+                          key={subItem.to}
+                          to={subItem.to as any}
+                          onClick={() => setActiveDropdown(null)}
+                          className="block p-3 rounded-md hover:bg-[#F9FAFB] transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2]"
+                        >
+                          <div className="font-bold text-[#0A0A0A] group-hover:text-[#1877F2] transition-colors">{subItem.label}</div>
+                          <div className="text-sm text-[#6B7280]">{subItem.desc}</div>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            }
 
-          {FLAT_LINKS.map((item) => (
-            <Link
-              key={item.label}
-              to={item.to}
-              className="que-site-nav__top-link"
-              onClick={close}
-            >
-              {item.label}
-            </Link>
-          ))}
+            return (
+              <Link
+                key={item.label}
+                to={item.to as any}
+                className="px-4 py-2 rounded-md text-[15px] font-bold text-[#374151] hover:text-[#0A0A0A] hover:bg-[#F9FAFB] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2]"
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </div>
 
-        <div className="que-site-nav__actions">
-          <Link to="/auth" className="que-site-nav__signin" onClick={close}>
-            Sign in
+        {/* CTA (Desktop) */}
+        <div className="hidden lg:flex items-center gap-4">
+          <Link to="/auth" search={{ mode: "signup" }} className="btn-primary h-10 px-5 text-sm">
+            Start Free Trial
           </Link>
-          <Link
-            to="/auth"
-            search={{ mode: "signup" }}
-            className="que-site-nav__cta"
-            onClick={() => {
-              track("public_cta_clicked", { location: "global_nav", action: "start" });
-              close();
-            }}
-          >
-            Start Free Trial <ArrowUpRight aria-hidden="true" />
-          </Link>
-          <button
-            ref={mobileTriggerRef}
-            type="button"
-            className="que-site-nav__mobile-trigger"
-            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={mobileOpen}
-            aria-controls="que-site-nav-mobile"
-            aria-haspopup="dialog"
-            onClick={() => (mobileOpen ? closeMobile(true) : setMobileOpen(true))}
-          >
-            {mobileOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-          </button>
         </div>
+
+        {/* Mobile Menu Toggle */}
+        <button
+          onClick={toggleMobileMenu}
+          className="lg:hidden p-2 text-[#0A0A0A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2] rounded-md"
+          aria-expanded={isMobileMenuOpen}
+          aria-label="Toggle mobile menu"
+        >
+          {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
       </nav>
 
-      <button
-        type="button"
-        className="que-site-nav__mobile-backdrop"
-        aria-label="Close navigation menu"
-        tabIndex={-1}
-        hidden={!mobileOpen}
-        onClick={() => closeMobile(true)}
-      />
+      {/* Mobile Menu Overlay */}
+      {isMobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 top-16 bg-white z-40 overflow-y-auto animate-in slide-in-from-bottom-full duration-300">
+          <div className="flex flex-col p-6 space-y-2">
+            {NAV_ITEMS.map((item) => {
+              if (item.isDropdown) {
+                const isOpen = activeDropdown === item.label;
+                return (
+                  <div key={item.label} className="border-b border-[#E5E7EB] pb-2">
+                    <button
+                      onClick={() => setActiveDropdown(isOpen ? null : item.label)}
+                      className="flex items-center justify-between w-full py-3 text-[18px] font-bold text-[#0A0A0A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2] rounded-md"
+                    >
+                      {item.label}
+                      <ChevronDown className={`w-5 h-5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                    {isOpen && (
+                      <div className="pl-4 pb-2 space-y-2 animate-in fade-in duration-200">
+                        {item.items?.map((subItem) => (
+                          <Link
+                            key={subItem.to}
+                            to={subItem.to as any}
+                            onClick={closeMobileMenu}
+                            className="block py-2 text-[16px] font-bold text-[#374151] hover:text-[#0A0A0A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2] rounded-md"
+                          >
+                            {subItem.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
 
-      <div
-        ref={mobilePanelRef}
-        id="que-site-nav-mobile"
-        className="que-site-nav__mobile"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Site navigation"
-        hidden={!mobileOpen}
-      >
-        <div className="que-site-nav__mobile-head">
-          <h2 className="que-site-nav__eyebrow">EXPLORE QUE</h2>
-          <button
-            ref={mobileCloseRef}
-            type="button"
-            className="que-site-nav__mobile-close"
-            onClick={() => closeMobile(true)}
-            aria-label="Close navigation menu"
-          >
-            <X aria-hidden="true" />
-          </button>
-        </div>
+              return (
+                <div key={item.label} className="border-b border-[#E5E7EB] pb-2">
+                  <Link
+                    to={item.to as any}
+                    onClick={closeMobileMenu}
+                    className="block py-3 text-[18px] font-bold text-[#0A0A0A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1877F2] rounded-md"
+                  >
+                    {item.label}
+                  </Link>
+                </div>
+              );
+            })}
 
-        <Link to="/" className="que-site-nav__mobile-top-link" onClick={close}>
-          Home
-        </Link>
-
-        {/* Products — accordion on mobile */}
-        <section className="que-site-nav__mobile-group">
-          <button
-            type="button"
-            className="que-site-nav__mobile-group-header"
-            onClick={() => setProductOpen(!productOpen)}
-            aria-expanded={productOpen}
-          >
-            <h2>Products</h2>
-            <ChevronDown aria-hidden="true" data-open={productOpen} />
-          </button>
-          {productOpen && (
-            <div className="que-site-nav__mobile-group-items">
-              {PRODUCT_DROPDOWN.map((item) => (
-                <Link key={item.label} to={item.to} params={item.params} onClick={close}>
-                  <span>
-                    <strong>{item.label}</strong>
-                    {item.description && <small>{item.description}</small>}
-                  </span>
-                  <ArrowUpRight aria-hidden="true" />
-                </Link>
-              ))}
+            <div className="pt-6">
+              <Link to="/auth" search={{ mode: "signup" }} onClick={closeMobileMenu} className="btn-primary w-full h-12 text-lg">
+                Start Free Trial
+              </Link>
             </div>
-          )}
-        </section>
-
-        {FLAT_LINKS.map((item) => (
-          <Link
-            key={item.label}
-            to={item.to}
-            className="que-site-nav__mobile-top-link"
-            onClick={close}
-          >
-            {item.label}
-          </Link>
-        ))}
-
-        <Link
-          to="/auth"
-          search={{ mode: "signup" }}
-          className="que-site-nav__mobile-cta"
-          onClick={close}
-        >
-          Start Free Trial <ArrowUpRight aria-hidden="true" />
-        </Link>
-      </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
