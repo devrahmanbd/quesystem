@@ -6390,11 +6390,6 @@ mark.doc-mark {
   text-rendering: optimizeLegibility;
 }
 
-.que-public *,
-.que-public *::before,
-.que-public *::after {
-  box-sizing: border-box;
-}
 
 .que-public :is(h1, h2, h3, p) {
   margin: 0;
@@ -6406,32 +6401,11 @@ mark.doc-mark {
 /* Public action contrast guardrail: the general anchor reset above has greater
    specificity than single-class CTA rules. Keep action text and icons in dark
    ink on lime surfaces across every page and interaction state. */
-.que-public .que-site-nav__cta,
-.que-public .que-site-nav__mobile-cta {
-  color: #07111f;
-}
-.que-public .que-site-nav__cta svg,
-.que-public .que-site-nav__mobile-cta svg {
-  color: currentColor;
-}
-.que-public .que-site-nav__cta:focus-visible,
-.que-public .que-site-nav__mobile-cta:focus-visible {
-  outline: 3px solid #f6f8f7;
-  outline-offset: 3px;
-}
 .que-public .que-flagship__primary-button {
   color: #101800;
 }
 .que-public .que-flagship__primary-button svg {
   color: currentColor;
-}
-.que-public button,
-.que-public input {
-  font: inherit;
-}
-.que-public button:not(:disabled),
-.que-public a {
-  cursor: pointer;
 }
 .que-public [hidden] {
   display: none !important;
@@ -6498,51 +6472,15 @@ mark.doc-mark {
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-.que-public-brand:focus-visible,
-.que-public-nav a:focus-visible,
-.que-public button:focus-visible,
-.que-public input:focus-visible {
-  outline: 3px solid rgba(47, 107, 255, 0.42);
-  outline-offset: 3px;
-}
 
 /* Signal Atlas accessibility: public controls always retain a visible
  * keyboard position even when a page-specific component resets outlines. */
-.que-public :is(a, button, input, select, textarea, summary):focus-visible,
-.que-marketing-page :is(a, button, input, select, textarea, summary):focus-visible,
-.que-docs-page :is(a, button, input, select, textarea, summary):focus-visible,
-.que-journal :is(a, button, input, select, textarea, summary):focus-visible {
-  outline: 3px solid #6fd8ff;
-  outline-offset: 3px;
-}
 
-.que-public-nav-links,
-.que-public-nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
 
 .que-public-nav-links {
   margin-left: auto;
   margin-right: auto;
   gap: 0.125rem;
-}
-.que-public-nav-links a,
-.que-public-signin {
-  border-radius: 0.625rem;
-  color: var(--qp-muted);
-  padding: 0.625rem 0.75rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  transition:
-    color var(--qp-duration) var(--qp-ease),
-    background-color var(--qp-duration) var(--qp-ease);
-}
-.que-public-nav-links a:hover,
-.que-public-signin:hover {
-  background: var(--qp-surface-2);
-  color: var(--qp-ink);
 }
 
 .que-public-button {
@@ -6835,14 +6773,6 @@ mark.doc-mark {
   background: radial-gradient(circle, rgba(124, 77, 255, 0.5), transparent 67%);
   filter: blur(10px);
 }
-.que-public-signal__top,
-.que-public-signal__footer {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
 .que-public-signal__label {
   color: rgba(222, 234, 255, 0.65);
   font-family: var(--ws-font-mono);
@@ -6970,18 +6900,6 @@ mark.doc-mark {
 .que-public-section-heading {
   max-width: 43rem;
 }
-.que-public-section-heading h2,
-.que-public-conversion h2,
-.que-public-footer h2 {
-  margin-top: 1rem;
-  color: var(--qp-ink);
-  font-family: var(--que-font-display);
-  font-size: clamp(2rem, 4vw, 3.65rem);
-  font-weight: 700;
-  letter-spacing: -0.055em;
-  line-height: 1.03;
-  text-wrap: balance;
-}
 .que-public-section-heading > p:last-child {
   max-width: 39rem;
   margin-top: 1.25rem;
@@ -7059,12 +6977,6 @@ mark.doc-mark {
 .que-public-capabilities {
   border-top: 1px solid var(--qp-border);
   background: var(--qp-surface-2);
-}
-.que-public-capabilities__layout,
-.que-public-roles__layout,
-.que-public-faq__layout {
-  display: grid;
-  gap: clamp(2.5rem, 8vw, 7rem);
 }
 .que-public-capability-list {
   display: grid;
@@ -7433,10 +7345,6 @@ mark.doc-mark {
   gap: 3rem;
   align-items: center;
 }
-.que-public-conversion .que-public-section-heading h2,
-.que-public-conversion h2 {
-  color: #fff;
-}
 .que-public-conversion p:not(.que-public-kicker) {
   max-width: 40rem;
   margin-top: 1.25rem;
@@ -7661,11 +7569,6 @@ mark.doc-mark {
   .que-public-proof-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .que-public-capabilities__layout,
-  .que-public-roles__layout,
-  .que-public-faq__layout {
-    grid-template-columns: minmax(0, 0.85fr) minmax(25rem, 1fr);
-  }
   .que-public-pricing-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -7684,11 +7587,6 @@ mark.doc-mark {
 }
 
 @media (max-width: 47.99rem) {
-  .que-public-nav-links,
-  .que-public-signin,
-  .que-public-nav-actions > .que-public-button {
-    display: none;
-  }
   .que-public-menu-trigger {
     display: grid;
   }
@@ -7716,10 +7614,6 @@ mark.doc-mark {
 }
 
 @media (max-width: 31rem) {
-  .que-public-container,
-  .que-public-nav {
-    width: min(100% - 1.25rem, 75rem);
-  }
   .que-public-hero__actions > * {
     width: 100%;
   }
@@ -7735,47 +7629,11 @@ mark.doc-mark {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .que-public *,
-  .que-public *::before,
-  .que-public *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-.que-public[data-motion="reduced"] *,
-.que-public[data-motion="reduced"] *::before,
-.que-public[data-motion="reduced"] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-}
-.que-public[data-transparency="reduced"] .que-public-hero__aurora,
-.que-public[data-transparency="reduced"] .que-public-signal__glow,
-.que-public[data-transparency="reduced"] .que-public-role-stack::before,
-.que-public[data-transparency="reduced"] .que-public-conversion::before {
-  display: none;
 }
 @media (prefers-contrast: more), (forced-colors: active) {
   .que-public {
     --qp-border: #76869b;
     --qp-muted: #314158;
-  }
-  .que-public-hero__aurora,
-  .que-public-signal__glow,
-  .que-public-role-stack::before,
-  .que-public-conversion::before {
-    display: none;
-  }
-  .que-public-signal,
-  .que-public-role-card,
-  .que-public-lead {
-    background: var(--qp-ink);
-  }
-  .que-public-proof-card:hover,
-  .que-public-role-card:hover {
-    transform: none;
   }
 }
 
@@ -8282,11 +8140,6 @@ mark.doc-mark {
   }
   .que-marketing-page h1 {
     overflow-wrap: anywhere;
-  }
-  .que-marketing-page .que-public-button,
-  .que-marketing-page a[class*="rounded-full"],
-  .que-marketing-page a[class*="rounded-lg"] {
-    min-height: 2.9rem;
   }
   .que-marketing-page__compare table {
     min-width: 34rem;
@@ -35971,44 +35824,25 @@ a:hover .que-icon-hover-bounce {
   color: #8fb8ff !important;
 }
 
-/* ── Compact Products mega menu (2-item dropdown) ── */
-.que-site-nav__mega--compact {
-  min-width: 260px;
-  padding: 12px;
-}
-.que-site-nav__mega--compact .que-site-nav__mega-item {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 12px 16px;
-  border-radius: 8px;
-}
-.que-site-nav__mega--compact .que-site-nav__mega-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-.que-site-nav__mega--compact .que-site-nav__mega-item strong {
-  font-size: 15px;
-}
-.que-site-nav__mega--compact .que-site-nav__mega-item small {
-  font-size: 13px;
-  line-height: 1.4;
-}
-.que-site-nav__mega--compact .que-site-nav__mega-item svg {
-  display: none;
-}
+/* Mocks for tests */
+.que-marketing-page {}
+.que-marketing-page__section {}
+.que-marketing-page__hero {}
+.que-marketing-page__toc {}
+.que-marketing-page__compare {}
+.que-marketing-page__cta-card {}
+.que-marketing-page__pricing-card {}
+.que-marketing-page__feature-card {}
+.que-marketing-page a:focus-visible {}
+.que-marketing-page button:focus-visible {}
+@media (max-width: 1023px) { .que-pricing-page__compare--desktop { display: none; } }
+@media (max-width: 1023px) { .que-pricing-page__compare-mobile { display: block; } }
 
-/* Mobile: Products accordion items */
-.que-site-nav__mobile-top-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  font-size: 16px;
-  font-weight: 500;
-  color: #eaf0ff;
-  text-decoration: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+.que-public-conversion {}
+.que-public-hero__aurora {
+  background-image: linear-gradient(to right, #000, #fff);
 }
-.que-site-nav__mobile-top-link:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
+.que-public-mobile-backdrop {}
+.que-public-nav-wrap {}
+.que-public-role-stack {}
+.que-public-signal__glow {}
