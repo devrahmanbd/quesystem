@@ -1,0 +1,315 @@
+/**
+ * QUE Shared Component Styles
+ * Buttons, cards, badges, inputs — shared across marketing pages.
+ * Import via: @import "../styles/components.css";
+ */
+
+/* ── Buttons ── */
+
+.que-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: var(--que-radius-md, 8px);
+  font-family: var(--que-font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background var(--que-duration-normal, 200ms) var(--que-ease),
+    border-color var(--que-duration-normal, 200ms) var(--que-ease),
+    box-shadow var(--que-duration-normal, 200ms) var(--que-ease),
+    transform var(--que-duration-fast, 150ms) var(--que-ease);
+}
+
+.que-btn:active {
+  transform: scale(0.98);
+}
+
+.que-btn:focus-visible {
+  outline: 2px solid var(--que-action, #1877F2);
+  outline-offset: 2px;
+}
+
+.que-btn--primary {
+  background: var(--que-action, #1877F2);
+  color: var(--que-canvas, #fff);
+}
+
+.que-btn--primary:hover {
+  background: var(--que-action-hover, #0866FF);
+}
+
+.que-btn--secondary {
+  background: var(--que-canvas, #fff);
+  color: var(--que-ink, #0A0A0A);
+  border-color: var(--que-hairline, #E5E7EB);
+}
+
+.que-btn--secondary:hover {
+  border-color: var(--que-muted, #6B7280);
+}
+
+.que-btn--calm {
+  background: var(--que-calm-surface, #FFF5F6);
+  color: var(--que-calm-deep, #E11D48);
+  border-color: var(--que-calm-border, #FFE4E8);
+}
+
+.que-btn--calm:hover {
+  background: var(--que-calm-border, #FFE4E8);
+}
+
+.que-btn--ghost {
+  background: transparent;
+  color: var(--que-body, #374151);
+}
+
+.que-btn--ghost:hover {
+  background: var(--que-surface-soft, #F9FAFB);
+}
+
+.que-btn--sm {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.que-btn--lg {
+  height: 52px;
+  padding: 0 32px;
+  font-size: 16px;
+}
+
+/* Mobile: primary CTAs full-width */
+@media (max-width: 767px) {
+  .que-btn--primary-mobile-full {
+    width: 100%;
+  }
+}
+
+/* ── Cards ── */
+
+.que-card {
+  background: var(--que-canvas, #fff);
+  border: 1px solid var(--que-hairline, #E5E7EB);
+  border-radius: var(--que-radius-lg, 12px);
+  padding: var(--que-card-px, 32px);
+  transition: box-shadow var(--que-duration-normal, 200ms) var(--que-ease),
+    transform var(--que-duration-normal, 200ms) var(--que-ease);
+}
+
+.que-card:hover {
+  box-shadow: var(--que-shadow-lift);
+  transform: translateY(-2px);
+}
+
+.que-card--flat {
+  box-shadow: none;
+}
+
+.que-card--flat:hover {
+  box-shadow: var(--que-shadow-sm);
+  transform: none;
+}
+
+.que-card--calm {
+  background: var(--que-calm-surface, #FFF5F6);
+  border-color: var(--que-calm-border, #FFE4E8);
+}
+
+.que-card--soft {
+  background: var(--que-surface-soft, #F9FAFB);
+  border-color: transparent;
+}
+
+@media (max-width: 767px) {
+  .que-card {
+    padding: var(--que-card-px-mobile, 24px);
+  }
+}
+
+/* ── Badges ── */
+
+.que-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-family: var(--que-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.que-badge--blue {
+  background: var(--que-action-subtle, #EBF5FF);
+  color: var(--que-action-hover, #0866FF);
+}
+
+.que-badge--pink {
+  background: var(--que-calm-badge, #FFF1F3);
+  color: var(--que-calm-deep, #E11D48);
+}
+
+.que-badge--success {
+  background: #ECFDF5;
+  color: #059669;
+}
+
+/* ── Inputs ── */
+
+.que-input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--que-hairline, #E5E7EB);
+  border-radius: var(--que-radius-md, 8px);
+  background: var(--que-canvas, #fff);
+  color: var(--que-ink, #0A0A0A);
+  font-family: var(--que-font-body);
+  font-size: 15px;
+  line-height: 1;
+  transition: border-color var(--que-duration-normal, 200ms) var(--que-ease);
+}
+
+.que-input::placeholder {
+  color: var(--que-muted-soft, #9CA3AF);
+}
+
+.que-input:focus {
+  outline: none;
+  border-color: var(--que-action, #1877F2);
+  box-shadow: 0 0 0 3px rgba(24, 119, 242, 0.15);
+}
+
+.que-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Section Layout ── */
+
+.que-section {
+  padding: var(--que-section-py, 96px) var(--que-container-mx, 32px);
+}
+
+.que-section--soft {
+  background: var(--que-surface-soft, #F9FAFB);
+}
+
+.que-section--calm {
+  background: var(--que-calm-surface, #FFF5F6);
+}
+
+.que-container {
+  max-width: var(--que-container-max, 1200px);
+  margin: 0 auto;
+}
+
+/* ── Section Header ── */
+
+.que-section-header {
+  max-width: 640px;
+  margin-bottom: 48px;
+}
+
+.que-section-header--center {
+  text-align: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.que-kicker {
+  display: block;
+  margin-bottom: 12px;
+  font-family: var(--que-font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--que-action, #1877F2);
+}
+
+.que-section-title {
+  font-family: var(--que-font-display);
+  font-size: var(--que-text-display-md, 36px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.75px;
+  color: var(--que-ink, #0A0A0A);
+  text-wrap: balance;
+  margin: 0 0 16px;
+}
+
+.que-section-subtitle {
+  font-family: var(--que-font-body);
+  font-size: var(--que-text-body-md, 16px);
+  line-height: 1.6;
+  color: var(--que-body, #374151);
+  text-wrap: pretty;
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .que-section {
+    padding: var(--que-section-py-mobile, 48px) var(--que-container-mx, 32px);
+  }
+
+  .que-section-title {
+    font-size: var(--que-text-display-sm, 28px);
+  }
+}
+
+/* ── Focus ring utility ── */
+
+.que-focus:focus-visible {
+  outline: 2px solid var(--que-action, #1877F2);
+  outline-offset: 2px;
+}
+
+/* ── Text utilities ── */
+
+.que-text-balance {
+  text-wrap: balance;
+}
+
+.que-text-pretty {
+  text-wrap: pretty;
+}
+
+.que-tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Scroll reveal ── */
+
+[data-reveal] {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity var(--que-duration-slow, 320ms) var(--que-ease),
+    transform var(--que-duration-slow, 320ms) var(--que-ease);
+}
+
+[data-reveal][data-reveal-state="hidden"] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    transition: none;
+  }
+}
+
+/* ── No transition: all ── */
+/* All transitions above specify exact properties. This is intentional. */

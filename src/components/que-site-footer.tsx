@@ -1,21 +1,8 @@
 /**
  * QueSiteFooter — the canonical QUE public-site footer.
  *
- * This footer appears on every public page inside GlobalSiteShell and on
- * pages that manage their own shell (docs, marketing long-form). No public
- * page may ship a different footer unless there is an explicitly justified
- * product context such as an authenticated dashboard.
- *
- * Hierarchy (per the website-system brief):
- *   Product   → Features · Why QUE · Pricing
- *   Solutions → Clinics & Medspas · Studios & Salons · Multi-location Teams
- *   Resources → Documentation · Resources · Blog
- *   Company   → Contact · Security
- *   Legal     → Privacy · Terms · Refund Policy
- *   Copyright line with the operating-system brand statement.
- *
- * Visual language follows the flagship system: mineral night surface,
- * paper-toned links, signal accent used only for the brand rail.
+ * Expanded sitemap: all old nav routes are discoverable here.
+ * Nav has 7 items; footer covers the full product surface.
  */
 
 import { Link } from "@tanstack/react-router";
@@ -33,6 +20,7 @@ export const QUE_FOOTER_COLUMNS: QueFooterColumn[] = [
       { label: "Features", to: "/features" },
       { label: "Why QUE", to: "/why-que" },
       { label: "Pricing", to: "/pricing" },
+      { label: "About", to: "/about" },
     ],
   },
   {
@@ -44,11 +32,20 @@ export const QUE_FOOTER_COLUMNS: QueFooterColumn[] = [
     ],
   },
   {
+    heading: "Compare",
+    links: [
+      { label: "QUE vs Calendly", to: "/compare/calendly" },
+      { label: "QUE vs Cal.com", to: "/compare/cal-com" },
+      { label: "QUE vs Acuity", to: "/compare/acuity" },
+    ],
+  },
+  {
     heading: "Resources",
     links: [
       { label: "Documentation", to: "/docs" },
       { label: "Resources", to: "/resources" },
       { label: "Blog", to: "/blog" },
+      { label: "Developers", to: "/developers" },
     ],
   },
   {
@@ -56,6 +53,8 @@ export const QUE_FOOTER_COLUMNS: QueFooterColumn[] = [
     links: [
       { label: "Contact", to: "/contact" },
       { label: "Security", to: "/security" },
+      { label: "Status", to: "/status" },
+      { label: "Support", to: "/support" },
     ],
   },
   {
