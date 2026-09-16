@@ -1,0 +1,103 @@
+/**
+ * QUE Design Tokens
+ * Source of truth: DESIGN.md
+ * Use these CSS custom properties everywhere. Never hardcode colors or fonts.
+ */
+
+:root {
+  /* ── Colors: Core ── */
+  --que-ink: #0A0A0A;
+  --que-body: #374151;
+  --que-muted: #6B7280;
+  --que-muted-soft: #9CA3AF;
+  --que-canvas: #FFFFFF;
+  --que-surface-soft: #F9FAFB;
+  --que-hairline: #E5E7EB;
+  --que-hairline-soft: #F3F4F6;
+
+  /* ── Colors: Action Blue ── */
+  --que-action: #1877F2;
+  --que-action-hover: #0866FF;
+  --que-action-active: #0055D4;
+  --que-action-subtle: #EBF5FF;
+  --que-action-border: #C2E0FF;
+
+  /* ── Colors: Calm Pink ── */
+  --que-calm: #F43F5E;
+  --que-calm-light: #FB7185;
+  --que-calm-deep: #E11D48;
+  --que-calm-surface: #FFF5F6;
+  --que-calm-card: #FFF8F9;
+  --que-calm-border: #FFE4E8;
+  --que-calm-badge: #FFF1F3;
+
+  /* ── Colors: Feedback ── */
+  --que-success: #10B981;
+  --que-warning: #F59E0B;
+  --que-error: #EF4444;
+
+  /* ── Colors: Dark surfaces ── */
+  --que-dark: #0A0A0A;
+  --que-dark-elevated: #171717;
+  --que-on-dark: #FFFFFF;
+  --que-on-dark-soft: #9CA3AF;
+
+  /* ── Typography ── */
+  --que-font-display: "Sora", -apple-system, BlinkMacSystemFont, sans-serif;
+  --que-font-body: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+  --que-font-data: "JetBrains Mono", ui-monospace, monospace;
+
+  /* ── Type Scale ── */
+  --que-text-display-xl: 64px;
+  --que-text-display-lg: 48px;
+  --que-text-display-md: 36px;
+  --que-text-display-sm: 28px;
+  --que-text-title-lg: 22px;
+  --que-text-title-md: 18px;
+  --que-text-title-sm: 16px;
+  --que-text-body-md: 16px;
+  --que-text-body-sm: 14px;
+
+  /* ── Spacing ── */
+  --que-section-py: 96px;
+  --que-section-py-mobile: 48px;
+  --que-card-px: 32px;
+  --que-card-px-mobile: 24px;
+  --que-container-max: 1200px;
+  --que-container-mx: 32px;
+
+  /* ── Radii ── */
+  --que-radius-sm: 6px;
+  --que-radius-md: 8px;
+  --que-radius-lg: 12px;
+  --que-radius-xl: 16px;
+
+  /* ── Shadows ── */
+  --que-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --que-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --que-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  --que-shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.08);
+
+  /* ── Transitions ── */
+  --que-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --que-duration-fast: 150ms;
+  --que-duration-normal: 200ms;
+  --que-duration-slow: 320ms;
+
+  /* ── Z-index ── */
+  --que-z-nav: 50;
+  --que-z-mobile-menu: 60;
+  --que-z-overlay: 70;
+
+  /* ── Breakpoints (for reference, use in @media) ── */
+  /* sm: < 768px, md: >= 768px (max-width: 720px), lg: >= 1200px (max-width: 1200px) */
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --que-duration-fast: 0ms;
+    --que-duration-normal: 0ms;
+    --que-duration-slow: 0ms;
+  }
+}

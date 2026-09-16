@@ -35970,3 +35970,45 @@ a:hover .que-icon-hover-bounce {
 .que-docs-page__visual-label {
   color: #8fb8ff !important;
 }
+
+/* ── Compact Products mega menu (2-item dropdown) ── */
+.que-site-nav__mega--compact {
+  min-width: 260px;
+  padding: 12px;
+}
+.que-site-nav__mega--compact .que-site-nav__mega-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+.que-site-nav__mega--compact .que-site-nav__mega-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.que-site-nav__mega--compact .que-site-nav__mega-item strong {
+  font-size: 15px;
+}
+.que-site-nav__mega--compact .que-site-nav__mega-item small {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.que-site-nav__mega--compact .que-site-nav__mega-item svg {
+  display: none;
+}
+
+/* Mobile: Products accordion items */
+.que-site-nav__mobile-top-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #eaf0ff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.que-site-nav__mobile-top-link:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
