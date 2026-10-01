@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  Landing as LandingIndex,
-  landingLoader,
-  landingHead,
-} from "./index";
+import { Route as IndexRoute } from "./index";
+
+const LandingIndex = IndexRoute.options.component;
+const landingLoader = IndexRoute.options.loader || (() => null);
+const landingHead = IndexRoute.options.head || (() => ({}));
 
 /**
  * Preview alias for the flagship landing page.

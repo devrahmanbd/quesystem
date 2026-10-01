@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
+import { motion } from "framer-motion";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 
@@ -24,17 +25,32 @@ function FeaturesPage() {
         {/* Hero */}
         <section className="pt-32 pb-16 lg:pt-40 lg:pb-24 border-b border-[#E5E7EB] bg-[#F9FAFB]">
           <div className="section-container text-center">
-            <h1 className="font-display text-display-md lg:text-display-lg font-bold text-[#0A0A0A] mb-6 animate-in fade-in slide-in-from-bottom-8 duration-500 text-balance max-w-4xl mx-auto">
-              Everything your appointment floor needs
-            </h1>
-            <p className="text-body-md text-[#374151] max-w-2xl mx-auto mb-10 animate-in fade-in slide-in-from-bottom-8 duration-500 delay-100 text-pretty">
-              A unified toolkit to manage schedules, collect payments, and automate client communications without jumping between apps.
-            </p>
-            <div className="flex justify-center gap-4 animate-in fade-in slide-in-from-bottom-8 duration-500 delay-200">
+            <motion.h1
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                className="font-display text-[40px] md:text-[64px] font-bold text-[#0A0A0A] mb-6 text-balance leading-[1.1] tracking-[-0.02em] max-w-4xl mx-auto"
+              >
+                Everything your appointment floor needs
+              </motion.h1>
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                className="text-[16px] md:text-[18px] text-[#374151] max-w-2xl mx-auto mb-10 text-pretty leading-relaxed"
+              >
+                A unified toolkit to manage schedules, collect payments, and automate client communications without jumping between apps.
+              </motion.p>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="flex justify-center gap-4"
+              >
               <Link to="/auth" search={{ mode: "signup" }} className="btn-primary">
                 Start Free Trial
               </Link>
-            </div>
+            </motion.div>
           </div>
         </section>
 
