@@ -4,8 +4,26 @@ QUE is a multi-tenant booking, CMS, and visual page-builder platform. It ships
 with white-labeling, embeddable widgets, payments, calendar sync, RBAC,
 SCIM/SAML, plan-based feature gating, and a full observability stack.
 
-- **Stack:** TanStack Start (React 19, Vite 7), Tailwind v4, Supabase (Postgres + Auth + Storage + Realtime).
-- **Runtime:** Cloudflare Workers (production) / Node (self-host) — both backed by the same Supabase project.
+QUE is a **booking-led** product: the booking core (availability, booking,
+confirmation, reminders, deposits, recovery) comes first. Voice, Telegram,
+Discord, and MCP are sequenced after booking-core correctness. See
+[`ROADMAP.md`](./ROADMAP.md) for the priority order and
+[`TODO.md`](./TODO.md) for the current execution plan.
+
+- **Stack:** TanStack Start (React 19, Vite), Tailwind v4, self-hosted
+  Supabase (Postgres + Auth + Storage + Realtime), Redis.
+- **Runtime (production):** Node 22 via systemd (`que.service`) on
+  `0.0.0.0:3100`, behind HAProxy (TLS `:443`) → OpenResty
+  (`127.0.0.1:4443`, primary) / Caddy (`127.0.0.1:4444`, fallback).
+  Single instance: a QUE restart is downtime for QUE.
+- **Status:** pre-beta rewrite (from PHP). Not production-ready for
+  real businesses yet. Health check and staging status: see `TODO.md`
+  Step 0.
+
+> **Caddy is production-only.** Developer/developing agents must not
+> touch Caddy. OpenResty is the path for development work, with zero
+> downtime for other services. This system is case-sensitive:
+> filenames, domains, and SNI are case-sensitive.
 
 ---
 
@@ -16,56 +34,49 @@ bun install
 bun run dev          # http://localhost:8080
 ```
 
-Default seeded accounts live in [`CREDS.md`](./CREDS.md).
+There are no seeded accounts in this repo. Create local test accounts
+through the dashboard. Never commit credentials: keys live in
+`platform_settings` or environment only, never in docs, code, or chat.
 
 ---
 
-## Deployment
+## Deployment (production truth)
 
-### 1. One-click (Lovable Cloud)
+The deployment map lives on the server at `/root/DEPLOYMNT_MAP.md`
+(it is not in this repo and it contains live secrets — do not copy it
+into the repo). Summary of the live topology, verified 2026-11-15:
 
-Click **Publish** in the editor. Frontend ships on Cloudflare Workers; the
-backend (Postgres, edge functions, storage) is already live.
-
-- Custom domain → Project Settings → Domains.
-- Publish visibility → Project Settings → Publishing.
-
-### 2. Docker / self-hosted Supabase
-
-```bash
-docker compose -f docker/docker-compose.yml up -d
+```
+Internet → HAProxy :443 (TLS, SNI routing)
+             ├── OpenResty 127.0.0.1:4443 (primary app ingress)
+             └── Caddy 127.0.0.1:4444 (fallback for protected hosts)
+QUE: systemd que.service → bun run start:node → node .output/server/index.mjs (:3100)
+Supabase (self-hosted, Docker): Kong 127.0.0.1:8001 (QUE/ShieldGate),
+  Kong 127.0.0.1:8007 (Framique). Staging stack is down.
+QBX telephony: FreeSWITCH container + Go services on the same host.
 ```
 
-The compose file boots: app, Supabase (db + auth + storage + realtime + kong),
-pg_cron, MinIO (S3-compatible backups), and the `deploy-worker.sh` daemon for
-WordPress-style atomic deploys.
-
-Full walkthrough: [`DEPLOYMENT.md`](./DEPLOYMENT.md).
-
-### 3. Atomic deploys & rollback
-
-`scripts/deploy/deploy-worker.sh` polls the `system_updates` queue and performs:
-
-1. Snapshot backup (logged to `backup_runs` with SHA-256).
-2. Build → migrate → health-check.
-3. Atomic symlink swap → auto-rollback to previous release on health failure.
-
-Trigger from **Dashboard → Admin → System** or via the API:
+Build and restart (on the server; single instance, so this is brief
+QUE downtime):
 
 ```bash
-POST /api/public/system/deploy   # body: { tag, requested_by }
-GET  /api/public/system/deploy/:id
+bun run build:production   # multi-step: scripts + patch + verify
+systemctl restart que.service
 ```
 
-Live progress streams into `DeployProgressPanel` (stages: backup → build →
-migrate → health-check → swap). All actions are written to `audit_log`.
+Blue-green/canary deployment is a **target architecture**, not current
+reality: there is one QUE instance and no green fleet. Do not claim
+zero-downtime QUE deploys until a second instance exists. The
+canary/expand-contract specs live in [`SYSTEM.md`](./SYSTEM.md) §11
+and `TODO.md` Part B (historical).
 
 ---
 
 ## Environment
 
-Required server-side variables (set in Lovable Cloud, `.env`, or the runtime
-of your choice — most can also be edited live from **Admin → Settings**):
+Required server-side variables (systemd `Environment=` on the service,
+or `.env` for local dev — most can also be edited live from
+**Admin → Settings**, backed by the `platform_settings` table):
 
 | Group | Keys |
 |------|------|
@@ -74,9 +85,14 @@ of your choice — most can also be edited live from **Admin → Settings**):
 | Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` |
 | Cron | `BACKUP_CRON_SECRET`, `NOTIFICATIONS_CRON_SECRET` |
 | Observability | `SENTRY_DSN`, `PROJECT_NAME`, `NODE_ENV`, `METRICS_TOKEN` |
-| AI | `LOVABLE_API_KEY` |
+| AI | `OPENROUTER_API_KEY` (via `platform_settings` or env; never in docs) |
 
-Browser-side keys use the `VITE_` prefix.
+Browser-side keys use the `VITE_` prefix. `systemd Environment=` takes
+no quotes or angle brackets — see the deployment map.
+
+> Stripe is untested as of 2026-11-15. Test with test keys in staging,
+> never in production. The platform Stripe key's runtime source is an
+> open Step 0 item in `TODO.md`.
 
 ---
 
@@ -95,7 +111,7 @@ Browser-side keys use the `VITE_` prefix.
 | Uptime cron | `pg_cron` job `uptime-ping` | Calls `/api/public/healthz` every minute, alerts on 3 consecutive failures. |
 
 Recommended external monitors: UptimeRobot on `/api/public/healthz`, Sentry
-for runtime errors, Grafana Cloud scraping `/api/public/metrics`.
+for runtime errors, Grafana scraping `/api/public/metrics`.
 
 Ready-made templates live in [`ops/`](./ops/README.md):
 [`ops/prometheus/prometheus.yml`](./ops/prometheus/prometheus.yml),
@@ -116,18 +132,17 @@ bunx playwright test    # E2E + persona matrix (164+ tests)
 bunx tsgo --noEmit      # Strict typecheck
 ```
 
+Typecheck is currently non-blocking in CI (see `TODO.md` Step 0.10 —
+re-enabling strict CI is a stabilisation item). Test pass state is
+unknown until a green baseline is recorded in staging.
+
 ### HTTPS / SNI / cookie checks across subdomains
 
-The ops installer issues TLS safely by default: nginx gets a separate
-Let's Encrypt certificate per subdomain using HTTP-01 webroot validation. If
-you prefer one certificate for every subdomain, run it with
-`WILDCARD=cloudflare CF_API_TOKEN=...` to issue `*.example.com` via DNS-01.
-It never reuses the `grafana.example.com` certificate for other hosts.
-
-After connecting custom domains (e.g. `app.example.com`, `supabase.example.com`,
-`grafana.example.com`), run the cross-subdomain TLS sweep. It loads the embed
-widget on a 3rd-party host, opens the tenant dashboard, and fails on any
-certificate, SNI mismatch, mixed-content, or cross-domain cookie warning:
+TLS is terminated by HAProxy with per-host PEMs; OpenResty/Caddy sit
+behind it. After connecting custom domains, run the cross-subdomain
+TLS sweep. It loads the embed widget on a 3rd-party host, opens the
+tenant dashboard, and fails on any certificate, SNI mismatch,
+mixed-content, or cross-domain cookie warning:
 
 ```bash
 BASE_URL=https://app.example.com \
@@ -142,8 +157,8 @@ The spec asserts: (a) each subdomain is covered by its served certificate
 scoped to the app origin (no `Domain=.example.com` leak), and (d) the
 iframe-mounted booker completes a slot fetch over HTTPS.
 
-CI workflow: `.github/workflows/ci.yml` (lint → typecheck → unit → Playwright →
-Lighthouse → k6 smoke).
+CI workflows: `.github/workflows/` (lint → typecheck → unit → Playwright →
+hardening gate → security → smoke).
 
 ---
 
@@ -151,6 +166,14 @@ Lighthouse → k6 smoke).
 
 In-app docs live at **`/docs`** (command palette `⌘K`, scrollspy TOC,
 persona guides for Beginner / Advanced / Developer).
+
+- [`ROADMAP.md`](./ROADMAP.md) — canonical planning document, priority
+  order, current state, phases and exit criteria.
+- [`TODO.md`](./TODO.md) — current execution plan (Part A) + preserved
+  2026-09-10 program (Part B).
+- [`SYSTEM.md`](./SYSTEM.md) — system constitution: design system,
+  architecture, hardening, contracts.
+- [`SECURITY.md`](./SECURITY.md) — vulnerability disclosure policy.
 
 ### Role-based guides (with checklists)
 
@@ -160,27 +183,22 @@ persona guides for Beginner / Advanced / Developer).
 
 | Topic | Link |
 |---|---|
-| Deployment (Docker + self-hosted Supabase) | [`DEPLOYMENT.md`](./DEPLOYMENT.md) |
 | Ops templates (Prometheus / Grafana / Sentry) | [`ops/README.md`](./ops/README.md) |
 | Environment variable reference | [`.env.example`](./.env.example) |
-| Launch checklist | [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md) |
-| Seeded credentials | [`CREDS.md`](./CREDS.md) |
 | Dashboard walkthrough | `/docs/dashboard-walkthrough` |
 | API reference | `/docs/api` |
 | Embed widget | `/docs/embed` |
 | Page builder | `/docs/builder` |
 | SEO engine | `/docs/seo` |
-| Lovable platform docs | https://docs.lovable.dev |
-| Lovable Cloud (backend) | https://docs.lovable.dev/features/cloud |
-| Self-hosting | https://docs.lovable.dev/tips-tricks/self-hosting |
 
 ---
 
 ## Support
 
 - In-app: **Dashboard → Tickets** (tenant) / **Admin → Tickets** (platform).
-- Status: `/status` (public) — backed by `/api/public/healthz` + recent
-  `system_updates`.
+- Status: `/status` (public) — currently static marketing text; it does
+  not query `/api/public/healthz`. Wiring it to the health check is a
+  Step 0 item in `TODO.md`.
 - Security disclosures: see `SECURITY.md`.
 
 License: proprietary. © QUE.

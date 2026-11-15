@@ -1,3 +1,161 @@
+# QUE — Execution Plan: Core Booking System First
+
+**Document status:** Rebuilt 2026-11-15. Part A is the current program.
+Part B preserves the 2026-09-10 program verbatim (except secret values,
+which are removed) as the historical record — code comments citing
+"TODO.md step N" and phase letters refer to the archive programs
+(`TODO-EXPANDED-MVP.md`, `TODO-PHASES-1-12.md`) and to Part B; do not
+renumber them.
+**Repository:** `devrahmanbd/quesystem` (older docs say `quesystem2` —
+wrong; the remote and the repo are `quesystem`.)
+**Roadmap:** [`ROADMAP.md`](./ROADMAP.md) ·
+**Constitution:** [`SYSTEM.md`](./SYSTEM.md)
+**Evidence rule:** no checkbox means "done" because a file exists. A
+step is complete only when wired to a canonical route or service,
+backed by tests proving the failure mode, observed in staging or
+production, and supported by a rollback path. Claim levels:
+`code-read` / `test-passed` / `staging-observed` /
+`production-observed` (see `ROADMAP.md` §3).
+
+---
+
+## Part A — Current program (2026-11-15)
+
+### Step 0 — Stabilise (blocking everything else)
+
+- [ ] **0.1. Rotate the exposed OpenRouter key.** It is hardcoded in
+  `src/lib/ai/openrouter-client.server.ts` AND written in `TODO.md`
+  (Part B, removed by this rebuild) AND in `SYSTEM.md` §10.1. Rotate
+  at OpenRouter, remove the hardcoded fallback from source, keep keys
+  in `platform_settings`/environment only. History scrub is a
+  separate owner decision (see `AGENTS.md` no-rewrite rule);
+  rotation alone neutralises every copy.
+- [ ] **0.2. Rotate all other exposed secrets** with unique
+  per-service values: root password, plaintext credentials in
+  `/root/DEPLOYMNT_MAP.md`, GitHub token in the git remote URL, API
+  key in a process command line. Remove secrets from docs, URLs, and
+  process args. Rotating Supabase/JWT values requires coordinated
+  updates to app + Supabase configs together.
+- [ ] **0.3. Fix TLS.** Renew `supabase.flamelearner` + `demo`, issue
+  `shield` fresh, rebuild bitcart + framebase HAProxy PEMs from
+  already-renewed certbot live certs, `chmod 600` PEMs, reload
+  `haproxy.service` only. Bitcart served PEM expires 2026-11-23.
+  Restore renewal automation (`certbot.timer` inactive).
+- [ ] **0.4. Pin down the healthz failure** in the Kong/JWT/PostgREST/
+  plans chain (`/api/public/healthz` degraded/db-fail since at least
+  2026-11-14). Read-only pindown script prepared; do not use keys
+  from the deployment map for testing.
+- [ ] **0.5. Restore staging** (Supabase stack + app) mirroring
+  production via OpenResty, or remove the staging routes pointing at
+  dead backends. No billing/telephony testing in production.
+- [ ] **0.6. Fix the QUE static root** on the OpenResty side to
+  `/opt/quesystem2/.output/public`. Caddy side is the product
+  owner's (no-touch rule for developing agents).
+- [ ] **0.7. Fix false MCP marketing copy.** Compare pages and
+  `comparison-data.ts` claim a native MCP server that does not exist.
+  Remove the claims until Phase 4 delivers one.
+- [ ] **0.8. Verify `getBookingConfig` tenant scoping.** It reads
+  `staff_availability` unfiltered and filters in memory; confirm RLS
+  scopes it per tenant, and filter in the query regardless.
+- [ ] **0.9. Wire `/status` to healthz or remove it.** It always shows
+  Operational today and does not query the health check.
+- [ ] **0.10. Re-enable strict CI.** Remove the `tsc` bypass patches
+  (`0001`/`0002` in repo root), make typecheck blocking, record a
+  green baseline (typecheck + unit + booking-authority specs).
+- [x] **0.11. Full codebase audit + decisive deep read.** DONE
+  2026-11-15 (read-only): 654 files audited; 16 decisive files read;
+  firm verdicts recorded in `ROADMAP.md` §4. Evidence: audit notes
+  held with the project record.
+- [ ] **0.12. Repo cleanup.** Remove `.env` + `database.backup` from
+  the repo root, remove CI-bypass patch files, keep one lockfile
+  (pnpm), remove duplicated `skills/ruflo` plugin trees, rewrite
+  `README.md` deployment truth (done in this rebuild — verify).
+
+### Phase 1 — Prove the booking core
+
+- [ ] **1.1. Read the booking RPC bodies** from `supabase/migrations`
+  (`availability_slots_authoritative`, admission,
+  `count_service_bookings`, overlap/clash/round-robin, cancel_*,
+  `booking_by_management_token`). Verify advisory locks, overlap
+  handling, and idempotency. Read-only script prepared.
+- [ ] **1.2. Booking-authority specs green in staging.** Concurrent
+  admission (zero double-bookings), cancellation/reschedule/no-show
+  transitions, version-conflict handling, DST boundaries, retry and
+  duplicate-request behaviour.
+- [ ] **1.3. One shared Supabase client module.** 33 files create
+  clients directly today; migrate call sites, keep config in one
+  place.
+- [ ] **1.4. Stripe test-key run in staging.** Stripe is untested
+  (owner-confirmed 2026-11-15). Resolve the `STRIPE_SECRET_KEY`
+  runtime source first (absent from service env names); test
+  checkout, deposit, refund, and webhook paths with test keys only.
+- [ ] **1.5. Resurrect the booking-continuity items** from
+  `TODO-PHASES-1-12.md` E0/E1 (state-transition invariants,
+  idempotency keys, durable outbox/inbox for notifications, governed
+  recovery queue, reconciliation, failure drills) — re-verify each
+  against current code before counting it done.
+- [ ] **1.6. Input validation on the public agent endpoint.**
+  `sendCustomerMessage` has no validator today; add Zod validation
+  and confirm rate limiting.
+
+### Phase 2 — Slice 1: the SMS-first loop (Canada pilot)
+
+Spec: SMS-first Build Slice 1 v1.2 (held with the project record).
+Behaviour: book → 2-step SMS confirm → remind → attend, or decline →
+release → waitlist offer → refill, deposits on the loop.
+
+- [ ] **2.1. QBX SMS adapter** replacing the working Twilio call site
+  in the reminder dispatcher; one telephony path only (reconcile
+  Twilio scaffolding so only the QBX path can send).
+- [ ] **2.2. Two-step confirm + auto-release + waitlist backfill**
+  with expiring holds, consent/CASL recording, and dispute-evidence
+  export.
+- [ ] **2.3. Deposits / card-on-file** with policy consent, waiver
+  log, and the Stripe paths proven in 1.4.
+- [ ] **2.4. Pilot scorecard + 3 pilots, 2–4 weeks** (ON/BC
+  salons/spas first). Go rule: zero double-bookings, clear no-show
+  drop or recovered bookings, ≥2 of 3 pilots willing to pay.
+
+### Phase 3 — Channels + inbox (after Slice 1 proves the loop)
+
+- [ ] **3.1. QBX call handling:** hours routing, missed-call SMS
+  text-back, after-hours answering with AI disclosure + human
+  handoff. No press-1 IVR confirm as default.
+- [ ] **3.2. WhatsApp** (approved templates, 24h window),
+  **Telegram** (opt-in bot), **Discord** (staff alerts first;
+  customer use only if pilots ask).
+- [ ] **3.3. Unified inbox** with channel badges, consent, fallback
+  order (preferred → SMS → email), and per-message metering.
+- [ ] **3.4. Number package / pay-as-you-go billing** with number
+  inventory and usage metering (no code exists today).
+
+### Phase 4 — Agent booking + MCP (after the loop is proven)
+
+- [ ] **4.1. Agent booking tool** through the same admission RPCs,
+  with audit log and human handoff. Chat-first, approve-first.
+- [ ] **4.2. MCP server, 5 tools:** availability, expiring hold,
+  book, reschedule/cancel, waitlist fill. Scopes + rate limits.
+  Fresh build; no MCP code exists today.
+
+### Phase 5 — Attachments (only where pilots ask)
+
+- [ ] Website as booking page + simple site from the existing page
+  builder. Marketing only where it touches bookings (rebooking,
+  win-back, review requests). Sales only as client history +
+  follow-up.
+
+---
+
+## Part B — Historical program (2026-09-10, preserved)
+
+> Preserved verbatim from the 2026-09-10 rebuild, except secret
+> values, which have been removed and must never be restored to docs.
+> Checkboxes below are the original claims (local evidence, Sep 2026).
+> Where live production contradicts a mark, live production wins and
+> the item reopens in Part A. Do not edit this section except to
+> remove secrets.
+
+
 # QUE — Autonomous Support Agent (Nemotron Engine), Zero-Downtime Deployments & System Remediation Program
 
 **Document Status:** Rebuilt 2026-09-10. Master execution plan combining:
@@ -23,7 +181,7 @@
 - **Chat & Action Inference Model:** `nvidia/nemotron-3-ultra-550b-a55b:free`
 - **Retrieval & Embedding Model:** `nvidia/llama-nemotron-embed-vl-1b-v2:free`
 - **Platform Credential:** Managed at `/root` Super-Admin console (`platform_settings` key `OPENROUTER_API_KEY`), with runtime fallback to environment variable `OPENROUTER_API_KEY`.
-  - **Active Key:** `REDACTED`
+  - **Active Key:** [REMOVED in the 2026-11-15 rebuild — never store keys in docs; see Part A, Step 0.]
 - **Architectural Pillars:**
   1. **Reinforcement Learning (RL):** Turn-level reward feedback (thumbs up/down, 1–5 rating, resolution tracking) and RLHF/DPO JSONL training dataset export.
   2. **Atropos Safety Harness:** Price and availability hard-grounding, tenant isolation invariant, prompt injection defense, and sentiment crisis escalation.
@@ -74,7 +232,7 @@
   - Handle rate limits (HTTP 429), exponential backoff, and provider timeouts.
 - [x] **4.2.** Add AI Provider Management to the `/root` Super-Admin Console ([`src/routes/_authenticated/root.tsx`](file:///Users/rahman/Documents/quesystem2/src/routes/_authenticated/root.tsx)):
   - Read/write `OPENROUTER_API_KEY` in `platform_settings` table.
-  - Pre-configure and verify active key `REDACTED`.
+  - Pre-configure and verify the active key (value never recorded in docs).
   - Add "Test OpenRouter Connection" probe verifying both model inference and embedding generation.
 - [x] **4.3.** Register `OPENROUTER_API_KEY` in [`src/lib/platform-settings.server.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/platform-settings.server.ts) with cache invalidation on update.
 

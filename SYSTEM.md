@@ -1,14 +1,46 @@
 # QUE System Constitution
 
-**Version:** 15.0.0 — Unified Constitution: Design System, Architecture, Cal.com Hardening, and Content Contracts  
+**Version:** 15.1.0 — Unified Constitution: Design System, Architecture, Cal.com Hardening, and Content Contracts (amended 2026-11-15, see §0)  
 **Product:** QUE — a trust-first, self-hosted booking-led SaaS platform for platform operators, service-business teams, and booking customers.  
-**Repository:** [github.com/devrahmanbd/quesystem2](https://github.com/devrahmanbd/quesystem2)  
+**Repository:** [github.com/devrahmanbd/quesystem](https://github.com/devrahmanbd/quesystem)  
 **Maintained by:** QUBICKLE Architecture & Systems Council  
-**Last Updated:** 2026-09-08  
+**Last Updated:** 2026-11-15 (amended — see §0)  
 
 This document is the single written constitution for QUE. It exists because the codebase is governed by versioned contracts (`*_CONTRACT_VERSION` constants that pin closed sets at build time), and this file records the design system, architecture, security, and infrastructure decisions that those contracts enforce. Every claim below is traceable to a versioned module in `src/lib/` or an artifact in `ops/` and `tests/`. When this document disagrees with source code, the source code wins — update this file in the same commit.
 
 ---
+
+## 0. Amendment 2026-11-15 — core booking first (read this first)
+
+This constitution was last fully reconciled 2026-09-08. The amendments
+below, dated 2026-11-15, override it where they conflict. The contract
+sections (§1–§12) stand except as amended here.
+
+1. **Priority.** The booking core is built and proven first: Step 0
+   stabilisation, then booking-core proof, then the SMS-first loop,
+   then channels, then agent booking and MCP. Voice, Telegram,
+   Discord, and MCP are not core of the booking system and sit behind
+   booking-core correctness (owner decision 2026-11-15). See
+   `ROADMAP.md` for the priority order and `TODO.md` Part A for the
+   current execution plan.
+2. **Production truth.** §6.1 fleet topology is corrected below to the
+   live HAProxy → OpenResty/Caddy edge and the systemd Node service.
+   The canary/blue-green deployment architecture in §11 is a target,
+   not current production reality: production runs a single Node
+   instance with no green fleet.
+3. **No secrets in docs.** The production key line formerly in §10.1
+   is removed. Keys live in `platform_settings` or environment only,
+   never in docs, code, prompts, or chat.
+4. **Evidence rule.** A claim in this document counts as delivered
+   only when the code is read, the tests pass, and the behaviour is
+   observed in staging or production. Where this document disagrees
+   with source code or live production, those win and this file is
+   updated in the same commit.
+5. **Repository name.** The repository is `devrahmanbd/quesystem`.
+   Older references to `quesystem2` are wrong.
+
+---
+
 
 ## 1. Design System & Visual Foundation (Signal Atlas)
 
@@ -164,12 +196,15 @@ Governed by versioned contracts established across Phases D through L:
 
 ## 6. Self-Hosted Infrastructure & Observability
 
-### 6.1 Fleet Topology
-1. **Edge (OpenResty):** Singular public ingress on ports 80 and 443. Handles TLS via ACME, rate limiting, and micro-caching.
-2. **Application (TanStack Start / Node 22):** Internal service running on loopback (:3000).
-3. **Database (Supabase / Postgres 17):** Loopback bound (:5432/:8000).
-4. **Cache & Queues (Redis 7):** Loopback bound (:6379).
-5. **Observability (Prometheus, Loki, Grafana, Sentry):** Loopback bound.
+### 6.1 Fleet Topology (corrected 2026-11-15 — verified live)
+1. **Edge (HAProxy):** Public ingress on `:443`, TLS termination with per-host PEMs and SNI routing. `haproxy.service` is the live unit.
+2. **App ingress (OpenResty, primary):** `127.0.0.1:4443`; also serves `:80`. The path for development work, with zero downtime for other services.
+3. **Fallback (Caddy):** `127.0.0.1:4444` for protected hosts; admin on `127.0.0.1:2019`. Production-only: developer/developing agents must not touch it.
+4. **Application (TanStack Start / Node 22):** systemd `que.service` on `0.0.0.0:3100` (`bun run start:node` → `node .output/server/index.mjs`). Single instance: a QUE restart is downtime for QUE.
+5. **Database (self-hosted Supabase / Postgres):** Docker stacks; Kong on `127.0.0.1:8001` (QUE/ShieldGate) and `127.0.0.1:8007` (Framique). The staging stack is down (see `TODO.md` Step 0).
+6. **Cache & Queues (Redis 7):** `127.0.0.1:6379`.
+7. **Telephony (QBX):** FreeSWITCH container (host network) + Go services on the same host.
+8. **Observability (Prometheus, Loki, Grafana, Sentry):** Loopback bound; Grafana/Prometheus TLS is broken (expired certs — see `TODO.md` Step 0).
 
 ### 6.2 Observability Stack (`OBSERVABILITY_STACK_CONTRACT_VERSION 11.0.0`)
 - **Metrics:** `/api/public/metrics` emits sanitized `que_*` metrics guarded by bearer token.
@@ -222,7 +257,7 @@ To ensure maximum profit margins and zero operational lock-in:
 - **Credential & Provider Governance:**
   - Configured at the `/root` Platform Owner / Super-Admin console.
   - Stored in the `platform_settings` table (`key: "OPENROUTER_API_KEY"`) with runtime fallback to environment variable `OPENROUTER_API_KEY`.
-  - Default configured production key: `REDACTED`.
+  - No key is stored in this document. Keys live in `platform_settings` or environment only; see `TODO.md` Step 0 for the rotation item.
   - Tenant-safe authority: Tenants never supply or see provider API keys; platform absorbs inference within tenant operational quotas.
 
 ### 10.2 Atropos Safety Harness & Operational Guardrails
@@ -296,6 +331,10 @@ To ensure rapid human response when human intervention is requested:
 ## 11. Zero-Downtime Blue/Green Canary & Expand-Contract Deployments
 
 `DEPLOYMENT_ARCHITECTURE_VERSION 1.0.0` specifies the zero-downtime release protocol benchmarked against Shopify and WordPress.com enterprise infrastructure standards.
+> Status 2026-11-15: canary/blue-green is a target architecture, not
+> current production reality. Production runs a single Node instance;
+> see `ROADMAP.md` Phase 0 and `TODO.md` Step 0.
+
 
 ```
 Git (main)
