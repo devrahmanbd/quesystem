@@ -127,12 +127,12 @@ deploy/CI claim. (ROADMAP Phase 0 verification + Phase 1 reading.)
   `staff_availability` unfiltered and filters in memory; confirm RLS
   scopes it per tenant, and filter in the query regardless.
   - *Done 2026-11-16: RLS does NOT scope per tenant — the "availability public read" policy permits availability rows for every published, non-suspended company, and the query runs under the publishable-key client, so RLS applies at published-tenant grain only. The in-memory filter was the only per-tenant boundary. Fixed: getBookingConfig now fetches the company-filtered staff list first and queries staff_availability with .in("staff_id", staffIds) (skipped when empty); the unfiltered read is gone, output identical. Proof: full unit suite 2,620 passed, tsc 302 errors (baseline, zero new sites, none in booking.functions.ts).*
-- [ ] **2.4.** Verify `./node_modules/.bin/vite build` compiles with zero route-scanner warnings.
-  - *Code check 2026-11-16: UNVERIFIED — build attempt blocked on stale node_modules (framer-motion unresolvable); a fresh-install build is still needed (TODO-REMAINING.md §2).*
+- [x] **2.4.** Verify `./node_modules/.bin/vite build` compiles with zero route-scanner warnings.
+  - *Done 2026-11-16: fresh-install build in a scratch copy (pnpm install + ./node_modules/.bin/vite build) exits 0; server entry + nitro.json built. Zero route-scanner warnings: the 2,482-line build log contains no scanner warnings of any kind. The old framer-motion blocker is gone (fresh install resolves framer-motion@13.5.1). Frozen-lockfile install fails (pnpm-lock.yaml stale vs package.json) — plain install used; lockfile refresh is follow-up work, not part of this item.*
 - [ ] **11.4.** Run production build: `./node_modules/.bin/vite build` (0 warnings, 0 errors).
-  - *Code check 2026-11-16: UNVERIFIED — same blocked build as 2.4 — no warning/error count exists (TODO-REMAINING.md §2).*
-- [ ] **2.3.** Address identifier parameter warnings in dynamic feed/sitemap routes (`$slug[.]xml.ts`, `$slug[.]txt.ts`, `$slug[.]svg.ts`).
-  - *Code check 2026-11-16: PARTIAL — sitemap/robots route files exist; zero-warning proof needs a successful build; the .svg variant was not found (TODO-REMAINING.md §2).*
+  - *Code check 2026-11-16 (measured, build exit 0, 0 errors): NOT zero warnings — 111 MODULE_LEVEL_DIRECTIVE notices from third-party packages (framer-motion/sonner/react-query), 14 node-builtin externalization notices (7 distinct server files, by design), 1 INEFFECTIVE_DYNAMIC_IMPORT (analytics.ts, QUE code), 1 chunk-size notice, 2 PLUGIN_TIMINGS lines. Zero warnings from routes or $slug files. Path to zero: onwarn suppression for the third-party noise + the 1-line analytics import fix + re-run — follow-up work, not done here.*
+- [x] **2.3.** Address identifier parameter warnings in dynamic feed/sitemap routes (`$slug[.]xml.ts`, `$slug[.]txt.ts`, `$slug[.]svg.ts`).
+  - *Done 2026-11-16: all three variants exist and build clean — tenant-sitemap.$slug[.]xml.ts, tenant-robots.$slug[.]txt.ts, and og.$slug[.]svg.ts (the old ".svg not found" line was a non-recursive search error; the file is at src/routes/api/public/). All are registered in routeTree.gen.ts. Zero identifier/parameter warnings in the build log; no feed route files exist. No code change needed.*
 - [ ] **1.5. Resurrect the booking-continuity items** from
   `TODO-PHASES-1-12.md` E0/E1 (state-transition invariants,
   idempotency keys, durable outbox/inbox for notifications, governed
