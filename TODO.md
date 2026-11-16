@@ -152,9 +152,10 @@ AFTER the proof, then 1.2's specs re-run: refactor against a green
 baseline, not alongside an unproven core. 1.4 proves Stripe before
 Slice 1 takes deposits. (ROADMAP Phase 1.)
 
-- [ ] **0.5. Restore staging** (Supabase stack + app) mirroring
+- [x] **0.5. Restore staging** (Supabase stack + app) mirroring
   production via OpenResty, or remove the staging routes pointing at
   dead backends. No billing/telephony testing in production.
+  - *Done 2026-11-17 (fresh QUE staging per user decision 2026-11-17 02:08; the item's ShieldGate staging is out of scope and untouched): new stack at /root/supabase-docker-que-staging (11/11 containers healthy, Kong 8011, Studio localhost-only :8012, pooler 6544/5440); migration chain repaired (commit 79b7d5d2) — 137/137 apply to a fresh DB, 272 functions, RLS-helper grants fixed, governed read models intact; staging app at /opt/quesystem2-staging (detached HEAD 79b7d5d2) served by que-staging.service on :3110 with EnvironmentFile /etc/que-staging.env; OpenResty vhosts staging.qubickle.com + staging-supabase.qubickle.com; Let's Encrypt cert (both SANs, to Feb 14 2027) + deploy hook + HAProxy PEM. Verified end-to-end over HTTPS: staging healthz 200 {"status":"ok","db":"ok"}, homepage 200, anon Kong read 200 (legacy keys — PostgREST rejects sb_ keys on this template), Studio unreachable publicly; production healthz/homepage 200 throughout.*
 - [ ] **1.2. Booking-authority specs green in staging.** Concurrent
   admission (zero double-bookings), cancellation/reschedule/no-show
   transitions, version-conflict handling, DST boundaries, retry and
