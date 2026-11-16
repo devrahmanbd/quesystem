@@ -123,9 +123,10 @@ deploy/CI claim. (ROADMAP Phase 0 verification + Phase 1 reading.)
   `booking_by_management_token`). Verify advisory locks, overlap
   handling, and idempotency. Read-only script prepared.
   - *Verified 2026-11-16: bodies read — availability authority + serialized admission (2 advisory locks, shared authority re-check, single insert), overlap/clash/round-robin, versioned cancels with operation_id replay. Creation has no idempotency-key replay (retries fail closed on the slot check) — note for the 1.2 specs.*
-- [ ] **0.8. Verify `getBookingConfig` tenant scoping.** It reads
+- [x] **0.8. Verify `getBookingConfig` tenant scoping.** It reads
   `staff_availability` unfiltered and filters in memory; confirm RLS
   scopes it per tenant, and filter in the query regardless.
+  - *Done 2026-11-16: RLS does NOT scope per tenant — the "availability public read" policy permits availability rows for every published, non-suspended company, and the query runs under the publishable-key client, so RLS applies at published-tenant grain only. The in-memory filter was the only per-tenant boundary. Fixed: getBookingConfig now fetches the company-filtered staff list first and queries staff_availability with .in("staff_id", staffIds) (skipped when empty); the unfiltered read is gone, output identical. Proof: full unit suite 2,620 passed, tsc 302 errors (baseline, zero new sites, none in booking.functions.ts).*
 - [ ] **2.4.** Verify `./node_modules/.bin/vite build` compiles with zero route-scanner warnings.
   - *Code check 2026-11-16: UNVERIFIED — build attempt blocked on stale node_modules (framer-motion unresolvable); a fresh-install build is still needed (TODO-REMAINING.md §2).*
 - [ ] **11.4.** Run production build: `./node_modules/.bin/vite build` (0 warnings, 0 errors).

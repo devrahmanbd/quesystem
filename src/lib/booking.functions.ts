@@ -21,7 +21,7 @@ export const getBookingConfig = createServerFn({ method: "GET" })
       .maybeSingle();
     if (!company) return null;
 
-    const [{ data: services }, { data: staff }, { data: availability }] = await Promise.all([
+    const [{ data: services }, { data: staff }] = await Promise.all([
       sb
         .from("services")
         .select(
@@ -35,15 +35,25 @@ export const getBookingConfig = createServerFn({ method: "GET" })
         .select("id, display_name, title")
         .eq("company_id", company.id)
         .order("sort_order"),
-      sb.from("staff_availability").select("staff_id, weekday, start_time, end_time"),
     ]);
 
-    const staffIds = new Set((staff ?? []).map((s) => s.id));
+    const staffIds = (staff ?? []).map((s) => s.id);
+    // Tenant-scoped in the query (TODO 0.8): staff_availability has no
+    // company_id, and RLS permits reads for every published tenant, so the
+    // staff list for this company is the tenant boundary. Never fetch
+    // availability unfiltered and filter in memory.
+    const { data: availability } =
+      staffIds.length > 0
+        ? await sb
+            .from("staff_availability")
+            .select("staff_id, weekday, start_time, end_time")
+            .in("staff_id", staffIds)
+        : { data: [] };
     return {
       company,
       services: services ?? [],
       staff: staff ?? [],
-      availability: (availability ?? []).filter((a) => staffIds.has(a.staff_id)),
+      availability: availability ?? [],
     };
   });
 
