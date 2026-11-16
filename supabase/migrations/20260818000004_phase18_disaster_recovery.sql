@@ -111,16 +111,16 @@ COMMENT ON TABLE public.wal_archive_state IS
 ALTER TABLE public.drill_results ENABLE ROW LEVEL SECURITY;
 
 -- Super-admins can read and write drill results
-CREATE POLICY IF NOT EXISTS "drill_results_super_admin_all"
-  ON public.drill_results
+DROP POLICY IF EXISTS "drill_results_super_admin_all" ON public.drill_results;
+CREATE POLICY "drill_results_super_admin_all" ON public.drill_results
   FOR ALL
   TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'))
   WITH CHECK (public.has_role(auth.uid(), 'super_admin'));
 
 -- Anon can never access drill results (contains timing/validation data)
-CREATE POLICY IF NOT EXISTS "drill_results_anon_deny"
-  ON public.drill_results
+DROP POLICY IF EXISTS "drill_results_anon_deny" ON public.drill_results;
+CREATE POLICY "drill_results_anon_deny" ON public.drill_results
   FOR SELECT
   TO anon
   USING (false);
@@ -128,16 +128,16 @@ CREATE POLICY IF NOT EXISTS "drill_results_anon_deny"
 ALTER TABLE public.backup_health_config ENABLE ROW LEVEL SECURITY;
 
 -- Super-admins full access
-CREATE POLICY IF NOT EXISTS "backup_health_config_super_admin_all"
-  ON public.backup_health_config
+DROP POLICY IF EXISTS "backup_health_config_super_admin_all" ON public.backup_health_config;
+CREATE POLICY "backup_health_config_super_admin_all" ON public.backup_health_config
   FOR ALL
   TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'))
   WITH CHECK (public.has_role(auth.uid(), 'super_admin'));
 
 -- Service role (cron/server-side) can read config
-CREATE POLICY IF NOT EXISTS "backup_health_config_service_read"
-  ON public.backup_health_config
+DROP POLICY IF EXISTS "backup_health_config_service_read" ON public.backup_health_config;
+CREATE POLICY "backup_health_config_service_read" ON public.backup_health_config
   FOR SELECT
   TO service_role
   USING (true);
@@ -145,16 +145,16 @@ CREATE POLICY IF NOT EXISTS "backup_health_config_service_read"
 ALTER TABLE public.wal_archive_state ENABLE ROW LEVEL SECURITY;
 
 -- Super-admins full access
-CREATE POLICY IF NOT EXISTS "wal_archive_state_super_admin_all"
-  ON public.wal_archive_state
+DROP POLICY IF EXISTS "wal_archive_state_super_admin_all" ON public.wal_archive_state;
+CREATE POLICY "wal_archive_state_super_admin_all" ON public.wal_archive_state
   FOR ALL
   TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'))
   WITH CHECK (public.has_role(auth.uid(), 'super_admin'));
 
 -- Service role can read and update (WAL archiver cron)
-CREATE POLICY IF NOT EXISTS "wal_archive_state_service_all"
-  ON public.wal_archive_state
+DROP POLICY IF EXISTS "wal_archive_state_service_all" ON public.wal_archive_state;
+CREATE POLICY "wal_archive_state_service_all" ON public.wal_archive_state
   FOR ALL
   TO service_role
   USING (true)

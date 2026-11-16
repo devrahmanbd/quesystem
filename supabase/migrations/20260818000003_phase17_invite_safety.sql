@@ -75,9 +75,10 @@ REVOKE ALL ON public.user_sessions FROM anon;
 
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user
   ON public.user_sessions(user_id, created_at DESC);
+-- NOTE: index predicates must be IMMUTABLE; now() is STABLE, so expiry is filtered at query time.
 CREATE INDEX IF NOT EXISTS idx_user_sessions_active
   ON public.user_sessions(user_id)
-  WHERE revoked = false AND expires_at > now();
+  WHERE revoked = false;
 
 -- ── company_settings: per-org security policies ──
 CREATE TABLE IF NOT EXISTS public.company_settings (
@@ -100,9 +101,10 @@ GRANT SELECT ON public.company_settings TO authenticated;
 REVOKE ALL ON public.company_settings FROM anon;
 
 -- Platform defaults
-INSERT INTO public.company_settings (company_id, mfa_required, email_verification_required, invite_token_ttl_hours, invite_daily_ceiling, session_absolute_ttl_days)
-SELECT '00000000-0000-0000-0000-000000000000'::uuid, false, false, 72, 20, 30
-WHERE NOT EXISTS (SELECT 1 FROM public.company_settings WHERE company_id = '00000000-0000-0000-0000-000000000000'::uuid);
+-- No platform-default row: no companies row exists at migration time and the
+-- FK forbids a zero-UUID sentinel. Column DEFAULTs carry the platform values;
+-- per-company rows are created by the app.
+
 
 -- ── RPC: check global email exists (for invite acceptance validation) ──
 CREATE OR REPLACE FUNCTION public.email_exists_globally(_email text)

@@ -22,6 +22,7 @@ grant all on public.staff_calendar_connections to service_role;
 
 alter table public.staff_calendar_connections enable row level security;
 
+DROP POLICY IF EXISTS "Owners manage staff calendar connections" ON public.staff_calendar_connections;
 create policy "Owners manage staff calendar connections"
   on public.staff_calendar_connections for all
   to authenticated
@@ -46,7 +47,7 @@ CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS TRIGGER LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN NEW.updated_at = now(); RETURN NEW; END; $$;
 
-CREATE TABLE public.reviews (
+CREATE TABLE IF NOT EXISTS public.reviews (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   booking_id UUID NOT NULL UNIQUE REFERENCES public.bookings(id) ON DELETE CASCADE,
   company_id UUID NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
@@ -61,8 +62,8 @@ CREATE TABLE public.reviews (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX reviews_company_id_idx ON public.reviews(company_id);
-CREATE INDEX reviews_customer_id_idx ON public.reviews(customer_id);
+CREATE INDEX IF NOT EXISTS reviews_company_id_idx ON public.reviews(company_id);
+CREATE INDEX IF NOT EXISTS reviews_customer_id_idx ON public.reviews(customer_id);
 
 GRANT SELECT ON public.reviews TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.reviews TO authenticated;
@@ -70,18 +71,22 @@ GRANT ALL ON public.reviews TO service_role;
 
 ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Published reviews are viewable by anyone" ON public.reviews;
 CREATE POLICY "Published reviews are viewable by anyone"
   ON public.reviews FOR SELECT USING (is_published = true);
 
+DROP POLICY IF EXISTS "Customers can view their own reviews" ON public.reviews;
 CREATE POLICY "Customers can view their own reviews"
   ON public.reviews FOR SELECT TO authenticated
   USING (customer_id = auth.uid());
 
+DROP POLICY IF EXISTS "Company members can view their company reviews" ON public.reviews;
 CREATE POLICY "Company members can view their company reviews"
   ON public.reviews FOR SELECT TO authenticated
   USING (EXISTS (SELECT 1 FROM public.company_members cm
     WHERE cm.company_id = reviews.company_id AND cm.user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Customers can create a review for their booking" ON public.reviews;
 CREATE POLICY "Customers can create a review for their booking"
   ON public.reviews FOR INSERT TO authenticated
   WITH CHECK (
@@ -95,14 +100,17 @@ CREATE POLICY "Customers can create a review for their booking"
     )
   );
 
+DROP POLICY IF EXISTS "Customers can update their own review" ON public.reviews;
 CREATE POLICY "Customers can update their own review"
   ON public.reviews FOR UPDATE TO authenticated
   USING (customer_id = auth.uid()) WITH CHECK (customer_id = auth.uid());
 
+DROP POLICY IF EXISTS "Customers can delete their own review" ON public.reviews;
 CREATE POLICY "Customers can delete their own review"
   ON public.reviews FOR DELETE TO authenticated
   USING (customer_id = auth.uid());
 
+DROP POLICY IF EXISTS "Company members can update reviews on their company" ON public.reviews;
 CREATE POLICY "Company members can update reviews on their company"
   ON public.reviews FOR UPDATE TO authenticated
   USING (EXISTS (SELECT 1 FROM public.company_members cm
@@ -110,11 +118,12 @@ CREATE POLICY "Company members can update reviews on their company"
   WITH CHECK (EXISTS (SELECT 1 FROM public.company_members cm
     WHERE cm.company_id = reviews.company_id AND cm.user_id = auth.uid()));
 
+DROP TRIGGER IF EXISTS reviews_set_updated_at ON public.reviews;
 CREATE TRIGGER reviews_set_updated_at
   BEFORE UPDATE ON public.reviews
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 -- === supabase/migrations/20260621210917_12c587b1-b430-4cd2-8c5c-e7a5c4f5d29e.sql ===
-CREATE TABLE public.locations (
+CREATE TABLE IF NOT EXISTS public.locations (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   company_id UUID NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
@@ -126,7 +135,7 @@ CREATE TABLE public.locations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX locations_company_id_idx ON public.locations(company_id);
+CREATE INDEX IF NOT EXISTS locations_company_id_idx ON public.locations(company_id);
 
 ALTER TABLE public.services ADD COLUMN IF NOT EXISTS location_id UUID REFERENCES public.locations(id) ON DELETE SET NULL;
 ALTER TABLE public.staff_members ADD COLUMN IF NOT EXISTS location_id UUID REFERENCES public.locations(id) ON DELETE SET NULL;
@@ -138,22 +147,26 @@ GRANT ALL ON public.locations TO service_role;
 
 ALTER TABLE public.locations ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Active locations of published companies are viewable" ON public.locations;
 CREATE POLICY "Active locations of published companies are viewable"
   ON public.locations FOR SELECT
   USING (is_active = true AND EXISTS (
     SELECT 1 FROM public.companies c WHERE c.id = locations.company_id AND c.is_published = true
   ));
 
+DROP POLICY IF EXISTS "Company members can view their locations" ON public.locations;
 CREATE POLICY "Company members can view their locations"
   ON public.locations FOR SELECT TO authenticated
   USING (EXISTS (SELECT 1 FROM public.company_members cm
     WHERE cm.company_id = locations.company_id AND cm.user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Company members can insert locations" ON public.locations;
 CREATE POLICY "Company members can insert locations"
   ON public.locations FOR INSERT TO authenticated
   WITH CHECK (EXISTS (SELECT 1 FROM public.company_members cm
     WHERE cm.company_id = locations.company_id AND cm.user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Company members can update locations" ON public.locations;
 CREATE POLICY "Company members can update locations"
   ON public.locations FOR UPDATE TO authenticated
   USING (EXISTS (SELECT 1 FROM public.company_members cm
@@ -161,11 +174,13 @@ CREATE POLICY "Company members can update locations"
   WITH CHECK (EXISTS (SELECT 1 FROM public.company_members cm
     WHERE cm.company_id = locations.company_id AND cm.user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Company members can delete locations" ON public.locations;
 CREATE POLICY "Company members can delete locations"
   ON public.locations FOR DELETE TO authenticated
   USING (EXISTS (SELECT 1 FROM public.company_members cm
     WHERE cm.company_id = locations.company_id AND cm.user_id = auth.uid()));
 
+DROP TRIGGER IF EXISTS locations_set_updated_at ON public.locations;
 CREATE TRIGGER locations_set_updated_at
   BEFORE UPDATE ON public.locations
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -188,7 +203,9 @@ CREATE TABLE IF NOT EXISTS public.plans (
 GRANT SELECT ON public.plans TO anon, authenticated;
 GRANT ALL ON public.plans TO service_role;
 ALTER TABLE public.plans ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Plans are public" ON public.plans;
 CREATE POLICY "Plans are public" ON public.plans FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Admins manage plans" ON public.plans;
 CREATE POLICY "Admins manage plans" ON public.plans FOR ALL TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'))
   WITH CHECK (public.has_role(auth.uid(), 'super_admin'));
@@ -210,11 +227,13 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.subscriptions TO authenticated;
 GRANT ALL ON public.subscriptions TO service_role;
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Owners view their subscription" ON public.subscriptions;
 CREATE POLICY "Owners view their subscription" ON public.subscriptions FOR SELECT TO authenticated
   USING (
     public.has_role(auth.uid(), 'super_admin')
     OR EXISTS (SELECT 1 FROM public.company_members cm WHERE cm.company_id = subscriptions.company_id AND cm.user_id = auth.uid())
   );
+DROP POLICY IF EXISTS "Admins manage subscriptions" ON public.subscriptions;
 CREATE POLICY "Admins manage subscriptions" ON public.subscriptions FOR ALL TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'))
   WITH CHECK (public.has_role(auth.uid(), 'super_admin'));
@@ -231,8 +250,10 @@ CREATE TABLE IF NOT EXISTS public.audit_log (
 GRANT SELECT, INSERT ON public.audit_log TO authenticated;
 GRANT ALL ON public.audit_log TO service_role;
 ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins view audit log" ON public.audit_log;
 CREATE POLICY "Admins view audit log" ON public.audit_log FOR SELECT TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'));
+DROP POLICY IF EXISTS "Admins insert audit log" ON public.audit_log;
 CREATE POLICY "Admins insert audit log" ON public.audit_log FOR INSERT TO authenticated
   WITH CHECK (public.has_role(auth.uid(), 'super_admin'));
 
@@ -240,14 +261,18 @@ ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT N
 ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ;
 ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS suspended_reason TEXT;
 
+DROP POLICY IF EXISTS "Admins view all companies" ON public.companies;
 CREATE POLICY "Admins view all companies" ON public.companies FOR SELECT TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'));
+DROP POLICY IF EXISTS "Admins update all companies" ON public.companies;
 CREATE POLICY "Admins update all companies" ON public.companies FOR UPDATE TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'))
   WITH CHECK (public.has_role(auth.uid(), 'super_admin'));
 
+DROP TRIGGER IF EXISTS plans_updated_at ON public.plans;
 CREATE TRIGGER plans_updated_at BEFORE UPDATE ON public.plans
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+DROP TRIGGER IF EXISTS subscriptions_updated_at ON public.subscriptions;
 CREATE TRIGGER subscriptions_updated_at BEFORE UPDATE ON public.subscriptions
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 

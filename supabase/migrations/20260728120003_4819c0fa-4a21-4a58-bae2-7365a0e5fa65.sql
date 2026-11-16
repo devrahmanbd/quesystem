@@ -5,12 +5,12 @@ CREATE EXTENSION IF NOT EXISTS citext;
 -- enums
 DO $$ BEGIN
   CREATE TYPE public.tenant_domain_status AS ENUM
-    ('pending','verifying','verified','active','failed','removed');
+    ('pending','verifying','verified','active','failed','removed','revoked');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
   CREATE TYPE public.tenant_domain_cert_status AS ENUM
-    ('none','pending','issued','renew_failed');
+    ('none','pending','issued','renew_failed','revoked');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN

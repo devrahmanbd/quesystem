@@ -76,6 +76,9 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 
 CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_webhook_id ON webhook_deliveries (webhook_id);
+-- dead_lettered_at was added after the table's first definition; reconcile here.
+ALTER TABLE webhook_deliveries ADD COLUMN IF NOT EXISTS dead_lettered_at TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_next_retry ON webhook_deliveries (next_retry_at)
   WHERE next_retry_at IS NOT NULL AND dead_lettered_at IS NULL;
 

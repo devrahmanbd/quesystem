@@ -67,10 +67,16 @@ CREATE INDEX IF NOT EXISTS posts_company_status_idx
 CREATE INDEX IF NOT EXISTS posts_company_trashed_idx
   ON public.posts (company_id, trashed_at DESC) WHERE status = 'trashed';
 
-ALTER TABLE public.posts ADD CONSTRAINT posts_trashed_at_check
-  CHECK ((status = 'trashed') = (trashed_at IS NOT NULL));
-ALTER TABLE public.posts ADD CONSTRAINT posts_comment_status_check
-  CHECK (comment_status IN ('open', 'closed'));
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'posts_trashed_at_check') THEN
+    EXECUTE $q$ALTER TABLE public.posts ADD CONSTRAINT posts_trashed_at_check CHECK ((status = 'trashed') = (trashed_at IS NOT NULL))$q$;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'posts_comment_status_check') THEN
+    EXECUTE $q$ALTER TABLE public.posts ADD CONSTRAINT posts_comment_status_check CHECK (comment_status IN ('open', 'closed'))$q$;
+  END IF;
+END $$;
 
 GRANT SELECT ON public.posts TO authenticated;
 GRANT ALL ON public.posts TO service_role;

@@ -47,7 +47,7 @@ CREATE TRIGGER post_ops_no_delete BEFORE DELETE ON public.post_operation_events
   FOR EACH ROW EXECUTE FUNCTION public.enforce_post_operation_event_integrity();
 
 -- 42: daily autosave purge when pg_cron is available (Supabase self-hosted: yes).
-DO $$
+DO $do$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'pg_cron')
      AND NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN

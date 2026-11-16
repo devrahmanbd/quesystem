@@ -111,9 +111,10 @@ GRANT SELECT ON public.carding_velocity_config TO authenticated;
 REVOKE ALL ON public.carding_velocity_config FROM anon;
 
 -- Platform defaults
-INSERT INTO public.carding_velocity_config (company_id, max_attempts_per_ip_24h, max_small_value_per_hour, low_value_threshold_cents, max_emails_per_ip_24h, captcha_after_first_attempt, captcha_window_sec, auto_refund_carding_blocked)
-SELECT '00000000-0000-0000-0000-000000000000'::uuid, 15, 8, 500, 10, true, 900, true
-WHERE NOT EXISTS (SELECT 1 FROM public.carding_velocity_config WHERE company_id = '00000000-0000-0000-0000-000000000000'::uuid);
+-- Platform defaults live in the RPCs below (COALESCE fallbacks). A zero-UUID
+-- sentinel seed is impossible: no companies row exists at migration time and
+-- the FK forbids it. Config rows are created per-company by the app.
+
 
 -- ── RPC: check carding velocity for an IP ──
 CREATE OR REPLACE FUNCTION public.check_carding_velocity(
@@ -125,9 +126,7 @@ DECLARE
   attempt_count int;
   cfg_max int;
 BEGIN
-  SELECT COALESCE(max_attempts_per_ip_24h, 15) INTO cfg_max
-  FROM public.carding_velocity_config
-  WHERE company_id = '00000000-0000-0000-0000-000000000000'::uuid;
+  SELECT COALESCE((SELECT max_attempts_per_ip_24h FROM public.carding_velocity_config WHERE company_id = '00000000-0000-0000-0000-000000000000'::uuid), 15) INTO cfg_max;
 
   SELECT COUNT(*) INTO attempt_count
   FROM public.payment_attempts
@@ -151,12 +150,7 @@ DECLARE
   cfg_max int;
   cfg_threshold int;
 BEGIN
-  SELECT COALESCE(max_small_value_per_hour, 8), COALESCE(low_value_threshold_cents, 500)
-  INTO cfg_max, cfg_threshold
-  FROM public.carding_velocity_config
-  WHERE company_id IN (_company_id, '00000000-0000-0000-0000-000000000000'::uuid)
-  ORDER BY company_id DESC
-  LIMIT 1;
+  SELECT COALESCE((SELECT max_small_value_per_hour FROM public.carding_velocity_config WHERE company_id IN (_company_id, '00000000-0000-0000-0000-000000000000'::uuid) ORDER BY company_id DESC LIMIT 1), 8), COALESCE((SELECT low_value_threshold_cents FROM public.carding_velocity_config WHERE company_id IN (_company_id, '00000000-0000-0000-0000-000000000000'::uuid) ORDER BY company_id DESC LIMIT 1), 500) INTO cfg_max, cfg_threshold;
 
   SELECT COUNT(*) INTO attempt_count
   FROM public.payment_attempts
@@ -181,9 +175,7 @@ DECLARE
   email_count int;
   cfg_max int;
 BEGIN
-  SELECT COALESCE(max_emails_per_ip_24h, 10) INTO cfg_max
-  FROM public.carding_velocity_config
-  WHERE company_id = '00000000-0000-0000-0000-000000000000'::uuid;
+  SELECT COALESCE((SELECT max_emails_per_ip_24h FROM public.carding_velocity_config WHERE company_id = '00000000-0000-0000-0000-000000000000'::uuid), 10) INTO cfg_max;
 
   SELECT COUNT(DISTINCT customer_email) INTO email_count
   FROM public.payment_attempts

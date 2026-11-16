@@ -36,12 +36,7 @@ CREATE POLICY "erasure_requests super_admin only"
   ON erasure_requests
   FOR ALL
   USING (
-    EXISTS (
-      SELECT 1 FROM company_members cm
-      JOIN companies c ON c.id = cm.company_id
-      WHERE cm.user_id = auth.uid()
-        AND c.is_super_admin = true
-    )
+    public.has_role(auth.uid(), 'super_admin')
   );
 
 -- No anonymous access

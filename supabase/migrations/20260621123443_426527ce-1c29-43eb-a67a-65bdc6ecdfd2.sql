@@ -41,7 +41,7 @@ create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
 -- ============ roles ============
-create type public.app_role as enum ('super_admin','owner','staff');
+create type public.app_role as enum ('super_admin','owner','staff','admin','manager');
 
 create table public.user_roles (
   id uuid primary key default gen_random_uuid(),
