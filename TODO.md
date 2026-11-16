@@ -81,11 +81,10 @@ deploys and every later wave's confidence. (ROADMAP Phase 0, security half.)
   key in a process command line. Remove secrets from docs, URLs, and
   process args. Rotating Supabase/JWT values requires coordinated
   updates to app + Supabase configs together.
-- [ ] **0.3. Fix TLS.** Renew `supabase.flamelearner` + `demo`, issue
-  `shield` fresh, rebuild bitcart + framebase HAProxy PEMs from
+- [x] **0.3. Fix TLS.** Rebuild bitcart + framebase HAProxy PEMs from
   already-renewed certbot live certs, `chmod 600` PEMs, reload
   `haproxy.service` only. Bitcart served PEM expires 2026-11-23.
-  Restore renewal automation (`certbot.timer` inactive).
+  - *Done 2026-11-16: 4 PEMs rebuilt (bitcart to Jan 22 2027, framebase/framique to Feb 7 2027, que-only SAN to Dec 31), supabase.qubickle.com renewed via webroot to Feb 14 2027, chmod 600 on all 19 PEMs, 9 deploy hooks installed, haproxy reloaded, live SNI verified. The "certbot.timer inactive" premise was wrong: certbot-renew.timer runs twice daily; the gap was failing certs + missing hooks, both fixed. The demo/shield/flamelearner clauses were removed 2026-11-16 per owner decision: those names serve ShieldGate, Ghost Sender and monitoring, not QUE.*
 - [x] **0.6. Fix the QUE static root** on the OpenResty side to
   `/opt/quesystem2/.output/public`. Caddy side is the product
   owner's (no-touch rule for developing agents).
