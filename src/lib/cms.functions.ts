@@ -9,7 +9,7 @@ import type { ContentAuditAction } from "@/lib/audit.server";
 // so RLS and our server-side guard agree on the same predicate.
 async function assertCmsAccess(context: { supabase: any; userId: string }) {
   const { data, error } = await context.supabase.rpc("can_edit_cms", {
-    _uid: context.userId,
+    _user_id: context.userId,
   });
   if (error) throw new Response(error.message, { status: 500 });
   if (!data) throw new Response("Forbidden", { status: 403 });
@@ -19,7 +19,7 @@ export const checkCmsAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data } = await context.supabase.rpc("can_edit_cms", {
-      _uid: context.userId,
+      _user_id: context.userId,
     });
     return { canEdit: !!data };
   });

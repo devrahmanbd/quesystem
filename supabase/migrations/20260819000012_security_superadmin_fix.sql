@@ -15,11 +15,17 @@
 -- 3. Clean up any accidental super_admin assignments
 -- ============================================================================
 
--- === FIX 1: Remove dangerous anon grant on has_role ===
--- has_role is SECURITY DEFINER and should NEVER be callable by anon
-REVOKE EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) FROM anon;
--- Only authenticated users (via RLS policies) and service_role should use it
-GRANT EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) TO authenticated;
+-- === FIX 1 (AMENDED 2026-11-17, chain repair): RLS policies NEED these grants ===
+-- The original FIX 1 revoked anon EXECUTE on has_role to keep the SECURITY DEFINER
+-- helper off the public API. That breaks reads: Postgres requires the querying role
+-- to hold EXECUTE on every function a policy expression calls, and ~160 policies
+-- (20 PUBLIC, ~140 authenticated) call has_role / can_edit_cms / has_permission.
+-- The helpers are read-only predicates (no mutation); the direct-RPC oracle cost
+-- (coarse role-membership probing) is accepted. The lockdown on the NON-policy
+-- helpers (get_gtm_id, get_platform_setting, mark_abandoned_checkouts) stands.
+GRANT EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.can_edit_cms(uuid) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.has_permission(uuid, text, uuid) TO anon, authenticated, service_role;
 
 -- === FIX 2: Create whitelist-only super_admin assignment guard ===
 -- This trigger fires BEFORE INSERT on user_roles and PREVENTS super_admin
@@ -141,6 +147,9 @@ $$;
 -- the primary protection. Service_role can still audit via direct queries.
 
 -- Create a view for admins to monitor role assignments
+-- user_roles was created without created_at; the audit view needs it.
+ALTER TABLE public.user_roles ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+
 CREATE OR REPLACE VIEW public.role_assignments_view AS
 SELECT
   ur.id,

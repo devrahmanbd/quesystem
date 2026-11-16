@@ -110,7 +110,17 @@ CREATE TABLE IF NOT EXISTS public.support_tickets (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_support_tickets_company ON public.support_tickets(company_id, status);
+-- NOTE (chain repair 2026-11-17): support_tickets was first defined as the PLATFORM
+-- ticket table (user_id/contact_email/message, no company_id), while this file
+-- describes the TENANT ticket shape the agent's create_support_ticket tool writes.
+-- The two shapes collide on one table name; resolving them (separate table vs
+-- merged shape + code change) is a Wave 5 decision. This index is created only
+-- if company_id exists, so the chain applies either way.
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'support_tickets' AND column_name = 'company_id') THEN
+    CREATE INDEX IF NOT EXISTS idx_support_tickets_company ON public.support_tickets(company_id, status);
+  END IF;
+END $$;
 
 -- 5. Callback Requests (Instant phone callback queue)
 CREATE TABLE IF NOT EXISTS public.callback_requests (
@@ -291,13 +301,13 @@ CREATE POLICY "Super admins full access support tickets"
     USING (public.has_role(auth.uid(), 'super_admin'));
 
 DROP POLICY IF EXISTS "Tenant members access own support tickets" ON public.support_tickets;
-CREATE POLICY "Tenant members access own support tickets"
-    ON public.support_tickets FOR ALL
-    USING (
-        company_id IN (
-            SELECT company_id FROM public.company_members WHERE user_id = auth.uid()
-        )
-    );
+-- See the collision note at the support_tickets index above: this policy
+-- needs company_id, which the platform-shaped table lacks.
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'support_tickets' AND column_name = 'company_id') THEN
+    EXECUTE $q$CREATE POLICY "Tenant members access own support tickets" ON public.support_tickets FOR ALL USING (company_id IN (SELECT company_id FROM public.company_members WHERE user_id = auth.uid()))$q$;
+  END IF;
+END $$;
 
 DROP POLICY IF EXISTS "Public insert support tickets" ON public.support_tickets;
 CREATE POLICY "Public insert support tickets"

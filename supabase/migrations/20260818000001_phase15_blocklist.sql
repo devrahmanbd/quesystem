@@ -16,8 +16,9 @@ CREATE TABLE IF NOT EXISTS public.tenant_blocklists (
 );
 
 -- Unique so an admin cannot double-add the same entry
-ALTER TABLE public.tenant_blocklists ADD CONSTRAINT tenant_blocklists_unique
-  UNIQUE (tenant_id, scope, entry_type, LOWER(entry_value));
+-- UNIQUE constraints cannot contain expressions; enforce via a unique index.
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_blocklists_unique
+  ON public.tenant_blocklists (tenant_id, scope, entry_type, LOWER(entry_value));
 
 CREATE INDEX IF NOT EXISTS idx_blocklists_email_lookup
   ON public.tenant_blocklists (LOWER(entry_value)) WHERE entry_type = 'email';

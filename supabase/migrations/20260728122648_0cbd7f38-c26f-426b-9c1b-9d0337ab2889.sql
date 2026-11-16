@@ -3,7 +3,7 @@
 -- ============================================================
 
 DO $$ BEGIN
-  CREATE TYPE public.app_role AS ENUM ('super_admin','owner','staff');
+  CREATE TYPE public.app_role AS ENUM ('super_admin','owner','staff','admin','manager');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
@@ -32,9 +32,9 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE OR REPLACE FUNCTION public.touch_updated_at() RETURNS trigger
 LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at = now(); RETURN NEW; END $$;
 
-CREATE OR REPLACE FUNCTION public.can_edit_cms(_uid uuid) RETURNS boolean
+CREATE OR REPLACE FUNCTION public.can_edit_cms(_user_id uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT public.has_role(_uid, 'super_admin')
+  SELECT public.has_role(_user_id, 'super_admin')
 $$;
 
 CREATE TABLE IF NOT EXISTS public.notification_log (
@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS public.notification_log (
 GRANT SELECT ON public.notification_log TO authenticated;
 GRANT ALL ON public.notification_log TO service_role;
 ALTER TABLE public.notification_log ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Members view their company log" ON public.notification_log;
 DROP POLICY IF EXISTS "Members view their company log" ON public.notification_log;
 CREATE POLICY "Members view their company log" ON public.notification_log FOR SELECT TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
@@ -76,9 +77,11 @@ GRANT SELECT ON public.coupons TO anon;
 GRANT ALL ON public.coupons TO service_role;
 ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "members manage coupons" ON public.coupons;
+DROP POLICY IF EXISTS "members manage coupons" ON public.coupons;
 CREATE POLICY "members manage coupons" ON public.coupons FOR ALL TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
+DROP POLICY IF EXISTS "anon can read active coupons for validation" ON public.coupons;
 DROP POLICY IF EXISTS "anon can read active coupons for validation" ON public.coupons;
 CREATE POLICY "anon can read active coupons for validation" ON public.coupons FOR SELECT TO anon USING (is_active = true);
 CREATE INDEX IF NOT EXISTS coupons_company_code_idx ON public.coupons(company_id, code);
@@ -97,6 +100,7 @@ CREATE TABLE IF NOT EXISTS public.wallet_ledger (
 GRANT SELECT ON public.wallet_ledger TO authenticated;
 GRANT ALL ON public.wallet_ledger TO service_role;
 ALTER TABLE public.wallet_ledger ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "members read ledger" ON public.wallet_ledger;
 DROP POLICY IF EXISTS "members read ledger" ON public.wallet_ledger;
 CREATE POLICY "members read ledger" ON public.wallet_ledger FOR SELECT TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
@@ -124,14 +128,18 @@ GRANT INSERT, UPDATE, DELETE ON public.cms_posts TO authenticated;
 GRANT ALL ON public.cms_posts TO service_role;
 ALTER TABLE public.cms_posts ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "cms public read published" ON public.cms_posts;
+DROP POLICY IF EXISTS "cms public read published" ON public.cms_posts;
 CREATE POLICY "cms public read published" ON public.cms_posts FOR SELECT USING (published = true);
+DROP POLICY IF EXISTS "cms editors read all" ON public.cms_posts;
 DROP POLICY IF EXISTS "cms editors read all" ON public.cms_posts;
 CREATE POLICY "cms editors read all" ON public.cms_posts FOR SELECT TO authenticated
   USING (public.can_edit_cms(auth.uid()));
 DROP POLICY IF EXISTS "cms editors write" ON public.cms_posts;
+DROP POLICY IF EXISTS "cms editors write" ON public.cms_posts;
 CREATE POLICY "cms editors write" ON public.cms_posts FOR ALL TO authenticated
   USING (public.can_edit_cms(auth.uid()))
   WITH CHECK (public.can_edit_cms(auth.uid()));
+DROP TRIGGER IF EXISTS cms_posts_touch_updated_at ON public.cms_posts;
 DROP TRIGGER IF EXISTS cms_posts_touch_updated_at ON public.cms_posts;
 CREATE TRIGGER cms_posts_touch_updated_at BEFORE UPDATE ON public.cms_posts
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -158,7 +166,9 @@ GRANT SELECT ON public.analytics_events TO authenticated;
 GRANT ALL ON public.analytics_events TO service_role;
 ALTER TABLE public.analytics_events ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "analytics anon insert" ON public.analytics_events;
+DROP POLICY IF EXISTS "analytics anon insert" ON public.analytics_events;
 CREATE POLICY "analytics anon insert" ON public.analytics_events FOR INSERT TO anon, authenticated WITH CHECK (true);
+DROP POLICY IF EXISTS "analytics tenant + super read" ON public.analytics_events;
 DROP POLICY IF EXISTS "analytics tenant + super read" ON public.analytics_events;
 CREATE POLICY "analytics tenant + super read" ON public.analytics_events FOR SELECT TO authenticated
   USING (public.has_role(auth.uid(),'super_admin') OR (tenant_id IS NOT NULL AND public.is_company_member(tenant_id, auth.uid())));
@@ -186,12 +196,16 @@ GRANT SELECT ON public.checkout_sessions TO authenticated;
 GRANT ALL ON public.checkout_sessions TO service_role;
 ALTER TABLE public.checkout_sessions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "checkout anon insert" ON public.checkout_sessions;
+DROP POLICY IF EXISTS "checkout anon insert" ON public.checkout_sessions;
 CREATE POLICY "checkout anon insert" ON public.checkout_sessions FOR INSERT TO anon, authenticated WITH CHECK (true);
+DROP POLICY IF EXISTS "checkout anon update by session" ON public.checkout_sessions;
 DROP POLICY IF EXISTS "checkout anon update by session" ON public.checkout_sessions;
 CREATE POLICY "checkout anon update by session" ON public.checkout_sessions FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (true);
 DROP POLICY IF EXISTS "checkout tenant + super read" ON public.checkout_sessions;
+DROP POLICY IF EXISTS "checkout tenant + super read" ON public.checkout_sessions;
 CREATE POLICY "checkout tenant + super read" ON public.checkout_sessions FOR SELECT TO authenticated
   USING (public.has_role(auth.uid(),'super_admin') OR public.is_company_member(tenant_id, auth.uid()));
+DROP TRIGGER IF EXISTS checkout_sessions_touch ON public.checkout_sessions;
 DROP TRIGGER IF EXISTS checkout_sessions_touch ON public.checkout_sessions;
 CREATE TRIGGER checkout_sessions_touch BEFORE UPDATE ON public.checkout_sessions
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -228,11 +242,14 @@ GRANT SELECT ON public.forms TO anon;
 GRANT ALL ON public.forms TO service_role;
 ALTER TABLE public.forms ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "forms public read active" ON public.forms;
+DROP POLICY IF EXISTS "forms public read active" ON public.forms;
 CREATE POLICY "forms public read active" ON public.forms FOR SELECT USING (is_active = true);
+DROP POLICY IF EXISTS "forms members manage" ON public.forms;
 DROP POLICY IF EXISTS "forms members manage" ON public.forms;
 CREATE POLICY "forms members manage" ON public.forms FOR ALL TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
+DROP TRIGGER IF EXISTS forms_touch ON public.forms;
 DROP TRIGGER IF EXISTS forms_touch ON public.forms;
 CREATE TRIGGER forms_touch BEFORE UPDATE ON public.forms FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 
@@ -260,8 +277,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.platform_observability TO authent
 GRANT ALL ON public.platform_observability TO service_role;
 ALTER TABLE public.platform_observability ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "super admin read observability" ON public.platform_observability;
+DROP POLICY IF EXISTS "super admin read observability" ON public.platform_observability;
 CREATE POLICY "super admin read observability" ON public.platform_observability FOR SELECT TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'));
+DROP POLICY IF EXISTS "super admin write observability" ON public.platform_observability;
 DROP POLICY IF EXISTS "super admin write observability" ON public.platform_observability;
 CREATE POLICY "super admin write observability" ON public.platform_observability FOR ALL TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'))
@@ -292,8 +311,10 @@ GRANT SELECT ON public.platform_errors TO anon;
 GRANT ALL ON public.platform_errors TO service_role;
 ALTER TABLE public.platform_errors ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "anyone can report errors" ON public.platform_errors;
+DROP POLICY IF EXISTS "anyone can report errors" ON public.platform_errors;
 CREATE POLICY "anyone can report errors" ON public.platform_errors
   FOR INSERT TO authenticated, anon WITH CHECK (true);
+DROP POLICY IF EXISTS "super admin reads errors" ON public.platform_errors;
 DROP POLICY IF EXISTS "super admin reads errors" ON public.platform_errors;
 CREATE POLICY "super admin reads errors" ON public.platform_errors FOR SELECT TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'));
@@ -313,8 +334,10 @@ GRANT SELECT, INSERT ON public.cms_post_versions TO authenticated;
 GRANT ALL ON public.cms_post_versions TO service_role;
 ALTER TABLE public.cms_post_versions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "cms versions read" ON public.cms_post_versions;
+DROP POLICY IF EXISTS "cms versions read" ON public.cms_post_versions;
 CREATE POLICY "cms versions read" ON public.cms_post_versions FOR SELECT TO authenticated
   USING (public.can_edit_cms(auth.uid()));
+DROP POLICY IF EXISTS "cms versions write" ON public.cms_post_versions;
 DROP POLICY IF EXISTS "cms versions write" ON public.cms_post_versions;
 CREATE POLICY "cms versions write" ON public.cms_post_versions FOR INSERT TO authenticated
   WITH CHECK (public.can_edit_cms(auth.uid()));
@@ -336,11 +359,14 @@ GRANT SELECT, INSERT, UPDATE ON public.cms_regen_jobs TO authenticated;
 GRANT ALL ON public.cms_regen_jobs TO service_role;
 ALTER TABLE public.cms_regen_jobs ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "regen jobs read" ON public.cms_regen_jobs;
+DROP POLICY IF EXISTS "regen jobs read" ON public.cms_regen_jobs;
 CREATE POLICY "regen jobs read" ON public.cms_regen_jobs FOR SELECT TO authenticated
   USING (public.can_edit_cms(auth.uid()));
 DROP POLICY IF EXISTS "regen jobs insert" ON public.cms_regen_jobs;
+DROP POLICY IF EXISTS "regen jobs insert" ON public.cms_regen_jobs;
 CREATE POLICY "regen jobs insert" ON public.cms_regen_jobs FOR INSERT TO authenticated
   WITH CHECK (public.can_edit_cms(auth.uid()));
+DROP POLICY IF EXISTS "regen jobs update" ON public.cms_regen_jobs;
 DROP POLICY IF EXISTS "regen jobs update" ON public.cms_regen_jobs;
 CREATE POLICY "regen jobs update" ON public.cms_regen_jobs FOR UPDATE TO authenticated
   USING (public.can_edit_cms(auth.uid()))
@@ -362,7 +388,9 @@ GRANT SELECT ON public.testimonials TO anon, authenticated;
 GRANT ALL ON public.testimonials TO service_role;
 ALTER TABLE public.testimonials ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Public can read published testimonials" ON public.testimonials;
+DROP POLICY IF EXISTS "Public can read published testimonials" ON public.testimonials;
 CREATE POLICY "Public can read published testimonials" ON public.testimonials FOR SELECT USING (is_published = true);
+DROP POLICY IF EXISTS "Super admin manages testimonials" ON public.testimonials;
 DROP POLICY IF EXISTS "Super admin manages testimonials" ON public.testimonials;
 CREATE POLICY "Super admin manages testimonials" ON public.testimonials FOR ALL TO authenticated
   USING (public.has_role(auth.uid(), 'super_admin'))
@@ -401,15 +429,19 @@ GRANT SELECT ON public.seo_meta TO anon;
 GRANT ALL ON public.seo_meta TO service_role;
 ALTER TABLE public.seo_meta ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "seo_meta public read" ON public.seo_meta;
+DROP POLICY IF EXISTS "seo_meta public read" ON public.seo_meta;
 CREATE POLICY "seo_meta public read" ON public.seo_meta FOR SELECT USING (true);
+DROP POLICY IF EXISTS "seo_meta super admin manage" ON public.seo_meta;
 DROP POLICY IF EXISTS "seo_meta super admin manage" ON public.seo_meta;
 CREATE POLICY "seo_meta super admin manage" ON public.seo_meta FOR ALL TO authenticated
   USING (public.has_role(auth.uid(),'super_admin'::app_role))
   WITH CHECK (public.has_role(auth.uid(),'super_admin'::app_role));
 DROP POLICY IF EXISTS "seo_meta company members manage" ON public.seo_meta;
+DROP POLICY IF EXISTS "seo_meta company members manage" ON public.seo_meta;
 CREATE POLICY "seo_meta company members manage" ON public.seo_meta FOR ALL TO authenticated
   USING (company_id IS NOT NULL AND public.is_company_member(company_id, auth.uid()))
   WITH CHECK (company_id IS NOT NULL AND public.is_company_member(company_id, auth.uid()));
+DROP TRIGGER IF EXISTS seo_meta_touch ON public.seo_meta;
 DROP TRIGGER IF EXISTS seo_meta_touch ON public.seo_meta;
 CREATE TRIGGER seo_meta_touch BEFORE UPDATE ON public.seo_meta FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 
@@ -429,11 +461,14 @@ GRANT SELECT ON public.seo_redirects TO anon;
 GRANT ALL ON public.seo_redirects TO service_role;
 ALTER TABLE public.seo_redirects ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "seo_redirects public read" ON public.seo_redirects;
+DROP POLICY IF EXISTS "seo_redirects public read" ON public.seo_redirects;
 CREATE POLICY "seo_redirects public read" ON public.seo_redirects FOR SELECT USING (true);
+DROP POLICY IF EXISTS "seo_redirects super admin manage" ON public.seo_redirects;
 DROP POLICY IF EXISTS "seo_redirects super admin manage" ON public.seo_redirects;
 CREATE POLICY "seo_redirects super admin manage" ON public.seo_redirects FOR ALL TO authenticated
   USING (public.has_role(auth.uid(),'super_admin'::app_role))
   WITH CHECK (public.has_role(auth.uid(),'super_admin'::app_role));
+DROP POLICY IF EXISTS "seo_redirects tenants manage" ON public.seo_redirects;
 DROP POLICY IF EXISTS "seo_redirects tenants manage" ON public.seo_redirects;
 CREATE POLICY "seo_redirects tenants manage" ON public.seo_redirects FOR ALL TO authenticated
   USING (company_id IS NOT NULL AND public.is_company_member(company_id, auth.uid()))

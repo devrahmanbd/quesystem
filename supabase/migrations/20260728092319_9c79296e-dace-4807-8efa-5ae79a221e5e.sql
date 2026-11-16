@@ -4,7 +4,7 @@
 -- =========================================================================
 
 -- pages -------------------------------------------------------------------
-CREATE TABLE public.pages (
+CREATE TABLE IF NOT EXISTS public.pages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
   slug text NOT NULL,
@@ -23,10 +23,12 @@ GRANT ALL ON public.pages TO service_role;
 
 ALTER TABLE public.pages ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "pages_anon_select_published" ON public.pages;
 CREATE POLICY "pages_anon_select_published" ON public.pages
   FOR SELECT TO anon
   USING (status = 'published' AND published_version_id IS NOT NULL);
 
+DROP POLICY IF EXISTS "pages_auth_select_published_or_member" ON public.pages;
 CREATE POLICY "pages_auth_select_published_or_member" ON public.pages
   FOR SELECT TO authenticated
   USING (
@@ -34,28 +36,32 @@ CREATE POLICY "pages_auth_select_published_or_member" ON public.pages
     OR public.is_company_member(company_id, auth.uid())
   );
 
+DROP POLICY IF EXISTS "pages_member_insert" ON public.pages;
 CREATE POLICY "pages_member_insert" ON public.pages
   FOR INSERT TO authenticated
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "pages_member_update" ON public.pages;
 CREATE POLICY "pages_member_update" ON public.pages
   FOR UPDATE TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "pages_member_delete" ON public.pages;
 CREATE POLICY "pages_member_delete" ON public.pages
   FOR DELETE TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
 
+DROP TRIGGER IF EXISTS pages_touch_updated_at ON public.pages;
 CREATE TRIGGER pages_touch_updated_at
   BEFORE UPDATE ON public.pages
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 
-CREATE INDEX pages_company_idx ON public.pages(company_id);
-CREATE INDEX pages_status_idx ON public.pages(status) WHERE status = 'published';
+CREATE INDEX IF NOT EXISTS pages_company_idx ON public.pages(company_id);
+CREATE INDEX IF NOT EXISTS pages_status_idx ON public.pages(status) WHERE status = 'published';
 
 -- page_versions -----------------------------------------------------------
-CREATE TABLE public.page_versions (
+CREATE TABLE IF NOT EXISTS public.page_versions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   page_id uuid NOT NULL REFERENCES public.pages(id) ON DELETE CASCADE,
   version_no integer NOT NULL,
@@ -73,6 +79,7 @@ GRANT ALL ON public.page_versions TO service_role;
 ALTER TABLE public.page_versions ENABLE ROW LEVEL SECURITY;
 
 -- anon can ONLY read a version if it is the currently published version of a published page
+DROP POLICY IF EXISTS "page_versions_anon_select_published" ON public.page_versions;
 CREATE POLICY "page_versions_anon_select_published" ON public.page_versions
   FOR SELECT TO anon
   USING (
@@ -84,6 +91,7 @@ CREATE POLICY "page_versions_anon_select_published" ON public.page_versions
     )
   );
 
+DROP POLICY IF EXISTS "page_versions_auth_select" ON public.page_versions;
 CREATE POLICY "page_versions_auth_select" ON public.page_versions
   FOR SELECT TO authenticated
   USING (
@@ -97,6 +105,7 @@ CREATE POLICY "page_versions_auth_select" ON public.page_versions
     )
   );
 
+DROP POLICY IF EXISTS "page_versions_member_insert" ON public.page_versions;
 CREATE POLICY "page_versions_member_insert" ON public.page_versions
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -109,17 +118,19 @@ CREATE POLICY "page_versions_member_insert" ON public.page_versions
 
 -- versions are immutable: no update/delete policies (only service_role can touch)
 
-CREATE INDEX page_versions_page_idx ON public.page_versions(page_id);
+CREATE INDEX IF NOT EXISTS page_versions_page_idx ON public.page_versions(page_id);
 
 -- Now that page_versions exists, wire FK from pages.published_version_id
-ALTER TABLE public.pages
-  ADD CONSTRAINT pages_published_version_fk
-  FOREIGN KEY (published_version_id) REFERENCES public.page_versions(id) ON DELETE SET NULL;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'pages_published_version_fk') THEN
+    EXECUTE $q$ALTER TABLE public.pages ADD CONSTRAINT pages_published_version_fk FOREIGN KEY (published_version_id) REFERENCES public.page_versions(id) ON DELETE SET NULL$q$;
+  END IF;
+END $$;
 
-CREATE INDEX pages_published_version_idx ON public.pages(published_version_id);
+CREATE INDEX IF NOT EXISTS pages_published_version_idx ON public.pages(published_version_id);
 
 -- navigation --------------------------------------------------------------
-CREATE TABLE public.navigation (
+CREATE TABLE IF NOT EXISTS public.navigation (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
   label text NOT NULL,
@@ -136,27 +147,31 @@ GRANT ALL ON public.navigation TO service_role;
 
 ALTER TABLE public.navigation ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "navigation_anon_select" ON public.navigation;
 CREATE POLICY "navigation_anon_select" ON public.navigation
   FOR SELECT TO anon USING (true);
 
+DROP POLICY IF EXISTS "navigation_auth_select" ON public.navigation;
 CREATE POLICY "navigation_auth_select" ON public.navigation
   FOR SELECT TO authenticated USING (true);
 
+DROP POLICY IF EXISTS "navigation_member_write" ON public.navigation;
 CREATE POLICY "navigation_member_write" ON public.navigation
   FOR ALL TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP TRIGGER IF EXISTS navigation_touch_updated_at ON public.navigation;
 CREATE TRIGGER navigation_touch_updated_at
   BEFORE UPDATE ON public.navigation
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 
-CREATE INDEX navigation_company_position_idx ON public.navigation(company_id, position);
+CREATE INDEX IF NOT EXISTS navigation_company_position_idx ON public.navigation(company_id, position);
 
 -- === supabase/migrations/20260621161439_7315ff6f-1335-4e58-a5ff-d6c560fcc287.sql ===
 
 -- Media assets registry (Phase 8). Files live in 'media' bucket under {company_id}/...
-CREATE TABLE public.media_assets (
+CREATE TABLE IF NOT EXISTS public.media_assets (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
   storage_path text NOT NULL,
@@ -171,36 +186,42 @@ CREATE TABLE public.media_assets (
   UNIQUE (company_id, storage_path)
 );
 
-CREATE INDEX media_assets_company_idx ON public.media_assets(company_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS media_assets_company_idx ON public.media_assets(company_id, created_at DESC);
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.media_assets TO authenticated;
 GRANT ALL ON public.media_assets TO service_role;
 
 ALTER TABLE public.media_assets ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "members read media" ON public.media_assets;
 CREATE POLICY "members read media"
   ON public.media_assets FOR SELECT TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "members insert media" ON public.media_assets;
 CREATE POLICY "members insert media"
   ON public.media_assets FOR INSERT TO authenticated
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "members update media" ON public.media_assets;
 CREATE POLICY "members update media"
   ON public.media_assets FOR UPDATE TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "members delete media" ON public.media_assets;
 CREATE POLICY "members delete media"
   ON public.media_assets FOR DELETE TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
 
+DROP TRIGGER IF EXISTS touch_media_assets_updated_at ON public.media_assets;
 CREATE TRIGGER touch_media_assets_updated_at
   BEFORE UPDATE ON public.media_assets
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 
 -- Storage policies on 'media' bucket: first path segment is the company_id.
 -- Members can read/write files only under their company's prefix.
+DROP POLICY IF EXISTS "company members read media bucket" ON storage.objects;
 CREATE POLICY "company members read media bucket"
   ON storage.objects FOR SELECT TO authenticated
   USING (
@@ -208,6 +229,7 @@ CREATE POLICY "company members read media bucket"
     AND public.is_company_member((storage.foldername(name))[1]::uuid, auth.uid())
   );
 
+DROP POLICY IF EXISTS "company members upload media bucket" ON storage.objects;
 CREATE POLICY "company members upload media bucket"
   ON storage.objects FOR INSERT TO authenticated
   WITH CHECK (
@@ -215,6 +237,7 @@ CREATE POLICY "company members upload media bucket"
     AND public.is_company_member((storage.foldername(name))[1]::uuid, auth.uid())
   );
 
+DROP POLICY IF EXISTS "company members update media bucket" ON storage.objects;
 CREATE POLICY "company members update media bucket"
   ON storage.objects FOR UPDATE TO authenticated
   USING (
@@ -222,6 +245,7 @@ CREATE POLICY "company members update media bucket"
     AND public.is_company_member((storage.foldername(name))[1]::uuid, auth.uid())
   );
 
+DROP POLICY IF EXISTS "company members delete media bucket" ON storage.objects;
 CREATE POLICY "company members delete media bucket"
   ON storage.objects FOR DELETE TO authenticated
   USING (
@@ -232,6 +256,7 @@ CREATE POLICY "company members delete media bucket"
 -- Anyone can READ images embedded in public CMS pages (bucket is private; we serve via signed URLs,
 -- but allow anon read of arbitrary media path so /u/$slug pages can use plain public URLs too).
 -- We DO NOT grant anon insert/update/delete.
+DROP POLICY IF EXISTS "public read media bucket" ON storage.objects;
 CREATE POLICY "public read media bucket"
   ON storage.objects FOR SELECT TO anon
   USING (bucket_id = 'media');
@@ -242,6 +267,7 @@ GRANT EXECUTE ON FUNCTION public.is_company_member(uuid, uuid) TO anon, authenti
 -- === supabase/migrations/20260621170321_475c755f-5466-42cf-81c4-0df6cd28cf25.sql ===
 DROP POLICY IF EXISTS "bookings public create" ON public.bookings;
 
+DROP POLICY IF EXISTS "bookings anon create" ON public.bookings;
 CREATE POLICY "bookings anon create"
 ON public.bookings
 FOR INSERT
@@ -258,7 +284,7 @@ ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS timezone text NOT NULL DEF
 -- === supabase/migrations/20260621175936_4788af0a-8373-4322-9b64-6d030d53b1f3.sql ===
 
 -- Form submissions captured from public CMS form blocks
-CREATE TABLE public.form_submissions (
+CREATE TABLE IF NOT EXISTS public.form_submissions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
   page_id uuid REFERENCES public.pages(id) ON DELETE SET NULL,
@@ -286,36 +312,42 @@ GRANT ALL ON public.form_submissions TO service_role;
 ALTER TABLE public.form_submissions ENABLE ROW LEVEL SECURITY;
 
 -- Anyone may insert (public form). We don't return rows to anon.
+DROP POLICY IF EXISTS "anon can submit" ON public.form_submissions;
 CREATE POLICY "anon can submit"
   ON public.form_submissions FOR INSERT
   TO anon, authenticated
   WITH CHECK (true);
 
 -- Company members can read / update / delete their submissions
+DROP POLICY IF EXISTS "members read" ON public.form_submissions;
 CREATE POLICY "members read"
   ON public.form_submissions FOR SELECT
   TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "members update" ON public.form_submissions;
 CREATE POLICY "members update"
   ON public.form_submissions FOR UPDATE
   TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "members delete" ON public.form_submissions;
 CREATE POLICY "members delete"
   ON public.form_submissions FOR DELETE
   TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
 
+DROP TRIGGER IF EXISTS touch_form_submissions_updated_at ON public.form_submissions;
 CREATE TRIGGER touch_form_submissions_updated_at
   BEFORE UPDATE ON public.form_submissions
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 
-CREATE INDEX form_submissions_company_created_idx
+CREATE INDEX IF NOT EXISTS form_submissions_company_created_idx
   ON public.form_submissions (company_id, created_at DESC);
 
 -- Customer self-view: authenticated user can read bookings made with their email
+DROP POLICY IF EXISTS "customer reads own bookings by email" ON public.bookings;
 CREATE POLICY "customer reads own bookings by email"
   ON public.bookings FOR SELECT
   TO authenticated
@@ -357,6 +389,7 @@ GRANT ALL ON public.company_holidays TO service_role;
 
 ALTER TABLE public.company_holidays ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Holidays readable for published companies" ON public.company_holidays;
 CREATE POLICY "Holidays readable for published companies"
   ON public.company_holidays FOR SELECT
   USING (
@@ -365,22 +398,26 @@ CREATE POLICY "Holidays readable for published companies"
     OR public.is_company_member(company_id, auth.uid())
   );
 
+DROP POLICY IF EXISTS "Members can insert holidays" ON public.company_holidays;
 CREATE POLICY "Members can insert holidays"
   ON public.company_holidays FOR INSERT
   TO authenticated
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "Members can update holidays" ON public.company_holidays;
 CREATE POLICY "Members can update holidays"
   ON public.company_holidays FOR UPDATE
   TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "Members can delete holidays" ON public.company_holidays;
 CREATE POLICY "Members can delete holidays"
   ON public.company_holidays FOR DELETE
   TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
 
+DROP TRIGGER IF EXISTS company_holidays_touch ON public.company_holidays;
 CREATE TRIGGER company_holidays_touch
   BEFORE UPDATE ON public.company_holidays
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -403,6 +440,7 @@ GRANT ALL ON public.staff_time_off TO service_role;
 
 ALTER TABLE public.staff_time_off ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Time off readable for published companies" ON public.staff_time_off;
 CREATE POLICY "Time off readable for published companies"
   ON public.staff_time_off FOR SELECT
   USING (
@@ -418,6 +456,7 @@ CREATE POLICY "Time off readable for published companies"
     )
   );
 
+DROP POLICY IF EXISTS "Members manage time off" ON public.staff_time_off;
 CREATE POLICY "Members manage time off"
   ON public.staff_time_off FOR ALL
   TO authenticated
@@ -432,6 +471,7 @@ CREATE POLICY "Members manage time off"
       AND public.is_company_member(s.company_id, auth.uid())
   ));
 
+DROP TRIGGER IF EXISTS staff_time_off_touch ON public.staff_time_off;
 CREATE TRIGGER staff_time_off_touch
   BEFORE UPDATE ON public.staff_time_off
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -455,6 +495,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS companies_custom_domain_unique
   WHERE custom_domain IS NOT NULL;
 
 -- Allow public read of the custom_domain → slug mapping for tenant routing.
+DROP POLICY IF EXISTS "Public can resolve published companies by domain" ON public.companies;
 DROP POLICY IF EXISTS "Public can resolve published companies by domain" ON public.companies;
 CREATE POLICY "Public can resolve published companies by domain"
   ON public.companies FOR SELECT
@@ -501,15 +542,18 @@ GRANT ALL ON public.notification_templates TO service_role;
 
 ALTER TABLE public.notification_templates ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "notification_templates public read" ON public.notification_templates;
 CREATE POLICY "notification_templates public read"
   ON public.notification_templates FOR SELECT
   USING (EXISTS (SELECT 1 FROM public.companies c WHERE c.id = notification_templates.company_id AND c.is_published));
 
+DROP POLICY IF EXISTS "notification_templates member manage" ON public.notification_templates;
 CREATE POLICY "notification_templates member manage"
   ON public.notification_templates FOR ALL TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP TRIGGER IF EXISTS touch_notification_templates ON public.notification_templates;
 CREATE TRIGGER touch_notification_templates
   BEFORE UPDATE ON public.notification_templates
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -536,29 +580,34 @@ GRANT ALL ON public.notifications TO service_role;
 
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "notifications member read" ON public.notifications;
 CREATE POLICY "notifications member read"
   ON public.notifications FOR SELECT TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "notifications member manage" ON public.notifications;
 CREATE POLICY "notifications member manage"
   ON public.notifications FOR ALL TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP TRIGGER IF EXISTS touch_notifications ON public.notifications;
 CREATE TRIGGER touch_notifications
   BEFORE UPDATE ON public.notifications
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 
-CREATE INDEX notifications_company_status_idx
+CREATE INDEX IF NOT EXISTS notifications_company_status_idx
   ON public.notifications (company_id, status, created_at DESC);
 
 -- === supabase/migrations/20260621200511_2f417156-0f88-4a19-a372-80fd36333889.sql ===
 
 -- Phase 10: Plans, billing, subscriptions
 
-CREATE TYPE public.subscription_status AS ENUM ('trialing','active','past_due','cancelled','paused');
+DO $$ BEGIN
+  CREATE TYPE public.subscription_status AS ENUM ('trialing','active','past_due','cancelled','paused');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
-CREATE TABLE public.plans (
+CREATE TABLE IF NOT EXISTS public.plans (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   code text NOT NULL UNIQUE,
   name text NOT NULL,
@@ -590,14 +639,16 @@ GRANT ALL ON public.plans TO service_role;
 
 ALTER TABLE public.plans ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "plans public read" ON public.plans;
 CREATE POLICY "plans public read"
   ON public.plans FOR SELECT USING (true);
 
+DROP TRIGGER IF EXISTS touch_plans ON public.plans;
 CREATE TRIGGER touch_plans
   BEFORE UPDATE ON public.plans
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 
-CREATE TABLE public.subscriptions (
+CREATE TABLE IF NOT EXISTS public.subscriptions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL UNIQUE REFERENCES public.companies(id) ON DELETE CASCADE,
   plan_id uuid NOT NULL REFERENCES public.plans(id),
@@ -619,23 +670,26 @@ GRANT ALL ON public.subscriptions TO service_role;
 
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "subscriptions member read" ON public.subscriptions;
 CREATE POLICY "subscriptions member read"
   ON public.subscriptions FOR SELECT TO authenticated
   USING (public.is_company_member(company_id, auth.uid()));
 
+DROP POLICY IF EXISTS "subscriptions member update" ON public.subscriptions;
 CREATE POLICY "subscriptions member update"
   ON public.subscriptions FOR UPDATE TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP TRIGGER IF EXISTS touch_subscriptions ON public.subscriptions;
 CREATE TRIGGER touch_subscriptions
   BEFORE UPDATE ON public.subscriptions
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 
-CREATE INDEX subscriptions_company_idx ON public.subscriptions(company_id);
+CREATE INDEX IF NOT EXISTS subscriptions_company_idx ON public.subscriptions(company_id);
 
 -- Feature flags table (overrides plan limits per tenant)
-CREATE TABLE public.feature_flags (
+CREATE TABLE IF NOT EXISTS public.feature_flags (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
   key text NOT NULL,
@@ -651,14 +705,17 @@ GRANT ALL ON public.feature_flags TO service_role;
 
 ALTER TABLE public.feature_flags ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "feature_flags public read" ON public.feature_flags;
 CREATE POLICY "feature_flags public read"
   ON public.feature_flags FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "feature_flags member manage" ON public.feature_flags;
 CREATE POLICY "feature_flags member manage"
   ON public.feature_flags FOR ALL TO authenticated
   USING (public.is_company_member(company_id, auth.uid()))
   WITH CHECK (public.is_company_member(company_id, auth.uid()));
 
+DROP TRIGGER IF EXISTS touch_feature_flags ON public.feature_flags;
 CREATE TRIGGER touch_feature_flags
   BEFORE UPDATE ON public.feature_flags
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();

@@ -51,8 +51,8 @@ CREATE INDEX IF NOT EXISTS idx_integration_health_circuit ON integration_health_
 ALTER TABLE integration_health_status ENABLE ROW LEVEL SECURITY;
 
 -- Company members can view their own company's integration health
-CREATE POLICY IF NOT EXISTS "integration_health_view"
-  ON integration_health_status
+DROP POLICY IF EXISTS "integration_health_view" ON integration_health_status;
+CREATE POLICY "integration_health_view" ON integration_health_status
   FOR SELECT
   TO authenticated
   USING (
@@ -69,8 +69,8 @@ CREATE POLICY IF NOT EXISTS "integration_health_view"
   );
 
 -- Only admins/owners can update health status
-CREATE POLICY IF NOT EXISTS "integration_health_update"
-  ON integration_health_status
+DROP POLICY IF EXISTS "integration_health_update" ON integration_health_status;
+CREATE POLICY "integration_health_update" ON integration_health_status
   FOR UPDATE
   TO authenticated
   USING (
@@ -90,8 +90,8 @@ CREATE POLICY IF NOT EXISTS "integration_health_update"
   );
 
 -- Only admins/owners can insert
-CREATE POLICY IF NOT EXISTS "integration_health_insert"
-  ON integration_health_status
+DROP POLICY IF EXISTS "integration_health_insert" ON integration_health_status;
+CREATE POLICY "integration_health_insert" ON integration_health_status
   FOR INSERT
   TO authenticated
   WITH CHECK (
