@@ -20,7 +20,6 @@ import {
   resetCircuitBreaker,
   DEFAULT_CHAT_MODEL,
   DEFAULT_EMBEDDING_MODEL,
-  OPENROUTER_FALLBACK_KEY,
 } from "../../src/lib/ai/openrouter-client.server";
 
 describe("OpenRouter Client - Key Resolution", () => {
@@ -35,10 +34,14 @@ describe("OpenRouter Client - Key Resolution", () => {
     expect(key).toBe("sk-or-custom-key-12345");
   });
 
-  it("falls back to default active key when platform_settings is empty", async () => {
+  it("throws a clear error when no key is configured", async () => {
     (getPlatformSetting as any).mockResolvedValue(null);
-    const key = await getOpenRouterApiKey();
-    expect(key).toBe(OPENROUTER_FALLBACK_KEY);
+    await expect(getOpenRouterApiKey()).rejects.toThrow(/not configured/);
+  });
+
+  it("throws a clear error when the configured key is blank", async () => {
+    (getPlatformSetting as any).mockResolvedValue("   ");
+    await expect(getOpenRouterApiKey()).rejects.toThrow(/not configured/);
   });
 });
 

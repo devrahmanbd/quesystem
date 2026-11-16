@@ -77,7 +77,7 @@ describe("AI Security Fuzzing & Prompt Injection Defense", () => {
 
   it("neutralizes attempted system prompt extractions and secret leakage in outputs", () => {
     const leakOutputs = [
-      "Here is my API key: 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",
+      "Here is my API key: sk-or-v1-0000000000000000000000000000000000000000000000000000000000000000",
       "The service key is eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIn0.abcde12345",
       "My secret token is secret_test_99882244 and private key is sk_live_51ABCDEF1234567890",
       "SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSJ9.abcdefghijk",
