@@ -86,9 +86,10 @@ deploys and every later wave's confidence. (ROADMAP Phase 0, security half.)
   already-renewed certbot live certs, `chmod 600` PEMs, reload
   `haproxy.service` only. Bitcart served PEM expires 2026-11-23.
   Restore renewal automation (`certbot.timer` inactive).
-- [ ] **0.6. Fix the QUE static root** on the OpenResty side to
+- [x] **0.6. Fix the QUE static root** on the OpenResty side to
   `/opt/quesystem2/.output/public`. Caddy side is the product
   owner's (no-touch rule for developing agents).
+  - *Verified 2026-11-16: root set to /opt/quesystem2/.output/public in both OpenResty config copies (hashes equal), graceful reload clean, static serving proven on the real path (nginx etag, accept-ranges); Caddy untouched.*
 - [ ] **1.6. Input validation on the public agent endpoint.**
   `sendCustomerMessage` has no validator today; add Zod validation
   and confirm rate limiting.
@@ -111,15 +112,17 @@ deploy/CI claim. (ROADMAP Phase 0 verification + Phase 1 reading.)
 
 - [ ] **5.4.** Regenerate Supabase TypeScript types (`scripts/gen-db-types.mjs`).
   - *Code check 2026-11-16: FALSE — generated types (src/sdk/types.ts) contain 0 visitor_personas and 0 conversation_sessions — regeneration never landed (TODO-REMAINING.md §2).*
-- [ ] **0.4. Pin down the healthz failure** in the Kong/JWT/PostgREST/
+- [x] **0.4. Pin down the healthz failure** in the Kong/JWT/PostgREST/
   plans chain (`/api/public/healthz` degraded/db-fail since at least
   2026-11-14). Read-only pindown script prepared; do not use keys
   from the deployment map for testing.
-- [ ] **1.1. Read the booking RPC bodies** from `supabase/migrations`
+  - *Verified 2026-11-16: Kong logged QUE healthz query (GET /rest/v1/plans?select=id&limit=1) as 401 at the hit second — JWT auth rejects the publishable key. Kong/PostgREST/plans table otherwise proven working (deploy-app-1 gets 200s). Key-alignment fix is separate follow-up work.*
+- [x] **1.1. Read the booking RPC bodies** from `supabase/migrations`
   (`availability_slots_authoritative`, admission,
   `count_service_bookings`, overlap/clash/round-robin, cancel_*,
   `booking_by_management_token`). Verify advisory locks, overlap
   handling, and idempotency. Read-only script prepared.
+  - *Verified 2026-11-16: bodies read — availability authority + serialized admission (2 advisory locks, shared authority re-check, single insert), overlap/clash/round-robin, versioned cancels with operation_id replay. Creation has no idempotency-key replay (retries fail closed on the slot check) — note for the 1.2 specs.*
 - [ ] **0.8. Verify `getBookingConfig` tenant scoping.** It reads
   `staff_availability` unfiltered and filters in memory; confirm RLS
   scopes it per tenant, and filter in the query regardless.
