@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+// WARNING (2026-11-16, TODO 5.4): DO NOT use this script for full regeneration.
+// It crashes on schemas containing aggregates (pg_get_functiondef), maps
+// timestamptz/int4/int8/int2/bool/varchar columns to `unknown` (it switches on
+// udt_name against data_type spellings), emits no enum mapping, and writes
+// `Relationships: []` for every table. Running it would degrade the committed
+// types. The committed file was regenerated from the live schema instead; see
+// the 5.4 commit message. Repair this script before trusting it again.
+//
 // Database type generator (TODO.md step 49).
 //
 // Introspects the disposable local PostgreSQL (booted via

@@ -110,8 +110,8 @@ types. 2.4, 11.4 and 2.3 are a single fresh-install build run.
 now, run the drills there. Unblocks: Wave 3's core proof and every
 deploy/CI claim. (ROADMAP Phase 0 verification + Phase 1 reading.)
 
-- [ ] **5.4.** Regenerate Supabase TypeScript types (`scripts/gen-db-types.mjs`).
-  - *Code check 2026-11-16: FALSE — generated types (src/sdk/types.ts) contain 0 visitor_personas and 0 conversation_sessions — regeneration never landed (TODO-REMAINING.md §2).*
+- [x] **5.4.** Regenerate Supabase TypeScript types (`scripts/gen-db-types.mjs`).
+  - *Done 2026-11-16: regenerated `src/integrations/supabase/types.ts` — the old code-check line cited the wrong file (`src/sdk/types.ts` is the hand-written SDK types). Generated from the full migration chain applied to a scratch Supabase DB (110/137 files apply; 27 fail — Wave 3 chain repair), with HEAD blocks preserved for the 10 tables whose migrations fail. The named script was NOT run: it crashes on aggregates, maps timestamptz/int/bool/varchar to `unknown`, drops enums, and empties Relationships (warning comment added to the script). Proof: 141 tables (was 116), 213 functions, Enums section added, Relationships on 113 tables (was 42, strict superset), 0 fresh `unknown` columns, duplicate support_tickets resolved, unit suite 2,620 passed, tsc 597 → 302 errors (312 sites removed, 17 added are newly-visible real mismatches).
 - [x] **0.4. Pin down the healthz failure** in the Kong/JWT/PostgREST/
   plans chain (`/api/public/healthz` degraded/db-fail since at least
   2026-11-14). Read-only pindown script prepared; do not use keys
