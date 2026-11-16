@@ -90,11 +90,12 @@ deploys and every later wave's confidence. (ROADMAP Phase 0, security half.)
   `/opt/quesystem2/.output/public`. Caddy side is the product
   owner's (no-touch rule for developing agents).
   - *Verified 2026-11-16: root set to /opt/quesystem2/.output/public in both OpenResty config copies (hashes equal), graceful reload clean, static serving proven on the real path (nginx etag, accept-ranges); Caddy untouched.*
-- [ ] **1.6. Input validation on the public agent endpoint.**
+- [x] **1.6. Input validation on the public agent endpoint.**
   `sendCustomerMessage` has no validator today; add Zod validation
   and confirm rate limiting.
-- [ ] **9.2.** Server-Side Conversation, Notification & Feedback Engine (`src/lib/ai/conversation.functions.ts`):
-  - *Code check 2026-11-16: PARTIAL — all 5 named functions exist, but the file has 0 try/catch and the public endpoint has no input validation (TODO-REMAINING.md §2).*
+  - Done 2026-11-16: Zod schemas on all 7 endpoint validators; public turn rate-limited (30/10 min per IP, fail-closed); logic in conversation-handlers.server.ts; 20 failure-mode tests green, full suite 2620 passed.
+- [x] **9.2.** Server-Side Conversation, Notification & Feedback Engine (`src/lib/ai/conversation.functions.ts`):
+  - *Done 2026-11-16: every handler core runs in try/catch with ConversationError sanitization (internals logged server-side, generic message to caller); Zod validation on all validators; user-message insert fail-closed, assistant-message log fail-soft; 20 failure-mode tests green (tests/unit/conversation-functions.test.ts).*
   - Logs turn-by-turn messages with token usage, latency, and tool invocations.
   - Server function `sendHumanAgentMessage`: enables operators to send live messages (`role: 'human_agent'`) directly to the customer session.
   - Server function `toggleHumanTakeover`: switches `agent_paused` on/off and updates session status (`human_takeover` vs `active`).
