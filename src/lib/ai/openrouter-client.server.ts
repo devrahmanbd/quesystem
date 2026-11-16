@@ -6,8 +6,8 @@
  * - Embeddings: nvidia/llama-nemotron-embed-vl-1b-v2:free
  *
  * Invariants & Hardened Reliability:
- * - Active key: REDACTED
- * - Key resolution hierarchy: platform_settings (DB) -> process.env -> hardcoded fallback
+ * - Active key: configured via platform_settings (DB) or environment; never hardcoded
+ * - Key resolution hierarchy: platform_settings (DB) -> process.env; throws when unconfigured (no hardcoded fallback)
  * - Resilient fetch: timeout enforcement (AbortSignal), jittered exponential backoff for 429 and transient 5xx errors (500, 502, 503, 504)
  * - Circuit breaker protection against cascading failures
  * - Streaming SSE reader supporting progressive generation for live chat
@@ -18,8 +18,6 @@ import { getPlatformSetting } from "@/lib/platform-settings.server";
 
 export const DEFAULT_CHAT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
 export const DEFAULT_EMBEDDING_MODEL = "nvidia/llama-nemotron-embed-vl-1b-v2:free";
-export const OPENROUTER_FALLBACK_KEY =
-  "REDACTED";
 const OPENROUTER_API_BASE = "https://openrouter.ai/api/v1";
 
 export interface ChatMessage {
@@ -147,14 +145,17 @@ export function resetCircuitBreaker(): void {
 }
 
 /**
- * Retrieves the active OpenRouter API key from DB or default platform configuration.
+ * Retrieves the active OpenRouter API key from platform_settings (DB) or environment.
+ * Throws when no key is configured.
  */
 export async function getOpenRouterApiKey(): Promise<string> {
   const configuredKey = await getPlatformSetting("OPENROUTER_API_KEY");
   if (configuredKey && configuredKey.trim().length > 0) {
     return configuredKey.trim();
   }
-  return OPENROUTER_FALLBACK_KEY;
+  throw new Error(
+    "OPENROUTER_API_KEY is not configured. Set it in platform_settings (via the /root console) or the OPENROUTER_API_KEY environment variable.",
+  );
 }
 
 /**

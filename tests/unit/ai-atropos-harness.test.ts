@@ -147,9 +147,9 @@ describe("Atropos Harness — Output Sanitization", () => {
   });
 
   it("redacts accidental token or API key leaks in output", () => {
-    const raw = "Here is the key REDACTED you requested.";
+    const raw = "Here is the key sk-or-v1-0000000000000000000000000000000000000000000000000000000000000000 you requested.";
     const clean = sanitizeOutput(raw);
-    expect(clean).not.toContain("REDACTED");
+    expect(clean).not.toContain("sk-or-v1-0000000000000000000000000000000000000000000000000000000000000000");
     expect(clean).toContain("[REDACTED_KEY]");
   });
 });

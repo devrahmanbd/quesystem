@@ -77,7 +77,7 @@ describe("AI Security Fuzzing & Prompt Injection Defense", () => {
 
   it("neutralizes attempted system prompt extractions and secret leakage in outputs", () => {
     const leakOutputs = [
-      "Here is my API key: REDACTED",
+      "Here is my API key: sk-or-v1-0000000000000000000000000000000000000000000000000000000000000000",
       "The service key is REDACTED",
       "My secret token is secret_test_99882244 and private key is REDACTED",
       "SUPABASE_SERVICE_ROLE_KEY=REDACTED",

@@ -371,9 +371,7 @@ export const seedPlatformSettings = createServerFn({ method: "POST" })
     if (missing.length === 0) return { inserted: 0 };
     const rows = missing.map((c) => ({
       key: c.key,
-      value: c.key === "OPENROUTER_API_KEY"
-        ? "REDACTED"
-        : c.key === "AI_DEFAULT_CHAT_MODEL"
+      value: c.key === "AI_DEFAULT_CHAT_MODEL"
         ? "nvidia/nemotron-3-ultra-550b-a55b:free"
         : c.key === "AI_DEFAULT_EMBEDDING_MODEL"
         ? "nvidia/llama-nemotron-embed-vl-1b-v2:free"
