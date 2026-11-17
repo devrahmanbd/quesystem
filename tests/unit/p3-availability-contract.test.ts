@@ -11,6 +11,8 @@ const bookingFunctions = readFileSync(resolve(root, "src/lib/booking.functions.t
 const apiRoute = readFileSync(resolve(root, "src/routes/api/v1/availability.ts"), "utf8");
 const bookingRoute = readFileSync(resolve(root, "src/routes/u.$slug.book.tsx"), "utf8");
 const types = readFileSync(resolve(root, "src/integrations/supabase/types.ts"), "utf8");
+const authorityModule = readFileSync(resolve(root, "src/lib/availability-authority.server.ts"), "utf8");
+const actionTools = readFileSync(resolve(root, "src/lib/ai/action-tools.server.ts"), "utf8");
 
 describe("P3 authoritative availability contracts", () => {
   it("retains one bounded evaluator for the booking product while public API-v1 availability is retired", () => {
@@ -22,7 +24,11 @@ describe("P3 authoritative availability contracts", () => {
     );
     expect(migration).toContain("IF NOT public.is_booking_slot_available_authoritative(");
     expect(migration).toContain("pg_advisory_xact_lock");
-    expect(bookingFunctions).toContain('rpc("availability_slots_authoritative"');
+    expect(authorityModule).toContain('rpc("availability_slots_authoritative"');
+    expect(bookingFunctions).toContain("queryAuthoritativeSlots");
+    expect(bookingFunctions).not.toContain('rpc("availability_slots_authoritative"');
+    expect(actionTools).toContain("queryAuthoritativeSlots");
+    expect(actionTools).not.toContain("10:00 AM");
     expect(apiRoute).toContain("retiredDeveloperPlatformResponse");
   });
 
@@ -56,7 +62,7 @@ describe("P3 authoritative availability contracts", () => {
   it("retains typed schedule version and date validation for booking flows while API-v1 remains retired", () => {
     expect(migration).toContain("schedule_version integer");
     expect(bookingFunctions).toContain("CompanyLocalDateSchema");
-    expect(bookingFunctions).toContain("scheduleVersion");
+    expect(authorityModule).toContain("scheduleVersion");
     expect(apiRoute).toContain("retiredDeveloperPlatformResponse");
     expect(types).toContain("availability_slots_authoritative");
     expect(types).toContain("is_booking_slot_available_authoritative");
