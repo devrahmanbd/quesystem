@@ -28,9 +28,8 @@
  *      try/catch and degrades to "unavailable" with the honest reason,
  *      because a broken briefing must never mask the booking data itself.
  */
+import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
 
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 import {
   computeNoShowRisk,
   type NoShowRiskResult,
@@ -91,13 +90,12 @@ export class OpsBriefingError extends Error {
   }
 }
 
-function db(): ReturnType<typeof createClient<Database>> {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
+function db(): SupabaseDatabaseClient {
+  const config = resolveServiceRoleConfig();
+  if (!config) {
     throw new OpsBriefingError("db", "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured");
   }
-  return createClient<Database>(url, key);
+  return createServiceClient(config);
 }
 
 interface BookingWithJoins {

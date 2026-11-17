@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { createClient } from "@supabase/supabase-js";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Database } from "@/integrations/supabase/types";
 
 async function myCompany(supabase: any, userId: string) {
   const { data } = await supabase
@@ -85,11 +84,7 @@ export const subscribeToNewsletter = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data }) => {
-    const sb = createClient<Database>(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
+    const sb = createPublicClient();
     const { error } = await sb.from("newsletter_subscribers").insert({
       company_id: data.companyId,
       email: data.email,

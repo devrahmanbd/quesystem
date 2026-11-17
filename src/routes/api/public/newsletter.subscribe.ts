@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
+
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit.server";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
@@ -39,11 +39,7 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
           });
           if (!rl.ok) return tooManyRequests(CORS);
 
-          const sb = createClient<Database>(
-            process.env.SUPABASE_URL!,
-            process.env.SUPABASE_PUBLISHABLE_KEY!,
-            { auth: { persistSession: false, autoRefreshToken: false } },
-          );
+          const sb = createPublicClient();
           const { error } = await sb.from("newsletter_subscribers").insert({
             company_id: data.companyId,
             email: data.email,

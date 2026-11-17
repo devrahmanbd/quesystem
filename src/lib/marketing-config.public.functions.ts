@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createPublicClient, resolvePublishableConfig } from "@/integrations/supabase/shared-client";
 
 export type MarketingPlan = {
   id: string;
@@ -80,12 +79,9 @@ function deriveFeatures(row: any): string[] {
 export const getMarketingConfig = createServerFn({ method: "GET" }).handler(
   async (): Promise<MarketingConfig> => {
     try {
-      const url = process.env.SUPABASE_URL;
-      const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-      if (!url || !key) return FALLBACK;
-      const sb = createClient<Database>(url, key, {
-        auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-      });
+      const config = resolvePublishableConfig();
+      if (!config) return FALLBACK;
+      const sb = createPublicClient(config);
 
       // Plans table has a public SELECT policy.
       const { data: planRows } = await sb

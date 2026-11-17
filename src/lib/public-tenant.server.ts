@@ -25,20 +25,15 @@
  */
 
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
 
 // ---------------------------------------------------------------------------
 // Public Supabase client (publishable key, no JWT)
 // ---------------------------------------------------------------------------
 
 function publicClient() {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-  );
+  return createPublicClient();
 }
 
 // ---------------------------------------------------------------------------

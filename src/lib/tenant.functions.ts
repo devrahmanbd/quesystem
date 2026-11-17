@@ -1,12 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHost } from "@tanstack/react-start/server";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
 
 function publicClient() {
-  return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-  });
+  return createPublicClient();
 }
 
 const PLATFORM_HOSTS = ["localhost", ".lovable.app", ".lovableproject.com", ".vercel.app"];

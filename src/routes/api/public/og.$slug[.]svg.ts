@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
+
 import { LOGO_CORAL, LOGO_CORAL_LIGHT, LOGO_INK_DARK } from "@/lib/asset-policy";
 
 /**
@@ -17,11 +17,7 @@ export const Route = createFileRoute("/api/public/og/$slug.svg")({
           (params as { _splat?: string; slug?: string; "slug.svg"?: string }).slug ??
           (params as Record<string, string>)["slug.svg"]?.replace(/\.svg$/i, "") ??
           "";
-        const sb = createClient<Database>(
-          process.env.SUPABASE_URL!,
-          process.env.SUPABASE_PUBLISHABLE_KEY!,
-          { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-        );
+        const sb = createPublicClient();
         const { data: company } = await sb
           .from("companies")
           .select("name, tagline, accent_color, secondary_color, logo_url")

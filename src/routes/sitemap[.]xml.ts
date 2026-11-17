@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
+
 import { platformPages, solutionPages } from "@/lib/marketing-content";
 import { validateSitemap, type SitemapEntry } from "@/lib/public-seo";
 import { editorialArticles } from "@/lib/phase-9-editorial";
@@ -77,11 +77,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const entries: SitemapEntry[] = [...staticEntries];
 
         try {
-          const sb = createClient<Database>(
-            process.env.SUPABASE_URL!,
-            process.env.SUPABASE_PUBLISHABLE_KEY!,
-            { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-          );
+          const sb = createPublicClient();
           const { data: companies } = await sb
             .from("companies")
             .select("slug, updated_at")

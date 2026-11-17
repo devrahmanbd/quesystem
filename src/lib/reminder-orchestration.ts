@@ -36,9 +36,8 @@
  *      minute of SMS bursts through any single gateway; transient bursts
  *      from a booking flood wait, they don't get dropped.
  */
+import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
 
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 import { selectSmsAdapter, checkSmsConsent } from "./sms-gateway";
 
 export const REMINDER_ORCHESTRATION_CONTRACT_VERSION = "1.0.0" as const;
@@ -173,16 +172,15 @@ export interface PlannedReminder {
   idempotencyKey: string;
 }
 
-function db(): ReturnType<typeof createClient<Database>> {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
+function db(): SupabaseDatabaseClient {
+  const config = resolveServiceRoleConfig();
+  if (!config) {
     throw new ReminderOrchestrationError(
       "database_unavailable",
       "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured",
     );
   }
-  return createClient<Database>(url, key);
+  return createServiceClient(config);
 }
 
 function idempotencyKey(

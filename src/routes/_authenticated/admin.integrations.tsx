@@ -9,7 +9,6 @@ import {
   type IntegrationCategory,
 } from "@/lib/integration-registry.server";
 import type { CircuitState } from "@/lib/integration-health.server";
-import { createClient } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/_authenticated/admin/integrations")({
   component: AdminIntegrationsPage,
