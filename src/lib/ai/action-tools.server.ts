@@ -13,6 +13,8 @@
 import type { ToolDefinition } from "@/lib/ai/openrouter-client.server";
 import { searchSemanticKnowledge } from "@/lib/ai/semantic-search.server";
 import { generateDiscoveryQuestions } from "@/lib/ai/discovery-engine.server";
+import { queryAuthoritativeSlots } from "@/lib/availability-authority.server";
+import { isCompanyLocalDate } from "@/lib/availability-contract";
 
 export const ACTION_TOOLS: ToolDefinition[] = [
   {
@@ -73,9 +75,11 @@ export const ACTION_TOOLS: ToolDefinition[] = [
         type: "object",
         properties: {
           service_id: { type: "string", description: "UUID of the requested service" },
+          staff_id: { type: "string", description: "UUID of a specific staff member. When omitted, every staff member of the business is checked." },
           date: { type: "string", description: "Target date in YYYY-MM-DD format" },
+          party_size: { type: "integer", description: "Party size, 1 to 50. Defaults to 1." },
         },
-        required: ["date"],
+        required: ["service_id", "date"],
       },
     },
   },
@@ -117,6 +121,13 @@ export function isValidPhone(phone: string): boolean {
   if (!phone) return false;
   const cleaned = phone.replace(/[\s\-\(\)\.]/g, "");
   return /^\+?[0-9]{7,15}$/.test(cleaned);
+}
+
+export function isUuid(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  );
 }
 
 export interface ActionExecutionContext {
@@ -264,13 +275,77 @@ export async function executeActionTool(
       }
 
       case "check_availability_slots": {
-        const date = args.date;
+        // Authoritative slots only (TODO 8.1): every slot comes from
+        // availability_slots_authoritative via the shared authority module
+        // — the same evaluator the booking page uses. Invalid input fails
+        // closed before any database call; nothing here may guess a time.
+        const { service_id, staff_id, date, party_size } = args;
+        if (!isUuid(service_id)) {
+          return { success: false, result: null, error: "A valid service_id (UUID) is required to check availability." };
+        }
+        if (typeof date !== "string" || !isCompanyLocalDate(date)) {
+          return { success: false, result: null, error: "A valid date in YYYY-MM-DD format is required." };
+        }
+        const partySize = party_size ?? 1;
+        if (!Number.isInteger(partySize) || partySize < 1 || partySize > 50) {
+          return { success: false, result: null, error: "party_size must be a whole number between 1 and 50." };
+        }
+        if (staff_id !== undefined && staff_id !== null && !isUuid(staff_id)) {
+          return { success: false, result: null, error: "staff_id must be a valid UUID when provided." };
+        }
+
+        // The evaluator is per-staff. A named member is checked alone;
+        // otherwise every staff member of this company is checked and the
+        // results are merged with per-staff attribution.
+        let staffList: { id: string; display_name: string | null }[];
+        if (staff_id) {
+          staffList = [{ id: staff_id, display_name: null }];
+        } else {
+          const { data: staff, error: staffError } = await ctx.supabase
+            .from("staff_members")
+            .select("id, display_name")
+            .eq("company_id", ctx.companyId)
+            .order("sort_order");
+          if (staffError) throw staffError;
+          staffList = staff ?? [];
+        }
+
+        const slotsByStaff: {
+          staff_id: string;
+          staff_name: string | null;
+          slots: string[];
+          schedule_version: number | null;
+        }[] = [];
+        for (const member of staffList) {
+          const envelope = await queryAuthoritativeSlots(ctx.supabase, {
+            companyId: ctx.companyId,
+            serviceId: service_id,
+            staffId: member.id,
+            date,
+            partySize,
+          });
+          slotsByStaff.push({
+            staff_id: member.id,
+            staff_name: member.display_name ?? null,
+            slots: envelope.slots,
+            schedule_version: envelope.scheduleVersion,
+          });
+        }
+        const availableSlots = [...new Set(slotsByStaff.flatMap((s) => s.slots))].sort();
         return {
           success: true,
           result: {
             date,
-            available_slots: ["10:00 AM", "11:30 AM", "2:00 PM", "4:30 PM"],
-            message: `Available appointment times for ${date}`,
+            service_id,
+            staff_id: staff_id ?? null,
+            party_size: partySize,
+            available_slots: availableSlots,
+            slots_by_staff: slotsByStaff,
+            schedule_version: slotsByStaff[0]?.schedule_version ?? null,
+            message:
+              staffList.length === 0
+                ? "No staff members are configured for this business."
+                : `Available appointment times for ${date}`,
           },
         };
       }

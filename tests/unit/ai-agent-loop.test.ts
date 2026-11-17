@@ -161,6 +161,12 @@ describe("ReAct Execution Loop", () => {
           }),
         }),
       })),
+      rpc: vi.fn().mockResolvedValue({
+        data: [
+          { start_at: "2026-09-15T14:00:00.000Z", end_at: "2026-09-15T14:45:00.000Z", schedule_version: 3 },
+        ],
+        error: null,
+      }),
     };
 
     // 1st LLM turn calls tool check_availability_slots
@@ -178,7 +184,7 @@ describe("ReAct Execution Loop", () => {
                   type: "function",
                   function: {
                     name: "check_availability_slots",
-                    arguments: JSON.stringify({ date: "2026-09-15" }),
+                    arguments: JSON.stringify({ date: "2026-09-15", service_id: "11111111-1111-4111-8111-111111111111", staff_id: "22222222-2222-4222-8222-222222222222" }),
                   },
                 },
               ],
@@ -194,7 +200,7 @@ describe("ReAct Execution Loop", () => {
             index: 0,
             message: {
               role: "assistant",
-              content: "On 2026-09-15 we have openings at 10:00 AM, 11:30 AM, 2:00 PM, and 4:30 PM.",
+              content: "On 2026-09-15 we have an opening at 14:00 UTC.",
             },
           },
         ],
@@ -213,7 +219,12 @@ describe("ReAct Execution Loop", () => {
 
     expect(result.executedTools).toHaveLength(1);
     expect(result.executedTools[0].toolName).toBe("check_availability_slots");
-    expect(result.finalContent).toContain("10:00 AM");
+    expect(result.executedTools[0].result.available_slots).toEqual(["2026-09-15T14:00:00.000Z"]);
+    expect(mockSupabase.rpc).toHaveBeenCalledWith(
+      "availability_slots_authoritative",
+      expect.objectContaining({ _local_date: "2026-09-15" }),
+    );
+    expect(result.finalContent).toContain("14:00");
     expect(result.tokenCount).toBe(80);
   });
 });

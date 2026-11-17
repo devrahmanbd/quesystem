@@ -5,7 +5,8 @@ import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { checkBookingQuota } from "@/lib/tenant-quotas.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
-import { CompanyLocalDateSchema, type AvailabilityEnvelope } from "./availability-contract";
+import { CompanyLocalDateSchema } from "./availability-contract";
+import { queryAuthoritativeSlots } from "./availability-authority.server";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -76,22 +77,15 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    const sb = context.supabase;
-    const partySize = data.partySize ?? 1;
-    const { data: slots, error } = await (sb as any).rpc("availability_slots_authoritative", {
-      _company_id: data.companyId,
-      _service_id: data.serviceId,
-      _staff_id: data.staffId,
-      _local_date: data.date,
-      _party_size: partySize,
+    // Single evaluator: the shared authority module owns the RPC call, so
+    // the booking page and the agent tool can never drift apart (TODO 8.1).
+    return queryAuthoritativeSlots(context.supabase, {
+      companyId: data.companyId,
+      serviceId: data.serviceId,
+      staffId: data.staffId,
+      date: data.date,
+      partySize: data.partySize ?? 1,
     });
-    if (error) throw error;
-    const rows = (slots ?? []) as { start_at: string; schedule_version: number | null }[];
-    const scheduleVersion = rows[0]?.schedule_version ?? null;
-    return {
-      slots: rows.map((slot) => slot.start_at),
-      scheduleVersion,
-    } satisfies AvailabilityEnvelope;
   });
 
 export const createPublicBooking = createServerFn({ method: "POST" })
