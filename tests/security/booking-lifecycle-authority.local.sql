@@ -105,12 +105,15 @@ BEGIN
 EXCEPTION WHEN unique_violation THEN NULL;
 END $$;
 
-IF EXISTS (
-  SELECT 1 FROM public.booking_lifecycle_events
-  WHERE company_id = '22000000-0000-0000-0000-000000000001'
-) THEN
-  RAISE EXCEPTION 'tenant B can read tenant A lifecycle audit records';
-END IF;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.booking_lifecycle_events
+    WHERE company_id = '22000000-0000-0000-0000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'tenant B can read tenant A lifecycle audit records';
+  END IF;
+END $$;
 
 RESET ROLE;
 ROLLBACK;
