@@ -5,14 +5,16 @@
  * - Live customer conversation transcript feed with triage filters.
  * - Real-time "Take Over Chat" / "Resume AI" instant toggle.
  * - Live operator reply input emitting messages with role: 'human_agent'.
- * - Session triage switcher: Status (open, in_progress, waiting_customer, resolved, closed),
+ * - Session triage switcher: Status (active, human_takeover, escalated, waiting_customer, resolved, closed),
  *   Priority dropdown (urgent, high, medium, low), and Private Internal Staff Notes editor.
+ * - WebSocket realtime via Supabase Realtime postgres_changes (polling fallback kept).
+ * - Auditory chime + pulsing unread indicator on incoming customer messages.
  */
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MessageSquare,
   UserCheck,
@@ -30,6 +32,8 @@ import {
   toggleHumanTakeover,
   updateSessionTriage,
 } from "@/lib/ai/conversation.functions";
+import { useSupportRealtime } from "@/hooks/use-support-realtime";
+import { findNewUserMessages, playSupportChime } from "@/lib/support-chime";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -103,7 +107,9 @@ function DashboardSupportPage() {
 
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [operatorReply, setOperatorReply] = useState("");
-  const [internalNoteDraft, setInternalNoteDraft] = useState("");
+  const [newMessageSessionIds, setNewMessageSessionIds] = useState<ReadonlySet<string>>(new Set());
+  const seenMessageIds = useRef<Set<string>>(new Set());
+  const primedSessionRef = useRef<string | null>(null);
 
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery({
     queryKey: ["merchant-support-sessions"],
@@ -145,6 +151,47 @@ function DashboardSupportPage() {
     },
   });
 
+  // Incoming customer messages: chime once per unseen user message and mark
+  // its session with a pulsing indicator until the operator opens it. Both
+  // the Realtime event and the polling refetch feed this handler; the
+  // seen-set deduplicates so a message never chimes twice.
+  const handleIncomingMessages = useCallback(
+    (incoming: { id: string; role: string; sessionId: string }[]) => {
+      const fresh = findNewUserMessages(seenMessageIds.current, incoming);
+      if (fresh.length === 0) return;
+      for (const m of fresh) seenMessageIds.current.add(m.id);
+      playSupportChime();
+      setNewMessageSessionIds((prev) => {
+        const next = new Set(prev);
+        for (const m of fresh) {
+          if (m.sessionId !== activeSession?.id) next.add(m.sessionId);
+        }
+        return next;
+      });
+    },
+    [activeSession?.id],
+  );
+
+  useSupportRealtime({
+    onCustomerMessage: (msg) => handleIncomingMessages([msg]),
+  });
+
+  // Polling fallback: the messages query refetches every 3s. If the socket
+  // is down, new user messages in the open session still chime via this
+  // diff. The first load for a session seeds the seen-set silently so
+  // history never chimes.
+  useEffect(() => {
+    if (!activeSession || msgsLoading) return;
+    if (primedSessionRef.current !== activeSession.id) {
+      for (const m of messages as any[]) seenMessageIds.current.add(m.id);
+      primedSessionRef.current = activeSession.id;
+      return;
+    }
+    handleIncomingMessages(
+      (messages as any[]).map((m) => ({ id: m.id, role: m.role, sessionId: activeSession.id })),
+    );
+  }, [messages, activeSession, msgsLoading, handleIncomingMessages]);
+
   if (sessionsLoading) {
     return <div className="p-8 text-sm text-muted-foreground">Loading support queue...</div>;
   }
@@ -181,14 +228,33 @@ function DashboardSupportPage() {
               return (
                 <button
                   key={s.id}
-                  onClick={() => setSelectedSessionId(s.id)}
+                  onClick={() => {
+                    setSelectedSessionId(s.id);
+                    setNewMessageSessionIds((prev) => {
+                      if (!prev.has(s.id)) return prev;
+                      const next = new Set(prev);
+                      next.delete(s.id);
+                      return next;
+                    });
+                  }}
                   className={`w-full text-left p-3.5 transition-colors flex flex-col gap-1.5 ${
                     isSelected ? "bg-muted/80" : "hover:bg-muted/40"
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-medium">Session {s.id.slice(0, 8)}</span>
-                    <span
+                    <span className="flex items-center gap-2">
+                      {newMessageSessionIds.has(s.id) && (
+                        <span
+                          className="relative flex h-2.5 w-2.5"
+                          title="New customer message"
+                          aria-label="New customer message"
+                        >
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
+                          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" />
+                        </span>
+                      )}
+                      <span
                       className={`text-[10px] px-1.5 py-0.5 rounded font-medium uppercase ${
                         isUrgent
                           ? "bg-destructive/10 text-destructive"
@@ -198,6 +264,7 @@ function DashboardSupportPage() {
                       }`}
                     >
                       {s.priority}
+                    </span>
                     </span>
                   </div>
 
@@ -353,6 +420,7 @@ function DashboardSupportPage() {
               <div className="flex items-center gap-2 pt-1 border-t border-border/50 text-[11px] text-muted-foreground">
                 <FileText className="h-3 w-3 shrink-0" />
                 <input
+                  key={activeSession.id}
                   type="text"
                   placeholder="Private staff handover notes (not visible to customer)..."
                   defaultValue={activeSession.internal_notes ?? ""}
