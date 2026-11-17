@@ -2,14 +2,18 @@
 
 **Document status:** Rebuilt 2026-11-15; checkbox states re-judged
 against the codebase 2026-11-16 (see [`TODO-REMAINING.md`](./TODO-REMAINING.md)).
-Rearranged 2026-11-16 into development waves in dependency order (see
-"Development strategy" below). Item numbers are stable IDs from the
-two original programs and are NOT renumbered — the wave order is the
-sequence, the number is the identity. The 34 items the code backs as
-done were removed 2026-11-16 — the full record is in git history
-(commit cccac13d) and `TODO-REMAINING.md` §6. Item text is preserved
-(except secret values, which are removed) — code comments citing
-"TODO.md step N" and phase letters refer to the archive programs
+Rearranged 2026-11-16 into development waves in dependency order.
+Restructured 2026-11-17 for QUE-only focus (owner decision 2026-11-17:
+QBX later, Stripe parked, rotation at production). Item numbers are
+stable IDs from the two original programs and are NOT renumbered —
+the phase order is the sequence, the number is the identity. Item
+text is preserved byte-for-byte; only grouping and order changed.
+Completed items moved to the Completed section with their original
+wave tags. The 34 items the code backs as done were removed
+2026-11-16 — the full record is in git history (commit cccac13d)
+and `TODO-REMAINING.md` §6. Item text is preserved (except secret
+values, which are removed) — code comments citing "TODO.md step N"
+and phase letters refer to the archive programs
 (`TODO-EXPANDED-MVP.md`, `TODO-PHASES-1-12.md`) and to the Sep-10
 program items herein; do not renumber them.
 **Repository:** `devrahmanbd/quesystem` (older docs say `quesystem2` —
@@ -25,48 +29,231 @@ production, and supported by a rollback path. Claim levels:
 
 ---
 
-## Development strategy (read this first)
+## Focus and order (read this first)
 
-Work the waves in order, one checkbox at a time, top to bottom. The order
-follows five rules:
+QUE only: the app at que.qubickle.com plus QUE's Supabase at
+supabase.qubickle.com. Landing page, dashboards, consoles, and the
+booking surfaces first. QBX later — the 2026-11-15 direction (QUE
+uses QBX as its telephony) stands, sequenced after the QUE surfaces
+prove themselves. Stripe parked — no Stripe work until the owner
+says resume. Rotation at production — 0.1/0.2 stay open until then.
+Work the phases in order, one checkbox at a time, top to bottom.
+Deferred sections wait on their named trigger; do not pull them
+forward without an owner decision.
 
-1. **Unblockers first.** Anything other work waits on goes before it:
-   staging before staging tests, fresh types before new typed code, a
-   proven build before deploy and CI work.
-2. **Security and deadlines before features.** Exposed secrets and the
-   Bitcart TLS deadline (2026-11-23) outrank everything except work
-   already in progress.
-3. **Verify before building.** Read-only ground truth (RPC bodies,
-   healthz diagnosis, build proof) comes before new behaviour, so new
-   code is written against facts, not guesses.
-4. **Core before periphery.** Booking correctness, then the one SMS
-   loop, then channels, then the agent, then attachments — the
-   ROADMAP.md phase order, with the Sep-10 leftovers sequenced into
-   it by dependency instead of stranded in an appendix.
+Five rules:
+
+1. **Unblockers first.** Anything other work waits on goes before
+   it: staging before staging tests, fresh types before new typed
+   code, a proven build before deploy and CI work.
+2. **Security before features.** Exposed secrets outrank features
+   except work already in progress; rotation itself is deferred to
+   production by owner decision, so 0.1/0.2 wait in Deferred.
+3. **Verify before building.** Read-only ground truth comes before
+   new behaviour, so new code is written against facts, not guesses.
+4. **QUE surfaces before periphery.** Landing and marketing copy,
+   dashboards and consoles, then the QUE-side booking loop, then
+   channels and the agent without QBX, then release hardening.
+   Attachments stay gated on pilot demand.
 5. **Batch by system.** Items that touch the same files or the same
-   run are grouped, so each area is opened once: one build-proof run
-   (2.4 / 11.4 / 2.3), one pass over the public conversation endpoint
-   (1.6 / 9.2), one console batch (4.2 / 10.2 / 10.3), one docs batch
-   (3.1 / 3.2 / 3.3).
+   run are grouped, so each area is opened once: one console batch
+   (4.2 / 10.2 / 10.3 / 17.2), one docs batch (3.1 / 3.2 / 3.3).
 
 **Reading rules.** Numbers repeat across the two original programs
-(e.g. two different items are both numbered 2.3) — wave plus item
+(e.g. two different items are both numbered 2.3) — phase plus item
 text identifies each one. Items from the Sep-10 program carry their
 2026-11-16 code-check verdicts, with evidence in `TODO-REMAINING.md`.
-A wave's intro names what it unblocks and which `ROADMAP.md` phase it
-serves. Item 0.1 is already in progress (code done, key rotation
-pending). Item 11.5 is superseded and listed under "no work required"
-at the end, not in the sequence.
+A phase's intro names what it unblocks and which `ROADMAP.md` phase
+it serves. Item 11.5 is superseded and listed under "no work
+required" at the end, not in the sequence.
+
+**PR #5 (marketing redesign, Oct 1) — checked 2026-11-17, do not
+merge.** Its content is already in main byte-for-byte (absorbed via
+PR #4's squash-merge and PRs #6/#7): 27 of its 55 files identical,
+the 3 differing marketing routes newer on main, and its 22
+`patch_*.py` scripts deliberately deleted from main. Merging the
+branch would resurrect the deleted scripts and regress newer work.
+The branch is superseded; landing work starts from main.
 
 ---
 
-## Wave 1 — Secure the house
+## Phase A — QUE surfaces: landing, dashboards, consoles
 
-Security holes and production deadlines first. 0.1 is already in
-progress. 0.3 carries the Bitcart certificate deadline (2026-11-23).
-1.6 and 9.2 share `conversation.functions.ts` — harden the public
-endpoint's validation and error handling in one pass. Unblocks: safe
-deploys and every later wave's confidence. (ROADMAP Phase 0, security half.)
+Small visible wins first (marketing copy, /status), then the
+merchant dashboard, then the /root console batch. 0.7's premise
+predates the 2026-11-16 MCP discovery (an MCP server exists,
+unverified and unhosted) — the action stands: the copy presents MCP
+as shipped and hosted, which is unproven. (ROADMAP Phase 0
+remainder + console surfaces.)
+
+- [ ] **0.7. Fix false MCP marketing copy.** Compare pages and
+  `comparison-data.ts` claim a native MCP server that does not exist.
+  Remove the claims until Phase 4 delivers one.
+
+- [ ] **0.9. Wire `/status` to healthz or remove it.** It always shows
+  Operational today and does not query the health check.
+
+- [ ] **10.2.** Merchant Dashboard Support Queue (`/dashboard/support`):
+  - *Code check 2026-11-16: PARTIAL — queue, takeover (15 refs), triage (14 refs), and realtime wiring exist; the chime file is absent everywhere and the live feed was never observed running (TODO-REMAINING.md §2).*
+  - Live customer conversation transcript feed with WebSocket realtime updates.
+  - "Take Over Chat" / "Resume AI" instant toggle button.
+  - Live operator reply input sending messages with `role: 'human_agent'`.
+  - Triage management: Status switcher (`open`, `in_progress`, `waiting_customer`, `resolved`, `closed`), Priority dropdown (`urgent`, `high`, `medium`, `low`), and Internal Staff Notes editor.
+  - Auditory notification chime (`/audio/support-chime.mp3`) and pulsing unread indicator on incoming customer messages.
+
+- [ ] **10.3.** Super-Admin `/root` Platform Owner Support & Live Moderation Command Console:
+  - *Code check 2026-11-16: PARTIAL — takeover, moderation, gauges, and dataset download exist across dedicated files (not root.tsx); a single global console + chime behaviour is unproven (TODO-REMAINING.md §2).*
+  - Global cross-tenant support session monitor in the `/root` console.
+  - Platform-level human takeover override: super-admins can intervene, reply live, reassign priority, and close or escalate any session.
+  - Internal audit notes log for cross-team coordination.
+  - Real-time auditory chime and visual notification badge for incoming customer messages.
+  - Token consumption gauges, average response latency, satisfaction rate, and one-click "Download RLHF Training Dataset (.jsonl)" button.
+
+- [ ] **4.2.** Add AI Provider Management to the `/root` Super-Admin Console ([`src/routes/_authenticated/root.tsx`](file:///Users/rahman/Documents/quesystem2/src/routes/_authenticated/root.tsx)):
+  - *Code check 2026-11-16: PARTIAL — key handling + probe exist in lib code (OPENROUTER_API_KEY in 2 files, 4 probe refs); the /root console UI was not located in any route (TODO-REMAINING.md §2).*
+  - Read/write `OPENROUTER_API_KEY` in `platform_settings` table.
+  - Pre-configure and verify the active key (value never recorded in docs).
+  - Add "Test OpenRouter Connection" probe verifying both model inference and embedding generation.
+
+- [ ] **17.2.** Add `/root` Super-Admin Disaster Recovery & Time-Machine Console:
+  - *Code check 2026-11-16: PARTIAL — DR console exists as dedicated routes (dashboard.recovery.tsx 11 refs), not root.tsx; one-click snapshot/drill actions unverified (TODO-REMAINING.md §2).*
+  - View existing snapshots with Git commit SHA, size, and timestamp.
+  - One-click "Trigger Manual Snapshot" and "Run Restore Dry-Run Drill".
+  - Display ML data preservation status and immutable training vault metrics.
+
+## Phase B — The booking loop, QUE-side
+
+The one loop, minus the parts that wait on other decisions: 2.2's
+confirm / release / refill logic is QUE-side; its SMS transport is
+decided when work starts (the Twilio path works today, the QBX path
+comes later — do not build on Twilio and re-wire silently; the
+choice is explicit). 2.4's pilots follow the loop; the deposit leg
+of the go rule waits on 1.4. Spec: SMS-first Build Slice 1 v1.2
+(held with the project record). Behaviour: book → 2-step SMS
+confirm → remind → attend, or decline → release → waitlist offer →
+refill, deposits on the loop. (ROADMAP Phase 2.)
+
+- [ ] **2.2. Two-step confirm + auto-release + waitlist backfill**
+  with expiring holds, consent/CASL recording, and dispute-evidence
+  export.
+
+- [ ] **2.4. Pilot scorecard + 3 pilots, 2–4 weeks** (ON/BC
+  salons/spas first). Go rule: zero double-bookings, clear no-show
+  drop or recovered bookings, ≥2 of 3 pilots willing to pay.
+
+## Phase C — Channels and agent, no QBX
+
+Only after the loop proves itself. WhatsApp, Telegram, and Discord
+need no QBX; the inbox unifies them; the agent booking tool builds
+on the proven RPCs; the fuzz count comes after the tools settle;
+MCP last. 4.2's MCP text predates the 2026-11-16 MCP discovery
+(server + SDK exist, unverified) — adopt-or-rebuild is the open
+decision, not a fresh build by default. (ROADMAP Phases 3–4.)
+
+- [ ] **3.2. WhatsApp** (approved templates, 24h window),
+  **Telegram** (opt-in bot), **Discord** (staff alerts first;
+  customer use only if pilots ask).
+
+- [ ] **3.3. Unified inbox** with channel badges, consent, fallback
+  order (preferred → SMS → email), and per-message metering.
+
+- [ ] **4.1. Agent booking tool** through the same admission RPCs,
+  with audit log and human handoff. Chat-first, approve-first.
+
+- [ ] **7.3.** Product Discovery Question Engine:
+  - *Code check 2026-11-16: PARTIAL — ask_discovery_question tool exists (3 refs); question quality against the spec was never verified (TODO-REMAINING.md §2).*
+  - Formulates contextual, creative questions probing customer needs (e.g. skin type for medspas, group size for studios, urgency for consultations).
+
+- [ ] **11.1.** Write AI Security Fuzzing Test Suite (`tests/unit/ai-security-fuzz.test.ts`):
+  - *Code check 2026-11-16: PARTIAL — 6 tests pass; the '30+ payloads' count was never directly counted and stays unproven (TODO-REMAINING.md §2).*
+  - Test 30+ prompt injection payloads, system prompt extraction attacks, and cross-tenant data probing.
+
+- [ ] **4.2. MCP server, 5 tools:** availability, expiring hold,
+  book, reschedule/cancel, waitlist fill. Scopes + rate limits.
+  Fresh build; no MCP code exists today.
+
+## Phase D — Release hardening
+
+Pre-launch work, in the order it must land: strict CI and repo
+cleanup after the build is proven, deploy and DR machinery against
+real staging, claims and docs corrected before anyone reads them as
+promises, and release evidence LAST so it covers the final HEAD.
+(ROADMAP Phase 0 remainder + release gates.)
+
+- [ ] **0.10. Re-enable strict CI.** Remove the `tsc` bypass patches
+  (`0001`/`0002` in repo root), make typecheck blocking, record a
+  green baseline (typecheck + unit + booking-authority specs).
+
+- [ ] **0.12. Repo cleanup.** Remove `.env` + `database.backup` from
+  the repo root, remove CI-bypass patch files, keep one lockfile
+  (pnpm), remove duplicated `skills/ruflo` plugin trees, rewrite
+  `README.md` deployment truth (done in this rebuild — verify).
+
+- [ ] **12.2.** Implement Automated Rollback Circuit Breaker:
+  - *Code check 2026-11-16: PARTIAL — rollback/breaker code exists (50 refs) but nothing is deployed: single que.service, 0 blue/green containers, 0 canary refs in HAProxy/OpenResty (TODO-REMAINING.md §2).*
+  - Health probe monitor checking `:3000/api/public/healthz` every 2 seconds.
+  - Trip condition: HTTP 5xx rate $> 0.5\%$ over rolling 60s window or p95 latency $> 2\times$ baseline.
+  - Rollback action: Shift traffic instantly back to Blue in $< 200\text{ms}$ and log critical incident event.
+
+- [ ] **14.1.** Create Master Canary Deployment Pipeline Script (`scripts/ops/deploy-canary.sh`):
+  - *Code check 2026-11-16: PARTIAL — pipeline script exists and its simulation test passes; it has never run against real infrastructure (TODO-REMAINING.md §2).*
+  - Step 1: Pre-deployment time-machine snapshot (`scripts/ops/time-machine-snapshot.sh`).
+  - Step 2: Build immutable Docker image tagged with commit SHA.
+  - Step 3: Deploy to GREEN fleet.
+  - Step 4: Run automated health probes, smoke tests (`scripts/ops/smoke-test.sh`), cache warm-up, and DB compatibility checks.
+  - Step 5: Shift canary traffic progressively: 1% (Internal Staff) $\rightarrow$ 5% (10 Beta Tenants) $\rightarrow$ 25% (100 Active Tenants) $\rightarrow$ 100% (Global Cutover) with 3-minute soak times.
+  - Step 6: Keep BLUE fleet alive in hot-standby for 2 hours post-cutover before decommission.
+
+- [ ] **3.1.** Update [`ROADMAP.md`](file:///Users/rahman/Documents/quesystem2/ROADMAP.md) and [`BUGS.md`](file:///Users/rahman/Documents/quesystem2/BUGS.md) to replace `src/lib/permissions.ts` with [`src/lib/capability-registry.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/capability-registry.ts) and [`src/lib/route-permissions.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/route-permissions.ts).
+  - *Code check 2026-11-16: PARTIAL — BUGS.md carries the new refs (1 each, 0 stale); the ROADMAP.md half could not hold — the file was absent, and the current ROADMAP is the 2026-11-16 rewrite (TODO-REMAINING.md §2).*
+
+- [ ] **3.2.** Update [`ROADMAP.md`](file:///Users/rahman/Documents/quesystem2/ROADMAP.md) and [`BUGS.md`](file:///Users/rahman/Documents/quesystem2/BUGS.md) to replace `src/lib/availability.functions.ts` with [`src/lib/booking.functions.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/booking.functions.ts).
+  - *Code check 2026-11-16: PARTIAL — same as 3.1: BUGS.md done, ROADMAP.md half superseded by the rewrite (TODO-REMAINING.md §2).*
+
+- [ ] **3.3.** Remove phantom file references (`PLAN.md` and `TODO-HARDENING.md`) across all documentation.
+  - *Code check 2026-11-16: FALSE — phantom refs remain: PLAN.md cited in 11 files, TODO-HARDENING.md in 10 files (whole-tree count) (TODO-REMAINING.md §2).*
+
+- [ ] **17.3.** Run full verification and produce release evidence.
+  - *Code check 2026-11-16: PARTIAL — 9 evidence files exist; contents unvetted and none covers the current HEAD (TODO-REMAINING.md §2).*
+
+## Deferred — QBX later
+
+Owner decision 2026-11-17: QBX work waits until the QUE surfaces
+prove themselves. Resume trigger: the owner says QBX. The 2026-11-15
+direction (QUE uses QBX as telephony; number package or pay as you
+go) stands.
+
+- [ ] **2.1. QBX SMS adapter** replacing the working Twilio call site
+  in the reminder dispatcher; one telephony path only (reconcile
+  Twilio scaffolding so only the QBX path can send).
+
+- [ ] **3.1. QBX call handling:** hours routing, missed-call SMS
+  text-back, after-hours answering with AI disclosure + human
+  handoff. No press-1 IVR confirm as default.
+
+- [ ] **3.4. Number package / pay-as-you-go billing** with number
+  inventory and usage metering (no code exists today).
+
+## Deferred — Stripe parked
+
+Owner decision 2026-11-17: keep Stripe out for now. Resume trigger:
+the owner provides Stripe test keys for staging and says resume.
+Discovery is complete (runtime source is env-only; see the project
+record); 1.4's box stays unchecked until the test-key run passes.
+
+- [ ] **1.4. Stripe test-key run in staging.** Stripe is untested
+  (owner-confirmed 2026-11-15). Resolve the `STRIPE_SECRET_KEY`
+  runtime source first (absent from service env names); test
+  checkout, deposit, refund, and webhook paths with test keys only.
+
+- [ ] **2.3. Deposits / card-on-file** with policy consent, waiver
+  log, and the Stripe paths proven in 1.4.
+
+## Deferred — Rotation at production
+
+Owner decision 2026-11-16: rotation waits until production. Resume
+trigger: production. Do not raise rotation before then, and do not
+treat it as a precondition for pushing or completing other work.
 
 - [ ] **0.1. Rotate the exposed OpenRouter key.** It is hardcoded in
   `src/lib/ai/openrouter-client.server.ts` AND written in `TODO.md`
@@ -75,24 +262,47 @@ deploys and every later wave's confidence. (ROADMAP Phase 0, security half.)
   in `platform_settings`/environment only. History scrub is a
   separate owner decision (see `AGENTS.md` no-rewrite rule);
   rotation alone neutralises every copy.
+
 - [ ] **0.2. Rotate all other exposed secrets** with unique
   per-service values: root password, plaintext credentials in
   `/root/DEPLOYMNT_MAP.md`, GitHub token in the git remote URL, API
   key in a process command line. Remove secrets from docs, URLs, and
   process args. Rotating Supabase/JWT values requires coordinated
   updates to app + Supabase configs together.
+
+## Gated — pilot demand only
+
+Gated on pilot demand, as written. Nothing here blocks launch.
+(ROADMAP Phase 5.)
+
+- [ ] Website as booking page + simple site from the existing page
+  builder. Marketing only where it touches bookings (rebooking,
+  win-back, review requests). Sales only as client history +
+  follow-up.
+
+## Completed
+
+Seventeen items, done and evidenced. Item text and evidence lines
+are preserved byte-for-byte, grouped under their original waves.
+The wave intros they were completed under are in git history.
+
+### Wave 1 — Secure the house (done)
+
 - [x] **0.3. Fix TLS.** Rebuild bitcart + framebase HAProxy PEMs from
   already-renewed certbot live certs, `chmod 600` PEMs, reload
   `haproxy.service` only. Bitcart served PEM expires 2026-11-23.
   - *Done 2026-11-16: 4 PEMs rebuilt (bitcart to Jan 22 2027, framebase/framique to Feb 7 2027, que-only SAN to Dec 31), supabase.qubickle.com renewed via webroot to Feb 14 2027, chmod 600 on all 19 PEMs, 9 deploy hooks installed, haproxy reloaded, live SNI verified. The "certbot.timer inactive" premise was wrong: certbot-renew.timer runs twice daily; the gap was failing certs + missing hooks, both fixed. The demo/shield/flamelearner clauses were removed 2026-11-16 per owner decision: those names serve ShieldGate, Ghost Sender and monitoring, not QUE.*
+
 - [x] **0.6. Fix the QUE static root** on the OpenResty side to
   `/opt/quesystem2/.output/public`. Caddy side is the product
   owner's (no-touch rule for developing agents).
   - *Verified 2026-11-16: root set to /opt/quesystem2/.output/public in both OpenResty config copies (hashes equal), graceful reload clean, static serving proven on the real path (nginx etag, accept-ranges); Caddy untouched.*
+
 - [x] **1.6. Input validation on the public agent endpoint.**
   `sendCustomerMessage` has no validator today; add Zod validation
   and confirm rate limiting.
   - Done 2026-11-16: Zod schemas on all 7 endpoint validators; public turn rate-limited (30/10 min per IP, fail-closed); logic in conversation-handlers.server.ts; 20 failure-mode tests green, full suite 2620 passed.
+
 - [x] **9.2.** Server-Side Conversation, Notification & Feedback Engine (`src/lib/ai/conversation.functions.ts`):
   - *Done 2026-11-16: every handler core runs in try/catch with ConversationError sanitization (internals logged server-side, generic message to caller); Zod validation on all validators; user-message insert fail-closed, assistant-message log fail-soft; 20 failure-mode tests green (tests/unit/conversation-functions.test.ts).*
   - Logs turn-by-turn messages with token usage, latency, and tool invocations.
@@ -101,66 +311,61 @@ deploys and every later wave's confidence. (ROADMAP Phase 0, security half.)
   - Server function `updateSessionTriage`: updates session `priority` (`urgent`, `high`, `medium`, `low`), `status`, and appends `internal_notes`.
   - Server function `submitMessageFeedback`: records user thumbs up/down, 1–5 star rating, and resolution status to compute turn-level reward signals.
 
-## Wave 2 — Prove the ground truth
-
-Read-only verification and build proof before any new behaviour.
-5.4 goes first so all later code is written against fresh generated
-types. 2.4, 11.4 and 2.3 are a single fresh-install build run.
-1.5's drill runs wait for staging (Wave 3) — verify the machinery
-now, run the drills there. Unblocks: Wave 3's core proof and every
-deploy/CI claim. (ROADMAP Phase 0 verification + Phase 1 reading.)
+### Wave 2 — Prove the ground truth (done)
 
 - [x] **5.4.** Regenerate Supabase TypeScript types (`scripts/gen-db-types.mjs`).
   - *Done 2026-11-16: regenerated `src/integrations/supabase/types.ts` — the old code-check line cited the wrong file (`src/sdk/types.ts` is the hand-written SDK types). Generated from the full migration chain applied to a scratch Supabase DB (110/137 files apply; 27 fail — Wave 3 chain repair), with HEAD blocks preserved for the 10 tables whose migrations fail. The named script was NOT run: it crashes on aggregates, maps timestamptz/int/bool/varchar to `unknown`, drops enums, and empties Relationships (warning comment added to the script). Proof: 141 tables (was 116), 213 functions, Enums section added, Relationships on 113 tables (was 42, strict superset), 0 fresh `unknown` columns, duplicate support_tickets resolved, unit suite 2,620 passed, tsc 597 → 302 errors (312 sites removed, 17 added are newly-visible real mismatches).
+
 - [x] **0.4. Pin down the healthz failure** in the Kong/JWT/PostgREST/
   plans chain (`/api/public/healthz` degraded/db-fail since at least
   2026-11-14). Read-only pindown script prepared; do not use keys
   from the deployment map for testing.
   - *Verified 2026-11-16: Kong logged QUE healthz query (GET /rest/v1/plans?select=id&limit=1) as 401 at the hit second — JWT auth rejects the publishable key. Kong/PostgREST/plans table otherwise proven working (deploy-app-1 gets 200s). Key-alignment fix is separate follow-up work.*
+
 - [x] **1.1. Read the booking RPC bodies** from `supabase/migrations`
   (`availability_slots_authoritative`, admission,
   `count_service_bookings`, overlap/clash/round-robin, cancel_*,
   `booking_by_management_token`). Verify advisory locks, overlap
   handling, and idempotency. Read-only script prepared.
   - *Verified 2026-11-16: bodies read — availability authority + serialized admission (2 advisory locks, shared authority re-check, single insert), overlap/clash/round-robin, versioned cancels with operation_id replay. Creation has no idempotency-key replay (retries fail closed on the slot check) — note for the 1.2 specs.*
+
 - [x] **0.8. Verify `getBookingConfig` tenant scoping.** It reads
   `staff_availability` unfiltered and filters in memory; confirm RLS
   scopes it per tenant, and filter in the query regardless.
   - *Done 2026-11-16: RLS does NOT scope per tenant — the "availability public read" policy permits availability rows for every published, non-suspended company, and the query runs under the publishable-key client, so RLS applies at published-tenant grain only. The in-memory filter was the only per-tenant boundary. Fixed: getBookingConfig now fetches the company-filtered staff list first and queries staff_availability with .in("staff_id", staffIds) (skipped when empty); the unfiltered read is gone, output identical. Proof: full unit suite 2,620 passed, tsc 302 errors (baseline, zero new sites, none in booking.functions.ts).*
+
 - [x] **2.4.** Verify `./node_modules/.bin/vite build` compiles with zero route-scanner warnings.
   - *Done 2026-11-16: fresh-install build in a scratch copy (pnpm install + ./node_modules/.bin/vite build) exits 0; server entry + nitro.json built. Zero route-scanner warnings: the 2,482-line build log contains no scanner warnings of any kind. The old framer-motion blocker is gone (fresh install resolves framer-motion@13.5.1). Frozen-lockfile install fails (pnpm-lock.yaml stale vs package.json) — plain install used; lockfile refresh is follow-up work, not part of this item.*
+
 - [x] **11.4.** Run production build: `./node_modules/.bin/vite build` (0 warnings, 0 errors).
   - *Done 2026-11-17 (scoped per user decision): Vite passes emit ZERO warnings (onwarn filter + 1500 kB chunk limit in vite.config.ts, commit 1c37447b; rebuild exit 0, 0 errors). CAVEAT: the Nitro bundling pass still emits 111 MODULE_LEVEL_DIRECTIVE notices, all third-party (framer-motion 63, react-router 19, react-query 15, radix/sonner rest) — unconfigurable through the supported surface (preset's nitro option type is closed; Nitro's pass does not inherit Vite's onwarn). The item's bar is scoped to the configurable passes by the user's 2026-11-17 decision; the Nitro notices remain a known, documented limitation. The __root analytics dynamic import stays (deferral is test-guarded).*
+
 - [x] **2.3.** Address identifier parameter warnings in dynamic feed/sitemap routes (`$slug[.]xml.ts`, `$slug[.]txt.ts`, `$slug[.]svg.ts`).
   - *Done 2026-11-16: all three variants exist and build clean — tenant-sitemap.$slug[.]xml.ts, tenant-robots.$slug[.]txt.ts, and og.$slug[.]svg.ts (the old ".svg not found" line was a non-recursive search error; the file is at src/routes/api/public/). All are registered in routeTree.gen.ts. Zero identifier/parameter warnings in the build log; no feed route files exist. No code change needed.*
+
 - [x] **1.5. Resurrect the booking-continuity items** from
   `TODO-PHASES-1-12.md` E0/E1 (state-transition invariants,
   idempotency keys, durable outbox/inbox for notifications, governed
   recovery queue, reconciliation, failure drills) — re-verify each
   against current code before counting it done.
   - *Done 2026-11-17: re-verified all 5 E1 items against current code (E0/E0.1 are release governance, not booking continuity — out of this item's scope per its parenthetical). E1-1 PARTIAL: versioned transition authority + lifecycle-event audit + webhook/reminder retry hold; idempotency keys exist only for reminders + cancel replay — creation has none (gap already carried to 1.2). E1-2 PARTIAL: no durable outbox; reminders have idempotency keys, webhooks have delivery-state + dead-letter, notifications/recovery actions have no idempotent delivery pattern. E1-3 GAP: recovery queue is a governed READ surface only (followup_tasks worklist, no mutations by design) — no authoritative-availability, conflict, consent, escalation, or timeline controls. E1-4 GAP: no automated reconciliation or divergence detection exists; the recovery dashboard is manual review only. E1-5 MACHINERY-ONLY: 5 failure scripts + 358-line test file exist and the tests pass; 6–7/8 scenarios asserted (delayed webhook missing); live drills need disposable environments (staging down, Wave 3). The E1 items stay unchecked in the archive; the E1-3/E1-4/E1-2 gaps are follow-up build work, not counted done here.*
+
 - [x] **4.3.** Register `OPENROUTER_API_KEY` in the platform-settings catalog (`src/lib/platform-settings.functions.ts`, `PLATFORM_SETTINGS_CATALOG`) with cache invalidation on update (`invalidatePlatformSetting` in `src/lib/platform-settings.server.ts`).
   - *Done 2026-11-17: verified against current code; the original citation named only .server.ts (plus a stale local file:// link) — the registration lives in the catalog in .functions.ts (OPENROUTER_API_KEY, category ai, secret) with a super-admin seeder defaulting it to empty; the 10s-TTL cache + invalidatePlatformSetting live in .server.ts (generic, 0 key refs by design); both mutation paths (upsert + delete, super-admin only) invalidate the key after writing. No code change needed; citation corrected in the item text above.*
 
-## Wave 3 — Prove the booking core
-
-The gate everything else hangs on. 0.5 comes first — restore staging
-or take the explicit decision to remove the staging routes. 1.2 is
-the zero-double-bookings proof. 8.1 wires the agent's availability
-check to the same authoritative RPC the specs prove. 1.3 comes
-AFTER the proof, then 1.2's specs re-run: refactor against a green
-baseline, not alongside an unproven core. 1.4 proves Stripe before
-Slice 1 takes deposits. (ROADMAP Phase 1.)
+### Wave 3 — Prove the booking core (done except 1.4, deferred)
 
 - [x] **0.5. Restore staging** (Supabase stack + app) mirroring
   production via OpenResty, or remove the staging routes pointing at
   dead backends. No billing/telephony testing in production.
   - *Done 2026-11-17 (fresh QUE staging per user decision 2026-11-17 02:08; the item's ShieldGate staging is out of scope and untouched): new stack at /root/supabase-docker-que-staging (11/11 containers healthy, Kong 8011, Studio localhost-only :8012, pooler 6544/5440); migration chain repaired (commit 79b7d5d2) — 137/137 apply to a fresh DB, 272 functions, RLS-helper grants fixed, governed read models intact; staging app at /opt/quesystem2-staging (detached HEAD 79b7d5d2) served by que-staging.service on :3110 with EnvironmentFile /etc/que-staging.env; OpenResty vhosts staging.qubickle.com + staging-supabase.qubickle.com; Let's Encrypt cert (both SANs, to Feb 14 2027) + deploy hook + HAProxy PEM. Verified end-to-end over HTTPS: staging healthz 200 {"status":"ok","db":"ok"}, homepage 200, anon Kong read 200 (legacy keys — PostgREST rejects sb_ keys on this template), Studio unreachable publicly; production healthz/homepage 200 throughout.*
+
 - [x] **1.2. Booking-authority specs green in staging.** Concurrent
   admission (zero double-bookings), cancellation/reschedule/no-show
   transitions, version-conflict handling, DST boundaries, retry and
   duplicate-request behaviour.
   - *Done 2026-11-17 (all against the staging DB, que-staging-supabase-db; specs run in rollback transactions, baseline counts 1 booking / 6 auth users / 2 companies intact throughout; probe fixtures removed, integrity triggers verified re-enabled, staging healthz 200 after): P1 RLS isolation, P2 lifecycle authority, P3 availability authority and P4 cancellation authority all exit 0 with their OK markers. Three spec files fixed (no schema or app-code change — the authority held, the specs were stale): P1 fixture gained the user_roles rows every real user carries (the bookings operator-read policy requires has_permission, which consults user_roles); P2's final assertion was a bare IF outside any DO block (syntax error) and is now wrapped; P3 used an invalid assignment_mode ('manual', constraint/Zod allow single/round_robin/collective), a vacuous DST-date threshold (84600 matched every day, so it tested tomorrow — now 43200, spring-forward only) and a renamed holiday column (name -> label). Live probes: 20-way concurrent admission on one slot produced exactly 1 booking (19 fail-closed); an identical retry errored instead of replaying (creation has no idempotency-key replay — gap stands, fail-closed behaviour proven); a stale cancel version was rejected (booking_cancellation_invalid); repeating a cancel with the same operation_id left state identical (cancelled, v2); fall-back DST (2027-11-07, America/Toronto) emitted 15 slots / 15 distinct instants / 15 distinct local labels over a 4h30 span, the repeated 01:00 hour resolving to its first occurrence per the evaluator's documented rule. Unit suite 2,620 passed / 9 skipped / 0 failed on the fixed tree.*
+
 - [x] **8.1.** Implement Action Agent Tool Registry (`src/lib/ai/action-tools.server.ts`):
   - *Code check 2026-11-16: PARTIAL — all 6 tools exist and E.164 validation exists (10 refs), but check_availability_slots does NOT call availability_slots_authoritative (0 refs) (TODO-REMAINING.md §2).*
   - *Done 2026-11-17 (availability wiring; Wave 3 scope per the wave intro): check_availability_slots no longer returns hardcoded times — it validates service/staff UUIDs, date and party size, checks the named staff member or every staff member of the company, and returns only slots from availability_slots_authoritative through the new shared module src/lib/availability-authority.server.ts, which getAvailableSlots in booking.functions.ts now also delegates to (exactly one RPC call site in src/). 11 new unit tests + updated ReAct/p3 contract tests; suite 2,631 passed / 9 skipped / 0 failed; tsc 0 added sites vs the d1c1127f baseline. Staging probes (fixtures removed, baseline intact, healthz 200): two staff with disjoint hours returned 10 + 10 slots / 20 distinct instants, a cross-tenant call returned 0, and the exact TS payload over PostgREST returned HTTP 200 with identical slots. Carried, not fixed here: create_support_ticket still inserts the tenant (ST2) shape into the platform (ST1) support_tickets table — the Wave 5 schema decision recorded in 0.5; transfer_to_human_agent updates the session row but dispatches no realtime alert (per the item text) — Wave 5 agent work.*
@@ -170,144 +375,11 @@ Slice 1 takes deposits. (ROADMAP Phase 1.)
   - `check_availability_slots`: Queries `availability_slots_authoritative` via `booking.functions.ts`.
   - `search_knowledge_base`: Queries `company_knowledge_base` vectors.
   - `transfer_to_human_agent`: Pauses autonomous agent loop (`agent_paused = true`), updates status to `escalated`, sets priority to `high` or `urgent`, records transfer reason, and dispatches real-time alerts to `/root` and merchant consoles.
+
 - [x] **1.3. One shared Supabase client module.** 33 files create
   clients directly today; migrate call sites, keep config in one
   place.
   - *Done 2026-11-17: one shared module src/integrations/supabase/shared-client.ts now owns all four createClient call sites in src/ (public, service-role, per-user, browser) plus all Supabase URL/key resolution and the sb_ fetch normalization; the four previous modules (client.ts, client.server.ts, auth-middleware.ts, optional-auth-middleware.ts) delegate to it, and 27 direct call sites + 1 dead import were migrated (fresh server clients, no-session options, domain-error and graceful-degradation paths preserved). 13 contract/behavior tests; suite 2,644 passed / 9 skipped / 0 failed; tsc 301→301 sites with per-file counts identical (13 apparent pairs are the same pre-existing errors shifted up by removed lines; 0 errors in the new module). 1.2 specs P1-P4 re-run green on staging (baseline counts intact). Temp-port smoke run of the built bundle: healthz 200, sitemap 200, homepage 200, no production host baked. Excluded deliberately: Que SDK sample in developers.tsx, failure-drill + ops scripts, packages/que-sdk, test harnesses. Observed, not fixed: preview.$token.tsx and governed-page-publishing.functions.ts import SUPABASE_SERVICE_ROLE_KEY from client.server.ts, which exports no such name — those HMAC paths throw today and need their own decision.*
-- [ ] **1.4. Stripe test-key run in staging.** Stripe is untested
-  (owner-confirmed 2026-11-15). Resolve the `STRIPE_SECRET_KEY`
-  runtime source first (absent from service env names); test
-  checkout, deposit, refund, and webhook paths with test keys only.
-
-## Wave 4 — Slice 1: the SMS-first loop (Canada pilot)
-
-The one loop: prove it with pilots before anything else is built on
-top of it. Order is the loop's order — send, then confirm / release /
-refill, then deposits (needs the Stripe proof from Wave 3), then
-pilots. (ROADMAP Phase 2.)
-
-Spec: SMS-first Build Slice 1 v1.2 (held with the project record).
-Behaviour: book → 2-step SMS confirm → remind → attend, or decline →
-release → waitlist offer → refill, deposits on the loop.
-
-- [ ] **2.1. QBX SMS adapter** replacing the working Twilio call site
-  in the reminder dispatcher; one telephony path only (reconcile
-  Twilio scaffolding so only the QBX path can send).
-- [ ] **2.2. Two-step confirm + auto-release + waitlist backfill**
-  with expiring holds, consent/CASL recording, and dispute-evidence
-  export.
-- [ ] **2.3. Deposits / card-on-file** with policy consent, waiver
-  log, and the Stripe paths proven in 1.4.
-- [ ] **2.4. Pilot scorecard + 3 pilots, 2–4 weeks** (ON/BC
-  salons/spas first). Go rule: zero double-bookings, clear no-show
-  drop or recovered bookings, ≥2 of 3 pilots willing to pay.
-
-## Wave 5 — Channels, inbox, agent
-
-Only after the loop proves itself. Channels in dependency order
-(call, then messaging, then the inbox that unifies them, then the
-billing that meters them), then the agent booking tool on the proven
-RPCs, console surfaces batched (4.2 / 10.2 / 10.3 share the console
-family), the fuzz count after the tools settle, and MCP last.
-(ROADMAP Phases 3–4.)
-
-- [ ] **3.1. QBX call handling:** hours routing, missed-call SMS
-  text-back, after-hours answering with AI disclosure + human
-  handoff. No press-1 IVR confirm as default.
-- [ ] **3.2. WhatsApp** (approved templates, 24h window),
-  **Telegram** (opt-in bot), **Discord** (staff alerts first;
-  customer use only if pilots ask).
-- [ ] **3.3. Unified inbox** with channel badges, consent, fallback
-  order (preferred → SMS → email), and per-message metering.
-- [ ] **3.4. Number package / pay-as-you-go billing** with number
-  inventory and usage metering (no code exists today).
-- [ ] **4.1. Agent booking tool** through the same admission RPCs,
-  with audit log and human handoff. Chat-first, approve-first.
-- [ ] **7.3.** Product Discovery Question Engine:
-  - *Code check 2026-11-16: PARTIAL — ask_discovery_question tool exists (3 refs); question quality against the spec was never verified (TODO-REMAINING.md §2).*
-  - Formulates contextual, creative questions probing customer needs (e.g. skin type for medspas, group size for studios, urgency for consultations).
-- [ ] **4.2.** Add AI Provider Management to the `/root` Super-Admin Console ([`src/routes/_authenticated/root.tsx`](file:///Users/rahman/Documents/quesystem2/src/routes/_authenticated/root.tsx)):
-  - *Code check 2026-11-16: PARTIAL — key handling + probe exist in lib code (OPENROUTER_API_KEY in 2 files, 4 probe refs); the /root console UI was not located in any route (TODO-REMAINING.md §2).*
-  - Read/write `OPENROUTER_API_KEY` in `platform_settings` table.
-  - Pre-configure and verify the active key (value never recorded in docs).
-  - Add "Test OpenRouter Connection" probe verifying both model inference and embedding generation.
-- [ ] **10.2.** Merchant Dashboard Support Queue (`/dashboard/support`):
-  - *Code check 2026-11-16: PARTIAL — queue, takeover (15 refs), triage (14 refs), and realtime wiring exist; the chime file is absent everywhere and the live feed was never observed running (TODO-REMAINING.md §2).*
-  - Live customer conversation transcript feed with WebSocket realtime updates.
-  - "Take Over Chat" / "Resume AI" instant toggle button.
-  - Live operator reply input sending messages with `role: 'human_agent'`.
-  - Triage management: Status switcher (`open`, `in_progress`, `waiting_customer`, `resolved`, `closed`), Priority dropdown (`urgent`, `high`, `medium`, `low`), and Internal Staff Notes editor.
-  - Auditory notification chime (`/audio/support-chime.mp3`) and pulsing unread indicator on incoming customer messages.
-- [ ] **10.3.** Super-Admin `/root` Platform Owner Support & Live Moderation Command Console:
-  - *Code check 2026-11-16: PARTIAL — takeover, moderation, gauges, and dataset download exist across dedicated files (not root.tsx); a single global console + chime behaviour is unproven (TODO-REMAINING.md §2).*
-  - Global cross-tenant support session monitor in the `/root` console.
-  - Platform-level human takeover override: super-admins can intervene, reply live, reassign priority, and close or escalate any session.
-  - Internal audit notes log for cross-team coordination.
-  - Real-time auditory chime and visual notification badge for incoming customer messages.
-  - Token consumption gauges, average response latency, satisfaction rate, and one-click "Download RLHF Training Dataset (.jsonl)" button.
-- [ ] **11.1.** Write AI Security Fuzzing Test Suite (`tests/unit/ai-security-fuzz.test.ts`):
-  - *Code check 2026-11-16: PARTIAL — 6 tests pass; the '30+ payloads' count was never directly counted and stays unproven (TODO-REMAINING.md §2).*
-  - Test 30+ prompt injection payloads, system prompt extraction attacks, and cross-tenant data probing.
-- [ ] **4.2. MCP server, 5 tools:** availability, expiring hold,
-  book, reschedule/cancel, waitlist fill. Scopes + rate limits.
-  Fresh build; no MCP code exists today.
-
-## Wave 6 — Release hardening + claims
-
-Pre-launch work, in the order it must land: strict CI and repo
-cleanup after the build is proven, deploy and DR machinery against
-real staging, claims and docs corrected before anyone reads them as
-promises, /status after healthz is fixed, and release evidence LAST
-so it covers the final HEAD. (ROADMAP Phase 0 remainder + release gates.)
-
-- [ ] **0.10. Re-enable strict CI.** Remove the `tsc` bypass patches
-  (`0001`/`0002` in repo root), make typecheck blocking, record a
-  green baseline (typecheck + unit + booking-authority specs).
-- [ ] **0.12. Repo cleanup.** Remove `.env` + `database.backup` from
-  the repo root, remove CI-bypass patch files, keep one lockfile
-  (pnpm), remove duplicated `skills/ruflo` plugin trees, rewrite
-  `README.md` deployment truth (done in this rebuild — verify).
-- [ ] **12.2.** Implement Automated Rollback Circuit Breaker:
-  - *Code check 2026-11-16: PARTIAL — rollback/breaker code exists (50 refs) but nothing is deployed: single que.service, 0 blue/green containers, 0 canary refs in HAProxy/OpenResty (TODO-REMAINING.md §2).*
-  - Health probe monitor checking `:3000/api/public/healthz` every 2 seconds.
-  - Trip condition: HTTP 5xx rate $> 0.5\%$ over rolling 60s window or p95 latency $> 2\times$ baseline.
-  - Rollback action: Shift traffic instantly back to Blue in $< 200\text{ms}$ and log critical incident event.
-- [ ] **14.1.** Create Master Canary Deployment Pipeline Script (`scripts/ops/deploy-canary.sh`):
-  - *Code check 2026-11-16: PARTIAL — pipeline script exists and its simulation test passes; it has never run against real infrastructure (TODO-REMAINING.md §2).*
-  - Step 1: Pre-deployment time-machine snapshot (`scripts/ops/time-machine-snapshot.sh`).
-  - Step 2: Build immutable Docker image tagged with commit SHA.
-  - Step 3: Deploy to GREEN fleet.
-  - Step 4: Run automated health probes, smoke tests (`scripts/ops/smoke-test.sh`), cache warm-up, and DB compatibility checks.
-  - Step 5: Shift canary traffic progressively: 1% (Internal Staff) $\rightarrow$ 5% (10 Beta Tenants) $\rightarrow$ 25% (100 Active Tenants) $\rightarrow$ 100% (Global Cutover) with 3-minute soak times.
-  - Step 6: Keep BLUE fleet alive in hot-standby for 2 hours post-cutover before decommission.
-- [ ] **17.2.** Add `/root` Super-Admin Disaster Recovery & Time-Machine Console:
-  - *Code check 2026-11-16: PARTIAL — DR console exists as dedicated routes (dashboard.recovery.tsx 11 refs), not root.tsx; one-click snapshot/drill actions unverified (TODO-REMAINING.md §2).*
-  - View existing snapshots with Git commit SHA, size, and timestamp.
-  - One-click "Trigger Manual Snapshot" and "Run Restore Dry-Run Drill".
-  - Display ML data preservation status and immutable training vault metrics.
-- [ ] **0.7. Fix false MCP marketing copy.** Compare pages and
-  `comparison-data.ts` claim a native MCP server that does not exist.
-  Remove the claims until Phase 4 delivers one.
-- [ ] **3.1.** Update [`ROADMAP.md`](file:///Users/rahman/Documents/quesystem2/ROADMAP.md) and [`BUGS.md`](file:///Users/rahman/Documents/quesystem2/BUGS.md) to replace `src/lib/permissions.ts` with [`src/lib/capability-registry.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/capability-registry.ts) and [`src/lib/route-permissions.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/route-permissions.ts).
-  - *Code check 2026-11-16: PARTIAL — BUGS.md carries the new refs (1 each, 0 stale); the ROADMAP.md half could not hold — the file was absent, and the current ROADMAP is the 2026-11-16 rewrite (TODO-REMAINING.md §2).*
-- [ ] **3.2.** Update [`ROADMAP.md`](file:///Users/rahman/Documents/quesystem2/ROADMAP.md) and [`BUGS.md`](file:///Users/rahman/Documents/quesystem2/BUGS.md) to replace `src/lib/availability.functions.ts` with [`src/lib/booking.functions.ts`](file:///Users/rahman/Documents/quesystem2/src/lib/booking.functions.ts).
-  - *Code check 2026-11-16: PARTIAL — same as 3.1: BUGS.md done, ROADMAP.md half superseded by the rewrite (TODO-REMAINING.md §2).*
-- [ ] **3.3.** Remove phantom file references (`PLAN.md` and `TODO-HARDENING.md`) across all documentation.
-  - *Code check 2026-11-16: FALSE — phantom refs remain: PLAN.md cited in 11 files, TODO-HARDENING.md in 10 files (whole-tree count) (TODO-REMAINING.md §2).*
-- [ ] **0.9. Wire `/status` to healthz or remove it.** It always shows
-  Operational today and does not query the health check.
-- [ ] **17.3.** Run full verification and produce release evidence.
-  - *Code check 2026-11-16: PARTIAL — 9 evidence files exist; contents unvetted and none covers the current HEAD (TODO-REMAINING.md §2).*
-
-## Wave 7 — Attachments (only where pilots ask)
-
-Gated on pilot demand, as written. Nothing here blocks launch.
-(ROADMAP Phase 5.)
-
-- [ ] Website as booking page + simple site from the existing page
-  builder. Marketing only where it touches bookings (rebooking,
-  win-back, review requests). Sales only as client history +
-  follow-up.
 
 ---
 
