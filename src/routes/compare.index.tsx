@@ -197,13 +197,6 @@ function CompareIndexPage() {
                     <td className="py-4 px-6 text-amber-400">⚠️ Fresha Pay Only</td>
                   </tr>
                   <tr>
-                    <td className="py-4 px-6 font-medium text-white">Model Context Protocol (MCP)</td>
-                    <td className="py-4 px-6 text-emerald-400 font-semibold">✅ Native Built-in</td>
-                    <td className="py-4 px-6 text-rose-400">❌ None</td>
-                    <td className="py-4 px-6 text-amber-400">⚠️ Webhooks Only</td>
-                    <td className="py-4 px-6 text-rose-400">❌ None</td>
-                  </tr>
-                  <tr>
                     <td className="py-4 px-6 font-medium text-white">Self-Hosted Blue-Green Docker</td>
                     <td className="py-4 px-6 text-emerald-400 font-semibold">✅ Supported</td>
                     <td className="py-4 px-6 text-rose-400">❌ Closed SaaS</td>

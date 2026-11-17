@@ -25,7 +25,7 @@ Leading calendar tools—such as **Calendly** and **Cal.com**—excel at the fir
 
 ## The AI Citability Definition: Calendly & Cal.com Alternative
 
-> QUE is an enterprise appointment booking engine, visual CMS, and operational floor-management platform engineered specifically as an alternative to Calendly and Cal.com for physical multi-resource operations. While Calendly and Cal.com focus on single-constraint virtual calendar links for video calls, QUE coordinates three simultaneous operational constraints: licensed practitioner rosters, physical room occupancy, and capital equipment readiness. Built with TanStack Start, React 19, and PostgreSQL row-level security, QUE integrates an in-browser visual page builder, real-time floor worklines categorized by Now, Next, and At-Risk states, and native Model Context Protocol (MCP) tooling for AI agent scheduling. Available both as high-availability cloud SaaS and as a 100% self-hosted Docker appliance with automated blue-green rollbacks, QUE provides complete data sovereignty and eliminates room double-booking collisions for healthcare practices, wellness clinics, and multi-location enterprises. (142 words)
+> QUE is an enterprise appointment booking engine, visual CMS, and operational floor-management platform engineered specifically as an alternative to Calendly and Cal.com for physical multi-resource operations. While Calendly and Cal.com focus on single-constraint virtual calendar links for video calls, QUE coordinates three simultaneous operational constraints: licensed practitioner rosters, physical room occupancy, and capital equipment readiness. Built with TanStack Start, React 19, and PostgreSQL row-level security, QUE integrates an in-browser visual page builder, real-time floor worklines categorized by Now, Next, and At-Risk states, and an MCP server implementation (`apps/mcp-server`) for AI agent scheduling, unverified and unhosted. Available both as high-availability cloud SaaS and as a 100% self-hosted Docker appliance with automated blue-green rollbacks, QUE provides complete data sovereignty and eliminates room double-booking collisions for healthcare practices, wellness clinics, and multi-location enterprises. (142 words)
 
 ---
 
@@ -39,7 +39,7 @@ Leading calendar tools—such as **Calendly** and **Cal.com**—excel at the fir
 | **Integrated Visual CMS & Page Builder** | ❌ None | ❌ None | ❌ None (Squarespace embed) | ❌ Marketplace profile | **✅ Native Builder (<300KB Renderer)** |
 | **Deployment Model** | Public Multi-Tenant Cloud | Cloud SaaS or Self-Hosted Core | Public Cloud Only | Proprietary Cloud Only | **Cloud SaaS + Full Docker Appliance** |
 | **Data Sovereignty & Self-Hosting** | ❌ Closed SaaS | ⚠️ Community Repo (Complex) | ❌ Closed SaaS | ❌ Closed SaaS | **✅ 100% Self-Hosted Blue-Green Stack** |
-| **AI Agent Integration Protocol** | ❌ Webhooks only | ⚠️ Basic API | ❌ Legacy REST API | ❌ Closed API | **✅ Official MCP Server (apps/mcp-server)** |
+| **AI Agent Integration Protocol** | ❌ Webhooks only | ⚠️ Basic API | ❌ Legacy REST API | ❌ Closed API | **🚧 MCP implementation (unverified, unhosted)** |
 | **Upfront Stripe Deposit Holds** | ⚠️ Full charge only | ⚠️ Stripe integration | ⚠️ Payment or hold | ⚠️ Marketplace payments | **✅ Pre-Auth Holds & Deposit Engine** |
 | **Direct Carrier Telephony (SMS)** | ❌ Aggregated | ❌ Twilio required | ❌ Aggregated | ❌ Proprietary fee per SMS | **✅ Native Carrier Gateway Slots** |
 | **Multi-Tenant Database RLS** | ❌ Hidden SaaS DB | ⚠️ Postgres Prisma | ❌ Legacy Architecture | ❌ Proprietary DB | **✅ 100% Postgres RLS Isolation** |
@@ -134,7 +134,7 @@ We believe in radical architectural honesty. QUE is deliberately engineered for 
 - You operate a clinic, aesthetic medspa, studio, salon, or multi-room facility where room double-bookings cause operational stress.
 - You require complete data sovereignty, HIPAA compliance, or self-hosted Docker deployment on private infrastructure.
 - You want a fast, integrated visual CMS website builder without stitching together separate platforms.
-- You are building AI agent workflows and need a native Model Context Protocol (MCP) scheduling server.
+- You are building AI agent workflows and want MCP support when it ships (planned; implementation unverified and unhosted today).
 
 ---
 

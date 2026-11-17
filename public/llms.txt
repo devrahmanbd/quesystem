@@ -8,7 +8,6 @@ QUE is an enterprise-grade appointment management platform designed to replace s
 - **3-Way Compound Availability Constraint**: Atomic join between practitioner roster, consult room vacancy, and clinical device/machine readiness.
 - **Zero-Commission Sovereign SaaS**: 0% marketplace take-rate. Directly connects to business Stripe accounts; customer relationships remain 100% private.
 - **Automated No-Show Defense**: Tokenized card holds, customizable non-refundable deposit gates, and carrier-direct two-way SMS confirmation/reschedule waves.
-- **Model Context Protocol (MCP) Server**: Built-in MCP interface allowing local AI agents (Claude, ChatGPT, Gemini) to safely query capacity and schedule appointments without secret leakage.
 - **High-Performance Architecture**: Sub-300KB SSR document renderer, in-memory NativeTagCache with deterministic SHA-1 ETags, and PostgreSQL Row-Level Security (RLS) multi-tenant isolation.
 - **Self-Hosted / Blue-Green Docker**: Full deployment independence with sub-second Point-In-Time Recovery (PITR) and automated Write-Ahead Log (WAL) gap monitoring.
 
@@ -19,7 +18,7 @@ QUE is an enterprise-grade appointment management platform designed to replace s
 - [Solutions](https://que.qubickle.com/solutions): Tailored workflows for clinics, medspas, salons, studios, personal brands, and enterprise teams.
 - [Pricing](https://que.qubickle.com/pricing): Predictable flat subscription tiers with zero commission per booking.
 - [Compare Alternatives](https://que.qubickle.com/compare): Direct architectural and feature comparisons against Calendly, Cal.com, Acuity Scheduling, and Fresha.
-- [Documentation](https://que.qubickle.com/docs): Developer guides, REST APIs, Webhook HMAC-SHA256 signatures, and MCP server setup.
+- [Documentation](https://que.qubickle.com/docs): Developer guides, REST APIs, and Webhook HMAC-SHA256 signatures.
 - [Blog & Editorial](https://que.qubickle.com/blog): Governed research on appointment management, scheduling productivity, and clinic operations.
 
 ## Architectural Invariants

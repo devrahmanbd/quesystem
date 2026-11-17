@@ -86,9 +86,10 @@ unverified and unhosted) — the action stands: the copy presents MCP
 as shipped and hosted, which is unproven. (ROADMAP Phase 0
 remainder + console surfaces.)
 
-- [ ] **0.7. Fix false MCP marketing copy.** Compare pages and
+- [x] **0.7. Fix false MCP marketing copy.** Compare pages and
   `comparison-data.ts` claim a native MCP server that does not exist.
   Remove the claims until Phase 4 delivers one.
+  - *Done 2026-11-17 (ledger-first downgrade; premise corrected — the server exists at apps/mcp-server, 19-tool registry, unverified and unhosted; the copy presented it as shipped/hosted/verified): claim-ledger row 10 + evidence-register C-021 added first; native-MCP matrix rows, pro lines and FAQ removed from comparison-data.ts (honest double-booking FAQ + Visual CMS row added to hold the content thresholds; spelled-out con line removed); compare.index row + compare.$slug clause removed; llms.txt bullet + docs-line claim removed; hardening-gate MCP item pass→pending, tests 20→0; status banners + hosted-framing fixes in docs/mcp.md + docs/mcp-ecosystem.md; SEO guide fabricated §3 sample + invented tool names replaced with the verified 19-tool registry (both trees); SEO 01/02/03/04-schema/06/10/calendly×2/READMEs + reply templates + Show HN title softened; partners.md 404 row removed. Proof: suite 2,645 passed/9 skipped/0 failed; tsc 301 sites, 0 added/0 removed; scratch build exit 0; served /compare, 4 competitor pages, /llms.txt + / all 200 with zero MCP mentions; full-surface case-insensitive re-grep triaged (historical records, code identifiers and the launch-gate verdict's unverified 'mcp-server verified' line left for 4.2 to supersede).*
 
 - [ ] **0.9. Wire `/status` to healthz or remove it.** It always shows
   Operational today and does not query the health check.

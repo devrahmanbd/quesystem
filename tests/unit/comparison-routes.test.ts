@@ -4,6 +4,8 @@ import {
   getCompetitor,
   listCompetitors,
 } from "@/lib/comparison-data";
+import fs from "fs";
+import path from "path";
 
 describe("Comparison Hub & Competitor Pages Integrity", () => {
   const REQUIRED_SLUGS = ["calendly", "cal-com", "acuity", "fresha"] as const;
@@ -77,11 +79,10 @@ describe("Comparison Hub & Competitor Pages Integrity", () => {
     expect(commissionRow?.competitor).toContain("20%");
   });
 
-  it("verifies the Cal.com comparison highlights physical floor operations and MCP server", () => {
+  it("verifies the Cal.com comparison does not claim an MCP server (claim-ledger row 10)", () => {
     const calcom = getCompetitor("cal-com");
     const mcpRow = calcom?.matrix.find((m) => m.feature.includes("MCP"));
-    expect(mcpRow).toBeDefined();
-    expect(mcpRow?.que).toContain("Built-in");
+    expect(mcpRow).toBeUndefined();
   });
 
   it("verifies the Acuity comparison highlights mobile speed and SSR load time", () => {
@@ -89,5 +90,14 @@ describe("Comparison Hub & Competitor Pages Integrity", () => {
     const speedRow = acuity?.matrix.find((m) => m.feature.includes("Speed"));
     expect(speedRow).toBeDefined();
     expect(speedRow?.que).toContain("Sub-400ms");
+  });
+
+  it("comparison data contains no MCP server claims", () => {
+    const content = fs.readFileSync(
+      path.join(process.cwd(), "src/lib/comparison-data.ts"),
+      "utf-8",
+    );
+    expect(content).not.toContain("MCP");
+    expect(content).not.toContain("check_capacity");
   });
 });

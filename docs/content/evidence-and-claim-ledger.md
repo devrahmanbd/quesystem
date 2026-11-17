@@ -39,6 +39,7 @@
 | C-018 | Pricing, refund, and commercial guarantees. | `blocked` until approved | Versioned commercial source and legal approval | Product + Legal | The pricing page must consume one approved source. |
 | C-019 | QUE guarantees search rankings or lead volume. | `blocked` | None acceptable | SEO + Legal | Explain discoverability practices, never ranking guarantees. |
 | C-020 | Public content can be indexed with governed metadata and canonical URLs. | `verified` contract-level | `src/lib/public-seo.ts`, route metadata tests | SEO + Engineering | Indexability remains route-specific. |
+| C-021 | QUE includes a native MCP server or a hosted MCP endpoint. | `blocked` for current product | MCP server builds, tests pass, handlers reach API v1, hosted endpoint serves traffic; ledger updated first | Engineering | Implementation exists in `apps/mcp-server` (19-tool registry), unverified and unhosted. No public MCP claim until proof; see `docs/claim-ledger.md` row 10. |
 
 ## Page evidence requirements
 

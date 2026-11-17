@@ -146,7 +146,7 @@ Every article produced under this system must satisfy four non-negotiable editor
 - **Estimated Word Count:** 3,200 – 4,400 words
 
 ### Technical Entities & Code Artifacts
-- `apps/mcp-server`: Model Context Protocol tools (`checkAvailability`, `bookAppointment`, `listResources`, `cancelBooking`)
+- `apps/mcp-server`: Model Context Protocol tools — 19 snake_case tools (`get_me`, `list_bookings`, `create_booking`, `get_availability`, `cancel_booking`, …); implementation only, unverified and unhosted (see claim-ledger row 10)
 - `packages/que-sdk`: Self-contained zero-dependency TypeScript client
 - HMAC-SHA256 Webhooks: Stale-window replay protection (`t=, v1=`)
 - Sandboxed iframe embeds: `/api/public/embed/$slug.js`
