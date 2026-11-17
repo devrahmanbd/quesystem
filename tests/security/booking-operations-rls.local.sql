@@ -24,6 +24,15 @@ VALUES
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'owner'),
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'staff');
 
+-- The bookings operator-read policy requires has_permission('bookings.view'),
+-- which consults user_roles + role_permissions. Every real user carries a
+-- user_roles row; without these the owners cannot see their own bookings.
+INSERT INTO public.user_roles (user_id, role)
+VALUES
+  ('10000000-0000-0000-0000-000000000001', 'owner'),
+  ('10000000-0000-0000-0000-000000000002', 'owner')
+ON CONFLICT DO NOTHING;
+
 INSERT INTO public.bookings (id, company_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, created_at, updated_at)
 VALUES
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'P1 Customer A', 'p1-customer-a@example.invalid', '+15550100001', 'P1 A private note', now() + interval '1 day', 'confirmed', now() - interval '1 hour', now() - interval '30 minutes'),

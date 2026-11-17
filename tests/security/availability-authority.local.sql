@@ -25,10 +25,13 @@ BEGIN
   -- regression rather than a test tied to a past calendar year.
   SELECT d::date INTO dst_date
   FROM generate_series(current_date + 1, current_date + 400, interval '1 day') AS d
+  -- Noon is under 12h after midnight only on a spring-forward day (11h);
+  -- a normal day spans exactly 43200s and a fall-back day 46800s. The old
+  -- 84600 threshold matched every day, so the spec tested tomorrow.
   WHERE EXTRACT(EPOCH FROM (
     ((d::date + time '12:00') AT TIME ZONE 'America/New_York')
     - ((d::date + time '00:00') AT TIME ZONE 'America/New_York')
-  )) < 84600
+  )) < 43200
   ORDER BY d
   LIMIT 1;
   IF dst_date IS NULL THEN
@@ -55,8 +58,8 @@ BEGIN
     capacity, allow_group, max_party_size, min_notice_minutes, booking_window_days,
     is_active, assignment_mode
   ) VALUES
-    (service_a, company_a, 'P3 service A', 30, 15, 15, 2, true, 2, 0, 1000, true, 'manual'),
-    (service_b, company_b, 'P3 service B', 30, 0, 0, 1, false, 1, 0, 1000, true, 'manual');
+    (service_a, company_a, 'P3 service A', 30, 15, 15, 2, true, 2, 0, 1000, true, 'single'),
+    (service_b, company_b, 'P3 service B', 30, 0, 0, 1, false, 1, 0, 1000, true, 'single');
 
   INSERT INTO public.staff_availability (staff_id, weekday, start_time, end_time)
   VALUES
@@ -118,7 +121,7 @@ BEGIN
     RAISE EXCEPTION 'P3 evaluator ignored a closed date override';
   END IF;
 
-  INSERT INTO public.company_holidays (company_id, holiday_date, name)
+  INSERT INTO public.company_holidays (company_id, holiday_date, label)
   VALUES (company_a, dst_date + 2, 'P3 holiday');
   IF EXISTS (
     SELECT 1 FROM public.availability_slots_authoritative(company_a, service_a, staff_a, dst_date + 2, 1)
