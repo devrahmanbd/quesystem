@@ -108,8 +108,8 @@ export const setTenantSuspension = createServerFn({ method: "POST" })
   });
 
 export const listPlans = createServerFn({ method: "GET" }).handler(async () => {
-  const { createClient } = await import("@supabase/supabase-js");
-  const sb = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!);
+  const { createPublicClient } = await import("@/integrations/supabase/shared-client");
+  const sb = createPublicClient();
   const { data, error } = await sb
     .from("plans")
     .select("*")

@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
 
 export const Route = createFileRoute("/api/public/healthz")({
   server: {
@@ -10,11 +9,7 @@ export const Route = createFileRoute("/api/public/healthz")({
         let db: "ok" | "fail" = "ok";
         let dbMs = 0;
         try {
-          const sb = createClient<Database>(
-            process.env.SUPABASE_URL!,
-            process.env.SUPABASE_PUBLISHABLE_KEY!,
-            { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-          );
+          const sb = createPublicClient();
           const t = Date.now();
           const { error } = await sb.from("plans").select("id").limit(1);
           dbMs = Date.now() - t;

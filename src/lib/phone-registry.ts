@@ -27,9 +27,8 @@
  *      unreachable by phone; orchestration falls back to email/in-app. No
  *      silent failures, no guessed numbers.
  */
+import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
 
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 import { normalizeE164, type E164Number } from "./telephony-provider";
 
 export const PHONE_REGISTRY_CONTRACT_VERSION = "1.0.0" as const;
@@ -105,16 +104,15 @@ export function normalizeForRegistry(
  * `PhoneRegistryError("database_unavailable")` when either is missing so
  * callers can degrade to the next channel instead of 500-ing.
  */
-export function createRegistryClient(): ReturnType<typeof createClient<Database>> {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
+export function createRegistryClient(): SupabaseDatabaseClient {
+  const config = resolveServiceRoleConfig();
+  if (!config) {
     throw new PhoneRegistryError(
       "database_unavailable",
       "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured",
     );
   }
-  return createClient<Database>(url, key);
+  return createServiceClient(config);
 }
 
 /**

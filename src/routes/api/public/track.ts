@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
+
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit.server";
 import { checkOrigin, corsHeaders, forbidden } from "@/lib/csrf.server";
 import { TRACK_EVENT_TYPES } from "@/lib/analytics-events";
@@ -37,11 +37,7 @@ export async function readBoundedJson(request: Request): Promise<unknown> {
 }
 
 async function processEvent(request: Request, event: SafeTrackEvent) {
-  const sb = createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-  );
+  const sb = createPublicClient();
   const { error } = await sb.from("analytics_events").insert({
     session_id: event.session_id,
     event_type: event.event_type,

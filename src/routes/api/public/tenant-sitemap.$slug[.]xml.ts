@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
 
 /**
  * Per-tenant sitemap — lists only the verified tenant's public pages.
@@ -24,11 +23,7 @@ export const Route = createFileRoute("/api/public/tenant-sitemap/$slug.xml")({
           request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
         const base = `${proto}://${host}`;
 
-        const sb = createClient<Database>(
-          process.env.SUPABASE_URL!,
-          process.env.SUPABASE_PUBLISHABLE_KEY!,
-          { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-        );
+        const sb = createPublicClient();
         const { data: company } = await (sb as any)
           .from("companies")
           .select("id, slug, updated_at, custom_domain, custom_domain_status")

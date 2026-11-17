@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
 
 /**
  * §U6 Settings-Driven Per-Tenant robots.txt (TODO.md step 178).
@@ -27,11 +26,7 @@ export const Route = createFileRoute("/api/public/tenant-robots/$slug.txt")({
           request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? url.host;
         const base = `${proto}://${host}`;
 
-        const sb = createClient<Database>(
-          process.env.SUPABASE_URL!,
-          process.env.SUPABASE_PUBLISHABLE_KEY!,
-          { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-        );
+        const sb = createPublicClient();
 
         const { data: company } = await sb
           .from("companies")

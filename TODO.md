@@ -170,9 +170,10 @@ Slice 1 takes deposits. (ROADMAP Phase 1.)
   - `check_availability_slots`: Queries `availability_slots_authoritative` via `booking.functions.ts`.
   - `search_knowledge_base`: Queries `company_knowledge_base` vectors.
   - `transfer_to_human_agent`: Pauses autonomous agent loop (`agent_paused = true`), updates status to `escalated`, sets priority to `high` or `urgent`, records transfer reason, and dispatches real-time alerts to `/root` and merchant consoles.
-- [ ] **1.3. One shared Supabase client module.** 33 files create
+- [x] **1.3. One shared Supabase client module.** 33 files create
   clients directly today; migrate call sites, keep config in one
   place.
+  - *Done 2026-11-17: one shared module src/integrations/supabase/shared-client.ts now owns all four createClient call sites in src/ (public, service-role, per-user, browser) plus all Supabase URL/key resolution and the sb_ fetch normalization; the four previous modules (client.ts, client.server.ts, auth-middleware.ts, optional-auth-middleware.ts) delegate to it, and 27 direct call sites + 1 dead import were migrated (fresh server clients, no-session options, domain-error and graceful-degradation paths preserved). 13 contract/behavior tests; suite 2,644 passed / 9 skipped / 0 failed; tsc 301→301 sites with per-file counts identical (13 apparent pairs are the same pre-existing errors shifted up by removed lines; 0 errors in the new module). 1.2 specs P1-P4 re-run green on staging (baseline counts intact). Temp-port smoke run of the built bundle: healthz 200, sitemap 200, homepage 200, no production host baked. Excluded deliberately: Que SDK sample in developers.tsx, failure-drill + ops scripts, packages/que-sdk, test harnesses. Observed, not fixed: preview.$token.tsx and governed-page-publishing.functions.ts import SUPABASE_SERVICE_ROLE_KEY from client.server.ts, which exports no such name — those HMAC paths throw today and need their own decision.*
 - [ ] **1.4. Stripe test-key run in staging.** Stripe is untested
   (owner-confirmed 2026-11-15). Resolve the `STRIPE_SECRET_KEY`
   runtime source first (absent from service env names); test

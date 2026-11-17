@@ -35,9 +35,7 @@
  *      generation path never trusts the client for what "needs a
  *      follow-up" means.
  */
-
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
 
 export const FOLLOWUP_TASKS_CONTRACT_VERSION = "1.0.0" as const;
 
@@ -131,16 +129,15 @@ export const DEFAULT_KIND_DUE_OFFSET_MS: Record<FollowUpTaskKind, number> = {
   general: 72 * 3_600_000,
 };
 
-function db(): ReturnType<typeof createClient<Database>> {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
+function db(): SupabaseDatabaseClient {
+  const config = resolveServiceRoleConfig();
+  if (!config) {
     throw new FollowUpTasksError(
       "database_unavailable",
       "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured",
     );
   }
-  return createClient<Database>(url, key);
+  return createServiceClient(config);
 }
 
 /**

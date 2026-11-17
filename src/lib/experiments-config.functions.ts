@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
+import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Database } from "@/integrations/supabase/types";
 
 export type ExperimentVariant = {
   key: string;
@@ -86,11 +85,7 @@ export const deleteExperiment = createServerFn({ method: "POST" })
 export const getActiveExperiment = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ key: z.string().min(1).max(64) }).parse(d))
   .handler(async ({ data }): Promise<ExperimentRecord | null> => {
-    const sb = createClient<Database>(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
-      { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-    );
+    const sb = createPublicClient();
     const { data: row } = await sb
       .from("experiments")
       .select("id,key,description,enabled,variants,updated_at")

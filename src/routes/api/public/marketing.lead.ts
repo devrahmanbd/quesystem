@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { createPublicClient, resolvePublishableConfig } from "@/integrations/supabase/shared-client";
+
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit.server";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
@@ -115,16 +115,13 @@ export const Route = createFileRoute("/api/public/marketing/lead")({
             );
           }
 
-          const supabaseUrl = process.env.SUPABASE_URL;
-          const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-          if (!supabaseUrl || !supabaseKey) {
+          const config = resolvePublishableConfig();
+          if (!config) {
             logLead("error", "storage_configuration_missing", { requestId: id });
             return jsonError("Lead capture is temporarily unavailable", 503, id);
           }
 
-          const sb = createClient<Database>(supabaseUrl, supabaseKey, {
-            auth: { persistSession: false, autoRefreshToken: false },
-          });
+          const sb = createPublicClient(config);
           const { error } = await sb.from("marketing_leads").insert({
             email: data.replyAddress,
             name: data.name,
