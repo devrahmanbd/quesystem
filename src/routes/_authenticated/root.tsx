@@ -2,7 +2,7 @@
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   Building2,
   CreditCard,
@@ -78,6 +78,8 @@ import {
   seedPlatformSettings,
   testAiProviderConnection,
 } from "@/lib/platform-settings.functions";
+import { useSupportRealtime } from "@/hooks/use-support-realtime";
+import { findNewUserMessages, playSupportChime } from "@/lib/support-chime";
 
 export const Route = createFileRoute("/_authenticated/root")({ component: AdminPage });
 
@@ -132,6 +134,50 @@ function AdminConsole() {
   const tab = TABS.some((item) => item.id === requestedTab) ? (requestedTab as TabId) : "tenants";
   const setTab = (next: TabId) => navigate({ to: "/root", search: { tab: next } as never });
   const active = TABS.find((t) => t.id === tab)!;
+
+  // Console-level live feed (TODO 10.3): the subscription lives here so
+  // the chime + tab badge survive tab switches (the support panel
+  // unmounts when another tab is open). The shared seen-set dedupes
+  // Realtime events against the panel's polling diff; history never
+  // chimes because the panel seeds the set silently on first load.
+  const [newMessageSessionIds, setNewMessageSessionIds] = useState<ReadonlySet<string>>(new Set());
+  const seenMessageIds = useRef<Set<string>>(new Set());
+  const activeSessionIdRef = useRef<string | null>(null);
+  const handleIncomingMessages = useCallback(
+    (incoming: { id: string; role: string; sessionId: string }[]) => {
+      const fresh = findNewUserMessages(seenMessageIds.current, incoming);
+      if (fresh.length === 0) return;
+      for (const m of fresh) seenMessageIds.current.add(m.id);
+      playSupportChime();
+      setNewMessageSessionIds((prev) => {
+        const next = new Set(prev);
+        for (const m of fresh) {
+          if (m.sessionId !== activeSessionIdRef.current) next.add(m.sessionId);
+        }
+        return next;
+      });
+    },
+    [],
+  );
+  const seedSeenMessages = useCallback((ids: string[]) => {
+    for (const id of ids) seenMessageIds.current.add(id);
+  }, []);
+  const handleSessionOpened = useCallback((sessionId: string) => {
+    setNewMessageSessionIds((prev) => {
+      if (!prev.has(sessionId)) return prev;
+      const next = new Set(prev);
+      next.delete(sessionId);
+      return next;
+    });
+  }, []);
+  const handleActiveSessionChange = useCallback((sessionId: string | null) => {
+    activeSessionIdRef.current = sessionId;
+  }, []);
+  useSupportRealtime({
+    onCustomerMessage: (msg) => handleIncomingMessages([msg]),
+    sessionsKey: ["admin-support-sessions"],
+    messagesKeyPrefix: ["admin-session-messages"],
+  });
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-1">
@@ -158,7 +204,9 @@ function AdminConsole() {
           >
             {TABS.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.label}
+                {t.id === "support" && newMessageSessionIds.size > 0
+                  ? `${t.label} (${newMessageSessionIds.size} new)`
+                  : t.label}
               </option>
             ))}
           </select>
@@ -187,6 +235,11 @@ function AdminConsole() {
                 >
                   <Icon className="h-4 w-4" aria-hidden />
                   <span>{t.label}</span>
+                  {t.id === "support" && newMessageSessionIds.size > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">
+                      {newMessageSessionIds.size}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -196,7 +249,15 @@ function AdminConsole() {
 
       <div className="min-h-[300px]">
         {tab === "tenants" && <TenantsPanel />}
-        {tab === "support" && <SupportModerationPanel />}
+        {tab === "support" && (
+          <SupportModerationPanel
+            newMessageSessionIds={newMessageSessionIds}
+            onSessionOpened={handleSessionOpened}
+            onIncomingMessages={handleIncomingMessages}
+            seedSeenMessages={seedSeenMessages}
+            onActiveSessionChange={handleActiveSessionChange}
+          />
+        )}
         {tab === "plans" && <PlansPanel />}
         {tab === "matrix" && <PlanMatrixPanel />}
         {tab === "commission" && <CommissionPanel />}

@@ -20,10 +20,22 @@ export interface IncomingSupportMessage {
  */
 export function useSupportRealtime(opts: {
   onCustomerMessage: (msg: IncomingSupportMessage) => void;
+  sessionsKey?: readonly unknown[];
+  messagesKeyPrefix?: readonly unknown[];
 }): void {
   const qc = useQueryClient();
   const callbackRef = useRef(opts.onCustomerMessage);
   callbackRef.current = opts.onCustomerMessage;
+  // Keys are static per surface (merchant queue vs admin console); read them
+  // from a ref so inline array literals never resubscribe the channels.
+  const keysRef = useRef({
+    sessionsKey: opts.sessionsKey ?? ["merchant-support-sessions"],
+    messagesKeyPrefix: opts.messagesKeyPrefix ?? ["session-messages"],
+  });
+  keysRef.current = {
+    sessionsKey: opts.sessionsKey ?? ["merchant-support-sessions"],
+    messagesKeyPrefix: opts.messagesKeyPrefix ?? ["session-messages"],
+  };
 
   useEffect(() => {
     const messagesChannel = supabase
@@ -36,9 +48,11 @@ export function useSupportRealtime(opts: {
           const id = row.id;
           const role = row.role;
           const sessionId = row.session_id;
-          qc.invalidateQueries({ queryKey: ["merchant-support-sessions"] });
+          qc.invalidateQueries({ queryKey: keysRef.current.sessionsKey as unknown[] });
           if (typeof sessionId === "string") {
-            qc.invalidateQueries({ queryKey: ["session-messages", sessionId] });
+            qc.invalidateQueries({
+              queryKey: [...keysRef.current.messagesKeyPrefix, sessionId] as unknown[],
+            });
           }
           if (typeof id === "string" && typeof role === "string" && typeof sessionId === "string") {
             callbackRef.current({ id, role, sessionId });
@@ -53,7 +67,7 @@ export function useSupportRealtime(opts: {
         "postgres_changes" as never,
         { event: "UPDATE", schema: "public", table: "conversation_sessions" } as never,
         (() => {
-          qc.invalidateQueries({ queryKey: ["merchant-support-sessions"] });
+          qc.invalidateQueries({ queryKey: keysRef.current.sessionsKey as unknown[] });
         }) as never,
       )
       .subscribe();

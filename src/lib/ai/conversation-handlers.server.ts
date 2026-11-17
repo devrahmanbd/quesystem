@@ -86,6 +86,12 @@ export const updateSessionTriageSchema = z
     message: "At least one of priority, status, or internalNotes is required",
   });
 
+export const addSupportNoteSchema = z.object({
+  sessionId: idSchema,
+  note: z.string().trim().min(1).max(2000),
+  authorId: idSchema.optional(),
+});
+
 export const submitMessageFeedbackSchema = z.object({
   messageId: idSchema,
   sessionId: idSchema,
@@ -406,3 +412,131 @@ export async function handleListAdminSessionMessages(input: z.infer<typeof sessi
     throw new ConversationError("Failed to load session messages.");
   }
 }
+export interface SupportModerationStats {
+  totalTokens: number;
+  avgLatencyMs: number | null;
+  satisfactionAvg: number | null;
+  ratedSessions: number;
+  sessionsConsidered: number;
+  messagesConsidered: number;
+  messagesCapped: boolean;
+  sessionsCapped: boolean;
+}
+
+const STATS_LIMIT = 5000;
+
+/**
+ * Moderation console stats (TODO 10.3): all-time aggregates over the most
+ * recent STATS_LIMIT rows, with capped flags so the UI can label partial
+ * coverage honestly instead of implying exact totals.
+ */
+export async function handleGetSupportModerationStats(deps: DbDeps): Promise<SupportModerationStats> {
+  try {
+    const { supabase } = deps;
+    const { data: messages, error: msgErr } = await supabase
+      .from("conversation_messages")
+      .select("tokens_used, latency_ms, role")
+      .order("created_at", { ascending: false })
+      .limit(STATS_LIMIT);
+    if (msgErr) throw new Error(msgErr.message);
+    const rows = messages ?? [];
+    let totalTokens = 0;
+    const latencies: number[] = [];
+    for (const m of rows) {
+      totalTokens += Number(m.tokens_used ?? 0);
+      if (m.role === "assistant" && typeof m.latency_ms === "number" && m.latency_ms > 0) {
+        latencies.push(m.latency_ms);
+      }
+    }
+    const { data: sessions, error: sessErr } = await supabase
+      .from("conversation_sessions")
+      .select("satisfaction_rating")
+      .order("created_at", { ascending: false })
+      .limit(STATS_LIMIT);
+    if (sessErr) throw new Error(sessErr.message);
+    const sessRows = sessions ?? [];
+    const ratings = sessRows
+      .map((s) => s.satisfaction_rating)
+      .filter((r): r is number => typeof r === "number");
+    const avg = (xs: number[]) => (xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length);
+    return {
+      totalTokens,
+      avgLatencyMs: avg(latencies),
+      satisfactionAvg: avg(ratings),
+      ratedSessions: ratings.length,
+      sessionsConsidered: sessRows.length,
+      messagesConsidered: rows.length,
+      messagesCapped: rows.length >= STATS_LIMIT,
+      sessionsCapped: sessRows.length >= STATS_LIMIT,
+    };
+  } catch (error) {
+    if (error instanceof ConversationError) throw error;
+    logHandlerError("getSupportModerationStats", error);
+    throw new ConversationError("Failed to load moderation stats.");
+  }
+}
+
+export interface SupportNoteRow {
+  id: string;
+  authorId: string | null;
+  note: string;
+  createdAt: string;
+}
+
+/**
+ * Coordination note (TODO 10.3): an append-only audit_log entry, not an
+ * overwrite of the session's single internal_notes field. audit_log is
+ * super-admin-only by RLS, which is exactly the audience for cross-team
+ * coordination notes; the entries also surface in the console's Audit tab.
+ */
+export async function handleAddSupportNote(
+  input: z.infer<typeof addSupportNoteSchema>,
+  deps: DbDeps,
+) {
+  try {
+    const { supabase } = deps;
+    const { error } = await supabase.from("audit_log").insert({
+      actor_id: input.authorId ?? null,
+      action: "support_note",
+      target_type: "conversation_session",
+      target_id: input.sessionId,
+      metadata: { note: input.note },
+    });
+    if (error) throw new Error(error.message);
+    return { success: true };
+  } catch (error) {
+    if (error instanceof ConversationError) throw error;
+    logHandlerError("addSupportNote", error);
+    throw new ConversationError("Failed to save coordination note.");
+  }
+}
+
+export async function handleListSupportNotes(
+  input: z.infer<typeof sessionIdSchema>,
+  deps: DbDeps,
+): Promise<SupportNoteRow[]> {
+  try {
+    const { supabase } = deps;
+    const { data, error } = await supabase
+      .from("audit_log")
+      .select("id, actor_id, metadata, created_at")
+      .eq("action", "support_note")
+      .eq("target_id", input.sessionId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      authorId: row.actor_id,
+      note: typeof (row.metadata as { note?: unknown })?.note === "string"
+        ? (row.metadata as { note: string }).note
+        : "",
+      createdAt: row.created_at,
+    }));
+  } catch (error) {
+    if (error instanceof ConversationError) throw error;
+    logHandlerError("listSupportNotes", error);
+    throw new ConversationError("Failed to load coordination notes.");
+  }
+}
+
