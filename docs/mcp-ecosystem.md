@@ -2,7 +2,9 @@
 
 **Version:** 1.0.0 | **Last updated:** August 2026 | **Maintained by:** QUE Platform Team
 
-The QUE MCP Ecosystem extends the booking platform into AI agent workflows. Connect Claude, Cursor, VS Code, or any MCP-compatible client to QUE for booking management, event type operations, availability queries, customer management, and integration automation.
+> **Status — unverified and unhosted (2026-11-17, claim-ledger row 10).** An MCP server implementation exists in `apps/mcp-server` (19-tool registry, stdio + Streamable HTTP transports). It has never been built, test-run, or deployed in any verified pass, and no hosted endpoint serves it. This document describes the implementation as written, not a shipped service. Do not follow the setup steps below until TODO item 4.2 verifies the server (build, tests, handler review, deployment). Public copy must not claim a native or hosted MCP server until the ledger graduates this row.
+
+The QUE MCP Ecosystem is designed to extend the booking platform into AI agent workflows. It describes connecting Claude, Cursor, VS Code, or any MCP-compatible client to QUE for booking management, event type operations, availability queries, customer management, and integration automation.
 
 ---
 
@@ -46,7 +48,7 @@ The QUE MCP Ecosystem extends the booking platform into AI agent workflows. Conn
 | Transport | Use Case | Auth |
 |-----------|----------|------|
 | **stdio** | Local self-hosted (Claude Desktop, Cursor, VS Code) | `QUE_API_KEY` env var |
-| **Streamable HTTP** | Hosted deployment (`mcp.que.qubickle.com`) | Bearer token in Authorization header |
+| **Streamable HTTP** | Planned hosted deployment (no live endpoint) | Bearer token in Authorization header |
 
 Both modes share the same tool registry, scope enforcement, and rate limiting inherited from your API key's tier.
 
@@ -105,7 +107,7 @@ Both modes share the same tool registry, scope enforcement, and rate limiting in
 
 ---
 
-## Quick Start
+## Quick Start (unverified — see the status note above)
 
 ### 1. Generate an API Key
 
@@ -155,7 +157,7 @@ pnpm build
 }
 ```
 
-**Hosted HTTP** — For shared/team deployments:
+**Planned hosted HTTP** — For future shared/team deployments (no live endpoint):
 
 ```bash
 node dist/index.js --mode http --port 4322 --api-key que_live_xxxxx

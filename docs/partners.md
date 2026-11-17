@@ -207,7 +207,6 @@ All partner apps must:
 |----------|-----|
 | API Reference | `/docs/api-v1` |
 | Webhook Catalog | `/docs/webhook-event-catalog` |
-| MCP Server Docs | `/docs/mcp` |
 | SDK Documentation | `@que/sdk` npm package |
 | Partner Support | partners@qubickle.com |
 

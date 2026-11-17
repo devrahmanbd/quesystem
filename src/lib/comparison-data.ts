@@ -57,13 +57,6 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
         note: "Automatically blocks room for sanitization between procedures",
       },
       {
-        feature: "Model Context Protocol (MCP) AI Tooling",
-        que: "✅ Native Built-in Server",
-        competitor: "❌ None",
-        importance: "high",
-        note: "Allows AI agents to safely check capacity and schedule",
-      },
-      {
         feature: "White-Label Brand Storefront (Visual CMS)",
         que: "✅ Sub-300KB SSR CMS",
         competitor: "❌ Calendly Branded URL",
@@ -88,7 +81,6 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
     prosQue: [
       "Atomic 3-way resource constraint eliminates double-booked rooms",
       "Stripe pre-auth card holds cut no-shows by up to 85%",
-      "Native MCP server connects directly to local AI agents",
       "Editorial visual builder on your own sovereign domain",
       "Direct carrier SMS notifications without third-party markup",
     ],
@@ -150,13 +142,6 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
         note: "Signed waivers and clinical history attached to appointment record",
       },
       {
-        feature: "Native Model Context Protocol (MCP) Server",
-        que: "✅ Built-in Zero-Config",
-        competitor: "⚠️ API / Webhook Layer Only",
-        importance: "high",
-        note: "Allows local LLMs to query capacity and schedule securely",
-      },
-      {
         feature: "Multi-Tenant RLS & Sub-Second PITR",
         que: "✅ 100% Table RLS Coverage",
         competitor: "⚠️ Application-level isolation",
@@ -175,7 +160,6 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
       "Zero-code setup for physical clinics, medspas, and salons",
       "Atomic staff ∩ room ∩ machine constraint solver",
       "Pre-built reception floor views with live status tracking",
-      "Native MCP server for agentic AI scheduling",
       "Integrated visual CMS for high-converting landing pages",
     ],
     consCompetitor: [
@@ -193,9 +177,9 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
           "QUE provides self-hosted blue-green Docker deployments with complete data sovereignty and PostgreSQL Row-Level Security, giving you 100% data ownership while providing enterprise physical floor management out of the box.",
       },
       {
-        question: "How does QUE's Model Context Protocol (MCP) server work?",
+        question: "How does QUE prevent double-bookings across staff, rooms, and equipment?",
         answer:
-          "QUE includes a native MCP server that exposes tools like check_capacity and create_booking directly to Claude, ChatGPT, or local LLM agents, allowing AI assistants to act as autonomous personal receptionists without secret leakage.",
+          "QUE checks availability and creates the booking inside one database transaction guarded by advisory locks, re-checking the slot immediately before inserting — so two requests for the same slot cannot both succeed.",
       },
     ],
   },
@@ -231,11 +215,11 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
         note: "Zero third-party branding or forced platform headers",
       },
       {
-        feature: "AI Citability & MCP Integration",
-        que: "✅ Native MCP Server",
-        competitor: "❌ None",
+        feature: "White-Label Brand Storefront (Visual CMS)",
+        que: "✅ Sub-300KB SSR CMS",
+        competitor: "❌ None (Squarespace embed)",
         importance: "high",
-        note: "Autonomous scheduling assistance via AI agents",
+        note: "Editorial visual builder on your own sovereign domain",
       },
       {
         feature: "Zero Marketplace Fee Guarantee",
@@ -256,7 +240,6 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
       "Sluggish legacy UI that causes mobile drop-offs",
       "Tightly coupled to Squarespace's billing and account system",
       "Limited physical equipment constraint logic",
-      "No developer SDK or Model Context Protocol tooling",
     ],
     whenToChooseCompetitor:
       "Choose Acuity if you are already deeply entrenched in the Squarespace website ecosystem and don't require high-speed mobile checkouts or multi-resource room constraints.",

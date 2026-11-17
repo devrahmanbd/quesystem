@@ -135,7 +135,7 @@ graph TD
 | **Personal Brands** | `QUE` | `paymentIntegration`| `Direct Stripe / Apple Pay Checkout` | Ranks for paid consultation scheduling |
 | **Business Owners** | `QUE` | `accessGovernance` | `Role-Based Access Control (RBAC)` | Captures enterprise security searches |
 | **Business Owners** | `QUE` | `deploymentTarget` | `Self-Hosted Docker Blue-Green Cluster` | Dominates data-sovereign search queries |
-| **Busy Professionals**| `QUE` | `agentInterface` | `Model Context Protocol (apps/mcp-server)` | Ranks for AI scheduling assistant searches |
+| **Busy Professionals**| `QUE` | `agentInterface` | `Model Context Protocol (apps/mcp-server, planned — unverified, unhosted)` | Ranks for AI scheduling assistant searches |
 | **Busy Professionals**| `QUE` | `worklineTriage` | `Real-Time Now / Next / At-Risk States` | Solves executive calendar chaos queries |
 
 ---

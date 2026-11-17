@@ -181,7 +181,7 @@ function CompareSlugPage() {
                 atomic Cartesian join before generating available slots, guaranteeing that an appointment cannot be
                 reserved unless staff, room, and equipment are simultaneously free. Furthermore, QUE connects directly
                 to business Stripe accounts with zero marketplace take-rates and supports self-hosted Docker
-                deployments with sub-second Point-In-Time Recovery (PITR) and Model Context Protocol (MCP) tooling.
+                deployments with sub-second Point-In-Time Recovery (PITR).
               </p>
             </div>
           </div>

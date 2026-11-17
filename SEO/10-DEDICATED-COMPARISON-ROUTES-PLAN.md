@@ -17,7 +17,7 @@ In modern search engine and answer engine dynamics (AEO/GEO), users searching fo
 
 Competitors like Calendly and Cal.com dominate generic 1-on-1 meeting links, while Acuity and Fresha dominate beauty/wellness appointments. However:
 1. **Calendly & Cal.com** fail completely at **multi-resource physical capacity** (locking practitioner + treatment room + device simultaneously).
-2. **Fresha & Acuity** impose lock-in via marketplace take-rates (Fresha's 20% marketplace fee on new clients) or lack developer-grade self-hosting and MCP agentic integration.
+2. **Fresha & Acuity** impose lock-in via marketplace take-rates (Fresha's 20% marketplace fee on new clients) or lack developer-grade self-hosting. (MCP agentic integration is planned for QUE, not shipped.)
 
 QUE sits at the intersection: **an autonomous personal assistant and SaaS Cloud CMS for appointment management** that combines Cal.com's developer extensibility with enterprise-grade multi-resource constraint scheduling and zero marketplace commission.
 
@@ -66,7 +66,7 @@ QUE sits at the intersection: **an autonomous personal assistant and SaaS Cloud 
   - *Differentiator:* Cal.com is exceptional for SaaS sales and remote team 1-on-1s. However, it lacks clinic workflows: medical intake waivers, chair sanitation buffers, walk-in status boards, and role-based staff views that shield gross payroll from floor practitioners.
 - **Key Proof Points:**
   1. **Built-in Physical Workspaces:** Pre-built roles for Front Desk Reception, Specialist Staff, and Executive Business Owner.
-  2. **Native MCP Server & Agentic Integration:** Built-in Model Context Protocol (MCP) server allowing autonomous AI assistants to inspect capacity and book appointments safely.
+  2. **MCP Server (planned, unverified):** An MCP server implementation exists in-repo (`apps/mcp-server`); it is unverified and unhosted, and no public claim may be made until item 4.2 verifies it.
   3. **Enterprise RPO/RTO Invariants:** Multi-tenant RLS across 100% of tables with automated WAL gap tracking and sub-second PITR.
 
 ---
@@ -109,7 +109,7 @@ QUE sits at the intersection: **an autonomous personal assistant and SaaS Cloud 
 | **3-Way Constraint Engine** (Staff + Room + Machine) | ✅ Native Atomic | ❌ Single person only | ❌ Complex workarounds | ⚠️ Partial (Rooms only) | ⚠️ Partial |
 | **Marketplace Commission** | **0% (Sovereign)** | 0% | 0% | 0% | **20% on new clients** |
 | **Stripe Card Holds & Pre-Auth Deposits** | ✅ Native Zero-Friction | ⚠️ Add-on Stripe | ⚠️ Basic Stripe | ✅ Basic | ✅ Fresha Pay Only |
-| **AI Citability / MCP Server Integration** | ✅ Native Model Context Protocol | ❌ None | ⚠️ API / Webhooks only | ❌ None | ❌ None |
+| **AI Citability / MCP Server Integration** | 🚧 Planned (unverified, unhosted) | ❌ None | ⚠️ API / Webhooks only | ❌ None | ❌ None |
 | **Self-Hosting / Data Immortality** | ✅ Blue-green Docker + Postgres RLS | ❌ Closed SaaS | ✅ Open Source Core | ❌ Closed SaaS | ❌ Closed SaaS |
 | **Sanitization & Clean-down Buffers** | ✅ Automated per-service | ⚠️ Post-meeting buffer | ⚠️ Post-meeting buffer | ✅ Basic buffer | ✅ Basic buffer |
 | **Role-Gated Workspaces** (Shield Payroll from Staff) | ✅ Native (Owner/Staff/Client) | ❌ Team admin only | ⚠️ Team admin only | ⚠️ Basic permissions | ⚠️ Basic permissions |

@@ -70,7 +70,7 @@ graph TD
 2. **Salons, Spas & Estheticians:** Protects chair earnings with automated Stripe card pre-authorization holds, stopping ghosting while charging zero marketplace commission.
 3. **Personal Brand Owners & Coaches:** Replaces off-the-shelf calendar widgets with a bespoke, custom-domain booking storefront powered by our sub-300KB SSR visual CMS.
 4. **Business Owners & Agencies:** Centralizes multi-location branch routing, team calendar sync, and complete audit logging in the cloud or self-hosted via Docker.
-5. **Busy Professionals & Executives:** Operates as a 24/7 personal scheduling concierge that ends back-and-forth emails, enforces deep work recovery buffers, and integrates with AI assistants via MCP.
+5. **Busy Professionals & Executives:** Operates as a 24/7 personal scheduling concierge that ends back-and-forth emails, enforces deep work recovery buffers, and will integrate with AI assistants via MCP once the server is verified and hosted (planned).
 
 ---
 

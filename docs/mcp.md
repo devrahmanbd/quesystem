@@ -1,23 +1,25 @@
 # QUE MCP Server
 
-AI agent integration via the [Model Context Protocol (MCP)](https://modelcontextprotocol.io). Connect Claude, Cursor, VS Code, or any MCP-compatible client to QUE for booking management, event type operations, availability queries, and customer management.
+> **Status — unverified and unhosted (2026-11-17, claim-ledger row 10).** An MCP server implementation exists in `apps/mcp-server` (19-tool registry, stdio + Streamable HTTP transports). It has never been built, test-run, or deployed in any verified pass, and no hosted endpoint serves it. This document describes the implementation as written, not a shipped service. Do not follow the setup steps below until TODO item 4.2 verifies the server (build, tests, handler review, deployment). Public copy must not claim a native or hosted MCP server until the ledger graduates this row.
+
+AI agent integration via the [Model Context Protocol (MCP)](https://modelcontextprotocol.io). This document describes connecting Claude, Cursor, VS Code, or any MCP-compatible client to QUE for booking management, event type operations, availability queries, and customer management.
 
 ---
 
 ## Overview
 
-The QUE MCP server exposes the full QUE API v1 surface as MCP tools. It supports two transport modes:
+The QUE MCP server implementation is designed to expose the full QUE API v1 surface as MCP tools. It supports two transport modes:
 
 | Mode | Use Case | Auth |
 |------|----------|------|
 | **stdio** | Local self-hosted (Claude Desktop, Cursor, VS Code) | `QUE_API_KEY` env var |
-| **Streamable HTTP** | Hosted deployment (`mcp.que.qubickle.com`) | Bearer token in Authorization header |
+| **Streamable HTTP** | Planned hosted deployment (no live endpoint) | Bearer token in Authorization header |
 
 Both modes share the same tool registry, scope enforcement, and rate limiting inherited from your API key's tier.
 
 ---
 
-## Quick Start
+## Quick Start (unverified — see the status note above)
 
 ### 1. Generate an API Key
 
@@ -118,9 +120,9 @@ Add to `.vscode/mcp.json` in your workspace:
 
 ---
 
-## Streamable HTTP Transport (Hosted)
+## Streamable HTTP Transport (planned hosted deployment — no live endpoint)
 
-For remote deployment on `mcp.que.qubickle.com` or similar.
+For a future remote deployment (no live endpoint serves QUE MCP traffic today).
 
 ### Start the Server
 

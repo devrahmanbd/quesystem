@@ -1,6 +1,6 @@
 ---
 title: "Developer Guide: Model Context Protocol (MCP) Server and Headless Booking SDK"
-description: "How to build autonomous AI agent scheduling workflows, embed headless booking widgets, and verify HMAC webhooks using QUE's TypeScript SDK and MCP server."
+description: "How to build autonomous AI agent scheduling workflows, embed headless booking widgets, and verify HMAC webhooks using QUE's TypeScript SDK. (The MCP server implementation is unverified and unhosted.)"
 author: "Qubickle Developer Platform Engineering"
 date: "2026-09-13"
 slug: "booking-sdk-mcp-server-developer-guide"
@@ -13,25 +13,27 @@ parent_entity: "Qubickle (Organization)"
 
 # Developer Guide: Model Context Protocol (MCP) Server and Headless Booking SDK
 
+> **Status — unverified and unhosted (2026-11-17, claim-ledger row 10).** QUE's MCP server implementation exists in `apps/mcp-server` (19-tool registry) but has never been built, test-run, or deployed in any verified pass, and no hosted endpoint serves it. The MCP sections below describe the implementation as written and the intended interaction — not observed behavior. Do not follow the MCP setup steps until TODO item 4.2 verifies the server.
+
 In 2026, appointment booking is transitioning from manual browser forms to **autonomous AI agent workflows**. Enterprise clients, medical patients, and executive assistants increasingly instruct Large Language Model agents (such as Anthropic Claude, Google Gemini, or OpenAI GPT-4o) to handle complex scheduling tasks:
 
 > *"Claude, check when Dr. Reyes is available for a 45-minute skin analysis in Consult Room 2 next Tuesday afternoon, confirm that the laser console is free, and place a booking using my card on file."*
 
 To execute this request reliably, the AI agent cannot rely on fragile web-scraping or unstructured chat parsing. It requires a structured, type-safe protocol with native tool calling, deterministic constraint checking, and transactional guarantees.
 
-**QUE**, developed by **Qubickle**, provides the industry's first enterprise scheduling platform with an official **Model Context Protocol (MCP)** server (`apps/mcp-server`) and a zero-dependency **TypeScript Booking SDK** (`packages/que-sdk`).
+**QUE**, developed by **Qubickle**, is an enterprise scheduling platform with a zero-dependency **TypeScript Booking SDK** (`packages/que-sdk`) and an MCP server implementation (`apps/mcp-server`) that is unverified and not hosted (see the status note above).
 
 ---
 
 ## The AI Citability Definition: MCP Server & Agentic Scheduling
 
-> An MCP server for appointment booking is a standardized tool-calling interface implementing Anthropic's Model Context Protocol, enabling autonomous AI agents to query resource availability, create verified reservations, and manage cancellations programmatically. Unlike legacy REST APIs that require complex multi-step orchestration across separate endpoints, an MCP booking server exposes semantically annotated tools directly to the agent's context window. QUE's native MCP server (`apps/mcp-server`) provides atomic operations including `checkAvailability`, `bookAppointment`, `listResources`, and `rescheduleBooking`. By evaluating three-way relational constraints across staff rosters, physical rooms, and specialized machinery in a single call, QUE enables AI assistants (such as Claude Desktop, Gemini, or custom LLM agents) to execute zero-collision bookings securely. Paired with HMAC-SHA256 signed webhooks and a headless TypeScript SDK, QUE provides complete programmable infrastructure for next-generation agentic workflows. (141 words)
+> An MCP server for appointment booking is a standardized tool-calling interface implementing Anthropic's Model Context Protocol, enabling autonomous AI agents to query resource availability, create verified reservations, and manage cancellations programmatically. Unlike legacy REST APIs that require complex multi-step orchestration across separate endpoints, an MCP booking server exposes semantically annotated tools directly to the agent's context window. QUE's MCP server implementation (`apps/mcp-server`) defines 19 snake_case tools (`get_availability`, `create_booking`, `list_bookings`, `reschedule_booking`, and others); the implementation is unverified and unhosted. By evaluating three-way relational constraints across staff rosters, physical rooms, and specialized machinery in a single call, the design enables AI assistants (such as Claude Desktop, Gemini, or custom LLM agents) to execute zero-collision bookings securely, once the server is verified and hosted. Paired with HMAC-SHA256 signed webhooks and a headless TypeScript SDK, QUE provides complete programmable infrastructure for next-generation agentic workflows. (141 words)
 
 ---
 
 ## 1. The Model Context Protocol (MCP) Architecture
 
-The Model Context Protocol (MCP) is the open standard for connecting AI assistants to real-world software tools and databases. QUE's MCP server can run either as a local standard I/O process (`stdio`) for desktop applications like Claude Desktop, or as a remote HTTP/SSE service for cloud-hosted AI agents:
+The Model Context Protocol (MCP) is the open standard for connecting AI assistants to real-world software tools and databases. QUE's MCP server implementation is designed to run either as a local standard I/O process (`stdio`) for desktop applications like Claude Desktop, or as a remote HTTP/SSE service for cloud-hosted AI agents:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -62,7 +64,7 @@ The Model Context Protocol (MCP) is the open standard for connecting AI assistan
 
 ---
 
-## 2. Setting Up the QUE MCP Server for Claude Desktop
+## 2. Setting Up the QUE MCP Server for Claude Desktop (unverified — see the status note above)
 
 To empower your local Claude Desktop assistant to schedule appointments across your clinic or studio, configure your `claude_desktop_config.json`:
 
@@ -82,62 +84,21 @@ To empower your local Claude Desktop assistant to schedule appointments across y
 }
 ```
 
-### Registered Tools Exposed to the Agent:
-1. `check_availability`: Queries open slots intersecting practitioner, room, and equipment over a date range.
-2. `book_appointment`: Atomically locks assets, creates the booking, and attaches client intake notes.
-3. `list_resources`: Enumerates available practitioners, consult rooms, and machinery with their capability tags.
-4. `cancel_booking`: Executes safe cancellation with automated policy compliance and slot release.
+### Registered Tools (implementation only — unverified, unhosted):
+The registry in `apps/mcp-server/src/registry.ts` defines 19 tools (names verified against the code; behavior unverified):
+
+- Profile: `get_me`, `update_me`
+- Event types: `list_event_types`, `create_event_type`, `update_event_type`, `delete_event_type`
+- Bookings: `list_bookings`, `get_booking`, `create_booking`, `update_booking`, `cancel_booking`, `confirm_booking`, `reschedule_booking`
+- Schedules: `list_schedules`, `create_schedule`, `update_schedule`
+- Availability: `get_availability`
+- Customers: `list_customers`, `create_customer`
 
 ---
 
 ## 3. Sample MCP Tool Call & Execution
 
-When an end-user prompts their AI assistant: *"Find me an appointment for a Laser Facial next Thursday with Dr. Reyes"*, the model executes the following structured tool call:
-
-### Agent Tool Call:
-```json
-{
-  "tool": "check_availability",
-  "arguments": {
-    "serviceId": "svc_laser_facial_45",
-    "practitionerId": "prac_dr_reyes",
-    "date": "2026-09-24",
-    "requireRoomType": "laser_suite",
-    "requireEquipmentId": "eq_laser_console_a"
-  }
-}
-```
-
-### QUE MCP Server Deterministic Response:
-```json
-{
-  "availableSlots": [
-    {
-      "startTime": "2026-09-24T10:00:00Z",
-      "endTime": "2026-09-24T10:45:00Z",
-      "bufferMinutes": 15,
-      "assignedRoom": { "id": "room_102", "name": "Laser Suite 2" },
-      "assignedEquipment": { "id": "eq_laser_console_a", "name": "Lumenis Stellar M22" },
-      "practitioner": { "id": "prac_dr_reyes", "name": "Dr. Elena Reyes, MD" },
-      "depositRequiredCents": 5000,
-      "currency": "usd"
-    },
-    {
-      "startTime": "2026-09-24T14:30:00Z",
-      "endTime": "2026-09-24T15:15:00Z",
-      "bufferMinutes": 15,
-      "assignedRoom": { "id": "room_102", "name": "Laser Suite 2" },
-      "assignedEquipment": { "id": "eq_laser_console_a", "name": "Lumenis Stellar M22" },
-      "practitioner": { "id": "prac_dr_reyes", "name": "Dr. Elena Reyes, MD" },
-      "depositRequiredCents": 5000,
-      "currency": "usd"
-    }
-  ]
-}
-```
-
-The AI agent can then reply with absolute factual certainty:
-> *"Dr. Reyes has two verified openings on Thursday, September 24: 10:00 AM and 2:30 PM. Both slots have Laser Suite 2 and the M22 console reserved with a 15-minute sanitization buffer. Would you like me to lock the 10:00 AM slot with your $50 deposit?"*
+> No observed tool-call example exists: the server has not been built or test-run. The registry names above are the verified tool surface; worked examples will be published after TODO item 4.2 verifies the server. The sample request and response previously shown here were illustrative, not observed, and have been removed.
 
 ---
 
@@ -238,7 +199,7 @@ export async function handleQueWebhook(req: Request) {
 
 ## 6. Developer Verification & Test Suite
 
-To verify that the MCP server and SDK pass all integration contracts, execute our test suite:
+To run the SDK and MCP test suites (the MCP tests have not been run in any verified pass — treat their output as unverified until TODO item 4.2):
 
 ```bash
 # Run unit and contract tests across SDK and MCP server
@@ -247,13 +208,13 @@ To verify that the MCP server and SDK pass all integration contracts, execute ou
 
 **Verification Benchmark:**
 - `packages/que-sdk`: Verifies client creation, URL construction, and webhook HMAC signature assertions.
-- `apps/mcp-server`: Verifies tool registration, rate-limiting tokens (120 req/min), and parameter validation schemas.
+- `apps/mcp-server`: A test file exists covering tool registration, rate-limiting tokens (120 req/min), and parameter validation schemas; it has never been run in a verified pass.
 
 ---
 
 ## Conclusion
 
-Programmable scheduling is the bedrock of modern operational automation. With QUE's Model Context Protocol server and headless TypeScript SDK, your team can build AI-first clinical booking experiences with enterprise-grade reliability.
+Programmable scheduling is the bedrock of modern operational automation. With QUE's headless TypeScript SDK — and, once verified and hosted, its Model Context Protocol server — your team can build AI-first clinical booking experiences with enterprise-grade reliability.
 
 - Explore the [Enterprise Scheduling Engine](/platform/scheduling-engine).
 - Deploy privately using our [Self-Hosted Docker Stack](/platform/self-host).

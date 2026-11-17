@@ -1,6 +1,6 @@
 # QUE Claim Ledger
 
-Audited: August 2026. This ledger is the source of truth for what the marketing site may claim
+Audited: August 2026; row 10 added 2026-11-17. This ledger is the source of truth for what the marketing site may claim
 about QUE's product capability. Every marketing claim on public pages must trace to one of the
 three statuses below. This document is also the place to log evidence when a claim graduates.
 
@@ -15,6 +15,7 @@ three statuses below. This document is also the place to log evidence when a cla
 | 7 | SOC 2 Type II | "SOC 2 Type II in progress" | **Kept, factual** | SOC 2 Type II in progress | Status updates when the audit completes |
 | 8 | GDPR alignment | "GDPR-ready" | **Softened** | "GDPR-aligned controls" | DPA template + customer data export/deletion verification |
 | 9 | ISO 27001 | "ISO 27001 roadmap shared on request" | **Kept, factual** | ISO 27001 roadmap shared on request | Certification or formal audit engagement |
+| 10 | MCP server (Model Context Protocol) | "Native MCP server", "QUE includes a native MCP server", hosted quick-start at `mcp.que.qubickle.com` | **Softened** | No MCP claim in public copy. The server implementation exists in-repo (`apps/mcp-server`, 19-tool registry) but is unverified and unhosted. | Server builds, its tests pass, handlers reach API v1, and a hosted endpoint serves traffic; then the ledger is updated first |
 
 ## Rules
 

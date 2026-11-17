@@ -111,9 +111,9 @@ function AdminHardeningGatePage() {
       id: 24,
       name: "MCP Server",
       icon: ServerCrash,
-      status: "pass",
-      description: "19 tools, per-tool rate limits, scope enforcement",
-      tests: 20,
+      status: "pending",
+      description: "19-tool registry in-repo; unverified, unhosted — claim-ledger row 10",
+      tests: 0,
     },
     {
       id: 25,

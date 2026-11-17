@@ -53,7 +53,6 @@ In accordance with Google's updated Search Essentials and primary-source schema 
         "Live Operational Floor Workline (Now, Next, At-Risk States)",
         "Self-Hosted Docker Stack with Zero-Downtime Blue-Green Rollback",
         "Visual CMS Page Builder with Sub-300KB Zero-Jank Public Renderer",
-        "Native Model Context Protocol (MCP) Server for AI Agent Scheduling",
         "Stripe Pre-Authorized Deposit Holds and No-Show Penalty Protection",
         "Multi-Tenant PostgreSQL Row-Level Security (RLS) Isolation",
         "Direct Carrier Telephony SMS Dispatching"
@@ -192,9 +191,9 @@ In accordance with Google's updated Search Essentials and primary-source schema 
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "Integrating the QUE Model Context Protocol (MCP) Server for AI Agent Scheduling",
-  "alternativeHeadline": "Building Autonomous Appointment Booking Workflows with Anthropic Claude, Gemini, and QUE MCP Server",
-  "description": "A comprehensive engineering guide to connecting AI agents directly to QUE booking infrastructure using the standardized Model Context Protocol (MCP) transport.",
+  "headline": "QUE MCP Server Implementation and Headless Booking SDK: Developer Guide",
+  "alternativeHeadline": "Building Autonomous Appointment Booking Workflows with QUE's Headless SDK (MCP Support Planned)",
+  "description": "A developer guide to QUE's headless booking SDK and MCP server implementation. The MCP server is unverified and unhosted; the guide describes the implementation as written, not a shipped service.",
   "inLanguage": "en-US",
   "author": {
     "@type": "Organization",

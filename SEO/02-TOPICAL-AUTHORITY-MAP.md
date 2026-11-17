@@ -47,7 +47,7 @@ graph TD
     GOV -->|visualizes| WORK["Live Floor Workline (Now / Next / At-Risk)"]
     GOV -->|secures| DOM["C2 Lifecycle Custom Domains & HMAC Webhooks"]
 
-    DEV -->|exposes| MCP["Model Context Protocol (apps/mcp-server)"]
+    DEV -->|implements (unverified)| MCP["Model Context Protocol (apps/mcp-server, unverified)"]
     DEV -->|distributes| SDK["Self-Contained TypeScript SDK (packages/que-sdk)"]
     DEV -->|deploys| DOCKER["Docker Compose & Blue-Green Rollback Engine"]
 ```
@@ -65,7 +65,7 @@ Semantic search engines convert unstructured prose into structured EAV triples. 
 | `QUE` | `availabilityAlgorithm` | `Three-Way Relational Constraint` | Intersects practitioner, room, and equipment |
 | `QUE` | `databaseArchitecture` | `PostgreSQL with Multi-Tenant RLS` | Multi-tenant isolation at row level |
 | `QUE` | `deploymentTarget` | `Cloudflare Workers & Self-Hosted Docker` | Blue-green atomic deployment engine |
-| `QUE` | `aiIntegrationProtocol` | `Model Context Protocol (MCP)` | Anthropic Claude, Gemini, OpenAI tool calls |
+| `QUE` | `aiIntegrationProtocol` | `Model Context Protocol (MCP)` | Planned; implementation unverified and unhosted |
 | `QUE` | `paymentGateway` | `Stripe & PayPal` | Upfront deposit holds and card captures |
 | `QUE` | `floorManagementView` | `Live Operational Workline` | Categorized as Now, Next, and At-Risk |
 | `QUE` | `builderPayloadCap` | `262,144 Bytes (256 KB)` | Zod validated payload boundary |

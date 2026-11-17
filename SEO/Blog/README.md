@@ -31,7 +31,7 @@
    - **Salons, Spas & Estheticians:** Chair utilization, booth rental tracking, zero marketplace cuts (Fresha alternative), automated Stripe card holds.
    - **Personal Brand Owners & Coaches:** Custom domain branding, bespoke booking storefronts, sub-300KB SSR visual CMS, upfront paid consultation checkouts.
    - **Business Owners & Multi-Location Agencies:** Role-based access control (RBAC), franchise branch routing, immutable audit logs, Docker self-hosting.
-   - **Busy Professionals & Executives:** 24/7 autonomous personal scheduling concierge, intelligent recovery buffers, deep work shielding, Model Context Protocol (MCP) tool calling.
+   - **Busy Professionals & Executives:** 24/7 autonomous personal scheduling concierge, intelligent recovery buffers, deep work shielding, Model Context Protocol (MCP) tool calling (planned).
 
 2. **Reddit SERP & Community Dominance:**
    - Targets Google's high-ranking "Discussions and Forums" SERP modules.

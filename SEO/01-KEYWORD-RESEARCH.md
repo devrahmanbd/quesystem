@@ -157,7 +157,7 @@ None of Calendly, Cal.com, or HubSpot Meetings rank effectively for queries cont
 While Cal.com has an open-source repo, enterprise users searching for `self hosted appointment scheduling docker` frequently complain about difficult deployment, complex enterprise license gating, and telemetry. QUE provides Docker compose recipes, zero enterprise phone-home locks, and complete Postgres SQL transparency.
 
 ### Gap 3: AI Agent & MCP Tooling
-In 2026, searches for `mcp server appointment booking` and `ai agent scheduling api` have grown by over 340% YoY. QUE is already equipped with an official Model Context Protocol server (`apps/mcp-server`) exposing `checkAvailability`, `bookAppointment`, `listResources`, and `rescheduleBooking`.
+In 2026, searches for `mcp server appointment booking` and `ai agent scheduling api` have grown by over 340% YoY. QUE has an MCP server implementation in-repo (`apps/mcp-server`, 19 snake_case tools) that is unverified and unhosted; no official MCP offering ships today.
 
 ---
 
