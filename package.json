@@ -21,6 +21,8 @@
     "start:node:certification": "QUE_LOAD_LOCAL_ENV=1 RUNTIME=node node scripts/start-node-certification.mjs",
     "start": "bun run start:node",
     "test": "vitest run tests/unit",
+    "test:spec": "bash specs/booking-admission/check.sh",
+    "test:bombadil": "bombadil browser test --headless --no-sandbox --time-limit 2m --output-path /tmp/que-bombadil-run --output-path-overwrite --allow-url 'https://staging.qubickle.com/' --allow-url 'https://staging.qubickle.com/about' --allow-url 'https://staging.qubickle.com/pricing' --allow-url 'https://staging.qubickle.com/features' --allow-url 'https://staging.qubickle.com/why-que' --allow-url 'https://staging.qubickle.com/status' --allow-url 'https://staging.qubickle.com/compare/*' --allow-url 'https://staging.qubickle.com/blog/*' --allow-url 'https://staging.qubickle.com/docs/*' https://staging.qubickle.com bombadil/specification.ts",
     "test:e2e:release-smoke": "bunx playwright test tests/e2e/release-smoke.spec.ts --project=chromium",
     "test:e2e:security": "bunx playwright test tests/e2e/rls-regression.spec.ts tests/e2e/cross-tenant.spec.ts tests/e2e/rbac.spec.ts --project=chromium",
     "test:security:booking-operations-local": "bash scripts/run-p1-booking-operations-rls-local.sh",

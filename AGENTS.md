@@ -10,6 +10,8 @@
 | Lint | `bunx eslint .` |
 | Typecheck | `bunx tsc --noEmit` (non-blocking in CI — `|| true`) |
 | Unit tests | `bun run test` → `vitest run tests/unit` |
+| Formal spec | `bun run test:spec` (TLC model check; skips cleanly without Java) |
+| UI exploration | `bun run test:bombadil` (Bombadil vs staging, 2m, read-only) |
 | Production build | `bun run build:production` (multi-step: scripts + patch + verify) |
 | E2E smoke | `bash scripts/ops/smoke.sh` (builds if needed, starts server, runs Playwright) |
 | E2E release | `bunx playwright test tests/e2e/release-smoke.spec.ts --project=chromium` |
@@ -21,6 +23,64 @@
 **Package manager:** `bun` for local dev. `pnpm@9.15.5` for Docker/CI production builds (`package.json` declares `packageManager: "pnpm@9.15.5"`). The Dockerfile uses `pnpm install --frozen-lockfile`. Do not mix.
 
 **Node:** `>=22.0.0 <23`
+
+## Testing mechanisms
+
+Beyond example-based unit/E2E tests, QUE uses three more mechanisms.
+Each covers a level the others cannot reach.
+
+### TLA+ model checking (`specs/booking-admission/`)
+
+PlusCal specs model concurrency protocols; TLC checks every interleaving.
+The first spec models `create_public_booking_serialized`: fixed-order
+advisory locks + re-check + insert, proving `NoDoubleBooking` and
+deadlock freedom. A naive no-lock variant is the negative control — TLC
+must find its violation, or the model has lost its teeth. Run with
+`bun run test:spec` (exit 2 = toolchain absent, recorded as skipped by
+the launch gate, never as a pass). Specs are committed with their
+translation; checking never mutates the tree. Maintenance contract: if
+the RPC's lock order or re-check changes, the spec changes with it. The
+spec proves the protocol design; the SQL bodies (TODO 1.1) and live
+probes (TODO 1.2) prove the deployed code.
+
+### Property-based testing (`tests/unit/property-harness.ts`)
+
+Seeded, deterministic, zero-dependency: `checkProperty` runs an invariant
+over generated inputs and reports the seed + failing input on failure.
+No shrinking — minimize counterexamples by hand. Current properties:
+the RLHF reward function (bounds, precedence, monotonicity, clamping,
+symmetry) and the RLHF pairing core (filtering, limit, pairing,
+channel, determinism). Property tests live in `tests/unit` and run with
+the suite. fast-check is the follow-up once the pnpm lockfile refresh
+lands; do not grow the harness into a framework.
+
+### Bombadil UI exploration (`bombadil/`)
+
+Bombadil (MIT, Antithesis) autonomously explores the UI checking
+properties: default HTTP/exception/console checks plus QUE properties
+(page titles, `/status` checked-at timestamp). Read-only by
+construction: the CLI `--allow-url` boundary keeps it on public
+marketing pages, clicks inside `<form>` elements are filtered out, and
+no input generator is exported. Runs against staging only, bounded
+(2m default); longer runs belong in a scheduled job, not the suite or
+the launch gate. The npm package is types-only; the binary bundles the
+spec runtime, so no dependency was added. Reproduce a run from its
+trace before fixing; never silence a property. Trial status 2026-11-18: BLOCKED — Bombadil 0.7.10 cannot drive QUE’s pages (see bombadil/README.md); retry on a newer release. Do not weaken the CSP to accommodate the tool.
+
+### Lean: evaluated, not adopted
+
+Lean proves properties of Lean code. QUE has no TypeScript↔Lean bridge,
+so a Lean proof would verify a re-model, not the shipped code — strictly
+less assurance per effort than TLA+ (protocol), property tests (code),
+and Bombadil (UI). Revisit only if a verified bridge appears.
+
+### RL + harness wiring
+
+The RLHF pairing rule lives in the pure core `src/lib/ai/rlhf-pairing.ts`
+(dependency-injected, property-tested); the exporter resolves prompts
+and channels and delegates. The launch gate
+(`tests/scripts/run-launch-gate.ts`) carries a `formal-spec` gate that
+runs `check.sh` and skips only when the toolchain is absent.
 
 ## Architecture
 

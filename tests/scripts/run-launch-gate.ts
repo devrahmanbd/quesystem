@@ -62,7 +62,8 @@ type LaunchGateId =
   | "smoke-test"
   | "observability-baseline"
   | "typescript-clean"
-  | "no-secret-scan-findings";
+  | "no-secret-scan-findings"
+  | "formal-spec";
 
 interface LaunchGate {
   id: LaunchGateId;
@@ -114,6 +115,7 @@ const LAUNCH_GATES: LaunchGate[] = [
   { id: "security-ops", category: "hardening", required: true, description: "Chain hash + Prometheus alerts + playbooks" },
   { id: "compliance", category: "hardening", required: true, description: "GDPR erasure + evidence pack + SECURITY.md" },
   { id: "hardening-gate-suite", category: "hardening", required: true, description: "Composed 65-test gate" },
+  { id: "formal-spec", category: "hardening", required: true, description: "TLA+ booking-admission model check (TLC) + naive negative control" },
   // E2E
   { id: "e2e-public-pages", category: "e2e", required: true, description: "All flagship pages load with correct shell" },
   { id: "e2e-dashboard-personas", category: "e2e", required: true, description: "Dashboard renders for all personas" },
@@ -271,6 +273,29 @@ function checkSecretScan(): LaunchGateResult {
   return makeResult("no-secret-scan-findings", true, "gitleaks enforced in CI (GitHub Actions)", 1, true);
 }
 
+function checkFormalSpec(root: string): LaunchGateResult {
+  const start = Date.now();
+  const specScript = path.join(root, "specs", "booking-admission", "check.sh");
+  if (!fs.existsSync(specScript)) {
+    return makeResult("formal-spec", false, "Spec check script not found", 1, true);
+  }
+  try {
+    execSync("bash specs/booking-admission/check.sh", {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 300_000,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    return makeResult("formal-spec", true, "TLC: protocol clean, naive control violates", Date.now() - start);
+  } catch (err) {
+    const status = (err as { status?: number }).status;
+    if (status === 2) {
+      return makeResult("formal-spec", false, "Skipped: Java/tla2tools toolchain absent", Date.now() - start, true);
+    }
+    return makeResult("formal-spec", false, "TLC check failed", Date.now() - start);
+  }
+}
+
 function checkSmokeTest(root: string): LaunchGateResult {
   const start = Date.now();
   try {
@@ -397,6 +422,9 @@ for (const width of [390, 430, 768, 1024, 1440]) {
 
 // 5. DR checks
 results.push(...checkDr(root));
+
+// 6. Formal methods
+results.push(checkFormalSpec(root));
 
 // Deduplicate (keep first occurrence)
 const seen = new Set<string>();
