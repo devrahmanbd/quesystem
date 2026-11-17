@@ -13,13 +13,17 @@ import { runAgentTurn } from "@/lib/ai/agent-loop.server";
 import {
   ConversationError,
   computeFeedbackReward,
+  handleAddSupportNote,
   handleCustomerMessage,
+  handleGetSupportModerationStats,
   handleHumanAgentMessage,
   handleListAdminSessionMessages,
   handleListAdminSupportSessions,
+  handleListSupportNotes,
   handleSubmitMessageFeedback,
   handleToggleHumanTakeover,
   handleUpdateSessionTriage,
+  addSupportNoteSchema,
   sendCustomerMessageSchema,
   sendHumanAgentMessageSchema,
   sessionIdSchema,
@@ -28,10 +32,12 @@ import {
   updateSessionTriageSchema,
 } from "@/lib/ai/conversation-handlers.server";
 import { rateLimit } from "@/lib/rate-limit.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export {
   ConversationError,
   computeFeedbackReward,
+  addSupportNoteSchema,
   sendCustomerMessageSchema,
   sendHumanAgentMessageSchema,
   sessionIdSchema,
@@ -63,6 +69,22 @@ async function getClientIp(): Promise<string> {
   } catch {
     return "unknown";
   }
+}
+
+
+/**
+ * Super-admin gate for console-exclusive functions (TODO 10.3), mirroring
+ * the RLHF exporter's check: the caller must be authenticated and hold the
+ * super_admin role. The shared merchant-dashboard wrappers stay ungated
+ * (operators need them); that broader question is a separate hardening
+ * decision, not this item.
+ */
+async function assertSuperAdmin(context: any): Promise<void> {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "super_admin",
+  });
+  if (!isAdmin) throw new Error("Forbidden: Super Admin access required");
 }
 
 /**
@@ -118,15 +140,52 @@ export const submitMessageFeedback = createServerFn({ method: "POST" })
 /**
  * Super admin query: Fetches support sessions across all tenants with company metadata.
  */
-export const listAdminSupportSessions = createServerFn({ method: "GET" }).handler(async () =>
-  handleListAdminSupportSessions({ supabase: await getAdminClient() }),
-);
+export const listAdminSupportSessions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertSuperAdmin(context);
+    return handleListAdminSupportSessions({ supabase: await getAdminClient() });
+  });
 
 /**
  * Admin query: Fetches conversation messages for a given session.
  */
 export const listAdminSessionMessages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => sessionIdSchema.parse(data))
-  .handler(async ({ data }) =>
-    handleListAdminSessionMessages(data, { supabase: await getAdminClient() }),
-  );
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context);
+    return handleListAdminSessionMessages(data, { supabase: await getAdminClient() });
+  });
+
+/**
+ * Moderation console stats: token consumption, latency, satisfaction (TODO 10.3).
+ */
+export const getSupportModerationStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertSuperAdmin(context);
+    return handleGetSupportModerationStats({ supabase: await getAdminClient() });
+  });
+
+/**
+ * Coordination notes log: append-only audit_log entries per session (TODO 10.3).
+ */
+export const addSupportNote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => addSupportNoteSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context);
+    return handleAddSupportNote(
+      { ...data, authorId: context.userId },
+      { supabase: await getAdminClient() },
+    );
+  });
+
+export const listSupportNotes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => sessionIdSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context);
+    return handleListSupportNotes(data, { supabase: await getAdminClient() });
+  });

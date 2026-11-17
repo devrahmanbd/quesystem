@@ -7,10 +7,14 @@
  * - Immediate human takeover switch (pause AI / resume AI).
  * - Operator reply console (inject human_agent responses).
  * - Triage manager (priority, status, internal staff notes).
- * - One-click "Export RLHF Dataset" trigger to download fine-tuning JSONL pairs.
+ * - One-click "Download RLHF Training Dataset (.jsonl)" trigger to download fine-tuning JSONL pairs.
+ * - Live stats strip: token consumption, average assistant latency, satisfaction rate.
+ * - Coordination notes log: append-only audit_log entries per session.
+ * - Realtime chime + unread pulses ride the console-level subscription;
+ *   the console passes the shared state down as props.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -29,13 +33,34 @@ import {
 import {
   listAdminSupportSessions,
   listAdminSessionMessages,
+  getSupportModerationStats,
+  listSupportNotes,
+  addSupportNote,
   sendHumanAgentMessage,
   toggleHumanTakeover,
   updateSessionTriage,
 } from "@/lib/ai/conversation.functions";
 import { exportRlhfDataset } from "@/lib/ai/dataset-exporter.server";
 
-export function SupportModerationPanel() {
+const EMPTY_SET: ReadonlySet<string> = new Set();
+const noop = () => {};
+
+export interface SupportModerationPanelProps {
+  newMessageSessionIds?: ReadonlySet<string>;
+  onSessionOpened?: (sessionId: string) => void;
+  onIncomingMessages?: (msgs: { id: string; role: string; sessionId: string }[]) => void;
+  seedSeenMessages?: (ids: string[]) => void;
+  onActiveSessionChange?: (sessionId: string | null) => void;
+}
+
+export function SupportModerationPanel(props: SupportModerationPanelProps) {
+  const {
+    newMessageSessionIds = EMPTY_SET,
+    onSessionOpened = noop,
+    onIncomingMessages = noop,
+    seedSeenMessages = noop,
+    onActiveSessionChange = noop,
+  } = props;
   const qc = useQueryClient();
   const listSessions = useServerFn(listAdminSupportSessions);
   const listMsgs = useServerFn(listAdminSessionMessages);
@@ -43,12 +68,17 @@ export function SupportModerationPanel() {
   const toggleTakeover = useServerFn(toggleHumanTakeover);
   const updateTriage = useServerFn(updateSessionTriage);
   const exportDataset = useServerFn(exportRlhfDataset);
+  const statsFn = useServerFn(getSupportModerationStats);
+  const listNotes = useServerFn(listSupportNotes);
+  const addNote = useServerFn(addSupportNote);
 
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [operatorReply, setOperatorReply] = useState("");
   const [internalNoteDraft, setInternalNoteDraft] = useState("");
   const [filterTenant, setFilterTenant] = useState("");
   const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+  const primedSessionRef = useRef<string | null>(null);
 
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery({
     queryKey: ["admin-support-sessions"],
@@ -147,6 +177,50 @@ export function SupportModerationPanel() {
     },
   });
 
+  const { data: stats } = useQuery({
+    queryKey: ["admin-support-stats"],
+    queryFn: () => statsFn(),
+    refetchInterval: 30_000,
+  });
+
+  const { data: notes = [] } = useQuery({
+    queryKey: ["admin-support-notes", activeSession?.id],
+    queryFn: () => listNotes({ data: { sessionId: activeSession.id } }),
+    enabled: Boolean(activeSession?.id),
+    refetchInterval: 5_000,
+  });
+
+  const addNoteMutation = useMutation({
+    mutationFn: async (note: string) => {
+      if (!activeSession?.id) return;
+      return addNote({ data: { sessionId: activeSession.id, note } });
+    },
+    onSuccess: () => {
+      setNoteDraft("");
+      qc.invalidateQueries({ queryKey: ["admin-support-notes", activeSession?.id] });
+    },
+  });
+
+  useEffect(() => {
+    onActiveSessionChange(activeSession?.id ?? null);
+  }, [activeSession?.id, onActiveSessionChange]);
+
+  // Polling fallback for the chime/pulse path: if the console socket is
+  // down, new user messages in the open session still alert via this
+  // diff. First load seeds the shared seen-set silently so history
+  // never chimes; the console handler deduplicates against Realtime.
+  useEffect(() => {
+    if (!activeSession || msgsLoading) return;
+    if (primedSessionRef.current !== activeSession.id) {
+      seedSeenMessages((messages as any[]).map((m) => m.id));
+      primedSessionRef.current = activeSession.id;
+      return;
+    }
+    onIncomingMessages(
+      (messages as any[]).map((m) => ({ id: m.id, role: m.role, sessionId: activeSession.id })),
+    );
+  }, [messages, activeSession, msgsLoading, onIncomingMessages, seedSeenMessages]);
+
   const handleSendReply = (e: React.FormEvent) => {
     e.preventDefault();
     if (!operatorReply.trim() || sendReplyMutation.isPending) return;
@@ -183,8 +257,26 @@ export function SupportModerationPanel() {
             className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-semibold hover:bg-secondary/80 transition-colors"
           >
             <Download className="w-4 h-4" />
-            {exportMutation.isPending ? "Exporting..." : "Export RLHF Dataset"}
+            {exportMutation.isPending ? "Exporting..." : "Download RLHF Training Dataset (.jsonl)"}
           </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Tokens used</p>
+          <p className="mt-1 text-xl font-semibold text-foreground">{stats ? String(stats.totalTokens) : "…"}</p>
+          <p className="text-[11px] text-muted-foreground">{stats?.messagesCapped ? "latest 5,000 messages" : "all messages"}</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Avg assistant latency</p>
+          <p className="mt-1 text-xl font-semibold text-foreground">{stats?.avgLatencyMs == null ? "—" : `${stats.avgLatencyMs.toFixed(0)} ms`}</p>
+          <p className="text-[11px] text-muted-foreground">assistant replies only</p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Satisfaction rate</p>
+          <p className="mt-1 text-xl font-semibold text-foreground">{stats?.satisfactionAvg == null ? "—" : `${stats.satisfactionAvg.toFixed(1)} / 5`}</p>
+          <p className="text-[11px] text-muted-foreground">{stats ? `${stats.ratedSessions} rated sessions` : ""}</p>
         </div>
       </div>
 
@@ -224,6 +316,7 @@ export function SupportModerationPanel() {
                     onClick={() => {
                       setSelectedSessionId(s.id);
                       setInternalNoteDraft(s.internal_notes || "");
+                      onSessionOpened(s.id);
                     }}
                     className={`w-full text-left p-3 rounded-lg border transition-all ${
                       isSelected
@@ -236,7 +329,18 @@ export function SupportModerationPanel() {
                         <Building2 className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                         <span className="truncate">{tenantName}</span>
                       </span>
-                      <span
+                      <span className="flex items-center gap-2">
+                        {newMessageSessionIds.has(s.id) && (
+                          <span
+                            className="relative flex h-2.5 w-2.5"
+                            title="New customer message"
+                            aria-label="New customer message"
+                          >
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
+                            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" />
+                          </span>
+                        )}
+                        <span
                         className={`px-1.5 py-0.5 text-[10px] font-semibold rounded uppercase ${
                           s.priority === "urgent"
                             ? "bg-rose-500/10 text-rose-500 border border-rose-500/20"
@@ -246,6 +350,7 @@ export function SupportModerationPanel() {
                         }`}
                       >
                         {s.priority}
+                        </span>
                       </span>
                     </div>
 
@@ -466,6 +571,44 @@ export function SupportModerationPanel() {
                   >
                     Save Internal Notes
                   </button>
+
+                  <div className="pt-3 border-t border-border/50 space-y-2">
+                    <h4 className="text-xs font-semibold text-foreground">Coordination log</h4>
+                    {notes.length === 0 ? (
+                      <p className="text-[11px] text-muted-foreground">No coordination notes yet.</p>
+                    ) : (
+                      <ul className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+                        {notes.map((n: any) => (
+                          <li key={n.id} className="text-[11px] leading-relaxed">
+                            <span className="text-foreground">{n.note}</span>{" "}
+                            <span className="text-muted-foreground">— {n.authorId ? `operator ${String(n.authorId).slice(0, 8)}` : "operator"} · {new Date(n.createdAt).toLocaleString()}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (noteDraft.trim()) addNoteMutation.mutate(noteDraft.trim());
+                      }}
+                      className="flex items-center gap-2"
+                    >
+                      <input
+                        type="text"
+                        placeholder="Add a coordination note for the team..."
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                        className="flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!noteDraft.trim() || addNoteMutation.isPending}
+                        className="rounded-lg bg-foreground px-2.5 py-1.5 text-[11px] font-semibold text-background disabled:opacity-50"
+                      >
+                        Add
+                      </button>
+                    </form>
+                  </div>
                 </div>
               </div>
             </>
