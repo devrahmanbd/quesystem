@@ -133,8 +133,13 @@ bunx tsgo --noEmit      # Strict typecheck
 ```
 
 Typecheck is currently non-blocking in CI (see `TODO.md` Step 0.10 —
-re-enabling strict CI is a stabilisation item). Test pass state is
-unknown until a green baseline is recorded in staging.
+re-enabling strict CI is a stabilisation item). The repository has a
+recorded unit-test result at commit `d4b3db7b` (2,687 passed / 9 skipped /
+0 failed), plus a passing bounded TLA+ check and a successful scratch
+Vite build. This is code-level evidence, not a current staging release
+baseline. The QUE staging stack has been live since 2026-11-17 (verified 2026-11-18); verify the live environment before making staging or
+production claims. See `AGENTS.md` for evidence levels and the formal,
+property-based, and UI-exploration testing boundaries.
 
 ### HTTPS / SNI / cookie checks across subdomains
 
