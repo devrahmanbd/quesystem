@@ -97,7 +97,7 @@ export const platformPages: Record<string, MarketingPage> = {
         heading: "Two-way sync that doesn't lie",
         paragraphs: [
           "Calendar sync sounds simple until your staff start showing up to two appointments at once. The cause is almost always the same: the booking tool trusts the external calendar to tell it what's busy, and the external calendar takes thirty seconds to update. We treat our database as the source of truth — external events become read-only busy blocks pulled on a tight interval, with webhooks where the provider supports them.",
-          "Conferencing links are minted when the booking is confirmed, not when the email is sent. Google Meet, Zoom and Microsoft Teams are all supported per staff member. Reschedules update the link, not the meeting ID, so customers don't lose their place.",
+          "Conferencing links are minted when the booking is confirmed, not when the email is sent, once the provider is connected. Google Meet, Zoom and Microsoft Teams are all supported per staff member. Reschedules update the link, not the meeting ID, so customers don't lose their place.",
           "When a sync fails — token expired, provider outage, conflicting permissions — staff see a clear banner on the calendar and a one-click reauthorise button. We never silently fail.",
         ],
       },
@@ -697,7 +697,7 @@ export const platformPages: Record<string, MarketingPage> = {
       },
       {
         heading: "Conferencing",
-        body: "Google Meet, Zoom and Microsoft Teams links minted per booking, attached to the calendar event and the customer confirmation.",
+        body: "Google Meet, Zoom and Microsoft Teams links minted per booking once connected, attached to the calendar event and the customer confirmation.",
       },
       {
         heading: "CRM and helpdesk",
@@ -792,9 +792,9 @@ export const platformPages: Record<string, MarketingPage> = {
       {
         tag: "Coach",
         title: "Zoom links per session",
-        body: "Each booking mints a unique Zoom link, attached to the calendar invite and the confirmation email.",
+        body: "Each booking mints a unique Zoom link once Zoom is connected, attached to the calendar invite and the confirmation email.",
         outcome:
-          "Each booking mints a unique Zoom link attached to the invite and the confirmation email.",
+          "Each booking mints a unique Zoom link once Zoom is connected, attached to the invite and the confirmation email.",
       },
       {
         tag: "Clinic",
@@ -836,7 +836,7 @@ export const platformPages: Record<string, MarketingPage> = {
       {
         need: "Conferencing",
         legacy: "Manual link entry",
-        que: "Auto-mint Meet, Zoom or Teams per booking",
+        que: "Auto-mint Meet, Zoom or Teams per booking, once connected",
       },
       {
         need: "SDK quality",
@@ -1087,7 +1087,7 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
       {
         q: "Do you support telehealth?",
-        a: "Yes. Telehealth services mint a Zoom or Meet link per booking, attached to the calendar and the confirmation. Intake and consent flows are identical to in-clinic.",
+        a: "Yes. Telehealth services mint a Zoom or Meet link per booking once connected, attached to the calendar and the confirmation. Intake and consent flows are identical to in-clinic.",
       },
       {
         q: "Can I sell gift cards and packages?",
@@ -1286,7 +1286,7 @@ export const solutionPages: Record<string, MarketingPage> = {
     faqs: [
       {
         q: "Can I run a hybrid in-studio + online schedule?",
-        a: "Yes. Mark services as in-person, virtual or hybrid; virtual sessions mint a Zoom or Meet link automatically and appear in the same schedule.",
+        a: "Yes. Mark services as in-person, virtual or hybrid; virtual sessions mint a Zoom or Meet link automatically once connected and appear in the same schedule.",
       },
       {
         q: "Do you handle multi-location memberships?",

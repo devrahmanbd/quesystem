@@ -11,8 +11,17 @@ import {
   buildFaqJsonLd,
   resolveCanonicalBase,
 } from "@/lib/public-seo";
-import { Check, ChevronDown } from "lucide-react";
-import marketingCss from "../styles/marketing.css?url";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  ListChecks,
+  ListTodo,
+} from "lucide-react";
+import marketingCss from "../styles/marketing-v3.css?url";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -61,370 +70,336 @@ function HomeRoute() {
   return (
     <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <main id="que-main-content" className="mkt-page__offset">
-        {/* Hero: the appointment book, at work */}
-        <section className="mkt-section">
+      <main id="que-main-content">
+        {/* Hero: the decision, and the day behind it */}
+        <section className="mkt-section mkt-section--first">
           <div className="mkt-container">
-            <div className="mkt-home-hero">
-              <div className="mkt-home-hero-copy">
-                <h1 className="mkt-display">Stop no-shows. Fill every treatment room.</h1>
+            <div className="mkt-hero">
+              <div className="mkt-hero__copy">
+                <h1 className="mkt-hero__title">Know what the day needs.</h1>
                 <p className="mkt-lede">
-                  The unified floor management and booking platform for studios, salons, and
-                  clinics that care about their craft.
+                  Booking, deposits, and reminders for salons, studios, and clinics.
                 </p>
-                <div className="mkt-home-hero-actions">
+                <div className="mkt-hero__actions">
                   <Link
                     to="/auth"
                     search={{ mode: "signup" }}
                     className="mkt-btn mkt-btn-primary mkt-btn--hero mkt-btn--block-mobile"
                   >
-                    Start Free Trial
+                    Create your workspace
                   </Link>
                   <Link
                     to="/contact"
                     className="mkt-btn mkt-btn-secondary mkt-btn--hero mkt-btn--block-mobile"
                   >
-                    View Demo
+                    Contact us
                   </Link>
                 </div>
               </div>
 
-              <figure>
+              <figure className="mkt-hero__figure">
                 <div
-                  data-slot="appointment-book"
+                  className="mkt-slot mkt-slot--demo"
+                  data-slot="decision-deck"
+                  data-kind="product"
+                  data-alt="Illustration of the QUE workspace decision deck with sample data"
                   role="img"
-                  aria-label="Diagram of the appointment book: an example day at a studio, with staff columns, named services, and deposit states."
+                  aria-label="Illustration with sample data: the QUE workspace shows a decision reading 'Bookings are waiting for you', with 3 bookings awaiting confirmation, upcoming and awaiting counts, and a run sheet of the day's bookings with times, services, staff, and confirmation states."
                 >
-                  <div className="mkt-home-book">
-                    <div className="mkt-home-book-head">
-                      <span className="mkt-home-book-name">Example Studio</span>
-                      <span className="mkt-home-book-date">Tuesday, 9 June</span>
+                  <div className="mkt-demo que-workspace flex flex-col gap-4" aria-hidden="true">
+                    <div className="workspace-workline">
+                      <div className="workspace-workline__segment-wrap">
+                        <span className="workspace-workline__segment workspace-workline__segment--aqua">
+                          <span className="workspace-workline__segment-icon">
+                            <Clock size={16} strokeWidth={1.9} />
+                          </span>
+                          <span className="workspace-workline__segment-body">
+                            <span className="workspace-workline__label">Now</span>
+                            <span className="workspace-workline__value">9:00 to 10:00 AM · 2</span>
+                          </span>
+                          <ChevronRight size={15} strokeWidth={2} />
+                        </span>
+                      </div>
+                      <div className="workspace-workline__segment-wrap">
+                        <span className="workspace-workline__segment workspace-workline__segment--blue">
+                          <span className="workspace-workline__segment-icon">
+                            <CalendarClock size={16} strokeWidth={1.9} />
+                          </span>
+                          <span className="workspace-workline__segment-body">
+                            <span className="workspace-workline__label">Next</span>
+                            <span className="workspace-workline__value">11:30 AM</span>
+                          </span>
+                          <ChevronRight size={15} strokeWidth={2} />
+                        </span>
+                      </div>
+                      <div className="workspace-workline__segment-wrap">
+                        <span className="workspace-workline__segment workspace-workline__segment--coral">
+                          <span className="workspace-workline__segment-icon">
+                            <AlertTriangle size={16} strokeWidth={1.9} />
+                          </span>
+                          <span className="workspace-workline__segment-body">
+                            <span className="workspace-workline__label">At risk</span>
+                            <span className="workspace-workline__value">Needs human review</span>
+                          </span>
+                          <ChevronRight size={15} strokeWidth={2} />
+                        </span>
+                      </div>
                     </div>
-                    <div className="mkt-home-book-grid">
-                      <div aria-hidden="true" />
-                      <div className="mkt-home-book-staff">Amara</div>
-                      <div className="mkt-home-book-staff">Jonas</div>
-                      <div className="mkt-home-book-staff">Priya</div>
 
-                      <div className="mkt-home-book-time">09:00</div>
-                      <div className="mkt-home-book-cell">
-                        <div className="mkt-home-book-block">
-                          <span className="mkt-home-book-meta">09:00, Amara</span>
-                          <span className="mkt-home-book-service">Cut and Colour</span>
-                          <span className="mkt-home-book-state">Deposit paid</span>
+                    <div className="workspace-deck-root">
+                      <div className="workspace-deck__atlas">
+                        <div className="workspace-deck__decision-column">
+                          <div className="workspace-decision workspace-workline__segment--amber">
+                            <div className="workspace-decision__icon">
+                              <CalendarClock size={20} strokeWidth={1.8} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h2 className="text-lg font-bold text-[var(--ws-ink)]">
+                                Bookings are waiting for you
+                              </h2>
+                              <p className="mt-1 text-sm text-[var(--ws-muted)]">
+                                3 bookings awaiting confirmation.
+                              </p>
+                            </div>
+                            <span className="workspace-button workspace-button--secondary whitespace-nowrap">
+                              Review pending bookings
+                              <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+                            </span>
+                          </div>
+                          <div className="workspace-deck__momentum">
+                            <span className="workspace-momentum-signal workspace-workline__segment--blue">
+                              <ListTodo size={14} strokeWidth={2} aria-hidden="true" />
+                              6 upcoming
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                      <div className="mkt-home-book-cell">
-                        <div className="mkt-home-book-block">
-                          <span className="mkt-home-book-meta">09:00, Jonas</span>
-                          <span className="mkt-home-book-service">Facial</span>
-                          <span className="mkt-home-book-state">Deposit paid</span>
-                        </div>
-                      </div>
-                      <div className="mkt-home-book-cell" />
-
-                      <div className="mkt-home-book-time">10:00</div>
-                      <div className="mkt-home-book-cell" />
-                      <div className="mkt-home-book-cell" />
-                      <div className="mkt-home-book-cell">
-                        <div className="mkt-home-book-block">
-                          <span className="mkt-home-book-meta">10:00, Priya</span>
-                          <span className="mkt-home-book-service">Massage</span>
-                          <span className="mkt-home-book-state">Reminder sent</span>
-                        </div>
-                      </div>
-
-                      <div className="mkt-home-book-time">11:00</div>
-                      <div className="mkt-home-book-cell">
-                        <div className="mkt-home-book-block mkt-home-book-block-pending">
-                          <span className="mkt-home-book-meta">11:00, Amara</span>
-                          <span className="mkt-home-book-service">Colour</span>
-                          <span className="mkt-home-book-state">Deposit pending</span>
-                        </div>
-                      </div>
-                      <div className="mkt-home-book-cell" />
-                      <div className="mkt-home-book-cell" />
-
-                      <div className="mkt-home-book-time">12:00</div>
-                      <div className="mkt-home-book-cell" />
-                      <div className="mkt-home-book-cell">
-                        <div className="mkt-home-book-block mkt-home-book-block-open">
-                          <span className="mkt-home-book-meta">12:00, Jonas</span>
-                          <span className="mkt-home-book-service">Cancelled</span>
-                          <span className="mkt-home-book-state">Slot open again</span>
-                        </div>
-                      </div>
-                      <div className="mkt-home-book-cell" />
-
-                      <div className="mkt-home-book-time">13:00</div>
-                      <div className="mkt-home-book-cell" />
-                      <div className="mkt-home-book-cell" />
-                      <div className="mkt-home-book-cell">
-                        <div className="mkt-home-book-block">
-                          <span className="mkt-home-book-meta">13:00, Priya</span>
-                          <span className="mkt-home-book-service">Massage</span>
-                          <span className="mkt-home-book-state">Deposit paid</span>
-                        </div>
+                        <aside className="workspace-atlas-evidence">
+                          <dl className="workspace-atlas-evidence__metrics">
+                            <div>
+                              <dt>Upcoming</dt>
+                              <dd>6</dd>
+                            </div>
+                            <div>
+                              <dt>Awaiting</dt>
+                              <dd>3</dd>
+                            </div>
+                          </dl>
+                          <div className="workspace-atlas-evidence__next">
+                            <span className="workspace-atlas-evidence__line" />
+                            <div>
+                              <p>Next confirmed</p>
+                              <strong>9:30 AM</strong>
+                              <span>Tuesday</span>
+                            </div>
+                          </div>
+                        </aside>
                       </div>
 
-                      <div className="mkt-home-book-time">14:00</div>
-                      <div className="mkt-home-book-cell">
-                        <div className="mkt-home-book-block">
-                          <span className="mkt-home-book-meta">14:00, Amara</span>
-                          <span className="mkt-home-book-service">Cut</span>
-                          <span className="mkt-home-book-state">Deposit paid</span>
-                        </div>
+                      <div className="mt-5">
+                        <section className="workspace-panel workspace-panel--schedule">
+                          <div className="workspace-panel__header">
+                            <h2>Schedule</h2>
+                            <span className="workspace-counter">2</span>
+                          </div>
+                          <ul className="divide-y divide-[var(--ws-border)]">
+                            <li className="workspace-run-sheet-row">
+                              <div className="workspace-run-sheet-row__time">
+                                <time dateTime="2026-06-09T09:00:00-04:00">9:00 AM</time>
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold text-[var(--ws-ink)]">
+                                  Cut and Colour
+                                </p>
+                                <p className="mt-0.5 truncate text-sm text-[var(--ws-muted)]">
+                                  Customer booking, 60 min, Amara
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="workspace-status workspace-status--info">
+                                  Confirmed
+                                </span>
+                                <span className="workspace-run-sheet-row__action">On track</span>
+                              </div>
+                            </li>
+                            <li className="workspace-run-sheet-row">
+                              <div className="workspace-run-sheet-row__time">
+                                <time dateTime="2026-06-09T10:00:00-04:00">10:00 AM</time>
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold text-[var(--ws-ink)]">Massage</p>
+                                <p className="mt-0.5 truncate text-sm text-[var(--ws-muted)]">
+                                  Customer booking, 45 min, Priya
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="workspace-status workspace-status--warning">
+                                  Needs confirmation
+                                </span>
+                                <span className="workspace-run-sheet-row__action">
+                                  Review booking
+                                </span>
+                              </div>
+                            </li>
+                          </ul>
+                          <div className="mt-3 flex justify-end">
+                            <span className="workspace-panel__link">
+                              <ListChecks size={15} strokeWidth={2} aria-hidden="true" />
+                              All bookings
+                            </span>
+                          </div>
+                        </section>
                       </div>
-                      <div className="mkt-home-book-cell">
-                        <div className="mkt-home-book-block">
-                          <span className="mkt-home-book-meta">14:00, Jonas</span>
-                          <span className="mkt-home-book-service">Facial</span>
-                          <span className="mkt-home-book-state">Deposit paid</span>
-                        </div>
-                      </div>
-                      <div className="mkt-home-book-cell" />
                     </div>
                   </div>
                 </div>
                 <figcaption className="mkt-caption">
-                  An example day at a studio. Sample names, services, and times.
+                  Illustration with sample data.
                 </figcaption>
               </figure>
             </div>
           </div>
         </section>
 
-        {/* Where the day loses hours */}
-        <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Where the day loses hours</h2>
-            <div className="mkt-home-rows">
-              <div className="mkt-home-row">
-                <h3 className="mkt-title">Missed appointments</h3>
-                <p className="mkt-body">
-                  An empty chair is an hour that cannot be sold again. QUE collects a deposit at
-                  booking time and reminds the client before the appointment.
-                </p>
-              </div>
-              <div className="mkt-home-row">
-                <h3 className="mkt-title">Double bookings</h3>
-                <p className="mkt-body">
-                  One calendar for every member of staff. QUE checks availability and creates the
-                  booking in one transaction, so the same slot cannot be booked twice.
-                </p>
-              </div>
-              <div className="mkt-home-row">
-                <h3 className="mkt-title">Front-desk admin</h3>
-                <p className="mkt-body">
-                  Stop playing phone tag. Clients book for themselves at any hour, while the team
-                  delivers the service.
-                </p>
-              </div>
+        {/* The customer side: your booking page */}
+        <section className="mkt-section mkt-section--gap-wide">
+          <div className="mkt-container">
+            <div className="mkt-tenant__head">
+              <h2 className="mkt-section-head">Pages that read as your brand</h2>
+              <p className="mkt-lede">
+                Build booking pages in the page builder, without code, on your own domain.
+              </p>
+              <p className="mkt-lede">
+                Clients book at any hour; the team delivers the service.
+              </p>
             </div>
+            <figure>
+              <div
+                className="mkt-slot mkt-slot--capture"
+                data-slot="tenant-page"
+                data-kind="product"
+                data-alt="Capture of a sample studio booking page showing available services"
+              >
+                <picture>
+                  <source
+                    media="(max-width: 768px)"
+                    srcSet="/marketing/tenant-booking-page-narrow.png"
+                  />
+                  <img
+                    src="/marketing/tenant-booking-page.png"
+                    alt="A sample studio's booking page, showing available services with durations and prices."
+                    width={1320}
+                    height={675}
+                    loading="eager"
+                  />
+                </picture>
+              </div>
+              <figcaption className="mkt-caption">
+                A sample booking page, captured from staging.
+              </figcaption>
+            </figure>
           </div>
         </section>
 
-        {/* How it works */}
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">From setup to booked</h2>
-            <ol className="mkt-home-steps">
-              <li className="mkt-home-step">
-                <h3 className="mkt-title-md">Setup Services</h3>
-                <p className="mkt-body">
-                  Define your treatments, staff schedules, and deposit rules in our page builder.
+        {/* Correctness: one slot, one booking */}
+        <section className="mkt-section">
+          <div className="mkt-container">
+            <h2 className="mkt-section-head">One slot. One booking.</h2>
+            <div className="mkt-ruled">
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">One transaction</h3>
+                <p className="mkt-ruled__body">
+                  QUE checks availability and creates the booking in one transaction, so the same
+                  slot cannot be booked twice.
                 </p>
-              </li>
-              <li className="mkt-home-step">
-                <h3 className="mkt-title-md">Sync Calendars</h3>
-                <p className="mkt-body">
+              </div>
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">Cancelled slots return to the book</h3>
+                <p className="mkt-ruled__body">
+                  When a booking is cancelled, the slot is released and the cancellation is
+                  recorded once.
+                </p>
+              </div>
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">Busy time blocks availability</h3>
+                <p className="mkt-ruled__body">
                   Connect Google or Outlook. Busy time blocks availability across all staff.
                 </p>
-              </li>
-              <li className="mkt-home-step">
-                <h3 className="mkt-title-md">Grow Revenue</h3>
-                <p className="mkt-body">
-                  Embed your booking page and watch your calendar fill up with committed clients.
-                </p>
-              </li>
-            </ol>
-          </div>
-        </section>
-
-        {/* The booking, from deposit to released slot */}
-        <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">The booking, held together</h2>
-            <div className="mkt-home-pinned">
-              <figure className="mkt-home-pinned-visual">
-                <div
-                  data-slot="booking-states"
-                  role="img"
-                  aria-label="Diagram of three booking states: a deposit paid, a reminder sent, and a cancelled slot open again."
-                >
-                  <div className="mkt-home-ledger">
-                    <div className="mkt-home-ledger-row">
-                      <span className="mkt-home-ledger-time">09:00</span>
-                      <div>
-                        <span className="mkt-home-ledger-service">Cut and Colour</span>
-                        <span className="mkt-home-ledger-state">Deposit paid, $50</span>
-                      </div>
-                    </div>
-                    <div className="mkt-home-ledger-row">
-                      <span className="mkt-home-ledger-time">10:00</span>
-                      <div>
-                        <span className="mkt-home-ledger-service">Massage</span>
-                        <span className="mkt-home-ledger-state">Reminder sent by SMS</span>
-                      </div>
-                    </div>
-                    <div className="mkt-home-ledger-row">
-                      <span className="mkt-home-ledger-time">12:00</span>
-                      <div>
-                        <span className="mkt-home-ledger-service">Facial</span>
-                        <span className="mkt-home-ledger-state">Cancelled, slot open again</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <figcaption className="mkt-caption">
-                  Sample states from an example day.
-                </figcaption>
-              </figure>
-
-              <div className="mkt-home-pinned-moments">
-                <div className="mkt-home-pinned-moment">
-                  <h3 className="mkt-title">Deposits at booking time</h3>
-                  <p className="mkt-body">
-                    Require a flat fee or a percentage deposit when the booking is made. The
-                    deposit is collected through Stripe Checkout.
-                  </p>
-                </div>
-                <div className="mkt-home-pinned-moment">
-                  <h3 className="mkt-title">Reminders before the appointment</h3>
-                  <p className="mkt-body">
-                    SMS and email reminders go out in scheduled waves, with consent respected. The
-                    client is reminded before the appointment, not after the chair sits empty.
-                  </p>
-                </div>
-                <div className="mkt-home-pinned-moment">
-                  <h3 className="mkt-title">Cancelled slots return to the book</h3>
-                  <p className="mkt-body">
-                    When a booking is cancelled, the slot is released. A cancellation is recorded
-                    once, and the slot returns to the book.
-                  </p>
-                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* What the floor gets */}
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Everything your floor needs</h2>
-            <p className="mkt-lede">
-              A complete toolkit to manage schedules, payments, and client communications without
-              jumping between four different apps.
-            </p>
-            <div className="mkt-home-rows">
-              <div className="mkt-home-row">
-                <h3 className="mkt-title">See the whole floor</h3>
-                <p className="mkt-body">
-                  The workline shows now, next, and at-risk appointments in one view, with the
-                  status of every booking on the day.
+        {/* Operations: the work, visible */}
+        <section className="mkt-section mkt-section--gap-narrow">
+          <div className="mkt-container">
+            <h2 className="mkt-section-head">See the whole floor</h2>
+            <figure className="mkt-strip">
+              <div
+                className="mkt-slot mkt-slot--capture"
+                data-slot="bookings-queue"
+                data-kind="product"
+                data-alt="Capture of the bookings queue showing awaiting confirmation, confirmed today, and no-shows to review"
+              >
+                <picture>
+                  <source
+                    media="(max-width: 768px)"
+                    srcSet="/marketing/bookings-queue-narrow.png"
+                  />
+                  <img
+                    src="/marketing/bookings-queue.png"
+                    alt="The bookings queue, showing counts for awaiting confirmation, confirmed today, and no-shows to review."
+                    width={1185}
+                    height={190}
+                    loading="eager"
+                  />
+                </picture>
+              </div>
+              <figcaption className="mkt-caption">
+                The bookings queue, captured from staging with sample data.
+              </figcaption>
+            </figure>
+            <div className="mkt-ruled">
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">Deposits at booking time</h3>
+                <p className="mkt-ruled__body">
+                  Require a flat fee or percentage deposit at booking, collected through Stripe
+                  Checkout.
                 </p>
               </div>
-              <div className="mkt-home-row">
-                <h3 className="mkt-title">Pages that read as your brand</h3>
-                <p className="mkt-body">
-                  Build booking pages in the page builder, without writing code, and host
-                  them on your own domain.
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">Reminders before the appointment</h3>
+                <p className="mkt-ruled__body">
+                  SMS and email reminders in scheduled waves, with consent respected.
                 </p>
               </div>
-              <div className="mkt-home-row">
-                <h3 className="mkt-title">Roles for the team</h3>
-                <p className="mkt-body">
-                  Control who sees what. Owners, staff, and reception see only what their role
-                  allows, and financial data stays private to owners.
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">The queue, triaged</h3>
+                <p className="mkt-ruled__body">
+                  Awaiting confirmation, confirmed today, no-shows to review.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Roles */}
-        <section className="mkt-section mkt-band-dark">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">One platform, three views</h2>
-            <div className="mkt-home-roles">
-              <div className="mkt-home-role">
-                <h3 className="mkt-title">For Owners</h3>
-                <ul className="mkt-home-role-list">
-                  <li className="mkt-home-role-item">
-                    <Check aria-hidden="true" size={20} className="shrink-0" />
-                    <span>Complete floor visibility</span>
-                  </li>
-                  <li className="mkt-home-role-item">
-                    <Check aria-hidden="true" size={20} className="shrink-0" />
-                    <span>Revenue reports</span>
-                  </li>
-                  <li className="mkt-home-role-item">
-                    <Check aria-hidden="true" size={20} className="shrink-0" />
-                    <span>Staff schedule controls</span>
-                  </li>
-                </ul>
-              </div>
-              <div className="mkt-home-role">
-                <h3 className="mkt-title">For Staff</h3>
-                <ul className="mkt-home-role-list">
-                  <li className="mkt-home-role-item">
-                    <Check aria-hidden="true" size={20} className="shrink-0" />
-                    <span>Personal calendar view</span>
-                  </li>
-                  <li className="mkt-home-role-item">
-                    <Check aria-hidden="true" size={20} className="shrink-0" />
-                    <span>Client intake notes</span>
-                  </li>
-                  <li className="mkt-home-role-item">
-                    <Check aria-hidden="true" size={20} className="shrink-0" />
-                    <span>Block personal time</span>
-                  </li>
-                </ul>
-              </div>
-              <div className="mkt-home-role">
-                <h3 className="mkt-title">For Clients</h3>
-                <ul className="mkt-home-role-list">
-                  <li className="mkt-home-role-item">
-                    <Check aria-hidden="true" size={20} className="shrink-0" />
-                    <span>Easy self-booking</span>
-                  </li>
-                  <li className="mkt-home-role-item">
-                    <Check aria-hidden="true" size={20} className="shrink-0" />
-                    <span>Deposits through Stripe Checkout</span>
-                  </li>
-                  <li className="mkt-home-role-item">
-                    <Check aria-hidden="true" size={20} className="shrink-0" />
-                    <span>Automated SMS reminders</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Pricing teaser */}
-        <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Simple, predictable pricing</h2>
-            <p className="mkt-lede">No per-booking fees. One flat monthly rate.</p>
-            <div className="overflow-x-auto">
-              <table className="mkt-home-plans">
+        {/* Pricing */}
+        <section className="mkt-section mkt-section--gap-wide">
+          <div className="mkt-container">
+            <h2 className="mkt-pricing__head">No per-booking fees. One flat monthly rate.</h2>
+            <div className="mkt-plans-wrap">
+              <table className="mkt-plans">
+                <colgroup>
+                  <col />
+                  <col />
+                  <col />
+                  <col className="mkt-plans__action" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th scope="col">Plan</th>
                     <th scope="col">Price</th>
                     <th scope="col">For whom</th>
-                    <th scope="col">
+                    <th scope="col" className="mkt-plans__action">
                       <span className="sr-only">Details</span>
                     </th>
                   </tr>
@@ -433,28 +408,25 @@ function HomeRoute() {
                   <tr>
                     <th scope="row">Solo</th>
                     <td>
-                      <span className="mkt-home-plan-price">$29</span>{" "}
-                      <span className="mkt-home-plan-per">/month</span>
+                      <span className="mkt-plans__price">$29</span>{" "}
+                      <span className="mkt-plans__per">/month</span>
                     </td>
                     <td>For independent professionals just starting out.</td>
-                    <td>
+                    <td className="mkt-plans__action">
                       <Link to="/pricing" className="mkt-btn mkt-btn-secondary">
                         See Plan
                       </Link>
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">
-                      Floor
-                      <span className="mkt-home-plan-word">Most popular</span>
-                    </th>
+                    <th scope="row">Floor</th>
                     <td>
-                      <span className="mkt-home-plan-price">$79</span>{" "}
-                      <span className="mkt-home-plan-per">/month</span>
+                      <span className="mkt-plans__price">$79</span>{" "}
+                      <span className="mkt-plans__per">/month</span>
                     </td>
                     <td>For growing teams managing a busy floor.</td>
-                    <td>
-                      <Link to="/pricing" className="mkt-btn mkt-btn-calm">
+                    <td className="mkt-plans__action">
+                      <Link to="/pricing" className="mkt-btn mkt-btn-secondary">
                         See Plan
                       </Link>
                     </td>
@@ -462,11 +434,11 @@ function HomeRoute() {
                   <tr>
                     <th scope="row">Multi-Location</th>
                     <td>
-                      <span className="mkt-home-plan-price">$199</span>{" "}
-                      <span className="mkt-home-plan-per">/month</span>
+                      <span className="mkt-plans__price">$199</span>{" "}
+                      <span className="mkt-plans__per">/month</span>
                     </td>
                     <td>For enterprises managing multiple storefronts.</td>
-                    <td>
+                    <td className="mkt-plans__action">
                       <Link to="/pricing" className="mkt-btn mkt-btn-secondary">
                         See Plan
                       </Link>
@@ -475,22 +447,30 @@ function HomeRoute() {
                 </tbody>
               </table>
             </div>
+            <p className="mkt-plans__all">
+              <Link
+                to="/pricing"
+                className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile"
+              >
+                See all plans
+              </Link>
+            </p>
           </div>
         </section>
 
         {/* FAQ */}
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-container--narrow mkt-flow">
-            <h2 className="mkt-section-head">Straight Answers</h2>
-            <div className="space-y-4">
+        <section className="mkt-section mkt-section--gap-xwide">
+          <div className="mkt-container">
+            <h2 className="mkt-faq-head">Straight Answers</h2>
+            <div className="mkt-faq-list">
               {[
                 {
                   q: "Can I migrate my existing appointments?",
-                  a: "Yes. Our support team can assist you in importing appointments and client records from Calendly, Acuity, and others.",
+                  a: "Yes. Our support team can import appointments and client records from Calendly, Acuity, and others.",
                 },
                 {
                   q: "Are there per-booking fees?",
-                  a: "No. You pay a flat monthly rate. The only additional costs are standard Stripe processing fees if you collect payments.",
+                  a: "No. You pay a flat monthly rate, plus standard Stripe processing fees when you collect payments.",
                 },
                 {
                   q: "Can my staff have their own logins?",
@@ -509,20 +489,19 @@ function HomeRoute() {
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section className="mkt-section mkt-band-calm">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Ready to take back your time?</h2>
-            <p className="mkt-lede">
+        {/* Close: the hero's action */}
+        <section className="mkt-close">
+          <div className="mkt-container">
+            <p className="mkt-close__statement">
               Set up your services, connect a calendar, and take your first booking.
             </p>
-            <div>
+            <div className="mkt-close__action">
               <Link
                 to="/auth"
                 search={{ mode: "signup" }}
                 className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
               >
-                Start 14-Day Free Trial
+                Create your workspace
               </Link>
             </div>
           </div>

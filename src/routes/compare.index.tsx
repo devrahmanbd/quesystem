@@ -4,7 +4,7 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 import { listCompetitors } from "@/lib/comparison-data";
 import { publicMetaFor } from "@/lib/public-meta";
 import { Check } from "lucide-react";
-import marketingCss from "../styles/marketing.css?url";
+import marketingCss from "../styles/marketing-v3.css?url";
 
 export const Route = createFileRoute("/compare/")({
   head: () => ({
@@ -76,9 +76,9 @@ function CompareIndexPage() {
     <div className="mkt-page">
       <PublicSiteNav />
 
-      <main id="que-main-content" className="mkt-page__offset">
-        <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
+      <main id="que-main-content">
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">QUE, compared.</h1>
             <p className="mkt-lede">
               Four comparisons for teams coming from another scheduler. Each one states what QUE
@@ -87,34 +87,36 @@ function CompareIndexPage() {
           </div>
         </section>
 
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-flow">
+        <section className="mkt-section">
+          <div className="mkt-container">
             <h2 className="mkt-section-head">Four comparisons</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="mkt-ruled">
               {competitors.map((c) => (
-                <article key={c.slug} className="mkt-card flex flex-col gap-4">
-                  <h3 className="mkt-title-md">QUE vs {c.name}</h3>
-                  <p className="mkt-caption">{c.category}</p>
-                  <p className="mkt-body">{c.tagline}</p>
-                  <p className="mkt-body">{c.positioning}</p>
-
-                  <ul className="space-y-2">
-                    {c.strengths.slice(0, 3).map((strength) => (
-                      <li key={strength} className="flex items-start gap-3 mkt-body">
-                        <Check aria-hidden="true" size={20} className="shrink-0" />
-                        <span>{strength}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-auto pt-4">
-                    <Link
-                      to="/compare/$slug"
-                      params={{ slug: c.slug }}
-                      className="mkt-btn mkt-btn-secondary"
-                    >
-                      Read the comparison
-                    </Link>
+                <article key={c.slug} className="mkt-ruled__row">
+                  <div>
+                    <h3 className="mkt-ruled__title">QUE vs {c.name}</h3>
+                    <p className="mkt-muted mt-2 text-sm">{c.category}</p>
+                  </div>
+                  <div className="mkt-ruled__body">
+                    <p>{c.tagline}</p>
+                    <p className="mt-3">{c.positioning}</p>
+                    <ul className="mkt-checks mt-4">
+                      {c.strengths.slice(0, 3).map((strength) => (
+                        <li key={strength}>
+                          <Check aria-hidden="true" size={20} />
+                          <span>{strength}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-5">
+                      <Link
+                        to="/compare/$slug"
+                        params={{ slug: c.slug }}
+                        className="mkt-btn mkt-btn-secondary"
+                      >
+                        Read the comparison
+                      </Link>
+                    </div>
                   </div>
                 </article>
               ))}
@@ -122,15 +124,15 @@ function CompareIndexPage() {
           </div>
         </section>
 
-        <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
+        <section className="mkt-section mkt-section--gap-wide">
+          <div className="mkt-container">
             <h2 className="mkt-section-head">What every comparison turns on</h2>
-            <p className="mkt-lede">
+            <p className="mkt-lede mt-6">
               The capabilities below are the same on every comparison page. They are what QUE
               does, stated as mechanisms.
             </p>
 
-            <div className="overflow-x-auto">
+            <div className="mkt-table-wrap">
               <table className="mkt-table">
                 <thead>
                   <tr>
@@ -176,19 +178,19 @@ function CompareIndexPage() {
           </div>
         </section>
 
-        <section className="mkt-section mkt-band-calm">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Ready to see your floor in QUE?</h2>
-            <p className="mkt-lede">
+        <section className="mkt-close">
+          <div className="mkt-container">
+            <h2 className="mkt-close__statement">Ready to see your floor in QUE?</h2>
+            <p className="mkt-close__lede">
               Start a trial, connect a calendar, and set up your first services.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="mkt-close__actions">
               <Link
                 to="/auth"
                 search={{ mode: "signup" }}
                 className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
               >
-                Start Free Trial
+                Create your workspace
               </Link>
               <Link to="/why-que" className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile">
                 Read Why QUE
