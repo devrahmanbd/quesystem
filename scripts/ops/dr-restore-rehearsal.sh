@@ -126,7 +126,12 @@ fi
 
 READY=0
 for _i in $(seq 1 30); do
-  if docker exec "$CONTAINER_NAME" pg_isready -U supabase_admin >/dev/null 2>&1; then
+  # TCP check through the published port, NOT docker exec pg_isready: the
+  # image's temporary init server answers the Unix socket while the real
+  # server is still starting, so a socket check reports ready during the
+  # transition window and the restore's TCP connection then dies with
+  # "server closed the connection unexpectedly" (diagnosed 2026-11-18).
+  if psql "$DRILL_DB_URL" -tAc 'SELECT 1' >/dev/null 2>&1; then
     READY=1
     echo "Ephemeral container PostgreSQL ready."
     break
