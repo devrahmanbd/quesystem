@@ -97,11 +97,11 @@ export async function getGatewayLiveliness(
   }
 }
 
-/** Deployments known to the gateway (LiteLLM /model/list). */
+/** Deployments known to the gateway (LiteLLM /model/info). */
 export async function listGatewayModels(
   deps?: GatewayAdminDeps,
 ): Promise<GatewayModel[]> {
-  const json = await adminFetch("/model/list", { method: "GET" }, deps);
+  const json = await adminFetch("/model/info", { method: "GET" }, deps);
   const rows = Array.isArray(json?.data) ? json.data : [];
   return rows.map((row: any) => ({
     id: String(row?.model_info?.id ?? row?.model_name ?? ""),

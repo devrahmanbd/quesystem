@@ -42,7 +42,7 @@ function stubFetch(
 }
 
 describe("listGatewayModels", () => {
-  it("normalizes /model/list rows", async () => {
+  it("normalizes /model/info rows", async () => {
     const { fetchImpl, calls } = stubFetch(() => ({
       status: 200,
       json: {
@@ -78,7 +78,7 @@ describe("listGatewayModels", () => {
         apiBase: "https://custom.example/v1",
       },
     ]);
-    expect(calls[0].url).toBe("http://gw:4000/model/list");
+    expect(calls[0].url).toBe("http://gw:4000/model/info");
     expect(calls[0].init.headers.Authorization).toBe("Bearer sk-master-test");
   });
 });
