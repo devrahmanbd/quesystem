@@ -100,7 +100,7 @@ EVIDENCE_DIR="${EVIDENCE_TARGET_DIR:-/var/lib/que/dr-evidence}"
 SNAPSHOT_PATH="${1:-}"
 IMAGE_REF="supabase/postgres:17.6.1.136"
 PGRST_IMAGE="${DR_PGRST_IMAGE:-postgrest/postgrest:v14.12}"
-KONG_IMAGE="${DR_KONG_IMAGE:-kong:3.9.1}"
+KONG_IMAGE="${DR_KONG_IMAGE:-kong/kong:3.9.1}"
 MEASURE_DIR=""
 
 # A service-RTO target is an explicit operator approval, not a default.
@@ -357,7 +357,7 @@ fi
 # Docker assigns the host port: concurrent drills cannot collide on a fixed
 # port. Read it back and confirm the loopback binding; fail closed when the
 # binding cannot be determined or is not loopback-only.
-PORT_LINE="$(docker port "$CONTAINER_NAME" 5432 2>/dev/null | head -n 1)"
+PORT_LINE="$(docker port "$CONTAINER_NAME" 5432 2>/dev/null | head -n 1)" || PORT_LINE=""
 case "$PORT_LINE" in
   127.0.0.1:*) EPHEMERAL_PORT="${PORT_LINE##*:}" ;;
   *)
@@ -554,7 +554,7 @@ if [ "$DR_APP_CHECK" != "0" ]; then
       echo "Application check: data-plane tier failed (PostgREST container failed to launch)." >&2
       echo "$PGRST_RUN_OUT" >&2
     else
-      PGRST_PORT_LINE="$(docker port "$PGRST_CONTAINER_NAME" 3000 2>/dev/null | head -n 1)"
+      PGRST_PORT_LINE="$(docker port "$PGRST_CONTAINER_NAME" 3000 2>/dev/null | head -n 1)" || PGRST_PORT_LINE=""
       case "$PGRST_PORT_LINE" in
         127.0.0.1:*) PGRST_PORT="${PGRST_PORT_LINE##*:}" ;;
         *) PGRST_PORT="" ;;
@@ -634,7 +634,7 @@ if [ "$DR_APP_CHECK" != "0" ]; then
             echo "Application check: Kong tier failed (Kong container failed to launch)." >&2
             echo "$KONG_RUN_OUT" >&2
           else
-          KONG_PORT_LINE="$(docker port "$KONG_CONTAINER_NAME" 8000 2>/dev/null | head -n 1)"
+          KONG_PORT_LINE="$(docker port "$KONG_CONTAINER_NAME" 8000 2>/dev/null | head -n 1)" || KONG_PORT_LINE=""
           case "$KONG_PORT_LINE" in
             127.0.0.1:*) KONG_PORT="${KONG_PORT_LINE##*:}" ;;
             *) KONG_PORT="" ;;

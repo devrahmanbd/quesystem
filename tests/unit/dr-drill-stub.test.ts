@@ -59,6 +59,12 @@ case "$1" in
     esac
     exit 0 ;;
   port)
+    if [ "\${DOCKER_PORT_MODE:-}" = "fail-kong" ]; then
+      case "$2" in *kong*) exit 1 ;; esac
+    fi
+    if [ "\${DOCKER_PORT_MODE:-}" = "fail-pgrst" ]; then
+      case "$2" in *pgrst*) exit 1 ;; esac
+    fi
     case "$2" in
       *pgrst*) echo "127.0.0.1:35556"; exit 0 ;;
       *kong*) echo "127.0.0.1:35557"; exit 0 ;;
@@ -510,6 +516,9 @@ exit "\${PG_RESTORE_EXIT:-0}"
     // The staging kong.yml uses expression routes: Kong must run with
     // the expressions router or it exits 1 on the declarative config.
     expect(dockerLog).toContain("KONG_ROUTER_FLAVOR=expressions");
+    // The stack runs Kong Inc.'s image, not the short-name image: only
+    // kong/kong ships /entrypoint.sh, which the stack entrypoint execs.
+    expect(dockerLog).toContain("kong/kong:3.9.1");
     expect(dockerLog).not.toMatch(/(^|\s)-P(\s|$)/);
     expect(dockerLog).toContain("docker network create ");
     expect(dockerLog).toContain("docker network rm ");
@@ -802,7 +811,7 @@ exit "\${PG_RESTORE_EXIT:-0}"
     expect(doc.smoke_probe).toBe("not_run");
     const dockerLog = fs.readFileSync(path.join(runDir, "docker.log"), "utf8");
     expect(dockerLog).not.toContain("postgrest/postgrest");
-    expect(dockerLog).not.toContain("kong:3.9.1");
+    expect(dockerLog).not.toContain("kong/kong:3.9.1");
   });
 
   it("a data-plane-only drill passes without the application server configured", () => {
@@ -1006,6 +1015,44 @@ exit "\${PG_RESTORE_EXIT:-0}"
       app_server: "not_run",
     });
     const dockerLog = fs.readFileSync(path.join(runDir, "docker.log"), "utf8");
-    expect(dockerLog).not.toContain("kong:3.9.1");
+    expect(dockerLog).not.toContain("kong/kong:3.9.1");
+  });
+
+  it("a failed Kong port query fails the tier with evidence, not a silent abort", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status, output } = runDrill(
+      archive,
+      evidence,
+      { DOCKER_PORT_MODE: "fail-kong" },
+      runDir,
+    );
+    expect(status).toBe(1);
+    expect(output).toContain("Kong port is not bound to 127.0.0.1");
+    const doc = readEvidence(evidence);
+    expect(doc.status).toBe("SUCCESS");
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail.kong).toBe("failed");
+  });
+
+  it("a failed PostgREST port query fails the tier with evidence, not a silent abort", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status, output } = runDrill(
+      archive,
+      evidence,
+      { DOCKER_PORT_MODE: "fail-pgrst" },
+      runDir,
+    );
+    expect(status).toBe(1);
+    expect(output).toContain("PostgREST port is not bound to 127.0.0.1");
+    const doc = readEvidence(evidence);
+    expect(doc.status).toBe("SUCCESS");
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail).toEqual({
+      postgrest: "failed",
+      kong: "not_run",
+      app_server: "not_run",
+    });
   });
 });
