@@ -11,6 +11,7 @@ import {
 import { LEAD_ROUTE_ADDRESSES, type LeadRoute } from "@/lib/marketing-conversion";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
+import marketingCss from "../styles/marketing.css?url";
 
 const ATTEMPT_STORAGE_KEY = "que.public-lead-attempts";
 const ROUTES: Array<{ id: LeadRoute; label: string; description: string }> = [
@@ -52,8 +53,8 @@ const BUSINESS_TYPES = [
 
 const TEAM_SIZES = [
   { id: "solo", label: "Just me" },
-  { id: "2-10", label: "2 – 10 people" },
-  { id: "11-50", label: "11 – 50 people" },
+  { id: "2-10", label: "2 to 10 people" },
+  { id: "11-50", label: "11 to 50 people" },
   { id: "50+", label: "50+ people" },
 ] as const;
 
@@ -92,11 +93,12 @@ const initialValues: FormValues = {
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: publicMetaFor("/contact", {
-        keywords: keywordsFor("/contact"),
+      keywords: keywordsFor("/contact"),
       title: "Contact — QUE Support",
       description:
         "Choose the right QUE contact route and send enough context for a useful response.",
     }),
+    links: [{ rel: "stylesheet", href: marketingCss }],
   }),
   component: ContactPage,
 });
@@ -196,209 +198,197 @@ function ContactPage() {
   }
 
   return (
-    <main id="que-main-content" tabIndex={-1} className="que-marketing-page que-marketing-page--contact">
+    <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <section className="border-b border-hairline bg-surface-1">
-        <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8 lg:py-20">
-          <p className="text-xs uppercase tracking-[0.28em] text-ink-muted">Company · Contact</p>
-          <h1 className="mt-4 max-w-4xl font-display text-5xl font-bold tracking-tight text-ink md:text-7xl">
-            Tell us what you're trying to make easier.
-          </h1>
-          <p className="mt-6 max-w-3xl text-lg leading-8 text-ink-muted">
-            No generic form, no sales wall — every request is routed to the team that can actually
-            answer it. The more context you share, the more useful our first reply will be.
-          </p>
-        </div>
-      </section>
-      <div className="mx-auto max-w-6xl px-6 py-20 lg:px-8 lg:py-28">
-        <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <section>
-            <p className="que-marketing-page__eyebrow">Talk to QUE</p>
-            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-ink">
-              Make the next conversation useful.
-            </h2>
-            <p className="mt-6 text-lg leading-8 text-ink-muted">
-              Tell us what you are trying to make more reliable. We will route the request to the
-              right team, avoid making promises we cannot support, and reply within one business day
-              where the route is monitored.
+      <main id="que-main-content" tabIndex={-1} className="mkt-page__offset">
+        <section className="mkt-section mkt-band-soft">
+          <div className="mkt-container mkt-flow">
+            <h1 className="mkt-display">Tell us what you’re trying to make easier.</h1>
+            <p className="mkt-lede">
+              No generic form and no sales wall: every request is routed to the team that can
+              actually answer it. The more context you share, the more useful our first reply
+              will be.
             </p>
-            <div className="mt-10 space-y-5 rounded-2xl border border-hairline bg-surface-1 p-6">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-subtle">
-                Direct routes
-              </p>
-              {ROUTES.map((item) => (
-                <div
-                  key={item.id}
-                  className="border-t border-hairline pt-4 first:border-0 first:pt-0"
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-semibold text-ink">{item.label}</span>
-                    <a
-                      className="text-sm text-que-primary hover:underline"
-                      href={`mailto:${LEAD_ROUTE_ADDRESSES[item.id]}`}
-                    >
-                      {LEAD_ROUTE_ADDRESSES[item.id]}
-                    </a>
+          </div>
+        </section>
+        <section className="mkt-section">
+          <div className="mkt-container">
+            <div className="grid gap-12 lg:grid-cols-5 lg:gap-20">
+              <div className="lg:col-span-2 mkt-flow">
+                <h2 className="mkt-section-head">Make the next conversation useful.</h2>
+                <p className="mkt-lede">
+                  We will route the request to the right team, avoid making promises we
+                  cannot support, and reply within one business day where the route is
+                  monitored.
+                </p>
+                <div className="mkt-card flex flex-col gap-4">
+                  <h3 className="mkt-title-md">Direct routes</h3>
+                  <div className="mkt-contact-routes">
+                    {ROUTES.map((item) => (
+                      <div key={item.id} className="mkt-contact-route">
+                        <div className="mkt-contact-route-head">
+                          <span className="font-semibold">{item.label}</span>
+                          <a
+                            className="mkt-link text-sm"
+                            href={`mailto:${LEAD_ROUTE_ADDRESSES[item.id]}`}
+                          >
+                            {LEAD_ROUTE_ADDRESSES[item.id]}
+                          </a>
+                        </div>
+                        <p className="text-sm leading-6 mkt-muted">{item.description}</p>
+                      </div>
+                    ))}
                   </div>
-                  <p className="mt-1 text-sm leading-6 text-ink-muted">{item.description}</p>
                 </div>
-              ))}
-            </div>
-          </section>
+              </div>
 
-          <section className="rounded-3xl border border-hairline bg-surface-1 p-6 shadow-[0_24px_80px_rgba(11,18,32,0.08)] sm:p-8">
-            <div className="mb-8">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-subtle">
-                Monitored request
-              </p>
-              <h2 className="mt-2 font-display text-3xl font-bold text-ink">
-                Choose a route, then give us the operating context.
-              </h2>
-            </div>
-            <form className="space-y-6" onSubmit={submit} noValidate>
-              <div
-                className="sr-only"
-                aria-hidden="true"
-              >
-                <label htmlFor="website">Website</label>
-                <input
-                  id="website"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={values.website}
-                  onChange={(event) => update("website", event.target.value)}
-                />
-              </div>
-              <fieldset>
-                <legend className="text-sm font-semibold text-ink">What can we help with?</legend>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {ROUTES.map((item) => (
-                    <label
-                      key={item.id}
-                      className={`cursor-pointer rounded-xl border p-4 transition ${values.route === item.id ? "border-que-primary bg-que-primary/5" : "border-hairline"}`}
-                    >
-                      <input
-                        className="sr-only"
-                        type="radio"
-                        name="route"
-                        value={item.id}
-                        aria-label={`Contact route: ${item.label}`}
-                        checked={values.route === item.id}
-                        onChange={() => update("route", item.id)}
-                      />
-                      <span className="block font-semibold text-ink">{item.label}</span>
-                      <span className="mt-1 block text-sm leading-5 text-ink-muted">
-                        {item.description}
-                      </span>
-                    </label>
-                  ))}
+              <section className="lg:col-span-3">
+                <div className="mb-8">
+                  <h2 className="mkt-section-head">
+                    Choose a route, then give us the operating context.
+                  </h2>
                 </div>
-              </fieldset>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <Field
-                  label="Name"
-                  id="name"
-                  value={values.name}
-                  error={errors.name}
-                  onChange={(value) => update("name", value)}
-                />
-                <Field
-                  label="Work email"
-                  id="replyAddress"
-                  type="email"
-                  value={values.replyAddress}
-                  error={errors.replyAddress}
-                  onChange={(value) => update("replyAddress", value)}
-                />
-              </div>
-              <Field
-                label="Organization (optional)"
-                id="organization"
-                value={values.organization}
-                onChange={(value) => update("organization", value)}
-              />
-              <div className="grid gap-5 sm:grid-cols-3">
-                <SelectField
-                  label="Business type"
-                  id="businessType"
-                  value={values.businessType}
-                  options={BUSINESS_TYPES}
-                  onChange={(value) => update("businessType", value)}
-                />
-                <SelectField
-                  label="Team size"
-                  id="teamSize"
-                  value={values.teamSize}
-                  options={TEAM_SIZES}
-                  onChange={(value) => update("teamSize", value)}
-                />
-                <SelectField
-                  label="Timeline"
-                  id="timeline"
-                  value={values.timeline}
-                  options={TIMELINES}
-                  onChange={(value) => update("timeline", value)}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-semibold text-ink" htmlFor="question">
-                  What should we understand first?
-                </label>
-                <textarea
-                  id="question"
-                  className={`mt-2 min-h-36 w-full rounded-xl border bg-transparent px-4 py-3 text-ink outline-none transition placeholder:text-ink-subtle focus:border-que-primary ${errors.question ? "border-red-500" : "border-hairline"}`}
-                  placeholder="For example: your team size, workflow, deployment model, or the decision you are trying to make."
-                  value={values.question}
-                  onChange={(event) => update("question", event.target.value)}
-                  aria-invalid={Boolean(errors.question)}
-                />
-                {errors.question && <p className="mt-2 text-sm text-red-600">{errors.question}</p>}
-              </div>
-              <div className="rounded-xl border border-hairline bg-background/70 px-4 py-3 text-sm leading-6 text-ink-muted">
-                <strong className="text-ink">What happens next.</strong> Your request is
-                rate-limited client-side and server-side, never sold, and routed by the path you
-                selected. Sales fit questions go to the commercial team, workflow problems to
-                product support, and security questions to the responsible owner. You will receive a
-                reference ID and a response within one business day on monitored routes.
-              </div>
-              <label className="flex items-start gap-3 text-sm leading-6 text-ink-muted">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  aria-label="Receive occasional relevant QUE updates"
-                  checked={values.optionalUpdates}
-                  onChange={(event) => update("optionalUpdates", event.target.checked)}
-                />{" "}
-                <span>
-                  Send me occasional QUE updates that may be relevant to this request. This is
-                  optional and is not required to receive a reply.
-                </span>
-              </label>
-              <p className="text-xs leading-5 text-ink-subtle">
-                By submitting, you agree that QUE may use the information to respond to this
-                request. Do not include passwords, secrets, payment details, or confidential
-                customer data. See our{" "}
-                <a className="underline" href="/legal/privacy">
-                  privacy policy
-                </a>
-                .
-              </p>
-              <button
-                type="submit"
-                disabled={state === "delivery-pending"}
-                className="w-full rounded-xl bg-que-primary px-5 py-3.5 font-semibold text-white transition hover:bg-que-primary/90 disabled:cursor-wait disabled:opacity-60"
-              >
-                {state === "delivery-pending" ? "Sending securely…" : "Send request"}
-              </button>
-              <Status state={state} retryAfter={retryAfter} requestId={requestId} />
-            </form>
-          </section>
-        </div>
-      </div>
-      <div className="que-site-palette">
-        <QueSiteFooter />
-      </div>
-    </main>
+                <form className="space-y-6" onSubmit={submit} noValidate>
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="website">Website</label>
+                    <input
+                      id="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={values.website}
+                      onChange={(event) => update("website", event.target.value)}
+                    />
+                  </div>
+                  <fieldset>
+                    <legend className="mkt-label">What can we help with?</legend>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {ROUTES.map((item) => (
+                        <label
+                          key={item.id}
+                          className={`mkt-radio-card ${values.route === item.id ? "mkt-radio-card--checked" : ""}`}
+                        >
+                          <input
+                            className="sr-only"
+                            type="radio"
+                            name="route"
+                            value={item.id}
+                            aria-label={`Contact route: ${item.label}`}
+                            checked={values.route === item.id}
+                            onChange={() => update("route", item.id)}
+                          />
+                          <span className="block font-semibold">{item.label}</span>
+                          <span className="mt-1 block text-sm leading-5">
+                            {item.description}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <Field
+                      label="Name"
+                      id="name"
+                      value={values.name}
+                      error={errors.name}
+                      onChange={(value) => update("name", value)}
+                    />
+                    <Field
+                      label="Work email"
+                      id="replyAddress"
+                      type="email"
+                      value={values.replyAddress}
+                      error={errors.replyAddress}
+                      onChange={(value) => update("replyAddress", value)}
+                    />
+                  </div>
+                  <Field
+                    label="Organization (optional)"
+                    id="organization"
+                    value={values.organization}
+                    onChange={(value) => update("organization", value)}
+                  />
+                  <div className="grid gap-5 sm:grid-cols-3">
+                    <SelectField
+                      label="Business type"
+                      id="businessType"
+                      value={values.businessType}
+                      options={BUSINESS_TYPES}
+                      onChange={(value) => update("businessType", value)}
+                    />
+                    <SelectField
+                      label="Team size"
+                      id="teamSize"
+                      value={values.teamSize}
+                      options={TEAM_SIZES}
+                      onChange={(value) => update("teamSize", value)}
+                    />
+                    <SelectField
+                      label="Timeline"
+                      id="timeline"
+                      value={values.timeline}
+                      options={TIMELINES}
+                      onChange={(value) => update("timeline", value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="mkt-label" htmlFor="question">
+                      What should we understand first?
+                    </label>
+                    <textarea
+                      id="question"
+                      className={`mkt-textarea ${errors.question ? "mkt-textarea--error" : ""}`}
+                      placeholder="For example: your team size, workflow, deployment model, or the decision you are trying to make."
+                      value={values.question}
+                      onChange={(event) => update("question", event.target.value)}
+                      aria-invalid={Boolean(errors.question)}
+                    />
+                    {errors.question && <p className="mkt-field-error">{errors.question}</p>}
+                  </div>
+                  <div className="mkt-note">
+                    <strong>What happens next.</strong> Your request is rate-limited client-side
+                    and server-side, never sold, and routed by the path you selected. Sales fit
+                    questions go to the commercial team, workflow problems to product support,
+                    and security questions to the responsible owner. You will receive a reference
+                    ID and a response within one business day on monitored routes.
+                  </div>
+                  <label className="flex items-start gap-3 text-sm leading-6 mkt-muted">
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-4 w-4 shrink-0"
+                      aria-label="Receive occasional relevant QUE updates"
+                      checked={values.optionalUpdates}
+                      onChange={(event) => update("optionalUpdates", event.target.checked)}
+                    />{" "}
+                    <span>
+                      Send me occasional QUE updates that may be relevant to this request. This is
+                      optional and is not required to receive a reply.
+                    </span>
+                  </label>
+                  <p className="mkt-caption">
+                    By submitting, you agree that QUE may use the information to respond to this
+                    request. Do not include passwords, secrets, payment details, or confidential
+                    customer data. See our{" "}
+                    <a className="mkt-link underline" href="/legal/privacy">
+                      privacy policy
+                    </a>
+                    .
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={state === "delivery-pending"}
+                    className="mkt-btn mkt-btn-primary w-full justify-center"
+                  >
+                    {state === "delivery-pending" ? "Sending securely…" : "Send request"}
+                  </button>
+                  <Status state={state} retryAfter={retryAfter} requestId={requestId} />
+                </form>
+              </section>
+            </div>
+          </div>
+        </section>
+      </main>
+      <QueSiteFooter />
+    </div>
   );
 }
 
@@ -419,18 +409,18 @@ function Field({
 }) {
   return (
     <div>
-      <label className="text-sm font-semibold text-ink" htmlFor={id}>
+      <label className="mkt-label" htmlFor={id}>
         {label}
       </label>
       <input
         id={id}
         type={type}
-        className={`mt-2 w-full rounded-xl border bg-transparent px-4 py-3 text-ink outline-none transition placeholder:text-ink-subtle focus:border-que-primary ${error ? "border-red-500" : "border-hairline"}`}
+        className={`mkt-input ${error ? "mkt-input--error" : ""}`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}
       />
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="mkt-field-error">{error}</p>}
     </div>
   );
 }
@@ -450,12 +440,12 @@ function SelectField({
 }) {
   return (
     <div>
-      <label className="text-sm font-semibold text-ink" htmlFor={id}>
+      <label className="mkt-label" htmlFor={id}>
         {label}
       </label>
       <select
         id={id}
-        className="mt-2 w-full rounded-xl border border-hairline bg-transparent px-4 py-3 text-ink outline-none transition focus:border-que-primary"
+        className="mkt-select"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -481,28 +471,28 @@ function Status({
 }) {
   if (state === "validation-error")
     return (
-      <p role="alert" className="text-sm text-red-600">
+      <p role="alert" className="mkt-status mkt-status--error">
         Please correct the highlighted fields before sending.
       </p>
     );
   if (state === "rate-limited")
     return (
-      <p role="alert" className="text-sm text-amber-700">
+      <p role="alert" className="mkt-status mkt-status--warning">
         This form is temporarily paused to protect the inbox. Try again in about{" "}
         {Math.max(1, retryAfter)} seconds.
       </p>
     );
   if (state === "delivery-failed")
     return (
-      <p role="alert" className="text-sm text-red-600">
+      <p role="alert" className="mkt-status mkt-status--error">
         We could not record the request. Please retry, or email the selected route directly if the
         issue continues.
       </p>
     );
   if (state === "delivered")
     return (
-      <p role="status" className="text-sm text-emerald-700">
-        Got it — your request is on its way to the right team. We will review what you shared and
+      <p role="status" className="mkt-status mkt-status--success">
+        Got it, your request is on its way to the right team. We will review what you shared and
         get back to you within one business day. You will hear from a person who read your message,
         not a bot, and{" "}
         {requestId ? `you can reference #${requestId}` : "we will reply to this thread"}.

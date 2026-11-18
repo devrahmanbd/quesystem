@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
+import { Check } from "lucide-react";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
+import marketingCss from "../styles/marketing.css?url";
 
 export const Route = createFileRoute("/why-que")({
   head: () => ({
@@ -12,112 +13,78 @@ export const Route = createFileRoute("/why-que")({
       keywords: keywordsFor("/why-que"),
       title: "Why QUE — Stop Losing Hours to Scheduling Chaos",
       description:
-        "The cost of fragmented calendars: no-shows, double-booked rooms, and endless phone tag. Discover how unified floor management transforms your bottom line.",
+        "The cost of fragmented calendars: no-shows, double bookings, and endless phone tag. How unified floor management holds the day together.",
     }),
+    links: [{ rel: "stylesheet", href: marketingCss }],
   }),
   component: WhyQuePage,
 });
 
 function WhyQuePage() {
   return (
-    <div className="min-h-[100dvh] bg-[#FFFFFF] font-body text-[#374151] selection:bg-[#1877F2]/20 selection:text-[#0A0A0A]">
+    <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <main id="que-main-content">
-        {/* Hero */}
-        <section className="pt-32 pb-16 lg:pt-40 lg:pb-24 border-b border-[#E5E7EB] bg-[#F9FAFB]">
-          <div className="section-container text-center">
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="font-display text-[40px] md:text-[64px] font-bold text-[#0A0A0A] mb-6 text-balance leading-[1.1] tracking-[-0.02em] max-w-4xl mx-auto"
-            >
-              Why teams switch to QUE
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              className="text-[16px] md:text-[18px] text-[#374151] max-w-2xl mx-auto mb-10 text-pretty leading-relaxed"
-            >
-              Generic booking links aren't enough when you're managing a physical location, staff
+      <main id="que-main-content" className="mkt-page__offset">
+        <section className="mkt-section mkt-band-soft">
+          <div className="mkt-container mkt-container--narrow mkt-flow text-center">
+            <h1 className="mkt-display">Why teams switch to QUE</h1>
+            <p className="mkt-lede mx-auto">
+              Generic booking links aren’t enough when you’re managing a physical location, staff
               schedules, and complex treatments.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="flex justify-center gap-4"
-            >
-              <Link to="/auth" search={{ mode: "signup" }} className="btn-primary">
-                Switch in under 10 minutes
+            </p>
+            <div>
+              <Link
+                to="/auth"
+                search={{ mode: "signup" }}
+                className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
+              >
+                Start Free Trial
               </Link>
-            </motion.div>
+            </div>
           </div>
         </section>
 
-        {/* Comparison Table */}
-        <section className="section-padding bg-white">
-          <div className="section-container">
-            <h2 className="font-display text-display-md font-bold text-[#0A0A0A] mb-12 text-center">
-              QUE vs The Rest
-            </h2>
-            <div className="overflow-x-auto pb-8">
-              <table className="w-full text-left border-collapse min-w-[800px]">
+        <section className="mkt-section">
+          <div className="mkt-container mkt-flow">
+            <h2 className="mkt-section-head">What QUE does</h2>
+            <div className="overflow-x-auto">
+              <table className="mkt-table">
                 <thead>
-                  <tr className="border-b border-[#E5E7EB]">
-                    <th className="py-4 px-6 font-display text-title-md font-bold text-[#0A0A0A] w-1/3">
-                      Capability
-                    </th>
-                    <th className="py-4 px-6 font-display text-title-md font-bold text-[#0A0A0A] text-center w-1/5 bg-[#F9FAFB] rounded-t-[8px]">
-                      QUE
-                    </th>
-                    <th className="py-4 px-6 font-display text-title-md font-bold text-[#0A0A0A] text-center w-1/5">
-                      Calendly
-                    </th>
-                    <th className="py-4 px-6 font-display text-title-md font-bold text-[#0A0A0A] text-center w-1/5">
-                      Acuity
-                    </th>
+                  <tr>
+                    <th scope="col">Capability</th>
+                    <th scope="col">What QUE does</th>
+                    <th scope="col">Why it matters</th>
                   </tr>
                 </thead>
-                <tbody className="text-body-md text-[#374151]">
-                  <tr className="border-b border-[#F3F4F6]">
-                    <td className="py-4 px-6">Unified Floor View</td>
-                    <td className="py-4 px-6 text-center bg-[#F9FAFB] font-bold text-[#10B981]">
-                      Native
+                <tbody>
+                  <tr>
+                    <th scope="row">Unified floor view</th>
+                    <td>
+                      The workline shows now, next, and at-risk appointments in one view, with the
+                      status of every booking on the day.
                     </td>
-                    <td className="py-4 px-6 text-center text-[#6B7280]">Workaround</td>
-                    <td className="py-4 px-6 text-center text-[#6B7280]">Basic</td>
-                  </tr>
-                  <tr className="border-b border-[#F3F4F6]">
-                    <td className="py-4 px-6">Deposit Collection</td>
-                    <td className="py-4 px-6 text-center bg-[#F9FAFB] font-bold text-[#10B981]">
-                      Yes
-                    </td>
-                    <td className="py-4 px-6 text-center text-[#6B7280]">Via Stripe only</td>
-                    <td className="py-4 px-6 text-center font-bold text-[#10B981]">Yes</td>
-                  </tr>
-                  <tr className="border-b border-[#F3F4F6]">
-                    <td className="py-4 px-6">Custom Page Builder</td>
-                    <td className="py-4 px-6 text-center bg-[#F9FAFB] font-bold text-[#10B981]">
-                      Native
-                    </td>
-                    <td className="py-4 px-6 text-center text-[#E11D48]">No</td>
-                    <td className="py-4 px-6 text-center text-[#E11D48]">No</td>
-                  </tr>
-                  <tr className="border-b border-[#F3F4F6]">
-                    <td className="py-4 px-6">Role-Based Access</td>
-                    <td className="py-4 px-6 text-center bg-[#F9FAFB] font-bold text-[#10B981]">
-                      Granular
-                    </td>
-                    <td className="py-4 px-6 text-center text-[#6B7280]">Teams only</td>
-                    <td className="py-4 px-6 text-center text-[#6B7280]">Basic</td>
+                    <td>One calendar for the whole floor, not one per person.</td>
                   </tr>
                   <tr>
-                    <td className="py-0 px-6"></td>
-                    <td className="py-4 bg-[#F9FAFB] rounded-b-[8px]"></td>
-                    <td className="py-0 px-6"></td>
-                    <td className="py-0 px-6"></td>
+                    <th scope="row">Deposit collection</th>
+                    <td>
+                      A flat fee or percentage deposit at booking time, collected through Stripe
+                      Checkout.
+                    </td>
+                    <td>The slot is held by a commitment, not a promise.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Custom page builder</th>
+                    <td>
+                      Build branded booking pages without writing code, and host them on your own
+                      domain.
+                    </td>
+                    <td>Clients book on pages that read as your brand.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Role-based access</th>
+                    <td>Owners, staff, and reception see only what their role allows.</td>
+                    <td>Financial data stays private to owners.</td>
                   </tr>
                 </tbody>
               </table>
@@ -125,126 +92,88 @@ function WhyQuePage() {
           </div>
         </section>
 
-        {/* Deep Dives */}
-        <section className="section-padding bg-[#F9FAFB]">
-          <div className="section-container space-y-24">
-            {/* Deep Dive 1 */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div className="order-2 lg:order-1 relative h-[300px] md:h-[400px] w-full rounded-[12px] bg-white border border-[#E5E7EB] shadow-sm flex items-center justify-center p-8">
-                <div className="w-full max-w-sm rounded-[8px] border border-[#E5E7EB] shadow-md p-6 bg-white space-y-4">
-                  <div className="flex justify-between items-center">
-                    <div className="h-4 w-32 bg-[#0A0A0A] rounded" />
-                    <div className="badge-calm text-xs">Required</div>
-                  </div>
-                  <div className="h-10 bg-[#F9FAFB] rounded border border-[#E5E7EB] flex items-center px-3">
-                    <div className="h-3 w-40 bg-[#6B7280] rounded" />
-                  </div>
-                  <div className="h-10 bg-[#1877F2] rounded flex items-center justify-center">
-                    <div className="h-3 w-32 bg-white rounded" />
-                  </div>
-                </div>
-              </div>
-              <div className="order-1 lg:order-2">
-                <h2 className="font-display text-title-lg lg:text-display-md font-bold text-[#0A0A0A] mb-4">
-                  End no-shows with upfront deposits
-                </h2>
-                <p className="text-body-md text-[#374151] mb-6">
+        <section className="mkt-section mkt-band-soft">
+          <div className="mkt-container mkt-flow">
+            <h2 className="mkt-section-head">Built for the floor, not the link</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="mkt-card flex flex-col gap-4">
+                <h3 className="mkt-title-md">Deposits at booking time</h3>
+                <p className="mkt-body">
                   Stop losing revenue to empty chairs. QUE makes it easy to require a flat fee or
-                  percentage deposit at the time of booking, drastically reducing your no-show rate.
+                  percentage deposit at the time of booking.
                 </p>
-                <ul className="space-y-3">
-                  <li className="flex gap-2 text-[#374151]">
-                    <span className="text-[#10B981] font-bold">✓</span> Secure payments via Stripe
+                <ul className="mkt-pricing-list">
+                  <li>
+                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
+                    <span>Secure payments via Stripe Checkout</span>
                   </li>
-                  <li className="flex gap-2 text-[#374151]">
-                    <span className="text-[#10B981] font-bold">✓</span> Automatic refunds on
-                    cancellation (optional)
+                  <li>
+                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
+                    <span>Refunds are recorded when Stripe reports them</span>
                   </li>
-                  <li className="flex gap-2 text-[#374151]">
-                    <span className="text-[#10B981] font-bold">✓</span> Keep a card on file for
-                    no-show fees
+                  <li>
+                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
+                    <span>Card details captured through Stripe Checkout</span>
                   </li>
                 </ul>
               </div>
-            </div>
-
-            {/* Deep Dive 2 */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div>
-                <h2 className="font-display text-title-lg lg:text-display-md font-bold text-[#0A0A0A] mb-4">
-                  Manage multiple locations from one login
-                </h2>
-                <p className="text-body-md text-[#374151] mb-6">
+              <div className="mkt-card flex flex-col gap-4">
+                <h3 className="mkt-title-md">Manage multiple locations from one login</h3>
+                <p className="mkt-body">
                   Running more than one storefront shouldn't mean logging into multiple accounts.
-                  See your entire operation, compare performance, and manage staff schedules from a
-                  single dashboard.
+                  See your entire operation and manage staff schedules from a single dashboard.
                 </p>
-                <ul className="space-y-3">
-                  <li className="flex gap-2 text-[#374151]">
-                    <span className="text-[#10B981] font-bold">✓</span> Centralized reporting
+                <ul className="mkt-pricing-list">
+                  <li>
+                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
+                    <span>Multi-storefront support</span>
                   </li>
-                  <li className="flex gap-2 text-[#374151]">
-                    <span className="text-[#10B981] font-bold">✓</span> Staff floating across
-                    locations
+                  <li>
+                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
+                    <span>Advanced analytics</span>
                   </li>
-                  <li className="flex gap-2 text-[#374151]">
-                    <span className="text-[#10B981] font-bold">✓</span> Unified customer database
+                  <li>
+                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
+                    <span>One account, every storefront</span>
                   </li>
                 </ul>
               </div>
-              <div className="relative h-[300px] md:h-[400px] w-full rounded-[12px] bg-white border border-[#E5E7EB] shadow-sm flex flex-col p-6">
-                <div className="flex gap-2 mb-4 border-b border-[#E5E7EB] pb-2">
-                  <div className="px-3 py-1 bg-[#F9FAFB] rounded text-xs font-bold text-[#0A0A0A]">
-                    Downtown
-                  </div>
-                  <div className="px-3 py-1 bg-white border border-[#E5E7EB] rounded text-xs text-[#6B7280]">
-                    Westside
-                  </div>
-                </div>
-                <div className="flex-1 bg-[#F9FAFB] rounded flex flex-col gap-2 p-4">
-                  <div className="h-8 bg-white rounded shadow-sm border border-[#E5E7EB]" />
-                  <div className="h-8 bg-white rounded shadow-sm border border-[#E5E7EB]" />
-                  <div className="h-8 bg-white rounded shadow-sm border border-[#E5E7EB]" />
-                </div>
+              <div className="mkt-card flex flex-col gap-4">
+                <h3 className="mkt-title-md">A booking page that looks like your brand</h3>
+                <p className="mkt-body">
+                  Stop sending clients to generic third-party links. Use our built-in page builder
+                  to create a booking experience that matches your website's aesthetic.
+                </p>
+                <ul className="mkt-pricing-list">
+                  <li>
+                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
+                    <span>Custom colors and fonts</span>
+                  </li>
+                  <li>
+                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
+                    <span>Zero coding required</span>
+                  </li>
+                  <li>
+                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
+                    <span>Host on your own custom domain</span>
+                  </li>
+                </ul>
               </div>
             </div>
+          </div>
+        </section>
 
-            {/* Deep Dive 3 */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div className="order-2 lg:order-1 relative h-[300px] md:h-[400px] w-full rounded-[12px] bg-white border border-[#E5E7EB] shadow-sm flex p-6">
-                <div className="w-1/3 border-r border-[#E5E7EB] pr-4 flex flex-col gap-2">
-                  <div className="h-6 w-full bg-[#1877F2]/10 rounded" />
-                  <div className="h-6 w-full bg-[#F9FAFB] rounded" />
-                  <div className="h-6 w-full bg-[#F9FAFB] rounded" />
-                </div>
-                <div className="w-2/3 pl-4 flex flex-col gap-4">
-                  <div className="h-32 bg-[#F9FAFB] rounded border border-[#E5E7EB] flex items-center justify-center">
-                    <span className="text-xs text-[#6B7280]">Drag & Drop Blocks</span>
-                  </div>
-                  <div className="h-8 bg-[#1877F2] rounded w-32" />
-                </div>
-              </div>
-              <div className="order-1 lg:order-2">
-                <h2 className="font-display text-title-lg lg:text-display-md font-bold text-[#0A0A0A] mb-4">
-                  A booking page that actually looks like your brand
-                </h2>
-                <p className="text-body-md text-[#374151] mb-6">
-                  Stop sending clients to generic third-party links. Use our built-in page builder
-                  to create a booking experience that matches your website's aesthetic perfectly.
-                </p>
-                <ul className="space-y-3">
-                  <li className="flex gap-2 text-[#374151]">
-                    <span className="text-[#10B981] font-bold">✓</span> Custom colors and fonts
-                  </li>
-                  <li className="flex gap-2 text-[#374151]">
-                    <span className="text-[#10B981] font-bold">✓</span> Zero coding required
-                  </li>
-                  <li className="flex gap-2 text-[#374151]">
-                    <span className="text-[#10B981] font-bold">✓</span> Host on your own custom
-                    domain
-                  </li>
-                </ul>
-              </div>
+        <section className="mkt-section mkt-band-calm">
+          <div className="mkt-container mkt-flow">
+            <h2 className="mkt-section-head">Try QUE on your own floor</h2>
+            <div>
+              <Link
+                to="/auth"
+                search={{ mode: "signup" }}
+                className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
+              >
+                Start Free Trial
+              </Link>
             </div>
           </div>
         </section>
