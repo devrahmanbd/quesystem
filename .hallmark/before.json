@@ -1,0 +1,612 @@
+{
+ "v": 1,
+ "at": "2026-11-18T11:33:22.700Z",
+ "scope": "page",
+ "summary": {
+  "fails": 464,
+  "reflex": 49,
+  "warns": 25
+ },
+ "files": {
+  "src/routes/index.tsx": {
+   "handlers": [],
+   "links": [
+    "/auth",
+    "/contact",
+    "/pricing"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [
+    "que-main-content"
+   ],
+   "scripts": []
+  },
+  "src/routes/features.tsx": {
+   "handlers": [],
+   "links": [
+    "/auth"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [
+    "que-main-content"
+   ],
+   "scripts": []
+  },
+  "src/routes/pricing.tsx": {
+   "handlers": [],
+   "links": [
+    "/auth"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [
+    "que-main-content"
+   ],
+   "scripts": []
+  },
+  "src/routes/about.tsx": {
+   "handlers": [],
+   "links": [
+    "/legal/privacy",
+    "/legal/terms",
+    "/refund-policy",
+    "/security",
+    "mailto:careers@qubickle.com"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [
+    "que-main-content"
+   ],
+   "scripts": []
+  },
+  "src/routes/contact.tsx": {
+   "handlers": [
+    "onChange={() => update(\"route\", item.id)}",
+    "onChange={(event) => onChange(event.target.value)}",
+    "onChange={(event) => update(\"optionalUpdates\", event.target.checked)}",
+    "onChange={(event) => update(\"question\", event.target.value)}",
+    "onChange={(event) => update(\"website\", event.target.value)}",
+    "onChange={(value) => update(\"businessType\", value)}",
+    "onChange={(value) => update(\"name\", value)}",
+    "onChange={(value) => update(\"organization\", value)}",
+    "onChange={(value) => update(\"replyAddress\", value)}",
+    "onChange={(value) => update(\"teamSize\", value)}",
+    "onChange={(value) => update(\"timeline\", value)}",
+    "onSubmit={submit}"
+   ],
+   "links": [
+    "/legal/privacy",
+    "{`mailto:${LEAD_ROUTE_ADDRESSES[item.id]}`}"
+   ],
+   "fields": [
+    "Add your name so we know who to address.",
+    "route"
+   ],
+   "hooks": [],
+   "ids": [
+    "businessType",
+    "name",
+    "organization",
+    "que-main-content",
+    "question",
+    "replyAddress",
+    "teamSize",
+    "timeline",
+    "website"
+   ],
+   "scripts": []
+  },
+  "src/routes/why-que.tsx": {
+   "handlers": [],
+   "links": [
+    "/auth"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [
+    "que-main-content"
+   ],
+   "scripts": []
+  },
+  "src/routes/solutions.index.tsx": {
+   "handlers": [],
+   "links": [],
+   "fields": [],
+   "hooks": [],
+   "ids": [],
+   "scripts": []
+  },
+  "src/routes/solutions.$slug.tsx": {
+   "handlers": [],
+   "links": [],
+   "fields": [],
+   "hooks": [],
+   "ids": [],
+   "scripts": []
+  },
+  "src/routes/platform.$slug.tsx": {
+   "handlers": [],
+   "links": [],
+   "fields": [],
+   "hooks": [],
+   "ids": [],
+   "scripts": []
+  },
+  "src/routes/compare.index.tsx": {
+   "handlers": [],
+   "links": [
+    "/auth",
+    "/compare/$slug",
+    "/why-que"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [
+    "que-main-content"
+   ],
+   "scripts": []
+  },
+  "src/routes/compare.$slug.tsx": {
+   "handlers": [],
+   "links": [
+    "#matrix",
+    "/auth",
+    "/compare",
+    "/compare/$slug"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [
+    "matrix",
+    "que-main-content"
+   ],
+   "scripts": []
+  },
+  "src/components/public-site-nav.tsx": {
+   "handlers": [
+    "onClick={() => setActiveDropdown(isOpen ? null : item.label)}",
+    "onClick={() => setActiveDropdown(null)}",
+    "onClick={closeMobileMenu}",
+    "onClick={toggleMobileMenu}",
+    "onMouseEnter={() => setActiveDropdown(item.label)}",
+    "onMouseLeave={() => setActiveDropdown(null)}"
+   ],
+   "links": [
+    "/",
+    "/auth",
+    "{item.to as any}",
+    "{subItem.to as any}"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [],
+   "scripts": []
+  },
+  "src/components/que-site-footer.tsx": {
+   "handlers": [],
+   "links": [
+    "/",
+    "/about",
+    "/blog",
+    "/contact",
+    "/docs",
+    "/features",
+    "/legal/privacy",
+    "/legal/terms",
+    "/pricing",
+    "/why-que",
+    "https://linkedin.com",
+    "https://twitter.com"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [
+    "footer-heading"
+   ],
+   "scripts": []
+  }
+ },
+ "wiring": {
+  "handlers": [
+   "onChange={() => update(\"route\", item.id)}",
+   "onChange={(event) => onChange(event.target.value)}",
+   "onChange={(event) => update(\"optionalUpdates\", event.target.checked)}",
+   "onChange={(event) => update(\"question\", event.target.value)}",
+   "onChange={(event) => update(\"website\", event.target.value)}",
+   "onChange={(value) => update(\"businessType\", value)}",
+   "onChange={(value) => update(\"name\", value)}",
+   "onChange={(value) => update(\"organization\", value)}",
+   "onChange={(value) => update(\"replyAddress\", value)}",
+   "onChange={(value) => update(\"teamSize\", value)}",
+   "onChange={(value) => update(\"timeline\", value)}",
+   "onClick={() => setActiveDropdown(isOpen ? null : item.label)}",
+   "onClick={() => setActiveDropdown(null)}",
+   "onClick={closeMobileMenu}",
+   "onClick={toggleMobileMenu}",
+   "onMouseEnter={() => setActiveDropdown(item.label)}",
+   "onMouseLeave={() => setActiveDropdown(null)}",
+   "onSubmit={submit}"
+  ],
+  "links": [
+   "#matrix",
+   "/",
+   "/about",
+   "/auth",
+   "/blog",
+   "/compare",
+   "/compare/$slug",
+   "/contact",
+   "/docs",
+   "/features",
+   "/legal/privacy",
+   "/legal/terms",
+   "/pricing",
+   "/refund-policy",
+   "/security",
+   "/why-que",
+   "https://linkedin.com",
+   "https://twitter.com",
+   "mailto:careers@qubickle.com",
+   "{`mailto:${LEAD_ROUTE_ADDRESSES[item.id]}`}",
+   "{item.to as any}",
+   "{subItem.to as any}"
+  ],
+  "fields": [
+   "Add your name so we know who to address.",
+   "route"
+  ],
+  "hooks": [],
+  "ids": [
+   "businessType",
+   "footer-heading",
+   "matrix",
+   "name",
+   "organization",
+   "que-main-content",
+   "question",
+   "replyAddress",
+   "teamSize",
+   "timeline",
+   "website"
+  ]
+ },
+ "scripts": {},
+ "pages": {
+  "http://127.0.0.1:3121/": {
+   "links": [
+    "#que-main-content",
+    "/",
+    "/pricing",
+    "/about",
+    "/blog",
+    "/docs",
+    "/auth?mode=signup",
+    "/contact",
+    "/features",
+    "/why-que",
+    "/legal/privacy",
+    "/legal/terms",
+    "https://twitter.com/",
+    "https://linkedin.com/",
+    "/legal/cookies"
+   ],
+   "fields": [],
+   "actions": [],
+   "forms": [],
+   "hooked": [],
+   "headings": [
+    "stop no-shows. fill every treatment room.",
+    "missed appointments",
+    "double bookings",
+    "admin chaos",
+    "from setup to fully booked in minutes",
+    "setup services",
+    "sync calendars",
+    "grow revenue",
+    "everything your floor needs",
+    "see your entire floor at a glance",
+    "upfront deposits",
+    "smart reminders",
+    "custom pages",
+    "role permissions",
+    "one platform. three perfect views.",
+    "for owners",
+    "for staff",
+    "for clients",
+    "simple, predictable pricing",
+    "solo",
+    "floor",
+    "multi-location",
+    "straight answers",
+    "ready to take back your time?",
+    "footer navigation",
+    "product",
+    "resources",
+    "company"
+   ],
+   "figures": [
+    "$50.00",
+    "80%",
+    "$29",
+    "$79",
+    "$199",
+    "90%",
+    "2026"
+   ],
+   "images": [],
+   "controls": 5,
+   "words": 540
+  },
+  "http://127.0.0.1:3121/features": {
+   "links": [
+    "#que-main-content",
+    "/",
+    "/pricing",
+    "/about",
+    "/blog",
+    "/docs",
+    "/auth?mode=signup",
+    "/features",
+    "/why-que",
+    "/contact",
+    "/legal/privacy",
+    "/legal/terms",
+    "https://twitter.com/",
+    "https://linkedin.com/",
+    "/legal/cookies"
+   ],
+   "fields": [],
+   "actions": [],
+   "forms": [],
+   "hooked": [],
+   "headings": [
+    "everything your appointment floor needs",
+    "booking & scheduling",
+    "real-time sync",
+    "buffer times",
+    "payments",
+    "upfront deposits",
+    "card on file",
+    "invoicing",
+    "content & seo",
+    "custom page builder",
+    "built-in cms",
+    "plays well with others",
+    "start building with que",
+    "footer navigation",
+    "product",
+    "resources",
+    "company"
+   ],
+   "figures": [
+    "60min",
+    "2026"
+   ],
+   "images": [],
+   "controls": 5,
+   "words": 262
+  },
+  "http://127.0.0.1:3121/pricing": {
+   "links": [
+    "#que-main-content",
+    "/",
+    "/pricing",
+    "/about",
+    "/blog",
+    "/docs",
+    "/auth?mode=signup",
+    "/features",
+    "/why-que",
+    "/contact",
+    "/legal/privacy",
+    "/legal/terms",
+    "https://twitter.com/",
+    "https://linkedin.com/",
+    "/legal/cookies"
+   ],
+   "fields": [],
+   "actions": [],
+   "forms": [],
+   "hooked": [],
+   "headings": [
+    "simple pricing, no surprises",
+    "solo",
+    "floor",
+    "multi-location",
+    "compare features",
+    "pricing faq",
+    "start your free trial today",
+    "footer navigation",
+    "product",
+    "resources",
+    "company"
+   ],
+   "figures": [
+    "$29",
+    "$79",
+    "$199",
+    "2026"
+   ],
+   "images": [],
+   "controls": 5,
+   "words": 260
+  },
+  "http://127.0.0.1:3121/about": {
+   "links": [
+    "#que-main-content",
+    "/",
+    "/pricing",
+    "/about",
+    "/blog",
+    "/docs",
+    "/auth?mode=signup",
+    "mailto:careers@qubickle.com",
+    "/legal/privacy",
+    "/legal/terms",
+    "/refund-policy",
+    "/security",
+    "/features",
+    "/why-que",
+    "/contact",
+    "https://twitter.com/",
+    "https://linkedin.com/",
+    "/legal/cookies"
+   ],
+   "fields": [],
+   "actions": [],
+   "forms": [],
+   "hooked": [],
+   "headings": [
+    "we build calm tools for businesses that care about craft",
+    "our story",
+    "our values",
+    "calm over chaos",
+    "clarity over clutter",
+    "craft over growth",
+    "built by a small, distributed team",
+    "we're always looking for great people",
+    "get in touch",
+    "legal",
+    "footer navigation",
+    "product",
+    "resources",
+    "company"
+   ],
+   "figures": [
+    "2026"
+   ],
+   "images": [],
+   "controls": 5,
+   "words": 317
+  },
+  "http://127.0.0.1:3121/contact": {
+   "links": [
+    "#que-main-content",
+    "/",
+    "/pricing",
+    "/about",
+    "/blog",
+    "/docs",
+    "/auth?mode=signup",
+    "mailto:sales@que.app",
+    "mailto:support@que.app",
+    "mailto:security@que.app",
+    "/legal/privacy",
+    "/features",
+    "/why-que",
+    "/contact",
+    "/legal/terms",
+    "https://twitter.com/",
+    "https://linkedin.com/",
+    "/legal/cookies"
+   ],
+   "fields": [
+    "#website",
+    "route",
+    "#name",
+    "#replyAddress",
+    "#organization",
+    "#businessType",
+    "#teamSize",
+    "#timeline",
+    "#question",
+    "unnamed checkbox 1"
+   ],
+   "actions": [],
+   "forms": [
+    {
+     "key": "form 1",
+     "attrs": [
+      "method=get",
+      "novalidate"
+     ],
+     "fields": [
+      "#website",
+      "route",
+      "#name",
+      "#replyAddress",
+      "#organization",
+      "#businessType",
+      "#teamSize",
+      "#timeline",
+      "#question",
+      "unnamed checkbox 1"
+     ],
+     "hidden": [],
+     "submits": 1,
+     "controls": [
+      "input",
+      "input[type=radio][name=route]",
+      "input[type=text]",
+      "input[type=email]",
+      "select",
+      "textarea",
+      "input[type=checkbox]",
+      "button[type=submit]"
+     ]
+    }
+   ],
+   "hooked": [],
+   "headings": [
+    "tell us what you're trying to make easier.",
+    "make the next conversation useful.",
+    "choose a route, then give us the operating context.",
+    "footer navigation",
+    "product",
+    "resources",
+    "company"
+   ],
+   "figures": [
+    "50+",
+    "2026"
+   ],
+   "images": [],
+   "controls": 19,
+   "words": 429
+  },
+  "http://127.0.0.1:3121/why-que": {
+   "links": [
+    "#que-main-content",
+    "/",
+    "/pricing",
+    "/about",
+    "/blog",
+    "/docs",
+    "/auth?mode=signup",
+    "/features",
+    "/why-que",
+    "/contact",
+    "/legal/privacy",
+    "/legal/terms",
+    "https://twitter.com/",
+    "https://linkedin.com/",
+    "/legal/cookies"
+   ],
+   "fields": [],
+   "actions": [],
+   "forms": [],
+   "hooked": [],
+   "headings": [
+    "why teams switch to que",
+    "que vs the rest",
+    "end no-shows with upfront deposits",
+    "manage multiple locations from one login",
+    "a booking page that actually looks like your brand",
+    "footer navigation",
+    "product",
+    "resources",
+    "company"
+   ],
+   "figures": [
+    "10minutes",
+    "2026"
+   ],
+   "images": [],
+   "controls": 5,
+   "words": 298
+  }
+ }
+}

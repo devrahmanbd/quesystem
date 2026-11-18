@@ -30,23 +30,23 @@ describe("Comparison Hub & Competitor Pages Integrity", () => {
         expect(comp?.name.length).toBeGreaterThan(0);
         expect(comp?.category.length).toBeGreaterThan(0);
         expect(comp?.tagline.length).toBeGreaterThan(0);
-        expect(comp?.verdict.length).toBeGreaterThan(0);
-        expect(comp?.pricingSummary.length).toBeGreaterThan(0);
+        expect(comp?.positioning.length).toBeGreaterThan(0);
+        expect(comp?.pricingNote.length).toBeGreaterThan(0);
       });
 
-      it("contains a multi-point side-by-side feature matrix", () => {
-        expect(comp?.matrix.length).toBeGreaterThanOrEqual(5);
-        for (const row of comp!.matrix) {
+      it("contains a multi-point capability table of verified QUE mechanisms", () => {
+        expect(comp?.capabilities.length).toBeGreaterThanOrEqual(5);
+        for (const row of comp!.capabilities) {
           expect(row.feature).toBeDefined();
           expect(row.que).toBeDefined();
-          expect(row.competitor).toBeDefined();
+          expect(row.why).toBeDefined();
           expect(["critical", "high", "standard"]).toContain(row.importance);
         }
       });
 
-      it("includes balanced pros, cons, and when-to-choose editorial guidance", () => {
-        expect(comp?.prosQue.length).toBeGreaterThanOrEqual(3);
-        expect(comp?.consCompetitor.length).toBeGreaterThanOrEqual(3);
+      it("includes balanced strengths, fit differences, and when-to-choose editorial guidance", () => {
+        expect(comp?.strengths.length).toBeGreaterThanOrEqual(3);
+        expect(comp?.fitDifferences.length).toBeGreaterThanOrEqual(3);
         expect(comp?.whenToChooseCompetitor.length).toBeGreaterThan(20);
       });
 
@@ -60,36 +60,38 @@ describe("Comparison Hub & Competitor Pages Integrity", () => {
     });
   });
 
-  it("verifies the Calendly comparison specifies 3-way resource constraint vs single person", () => {
+  it("verifies the Calendly comparison states single-transaction admission guarded by advisory locks", () => {
     const calendly = getCompetitor("calendly");
-    const constraintRow = calendly?.matrix.find((m) =>
-      m.feature.includes("Compound Capacity")
+    const admissionRow = calendly?.capabilities.find((m) =>
+      m.feature.includes("One booking per slot")
     );
-    expect(constraintRow).toBeDefined();
-    expect(constraintRow?.que).toContain("Native Atomic Join");
+    expect(admissionRow).toBeDefined();
+    expect(admissionRow?.que).toContain("advisory locks");
   });
 
-  it("verifies the Fresha comparison explicitly highlights the 0% vs 20% commission take-rate", () => {
+  it("verifies the Fresha comparison states QUE takes no commission, with no competitor figure", () => {
     const fresha = getCompetitor("fresha");
-    const commissionRow = fresha?.matrix.find((m) =>
-      m.feature.includes("Commission")
+    const pricingRow = fresha?.capabilities.find((m) =>
+      m.feature.includes("Flat monthly rate")
     );
-    expect(commissionRow).toBeDefined();
-    expect(commissionRow?.que).toContain("0%");
-    expect(commissionRow?.competitor).toContain("20%");
+    expect(pricingRow).toBeDefined();
+    expect(pricingRow?.que).toContain("no commission");
+    expect(fresha?.pricingNote).toContain("no commission");
   });
 
   it("verifies the Cal.com comparison does not claim an MCP server (claim-ledger row 10)", () => {
     const calcom = getCompetitor("cal-com");
-    const mcpRow = calcom?.matrix.find((m) => m.feature.includes("MCP"));
+    const mcpRow = calcom?.capabilities.find((m) => m.feature.includes("MCP"));
     expect(mcpRow).toBeUndefined();
   });
 
-  it("verifies the Acuity comparison highlights mobile speed and SSR load time", () => {
+  it("verifies the Acuity comparison states server-rendered booking pages without an invented load time", () => {
     const acuity = getCompetitor("acuity");
-    const speedRow = acuity?.matrix.find((m) => m.feature.includes("Speed"));
-    expect(speedRow).toBeDefined();
-    expect(speedRow?.que).toContain("Sub-400ms");
+    const deliveryRow = acuity?.capabilities.find((m) =>
+      m.feature.includes("Booking page delivery")
+    );
+    expect(deliveryRow).toBeDefined();
+    expect(deliveryRow?.que).toContain("Server-rendered");
   });
 
   it("comparison data contains no MCP server claims", () => {
@@ -99,5 +101,29 @@ describe("Comparison Hub & Competitor Pages Integrity", () => {
     );
     expect(content).not.toContain("MCP");
     expect(content).not.toContain("check_capacity");
+  });
+
+  it("comparison data contains no unverified figures or removed claims (2026-11-18 investigation)", () => {
+    const content = fs.readFileSync(
+      path.join(process.cwd(), "src/lib/comparison-data.ts"),
+      "utf-8",
+    );
+    for (const banned of [
+      "PITR",
+      "card hold",
+      "Apple Calendar",
+      "20%",
+      "Sub-400ms",
+      "300KB",
+      "85%",
+      "34%",
+      "Cartesian",
+      "3-way",
+      "blue-green",
+      "Shield Payroll",
+      "direct carrier",
+    ]) {
+      expect(content).not.toContain(banned);
+    }
   });
 });
