@@ -22,9 +22,12 @@
  * run writes a FAIL verdict naming the failure and exits 1.
  *
  * Hardening suites run PER GATE so a failure is attributed to the
- * suite that actually failed. The smoke check runs the live smoke
- * script against a running app; there is no route-tree fallback — a
- * compiled route tree proves nothing about a live server.
+ * suite that actually failed. A gate whose test file does not exist
+ * is reported blocked, not failed: nothing was executed, and a
+ * failure would claim a suite ran and failed. The smoke check runs
+ * the live smoke script against a running app; there is no
+ * route-tree fallback — a compiled route tree proves nothing about
+ * a live server.
  *
  * NOTE: skipped gates are recorded honestly. "Skipped" means the check
  * did not run; it is never a pass. Presence checks (a file exists, a
@@ -194,40 +197,74 @@ function runVitest(
 }
 
 /**
+ * Run one suite gate. A missing test file is blocked, not failed:
+ * the gate's verification artifact does not exist, so nothing was
+ * executed. Required blocked gates still block the verdict.
+ */
+function runSuiteGate(
+  gateId: LaunchGateId,
+  files: string[],
+  root: string,
+  timeoutMs: number,
+  passReason: string,
+  failPrefix: string,
+): LaunchGateResult {
+  const missing = files.filter((f) => !fs.existsSync(path.join(root, f)));
+  if (missing.length > 0) {
+    return makeResult(
+      gateId,
+      "blocked",
+      `Test file not found: ${missing.join(", ")}`,
+      0,
+    );
+  }
+  const run = runVitest(files, root, timeoutMs);
+  return makeResult(
+    gateId,
+    run.passed ? "passed" : "failed",
+    run.passed ? passReason : `${failPrefix}: ${run.tail}`,
+    run.durationMs,
+  );
+}
+
+/**
  * Run each hardening suite separately so a failure is attributed to
  * the suite that actually failed. A single batched run attributed to
  * every mapped gate hides which suite failed and fabricates per-gate
- * timings.
+ * timings — and silently passes gates whose test files do not exist.
  */
 function checkHardeningGates(root: string): LaunchGateResult[] {
   const results: LaunchGateResult[] = [];
   for (const [gateId, files] of Object.entries(GATE_TEST_FILES)) {
-    const run = runVitest(files, root);
     results.push(
-      makeResult(
+      runSuiteGate(
         gateId as LaunchGateId,
-        run.passed ? "passed" : "failed",
-        run.passed ? `Suite passed (${files.join(", ")})` : `Suite failed: ${run.tail}`,
-        run.durationMs,
+        files,
+        root,
+        120_000,
+        `Suite passed (${files.join(", ")})`,
+        "Suite failed",
       ),
     );
   }
-  const composed = runVitest(["tests/hardening-gate.test.ts"], root, 60_000);
   results.push(
-    makeResult(
+    runSuiteGate(
       "hardening-gate-suite",
-      composed.passed ? "passed" : "failed",
-      composed.passed ? "Composed gate passed" : `Composed gate failed: ${composed.tail}`,
-      composed.durationMs,
+      ["tests/hardening-gate.test.ts"],
+      root,
+      60_000,
+      "Composed gate passed",
+      "Composed gate failed",
     ),
   );
-  const mcp = runVitest(MCP_TEST_FILES, root, 60_000);
   results.push(
-    makeResult(
+    runSuiteGate(
       "mcp-server",
-      mcp.passed ? "passed" : "failed",
-      mcp.passed ? "MCP tests passed" : `MCP tests failed: ${mcp.tail}`,
-      mcp.durationMs,
+      MCP_TEST_FILES,
+      root,
+      60_000,
+      "MCP tests passed",
+      "MCP tests failed",
     ),
   );
   return results;
