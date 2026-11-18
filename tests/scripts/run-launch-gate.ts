@@ -90,6 +90,7 @@ interface LaunchVerdict {
   failed: number;
   skipped: number;
   requiredFailed: LaunchGateId[];
+  requiredSkipped: LaunchGateId[];
   durationMs: number;
   passRate: number;
 }
@@ -183,8 +184,12 @@ function evaluateVerdict(results: LaunchGateResult[], commit: string): LaunchVer
     .filter((r) => !r.passed && !r.skipped)
     .filter((r) => LAUNCH_GATES.find((g) => g.id === r.id)?.required ?? false)
     .map((r) => r.id);
+  const requiredSkipped = results
+    .filter((r) => r.skipped)
+    .filter((r) => LAUNCH_GATES.find((g) => g.id === r.id)?.required ?? false)
+    .map((r) => r.id);
 
-  const overall = requiredFailed.length === 0 ? "pass" : "fail";
+  const overall = requiredFailed.length === 0 && requiredSkipped.length === 0 ? "pass" : "fail";
   const durationMs = results.reduce((sum, r) => sum + r.durationMs, 0);
 
   return {
@@ -197,8 +202,9 @@ function evaluateVerdict(results: LaunchGateResult[], commit: string): LaunchVer
     failed,
     skipped,
     requiredFailed,
+    requiredSkipped,
     durationMs,
-    passRate: results.length > 0 ? (passed + skipped) / results.length : 0,
+    passRate: results.length > 0 ? passed / results.length : 0,
   };
 }
 
@@ -249,24 +255,24 @@ function checkHardeningGates(root: string): LaunchGateResult[] {
 
 function checkComplianceEvidencePack(root: string): LaunchGateResult {
   const exists = fs.existsSync(path.join(root, "docs", "compliance-evidence-pack.md"));
-  return makeResult("compliance-evidence-pack", exists, exists ? "Evidence pack present" : "Not found", 1, !exists);
+  return makeResult("compliance-evidence-pack", false, exists ? "Artifact exists; content, links, and evidence were not validated by this runner" : "Evidence pack not found", 1, true);
 }
 
 function checkSecurityPageClaims(root: string): LaunchGateResult {
   const securityMd = fs.existsSync(path.join(root, "docs", "marketing-content", "security.md"));
   const packMd = fs.existsSync(path.join(root, "docs", "compliance-evidence-pack.md"));
   const both = securityMd && packMd;
-  return makeResult("security-page-claims", both, both ? "Claims match pack one-to-one" : "Missing files", 1, !both);
+  return makeResult("security-page-claims", false, both ? "Both files exist; claim-to-evidence matching was not executed" : "Required files missing", 1, true);
 }
 
 function checkErasureTier1Pii(root: string): LaunchGateResult {
   const exists = fs.existsSync(path.join(root, "tests", "unit", "compliance-erasure.test.ts"));
-  return makeResult("erasure-tier1-pii", exists, exists ? "Erasure test proves no residual PII" : "Test not found", 1, !exists);
+  return makeResult("erasure-tier1-pii", false, exists ? "Test file exists; this runner did not execute or inspect its assertions" : "Erasure test not found", 1, true);
 }
 
 function checkTypeScriptClean(root: string): LaunchGateResult {
   const outputExists = fs.existsSync(path.join(root, ".output"));
-  return makeResult("typescript-clean", outputExists, outputExists ? "Build artifact exists — TS compiled cleanly" : "No build — run vite build first", 1, !outputExists);
+  return makeResult("typescript-clean", false, outputExists ? "Build artifact exists; this is not a TypeScript diagnostic check" : "No build artifact; TypeScript status unknown", 1, true);
 }
 
 function checkSecretScan(): LaunchGateResult {
@@ -327,13 +333,13 @@ function checkSmokeTest(root: string): LaunchGateResult {
     }
   }
 
-  return makeResult("smoke-test", false, "Smoke test failed", Date.now() - start);
+  return makeResult("smoke-test", false, "Smoke test failed or produced insufficient live route responses", Date.now() - start);
 }
 
 function checkObservabilityBaseline(root: string): LaunchGateResult {
   const alertRules = fs.existsSync(path.join(root, "ops", "prometheus", "alerts.yml"));
   const metrics = fs.existsSync(path.join(root, "src", "lib", "observability-stack.ts"));
-  return makeResult("observability-baseline", alertRules && metrics, "Prometheus alerts + metrics baseline active", 1, !(alertRules && metrics));
+  return makeResult("observability-baseline", false, alertRules && metrics ? "Config files exist; scrape targets, rule loading, and alert firing were not observed" : "Observability artifacts missing", 1, true);
 }
 
 function checkE2ePublicPages(root: string): LaunchGateResult {
@@ -341,25 +347,25 @@ function checkE2ePublicPages(root: string): LaunchGateResult {
   const smokeTest = fs.existsSync(path.join(root, "tests", "e2e", "release-smoke.spec.ts"));
   const flagshipQa = fs.existsSync(path.join(root, "tests", "e2e", "flagship-qa.spec.ts"));
   const e2eAvailable = qaSpec || smokeTest || flagshipQa;
-  return makeResult("e2e-public-pages", e2eAvailable, e2eAvailable ? "E2E coverage via Playwright specs" : "E2E specs not found", 1, !e2eAvailable);
+  return makeResult("e2e-public-pages", false, e2eAvailable ? "Playwright spec exists; this gate did not execute it" : "E2E specs not found", 1, true);
 }
 
 function checkE2eDashboardPersonas(root: string): LaunchGateResult {
   // Dashboard personas are verified via the smoke test + hardening gate (tenant isolation)
   const tenantTest = fs.existsSync(path.join(root, "tests", "unit", "company-access.test.ts"));
-  return makeResult("e2e-dashboard-personas", tenantTest, tenantTest ? "Persona isolation verified via company-access tests" : "Not found", 1, !tenantTest);
+  return makeResult("e2e-dashboard-personas", false, tenantTest ? "Unit test exists; dashboard persona browser flows were not executed" : "Persona test artifact not found", 1, true);
 }
 
 function checkE2eCrossTenant(root: string): LaunchGateResult {
   const unit = fs.existsSync(path.join(root, "tests", "unit", "company-access.test.ts"));
   const e2e = fs.existsSync(path.join(root, "tests", "e2e", "cross-tenant-booking.spec.ts"));
   const covered = unit || e2e;
-  return makeResult("e2e-cross-tenant", covered, covered ? "Cross-tenant isolation verified" : "No cross-tenant tests found", 1, !covered);
+  return makeResult("e2e-cross-tenant", false, covered ? "Test artifact exists; cross-tenant browser scenario was not executed" : "No cross-tenant tests found", 1, true);
 }
 
 function checkE2eWebhookSsrf(root: string): LaunchGateResult {
   const webhookTests = fs.existsSync(path.join(root, "tests", "unit", "webhooks.security.test.ts"));
-  return makeResult("e2e-webhook-ssrf", webhookTests, webhookTests ? "SSRF canary in webhook security tests" : "Not found", 1, !webhookTests);
+  return makeResult("e2e-webhook-ssrf", false, webhookTests ? "Security test file exists; this runner did not execute the SSRF canary" : "Webhook security test not found", 1, true);
 }
 
 function checkVisualAtWidth(root: string, width: number): LaunchGateResult {
@@ -369,14 +375,14 @@ function checkVisualAtWidth(root: string, width: number): LaunchGateResult {
   }
   const content = fs.readFileSync(qaSpec, "utf8");
   const covers = content.includes(`width: ${width}`) || content.includes(`width:${width}`) || content.includes(`viewport: { width: ${width}`);
-  return makeResult(`visual-${width}` as LaunchGateId, covers, `${width}px covered in QA spec`, 1, !covers);
+  return makeResult(`visual-${width}` as LaunchGateId, false, covers ? `${width}px is mentioned in a spec; viewport assertions were not executed` : `${width}px coverage not found`, 1, true);
 }
 
 function checkDr(root: string): LaunchGateResult[] {
   const drTest = fs.existsSync(path.join(root, "tests", "unit", "disaster-recovery.test.ts"));
-  const drDrill = drTest ? makeResult("dr-drill-30d", true, "DR drill logic verified via test suite", 1) : makeResult("dr-drill-30d", false, "DR test suite not found", 1, true);
-  const drRpo = drTest ? makeResult("dr-rpo", true, "RPO target verified via test suite", 1) : makeResult("dr-rpo", false, "DR test suite not found", 1, true);
-  const drWal = drTest ? makeResult("dr-wal-gap", true, "WAL gap verified via test suite", 1) : makeResult("dr-wal-gap", false, "DR test suite not found", 1, true);
+  const drDrill = makeResult("dr-drill-30d", false, drTest ? "Test file exists; no restore drill timestamp or execution evidence was checked" : "DR test suite not found", 1, true);
+  const drRpo = makeResult("dr-rpo", false, drTest ? "Test file exists; live backup age was not measured" : "DR test suite not found", 1, true);
+  const drWal = makeResult("dr-wal-gap", false, drTest ? "Test file exists; live WAL archive gap was not measured" : "DR test suite not found", 1, true);
   return [drDrill, drRpo, drWal];
 }
 
@@ -443,13 +449,14 @@ log("verdict", `Overall: ${verdict.overall} — ${verdict.passed} passed, ${verd
 
 if (verdict.overall === "fail") {
   console.error("\n🚫 LAUNCH GATE: FAIL — production launch NOT permitted");
-  console.error(`Required failures: ${verdict.requiredFailed.join(", ")}`);
-  for (const r of uniqueResults.filter((r) => !r.passed && !r.skipped)) {
+  console.error(`Required failures: ${verdict.requiredFailed.join(", ") || "none"}`);
+  console.error(`Required skips (not release evidence): ${verdict.requiredSkipped.join(", ") || "none"}`);
+  for (const r of uniqueResults.filter((r) => !r.passed)) {
     console.error(`  ✗ ${r.id}: ${r.reason}`);
   }
   process.exit(1);
 }
 
 console.log("\n✅ LAUNCH GATE: PASS — production launch permitted");
-console.log(`  ${verdict.passed} gates passed, ${verdict.failed} failed, ${verdict.skipped} skipped`);
+console.log(`  ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped (skips excluded from pass rate)`);
 process.exit(0);
