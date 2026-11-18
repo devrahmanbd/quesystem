@@ -91,11 +91,15 @@ if [ -f "${SNAPSHOT_PATH}.sha256" ]; then
   echo "Snapshot checksum verified."
 fi
 
-# 3. Ephemeral PostgreSQL container (password generated per run, never printed)
+# 3. Ephemeral PostgreSQL container (password generated per run, never printed).
+# The user MUST be postgres: the supabase/postgres image maps only postgres
+# (and its own roles) in the supabase_map peer usermap, so the entrypoint's
+# first-boot setup fails peer auth for any other POSTGRES_USER and the
+# container exits within seconds (diagnosed 2026-11-18).
 CONTAINER_NAME="que_dr_drill_$$"
 EPHEMERAL_PORT=55432
 DRILL_PASSWORD="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-DRILL_DB_URL="postgresql://que_admin:${DRILL_PASSWORD}@127.0.0.1:${EPHEMERAL_PORT}/que_recovery_drill"
+DRILL_DB_URL="postgresql://postgres:${DRILL_PASSWORD}@127.0.0.1:${EPHEMERAL_PORT}/que_recovery_drill"
 
 cleanup() {
   echo "Cleaning up rehearsal drill resources..."
@@ -106,24 +110,35 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Launching ephemeral PostgreSQL container on port $EPHEMERAL_PORT..."
-docker run -d --name "$CONTAINER_NAME" \
-  -e POSTGRES_USER=que_admin \
+if ! DOCKER_RUN_OUT="$(docker run -d --name "$CONTAINER_NAME" \
+  -e POSTGRES_USER=postgres \
   -e POSTGRES_PASSWORD="$DRILL_PASSWORD" \
   -e POSTGRES_DB=que_recovery_drill \
   -p "${EPHEMERAL_PORT}:5432" \
-  supabase/postgres:17.6.1.136 >/dev/null 2>&1
+  supabase/postgres:17.6.1.136 2>&1)"; then
+  echo "ERROR: failed to launch ephemeral PostgreSQL container:" >&2
+  echo "$DOCKER_RUN_OUT" >&2
+  exit 1
+fi
 
 READY=0
 for _i in $(seq 1 30); do
-  if docker exec "$CONTAINER_NAME" pg_isready -U que_admin >/dev/null 2>&1; then
+  if docker exec "$CONTAINER_NAME" pg_isready -U postgres >/dev/null 2>&1; then
     READY=1
     echo "Ephemeral container PostgreSQL ready."
     break
   fi
+  STATE="$(docker inspect -f '{{.State.Status}}' "$CONTAINER_NAME" 2>/dev/null || echo "missing")"
+  if [ "$STATE" != "running" ]; then
+    echo "ERROR: ephemeral PostgreSQL container is $STATE; last log lines:" >&2
+    docker logs --tail 30 "$CONTAINER_NAME" >&2 2>/dev/null || true
+    exit 1
+  fi
   sleep 1
 done
 if [ "$READY" -ne 1 ]; then
-  echo "ERROR: ephemeral PostgreSQL did not become ready." >&2
+  echo "ERROR: ephemeral PostgreSQL did not become ready within 30s; last log lines:" >&2
+  docker logs --tail 30 "$CONTAINER_NAME" >&2 2>/dev/null || true
   exit 1
 fi
 
