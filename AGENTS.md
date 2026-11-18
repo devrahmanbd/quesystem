@@ -18,7 +18,8 @@
 | E2E security | `bunx playwright test tests/e2e/rls-regression.spec.ts tests/e2e/cross-tenant.spec.ts tests/e2e/rbac.spec.ts --project=chromium` |
 | QA contrast | `bun run test:qa:contrast` |
 | QA a11y | `bun run test:qa:public-a11y` |
-| Release gate | `bun run test:release:gate` (contracts + build + git diff check) |
+| Release gate | `bun run test:release:gate` (contracts + build + git diff check; not the full launch gate) |
+| Full launch evidence | `bun run tests/scripts/run-launch-gate.ts` (37 checks; required skips/failures must block) |
 
 **Package manager:** `bun` for local dev. `pnpm@9.15.5` for Docker/CI production builds (`package.json` declares `packageManager: "pnpm@9.15.5"`). The Dockerfile uses `pnpm install --frozen-lockfile`. Do not mix.
 
@@ -79,8 +80,10 @@ and Bombadil (UI). Revisit only if a verified bridge appears.
 The RLHF pairing rule lives in the pure core `src/lib/ai/rlhf-pairing.ts`
 (dependency-injected, property-tested); the exporter resolves prompts
 and channels and delegates. The launch gate
-(`tests/scripts/run-launch-gate.ts`) carries a `formal-spec` gate that
-runs `check.sh` and skips only when the toolchain is absent.
+(`tests/scripts/run-launch-gate.ts`) carries a required `formal-spec`
+gate that runs `check.sh`. A missing Java/TLC toolchain is reported as
+skipped in the artifact but is NOT release evidence: required skipped
+gates block the overall verdict. A skipped check is never a pass.
 
 ## Architecture
 
@@ -181,3 +184,32 @@ Blue-green Docker deploy on push to `main` via `.github/workflows/deploy.yml`:
 - `src/components/` has 72 files — UI components, page components, shells
 - Always verify build succeeds before pushing
 - When fixing visuals, do not change business copy, section order, or nav hierarchy unless asked
+
+
+## Evidence and release discipline
+
+A green test command is evidence only for the code and environment it
+actually exercised. Do not convert file-existence checks, compiled-route
+presence, skipped tests, mocks, or unavailable infrastructure into claims
+that a live integration works.
+
+- Keep evidence levels explicit: `code-read`, `test-passed`,
+  `staging-observed`, and `production-observed`. State the environment,
+  commit, command, and result for each release-critical claim.
+- Required gates must execute and pass. A required gate that is skipped
+  (including missing Java/TLC) blocks the launch verdict. Optional skips
+  remain visible and do not count as passes.
+- The launch-gate `passRate` counts only passed gates, never skipped gates.
+  Review the per-gate results; an aggregate PASS is not a substitute for
+  inspecting what ran.
+- The current launch runner contains checks of differing strength:
+  some execute suites, while others check file presence or compiled
+  artifacts. Treat the latter as structural signals, not runtime proof.
+  Do not describe a file-presence check as a verified security, DR,
+  accessibility, visual, or cross-tenant behavior.
+- `bun run test:release:gate` runs release contracts, production build,
+  and `git diff --check`; it is not equivalent to the full launch-gate
+  runner, browser E2E, staging verification, or production certification.
+- README claims and deployment descriptions must match the current
+  topology and evidence. In particular, distinguish the documented
+  target architecture from the actually deployed topology.
