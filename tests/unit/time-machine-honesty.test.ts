@@ -12,8 +12,11 @@ import { describe, expect, it } from "vitest";
 import {
   byNewestFirst,
   deriveVaultHealthStatus,
+  DRILL_FRESHNESS_MS,
   formatBytes,
+  isDrillEvidenceFresh,
   parseDrillEvidenceFile,
+  parseDrillTimestamp,
   parseSnapshotFilename,
 } from "../../src/lib/time-machine.functions";
 
@@ -74,18 +77,29 @@ describe("byNewestFirst", () => {
 });
 
 describe("deriveVaultHealthStatus", () => {
+  // Fixed "now": 2026-11-18 12:00 UTC. A drill from the same morning is
+  // fresh; a drill from October is stale.
+  const NOW = Date.UTC(2026, 10, 18, 12, 0, 0);
+  const FRESH = "20261118_000000Z";
+  const STALE = "20261001_000000Z";
+
   it("is DEGRADED when counts are unavailable", () => {
     expect(
       deriveVaultHealthStatus({
         countsAvailable: false,
-        lastDrillEvidence: { status: "SUCCESS" },
+        lastDrillEvidence: { status: "SUCCESS", timestamp: FRESH },
+        nowMs: NOW,
       }),
     ).toBe("DEGRADED");
   });
 
   it("is DEGRADED when no drill evidence exists", () => {
     expect(
-      deriveVaultHealthStatus({ countsAvailable: true, lastDrillEvidence: null }),
+      deriveVaultHealthStatus({
+        countsAvailable: true,
+        lastDrillEvidence: null,
+        nowMs: NOW,
+      }),
     ).toBe("DEGRADED");
   });
 
@@ -93,7 +107,8 @@ describe("deriveVaultHealthStatus", () => {
     expect(
       deriveVaultHealthStatus({
         countsAvailable: true,
-        lastDrillEvidence: { status: "FAILURE" },
+        lastDrillEvidence: { status: "FAILURE", timestamp: FRESH },
+        nowMs: NOW,
       }),
     ).toBe("DEGRADED");
   });
@@ -103,17 +118,88 @@ describe("deriveVaultHealthStatus", () => {
       deriveVaultHealthStatus({
         countsAvailable: true,
         lastDrillEvidence: {},
+        nowMs: NOW,
       }),
     ).toBe("DEGRADED");
   });
 
-  it("is HEALTHY_OPTIMAL only with readable counts and a successful drill", () => {
+  it("is DEGRADED when the drill evidence is stale", () => {
     expect(
       deriveVaultHealthStatus({
         countsAvailable: true,
-        lastDrillEvidence: { status: "SUCCESS", durationSeconds: 41 },
+        lastDrillEvidence: { status: "SUCCESS", timestamp: STALE },
+        nowMs: NOW,
+      }),
+    ).toBe("DEGRADED");
+  });
+
+  it("is DEGRADED when the drill timestamp is missing", () => {
+    expect(
+      deriveVaultHealthStatus({
+        countsAvailable: true,
+        lastDrillEvidence: { status: "SUCCESS" },
+        nowMs: NOW,
+      }),
+    ).toBe("DEGRADED");
+  });
+
+  it("is HEALTHY_OPTIMAL only with readable counts and a fresh successful drill", () => {
+    expect(
+      deriveVaultHealthStatus({
+        countsAvailable: true,
+        lastDrillEvidence: {
+          status: "SUCCESS",
+          timestamp: FRESH,
+          durationSeconds: 41,
+        },
+        nowMs: NOW,
       }),
     ).toBe("HEALTHY_OPTIMAL");
+  });
+});
+
+describe("parseDrillTimestamp", () => {
+  it("parses a well-formed drill timestamp", () => {
+    expect(parseDrillTimestamp("20261118_050551Z")).toBe(
+      Date.UTC(2026, 10, 18, 5, 5, 51),
+    );
+  });
+
+  it("returns null for malformed timestamps", () => {
+    expect(parseDrillTimestamp("2026-11-18T05:05:51Z")).toBeNull();
+    expect(parseDrillTimestamp("20261118_050551")).toBeNull();
+    expect(parseDrillTimestamp("")).toBeNull();
+    expect(parseDrillTimestamp("not a timestamp")).toBeNull();
+  });
+});
+
+describe("isDrillEvidenceFresh", () => {
+  const NOW = Date.UTC(2026, 10, 18, 12, 0, 0);
+
+  it("is fresh within the 30-day bound", () => {
+    expect(isDrillEvidenceFresh("20261118_000000Z", NOW)).toBe(true);
+  });
+
+  it("is fresh at exactly the 30-day bound", () => {
+    expect(isDrillEvidenceFresh("20261019_120000Z", NOW)).toBe(true);
+  });
+
+  it("is stale one second past the bound", () => {
+    expect(isDrillEvidenceFresh("20261019_115959Z", NOW)).toBe(false);
+  });
+
+  it("is stale for old evidence", () => {
+    expect(isDrillEvidenceFresh("20261001_000000Z", NOW)).toBe(false);
+  });
+
+  it("is not fresh for a future timestamp, a missing timestamp, or garbage", () => {
+    expect(isDrillEvidenceFresh("20261119_000000Z", NOW)).toBe(false);
+    expect(isDrillEvidenceFresh(undefined, NOW)).toBe(false);
+    expect(isDrillEvidenceFresh("garbage", NOW)).toBe(false);
+  });
+
+  it("uses a 30-day freshness bound", () => {
+    expect(DRILL_FRESHNESS_MS).toBe(30 * 24 * 60 * 60 * 1000);
   });
 });
 
@@ -149,7 +235,7 @@ describe("parseDrillEvidenceFile", () => {
     expect(parseDrillEvidenceFile("42")).toBeNull();
   });
 
-  it("drops mistyped fields instead of trusting them", () => {
+  it("rejects documents with mistyped fields instead of salvaging a status", () => {
     expect(
       parseDrillEvidenceFile(
         JSON.stringify({
@@ -159,13 +245,53 @@ describe("parseDrillEvidenceFile", () => {
           status: "SUCCESS",
         }),
       ),
-    ).toEqual({
-      drillId: undefined,
-      timestamp: undefined,
-      durationSeconds: undefined,
-      rtoCompliant: undefined,
+    ).toBeNull();
+  });
+
+  it("rejects a bare SUCCESS status with no other fields", () => {
+    expect(parseDrillEvidenceFile(JSON.stringify({ status: "SUCCESS" }))).toBeNull();
+  });
+
+  it("rejects a status outside the known vocabulary", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify({
+          drill_id: "drill_20261118_000000Z",
+          timestamp: "20261118_000000Z",
+          duration_seconds: 41,
+          rto_compliant: true,
+          status: "BOGUS",
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects a negative or non-finite duration", () => {
+    const base = {
+      drill_id: "drill_20261118_000000Z",
+      timestamp: "20261118_000000Z",
+      rto_compliant: true,
       status: "SUCCESS",
-    });
+    };
+    expect(
+      parseDrillEvidenceFile(JSON.stringify({ ...base, duration_seconds: -1 })),
+    ).toBeNull();
+    // JSON has no Infinity literal; a missing duration is the equivalent gap.
+    expect(parseDrillEvidenceFile(JSON.stringify(base))).toBeNull();
+  });
+
+  it("rejects a malformed timestamp", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify({
+          drill_id: "drill_20261118_000000Z",
+          timestamp: "2026-11-18T00:00:00Z",
+          duration_seconds: 41,
+          rto_compliant: true,
+          status: "SUCCESS",
+        }),
+      ),
+    ).toBeNull();
   });
 });
 

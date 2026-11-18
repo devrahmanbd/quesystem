@@ -21,7 +21,6 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   DatabaseBackup,
   RefreshCw,
-  CheckCircle2,
   ShieldCheck,
   Activity,
   Archive,
@@ -40,15 +39,28 @@ export function BackupsPanel() {
   const fetchMetrics = useServerFn(getVaultPreservationMetrics);
 
   // Queries
-  const { data: snapshotsData, isLoading: loadingSnapshots } = useQuery({
+  const {
+    data: snapshotsData,
+    isLoading: loadingSnapshots,
+    isError: snapshotsError,
+  } = useQuery({
     queryKey: ["time-machine-snapshots"],
     queryFn: () => fetchSnapshots(),
   });
 
-  const { data: metricsData, isLoading: loadingMetrics } = useQuery({
+  const {
+    data: metricsData,
+    isLoading: loadingMetrics,
+    isError: metricsError,
+  } = useQuery({
     queryKey: ["vault-preservation-metrics"],
     queryFn: () => fetchMetrics(),
   });
+
+  // A failed query is not an empty vault: errors render as unavailable,
+  // never as zero counts.
+  const metricValue = (value: number | undefined): string =>
+    metricsError ? "Unavailable" : loadingMetrics ? "…" : String(value ?? 0);
 
   const snapshots: SnapshotMeta[] = snapshotsData?.snapshots ?? [];
   const metrics = metricsData;
@@ -92,7 +104,7 @@ export function BackupsPanel() {
             <Archive className="h-4 w-4 text-emerald-500" />
           </div>
           <p className="mt-2 font-display text-2xl font-bold">
-            {loadingMetrics ? "…" : metrics?.immortalizedSessions ?? 0}
+            {metricValue(metrics?.immortalizedSessions)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Sessions flagged is_immortalized. Retention design: foreign keys
@@ -106,7 +118,7 @@ export function BackupsPanel() {
             <FileText className="h-4 w-4 text-blue-500" />
           </div>
           <p className="mt-2 font-display text-2xl font-bold">
-            {loadingMetrics ? "…" : metrics?.totalMessages ?? 0}
+            {metricValue(metrics?.totalMessages)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Conversation messages recorded. Exports use the RLHF dataset
@@ -120,7 +132,7 @@ export function BackupsPanel() {
             <ShieldCheck className="h-4 w-4 text-purple-500" />
           </div>
           <p className="mt-2 font-display text-2xl font-bold">
-            {loadingMetrics ? "…" : metrics?.pseudonymizedMessages ?? 0}
+            {metricValue(metrics?.pseudonymizedMessages)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Messages flagged is_pseudonymized.
@@ -133,13 +145,32 @@ export function BackupsPanel() {
             <Activity className="h-4 w-4 text-emerald-500" />
           </div>
           <p className="mt-2 font-display text-lg font-bold">
-            {loadingMetrics ? "…" : drill?.status ?? "No verified drill recorded"}
+            {metricsError
+              ? "Unavailable"
+              : loadingMetrics
+                ? "…"
+                : drill?.status ?? "No verified drill recorded"}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {drill?.durationSeconds !== undefined
               ? `Duration: ${drill.durationSeconds}s`
               : "Duration: —"}
             {drill?.timestamp ? ` · ${drill.timestamp}` : ""}
+            {drill && metrics?.lastDrillStale
+              ? " · Stale (older than 30 days)"
+              : ""}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            RTO:{" "}
+            {drill?.rtoCompliant === undefined
+              ? "—"
+              : drill.rtoCompliant
+                ? "Compliant"
+                : "Breached"}
+            {" · Vault health: "}
+            {metricsError || loadingMetrics
+              ? "—"
+              : metrics?.vaultHealthStatus ?? "—"}
           </p>
         </div>
       </div>
@@ -166,6 +197,15 @@ export function BackupsPanel() {
 
         {loadingSnapshots ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Loading snapshots…</p>
+        ) : snapshotsError ? (
+          <div className="rounded-lg border border-dashed border-border py-12 text-center">
+            <DatabaseBackup className="mx-auto h-8 w-8 text-muted-foreground opacity-50" />
+            <p className="mt-2 text-sm font-medium">Snapshots unavailable</p>
+            <p className="text-xs text-muted-foreground">
+              The backup directory could not be read. This is not the same
+              as having no snapshots.
+            </p>
+          </div>
         ) : snapshots.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border py-12 text-center">
             <DatabaseBackup className="mx-auto h-8 w-8 text-muted-foreground opacity-50" />
@@ -183,7 +223,7 @@ export function BackupsPanel() {
                   <th className="pb-3 font-medium">Snapshot Archive</th>
                   <th className="pb-3 font-medium">Commit SHA</th>
                   <th className="pb-3 font-medium">Size</th>
-                  <th className="pb-3 font-medium">Integrity (SHA-256)</th>
+                  <th className="pb-3 font-medium">Checksum sidecar (SHA-256)</th>
                   <th className="pb-3 font-medium">Timestamp</th>
                 </tr>
               </thead>
@@ -199,8 +239,7 @@ export function BackupsPanel() {
                     <td className="py-3 text-xs">{snap.sizeFormatted}</td>
                     <td className="py-3">
                       {snap.hasChecksum ? (
-                        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                          <CheckCircle2 className="h-3 w-3" />
+                        <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs">
                           {snap.checksum.slice(0, 12) + "…"}
                         </span>
                       ) : (

@@ -62,7 +62,7 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
     try {
       // Generate a test snapshot first (stub pg_dump: a real dump file,
       // but bytes that restore to nothing measurable).
-      execSync(`bash "${path.join(projectRoot, "scripts/ops/time-machine-snapshot.sh")}" "sha_rehearsal_test"`, {
+      execSync(`bash "${path.join(projectRoot, "scripts/ops/time-machine-snapshot.sh")}" "sharehearsaltest"`, {
         cwd: projectRoot,
         env,
         encoding: "utf8",
@@ -100,10 +100,19 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
       expect(evidence.rto_target_seconds).toBe(300);
       expect(typeof evidence.duration_seconds).toBe("number");
       expect(typeof evidence.restore_exit).toBe("number");
-      expect(typeof evidence.table_count).toBe("number");
-      expect(typeof evidence.fk_set_null_count).toBe("number");
+      // A failed verification query records null, never a manufactured 0.
+      expect(
+        evidence.table_count === null ||
+          typeof evidence.table_count === "number",
+      ).toBe(true);
+      expect(
+        evidence.fk_set_null_count === null ||
+          typeof evidence.fk_set_null_count === "number",
+      ).toBe(true);
       expect(typeof evidence.checksum_verified).toBe("string");
-      expect(["passed", "failed", "not_run"]).toContain(evidence.smoke_probe);
+      expect(["not_applicable"]).toContain(evidence.smoke_probe);
+      expect(evidence).toHaveProperty("tables_unverified");
+      expect(Array.isArray(evidence.tables_unverified)).toBe(true);
       expect(evidence.row_counts).toBeTypeOf("object");
       for (const table of [
         "companies",
@@ -179,6 +188,7 @@ describe("Phase 17.2: Super-Admin Time-Machine Server Functions Contract", () =>
           expect(result).toHaveProperty("totalSessions");
           expect(result).toHaveProperty("totalMessages");
           expect(result).toHaveProperty("immortalizedSessions");
+          expect(result).toHaveProperty("lastDrillStale");
         }
       } catch {
         // Tanstack start server-fn internal wrapper behavior

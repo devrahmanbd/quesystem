@@ -7,7 +7,9 @@
 #
 # FAILS CLOSED: DATABASE_URL and pg_dump are required, and a checksum tool is
 # required. There is no simulation mode. An archive without a database dump
-# is not a snapshot and is never written. (The previous revision wrote a
+# is not a snapshot and is never written. Publication is atomic: the archive
+# is built under a dot-prefixed staging name and moved into place, so a
+# partial archive is never visible to restore auto-select. (The previous revision wrote a
 # placeholder file and reported success when no database was reachable;
 # 35 such simulated archives were found in /tmp/que_backups in Nov 2026.)
 #
@@ -20,6 +22,10 @@
 set -euo pipefail
 
 COMMIT_SHA="${1:-$(git rev-parse HEAD 2>/dev/null || echo "unknown")}"
+if ! printf '%s' "$COMMIT_SHA" | grep -qE '^[0-9a-zA-Z._-]+$'; then
+  echo "ERROR: invalid commit SHA '$COMMIT_SHA'; refusing to write a snapshot with an unsafe name." >&2
+  exit 1
+fi
 TIMESTAMP="$(date -u +"%Y%m%d_%H%M%SZ")"
 BACKUP_DIR="${BACKUP_TARGET_DIR:-/tmp/que_backups}"
 SNAPSHOT_NAME="snapshot_${COMMIT_SHA}_${TIMESTAMP}"
@@ -38,6 +44,9 @@ if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1
 fi
 
 mkdir -p "$BACKUP_DIR"
+# Canonicalize: the checksum sidecar records the target path, and a
+# relative path breaks `sha256sum -c` from any other working directory.
+BACKUP_DIR="$(cd "$BACKUP_DIR" && pwd)"
 
 echo "=================================================================="
 echo "Starting Time-Machine Snapshot"
@@ -105,14 +114,20 @@ cat <<META >"${WORK_DIR}/manifest.json"
 }
 META
 
-# 5. Pack and compress
+# 5. Pack and compress. Build under a dot-prefixed staging name, then move
+# atomically into place: a partial archive must never be visible to the
+# restore auto-select glob, and a failed run leaves only a dot-prefixed
+# .part file (invisible to the glob).
+STAGING_FILE="${BACKUP_DIR}/.${SNAPSHOT_NAME}.tar.zst.part"
 TARGET_FILE="${BACKUP_DIR}/${SNAPSHOT_NAME}.tar.zst"
 if command -v zstd >/dev/null 2>&1; then
-  tar -cf - -C "$WORK_DIR" . | zstd -T0 -19 -o "$TARGET_FILE"
+  tar -cf - -C "$WORK_DIR" . | zstd -T0 -19 -o "$STAGING_FILE"
 else
+  STAGING_FILE="${BACKUP_DIR}/.${SNAPSHOT_NAME}.tar.gz.part"
   TARGET_FILE="${BACKUP_DIR}/${SNAPSHOT_NAME}.tar.gz"
-  tar -czf "$TARGET_FILE" -C "$WORK_DIR" .
+  tar -cf - -C "$WORK_DIR" . | gzip -9 > "$STAGING_FILE"
 fi
+mv "$STAGING_FILE" "$TARGET_FILE"
 
 # 6. SHA-256 checksum sidecar (required; verified by the restore script).
 # The sidecar records the absolute path so `sha256sum -c` verifies from any
