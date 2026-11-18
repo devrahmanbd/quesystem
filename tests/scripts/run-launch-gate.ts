@@ -90,6 +90,7 @@ interface LaunchVerdict {
   failed: number;
   skipped: number;
   requiredFailed: LaunchGateId[];
+  requiredSkipped: LaunchGateId[];
   durationMs: number;
   passRate: number;
 }
@@ -183,8 +184,12 @@ function evaluateVerdict(results: LaunchGateResult[], commit: string): LaunchVer
     .filter((r) => !r.passed && !r.skipped)
     .filter((r) => LAUNCH_GATES.find((g) => g.id === r.id)?.required ?? false)
     .map((r) => r.id);
+  const requiredSkipped = results
+    .filter((r) => r.skipped)
+    .filter((r) => LAUNCH_GATES.find((g) => g.id === r.id)?.required ?? false)
+    .map((r) => r.id);
 
-  const overall = requiredFailed.length === 0 ? "pass" : "fail";
+  const overall = requiredFailed.length === 0 && requiredSkipped.length === 0 ? "pass" : "fail";
   const durationMs = results.reduce((sum, r) => sum + r.durationMs, 0);
 
   return {
@@ -197,8 +202,9 @@ function evaluateVerdict(results: LaunchGateResult[], commit: string): LaunchVer
     failed,
     skipped,
     requiredFailed,
+    requiredSkipped,
     durationMs,
-    passRate: results.length > 0 ? (passed + skipped) / results.length : 0,
+    passRate: results.length > 0 ? passed / results.length : 0,
   };
 }
 
@@ -443,13 +449,14 @@ log("verdict", `Overall: ${verdict.overall} — ${verdict.passed} passed, ${verd
 
 if (verdict.overall === "fail") {
   console.error("\n🚫 LAUNCH GATE: FAIL — production launch NOT permitted");
-  console.error(`Required failures: ${verdict.requiredFailed.join(", ")}`);
-  for (const r of uniqueResults.filter((r) => !r.passed && !r.skipped)) {
+  console.error(`Required failures: ${verdict.requiredFailed.join(", ") || "none"}`);
+  console.error(`Required skips (not release evidence): ${verdict.requiredSkipped.join(", ") || "none"}`);
+  for (const r of uniqueResults.filter((r) => !r.passed)) {
     console.error(`  ✗ ${r.id}: ${r.reason}`);
   }
   process.exit(1);
 }
 
 console.log("\n✅ LAUNCH GATE: PASS — production launch permitted");
-console.log(`  ${verdict.passed} gates passed, ${verdict.failed} failed, ${verdict.skipped} skipped`);
+console.log(`  ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped (skips excluded from pass rate)`);
 process.exit(0);
