@@ -92,14 +92,17 @@ if [ -f "${SNAPSHOT_PATH}.sha256" ]; then
 fi
 
 # 3. Ephemeral PostgreSQL container (password generated per run, never printed).
-# The user MUST be postgres: the supabase/postgres image maps only postgres
-# (and its own roles) in the supabase_map peer usermap, so the entrypoint's
-# first-boot setup fails peer auth for any other POSTGRES_USER and the
-# container exits within seconds (diagnosed 2026-11-18).
+# The user MUST be supabase_admin: the supabase/postgres image's entrypoint
+# runs its first-boot setup as POSTGRES_USER over the local socket (peer auth
+# via the supabase_map usermap, which maps only postgres and the image's own
+# roles) and its migrate.sh then connects as supabase_admin. Diagnosed
+# 2026-11-18 across three attempts: que_admin failed peer auth at setup,
+# postgres passed setup but migrate.sh failed with role supabase_admin does
+# not exist, supabase_admin (the same user the staging stack runs) works.
 CONTAINER_NAME="que_dr_drill_$$"
 EPHEMERAL_PORT=55432
 DRILL_PASSWORD="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-DRILL_DB_URL="postgresql://postgres:${DRILL_PASSWORD}@127.0.0.1:${EPHEMERAL_PORT}/que_recovery_drill"
+DRILL_DB_URL="postgresql://supabase_admin:${DRILL_PASSWORD}@127.0.0.1:${EPHEMERAL_PORT}/que_recovery_drill"
 
 cleanup() {
   echo "Cleaning up rehearsal drill resources..."
@@ -111,7 +114,7 @@ trap cleanup EXIT
 
 echo "Launching ephemeral PostgreSQL container on port $EPHEMERAL_PORT..."
 if ! DOCKER_RUN_OUT="$(docker run -d --name "$CONTAINER_NAME" \
-  -e POSTGRES_USER=postgres \
+  -e POSTGRES_USER=supabase_admin \
   -e POSTGRES_PASSWORD="$DRILL_PASSWORD" \
   -e POSTGRES_DB=que_recovery_drill \
   -p "${EPHEMERAL_PORT}:5432" \
@@ -123,7 +126,7 @@ fi
 
 READY=0
 for _i in $(seq 1 30); do
-  if docker exec "$CONTAINER_NAME" pg_isready -U postgres >/dev/null 2>&1; then
+  if docker exec "$CONTAINER_NAME" pg_isready -U supabase_admin >/dev/null 2>&1; then
     READY=1
     echo "Ephemeral container PostgreSQL ready."
     break
