@@ -24,7 +24,6 @@ import * as path from "node:path";
 
 export interface SnapshotMeta {
   filename: string;
-  filepath: string;
   commitSha: string;
   timestamp: string;
   sizeBytes: number;
@@ -47,6 +46,8 @@ export interface VaultMetrics {
     rtoCompliant?: boolean;
     status?: string;
   } | null;
+  /** True when the newest drill evidence is older than the 30-day freshness bound. */
+  lastDrillStale: boolean;
 }
 
 export function formatBytes(bytes: number): string {
@@ -81,25 +82,60 @@ export function byNewestFirst(
   return b.mtimeMs - a.mtimeMs;
 }
 
+/** A drill is fresh for 30 days. Older evidence is displayed as stale, never as current health. */
+export const DRILL_FRESHNESS_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Parse a drill timestamp (YYYYMMDD_HHMMSSZ) to epoch milliseconds, or null. */
+export function parseDrillTimestamp(timestamp: string): number | null {
+  const match = /^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})Z$/.exec(timestamp);
+  if (!match) return null;
+  const ms = Date.UTC(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    Number(match[4]),
+    Number(match[5]),
+    Number(match[6]),
+  );
+  return Number.isFinite(ms) ? ms : null;
+}
+
+export function isDrillEvidenceFresh(
+  timestamp: string | undefined,
+  nowMs: number,
+): boolean {
+  if (!timestamp) return false;
+  const drillMs = parseDrillTimestamp(timestamp);
+  if (drillMs === null) return false;
+  return drillMs <= nowMs && nowMs - drillMs <= DRILL_FRESHNESS_MS;
+}
+
 /**
  * Derive the vault health label from what was actually observed. Optimal
- * requires readable counts AND a recorded drill that measured SUCCESS.
- * Anything else — unreadable counts, no drill evidence, a failed drill —
- * is DEGRADED. Health is never assumed.
+ * requires readable counts AND a recorded drill that measured SUCCESS
+ * within the freshness bound. Anything else — unreadable counts, no drill
+ * evidence, a failed drill, a stale drill — is DEGRADED. Health is never
+ * assumed.
  */
 export function deriveVaultHealthStatus(input: {
   countsAvailable: boolean;
-  lastDrillEvidence: { status?: string } | null;
+  lastDrillEvidence: { status?: string; timestamp?: string } | null;
+  nowMs: number;
 }): VaultMetrics["vaultHealthStatus"] {
   if (!input.countsAvailable) return "DEGRADED";
   if (input.lastDrillEvidence?.status !== "SUCCESS") return "DEGRADED";
+  if (!isDrillEvidenceFresh(input.lastDrillEvidence.timestamp, input.nowMs)) {
+    return "DEGRADED";
+  }
   return "HEALTHY_OPTIMAL";
 }
 
 /**
- * Parse one drill-evidence JSON document, validating the shape. Returns null
- * for malformed content, a non-object document, or an empty file: unusable
- * evidence is no evidence.
+ * Parse one drill-evidence JSON document, validating the complete schema.
+ * Returns null for malformed content, a non-object document, an empty
+ * file, a missing or mistyped field, or a status outside the known
+ * vocabulary: unusable evidence is no evidence. In particular, a bare
+ * {"status": "SUCCESS"} must never read as a healthy drill.
  */
 export function parseDrillEvidenceFile(
   content: string,
@@ -114,24 +150,46 @@ export function parseDrillEvidenceFile(
     return null;
   }
   const record = parsed as Record<string, unknown>;
+  if (typeof record.drill_id !== "string" || record.drill_id.length === 0) {
+    return null;
+  }
+  if (
+    typeof record.timestamp !== "string" ||
+    parseDrillTimestamp(record.timestamp) === null
+  ) {
+    return null;
+  }
+  if (
+    typeof record.duration_seconds !== "number" ||
+    !Number.isFinite(record.duration_seconds) ||
+    record.duration_seconds < 0
+  ) {
+    return null;
+  }
+  if (typeof record.rto_compliant !== "boolean") {
+    return null;
+  }
+  if (record.status !== "SUCCESS" && record.status !== "FAILURE") {
+    return null;
+  }
   return {
-    drillId: typeof record.drill_id === "string" ? record.drill_id : undefined,
-    timestamp:
-      typeof record.timestamp === "string" ? record.timestamp : undefined,
-    durationSeconds:
-      typeof record.duration_seconds === "number"
-        ? record.duration_seconds
-        : undefined,
-    rtoCompliant:
-      typeof record.rto_compliant === "boolean"
-        ? record.rto_compliant
-        : undefined,
-    status: typeof record.status === "string" ? record.status : undefined,
+    drillId: record.drill_id,
+    timestamp: record.timestamp,
+    durationSeconds: record.duration_seconds,
+    rtoCompliant: record.rto_compliant,
+    status: record.status,
   };
 }
 
 const BACKUP_DIR = process.env.BACKUP_TARGET_DIR || "/tmp/que_backups";
-const EVIDENCE_DIR = path.resolve(process.cwd(), "docs/evidence/dr-rehearsals");
+// Honor EVIDENCE_TARGET_DIR (the drill script's variable): an operator who
+// drills to a persistent path produces evidence this surface must read.
+// The default lives inside the git checkout, where drill evidence is
+// untracked by design and does not survive a fresh deploy or git clean.
+const EVIDENCE_DIR = path.resolve(
+  process.cwd(),
+  process.env.EVIDENCE_TARGET_DIR || "docs/evidence/dr-rehearsals",
+);
 
 async function assertSuperAdmin(
   context: { userId: string; supabase: any },
@@ -165,6 +223,7 @@ export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
         const fullPath = path.join(BACKUP_DIR, archive);
         try {
           const stat = fs.statSync(fullPath);
+          if (!stat.isFile()) continue;
           const checksumPath = `${fullPath}.sha256`;
           const hasChecksum = fs.existsSync(checksumPath);
           let checksum = "N/A";
@@ -175,7 +234,6 @@ export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
           const parsed = parseSnapshotFilename(archive);
           snapshots.push({
             filename: archive,
-            filepath: fullPath,
             commitSha: parsed?.commitSha ?? "unknown",
             timestamp: parsed?.timestamp ?? stat.mtime.toISOString(),
             sizeBytes: stat.size,
@@ -250,7 +308,10 @@ export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
       if (error) {
         throw new Error(`Vault metrics unavailable (${table}): ${error.message}`);
       }
-      return count ?? 0;
+      if (count === null || count === undefined) {
+        throw new Error(`Vault metrics unavailable (${table}): count not returned`);
+      }
+      return count;
     }
 
     // 1. Query counts from conversation_sessions
@@ -292,6 +353,7 @@ export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
       }
     }
 
+    const nowMs = Date.now();
     return {
       totalSessions,
       immortalizedSessions,
@@ -301,7 +363,11 @@ export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
       vaultHealthStatus: deriveVaultHealthStatus({
         countsAvailable: true,
         lastDrillEvidence,
+        nowMs,
       }),
       lastDrillEvidence,
+      lastDrillStale:
+        lastDrillEvidence !== null &&
+        !isDrillEvidenceFresh(lastDrillEvidence.timestamp, nowMs),
     };
   });

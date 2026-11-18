@@ -15,9 +15,15 @@
 # a live database, and reported success regardless.)
 #
 # Usage:
-#   DATABASE_URL=postgresql://... bash scripts/ops/time-machine-restore.sh [ARCHIVE]
+#   DATABASE_URL=postgresql://... RESTORE_CONFIRM_TARGET=<dbname> bash scripts/ops/time-machine-restore.sh [ARCHIVE]
 #   BACKUP_TARGET_DIR=/path/to/backups (default /tmp/que_backups)
 #   HEALTHZ_URL=https://... (optional post-restore probe; reported, never faked)
+#   RESTORE_ALLOW_UNVERIFIED=1 (explicit override when no checksum sidecar exists)
+#
+# SAFETY: this script drops and recreates objects in the target database
+# (pg_restore --clean). It refuses to run unless RESTORE_CONFIRM_TARGET
+# names the target database parsed from DATABASE_URL, so a stray
+# environment variable can never destroy an unintended database.
 # ==============================================================================
 
 set -euo pipefail
@@ -25,7 +31,7 @@ set -euo pipefail
 SNAPSHOT_ARCHIVE="${1:-}"
 PITR_TARGET="${2:-}"
 RESTORE_DB_URL="${DATABASE_URL:-}"
-HEALTHZ_URL="${HEALTHZ_URL:-http://127.0.0.1:3000/api/public/healthz}"
+HEALTHZ_URL="${HEALTHZ_URL:-}"
 
 if [ -n "$PITR_TARGET" ]; then
   echo "ERROR: point-in-time target '$PITR_TARGET' refused: WAL archiving is not configured; only full snapshot restores are supported." >&2
@@ -55,7 +61,8 @@ echo "Archive:   $SNAPSHOT_ARCHIVE"
 echo "=================================================================="
 
 # 1. Verify checksum integrity when a sidecar exists (failure aborts, before
-# any database is touched)
+# any database is touched). A missing sidecar aborts too: restoring an
+# unverified archive is allowed only with an explicit override.
 CHECKSUM_FILE="${SNAPSHOT_ARCHIVE}.sha256"
 if [ -f "$CHECKSUM_FILE" ]; then
   echo "Verifying SHA-256 integrity checksum..."
@@ -63,14 +70,33 @@ if [ -f "$CHECKSUM_FILE" ]; then
     sha256sum --strict -c "$CHECKSUM_FILE" || { echo "ERROR: checksum verification failed." >&2; exit 1; }
   elif command -v shasum >/dev/null 2>&1; then
     shasum -a 256 --strict -c "$CHECKSUM_FILE" || { echo "ERROR: checksum verification failed." >&2; exit 1; }
+  else
+    echo "ERROR: no SHA-256 tool (sha256sum/shasum) found; refusing to claim a verified checksum." >&2
+    exit 1
   fi
   echo "Checksum verified!"
+elif [ "${RESTORE_ALLOW_UNVERIFIED:-}" != "1" ]; then
+  echo "ERROR: no checksum sidecar found for this archive; refusing to restore an unverified archive. Set RESTORE_ALLOW_UNVERIFIED=1 to override explicitly." >&2
+  exit 1
 else
-  echo "WARNING: no checksum sidecar found for this archive; integrity is unverified."
+  echo "WARNING: no checksum sidecar found for this archive; integrity is unverified (explicit override RESTORE_ALLOW_UNVERIFIED=1)."
 fi
 
 if [ -z "$RESTORE_DB_URL" ]; then
   echo "ERROR: DATABASE_URL is not set; refusing to run a simulated restore." >&2
+  exit 1
+fi
+
+# 1b. Target confirmation (safe by default): parse the database name and
+# host from DATABASE_URL and require the operator to name the target.
+RESTORE_TARGET_DB="$(printf '%s' "$RESTORE_DB_URL" | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*/([^?]*).*#\1#')"
+RESTORE_TARGET_HOST="$(printf '%s' "$RESTORE_DB_URL" | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^/@]+@)?([^/:?]+).*#\2#')"
+if [ -z "$RESTORE_TARGET_DB" ]; then
+  echo "ERROR: could not parse a database name from DATABASE_URL; refusing to restore to an unknown target." >&2
+  exit 1
+fi
+if [ "${RESTORE_CONFIRM_TARGET:-}" != "$RESTORE_TARGET_DB" ]; then
+  echo "ERROR: refusing destructive restore: set RESTORE_CONFIRM_TARGET=$RESTORE_TARGET_DB to confirm the target database (host: ${RESTORE_TARGET_HOST:-unknown})." >&2
   exit 1
 fi
 command -v pg_restore >/dev/null 2>&1 || {
@@ -88,9 +114,9 @@ trap 'rm -rf "$RESTORE_WORK_DIR"' EXIT
 
 echo "Extracting snapshot to workspace..."
 if [[ "$SNAPSHOT_ARCHIVE" == *.zst ]] && command -v zstd >/dev/null 2>&1; then
-  zstd -dc "$SNAPSHOT_ARCHIVE" | tar -xf - -C "$RESTORE_WORK_DIR"
+  zstd -dc "$SNAPSHOT_ARCHIVE" | tar --no-same-owner -xf - -C "$RESTORE_WORK_DIR"
 else
-  tar -xzf "$SNAPSHOT_ARCHIVE" -C "$RESTORE_WORK_DIR"
+  tar --no-same-owner -xzf "$SNAPSHOT_ARCHIVE" -C "$RESTORE_WORK_DIR"
 fi
 
 # 3. Read manifest
@@ -115,13 +141,27 @@ else
   exit 1
 fi
 
-# 5. Post-restore verification: measured public table count
-TABLE_COUNT="$(psql "$RESTORE_DB_URL" -t -A -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';" 2>/dev/null || echo "0")"
+# 5. Post-restore verification: measured public table count. A failed
+# query reports "unknown", never 0: a failed read is not an empty
+# database. A measured 0 tables fails the restore: a QUE snapshot
+# with no public tables is not a successful restore.
+TABLE_COUNT="unknown"
+if COUNT_OUT="$(psql "$RESTORE_DB_URL" -t -A -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';" 2>/dev/null)"; then
+  TABLE_COUNT="$(echo "$COUNT_OUT" | tr -d ' \n')"
+else
+  echo "WARNING: post-restore table-count query failed; table count is unknown (not zero)." >&2
+fi
 echo "Public tables after restore: $TABLE_COUNT"
+if [ "$TABLE_COUNT" = "0" ]; then
+  echo "ERROR: restore left 0 public tables; treating as a failed restore." >&2
+  RESTORE_EXIT=1
+fi
 
-# 6. Health probe (reported honestly; a down endpoint does not rewrite the restore outcome)
+# 6. Health probe (reported honestly; a down endpoint does not rewrite the restore outcome).
+# No probe runs unless HEALTHZ_URL is set: the old :3000 default probed an
+# endpoint where nothing listens.
 HEALTH_RESULT="not_probed"
-if command -v curl >/dev/null 2>&1; then
+if [ -n "$HEALTHZ_URL" ] && command -v curl >/dev/null 2>&1; then
   HEALTH_RESULT="failed"
   for _i in 1 2 3; do
     if curl -s -f "$HEALTHZ_URL" >/dev/null 2>&1; then
