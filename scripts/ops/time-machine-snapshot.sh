@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Time-Machine Atomic Disaster Recovery Snapshot Engine (Phase 14 & 15)
+# Time-Machine Snapshot Engine (operator action, run from the repository root)
 #
-# Creates an immutable, point-in-time state bundle of database schema, data,
-# active migration head, and configuration tagged with Git commit SHA and timestamp.
+# Creates a snapshot bundle: a PostgreSQL dump, the migration tree, essential
+# config, and a manifest, tagged with Git commit SHA and timestamp.
+#
+# FAILS CLOSED: DATABASE_URL and pg_dump are required, and a checksum tool is
+# required. There is no simulation mode. An archive without a database dump
+# is not a snapshot and is never written. (The previous revision wrote a
+# placeholder file and reported success when no database was reachable;
+# 35 such simulated archives were found in /tmp/que_backups in Nov 2026.)
+#
+# Usage:
+#   DATABASE_URL=postgresql://... bash scripts/ops/time-machine-snapshot.sh [COMMIT_SHA]
+#   BACKUP_TARGET_DIR=/path/to/backups (default /tmp/que_backups)
+#   OFFSITE_BACKUP_DIR=/path/to/offsite (optional replication target)
 # ==============================================================================
 
 set -euo pipefail
@@ -12,21 +23,33 @@ COMMIT_SHA="${1:-$(git rev-parse HEAD 2>/dev/null || echo "unknown")}"
 TIMESTAMP="$(date -u +"%Y%m%d_%H%M%SZ")"
 BACKUP_DIR="${BACKUP_TARGET_DIR:-/tmp/que_backups}"
 SNAPSHOT_NAME="snapshot_${COMMIT_SHA}_${TIMESTAMP}"
-TARGET_FILE="${BACKUP_DIR}/${SNAPSHOT_NAME}.tar.zst"
+
+if [ -z "${DATABASE_URL:-}" ]; then
+  echo "ERROR: DATABASE_URL is not set; refusing to write a snapshot without a database dump." >&2
+  exit 1
+fi
+command -v pg_dump >/dev/null 2>&1 || {
+  echo "ERROR: pg_dump not found on PATH; refusing to write a snapshot without a database dump." >&2
+  exit 1
+}
+if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
+  echo "ERROR: no SHA-256 tool (sha256sum/shasum) found; refusing to write an unverifiable snapshot." >&2
+  exit 1
+fi
 
 mkdir -p "$BACKUP_DIR"
 
 echo "=================================================================="
-echo "⚡ Starting Atomic Time-Machine Snapshot"
+echo "Starting Time-Machine Snapshot"
 echo "Commit:    $COMMIT_SHA"
 echo "Timestamp: $TIMESTAMP"
-echo "Target:    $TARGET_FILE"
+echo "Target dir: $BACKUP_DIR"
 echo "=================================================================="
 
 WORK_DIR="$(mktemp -d -t que_tm_XXXXXX)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-# 2. Capture Active Migration Head & Active Migration Version
+# 1. Capture migration tree (schema source of truth at this commit)
 ACTIVE_MIGRATION_VERSION="none"
 if [ -d "supabase/migrations" ]; then
   mkdir -p "${WORK_DIR}/migrations"
@@ -34,7 +57,7 @@ if [ -d "supabase/migrations" ]; then
   ACTIVE_MIGRATION_VERSION="$(ls -1 supabase/migrations/*.sql 2>/dev/null | sort | tail -n 1 | xargs -n 1 basename 2>/dev/null || echo "none")"
 fi
 
-# 3. Capture Essential Config Files & Disk State
+# 2. Capture essential config files (examples only; never live secrets)
 mkdir -p "${WORK_DIR}/config"
 if [ -f "package.json" ]; then
   cp package.json "${WORK_DIR}/config/" 2>/dev/null || true
@@ -43,58 +66,69 @@ if [ -f ".env.example" ]; then
   cp .env.example "${WORK_DIR}/config/" 2>/dev/null || true
 fi
 
-# 1 (Updated). Capture Metadata Manifest
-cat << META > "${WORK_DIR}/manifest.json"
+# 3. Dump the database (real dump only; both formats failing aborts, no archive)
+DUMP_FILE=""
+if pg_dump "$DATABASE_URL" -F c -b -f "${WORK_DIR}/db_cluster.dump" 2>"${WORK_DIR}/pg_dump.err"; then
+  DUMP_FILE="db_cluster.dump"
+  echo "Database dumped (custom format)."
+elif pg_dump "$DATABASE_URL" >"${WORK_DIR}/db_fallback.sql" 2>"${WORK_DIR}/pg_dump_fallback.err"; then
+  DUMP_FILE="db_fallback.sql"
+  echo "Database dumped (plain-text fallback; custom format failed)."
+else
+  echo "ERROR: pg_dump failed in both formats; no snapshot written." >&2
+  cat "${WORK_DIR}/pg_dump.err" "${WORK_DIR}/pg_dump_fallback.err" 2>/dev/null >&2 || true
+  exit 1
+fi
+DUMP_BYTES="$(wc -c <"${WORK_DIR}/${DUMP_FILE}" | tr -d ' ')"
+if [ "$DUMP_BYTES" -eq 0 ]; then
+  echo "ERROR: pg_dump produced an empty dump; no snapshot written." >&2
+  exit 1
+fi
+
+# 4. Manifest (written after the dump, so it records the real dump file)
+cat <<META >"${WORK_DIR}/manifest.json"
 {
   "commit_sha": "${COMMIT_SHA}",
   "timestamp": "${TIMESTAMP}",
   "schema_version": "${ACTIVE_MIGRATION_VERSION}",
   "created_by": "time-machine-snapshot.sh",
+  "dump_file": "${DUMP_FILE}",
+  "dump_bytes": ${DUMP_BYTES},
   "disk_state": {
     "df_output": "$(df -h . 2>/dev/null | tail -n 1 | awk '{print $4 " avail of " $2}')"
   }
 }
 META
 
-# 4. Dump PostgreSQL database if connection available, else simulate atomic dump
-if [ -n "${DATABASE_URL:-}" ] && command -v pg_dump >/dev/null 2>&1; then
-  echo "📦 Dumping PostgreSQL database from DATABASE_URL..."
-  pg_dump "$DATABASE_URL" -F c -b -v -f "${WORK_DIR}/db_cluster.dump" 2>/dev/null || {
-    echo "⚠️ pg_dump failed; creating emergency plain-text fallback"
-    pg_dump "$DATABASE_URL" > "${WORK_DIR}/db_fallback.sql" 2>/dev/null || true
-  }
-else
-  echo "ℹ️ Running in simulated/file-only backup mode (no live DB connection provided)"
-  echo "-- Que System Simulation Dump at ${TIMESTAMP}" > "${WORK_DIR}/db_simulated.sql"
-fi
-
-# 5. Pack and compress archive with zstd
+# 5. Pack and compress
+TARGET_FILE="${BACKUP_DIR}/${SNAPSHOT_NAME}.tar.zst"
 if command -v zstd >/dev/null 2>&1; then
   tar -cf - -C "$WORK_DIR" . | zstd -T0 -19 -o "$TARGET_FILE"
 else
-  # Fallback to gzip if zstd is not installed in environment
   TARGET_FILE="${BACKUP_DIR}/${SNAPSHOT_NAME}.tar.gz"
   tar -czf "$TARGET_FILE" -C "$WORK_DIR" .
 fi
 
-# 6. Generate SHA-256 Checksum Manifest
+# 6. SHA-256 checksum sidecar (required; verified by the restore script).
+# The sidecar records the absolute path so `sha256sum -c` verifies from any
+# working directory.
 CHECKSUM_FILE="${TARGET_FILE}.sha256"
 if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum "$TARGET_FILE" > "$CHECKSUM_FILE"
-elif command -v shasum >/dev/null 2>&1; then
-  shasum -a 256 "$TARGET_FILE" > "$CHECKSUM_FILE"
+  sha256sum "$TARGET_FILE" >"$CHECKSUM_FILE"
+else
+  shasum -a 256 "$TARGET_FILE" >"$CHECKSUM_FILE"
 fi
 
-# 7. Redundant Offsite Backup Replication (if target specified)
+# 7. Optional offsite replication
 OFFSITE_DIR="${OFFSITE_BACKUP_DIR:-${SECONDARY_BACKUP_DIR:-}}"
 if [ -n "$OFFSITE_DIR" ]; then
-  echo "📡 Replicating snapshot to redundant offsite target: $OFFSITE_DIR"
+  echo "Replicating snapshot to offsite target: $OFFSITE_DIR"
   mkdir -p "$OFFSITE_DIR"
   cp "$TARGET_FILE" "$OFFSITE_DIR/"
   cp "$CHECKSUM_FILE" "$OFFSITE_DIR/"
-  echo "✅ Offsite replication verified"
+  echo "Offsite replication done."
 fi
 
-echo "✅ Snapshot created successfully: $TARGET_FILE"
-echo "SHA-256: $(cat "${CHECKSUM_FILE}" 2>/dev/null || echo "N/A")"
-
+echo "Snapshot created successfully: $TARGET_FILE"
+echo "Dump: ${DUMP_FILE} (${DUMP_BYTES} bytes)"
+echo "SHA-256: $(cat "${CHECKSUM_FILE}")"

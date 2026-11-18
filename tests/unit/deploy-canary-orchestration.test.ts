@@ -7,11 +7,28 @@
  * 3. 4-Stage Progressive traffic shifting (1% -> 5% -> 25% -> 100%) with soak monitoring.
  * 4. Hot-standby Blue fleet preservation (2-hour TTL).
  * 5. Simulation execution of deploy-canary.sh exiting with code 0.
+ *
+ * The simulation stubs the dump boundary (a stub pg_dump + a stub
+ * DATABASE_URL + a temp backup dir), the same way SIMULATE_FLEET stubs the
+ * fleet and SKIP_DOCKER_BUILD stubs the build. The snapshot script itself
+ * never simulates: without a database URL it fails closed, so the
+ * simulation must supply the stub explicitly.
  */
 
 import { describe, it, expect } from "vitest";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { execSync } from "node:child_process";
 
 describe("Phase 14.1 — Master Canary Deployment Script Contract", () => {
@@ -70,18 +87,58 @@ describe("Phase 14.2 — GitHub Actions Canary Workflow Integration", () => {
 describe("Phase 14.3 — E2E Deployment Simulation Execution", () => {
   it("executes deploy-canary.sh in simulation mode successfully", () => {
     const rootDir = resolve(__dirname, "../..");
-    const output = execSync(
-      "CANARY_SOAK_SECONDS=0 SKIP_DOCKER_BUILD=1 SIMULATE_FLEET=1 bash scripts/ops/deploy-canary.sh test_sim_sha_12345",
-      { cwd: rootDir, encoding: "utf8" },
-    );
+    const tmpBackups = mkdtempSync(join(tmpdir(), "que_test_canary_"));
+    const stubDir = join(tmpBackups, "stubs");
+    const pgDumpStub = join(stubDir, "pg_dump");
+    try {
+      mkdirSync(stubDir, { recursive: true });
+      writeFileSync(
+        pgDumpStub,
+        `#!/usr/bin/env bash\nout=""; prev=""; for arg in "$@"; do if [ "$prev" = "-f" ]; then out="$arg"; fi; prev="$arg"; done\nif [ -n "$out" ]; then printf 'STUB-DUMP-BYTES' > "$out"; else printf 'STUB-DUMP-BYTES'; fi\nexit 0\n`,
+      );
+      chmodSync(pgDumpStub, 0o755);
 
-    expect(output).toContain("INITIATING AUTOMATED BLUE/GREEN CANARY DEPLOYMENT");
-    expect(output).toContain("Pre-Deployment Time-Machine Snapshot");
-    expect(output).toContain("Shifting traffic to 1% (Internal Staff & Automated Synthetic Probes)");
-    expect(output).toContain("Shifting traffic to 5% (10 Beta Pilot Tenants)");
-    expect(output).toContain("Shifting traffic to 25% (100 Active High-Volume Tenants)");
-    expect(output).toContain("Shifting traffic to 100% (Global Production Cutover)");
-    expect(output).toContain("BLUE fleet preserved in hot-standby (TTL: 7200s / 2 hours)");
-    expect(output).toContain("Canary Deployment Finished Successfully");
+      const output = execSync(
+        "bash scripts/ops/deploy-canary.sh test_sim_sha_12345",
+        {
+          cwd: rootDir,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: `${stubDir}:${process.env.PATH ?? ""}`,
+            DATABASE_URL: "postgresql://stub:stub@127.0.0.1:1/stub",
+            BACKUP_TARGET_DIR: tmpBackups,
+            CANARY_SOAK_SECONDS: "0",
+            SKIP_DOCKER_BUILD: "1",
+            SIMULATE_FLEET: "1",
+          },
+        },
+      );
+
+      expect(output).toContain("INITIATING AUTOMATED BLUE/GREEN CANARY DEPLOYMENT");
+      expect(output).toContain("Pre-Deployment Time-Machine Snapshot");
+      expect(output).toContain("Shifting traffic to 1% (Internal Staff & Automated Synthetic Probes)");
+      expect(output).toContain("Shifting traffic to 5% (10 Beta Pilot Tenants)");
+      expect(output).toContain("Shifting traffic to 25% (100 Active High-Volume Tenants)");
+      expect(output).toContain("Shifting traffic to 100% (Global Production Cutover)");
+      expect(output).toContain("BLUE fleet preserved in hot-standby (TTL: 7200s / 2 hours)");
+      expect(output).toContain("Canary Deployment Finished Successfully");
+
+      // The pre-deployment snapshot step wrote a real archive + checksum
+      // into the simulation's backup dir (never the shared /tmp/que_backups).
+      const backupFiles = readdirSync(tmpBackups);
+      expect(
+        backupFiles.some(
+          (f) => f.startsWith("snapshot_test_sim_sha_12345_") && !f.endsWith(".sha256"),
+        ),
+      ).toBe(true);
+      expect(
+        backupFiles.some(
+          (f) => f.startsWith("snapshot_test_sim_sha_12345_") && f.endsWith(".sha256"),
+        ),
+      ).toBe(true);
+    } finally {
+      rmSync(tmpBackups, { recursive: true, force: true });
+    }
   });
 });

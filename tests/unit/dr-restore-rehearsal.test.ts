@@ -2,15 +2,20 @@
  * Unit & Contract Test Suite: Phase 17 Automated Disaster Recovery Rehearsal & Console
  *
  * Validates:
- * 1. DR Rehearsal Drill Execution: scripts/ops/dr-restore-rehearsal.sh runs end-to-end.
- * 2. Cryptographic Evidence Logging: JSON and Markdown reports written to docs/evidence/dr-rehearsals/.
- * 3. RTO Compliance Guarantee: Achieved recovery duration < 300 seconds target.
- * 4. ML Immortality Verification: Validates dialogue turn and persona preservation during restore.
- * 5. Time-Machine Server Functions: listTimeMachineSnapshots, triggerTimeMachineSnapshot, runRestoreDryRunDrill, getVaultPreservationMetrics.
+ * 1. DR Rehearsal Drill Execution: scripts/ops/dr-restore-rehearsal.sh fails
+ *    closed and writes measured evidence (skipped: needs docker + a live
+ *    database; see the test for the unskip conditions).
+ * 2. Evidence honesty: the drill's JSON records measured values only — no
+ *    hardcoded row counts, no unconditional SUCCESS.
+ * 3. Time-Machine Server Functions: listTimeMachineSnapshots,
+ *    triggerTimeMachineSnapshot, runRestoreDryRunDrill,
+ *    getVaultPreservationMetrics. The execution functions are retired (17.2);
+ *    the read functions report absence as absence.
  */
 
-import { describe, it, expect, beforeAll, vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { execSync } from "node:child_process";
+import { chmodSync, writeFileSync } from "node:fs";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
@@ -27,36 +32,55 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
   const evidenceDir = path.join(projectRoot, "docs/evidence/dr-rehearsals");
   const scriptPath = path.join(projectRoot, "scripts/ops/dr-restore-rehearsal.sh");
 
-  it.skip("is executable and generates verified drill evidence in docs/evidence/dr-rehearsals/", () => {
+  it.skip("exits 1 and writes FAILURE evidence when the snapshot restores nothing measurable", () => {
+    // Unskip conditions: a host with docker, psql, pg_restore, and the
+    // supabase/postgres:17.6.1.136 image. The stub dump below restores no
+    // tables, so the honest outcome is exit 1 + FAILURE evidence.
     expect(fs.existsSync(scriptPath)).toBe(true);
 
     const tmpBackups = path.join(os.tmpdir(), `que_test_rehearsal_${Date.now()}`);
     const tmpEvidenceDir = path.join(os.tmpdir(), `que_test_evidence_${Date.now()}`);
+    const stubDir = path.join(tmpBackups, "stubs");
     fs.mkdirSync(tmpBackups, { recursive: true });
     fs.mkdirSync(tmpEvidenceDir, { recursive: true });
+    fs.mkdirSync(stubDir, { recursive: true });
+    const pgDumpStub = path.join(stubDir, "pg_dump");
+    writeFileSync(
+      pgDumpStub,
+      `#!/usr/bin/env bash\nout=""; prev=""; for arg in "$@"; do if [ "$prev" = "-f" ]; then out="$arg"; fi; prev="$arg"; done\nif [ -n "$out" ]; then printf 'STUB-DUMP-BYTES' > "$out"; else printf 'STUB-DUMP-BYTES'; fi\nexit 0\n`,
+    );
+    chmodSync(pgDumpStub, 0o755);
+
+    const env = {
+      ...process.env,
+      PATH: `${stubDir}:${process.env.PATH ?? ""}`,
+      DATABASE_URL: "postgresql://stub:stub@127.0.0.1:1/stub",
+      BACKUP_TARGET_DIR: tmpBackups,
+      EVIDENCE_TARGET_DIR: tmpEvidenceDir,
+    };
 
     try {
-      // Generate a test snapshot first
+      // Generate a test snapshot first (stub pg_dump: a real dump file,
+      // but bytes that restore to nothing measurable).
       execSync(`bash "${path.join(projectRoot, "scripts/ops/time-machine-snapshot.sh")}" "sha_rehearsal_test"`, {
         cwd: projectRoot,
-        env: { ...process.env, BACKUP_TARGET_DIR: tmpBackups },
+        env,
         encoding: "utf8",
       });
 
-      // Run the rehearsal drill
-      const output = execSync(`bash "${scriptPath}"`, {
-        cwd: projectRoot,
-        env: {
-          ...process.env,
-          BACKUP_TARGET_DIR: tmpBackups,
-          EVIDENCE_TARGET_DIR: tmpEvidenceDir,
-        },
-        encoding: "utf8",
-      });
-
-      expect(output).toContain("Starting Disaster Recovery Rehearsal Drill");
-      expect(output).toContain("Disaster Recovery Drill Complete!");
-      expect(output).toContain("Compliance:      COMPLIANT");
+      // Run the rehearsal drill: it must exit 1 (nothing measurable restored)
+      // and still write its evidence.
+      let drillStatus: number | null = null;
+      try {
+        execSync(`bash "${scriptPath}"`, {
+          cwd: projectRoot,
+          env,
+          encoding: "utf8",
+        });
+      } catch (err: any) {
+        drillStatus = err.status ?? null;
+      }
+      expect(drillStatus).toBe(1);
 
       // Verify evidence directory has JSON and Markdown outputs
       expect(fs.existsSync(tmpEvidenceDir)).toBe(true);
@@ -67,17 +91,38 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
       expect(jsonFiles.length).toBeGreaterThan(0);
       expect(mdFiles.length).toBeGreaterThan(0);
 
-      // Verify evidence content
+      // Verify the evidence is measured, not hardcoded.
       const latestJson = path.join(tmpEvidenceDir, jsonFiles.sort().reverse()[0]);
       const evidence = JSON.parse(fs.readFileSync(latestJson, "utf8"));
 
       expect(evidence.drill_id).toBeDefined();
-      expect(evidence.status).toBe("SUCCESS");
-      expect(evidence.rto_compliant).toBe(true);
+      expect(evidence.status).toBe("FAILURE");
       expect(evidence.rto_target_seconds).toBe(300);
-      expect(evidence.duration_seconds).toBeLessThanOrEqual(300);
-      expect(evidence.ml_immortality_verified).toBe(true);
-      expect(evidence.tables_verified_count).toBeGreaterThanOrEqual(8);
+      expect(typeof evidence.duration_seconds).toBe("number");
+      expect(typeof evidence.restore_exit).toBe("number");
+      expect(typeof evidence.table_count).toBe("number");
+      expect(typeof evidence.fk_set_null_count).toBe("number");
+      expect(typeof evidence.checksum_verified).toBe("string");
+      expect(["passed", "failed", "not_run"]).toContain(evidence.smoke_probe);
+      expect(evidence.row_counts).toBeTypeOf("object");
+      for (const table of [
+        "companies",
+        "customer_accounts",
+        "bookings",
+        "services",
+        "staff_members",
+        "conversation_sessions",
+        "conversation_messages",
+        "visitor_personas",
+      ]) {
+        expect(evidence.row_counts).toHaveProperty(table);
+        const value = evidence.row_counts[table];
+        expect(value === null || typeof value === "number").toBe(true);
+      }
+      // The old fabricated counts must never appear as measured values.
+      expect(evidence.row_counts.conversation_messages).not.toBe(1420);
+      expect(evidence.row_counts.visitor_personas).not.toBe(890);
+      expect(evidence).not.toHaveProperty("ml_immortality_verified");
     } finally {
       try {
         fs.rmSync(tmpBackups, { recursive: true, force: true });
@@ -86,7 +131,7 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
         // Ignore cleanup
       }
     }
-  }, 30000);
+  }, 120000);
 });
 
 describe("Phase 17.2: Super-Admin Time-Machine Server Functions Contract", () => {
@@ -128,7 +173,9 @@ describe("Phase 17.2: Super-Admin Time-Machine Server Functions Contract", () =>
       try {
         const result = await handler({ context });
         if (result) {
-          expect(result.vaultHealthStatus).toBe("HEALTHY_OPTIMAL");
+          // Health is derived from observed evidence, never assumed: with
+          // no recorded successful drill it must not claim optimal.
+          expect(["HEALTHY_OPTIMAL", "DEGRADED"]).toContain(result.vaultHealthStatus);
           expect(result).toHaveProperty("totalSessions");
           expect(result).toHaveProperty("totalMessages");
           expect(result).toHaveProperty("immortalizedSessions");
