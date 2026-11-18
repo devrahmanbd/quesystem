@@ -43,7 +43,19 @@ async function signIn(page: Page, email: string) {
     } catch {}
   });
   await page.goto("/auth");
-  await page.locator('input[type="email"]').first().waitFor({ timeout: 15_000 });
+  // The /auth page opens on a landing chooser; the email form lives in
+  // the "main" view behind the "Sign in" choice. Wait for either state,
+  // then click through when the chooser is showing.
+  const signInChoice = page.getByRole("button", { name: "Sign in", exact: true });
+  const emailInput = page.locator('input[type="email"]').first();
+  await Promise.race([
+    signInChoice.waitFor({ state: "visible", timeout: 15_000 }),
+    emailInput.waitFor({ state: "visible", timeout: 15_000 }),
+  ]);
+  if (await signInChoice.isVisible().catch(() => false)) {
+    await signInChoice.click();
+  }
+  await emailInput.waitFor({ timeout: 15_000 });
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
   await page
