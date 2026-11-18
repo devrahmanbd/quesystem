@@ -218,7 +218,7 @@ describe("parseDrillEvidenceFile", () => {
   // A complete, consistent SUCCESS document: every field the drill writes.
   function validSuccess(overrides: Record<string, unknown> = {}) {
     return {
-      schema_version: 1,
+      schema_version: 2,
       drill_id: "drill_20261118_000000Z_a1b2c3d4",
       timestamp: "20261118_000000Z",
       commit_sha: "abc1234",
@@ -236,9 +236,26 @@ describe("parseDrillEvidenceFile", () => {
       tables_unverified: [],
       row_counts: Object.fromEntries(TABLES.map((t) => [t, 3])),
       fk_set_null_count: 8,
-      smoke_probe: "not_run",
+      smoke_probe: "passed",
+      app_recovery: "passed",
+      app_check_detail: { postgrest: "passed", kong: "passed", app_server: "passed" },
+      service_recovery_seconds: 42,
+      service_rto_target_seconds: 300,
+      service_rto_compliant: true,
       ...overrides,
     };
+  }
+
+  function stripAppFields(doc: Record<string, unknown>) {
+    const {
+      app_recovery: _a,
+      app_check_detail: _b,
+      service_recovery_seconds: _c,
+      service_rto_target_seconds: _d,
+      service_rto_compliant: _e,
+      ...rest
+    } = doc;
+    return rest;
   }
 
   it("parses a well-formed evidence document", () => {
@@ -248,6 +265,11 @@ describe("parseDrillEvidenceFile", () => {
       durationSeconds: 41,
       rtoCompliant: true,
       status: "SUCCESS",
+      appRecovery: "passed",
+      appCheckDetail: { postgrest: "passed", kong: "passed", appServer: "passed" },
+      serviceRecoverySeconds: 42,
+      serviceRtoTargetSeconds: 300,
+      serviceRtoCompliant: true,
     });
   });
 
@@ -343,11 +365,27 @@ describe("parseDrillEvidenceFile", () => {
   });
 
   it("rejects unsupported schema versions", () => {
-    for (const v of [2, 0, "1", null, "v1"]) {
+    for (const v of [3, 0, "1", "2", 1.5, null, "v1"]) {
       expect(
         parseDrillEvidenceFile(JSON.stringify(validSuccess({ schema_version: v }))),
       ).toBeNull();
     }
+  });
+
+  it("accepts schema version 1 with or without application fields", () => {
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ schema_version: 1 }))),
+    ).not.toBeNull();
+    const v1 = stripAppFields(validSuccess({ schema_version: 1 }));
+    const parsed = parseDrillEvidenceFile(JSON.stringify(v1));
+    expect(parsed).not.toBeNull();
+    expect(parsed).toMatchObject({
+      appRecovery: null,
+      appCheckDetail: null,
+      serviceRecoverySeconds: null,
+      serviceRtoTargetSeconds: null,
+      serviceRtoCompliant: null,
+    });
   });
 
   it("rejects a missing required table count", () => {
@@ -468,6 +506,225 @@ describe("parseDrillEvidenceFile", () => {
         nowMs: Date.UTC(2026, 10, 18, 12, 0, 0),
       }),
     ).toBe("DEGRADED");
+  });
+
+  it("rejects a version 2 document without application fields", () => {
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(stripAppFields(validSuccess()))),
+    ).toBeNull();
+  });
+
+  it("rejects partially present application fields", () => {
+    const partial = stripAppFields(validSuccess());
+    partial.app_recovery = "passed";
+    expect(parseDrillEvidenceFile(JSON.stringify(partial))).toBeNull();
+    const partialDetail = validSuccess();
+    delete (partialDetail as Record<string, unknown>).service_rto_compliant;
+    expect(parseDrillEvidenceFile(JSON.stringify(partialDetail))).toBeNull();
+  });
+
+  it("rejects application outcomes outside the known vocabulary", () => {
+    for (const v of ["passed-ish", "ok", "", "PASSED"]) {
+      expect(
+        parseDrillEvidenceFile(JSON.stringify(validSuccess({ app_recovery: v }))),
+      ).toBeNull();
+    }
+  });
+
+  it("rejects per-tier detail outside the known vocabulary", () => {
+    const base = validSuccess().app_check_detail as Record<string, unknown>;
+    for (const [key, bad] of [
+      ["postgrest", "ok"],
+      ["postgrest", "not_configured"],
+      ["kong", "maybe"],
+      ["app_server", "done"],
+    ] as const) {
+      expect(
+        parseDrillEvidenceFile(
+          JSON.stringify(validSuccess({ app_check_detail: { ...base, [key]: bad } })),
+        ),
+      ).toBeNull();
+    }
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(validSuccess({ app_check_detail: "passed" })),
+      ),
+    ).toBeNull();
+    const missingKey = { ...base };
+    delete missingKey["kong"];
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(validSuccess({ app_check_detail: missingKey })),
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects a passed application check without a measurement or with a failed tier", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(validSuccess({ service_recovery_seconds: null })),
+      ),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({
+            app_check_detail: { postgrest: "passed", kong: "failed", app_server: "not_run" },
+          }),
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({
+            app_check_detail: { postgrest: "not_run", kong: "passed", app_server: "passed" },
+          }),
+        ),
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects a failed application check that names no failed tier or carries a measurement", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({
+            app_recovery: "failed",
+            service_recovery_seconds: null,
+            service_rto_compliant: null,
+            app_check_detail: { postgrest: "passed", kong: "passed", app_server: "passed" },
+          }),
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({
+            app_recovery: "failed",
+            app_check_detail: { postgrest: "failed", kong: "not_run", app_server: "not_run" },
+          }),
+        ),
+      ),
+    ).toBeNull();
+  });
+
+  it("accepts a failed application check that names its failed tier", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({
+            app_recovery: "failed",
+            service_recovery_seconds: null,
+            service_rto_compliant: null,
+            app_check_detail: { postgrest: "failed", kong: "not_run", app_server: "not_run" },
+          }),
+        ),
+      ),
+    ).toMatchObject({ status: "SUCCESS", appRecovery: "failed" });
+  });
+
+  it("rejects a skipped application check that ran or measured anything", () => {
+    const skipped = {
+      app_recovery: "not_run",
+      service_recovery_seconds: null,
+      service_rto_compliant: null,
+      app_check_detail: { postgrest: "not_run", kong: "not_configured", app_server: "not_configured" },
+    };
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess(skipped))),
+    ).toMatchObject({ appRecovery: "not_run" });
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(validSuccess({ ...skipped, service_recovery_seconds: 5 })),
+      ),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({
+            ...skipped,
+            app_check_detail: { postgrest: "passed", kong: "not_configured", app_server: "not_configured" },
+          }),
+        ),
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects malformed service-recovery measurements and targets", () => {
+    for (const v of [-1, 1.5, "42"]) {
+      expect(
+        parseDrillEvidenceFile(
+          JSON.stringify(validSuccess({ service_recovery_seconds: v })),
+        ),
+      ).toBeNull();
+    }
+    for (const v of [0, -5, "300", 1.5]) {
+      expect(
+        parseDrillEvidenceFile(
+          JSON.stringify(validSuccess({ service_rto_target_seconds: v })),
+        ),
+      ).toBeNull();
+    }
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(validSuccess({ service_rto_compliant: "yes" })),
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects a service-RTO compliance claim that contradicts its measurement", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({ service_recovery_seconds: 42, service_rto_compliant: false }),
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({ service_recovery_seconds: 400, service_rto_compliant: true }),
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({ service_rto_target_seconds: null, service_rto_compliant: true }),
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({
+            app_recovery: "failed",
+            service_recovery_seconds: null,
+            service_rto_compliant: true,
+            app_check_detail: { postgrest: "failed", kong: "not_run", app_server: "not_run" },
+          }),
+        ),
+      ),
+    ).toBeNull();
+  });
+
+  it("accepts an honestly recorded service-RTO breach and a missing target", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({ service_recovery_seconds: 400, service_rto_compliant: false }),
+        ),
+      ),
+    ).toMatchObject({ serviceRtoCompliant: false });
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({ service_rto_target_seconds: null, service_rto_compliant: null }),
+        ),
+      ),
+    ).toMatchObject({ serviceRtoTargetSeconds: null, serviceRtoCompliant: null });
   });
 });
 

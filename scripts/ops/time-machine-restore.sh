@@ -18,7 +18,7 @@
 #
 # Usage:
 #   DATABASE_URL=postgresql://... RESTORE_CONFIRM_TARGET=<dbname> bash scripts/ops/time-machine-restore.sh [ARCHIVE]
-#   BACKUP_TARGET_DIR=/path/to/backups (default /tmp/que_backups)
+#   BACKUP_TARGET_DIR=/path/to/backups (default /var/lib/que/backups)
 #   HEALTHZ_URL=https://... (optional post-restore probe; reported, never faked)
 #   RESTORE_ALLOW_UNVERIFIED=1 (explicit override when no checksum sidecar exists)
 #
@@ -41,7 +41,7 @@ if [ -n "$PITR_TARGET" ]; then
 fi
 
 if [ -z "$SNAPSHOT_ARCHIVE" ]; then
-  BACKUP_DIR="${BACKUP_TARGET_DIR:-/tmp/que_backups}"
+  BACKUP_DIR="${BACKUP_TARGET_DIR:-/var/lib/que/backups}"
   LATEST_FILE="$(ls -1t "$BACKUP_DIR"/snapshot_*.tar.* 2>/dev/null | grep -v '\.sha256$' | head -n 1 || true)"
   if [ -n "$LATEST_FILE" ]; then
     SNAPSHOT_ARCHIVE="$LATEST_FILE"

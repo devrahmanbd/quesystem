@@ -744,6 +744,20 @@ function drillMeetsStrictCriteria(evidence: DrillEvidence): boolean {
   );
 }
 
+function appRecoverySummary(raw: Record<string, unknown>): string {
+  if (typeof raw.app_recovery !== "string" || raw.app_recovery === "") {
+    return "; app recovery: not recorded";
+  }
+  let summary = `; app recovery: ${raw.app_recovery}`;
+  if (typeof raw.service_recovery_seconds === "number") {
+    summary += ` in ${raw.service_recovery_seconds}s`;
+  }
+  if (typeof raw.service_rto_compliant === "boolean") {
+    summary += `, service RTO ${raw.service_rto_compliant ? "compliant" : "breached"}`;
+  }
+  return summary;
+}
+
 function checkDrDrill30d(root: string): LaunchGateResult {
   const { evidence, problem } = readNewestDrillEvidence(root);
   if (!evidence) {
@@ -763,14 +777,14 @@ function checkDrDrill30d(root: string): LaunchGateResult {
     return makeResult(
       "dr-drill-30d",
       "failed",
-      `Newest drill ${evidence.drillId} does not meet the strict SUCCESS criteria (status ${evidence.status})`,
+      `Newest drill ${evidence.drillId} does not meet the strict SUCCESS criteria (status ${evidence.status})${appRecoverySummary(evidence.raw)}`,
       0,
     );
   }
   return makeResult(
     "dr-drill-30d",
     "passed",
-    `Drill ${evidence.drillId} SUCCESS within 30 days (${evidence.durationSeconds}s, RTO compliant: ${evidence.rtoCompliant})`,
+    `Drill ${evidence.drillId} SUCCESS within 30 days (${evidence.durationSeconds}s, RTO compliant: ${evidence.rtoCompliant})${appRecoverySummary(evidence.raw)}`,
     0,
   );
 }

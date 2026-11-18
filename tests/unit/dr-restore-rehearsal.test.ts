@@ -57,6 +57,9 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
       DATABASE_URL: "postgresql://stub:stub@127.0.0.1:1/stub",
       BACKUP_TARGET_DIR: tmpBackups,
       EVIDENCE_TARGET_DIR: tmpEvidenceDir,
+      // This contract test exercises the database drill only; the
+      // application check is explicitly skipped and recorded as such.
+      DR_APP_CHECK: "0",
     };
 
     try {
@@ -111,7 +114,15 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
       ).toBe(true);
       expect(typeof evidence.checksum_verified).toBe("string");
       expect(["not_run"]).toContain(evidence.smoke_probe);
-      expect(evidence.schema_version).toBe(1);
+      expect(evidence.schema_version).toBe(2);
+      expect(evidence.app_recovery).toBe("not_run");
+      expect(evidence.app_check_detail).toEqual({
+        postgrest: "not_run",
+        kong: "not_configured",
+        app_server: "not_configured",
+      });
+      expect(evidence.service_recovery_seconds).toBeNull();
+      expect(evidence.service_rto_compliant).toBeNull();
       expect(typeof evidence.image).toBe("string");
       expect(
         evidence.postgres_version === null ||
