@@ -660,38 +660,65 @@ function readNewestDrillEvidence(
       problem: "Drill evidence directory contains no rehearsal JSON",
     };
   }
-  for (const file of files) {
-    try {
-      const raw = JSON.parse(
-        fs.readFileSync(path.join(dir, file), "utf8"),
-      ) as Record<string, unknown>;
-      if (typeof raw.drill_id !== "string" || raw.drill_id === "") continue;
-      if (parseDrillTimestamp(raw.timestamp) === null) continue;
-      if (
-        typeof raw.duration_seconds !== "number" ||
-        !Number.isFinite(raw.duration_seconds) ||
-        raw.duration_seconds < 0
-      ) {
-        continue;
-      }
-      if (typeof raw.rto_compliant !== "boolean") continue;
-      if (raw.status !== "SUCCESS" && raw.status !== "FAILURE") continue;
+  // Newest file only: if the newest evidence is malformed or fails the
+  // core schema, there is no usable current evidence. Falling back to an
+  // older file would let stale evidence pass a current gate.
+  const newest = files[0];
+  try {
+    const raw = JSON.parse(
+      fs.readFileSync(path.join(dir, newest), "utf8"),
+    ) as Record<string, unknown>;
+    if (typeof raw.drill_id !== "string" || raw.drill_id === "") {
       return {
-        evidence: {
-          drillId: raw.drill_id,
-          timestamp: raw.timestamp as string,
-          durationSeconds: raw.duration_seconds,
-          rtoCompliant: raw.rto_compliant,
-          status: raw.status,
-          raw,
-        },
-        problem: null,
+        evidence: null,
+        problem: `Newest drill evidence ${newest} has no drill_id`,
       };
-    } catch {
-      continue;
     }
+    if (parseDrillTimestamp(raw.timestamp) === null) {
+      return {
+        evidence: null,
+        problem: `Newest drill evidence ${newest} has an invalid timestamp`,
+      };
+    }
+    if (
+      typeof raw.duration_seconds !== "number" ||
+      !Number.isFinite(raw.duration_seconds) ||
+      raw.duration_seconds < 0
+    ) {
+      return {
+        evidence: null,
+        problem: `Newest drill evidence ${newest} has an invalid duration`,
+      };
+    }
+    if (typeof raw.rto_compliant !== "boolean") {
+      return {
+        evidence: null,
+        problem: `Newest drill evidence ${newest} has no rto_compliant flag`,
+      };
+    }
+    if (raw.status !== "SUCCESS" && raw.status !== "FAILURE") {
+      return {
+        evidence: null,
+        problem: `Newest drill evidence ${newest} has an unknown status`,
+      };
+    }
+    return {
+      evidence: {
+        drillId: raw.drill_id,
+        timestamp: raw.timestamp as string,
+        durationSeconds: raw.duration_seconds,
+        rtoCompliant: raw.rto_compliant,
+        status: raw.status,
+        raw,
+      },
+      problem: null,
+    };
+  } catch {
+    return {
+      evidence: null,
+      problem: `Newest drill evidence ${newest} is unreadable or malformed JSON`,
+    };
   }
-  return { evidence: null, problem: "No parseable drill evidence file found" };
 }
 
 function drillMeetsStrictCriteria(evidence: DrillEvidence): boolean {

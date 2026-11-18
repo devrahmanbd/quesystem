@@ -204,24 +204,64 @@ describe("isDrillEvidenceFresh", () => {
 });
 
 describe("parseDrillEvidenceFile", () => {
+  const TABLES = [
+    "companies",
+    "customer_accounts",
+    "bookings",
+    "services",
+    "staff_members",
+    "conversation_sessions",
+    "conversation_messages",
+    "visitor_personas",
+  ] as const;
+
+  // A complete, consistent SUCCESS document: every field the drill writes.
+  function validSuccess(overrides: Record<string, unknown> = {}) {
+    return {
+      schema_version: 1,
+      drill_id: "drill_20261118_000000Z_a1b2c3d4",
+      timestamp: "20261118_000000Z",
+      commit_sha: "abc1234",
+      snapshot_archive: "/tmp/que_backups/snapshot_abc1234_20261118_000000Z.tar.zst",
+      status: "SUCCESS",
+      environment: "docker_ephemeral",
+      duration_seconds: 41,
+      rto_target_seconds: 300,
+      rto_compliant: true,
+      restore_exit: 0,
+      checksum_verified: "true",
+      table_count: 150,
+      tables_verified_count: 8,
+      tables_missing: [],
+      tables_unverified: [],
+      row_counts: Object.fromEntries(TABLES.map((t) => [t, 3])),
+      fk_set_null_count: 8,
+      smoke_probe: "not_run",
+      ...overrides,
+    };
+  }
+
   it("parses a well-formed evidence document", () => {
-    expect(
-      parseDrillEvidenceFile(
-        JSON.stringify({
-          drill_id: "drill_20261118_000000Z",
-          timestamp: "20261118_000000Z",
-          duration_seconds: 41,
-          rto_compliant: true,
-          status: "SUCCESS",
-        }),
-      ),
-    ).toEqual({
-      drillId: "drill_20261118_000000Z",
+    expect(parseDrillEvidenceFile(JSON.stringify(validSuccess()))).toEqual({
+      drillId: "drill_20261118_000000Z_a1b2c3d4",
       timestamp: "20261118_000000Z",
       durationSeconds: 41,
       rtoCompliant: true,
       status: "SUCCESS",
     });
+  });
+
+  it("parses a legacy document without schema_version", () => {
+    const { schema_version: _dropped, ...legacy } = validSuccess();
+    expect(parseDrillEvidenceFile(JSON.stringify(legacy))).not.toBeNull();
+  });
+
+  it("parses a well-formed FAILURE document", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(validSuccess({ status: "FAILURE", restore_exit: 1 })),
+      ),
+    ).toMatchObject({ status: "FAILURE" });
   });
 
   it("returns null for malformed JSON", () => {
@@ -238,12 +278,13 @@ describe("parseDrillEvidenceFile", () => {
   it("rejects documents with mistyped fields instead of salvaging a status", () => {
     expect(
       parseDrillEvidenceFile(
-        JSON.stringify({
-          drill_id: 123,
-          duration_seconds: "41",
-          rto_compliant: "yes",
-          status: "SUCCESS",
-        }),
+        JSON.stringify(
+          validSuccess({
+            drill_id: 123,
+            duration_seconds: "41",
+            rto_compliant: "yes",
+          }),
+        ),
       ),
     ).toBeNull();
   });
@@ -254,44 +295,179 @@ describe("parseDrillEvidenceFile", () => {
 
   it("rejects a status outside the known vocabulary", () => {
     expect(
-      parseDrillEvidenceFile(
-        JSON.stringify({
-          drill_id: "drill_20261118_000000Z",
-          timestamp: "20261118_000000Z",
-          duration_seconds: 41,
-          rto_compliant: true,
-          status: "BOGUS",
-        }),
-      ),
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ status: "BOGUS" }))),
     ).toBeNull();
   });
 
-  it("rejects a negative or non-finite duration", () => {
-    const base = {
-      drill_id: "drill_20261118_000000Z",
-      timestamp: "20261118_000000Z",
-      rto_compliant: true,
-      status: "SUCCESS",
-    };
+  it("rejects a negative or non-integer duration", () => {
     expect(
-      parseDrillEvidenceFile(JSON.stringify({ ...base, duration_seconds: -1 })),
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ duration_seconds: -1 }))),
     ).toBeNull();
-    // JSON has no Infinity literal; a missing duration is the equivalent gap.
-    expect(parseDrillEvidenceFile(JSON.stringify(base))).toBeNull();
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ duration_seconds: 1.5 }))),
+    ).toBeNull();
+    const { duration_seconds: _dropped, ...missing } = validSuccess();
+    expect(parseDrillEvidenceFile(JSON.stringify(missing))).toBeNull();
   });
 
   it("rejects a malformed timestamp", () => {
     expect(
       parseDrillEvidenceFile(
-        JSON.stringify({
-          drill_id: "drill_20261118_000000Z",
-          timestamp: "2026-11-18T00:00:00Z",
-          duration_seconds: 41,
-          rto_compliant: true,
-          status: "SUCCESS",
-        }),
+        JSON.stringify(validSuccess({ timestamp: "2026-11-18T00:00:00Z" })),
       ),
     ).toBeNull();
+  });
+
+  it("rejects out-of-range and non-calendar timestamps", () => {
+    for (const ts of [
+      "20261318_000000Z",
+      "20260230_000000Z",
+      "20261132_000000Z",
+      "20261118_240000Z",
+      "20261118_006000Z",
+      "20261118_000060Z",
+    ]) {
+      expect(
+        parseDrillEvidenceFile(JSON.stringify(validSuccess({ timestamp: ts }))),
+      ).toBeNull();
+      expect(parseDrillTimestamp(ts)).toBeNull();
+    }
+  });
+
+  it("rejects invalid commit identifiers", () => {
+    for (const sha of ["", "unknown", "../../evil", "has space", "a/b", "x".repeat(129)]) {
+      expect(
+        parseDrillEvidenceFile(JSON.stringify(validSuccess({ commit_sha: sha }))),
+      ).toBeNull();
+    }
+  });
+
+  it("rejects unsupported schema versions", () => {
+    for (const v of [2, 0, "1", null, "v1"]) {
+      expect(
+        parseDrillEvidenceFile(JSON.stringify(validSuccess({ schema_version: v }))),
+      ).toBeNull();
+    }
+  });
+
+  it("rejects a missing required table count", () => {
+    const rowCounts = { ...validSuccess().row_counts } as Record<string, unknown>;
+    delete rowCounts["bookings"];
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ row_counts: rowCounts }))),
+    ).toBeNull();
+  });
+
+  it("rejects malformed counts", () => {
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ table_count: -1 }))),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ table_count: 1.5 }))),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({
+            row_counts: { ...validSuccess().row_counts, bookings: "3" },
+          }),
+        ),
+      ),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ fk_set_null_count: -1 }))),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ restore_exit: -1 }))),
+    ).toBeNull();
+  });
+
+  it("rejects an unknown smoke_probe value", () => {
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ smoke_probe: "passed-ish" }))),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ smoke_probe: "not_probed" }))),
+    ).toBeNull();
+  });
+
+  it("accepts the legacy not_applicable smoke_probe value", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(validSuccess({ smoke_probe: "not_applicable" })),
+      ),
+    ).not.toBeNull();
+  });
+
+  it("rejects SUCCESS with a failed restore exit", () => {
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ restore_exit: 1 }))),
+    ).toBeNull();
+  });
+
+  it("rejects SUCCESS with an unverified checksum", () => {
+    for (const c of [false, "false", "no_sidecar"]) {
+      expect(
+        parseDrillEvidenceFile(JSON.stringify(validSuccess({ checksum_verified: c }))),
+      ).toBeNull();
+    }
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ checksum_verified: true }))),
+    ).not.toBeNull();
+  });
+
+  it("rejects SUCCESS with missing or unverified tables", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(validSuccess({ tables_missing: ["bookings"] })),
+      ),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(validSuccess({ tables_unverified: ["bookings"] })),
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects SUCCESS with a zero or unknown table count", () => {
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ table_count: 0 }))),
+    ).toBeNull();
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ table_count: null }))),
+    ).toBeNull();
+  });
+
+  it("rejects SUCCESS with a failed (null) row count", () => {
+    expect(
+      parseDrillEvidenceFile(
+        JSON.stringify(
+          validSuccess({
+            row_counts: { ...validSuccess().row_counts, bookings: null },
+          }),
+        ),
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects FAILURE whose measured fields are all green", () => {
+    expect(
+      parseDrillEvidenceFile(JSON.stringify(validSuccess({ status: "FAILURE" }))),
+    ).toBeNull();
+  });
+
+  it("never lets an inconsistent document derive healthy status", () => {
+    const parsed = parseDrillEvidenceFile(
+      JSON.stringify(validSuccess({ restore_exit: 1 })),
+    );
+    expect(parsed).toBeNull();
+    expect(
+      deriveVaultHealthStatus({
+        countsAvailable: true,
+        lastDrillEvidence: parsed,
+        nowMs: Date.UTC(2026, 10, 18, 12, 0, 0),
+      }),
+    ).toBe("DEGRADED");
   });
 });
 
