@@ -219,8 +219,9 @@ promises, and release evidence LAST so it covers the final HEAD.
 - [ ] **3.3.** Remove phantom file references (`PLAN.md` and `TODO-HARDENING.md`) across all documentation.
   - *Code check 2026-11-16: FALSE — phantom refs remain: PLAN.md cited in 11 files, TODO-HARDENING.md in 10 files (whole-tree count) (TODO-REMAINING.md §2).*
 
-- [ ] **17.3.** Run full verification and produce release evidence.
+- [x] **17.3.** Run full verification and produce release evidence.
   - *Code check 2026-11-16: PARTIAL — 9 evidence files exist; contents unvetted and none covers the current HEAD (TODO-REMAINING.md §2).*
+  - *Evidence 2026-11-18: CI repaired fail-closed (§2); deterministic launch-gate evaluator, 37 gates execute or name blockers (§3–§4); 17.2 adversarially reviewed, 33 findings fixed (§5); 16-control evidence matrix executed (§6); TLA+/PBT/PG/mutation evidence assembled (§7); compliance evidence pack committed (§8); candidate commit 1b3bca14 deployed to staging and verified, WAL state recorded (§9). Launch-gate verdict FAIL, 21 passed / 12 failed / 0 skipped / 4 blocked — the item's deliverable is trustworthy evidence, not a green gate. Pack: docs/evidence/compliance-evidence-pack.md.*
 
 ## Deferred — QBX later
 
