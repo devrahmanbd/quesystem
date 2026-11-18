@@ -510,6 +510,7 @@ PGRST_CHECK="not_run"
 KONG_CHECK="not_configured"
 APP_SERVER_CHECK="not_configured"
 SERVICE_RECOVERY_SECONDS=""
+SERVICE_DISPLAY="unmeasured"
 LAST_OK_EPOCH=""
 CURL_CONFIG=""
 
@@ -585,6 +586,7 @@ if [ "$DR_APP_CHECK" != "0" ]; then
           --network "$NETWORK_NAME" \
           -e KONG_DATABASE=off \
           -e KONG_DECLARATIVE_CONFIG=/usr/local/kong/kong.yml \
+          -e KONG_ROUTER_FLAVOR=expressions \
           -e KONG_PROXY_LISTEN=0.0.0.0:8000 \
           -e "KONG_PLUGINS=request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function,rate-limiting" \
           -v "$DR_KONG_CONFIG:/usr/local/kong/kong.yml:ro" \
@@ -676,7 +678,12 @@ if [ "$DR_APP_CHECK" != "0" ]; then
     APP_RECOVERY="passed"
     SERVICE_RECOVERY_SECONDS=$((LAST_OK_EPOCH - START_TIME))
   fi
-  echo "Application recovery: $APP_RECOVERY (data plane: $PGRST_CHECK, Kong: $KONG_CHECK, app server: $APP_SERVER_CHECK; service recovery: ${SERVICE_RECOVERY_SECONDS:-unmeasured}s)"
+  if [ -n "${SERVICE_RECOVERY_SECONDS:-}" ]; then
+    SERVICE_DISPLAY="${SERVICE_RECOVERY_SECONDS}s"
+  else
+    SERVICE_DISPLAY="unmeasured"
+  fi
+  echo "Application recovery: $APP_RECOVERY (data plane: $PGRST_CHECK, Kong: $KONG_CHECK, app server: $APP_SERVER_CHECK; service recovery: $SERVICE_DISPLAY)"
 fi
 # The legacy smoke_probe field mirrors the application outcome: passed,
 # failed, or not_run when the check was explicitly skipped.
@@ -862,7 +869,7 @@ python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$EVIDENCE_JSON" || 
 echo "=================================================================="
 echo "Disaster Recovery Drill Complete: $STATUS"
 echo "Duration:        ${DURATION_SECONDS}s (RTO Target: ${RTO_TARGET_SECONDS}s)"
-echo "Application recovery: $APP_RECOVERY (service recovery: ${SERVICE_RECOVERY_SECONDS:-unmeasured}s)"
+echo "Application recovery: $APP_RECOVERY (service recovery: $SERVICE_DISPLAY)"
 echo "Evidence Logged: $EVIDENCE_JSON"
 echo "=================================================================="
 

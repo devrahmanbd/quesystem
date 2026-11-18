@@ -505,6 +505,9 @@ exit "\${PG_RESTORE_EXIT:-0}"
     expect(dockerLog).toContain("-p 127.0.0.1::5432");
     expect(dockerLog).toContain("-p 127.0.0.1::3000");
     expect(dockerLog).toContain("-p 127.0.0.1::8000");
+    // The staging kong.yml uses expression routes: Kong must run with
+    // the expressions router or it exits 1 on the declarative config.
+    expect(dockerLog).toContain("KONG_ROUTER_FLAVOR=expressions");
     expect(dockerLog).not.toMatch(/(^|\s)-P(\s|$)/);
     expect(dockerLog).toContain("docker network create ");
     expect(dockerLog).toContain("docker network rm ");
