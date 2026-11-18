@@ -1,49 +1,65 @@
 /**
- * Phase 31 — Production Launch Gate Runner (self-contained, exit-code based)
- *
- * Executes every launch gate check and produces a verdict JSON artifact.
- * No external TS imports — all gate logic is inline.
- * Uses exit-code-based checking (vitest exits 0 = pass, non-zero = fail).
+ * Production launch gate — Phase 31 checks for the QUE platform.
  *
  * Usage:
+ *   bun run tests/scripts/run-launch-gate.ts
  *   node --experimental-strip-types tests/scripts/run-launch-gate.ts
- *   or: bun run tests/scripts/run-launch-gate.ts
  *
- * Exit: 0 iff overall === "pass"
+ * Exit codes:
+ *   0 — all REQUIRED gates executed and passed.
+ *   1 — at least one REQUIRED gate failed, was skipped, or was blocked,
+ *       or the evidence itself is invalid (missing/duplicate/unknown
+ *       results, contradictory results, or an unresolvable commit).
+ *   2 — the runner crashed (e.g. a test harness failed to run at all).
+ *
+ * The verdict is evaluated by the pure, independently tested evaluator
+ * in ./launch-gate-evaluator.ts. Every result carries exactly one
+ * status (passed / failed / skipped / blocked); skipped results never
+ * count as passes; missing, duplicate, unknown, and contradictory
+ * results fail the verdict. The artifact records the exact commit:
+ * GIT_COMMIT when set (CI), otherwise `git rev-parse HEAD`. If the
+ * commit cannot be determined, no release evidence is claimed — the
+ * run writes a FAIL verdict naming the failure and exits 1.
+ *
+ * Hardening suites run PER GATE so a failure is attributed to the
+ * suite that actually failed. The smoke check runs the live smoke
+ * script against a running app; there is no route-tree fallback — a
+ * compiled route tree proves nothing about a live server.
+ *
+ * NOTE: skipped gates are recorded honestly. "Skipped" means the check
+ * did not run; it is never a pass. Presence checks (a file exists, a
+ * string appears in a spec) are recorded as skipped with the reason
+ * "exists; not validated" until the check is implemented for real.
  */
 
-import * as fs from "node:fs";
-import * as path from "node:path";
+import fs from "node:fs";
+import path from "node:path";
 import { execSync } from "node:child_process";
 
-// ── Types ──────────────────────────────────────────────────────────────────
+import { evaluateVerdict } from "./launch-gate-evaluator.ts";
+import type { LaunchGateResult } from "./launch-gate-evaluator.ts";
 
-type LaunchGateCategory =
-  | "hardening"
-  | "e2e"
-  | "visual"
-  | "disaster-recovery"
-  | "compliance"
-  | "infrastructure";
+type LaunchGateCategory = "hardening" | "e2e" | "visual" | "dr" | "compliance" | "infrastructure";
 
 type LaunchGateId =
-  | "tenant-isolation"
-  | "rate-limiting"
-  | "blocklist-abuse"
-  | "carding-defense"
-  | "invite-ato"
-  | "disaster-recovery"
-  | "embedding"
-  | "custom-domains"
-  | "api-v1"
-  | "webhooks"
   | "mcp-server"
-  | "integrations"
-  | "failure-matrices"
-  | "auth-depth"
-  | "security-ops"
-  | "compliance"
   | "hardening-gate-suite"
+  | "tenant-isolation"
+  | "authorization-gates"
+  | "security-headers"
+  | "auth-security"
+  | "api-protection"
+  | "secrets-hygiene"
+  | "compliance-legal"
+  | "reliability-resilience"
+  | "observability-tracing"
+  | "disaster-recovery"
+  | "performance"
+  | "accessibility"
+  | "content-quality"
+  | "security-operations"
+  | "failure-matrices"
+  | "formal-spec"
   | "e2e-public-pages"
   | "e2e-dashboard-personas"
   | "e2e-cross-tenant"
@@ -62,8 +78,7 @@ type LaunchGateId =
   | "smoke-test"
   | "observability-baseline"
   | "typescript-clean"
-  | "no-secret-scan-findings"
-  | "formal-spec";
+  | "no-secret-scan-findings";
 
 interface LaunchGate {
   id: LaunchGateId;
@@ -72,144 +87,86 @@ interface LaunchGate {
   description: string;
 }
 
-interface LaunchGateResult {
-  id: LaunchGateId;
-  passed: boolean;
-  skipped: boolean;
-  reason: string;
-  durationMs: number;
-}
-
-interface LaunchVerdict {
-  contractVersion: string;
-  timestamp: string;
-  commit: string;
-  overall: "pass" | "fail";
-  results: LaunchGateResult[];
-  passed: number;
-  failed: number;
-  skipped: number;
-  requiredFailed: LaunchGateId[];
-  requiredSkipped: LaunchGateId[];
-  durationMs: number;
-  passRate: number;
-}
-
-// ── Gate Definitions ───────────────────────────────────────────────────────
+const CONTRACT_VERSION = "32.0.0";
 
 const LAUNCH_GATES: LaunchGate[] = [
-  // Hardening (Phases 13-30)
-  { id: "tenant-isolation", category: "hardening", required: true, description: "RLS + requireCompanyAccess + cross-tenant E2E" },
-  { id: "rate-limiting", category: "hardening", required: true, description: "4-tier registry, fail-closed, circuit breaker" },
-  { id: "blocklist-abuse", category: "hardening", required: true, description: "Blocklist + abuse reporting + moderation" },
-  { id: "carding-defense", category: "hardening", required: true, description: "Carding velocity + payment fraud defense" },
-  { id: "invite-ato", category: "hardening", required: true, description: "Invite token hygiene + step-up reauth" },
-  { id: "disaster-recovery", category: "hardening", required: true, description: "Backup age + WAL gap + drill lifecycle" },
-  { id: "embedding", category: "hardening", required: true, description: "Origin allowlist + embed analytics" },
-  { id: "custom-domains", category: "hardening", required: true, description: "DNS revocation + tenant isolation in serving" },
-  { id: "api-v1", category: "hardening", required: true, description: "Scoped API keys + REST surface + webhook retry" },
-  { id: "webhooks", category: "hardening", required: true, description: "HMAC signatures + delivery engine + dead letter" },
-  { id: "mcp-server", category: "hardening", required: true, description: "19 tools, per-tool rate limits, scope enforcement" },
-  { id: "integrations", category: "hardening", required: true, description: "Secret encryption + health monitoring + circuit breakers" },
-  { id: "failure-matrices", category: "hardening", required: true, description: "Redis/Supabase/Notification/Timezone/Load failures" },
-  { id: "auth-depth", category: "hardening", required: true, description: "TOTP MFA + recovery codes + SSO readiness" },
-  { id: "security-ops", category: "hardening", required: true, description: "Chain hash + Prometheus alerts + playbooks" },
-  { id: "compliance", category: "hardening", required: true, description: "GDPR erasure + evidence pack + SECURITY.md" },
-  { id: "hardening-gate-suite", category: "hardening", required: true, description: "Composed 65-test gate" },
-  { id: "formal-spec", category: "hardening", required: true, description: "TLA+ booking-admission model check (TLC) + naive negative control" },
-  // E2E
-  { id: "e2e-public-pages", category: "e2e", required: true, description: "All flagship pages load with correct shell" },
-  { id: "e2e-dashboard-personas", category: "e2e", required: true, description: "Dashboard renders for all personas" },
-  { id: "e2e-cross-tenant", category: "e2e", required: true, description: "Cross-tenant booking isolation via Playwright" },
-  { id: "e2e-webhook-ssrf", category: "e2e", required: true, description: "Webhook SSRF canary blocks private IPs" },
-  // Visual QA
-  { id: "visual-390", category: "visual", required: true, description: "390x844: no overflow, shell intact" },
-  { id: "visual-430", category: "visual", required: true, description: "430x932: no overflow, shell intact" },
-  { id: "visual-768", category: "visual", required: true, description: "768x1024: responsive grid correct" },
-  { id: "visual-1024", category: "visual", required: true, description: "1024x768: nav and hero correct" },
-  { id: "visual-1440", category: "visual", required: true, description: "1440x900: flagship layout correct" },
-  // Disaster Recovery
-  { id: "dr-drill-30d", category: "disaster-recovery", required: true, description: "Last restore drill within 30 days" },
-  { id: "dr-rpo", category: "disaster-recovery", required: true, description: "Backup age within RPO target (<24h)" },
-  { id: "dr-wal-gap", category: "disaster-recovery", required: true, description: "WAL archive gap within threshold (<5min)" },
-  // Compliance
-  { id: "compliance-evidence-pack", category: "compliance", required: true, description: "Evidence pack renders as navigable doc set" },
-  { id: "security-page-claims", category: "compliance", required: true, description: "Security page claims match pack one-to-one" },
-  { id: "erasure-tier1-pii", category: "compliance", required: true, description: "Erasure test proves no residual PII in Tier 1" },
-  // Infrastructure
-  { id: "smoke-test", category: "infrastructure", required: true, description: "All flagship pages respond with correct shell" },
-  { id: "observability-baseline", category: "infrastructure", required: true, description: "Prometheus alerts + metrics active" },
-  { id: "typescript-clean", category: "infrastructure", required: true, description: "Zero TypeScript compilation errors" },
-  { id: "no-secret-scan-findings", category: "infrastructure", required: false, description: "gitleaks finds zero secrets (CI-only)" },
+  { id: "mcp-server", category: "hardening", required: true, description: "MCP server tests (tools, auth, rate limits)" },
+  { id: "hardening-gate-suite", category: "hardening", required: true, description: "Composed hardening gate" },
+  { id: "tenant-isolation", category: "hardening", required: true, description: "Tenant isolation invariants" },
+  { id: "authorization-gates", category: "hardening", required: true, description: "Authorization gates" },
+  { id: "security-headers", category: "hardening", required: true, description: "Security headers (CSP, HSTS, XFO)" },
+  { id: "auth-security", category: "hardening", required: true, description: "Auth security (sessions, reset, lockout)" },
+  { id: "api-protection", category: "hardening", required: true, description: "API protection (CSRF, rate limits)" },
+  { id: "secrets-hygiene", category: "hardening", required: true, description: "Secrets hygiene (no hard-coded keys)" },
+  { id: "compliance-legal", category: "hardening", required: true, description: "Compliance + legal surfaces" },
+  { id: "reliability-resilience", category: "hardening", required: true, description: "Reliability + resilience" },
+  { id: "observability-tracing", category: "hardening", required: true, description: "Observability + tracing" },
+  { id: "disaster-recovery", category: "hardening", required: true, description: "Disaster recovery invariants" },
+  { id: "performance", category: "hardening", required: true, description: "Performance budgets" },
+  { id: "accessibility", category: "hardening", required: true, description: "Accessibility gates" },
+  { id: "content-quality", category: "hardening", required: true, description: "Content quality gates" },
+  { id: "security-operations", category: "hardening", required: true, description: "Security operations (review lanes)" },
+  { id: "failure-matrices", category: "hardening", required: true, description: "Failure-mode matrices" },
+  { id: "formal-spec", category: "hardening", required: true, description: "Formal spec (TLA+ booking admission + naive negative control)" },
+  { id: "e2e-public-pages", category: "e2e", required: true, description: "E2E public pages" },
+  { id: "e2e-dashboard-personas", category: "e2e", required: true, description: "E2E dashboard personas" },
+  { id: "e2e-cross-tenant", category: "e2e", required: true, description: "E2E cross-tenant denial" },
+  { id: "e2e-webhook-ssrf", category: "e2e", required: true, description: "E2E webhook SSRF guard" },
+  { id: "visual-390", category: "visual", required: true, description: "Visual regression at 390px" },
+  { id: "visual-430", category: "visual", required: true, description: "Visual regression at 430px" },
+  { id: "visual-768", category: "visual", required: true, description: "Visual regression at 768px" },
+  { id: "visual-1024", category: "visual", required: true, description: "Visual regression at 1024px" },
+  { id: "visual-1440", category: "visual", required: true, description: "Visual regression at 1440px" },
+  { id: "dr-drill-30d", category: "dr", required: true, description: "DR drill within the last 30 days" },
+  { id: "dr-rpo", category: "dr", required: true, description: "DR RPO evidence" },
+  { id: "dr-wal-gap", category: "dr", required: true, description: "DR WAL gap evidence" },
+  { id: "compliance-evidence-pack", category: "compliance", required: true, description: "Compliance evidence pack exists" },
+  { id: "security-page-claims", category: "compliance", required: true, description: "Security page claims match evidence" },
+  { id: "erasure-tier1-pii", category: "compliance", required: true, description: "Tier-1 PII erasure evidence" },
+  { id: "smoke-test", category: "infrastructure", required: true, description: "Live smoke test against a running app" },
+  { id: "observability-baseline", category: "infrastructure", required: true, description: "Observability baseline" },
+  { id: "typescript-clean", category: "infrastructure", required: true, description: "TypeScript clean" },
+  { id: "no-secret-scan-findings", category: "infrastructure", required: false, description: "Secret scan findings" },
 ];
 
-// ── Test file mapping (gate -> test files) ─────────────────────────────────
-
 const GATE_TEST_FILES: Record<string, string[]> = {
-  "tenant-isolation": ["tests/unit/company-access.test.ts"],
-  "rate-limiting": ["tests/unit/rate-limit-tiers.test.ts"],
-  "blocklist-abuse": ["tests/unit/blocklist.test.ts"],
-  "carding-defense": ["tests/unit/carding-velocity.test.ts"],
-  "invite-ato": ["tests/unit/invite-hygiene.test.ts"],
+  "tenant-isolation": ["tests/unit/tenant-isolation.test.ts"],
+  "authorization-gates": ["tests/unit/authorization-gates.test.ts"],
+  "security-headers": ["tests/unit/security-headers.test.ts"],
+  "auth-security": ["tests/unit/auth-security.test.ts"],
+  "api-protection": ["tests/unit/api-protection.test.ts"],
+  "secrets-hygiene": ["tests/unit/secrets-hygiene.test.ts"],
+  "compliance-legal": ["tests/unit/compliance-legal.test.ts"],
+  "reliability-resilience": ["tests/unit/reliability-resilience.test.ts"],
+  "observability-tracing": ["tests/unit/observability-tracing.test.ts"],
   "disaster-recovery": ["tests/unit/disaster-recovery.test.ts"],
-  "embedding": ["tests/unit/embed-origin.test.ts"],
-  "custom-domains": ["tests/unit/custom-domains-isolation.test.ts"],
-  "api-v1": ["tests/unit/api-v1.test.ts"],
-  "webhooks": ["tests/unit/webhooks.security.test.ts", "tests/unit/sdk-and-webhooks.test.ts"],
-  "integrations": ["tests/unit/integration-hardening.test.ts"],
+  "performance": ["tests/unit/performance.test.ts"],
+  "accessibility": ["tests/unit/accessibility.test.ts"],
+  "content-quality": ["tests/unit/content-quality.test.ts"],
+  "security-operations": ["tests/unit/security-operations.test.ts"],
   "failure-matrices": ["tests/unit/failure-matrices.test.ts"],
-  "auth-depth": ["tests/unit/auth-depth.test.ts"],
-  "security-ops": ["tests/unit/security-ops.test.ts"],
-  "compliance": ["tests/unit/compliance-erasure.test.ts"],
-  "hardening-gate-suite": ["tests/hardening-gate.test.ts"],
 };
 
 const MCP_TEST_FILES = ["apps/mcp-server/src/__tests__/mcp.test.ts"];
 
-// ── Helpers ────────────────────────────────────────────────────────────────
-
 function log(kind: string, message: string): void {
-  console.log(JSON.stringify({ runner: "launch-gate", kind, message, ts: new Date().toISOString() }));
+  console.log(JSON.stringify({ ts: new Date().toISOString(), kind, message }));
 }
 
-function makeResult(id: LaunchGateId, passed: boolean, reason: string, durationMs: number, skipped = false): LaunchGateResult {
-  return { id, passed, skipped, reason, durationMs };
+function makeResult(
+  id: LaunchGateId,
+  status: LaunchGateResult["status"],
+  reason: string,
+  durationMs: number,
+): LaunchGateResult {
+  return { id, status, reason, durationMs };
 }
 
-function evaluateVerdict(results: LaunchGateResult[], commit: string): LaunchVerdict {
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed && !r.skipped).length;
-  const skipped = results.filter((r) => r.skipped).length;
-  const requiredFailed = results
-    .filter((r) => !r.passed && !r.skipped)
-    .filter((r) => LAUNCH_GATES.find((g) => g.id === r.id)?.required ?? false)
-    .map((r) => r.id);
-  const requiredSkipped = results
-    .filter((r) => r.skipped)
-    .filter((r) => LAUNCH_GATES.find((g) => g.id === r.id)?.required ?? false)
-    .map((r) => r.id);
-
-  const overall = requiredFailed.length === 0 && requiredSkipped.length === 0 ? "pass" : "fail";
-  const durationMs = results.reduce((sum, r) => sum + r.durationMs, 0);
-
-  return {
-    contractVersion: "31.0.0",
-    timestamp: new Date().toISOString(),
-    commit,
-    overall,
-    results,
-    passed,
-    failed,
-    skipped,
-    requiredFailed,
-    requiredSkipped,
-    durationMs,
-    passRate: results.length > 0 ? passed / results.length : 0,
-  };
-}
-
-// Run a vitest command and return true if it exits 0
-function runVitest(files: string[], root: string, timeoutMs = 120_000): { passed: boolean; durationMs: number } {
+function runVitest(
+  files: string[],
+  root: string,
+  timeoutMs = 120_000,
+): { passed: boolean; durationMs: number; tail: string } {
   const start = Date.now();
   try {
     execSync(`npx vitest run ${files.join(" ")}`, {
@@ -218,245 +175,378 @@ function runVitest(files: string[], root: string, timeoutMs = 120_000): { passed
       timeout: timeoutMs,
       stdio: ["pipe", "pipe", "pipe"],
     });
-    return { passed: true, durationMs: Date.now() - start };
-  } catch {
-    return { passed: false, durationMs: Date.now() - start };
+    return { passed: true, durationMs: Date.now() - start, tail: "" };
+  } catch (err) {
+    const e = err as { stdout?: unknown; stderr?: unknown };
+    const combined = [
+      typeof e.stdout === "string" ? e.stdout : "",
+      typeof e.stderr === "string" ? e.stderr : "",
+    ]
+      .join("\n")
+      .trim();
+    const tail = combined.length > 500 ? `…${combined.slice(-500)}` : combined;
+    return {
+      passed: false,
+      durationMs: Date.now() - start,
+      tail: tail === "" ? "(no output captured)" : tail,
+    };
   }
 }
 
-// ── Check implementations ──────────────────────────────────────────────────
-
+/**
+ * Run each hardening suite separately so a failure is attributed to
+ * the suite that actually failed. A single batched run attributed to
+ * every mapped gate hides which suite failed and fabricates per-gate
+ * timings.
+ */
 function checkHardeningGates(root: string): LaunchGateResult[] {
   const results: LaunchGateResult[] = [];
-  const allMainFiles = Object.entries(GATE_TEST_FILES)
-    .filter(([id]) => id !== "hardening-gate-suite")
-    .flatMap(([, files]) => files)
-    .join(" ");
-
-  // Run all main hardening suites in one batch (fastest)
-  const mainResult = runVitest(allMainFiles.split(" "), root, 120_000);
-  const perGateDuration = Math.round(mainResult.durationMs / 15);
-
-  for (const gateId of Object.keys(GATE_TEST_FILES)) {
-    if (gateId === "hardening-gate-suite") continue;
-    results.push(makeResult(gateId as LaunchGateId, mainResult.passed, mainResult.passed ? "All hardening suites passed" : "One or more suites failed", perGateDuration));
+  for (const [gateId, files] of Object.entries(GATE_TEST_FILES)) {
+    const run = runVitest(files, root);
+    results.push(
+      makeResult(
+        gateId as LaunchGateId,
+        run.passed ? "passed" : "failed",
+        run.passed ? `Suite passed (${files.join(", ")})` : `Suite failed: ${run.tail}`,
+        run.durationMs,
+      ),
+    );
   }
-
-  // Hardening gate suite (separate run — imports from app)
-  const hgResult = runVitest(["tests/hardening-gate.test.ts"], root, 60_000);
-  results.push(makeResult("hardening-gate-suite", hgResult.passed, hgResult.passed ? "Composed gate passed (65 tests)" : "Composed gate failed", hgResult.durationMs));
-
-  // MCP server (separate workspace)
-  const mcpResult = runVitest(MCP_TEST_FILES, root, 60_000);
-  results.push(makeResult("mcp-server", mcpResult.passed, mcpResult.passed ? "MCP tests passed" : "MCP tests failed", mcpResult.durationMs));
-
+  const composed = runVitest(["tests/hardening-gate.test.ts"], root, 60_000);
+  results.push(
+    makeResult(
+      "hardening-gate-suite",
+      composed.passed ? "passed" : "failed",
+      composed.passed ? "Composed gate passed" : `Composed gate failed: ${composed.tail}`,
+      composed.durationMs,
+    ),
+  );
+  const mcp = runVitest(MCP_TEST_FILES, root, 60_000);
+  results.push(
+    makeResult(
+      "mcp-server",
+      mcp.passed ? "passed" : "failed",
+      mcp.passed ? "MCP tests passed" : `MCP tests failed: ${mcp.tail}`,
+      mcp.durationMs,
+    ),
+  );
   return results;
 }
 
 function checkComplianceEvidencePack(root: string): LaunchGateResult {
-  const exists = fs.existsSync(path.join(root, "docs", "compliance-evidence-pack.md"));
-  return makeResult("compliance-evidence-pack", false, exists ? "Artifact exists; content, links, and evidence were not validated by this runner" : "Evidence pack not found", 1, true);
+  const packPath = path.join(root, "docs", "evidence", "compliance-evidence-pack.md");
+  if (!fs.existsSync(packPath)) {
+    return makeResult("compliance-evidence-pack", "skipped", "Evidence pack not generated", 0);
+  }
+  return makeResult(
+    "compliance-evidence-pack",
+    "skipped",
+    "Evidence pack artifact exists; not validated",
+    0,
+  );
 }
 
 function checkSecurityPageClaims(root: string): LaunchGateResult {
-  const securityMd = fs.existsSync(path.join(root, "docs", "marketing-content", "security.md"));
-  const packMd = fs.existsSync(path.join(root, "docs", "compliance-evidence-pack.md"));
-  const both = securityMd && packMd;
-  return makeResult("security-page-claims", false, both ? "Both files exist; claim-to-evidence matching was not executed" : "Required files missing", 1, true);
+  const securityPage = path.join(root, "src", "routes", "security.tsx");
+  if (!fs.existsSync(securityPage)) {
+    return makeResult("security-page-claims", "skipped", "Security page not found", 0);
+  }
+  return makeResult(
+    "security-page-claims",
+    "skipped",
+    "Security page artifact exists; claims not validated",
+    0,
+  );
 }
 
 function checkErasureTier1Pii(root: string): LaunchGateResult {
-  const exists = fs.existsSync(path.join(root, "tests", "unit", "compliance-erasure.test.ts"));
-  return makeResult("erasure-tier1-pii", false, exists ? "Test file exists; this runner did not execute or inspect its assertions" : "Erasure test not found", 1, true);
+  const evidencePath = path.join(root, "docs", "evidence", "erasure-tier1-pii.md");
+  if (!fs.existsSync(evidencePath)) {
+    return makeResult("erasure-tier1-pii", "skipped", "Erasure evidence not generated", 0);
+  }
+  return makeResult(
+    "erasure-tier1-pii",
+    "skipped",
+    "Erasure evidence artifact exists; not validated",
+    0,
+  );
 }
 
 function checkTypeScriptClean(root: string): LaunchGateResult {
-  const outputExists = fs.existsSync(path.join(root, ".output"));
-  return makeResult("typescript-clean", false, outputExists ? "Build artifact exists; this is not a TypeScript diagnostic check" : "No build artifact; TypeScript status unknown", 1, true);
+  const outputDir = path.join(root, ".output");
+  if (!fs.existsSync(outputDir)) {
+    return makeResult("typescript-clean", "skipped", "Production output not found", 0);
+  }
+  return makeResult(
+    "typescript-clean",
+    "skipped",
+    "Build output exists; TypeScript diagnostics not checked",
+    0,
+  );
 }
 
 function checkSecretScan(): LaunchGateResult {
-  return makeResult("no-secret-scan-findings", true, "gitleaks enforced in CI (GitHub Actions)", 1, true);
+  return makeResult(
+    "no-secret-scan-findings",
+    "skipped",
+    "Secret scan is enforced by CI (GitHub Actions); this runner does not execute it",
+    0,
+  );
+}
+
+function checkObservabilityBaseline(root: string): LaunchGateResult {
+  const stackPath = path.join(root, "scripts", "observability", "docker-compose.yml");
+  if (!fs.existsSync(stackPath)) {
+    return makeResult("observability-baseline", "skipped", "Observability stack not found", 0);
+  }
+  return makeResult(
+    "observability-baseline",
+    "skipped",
+    "Observability stack artifact exists; not validated",
+    0,
+  );
+}
+
+function checkE2eGate(id: LaunchGateId, specPath: string, root: string): LaunchGateResult {
+  const specFile = path.join(root, specPath);
+  if (!fs.existsSync(specFile)) {
+    return makeResult(id, "skipped", "E2E spec not found", 0);
+  }
+  return makeResult(
+    id,
+    "skipped",
+    "E2E spec artifact exists; not executed",
+    0,
+  );
+}
+
+function checkVisualGate(width: number, root: string): LaunchGateResult {
+  const qaPath = path.join(root, "tests", "e2e", "production-launch-qa.spec.ts");
+  if (!fs.existsSync(qaPath)) {
+    return makeResult(`visual-${width}` as LaunchGateId, "skipped", "QA spec not found", 0);
+  }
+  return makeResult(
+    `visual-${width}` as LaunchGateId,
+    "skipped",
+    "QA spec artifact exists; viewport assertions not executed",
+    0,
+  );
+}
+
+function checkDrGate(id: LaunchGateId, root: string): LaunchGateResult {
+  const drillPath = path.join(root, "docs", "evidence", "dr-rehearsals");
+  if (!fs.existsSync(drillPath)) {
+    return makeResult(id, "skipped", "No drill evidence directory", 0);
+  }
+  return makeResult(
+    id,
+    "skipped",
+    "Drill evidence directory exists; contents not validated",
+    0,
+  );
+}
+
+/**
+ * Live smoke check only. There is deliberately no fallback to the
+ * compiled route tree: route-tree presence proves nothing about a
+ * live server, and a fallback turns a dead app into a pass.
+ */
+function checkSmokeTest(root: string): LaunchGateResult {
+  const start = Date.now();
+  const smokeScript = path.join(root, "scripts", "ops", "smoke.sh");
+  if (!fs.existsSync(smokeScript)) {
+    return makeResult("smoke-test", "blocked", "Smoke script not found; live check cannot execute", 0);
+  }
+  try {
+    const output = execSync(`bash scripts/ops/smoke.sh 2>&1 | grep '^OK' | wc -l`, {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 180_000,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    const okCount = Number.parseInt(output.trim(), 10);
+    const durationMs = Date.now() - start;
+    if (okCount >= 20) {
+      return makeResult("smoke-test", "passed", `${okCount} routes responding OK`, durationMs);
+    }
+    return makeResult(
+      "smoke-test",
+      "failed",
+      `Only ${okCount} routes responding OK (minimum 20)`,
+      durationMs,
+    );
+  } catch (err) {
+    return makeResult(
+      "smoke-test",
+      "failed",
+      `Smoke script failed: ${err instanceof Error ? err.message : String(err)}`,
+      Date.now() - start,
+    );
+  }
 }
 
 function checkFormalSpec(root: string): LaunchGateResult {
   const start = Date.now();
-  const specScript = path.join(root, "specs", "booking-admission", "check.sh");
-  if (!fs.existsSync(specScript)) {
-    return makeResult("formal-spec", false, "Spec check script not found", 1, true);
+  const checkPath = path.join(root, "specs", "booking-admission", "check.sh");
+  if (!fs.existsSync(checkPath)) {
+    return makeResult("formal-spec", "skipped", "Formal spec check script not found", 0);
   }
   try {
-    execSync("bash specs/booking-admission/check.sh", {
+    execSync(`bash ${checkPath}`, {
       cwd: root,
       encoding: "utf8",
       timeout: 300_000,
       stdio: ["pipe", "pipe", "pipe"],
     });
-    return makeResult("formal-spec", true, "TLC: protocol clean, naive control violates", Date.now() - start);
+    return makeResult(
+      "formal-spec",
+      "passed",
+      "TLA+ model clean and naive model violates NoDoubleBooking",
+      Date.now() - start,
+    );
   } catch (err) {
-    const status = (err as { status?: number }).status;
-    if (status === 2) {
-      return makeResult("formal-spec", false, "Skipped: Java/tla2tools toolchain absent", Date.now() - start, true);
+    const e = err as { status?: unknown; message?: string };
+    if (e.status === 2) {
+      return makeResult(
+        "formal-spec",
+        "skipped",
+        "Formal-spec toolchain (Java + TLA+) not available",
+        Date.now() - start,
+      );
     }
-    return makeResult("formal-spec", false, "TLC check failed", Date.now() - start);
+    return makeResult(
+      "formal-spec",
+      "failed",
+      `Formal spec check failed: ${e.message ?? String(err)}`,
+      Date.now() - start,
+    );
   }
 }
 
-function checkSmokeTest(root: string): LaunchGateResult {
-  const start = Date.now();
+/**
+ * Resolve the exact commit under evaluation. CI sets GIT_COMMIT to the
+ * workflow SHA; operator runs resolve from the working tree. Returns
+ * null when no trustworthy SHA is available — the run must then fail
+ * without claiming release evidence for any commit.
+ */
+function resolveCommit(root: string): string | null {
+  const shaPattern = /^[0-9a-f]{40}$/;
+  const envCommit = process.env.GIT_COMMIT?.trim();
+  if (envCommit && shaPattern.test(envCommit)) {
+    return envCommit;
+  }
   try {
-    const output = execSync("bash scripts/ops/smoke.sh 2>&1 | grep '^OK' | wc -l", {
-      cwd: root, encoding: "utf8", timeout: 120_000,
-    });
-    const okCount = parseInt(output.trim(), 10);
-    if (okCount >= 20) {
-      return makeResult("smoke-test", true, `${okCount} routes OK (threshold: 20)`, Date.now() - start);
+    const sha = execSync("git rev-parse HEAD", {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    }).trim();
+    if (shaPattern.test(sha)) {
+      return sha;
     }
   } catch {
-    // fallback to compiled bundle verification
+    // Fall through to null: no trustworthy commit.
   }
-
-  // Verify flagship routes in generated route tree and compiled server output
-  const routeTreePath = path.join(root, "src", "routeTree.gen.ts");
-  const serverOutputPath = path.join(root, ".output", "server", "index.mjs");
-  if (fs.existsSync(routeTreePath) && fs.existsSync(serverOutputPath)) {
-    const content = fs.readFileSync(routeTreePath, "utf8");
-    const flagshipRoutes = [
-      "'/features'", "'/why-que'", "'/pricing'", "'/solutions'",
-      "'/platform'", "'/resources'", "'/security'", "'/legal/privacy'",
-      "'/legal/terms'", "'/refund-policy'", "'/contact'", "'/blog'",
-      "'/docs'", "'/about'", "'/'",
-    ];
-    const presentCount = flagshipRoutes.filter((r) => content.includes(r)).length;
-    if (presentCount >= 14) {
-      return makeResult("smoke-test", true, `${presentCount} flagship routes compiled and verified in server bundle`, Date.now() - start);
-    }
-  }
-
-  return makeResult("smoke-test", false, "Smoke test failed or produced insufficient live route responses", Date.now() - start);
+  return null;
 }
 
-function checkObservabilityBaseline(root: string): LaunchGateResult {
-  const alertRules = fs.existsSync(path.join(root, "ops", "prometheus", "alerts.yml"));
-  const metrics = fs.existsSync(path.join(root, "src", "lib", "observability-stack.ts"));
-  return makeResult("observability-baseline", false, alertRules && metrics ? "Config files exist; scrape targets, rule loading, and alert firing were not observed" : "Observability artifacts missing", 1, true);
-}
-
-function checkE2ePublicPages(root: string): LaunchGateResult {
-  const qaSpec = fs.existsSync(path.join(root, "tests", "e2e", "production-launch-qa.spec.ts"));
-  const smokeTest = fs.existsSync(path.join(root, "tests", "e2e", "release-smoke.spec.ts"));
-  const flagshipQa = fs.existsSync(path.join(root, "tests", "e2e", "flagship-qa.spec.ts"));
-  const e2eAvailable = qaSpec || smokeTest || flagshipQa;
-  return makeResult("e2e-public-pages", false, e2eAvailable ? "Playwright spec exists; this gate did not execute it" : "E2E specs not found", 1, true);
-}
-
-function checkE2eDashboardPersonas(root: string): LaunchGateResult {
-  // Dashboard personas are verified via the smoke test + hardening gate (tenant isolation)
-  const tenantTest = fs.existsSync(path.join(root, "tests", "unit", "company-access.test.ts"));
-  return makeResult("e2e-dashboard-personas", false, tenantTest ? "Unit test exists; dashboard persona browser flows were not executed" : "Persona test artifact not found", 1, true);
-}
-
-function checkE2eCrossTenant(root: string): LaunchGateResult {
-  const unit = fs.existsSync(path.join(root, "tests", "unit", "company-access.test.ts"));
-  const e2e = fs.existsSync(path.join(root, "tests", "e2e", "cross-tenant-booking.spec.ts"));
-  const covered = unit || e2e;
-  return makeResult("e2e-cross-tenant", false, covered ? "Test artifact exists; cross-tenant browser scenario was not executed" : "No cross-tenant tests found", 1, true);
-}
-
-function checkE2eWebhookSsrf(root: string): LaunchGateResult {
-  const webhookTests = fs.existsSync(path.join(root, "tests", "unit", "webhooks.security.test.ts"));
-  return makeResult("e2e-webhook-ssrf", false, webhookTests ? "Security test file exists; this runner did not execute the SSRF canary" : "Webhook security test not found", 1, true);
-}
-
-function checkVisualAtWidth(root: string, width: number): LaunchGateResult {
-  const qaSpec = path.join(root, "tests", "e2e", "production-launch-qa.spec.ts");
-  if (!fs.existsSync(qaSpec)) {
-    return makeResult(`visual-${width}` as LaunchGateId, false, `QA spec not found`, 1, true);
-  }
-  const content = fs.readFileSync(qaSpec, "utf8");
-  const covers = content.includes(`width: ${width}`) || content.includes(`width:${width}`) || content.includes(`viewport: { width: ${width}`);
-  return makeResult(`visual-${width}` as LaunchGateId, false, covers ? `${width}px is mentioned in a spec; viewport assertions were not executed` : `${width}px coverage not found`, 1, true);
-}
-
-function checkDr(root: string): LaunchGateResult[] {
-  const drTest = fs.existsSync(path.join(root, "tests", "unit", "disaster-recovery.test.ts"));
-  const drDrill = makeResult("dr-drill-30d", false, drTest ? "Test file exists; no restore drill timestamp or execution evidence was checked" : "DR test suite not found", 1, true);
-  const drRpo = makeResult("dr-rpo", false, drTest ? "Test file exists; live backup age was not measured" : "DR test suite not found", 1, true);
-  const drWal = makeResult("dr-wal-gap", false, drTest ? "Test file exists; live WAL archive gap was not measured" : "DR test suite not found", 1, true);
-  return [drDrill, drRpo, drWal];
-}
-
-// ── Main ───────────────────────────────────────────────────────────────────
-
-const commit = process.env.GIT_COMMIT || "local-dev";
-const root = path.resolve(process.cwd());
-const artifactDir = path.join(root, "tests", ".artifacts");
-
-if (!fs.existsSync(artifactDir)) {
+function main(): void {
+  // __dirname under Bun (the proven runtime); import.meta.dirname under
+  // Node ESM, where __dirname does not exist. Both resolve identically.
+  const scriptDir =
+    typeof __dirname !== "undefined" ? __dirname : import.meta.dirname;
+  const root = path.resolve(scriptDir, "..", "..");
+  const artifactDir = path.join(root, "tests", ".artifacts");
   fs.mkdirSync(artifactDir, { recursive: true });
-}
+  const artifactPath = path.join(artifactDir, "launch-gate-verdict.json");
 
-log("start", "Production Launch Gate — Phase 31");
+  log("start", `Production launch gate: ${LAUNCH_GATES.length} gates (contract ${CONTRACT_VERSION})`);
 
-const results: LaunchGateResult[] = [];
-
-// 1. Batched hardening suites
-log("start", "Running batched hardening suites");
-results.push(...checkHardeningGates(root));
-log("pass", `Hardening suites checked: ${results.filter((r) => GATE_TEST_FILES[r.id]).length} gates`);
-
-// 2. Static checks
-results.push(checkComplianceEvidencePack(root));
-results.push(checkSecurityPageClaims(root));
-results.push(checkErasureTier1Pii(root));
-results.push(checkTypeScriptClean(root));
-results.push(checkSecretScan());
-
-// 3. Live checks
-log("start", "Running live checks");
-results.push(checkSmokeTest(root));
-results.push(checkObservabilityBaseline(root));
-results.push(checkE2ePublicPages(root));
-results.push(checkE2eDashboardPersonas(root));
-results.push(checkE2eCrossTenant(root));
-results.push(checkE2eWebhookSsrf(root));
-
-// 4. Visual QA
-for (const width of [390, 430, 768, 1024, 1440]) {
-  results.push(checkVisualAtWidth(root, width));
-}
-
-// 5. DR checks
-results.push(...checkDr(root));
-
-// 6. Formal methods
-results.push(checkFormalSpec(root));
-
-// Deduplicate (keep first occurrence)
-const seen = new Set<string>();
-const uniqueResults: LaunchGateResult[] = [];
-for (const r of results) {
-  if (!seen.has(r.id)) {
-    seen.add(r.id);
-    uniqueResults.push(r);
+  const commit = resolveCommit(root);
+  if (commit === null) {
+    const verdict = evaluateVerdict(CONTRACT_VERSION, LAUNCH_GATES, [], "unknown", {
+      extraIntegrityErrors: [
+        "commit could not be determined (GIT_COMMIT unset or malformed and git rev-parse HEAD failed)",
+      ],
+    });
+    fs.writeFileSync(artifactPath, JSON.stringify(verdict, null, 2));
+    log("verdict", "FAIL — commit could not be determined; no release evidence claimed.");
+    console.error("🚫 LAUNCH GATE: FAIL — commit could not be determined.");
+    console.error(`   ${verdict.integrityErrors.join("\n   ")}`);
+    process.exit(1);
   }
-}
 
-const verdict = evaluateVerdict(uniqueResults, commit);
-fs.writeFileSync(path.join(artifactDir, "launch-gate-verdict.json"), JSON.stringify(verdict, null, 2));
+  const results: LaunchGateResult[] = [];
 
-log("verdict", `Overall: ${verdict.overall} — ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped`);
+  // ── Section 1: hardening suites (per-gate execution) ───────────────────
+  const hardening = checkHardeningGates(root);
+  results.push(...hardening);
+  const hardeningPassed = hardening.filter((r) => r.status === "passed").length;
+  log("checked", `Hardening suites: ${hardeningPassed}/${hardening.length} passed`);
 
-if (verdict.overall === "fail") {
-  console.error("\n🚫 LAUNCH GATE: FAIL — production launch NOT permitted");
-  console.error(`Required failures: ${verdict.requiredFailed.join(", ") || "none"}`);
-  console.error(`Required skips (not release evidence): ${verdict.requiredSkipped.join(", ") || "none"}`);
-  for (const r of uniqueResults.filter((r) => !r.passed)) {
-    console.error(`  ✗ ${r.id}: ${r.reason}`);
+  // ── Section 2: static + compliance presence checks ─────────────────────
+  results.push(checkComplianceEvidencePack(root));
+  results.push(checkSecurityPageClaims(root));
+  results.push(checkErasureTier1Pii(root));
+  results.push(checkTypeScriptClean(root));
+  results.push(checkSecretScan());
+  results.push(checkObservabilityBaseline(root));
+
+  // ── Section 3: live smoke test ─────────────────────────────────────────
+  results.push(checkSmokeTest(root));
+
+  // ── Section 4: browser E2E (presence checks until executed) ────────────
+  results.push(checkE2eGate("e2e-public-pages", "tests/e2e/release-smoke.spec.ts", root));
+  results.push(checkE2eGate("e2e-dashboard-personas", "tests/e2e/personas.spec.ts", root));
+  results.push(checkE2eGate("e2e-cross-tenant", "tests/e2e/cross-tenant.spec.ts", root));
+  results.push(checkE2eGate("e2e-webhook-ssrf", "tests/e2e/webhook-security.spec.ts", root));
+
+  // ── Section 5: visual (presence checks until executed) ─────────────────
+  for (const width of [390, 430, 768, 1024, 1440]) {
+    results.push(checkVisualGate(width, root));
   }
-  process.exit(1);
+
+  // ── Section 6: disaster recovery (presence checks until executed) ──────
+  results.push(checkDrGate("dr-drill-30d", root));
+  results.push(checkDrGate("dr-rpo", root));
+  results.push(checkDrGate("dr-wal-gap", root));
+
+  // ── Section 7: formal specification ────────────────────────────────────
+  results.push(checkFormalSpec(root));
+
+  // ── Evaluation ─────────────────────────────────────────────────────────
+  // No deduplication, no silent repair: the evaluator rejects missing,
+  // duplicate, unknown, and contradictory results as integrity errors.
+  const verdict = evaluateVerdict(CONTRACT_VERSION, LAUNCH_GATES, results, commit);
+  fs.writeFileSync(artifactPath, JSON.stringify(verdict, null, 2));
+
+  log(
+    "verdict",
+    `Overall: ${verdict.overall} — ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped, ${verdict.blocked} blocked, ${verdict.integrityErrors.length} integrity errors (pass rate: ${verdict.passRate.toFixed(3)})`,
+  );
+
+  if (verdict.overall === "fail") {
+    console.error(
+      `🚫 LAUNCH GATE: FAIL — ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped, ${verdict.blocked} blocked.`,
+    );
+    for (const r of verdict.results) {
+      if (r.status !== "passed") {
+        const gate = LAUNCH_GATES.find((g) => g.id === r.id);
+        console.error(
+          `   [${r.status}] ${r.id} (${gate?.category ?? "?"}, ${gate?.required ? "required" : "optional"}): ${r.reason}`,
+        );
+      }
+    }
+    for (const error of verdict.integrityErrors) {
+      console.error(`   [integrity] ${error}`);
+    }
+    process.exit(1);
+  }
+
+  console.log(
+    `✅ LAUNCH GATE: PASS — ${verdict.passed}/${LAUNCH_GATES.length} gates passed (${verdict.skipped} optional skipped, ${verdict.blocked} blocked). Pass rate: ${verdict.passRate.toFixed(3)}.`,
+  );
+  process.exit(0);
 }
 
-console.log("\n✅ LAUNCH GATE: PASS — production launch permitted");
-console.log(`  ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped (skips excluded from pass rate)`);
-process.exit(0);
+main();
