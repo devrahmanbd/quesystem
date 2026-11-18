@@ -202,11 +202,15 @@ Logs: `/tmp/gate-173-s4b.log`, `/tmp/diag3-release-smoke.log`,
 
 Runner: `tests/scripts/run-launch-gate.ts`, contract version
 32.0.0, evaluator `tests/scripts/launch-gate-evaluator.ts`.
-Gate run #2 (2026-11-18, vs staging): **overall FAIL —
-20 passed / 11 failed / 0 skipped / 6 blocked / 0 integrity
-errors, passRate 0.541.** The artifact recorded commit dad054a0
-because the §4 runner changes were uncommitted at run time;
-the runner content equals the evidence commit. Per-gate status:
+Gate run #3 (2026-11-18, vs the staging deployment of the
+candidate commit 1b3bca14, artifact commit exact): **overall
+FAIL — 21 passed / 12 failed / 0 skipped / 4 blocked / 0
+integrity errors, passRate 0.568.** Run #2 (20/11/0/6, vs the
+2d717e58 staging build, artifact commit dad054a0) is the prior
+record; the §9 run differs in exactly two gates:
+compliance-evidence-pack now passes (this pack exists and
+validates) and dr-wal-gap now fails on the measured WAL gap
+instead of staying blocked. Per-gate status (run #3):
 
 | Gate | Status |
 |---|---|
@@ -245,32 +249,60 @@ the runner content equals the evidence commit. Per-gate status:
 | auth-security | blocked (no sessions/reset/lockout suite; auth-depth covers TOTP only) |
 | compliance-legal | blocked (no compliance/legal-surface suite exists) |
 | e2e-webhook-ssrf | blocked (no spec; webhook delivery does not call the outbound-URL validator and delivery functions are stubs) |
-| dr-wal-gap | blocked (WAL-state artifact not yet recorded; §9) |
-| compliance-evidence-pack | blocked at run time (this pack did not exist; the gate validates this file on later runs) |
+| dr-wal-gap | failed (WAL archiving not configured: archive_mode off; no WAL gap can be measured, PITR unavailable) |
+| compliance-evidence-pack | passed (this pack: all 15 sections + 40-hex SHA) |
 
 No required gate was reclassified to optional. Zero skipped is
 the §4 result: every gate executes or names its blocker.
 
 ## Staging verification
 
-Staging state at evidence time: the staging app serves the
-2d717e58 build (worktree HEAD 6ff61842); healthz 200; the
-§5 drill re-proof ran SUCCESS under the strict criteria (13s,
-150 tables, 0 missing/unverified, checksum verified, 8/8 FKs)
-and a tampered-checksum drill failed closed with zero evidence
-files; gate run #2, diag-3, the §6 cross-tenant probes, and the
-P2/P4 live runs all executed against this staging deployment.
+**Deployment of the candidate commit: DONE (§9).** Deployed
+commit: `1b3bca1484fe33076cd8cee9a3e0fd277c653eee` (the pack
+commit; code-identical to the evidence commit plus this pack).
+The staging worktree (`/opt/quesystem2-staging`) was checked out
+at the candidate commit, built with the staging recipe
+(`pnpm install --no-frozen-lockfile`, `PROD_HOST_FILES=0 npx
+vite build`, exit 0, client 12.82s + SSR 2.85s), and
+`que-staging.service` was restarted. Verified after restart:
+healthz 200, `/root` 200, production healthz 200 throughout
+(untouched), the §5 panel honesty markers present in both the
+SSR and public bundles ("No WAL archiving is configured",
+"Checksum sidecar", "Vault health", "Snapshots unavailable",
+"RTO"), the staging Supabase URL baked in, and zero bare
+production-Supabase URLs in the served bundle. The worktree's
+untracked drill-evidence files were preserved across the
+checkout.
 
-**Deployment verification of the candidate commit: PENDING.**
-§9 deploys the exact pack commit to staging only, then verifies
-the health endpoint, the recovery console and its data, snapshot
-metadata and checksum reporting, recorded drill evidence, tenant
-and super-admin authorization, and an isolated disposable-DB
-restore, and records the WAL-state artifact
-(`docs/evidence/wal-state.json`) from the staging DB. This
-section is amended with the deployed SHA and the §9 results in
-the §9 follow-up commit. No production verification is claimed
-from staging, at any point.
+Recovery console + actual data: the deployed `/root` backups
+panel serves the §5-honest copy and reads the worktree's
+`docs/evidence/dr-rehearsals/` directory, which holds the
+recorded drill evidence (3 JSON + 3 markdown files from the
+17.2/§5 drills, plus the §9 drill below). Snapshot metadata
+and checksum reporting come from the real snapshot pairs in
+`/tmp/que_backups/` (sidecars record absolute paths + SHA-256).
+
+Isolated disposable-DB restore (§9 drill, deployed scripts):
+`dr-restore-rehearsal.sh` restored the newest snapshot into an
+ephemeral container — **SUCCESS, 13s** (RTO target 300s):
+150 tables, 0 missing, 0 unverified, checksum verified, 8/8
+`ON DELETE SET NULL` FKs. Evidence:
+`rehearsal_20261118_084614Z.json` in the staging worktree's
+evidence directory (uncommitted by design).
+
+WAL state: recorded from the staging DB
+(`docs/evidence/wal-state.json`): `archive_mode: off`,
+`archive_command: (disabled)`, `wal_level: logical`,
+recorded 2026-11-18T08:45:54Z. The dr-wal-gap gate now executes
+and fails on this measured state (see Launch gate).
+
+Tenant + super-admin authorization: re-verified by gate run #3
+against the deployed commit (e2e-public-pages,
+e2e-dashboard-personas, e2e-cross-tenant, security-headers) —
+the same finding shapes as run #2 (blocked surfaces render
+empty shells with no protected content exposed; the
+`/admin` → `/root` redirect drift persists). No production
+verification is claimed from staging.
 
 ## Known limitations
 
@@ -309,8 +341,10 @@ from staging, at any point.
     migration, and is lost by dump/restore. Fresh databases
     lack it; the specs fail there on the error shape while
     RLS still denies the row.
-11. The browser evidence above ran against the 2d717e58 staging
-    build, not the candidate commit. §9 closes this gap.
+11. The §4 browser evidence ran against the 2d717e58 staging
+    build; gate run #3 re-executed the browser gates against
+    the deployed candidate commit (1b3bca14) and the finding
+    shapes are unchanged.
 12. No CI workflow run exists for this branch yet. The repaired
     workflows were validated locally (8/8 parse as YAML; 66/66
     embedded run blocks pass `bash -n`). The §10 PR triggers
@@ -346,7 +380,11 @@ from staging, at any point.
 Server log locations (host 88.99.250.99, `/tmp/`):
 
 - Gate runs: `/tmp/gate-173-s4.log` (run #1),
-  `/tmp/gate-173-s4b.log` (run #2).
+  `/tmp/gate-173-s4b.log` (run #2), `/tmp/gate-173-s9.log`
+  (run #3, vs the deployed candidate commit).
+- §9 deployment + drill: `/tmp/stage9-deploy-run.log`,
+  `/tmp/stage9-build.log`, `/tmp/stage9-drill.log`,
+  `/tmp/stage9-drill-run.log`.
 - Suite + tsc: `/tmp/verify-173-s4.log`, `/tmp/tsc-173-s4.log`.
 - Lint: `/tmp/eslint-173-s8.log` (fresh crash), `/tmp/eslint-173.log` (§2).
 - Build: `/tmp/build-173-s8.log` (scratch tree).
