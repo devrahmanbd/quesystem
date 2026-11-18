@@ -85,7 +85,19 @@ function dismissConsent(page: Page) {
 async function signIn(page: Page, email: string) {
   await dismissConsent(page);
   await page.goto("/auth", { waitUntil: "domcontentloaded" });
-  await page.locator('input[type="email"]').first().waitFor({ timeout: 15_000 });
+  // The /auth page opens on a landing chooser; the email form lives in
+  // the "main" view behind the "Sign in" choice. Wait for either state,
+  // then click through when the chooser is showing.
+  const signInChoice = page.getByRole("button", { name: "Sign in", exact: true });
+  const emailInput = page.locator('input[type="email"]').first();
+  await Promise.race([
+    signInChoice.waitFor({ state: "visible", timeout: 15_000 }),
+    emailInput.waitFor({ state: "visible", timeout: 15_000 }),
+  ]);
+  if (await signInChoice.isVisible().catch(() => false)) {
+    await signInChoice.click();
+  }
+  await emailInput.waitFor({ timeout: 15_000 });
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
   await page
@@ -164,6 +176,14 @@ test.describe("QUE release-gate E2E smoke", () => {
     for (const route of routes) {
       const response = await request.get(route);
       const html = await response.text();
+      // Non-HTML sitemap entries (e.g. /sitemap.xml itself) carry no
+      // <title>; they must still respond without a server error.
+      if (route.endsWith(".xml")) {
+        if (response.status() >= 500) {
+          failures.push(`${route}: status=${response.status()}`);
+        }
+        continue;
+      }
       if (response.status() >= 500 || !/<title>[^<]+<\/title>/i.test(html)) {
         failures.push(
           `${route}: status=${response.status()} title=${/<title>[^<]+<\/title>/i.test(html)}`,

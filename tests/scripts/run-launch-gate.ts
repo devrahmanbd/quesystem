@@ -133,21 +133,50 @@ const LAUNCH_GATES: LaunchGate[] = [
 ];
 
 const GATE_TEST_FILES: Record<string, string[]> = {
-  "tenant-isolation": ["tests/unit/tenant-isolation.test.ts"],
-  "authorization-gates": ["tests/unit/authorization-gates.test.ts"],
-  "security-headers": ["tests/unit/security-headers.test.ts"],
-  "auth-security": ["tests/unit/auth-security.test.ts"],
-  "api-protection": ["tests/unit/api-protection.test.ts"],
-  "secrets-hygiene": ["tests/unit/secrets-hygiene.test.ts"],
-  "compliance-legal": ["tests/unit/compliance-legal.test.ts"],
-  "reliability-resilience": ["tests/unit/reliability-resilience.test.ts"],
-  "observability-tracing": ["tests/unit/observability-tracing.test.ts"],
+  // Section 4 mappings: each file's tests were verified by reading
+  // their describe blocks to assert the gate's concern. Gates with
+  // no covering suite live in BLOCKED_GATE_REASONS, not here.
+  "tenant-isolation": [
+    "tests/unit/custom-domains-isolation.test.ts",
+    "tests/unit/domain-isolation-server.test.ts",
+  ],
+  "api-protection": [
+    "tests/unit/csrf.server.test.ts",
+    "tests/unit/api-v1.test.ts",
+  ],
+  "reliability-resilience": ["tests/unit/integration-hardening.test.ts"],
+  "observability-tracing": ["tests/unit/observability-stack.test.ts"],
   "disaster-recovery": ["tests/unit/disaster-recovery.test.ts"],
-  "performance": ["tests/unit/performance.test.ts"],
-  "accessibility": ["tests/unit/accessibility.test.ts"],
-  "content-quality": ["tests/unit/content-quality.test.ts"],
-  "security-operations": ["tests/unit/security-operations.test.ts"],
+  "performance": [
+    "tests/unit/measured-performance.test.ts",
+    "tests/unit/builder-performance-budget.test.ts",
+  ],
+  "accessibility": [
+    "tests/unit/accessibility-trust.test.ts",
+    "tests/unit/builder-keyboard-accessibility.test.ts",
+  ],
+  "content-quality": [
+    "tests/unit/frozen-content-claims.test.ts",
+    "tests/unit/mvp-content-contracts.test.ts",
+    "tests/unit/phase-10-content-contract.test.ts",
+  ],
+  "security-operations": [
+    "tests/unit/security-ops.test.ts",
+    "tests/unit/security-events.test.ts",
+  ],
   "failure-matrices": ["tests/unit/failure-matrices.test.ts"],
+};
+
+// Section 4, disposition C: required gates with no covering suite.
+// The reason names the blocker; the gate stays required and blocked
+// until a suite exists. Never silently remap these to an unrelated
+// file to force a pass.
+const BLOCKED_GATE_REASONS: Record<string, string> = {
+  "authorization-gates":
+    "No RBAC/authorization suite exists; composed Gate 5 covers invite-ATO hygiene only",
+  "auth-security":
+    "No sessions/reset/lockout suite exists; auth-depth covers TOTP only",
+  "compliance-legal": "No compliance/legal-surface suite exists",
 };
 
 const MCP_TEST_FILES = ["apps/mcp-server/src/__tests__/mcp.test.ts"];
@@ -165,6 +194,18 @@ function makeResult(
   return { id, status, reason, durationMs };
 }
 
+function captureTail(err: unknown): string {
+  const e = err as { stdout?: unknown; stderr?: unknown };
+  const combined = [
+    typeof e.stdout === "string" ? e.stdout : "",
+    typeof e.stderr === "string" ? e.stderr : "",
+  ]
+    .join("\n")
+    .trim();
+  const tail = combined.length > 500 ? `…${combined.slice(-500)}` : combined;
+  return tail === "" ? "(no output captured)" : tail;
+}
+
 function runVitest(
   files: string[],
   root: string,
@@ -180,19 +221,42 @@ function runVitest(
     });
     return { passed: true, durationMs: Date.now() - start, tail: "" };
   } catch (err) {
-    const e = err as { stdout?: unknown; stderr?: unknown };
-    const combined = [
-      typeof e.stdout === "string" ? e.stdout : "",
-      typeof e.stderr === "string" ? e.stderr : "",
-    ]
-      .join("\n")
-      .trim();
-    const tail = combined.length > 500 ? `…${combined.slice(-500)}` : combined;
-    return {
-      passed: false,
-      durationMs: Date.now() - start,
-      tail: tail === "" ? "(no output captured)" : tail,
-    };
+    return { passed: false, durationMs: Date.now() - start, tail: captureTail(err) };
+  }
+}
+
+function probeBaseUrl(baseUrl: string): boolean {
+  try {
+    const code = execSync(
+      `curl -s -o /dev/null -w "%{http_code}" --max-time 10 "${baseUrl}/"`,
+      { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] },
+    ).trim();
+    return code !== "" && code !== "000";
+  } catch {
+    return false;
+  }
+}
+
+function baseUrlForBrowserGates(): string {
+  return process.env.BASE_URL ?? "http://localhost:8080";
+}
+
+function runPlaywright(
+  args: string[],
+  root: string,
+  timeoutMs = 300_000,
+): { passed: boolean; durationMs: number; tail: string } {
+  const start = Date.now();
+  try {
+    execSync(`npx playwright test ${args.join(" ")}`, {
+      cwd: root,
+      encoding: "utf8",
+      timeout: timeoutMs,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    return { passed: true, durationMs: Date.now() - start, tail: "" };
+  } catch (err) {
+    return { passed: false, durationMs: Date.now() - start, tail: captureTail(err) };
   }
 }
 
@@ -247,6 +311,9 @@ function checkHardeningGates(root: string): LaunchGateResult[] {
       ),
     );
   }
+  for (const [gateId, reason] of Object.entries(BLOCKED_GATE_REASONS)) {
+    results.push(makeResult(gateId as LaunchGateId, "blocked", reason, 0));
+  }
   results.push(
     runSuiteGate(
       "hardening-gate-suite",
@@ -270,156 +337,622 @@ function checkHardeningGates(root: string): LaunchGateResult[] {
   return results;
 }
 
+const EVIDENCE_PACK_SECTIONS = [
+  "## Commit",
+  "## Environment",
+  "## Install",
+  "## Unit tests",
+  "## TypeScript",
+  "## Lint",
+  "## Production build",
+  "## Formal specification",
+  "## Property-based tests",
+  "## Database tests",
+  "## Browser tests",
+  "## Launch gate",
+  "## Staging verification",
+  "## Known limitations",
+  "## Artifacts",
+];
+
 function checkComplianceEvidencePack(root: string): LaunchGateResult {
   const packPath = path.join(root, "docs", "evidence", "compliance-evidence-pack.md");
   if (!fs.existsSync(packPath)) {
-    return makeResult("compliance-evidence-pack", "skipped", "Evidence pack not generated", 0);
+    return makeResult(
+      "compliance-evidence-pack",
+      "blocked",
+      "Evidence pack not generated; section 8 deliverable",
+      0,
+    );
+  }
+  const content = fs.readFileSync(packPath, "utf8");
+  const missing = EVIDENCE_PACK_SECTIONS.filter((h) => !content.includes(h));
+  if (missing.length > 0) {
+    return makeResult(
+      "compliance-evidence-pack",
+      "failed",
+      `Evidence pack is missing required sections: ${missing.join(", ")}`,
+      0,
+    );
+  }
+  if (!/[0-9a-f]{40}/.test(content)) {
+    return makeResult(
+      "compliance-evidence-pack",
+      "failed",
+      "Evidence pack names no 40-hex commit SHA",
+      0,
+    );
   }
   return makeResult(
     "compliance-evidence-pack",
-    "skipped",
-    "Evidence pack artifact exists; not validated",
+    "passed",
+    "Evidence pack contains all required sections and names a commit SHA",
     0,
   );
 }
 
 function checkSecurityPageClaims(root: string): LaunchGateResult {
-  const securityPage = path.join(root, "src", "routes", "security.tsx");
-  if (!fs.existsSync(securityPage)) {
-    return makeResult("security-page-claims", "skipped", "Security page not found", 0);
+  const auditPath = path.join(root, "docs", "evidence", "security-claims-audit.md");
+  if (!fs.existsSync(auditPath)) {
+    return makeResult(
+      "security-page-claims",
+      "blocked",
+      "Security-claims audit file not found; claims have not been audited",
+      0,
+    );
+  }
+  const lines = fs.readFileSync(auditPath, "utf8").split("\n");
+  const verdicts: { id: string; verdict: string }[] = [];
+  for (const line of lines) {
+    const m = /^-\s*\[([A-Z0-9-]+)\]\s+(PASS|CONTRADICTED|UNVERIFIED)\b/.exec(line);
+    if (m) verdicts.push({ id: m[1], verdict: m[2] });
+  }
+  if (verdicts.length === 0) {
+    return makeResult(
+      "security-page-claims",
+      "blocked",
+      "Security-claims audit file contains no claim verdicts",
+      0,
+    );
+  }
+  const bad = verdicts.filter((v) => v.verdict !== "PASS");
+  if (bad.length > 0) {
+    return makeResult(
+      "security-page-claims",
+      "failed",
+      `${bad.length}/${verdicts.length} audited claims do not match evidence: ${bad
+        .map((v) => `${v.id} (${v.verdict})`)
+        .join(", ")}`,
+      0,
+    );
   }
   return makeResult(
     "security-page-claims",
-    "skipped",
-    "Security page artifact exists; claims not validated",
+    "passed",
+    `All ${verdicts.length} audited security-page claims match evidence`,
     0,
   );
 }
 
 function checkErasureTier1Pii(root: string): LaunchGateResult {
-  const evidencePath = path.join(root, "docs", "evidence", "erasure-tier1-pii.md");
-  if (!fs.existsSync(evidencePath)) {
-    return makeResult("erasure-tier1-pii", "skipped", "Erasure evidence not generated", 0);
-  }
-  return makeResult(
+  return runSuiteGate(
     "erasure-tier1-pii",
-    "skipped",
-    "Erasure evidence artifact exists; not validated",
-    0,
+    ["tests/unit/compliance-erasure.test.ts"],
+    root,
+    120_000,
+    "Tier-1 erasure engine suite passed",
+    "Tier-1 erasure engine suite failed",
   );
 }
 
 function checkTypeScriptClean(root: string): LaunchGateResult {
-  const outputDir = path.join(root, ".output");
-  if (!fs.existsSync(outputDir)) {
-    return makeResult("typescript-clean", "skipped", "Production output not found", 0);
-  }
-  return makeResult(
-    "typescript-clean",
-    "skipped",
-    "Build output exists; TypeScript diagnostics not checked",
-    0,
-  );
-}
-
-function checkSecretScan(): LaunchGateResult {
-  return makeResult(
-    "no-secret-scan-findings",
-    "skipped",
-    "Secret scan is enforced by CI (GitHub Actions); this runner does not execute it",
-    0,
-  );
-}
-
-function checkObservabilityBaseline(root: string): LaunchGateResult {
-  const stackPath = path.join(root, "scripts", "observability", "docker-compose.yml");
-  if (!fs.existsSync(stackPath)) {
-    return makeResult("observability-baseline", "skipped", "Observability stack not found", 0);
-  }
-  return makeResult(
-    "observability-baseline",
-    "skipped",
-    "Observability stack artifact exists; not validated",
-    0,
-  );
-}
-
-function checkE2eGate(id: LaunchGateId, specPath: string, root: string): LaunchGateResult {
-  const specFile = path.join(root, specPath);
-  if (!fs.existsSync(specFile)) {
-    return makeResult(id, "skipped", "E2E spec not found", 0);
-  }
-  return makeResult(
-    id,
-    "skipped",
-    "E2E spec artifact exists; not executed",
-    0,
-  );
-}
-
-function checkVisualGate(width: number, root: string): LaunchGateResult {
-  const qaPath = path.join(root, "tests", "e2e", "production-launch-qa.spec.ts");
-  if (!fs.existsSync(qaPath)) {
-    return makeResult(`visual-${width}` as LaunchGateId, "skipped", "QA spec not found", 0);
-  }
-  return makeResult(
-    `visual-${width}` as LaunchGateId,
-    "skipped",
-    "QA spec artifact exists; viewport assertions not executed",
-    0,
-  );
-}
-
-function checkDrGate(id: LaunchGateId, root: string): LaunchGateResult {
-  const drillPath = path.join(root, "docs", "evidence", "dr-rehearsals");
-  if (!fs.existsSync(drillPath)) {
-    return makeResult(id, "skipped", "No drill evidence directory", 0);
-  }
-  return makeResult(
-    id,
-    "skipped",
-    "Drill evidence directory exists; contents not validated",
-    0,
-  );
-}
-
-/**
- * Live smoke check only. There is deliberately no fallback to the
- * compiled route tree: route-tree presence proves nothing about a
- * live server, and a fallback turns a dead app into a pass.
- */
-function checkSmokeTest(root: string): LaunchGateResult {
   const start = Date.now();
-  const smokeScript = path.join(root, "scripts", "ops", "smoke.sh");
-  if (!fs.existsSync(smokeScript)) {
-    return makeResult("smoke-test", "blocked", "Smoke script not found; live check cannot execute", 0);
+  const scriptPath = path.join(root, "scripts", "check-tsc-baseline.sh");
+  if (!fs.existsSync(scriptPath)) {
+    return makeResult(
+      "typescript-clean",
+      "blocked",
+      "Baseline check script not found; TypeScript diagnostics cannot be verified",
+      0,
+    );
   }
   try {
-    const output = execSync(`bash scripts/ops/smoke.sh 2>&1 | grep '^OK' | wc -l`, {
+    execSync("bash scripts/check-tsc-baseline.sh", {
       cwd: root,
       encoding: "utf8",
-      timeout: 180_000,
+      timeout: 300_000,
       stdio: ["pipe", "pipe", "pipe"],
     });
-    const okCount = Number.parseInt(output.trim(), 10);
-    const durationMs = Date.now() - start;
-    if (okCount >= 20) {
-      return makeResult("smoke-test", "passed", `${okCount} routes responding OK`, durationMs);
-    }
     return makeResult(
-      "smoke-test",
-      "failed",
-      `Only ${okCount} routes responding OK (minimum 20)`,
-      durationMs,
+      "typescript-clean",
+      "passed",
+      "No new TypeScript error sites vs the committed baseline (diagnostics preserved in tests/.artifacts/tsc-diagnostics.log)",
+      Date.now() - start,
     );
   } catch (err) {
+    const e = err as { status?: unknown };
+    if (e.status === 2) {
+      return makeResult(
+        "typescript-clean",
+        "blocked",
+        `Baseline check could not verify: ${captureTail(err)}`,
+        Date.now() - start,
+      );
+    }
     return makeResult(
-      "smoke-test",
+      "typescript-clean",
       "failed",
-      `Smoke script failed: ${err instanceof Error ? err.message : String(err)}`,
+      `TypeScript baseline check failed: ${captureTail(err)}`,
       Date.now() - start,
     );
   }
+}
+
+function runGitleaks(
+  root: string,
+  reportName: string,
+): { status: "passed" | "failed" | "blocked"; reason: string } {
+  try {
+    execSync("command -v gitleaks", {
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+  } catch {
+    return {
+      status: "blocked",
+      reason: "gitleaks is not installed; install it to execute the secret scan",
+    };
+  }
+  const reportPath = path.join("tests", ".artifacts", reportName);
+  try {
+    execSync(
+      `gitleaks detect --no-banner --redact --report-format json --report-path "${reportPath}"`,
+      {
+        cwd: root,
+        encoding: "utf8",
+        timeout: 300_000,
+        stdio: ["pipe", "pipe", "pipe"],
+      },
+    );
+    return { status: "passed", reason: "gitleaks reported no findings" };
+  } catch (err) {
+    const e = err as { status?: unknown };
+    if (e.status === 1) {
+      try {
+        const report = JSON.parse(
+          fs.readFileSync(path.join(root, reportPath), "utf8"),
+        ) as unknown[];
+        return {
+          status: "failed",
+          reason: `${report.length} secret-scan finding(s); see ${reportPath} (redacted)`,
+        };
+      } catch {
+        // Exit 1 with no parseable report: the scan itself errored.
+      }
+    }
+    return {
+      status: "failed",
+      reason: `Secret scan failed to execute: ${captureTail(err)}`,
+    };
+  }
+}
+
+function checkSecretScan(root: string): LaunchGateResult {
+  const start = Date.now();
+  const result = runGitleaks(root, "gitleaks-report.json");
+  return makeResult(
+    "no-secret-scan-findings",
+    result.status,
+    result.reason,
+    Date.now() - start,
+  );
+}
+
+function checkSecretsHygiene(root: string): LaunchGateResult {
+  const start = Date.now();
+  const result = runGitleaks(root, "gitleaks-report-secrets-hygiene.json");
+  return makeResult("secrets-hygiene", result.status, result.reason, Date.now() - start);
+}
+
+function checkObservabilityBaseline(root: string): LaunchGateResult {
+  const start = Date.now();
+  const validatorPath = path.join(
+    root,
+    "tests",
+    "scripts",
+    "validate-observability-stack.ts",
+  );
+  if (!fs.existsSync(validatorPath)) {
+    return makeResult(
+      "observability-baseline",
+      "blocked",
+      "Observability validator script not found",
+      0,
+    );
+  }
+  const isBun = typeof (globalThis as { Bun?: unknown }).Bun !== "undefined";
+  if (!isBun) {
+    return makeResult(
+      "observability-baseline",
+      "blocked",
+      "Observability validator requires the bun runtime",
+      0,
+    );
+  }
+  try {
+    execSync(`"${process.execPath}" "${validatorPath}" --run`, {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 300_000,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+  } catch (err) {
+    return makeResult(
+      "observability-baseline",
+      "failed",
+      `Observability validation failed: ${captureTail(err)}`,
+      Date.now() - start,
+    );
+  }
+  const artifactPath = path.join(root, "tests", ".artifacts", "observability-stack.json");
+  try {
+    const artifact = JSON.parse(fs.readFileSync(artifactPath, "utf8")) as {
+      verdict?: unknown;
+    };
+    if (artifact.verdict === "sealed") {
+      return makeResult(
+        "observability-baseline",
+        "passed",
+        "Observability stack sealed: registry + provisioning audit + Sentry probe",
+        Date.now() - start,
+      );
+    }
+    return makeResult(
+      "observability-baseline",
+      "failed",
+      `Observability stack verdict is ${JSON.stringify(artifact.verdict)}; see ${artifactPath}`,
+      Date.now() - start,
+    );
+  } catch {
+    return makeResult(
+      "observability-baseline",
+      "failed",
+      "Observability validator exited 0 but wrote no readable artifact",
+      Date.now() - start,
+    );
+  }
+}
+
+const DR_FRESHNESS_MS = 30 * 24 * 60 * 60 * 1000;
+
+function parseDrillTimestamp(ts: unknown): number | null {
+  if (typeof ts !== "string") return null;
+  const m = /^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})Z$/.exec(ts);
+  if (!m) return null;
+  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+}
+
+type DrillEvidence = {
+  drillId: string;
+  timestamp: string;
+  durationSeconds: number;
+  rtoCompliant: boolean;
+  status: "SUCCESS" | "FAILURE";
+  raw: Record<string, unknown>;
+};
+
+function readNewestDrillEvidence(
+  root: string,
+): { evidence: DrillEvidence | null; problem: string | null } {
+  const dir =
+    process.env.DR_EVIDENCE_DIR ?? path.join(root, "docs", "evidence", "dr-rehearsals");
+  if (!fs.existsSync(dir)) {
+    return { evidence: null, problem: "No drill evidence directory" };
+  }
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.startsWith("rehearsal_") && f.endsWith(".json"))
+    .sort()
+    .reverse();
+  if (files.length === 0) {
+    return {
+      evidence: null,
+      problem: "Drill evidence directory contains no rehearsal JSON",
+    };
+  }
+  for (const file of files) {
+    try {
+      const raw = JSON.parse(
+        fs.readFileSync(path.join(dir, file), "utf8"),
+      ) as Record<string, unknown>;
+      if (typeof raw.drill_id !== "string" || raw.drill_id === "") continue;
+      if (parseDrillTimestamp(raw.timestamp) === null) continue;
+      if (
+        typeof raw.duration_seconds !== "number" ||
+        !Number.isFinite(raw.duration_seconds) ||
+        raw.duration_seconds < 0
+      ) {
+        continue;
+      }
+      if (typeof raw.rto_compliant !== "boolean") continue;
+      if (raw.status !== "SUCCESS" && raw.status !== "FAILURE") continue;
+      return {
+        evidence: {
+          drillId: raw.drill_id,
+          timestamp: raw.timestamp as string,
+          durationSeconds: raw.duration_seconds,
+          rtoCompliant: raw.rto_compliant,
+          status: raw.status,
+          raw,
+        },
+        problem: null,
+      };
+    } catch {
+      continue;
+    }
+  }
+  return { evidence: null, problem: "No parseable drill evidence file found" };
+}
+
+function drillMeetsStrictCriteria(evidence: DrillEvidence): boolean {
+  const raw = evidence.raw;
+  const rowCounts = raw.row_counts;
+  const countsOk =
+    typeof rowCounts === "object" &&
+    rowCounts !== null &&
+    !Array.isArray(rowCounts) &&
+    Object.keys(rowCounts).length > 0 &&
+    Object.values(rowCounts).every((v) => typeof v === "number");
+  return (
+    evidence.status === "SUCCESS" &&
+    raw.restore_exit === 0 &&
+    typeof raw.table_count === "number" &&
+    raw.table_count > 0 &&
+    Array.isArray(raw.tables_missing) &&
+    raw.tables_missing.length === 0 &&
+    Array.isArray(raw.tables_unverified) &&
+    raw.tables_unverified.length === 0 &&
+    (raw.checksum_verified === true || raw.checksum_verified === "true") &&
+    countsOk
+  );
+}
+
+function checkDrDrill30d(root: string): LaunchGateResult {
+  const { evidence, problem } = readNewestDrillEvidence(root);
+  if (!evidence) {
+    return makeResult("dr-drill-30d", "blocked", problem ?? "No drill evidence", 0);
+  }
+  const drillMs = parseDrillTimestamp(evidence.timestamp) ?? 0;
+  const fresh = drillMs <= Date.now() && Date.now() - drillMs <= DR_FRESHNESS_MS;
+  if (!fresh) {
+    return makeResult(
+      "dr-drill-30d",
+      "failed",
+      `Newest drill evidence ${evidence.drillId} is stale (timestamp ${evidence.timestamp})`,
+      0,
+    );
+  }
+  if (!drillMeetsStrictCriteria(evidence)) {
+    return makeResult(
+      "dr-drill-30d",
+      "failed",
+      `Newest drill ${evidence.drillId} does not meet the strict SUCCESS criteria (status ${evidence.status})`,
+      0,
+    );
+  }
+  return makeResult(
+    "dr-drill-30d",
+    "passed",
+    `Drill ${evidence.drillId} SUCCESS within 30 days (${evidence.durationSeconds}s, RTO compliant: ${evidence.rtoCompliant})`,
+    0,
+  );
+}
+
+function checkDrRpo(root: string): LaunchGateResult {
+  const { evidence, problem } = readNewestDrillEvidence(root);
+  if (!evidence) {
+    return makeResult("dr-rpo", "blocked", problem ?? "No drill evidence", 0);
+  }
+  const commitSha = evidence.raw.commit_sha;
+  const snapshotArchive = evidence.raw.snapshot_archive;
+  const tableCount = evidence.raw.table_count;
+  if (
+    typeof commitSha !== "string" ||
+    commitSha === "" ||
+    typeof snapshotArchive !== "string" ||
+    snapshotArchive === ""
+  ) {
+    return makeResult(
+      "dr-rpo",
+      "failed",
+      "Newest drill evidence does not name its restore point (commit_sha + snapshot_archive)",
+      0,
+    );
+  }
+  if (typeof tableCount !== "number" || tableCount <= 0 || evidence.raw.restore_exit !== 0) {
+    return makeResult(
+      "dr-rpo",
+      "failed",
+      "Newest drill evidence records no measured restore",
+      0,
+    );
+  }
+  return makeResult(
+    "dr-rpo",
+    "passed",
+    `Restore point identified: snapshot ${snapshotArchive} (commit ${commitSha}) at ${evidence.timestamp}, ${tableCount} tables restored and measured. No numeric RPO is claimed: WAL archiving is not configured.`,
+    0,
+  );
+}
+
+function checkDrWalGap(root: string): LaunchGateResult {
+  const statePath =
+    process.env.DR_WAL_STATE_FILE ?? path.join(root, "docs", "evidence", "wal-state.json");
+  if (!fs.existsSync(statePath)) {
+    return makeResult(
+      "dr-wal-gap",
+      "blocked",
+      "WAL state is a live-DB property; no recorded WAL-state artifact exists (section 9 must record archive_mode from staging)",
+      0,
+    );
+  }
+  try {
+    const state = JSON.parse(fs.readFileSync(statePath, "utf8")) as Record<string, unknown>;
+    if (
+      typeof state.archive_mode !== "string" ||
+      typeof state.recorded_at !== "string" ||
+      typeof state.source !== "string"
+    ) {
+      return makeResult(
+        "dr-wal-gap",
+        "blocked",
+        "WAL-state artifact is malformed (requires archive_mode, recorded_at, source)",
+        0,
+      );
+    }
+    if (state.archive_mode === "off") {
+      return makeResult(
+        "dr-wal-gap",
+        "failed",
+        "WAL archiving is not configured (archive_mode off); no WAL gap can be measured and PITR is unavailable",
+        0,
+      );
+    }
+    if (state.archive_mode === "on") {
+      const gap = state.gap_seconds;
+      if (typeof gap === "number" && gap <= 300) {
+        return makeResult(
+          "dr-wal-gap",
+          "passed",
+          `WAL archiving on; gap ${gap}s within the 300s threshold`,
+          0,
+        );
+      }
+      return makeResult(
+        "dr-wal-gap",
+        "failed",
+        `WAL archiving on but gap is unmeasured or over threshold: ${JSON.stringify(gap)}`,
+        0,
+      );
+    }
+    return makeResult(
+      "dr-wal-gap",
+      "blocked",
+      `Unknown archive_mode value: ${JSON.stringify(state.archive_mode)}`,
+      0,
+    );
+  } catch {
+    return makeResult("dr-wal-gap", "blocked", "WAL-state artifact is not parseable JSON", 0);
+  }
+}
+
+/**
+ * Live route probe against a running app. The previous implementation
+ * counted `^OK` lines from scripts/ops/smoke.sh, but that script never
+ * emits lines starting with OK, so the gate could never pass. This
+ * check probes the flagship routes directly and judges by HTTP status.
+ * The route list mirrors FLAGSHIP_PAGES in
+ * tests/e2e/production-launch-qa.spec.ts plus the health endpoint.
+ */
+const SMOKE_ROUTES = [
+  "/",
+  "/features",
+  "/why-que",
+  "/pricing",
+  "/solutions",
+  "/solutions/clinics-medspas",
+  "/solutions/studios-salons",
+  "/solutions/multi-location-teams",
+  "/platform/booking-engine",
+  "/platform/payments",
+  "/platform/integrations",
+  "/platform/analytics",
+  "/resources",
+  "/security",
+  "/legal/privacy",
+  "/legal/terms",
+  "/refund-policy",
+  "/contact",
+  "/blog",
+  "/docs",
+  "/about",
+  "/status",
+  "/api/public/healthz",
+];
+
+function checkSmokeTest(root: string): LaunchGateResult {
+  const start = Date.now();
+  void root;
+  const baseUrl = process.env.SMOKE_BASE_URL ?? baseUrlForBrowserGates();
+  if (!probeBaseUrl(baseUrl)) {
+    return makeResult(
+      "smoke-test",
+      "blocked",
+      `No app responding at ${baseUrl}; start one or set SMOKE_BASE_URL`,
+      0,
+    );
+  }
+  const failures: string[] = [];
+  let ok = 0;
+  for (const route of SMOKE_ROUTES) {
+    try {
+      const code = execSync(
+        `curl -s -o /dev/null -w "%{http_code}" --max-time 10 "${baseUrl}${route}"`,
+        { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] },
+      ).trim();
+      const n = Number.parseInt(code, 10);
+      if (n >= 200 && n < 400) {
+        ok++;
+      } else {
+        failures.push(`${route} (${code})`);
+      }
+    } catch {
+      failures.push(`${route} (curl error)`);
+    }
+  }
+  if (ok >= 20) {
+    return makeResult(
+      "smoke-test",
+      "passed",
+      `${ok}/${SMOKE_ROUTES.length} routes responding OK at ${baseUrl}`,
+      Date.now() - start,
+    );
+  }
+  return makeResult(
+    "smoke-test",
+    "failed",
+    `Only ${ok}/${SMOKE_ROUTES.length} routes responding OK at ${baseUrl}: ${failures.slice(0, 8).join(", ")}`,
+    Date.now() - start,
+  );
+}
+
+function checkBrowserGate(
+  id: LaunchGateId,
+  args: string[],
+  root: string,
+  passReason: string,
+): LaunchGateResult {
+  const start = Date.now();
+  const specPath = path.join(root, args[0]);
+  if (!fs.existsSync(specPath)) {
+    return makeResult(id, "blocked", `Browser spec not found: ${args[0]}`, 0);
+  }
+  const baseUrl = baseUrlForBrowserGates();
+  if (!probeBaseUrl(baseUrl)) {
+    return makeResult(
+      id,
+      "blocked",
+      `No app responding at ${baseUrl}; start one or set BASE_URL`,
+      0,
+    );
+  }
+  const run = runPlaywright(args, root);
+  return makeResult(
+    id,
+    run.passed ? "passed" : "failed",
+    run.passed ? passReason : `Playwright failed: ${run.tail}`,
+    run.durationMs,
+  );
 }
 
 function checkFormalSpec(root: string): LaunchGateResult {
@@ -521,32 +1054,83 @@ function main(): void {
   const hardeningPassed = hardening.filter((r) => r.status === "passed").length;
   log("checked", `Hardening suites: ${hardeningPassed}/${hardening.length} passed`);
 
-  // ── Section 2: static + compliance presence checks ─────────────────────
+  // ── Section 2: static + compliance checks (executed, not presence) ───
   results.push(checkComplianceEvidencePack(root));
   results.push(checkSecurityPageClaims(root));
   results.push(checkErasureTier1Pii(root));
   results.push(checkTypeScriptClean(root));
-  results.push(checkSecretScan());
+  results.push(checkSecretScan(root));
+  results.push(checkSecretsHygiene(root));
   results.push(checkObservabilityBaseline(root));
 
   // ── Section 3: live smoke test ─────────────────────────────────────────
   results.push(checkSmokeTest(root));
 
-  // ── Section 4: browser E2E (presence checks until executed) ────────────
-  results.push(checkE2eGate("e2e-public-pages", "tests/e2e/release-smoke.spec.ts", root));
-  results.push(checkE2eGate("e2e-dashboard-personas", "tests/e2e/personas.spec.ts", root));
-  results.push(checkE2eGate("e2e-cross-tenant", "tests/e2e/cross-tenant.spec.ts", root));
-  results.push(checkE2eGate("e2e-webhook-ssrf", "tests/e2e/webhook-security.spec.ts", root));
+  // ── Section 4: browser E2E (executed against BASE_URL) ────────────────
+  results.push(
+    checkBrowserGate(
+      "e2e-public-pages",
+      ["tests/e2e/release-smoke.spec.ts"],
+      root,
+      "Release smoke spec passed",
+    ),
+  );
+  results.push(
+    checkBrowserGate(
+      "e2e-dashboard-personas",
+      ["tests/e2e/personas.spec.ts"],
+      root,
+      "Personas spec passed",
+    ),
+  );
+  results.push(
+    checkBrowserGate(
+      "e2e-cross-tenant",
+      ["tests/e2e/cross-tenant.spec.ts"],
+      root,
+      "Cross-tenant spec passed",
+    ),
+  );
+  results.push(
+    makeResult(
+      "e2e-webhook-ssrf",
+      "blocked",
+      "No webhook-SSRF spec exists and webhook delivery does not call the outbound-URL validator (calendar-only); delivery functions are contract stubs",
+      0,
+    ),
+  );
+  results.push(
+    checkBrowserGate(
+      "security-headers",
+      ["tests/e2e/security-headers.spec.ts"],
+      root,
+      "Security headers present on flagship routes",
+    ),
+  );
 
-  // ── Section 5: visual (presence checks until executed) ─────────────────
+  // ── Section 5: visual (executed per viewport) ──────────────────────────
+  const VISUAL_GREPS: Record<number, string> = {
+    390: "mobile-390",
+    430: "mobile-430",
+    768: "tablet-768",
+    1024: "laptop-1024",
+    1440: "desktop-1440",
+  };
   for (const width of [390, 430, 768, 1024, 1440]) {
-    results.push(checkVisualGate(width, root));
+    results.push(
+      checkBrowserGate(
+        `visual-${width}` as LaunchGateId,
+        ["tests/e2e/production-launch-qa.spec.ts", "--grep", VISUAL_GREPS[width]],
+        root,
+        `Viewport ${width}px assertions passed`,
+      ),
+    );
   }
 
-  // ── Section 6: disaster recovery (presence checks until executed) ──────
-  results.push(checkDrGate("dr-drill-30d", root));
-  results.push(checkDrGate("dr-rpo", root));
-  results.push(checkDrGate("dr-wal-gap", root));
+  // ── Section 6: disaster recovery (evidence validation) ────────────────
+  results.push(checkDrDrill30d(root));
+  results.push(checkDrRpo(root));
+  results.push(checkDrWalGap(root));
 
   // ── Section 7: formal specification ────────────────────────────────────
   results.push(checkFormalSpec(root));

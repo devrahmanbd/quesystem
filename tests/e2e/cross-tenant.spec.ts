@@ -49,15 +49,14 @@ test.describe("public booker — per-tenant isolation", () => {
 // ──────────────────────────────────────────────────────────────────────────
 test.describe("embed loader", () => {
   for (const slug of TENANTS) {
-    test(`embed.js for ${slug} is servable and references the booker`, async ({ request }) => {
+    test(`embed.js for ${slug} returns the governed-publication retirement`, async ({ request }) => {
       const res = await request.get(`/api/public/embed/${slug}.js`);
       if (res.status() === 404) test.skip(true, `${slug} not seeded`);
-      expect(res.status()).toBeLessThan(500);
-      const body = await res.text();
-      expect(body).toMatch(/iframe|postMessage|book/i);
-      // Loader MUST reference the same slug it was requested for — guards
-      // against accidentally returning a generic/leaky stub.
-      expect(body).toContain(slug);
+      // Legacy embed loaders are retired by design (governed
+      // publication): the endpoint answers 410 with a named code.
+      expect(res.status()).toBe(410);
+      const body = (await res.json()) as { code?: unknown };
+      expect(body.code).toBe("governed_publication_required");
     });
   }
 
@@ -110,9 +109,14 @@ test.describe("embed loader", () => {
 // 5. SDK / anonymous API surface — only safe fields exposed
 // ──────────────────────────────────────────────────────────────────────────
 test.describe("anonymous REST consumer", () => {
-  const SUPABASE_URL = "https://nzgmqackjfylqsldfssv.supabase.co";
-  const ANON =
-    "REDACTED";
+  const SUPABASE_URL = process.env.E2E_SUPABASE_URL ?? "";
+  const ANON = process.env.E2E_SUPABASE_ANON_KEY ?? "";
+  test.beforeEach(() => {
+    test.skip(
+      SUPABASE_URL === "" || ANON === "",
+      "E2E_SUPABASE_URL/E2E_SUPABASE_ANON_KEY unset; REST consumer checks need a target Supabase project",
+    );
+  });
 
   test("companies anon SELECT does not leak owner_id or secrets", async () => {
     const ctx = await pwRequest.newContext();

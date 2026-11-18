@@ -9,7 +9,11 @@ const isCI = !!process.env.CI;
 const artifactsRoot = process.env.PLAYWRIGHT_ARTIFACTS_DIR ?? "tests/.artifacts";
 const localChromium =
   process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
-  (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : "/chromium-1194/chrome-linux/chrome");
+  (existsSync("/usr/bin/chromium")
+    ? "/usr/bin/chromium"
+    : existsSync("/chromium-1194/chrome-linux/chrome")
+      ? "/chromium-1194/chrome-linux/chrome"
+      : undefined);
 
 export default defineConfig({
   testDir: "./tests",
@@ -47,12 +51,11 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         // Local sandbox ships chromium-1194; CI uses the Playwright-managed binary.
-        launchOptions:
-          process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
-            ? {
-                executablePath: localChromium,
-              }
-            : undefined,
+        launchOptions: localChromium
+          ? {
+              executablePath: localChromium,
+            }
+          : undefined,
       },
     },
   ],
