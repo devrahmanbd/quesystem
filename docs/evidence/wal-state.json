@@ -1,0 +1,7 @@
+{
+  "archive_mode": "off",
+  "archive_command": "(disabled)",
+  "wal_level": "logical",
+  "recorded_at": "2026-11-18T08:45:54Z",
+  "source": "staging DB (que-staging-supabase-db), SHOW archive_mode / archive_command / wal_level"
+}
