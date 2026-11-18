@@ -172,6 +172,26 @@ export function BackupsPanel() {
               ? "—"
               : metrics?.vaultHealthStatus ?? "—"}
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Application recovery:{" "}
+            {drill?.appRecovery === undefined || drill?.appRecovery === null
+              ? "Not recorded"
+              : drill.appRecovery === "passed"
+                ? `Passed${drill.serviceRecoverySeconds !== undefined && drill.serviceRecoverySeconds !== null ? ` in ${drill.serviceRecoverySeconds}s` : ""}`
+                : drill.appRecovery === "failed"
+                  ? "Failed"
+                  : "Not run"}
+            {" · Service RTO: "}
+            {drill?.serviceRtoTargetSeconds === undefined ||
+            drill?.serviceRtoTargetSeconds === null
+              ? "No target approved"
+              : drill.serviceRtoCompliant === undefined ||
+                  drill.serviceRtoCompliant === null
+                ? "Not measured"
+                : drill.serviceRtoCompliant
+                  ? "Compliant"
+                  : "Breached"}
+          </p>
         </div>
       </div>
 

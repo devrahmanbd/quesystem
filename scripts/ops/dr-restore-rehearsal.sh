@@ -6,14 +6,39 @@
 # records MEASURED verification results as evidence. The evidence JSON
 # contains only values observed during this run: restore exit code, public
 # table count, per-table row counts, the count of ON DELETE SET NULL foreign
-# keys on the conversation tables, checksum verification, and the
+# keys on the conversation tables, checksum verification, the application
+# recovery outcome, the measured service-recovery time, and the
 # environment the run executed in (image identity, PostgreSQL version,
 # tool versions). Evidence is serialized with a real JSON serializer, never
 # by interpolating values into a hand-written document.
 #
-# No application check runs: nothing serves HTTP from the ephemeral
-# database, so the evidence records smoke_probe as not_run rather than
-# probing an unrelated endpoint. A not_run smoke check is not a pass.
+# Application recovery check (section 6, enabled by default): after the
+# database verification, the drill proves the restored database serves
+# the application's real data path, in two tiers that are recorded
+# separately from the database verdict:
+#   Tier 1 (data plane): a disposable PostgREST container (the same image
+#   the QUE stacks run) on a private per-drill docker network queries the
+#   restored database with the operator-supplied anon key and JWT secret,
+#   asking for the same plans rows the application's health check reads.
+#   Tier 2 (application server, only when DR_APP_DIR and DR_KONG_CONFIG
+#   are set): a disposable Kong container (DB-less, declarative config
+#   mounted read-only) routes /rest/v1 to the Tier-1 PostgREST, and the
+#   built application server is booted with its Supabase URL and keys
+#   overridden to that Kong. The drill polls the application's own
+#   health endpoint until it answers against the restored database.
+# The service-recovery time is measured from drill start to the last
+# configured tier answering healthy: it represents recovery of the
+# service, not the duration of the restore script. Service-RTO
+# compliance is reported ONLY when the operator supplies an approved
+# target (DR_SERVICE_RTO_TARGET_SECONDS); without one, compliance is
+# null, never claimed. DR_APP_CHECK=0 skips the phase explicitly and the
+# skip is recorded as not_run; it is never silently passed.
+# Secrets (JWT secret, anon key, container passwords) are passed via
+# environment variables and are never printed, never written to
+# evidence, and never placed on a command line. The PostgREST container
+# connects as the drill's database user; its connection string is visible
+# to root via docker inspect, the same class of exposure as the database
+# container's own password variable.
 #
 # FAILS CLOSED: docker and a real snapshot archive are required, the
 # archive's checksum sidecar must validate and name the archive being
@@ -31,13 +56,29 @@
 #
 # Usage:
 #   DATABASE_URL=postgresql://... bash scripts/ops/dr-restore-rehearsal.sh [SNAPSHOT_PATH]
-#   BACKUP_TARGET_DIR, EVIDENCE_TARGET_DIR
-#   Exit 0 iff the restore produced a measurable database; exit 1 otherwise.
-#   Evidence is written to docs/evidence/dr-rehearsals/ (untracked by design
-#   when the drill runs from a disposable checkout).
+#   BACKUP_TARGET_DIR, EVIDENCE_TARGET_DIR (defaults: /var/lib/que/backups,
+#   /var/lib/que/dr-evidence — durable paths, not /tmp or the checkout)
+#   DR_APP_CHECK=0 to skip the application check explicitly (recorded).
+#   DR_APP_JWT_SECRET + DR_APP_ANON_KEY: required when the check runs.
+#   DR_APP_SERVICE_KEY: optional service-role key passed to the app server.
+#   DR_APP_DIR + DR_KONG_CONFIG: required for the Tier-2 application
+#   server check (checkout dir holding .output/server/index.mjs, and a
+#   Kong declarative config file, mounted read-only).
+#   DR_APP_NODE (default node), DR_PGRST_IMAGE, DR_KONG_IMAGE,
+#   DR_PGRST_TIMEOUT_SECONDS (default 30), DR_KONG_TIMEOUT_SECONDS
+#   (default 30), DR_APP_TIMEOUT_SECONDS (default 90),
+#   DR_SERVICE_RTO_TARGET_SECONDS (no default; compliance is null
+#   without an explicitly approved target), DR_KEEP_CONTAINERS=1 to
+#   leave drill containers running for post-failure inspection.
+#   Exit 0 iff the database restore succeeded AND the application check
+#   passed or was explicitly skipped; exit 1 otherwise. The database
+#   verdict and the application outcome are recorded separately.
+#   Evidence is written to EVIDENCE_TARGET_DIR (default
+#   /var/lib/que/dr-evidence).
 #
 # Requires: docker, psql, python3 (evidence serialization + manifest
-# parsing), sha256sum/shasum, tar, zstd (for .zst archives).
+# parsing), sha256sum/shasum, tar, zstd (for .zst archives), curl (when
+# the application check runs), node (only for the Tier-2 app server).
 # ==============================================================================
 
 set -euo pipefail
@@ -48,11 +89,23 @@ START_TIME="$(date +%s)"
 # must never share an id or overwrite each other's evidence.
 RAND_SUFFIX="$(head -c 4 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 DRILL_ID="drill_${TIMESTAMP}_${RAND_SUFFIX}"
-BACKUP_DIR="${BACKUP_TARGET_DIR:-/tmp/que_backups}"
-EVIDENCE_DIR="${EVIDENCE_TARGET_DIR:-docs/evidence/dr-rehearsals}"
+BACKUP_DIR="${BACKUP_TARGET_DIR:-/var/lib/que/backups}"
+EVIDENCE_DIR="${EVIDENCE_TARGET_DIR:-/var/lib/que/dr-evidence}"
 SNAPSHOT_PATH="${1:-}"
 IMAGE_REF="supabase/postgres:17.6.1.136"
+PGRST_IMAGE="${DR_PGRST_IMAGE:-postgrest/postgrest:v14.12}"
+KONG_IMAGE="${DR_KONG_IMAGE:-kong:3.9.1}"
 MEASURE_DIR=""
+
+# A service-RTO target is an explicit operator approval, not a default.
+# An invalid target fails the drill before any container work.
+SERVICE_RTO_TARGET="${DR_SERVICE_RTO_TARGET_SECONDS:-}"
+if [ -n "$SERVICE_RTO_TARGET" ]; then
+  if ! printf '%s' "$SERVICE_RTO_TARGET" | grep -qE '^[0-9]+$' || [ "$SERVICE_RTO_TARGET" -le 0 ]; then
+    echo "ERROR: DR_SERVICE_RTO_TARGET_SECONDS must be a positive integer number of seconds." >&2
+    exit 1
+  fi
+fi
 
 command -v docker >/dev/null 2>&1 || {
   echo "ERROR: docker not found; the drill requires an ephemeral container. No simulation mode exists." >&2
@@ -75,16 +128,47 @@ mkdir -p "$BACKUP_DIR"
 mkdir -p "$EVIDENCE_DIR"
 MEASURE_DIR="$(mktemp -d -t que_drill_measure_XXXXXX)"
 CONTAINER_NAME=""
+NETWORK_NAME="que_drill_net_${RAND_SUFFIX}"
+NETWORK_CREATED=false
+PGRST_CONTAINER_NAME=""
+KONG_CONTAINER_NAME=""
+APP_PID=""
 
 # Cleanup runs on success, failure, interruption, and timeout (SIGTERM):
-# the EXIT trap always runs; INT/TERM traps exit through it. The container
-# name is empty until section 3, so the docker calls are guarded.
+# the EXIT trap always runs; INT/TERM traps exit through it. Every
+# resource name is empty until its section runs, so each removal is
+# guarded. DR_KEEP_CONTAINERS=1 leaves containers and the network in
+# place for post-failure inspection; the operator removes them.
 cleanup() {
   echo "Cleaning up rehearsal drill resources..."
-  if [ -n "$CONTAINER_NAME" ]; then
-    docker stop "$CONTAINER_NAME" >/dev/null 2>&1 || true
-    docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
-    echo "Disposable container terminated."
+  if [ -n "$APP_PID" ] && kill -0 "$APP_PID" 2>/dev/null; then
+    kill "$APP_PID" 2>/dev/null || true
+    for _i in 1 2 3 4 5; do
+      kill -0 "$APP_PID" 2>/dev/null || break
+      sleep 1
+    done
+    kill -9 "$APP_PID" 2>/dev/null || true
+    echo "Disposable application server terminated."
+  fi
+  if [ "${DR_KEEP_CONTAINERS:-0}" = "1" ]; then
+    echo "DR_KEEP_CONTAINERS=1: drill containers and network left running for inspection."
+  else
+    if [ -n "$KONG_CONTAINER_NAME" ]; then
+      docker stop "$KONG_CONTAINER_NAME" >/dev/null 2>&1 || true
+      docker rm -f "$KONG_CONTAINER_NAME" >/dev/null 2>&1 || true
+    fi
+    if [ -n "$PGRST_CONTAINER_NAME" ]; then
+      docker stop "$PGRST_CONTAINER_NAME" >/dev/null 2>&1 || true
+      docker rm -f "$PGRST_CONTAINER_NAME" >/dev/null 2>&1 || true
+    fi
+    if [ -n "$CONTAINER_NAME" ]; then
+      docker stop "$CONTAINER_NAME" >/dev/null 2>&1 || true
+      docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+      echo "Disposable container terminated."
+    fi
+    if [ "$NETWORK_CREATED" = true ]; then
+      docker network rm "$NETWORK_NAME" >/dev/null 2>&1 || true
+    fi
   fi
   [ -n "$MEASURE_DIR" ] && rm -rf "$MEASURE_DIR"
 }
@@ -229,7 +313,18 @@ TOOL_PSQL="$(psql --version 2>/dev/null | head -n 1 || echo "")"
 TOOL_PG_RESTORE="$(pg_restore --version 2>/dev/null | head -n 1 || echo "")"
 TOOL_PYTHON3="$(python3 --version 2>&1 | head -n 1 || echo "")"
 
-# 3. Ephemeral PostgreSQL container (password generated per run, never printed).
+# 3. Private per-drill network, then the ephemeral PostgreSQL container
+# (password generated per run, never printed). The network exists so the
+# application-check containers can reach the database by name without
+# any host port beyond the loopback-published ones. It is created only
+# after the checksum and manifest gates above have passed.
+echo "Creating private drill network $NETWORK_NAME..."
+if ! docker network create "$NETWORK_NAME" >/dev/null 2>&1; then
+  echo "ERROR: failed to create the drill network; refusing to share a network with other containers." >&2
+  exit 1
+fi
+NETWORK_CREATED=true
+
 # The user MUST be supabase_admin: the supabase/postgres image's entrypoint
 # runs its first-boot setup as POSTGRES_USER over the local socket (peer auth
 # via the supabase_map usermap, which maps only postgres and the image's own
@@ -243,6 +338,7 @@ DRILL_PASSWORD="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 
 echo "Launching ephemeral PostgreSQL container (127.0.0.1, docker-assigned port)..."
 if ! DOCKER_RUN_OUT="$(docker run -d --name "$CONTAINER_NAME" \
+  --network "$NETWORK_NAME" --network-alias drilldb \
   -e POSTGRES_USER=supabase_admin \
   -e POSTGRES_PASSWORD="$DRILL_PASSWORD" \
   -e POSTGRES_DB="$DRILL_DB_NAME" \
@@ -374,12 +470,217 @@ if FK_RAW="$(drill_psql -t -A -c "SELECT count(*) FROM pg_constraint WHERE conty
 fi
 echo "ON DELETE SET NULL foreign keys on conversation tables: ${FK_SET_NULL_COUNT:-unknown}"
 
-# 6. No application check was performed: nothing serves HTTP from the
-# ephemeral database, and probing an unrelated endpoint would not prove
-# the restored database works. The evidence records not_run; the
-# verification queries in section 5 ARE the database probe.
-SMOKE_PROBE="not_run"
-echo "Smoke probe: $SMOKE_PROBE (no application check against the restored database)"
+# Poll an HTTP endpoint until it returns 200 with a JSON-array body, or
+# the deadline (epoch seconds) passes. Prints "ok" on success and
+# returns 1 on timeout. The fourth argument selects authenticated
+# requests, which read their headers from a mode-600 config file so the
+# anon key never appears on a curl command line.
+poll_json_array() {
+  local url="$1" deadline="$2" body_file="$3" use_auth="$4"
+  local code=""
+  if [ "$use_auth" = "auth" ] && [ -z "${CURL_CONFIG:-}" ]; then
+    return 1
+  fi
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    code=""
+    if [ "$use_auth" = "auth" ]; then
+      code="$(curl -s -K "$CURL_CONFIG" -o "$body_file" -w '%{http_code}' "$url" 2>/dev/null || echo "")"
+    else
+      code="$(curl -s -o "$body_file" -w '%{http_code}' "$url" 2>/dev/null || echo "")"
+    fi
+    if [ "$code" = "200" ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d, list)' "$body_file" 2>/dev/null; then
+      echo "ok"
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+# 6. Application recovery check. The database verdict in section 7 is
+# computed from section 5 alone; this phase records a SEPARATE outcome
+# and never rewrites the database measurements. A failed application
+# check fails the drill's exit code (section 7) without changing the
+# recorded database status, and a healthy database never implies a
+# working application. DR_APP_CHECK=0 skips the phase explicitly and
+# the skip is recorded as not_run.
+DR_APP_CHECK="${DR_APP_CHECK:-1}"
+APP_RECOVERY="not_run"
+PGRST_CHECK="not_run"
+KONG_CHECK="not_configured"
+APP_SERVER_CHECK="not_configured"
+SERVICE_RECOVERY_SECONDS=""
+LAST_OK_EPOCH=""
+CURL_CONFIG=""
+
+if [ "$DR_APP_CHECK" != "0" ]; then
+  APP_RECOVERY="failed"
+  # --- Tier 1: PostgREST data plane against the restored database. ---
+  if [ -z "${DR_APP_JWT_SECRET:-}" ] || [ -z "${DR_APP_ANON_KEY:-}" ]; then
+    PGRST_CHECK="failed"
+    echo "Application check: data-plane tier failed (DR_APP_JWT_SECRET or DR_APP_ANON_KEY is unset; secrets are never printed)." >&2
+  elif ! command -v curl >/dev/null 2>&1; then
+    PGRST_CHECK="failed"
+    echo "Application check: data-plane tier failed (curl not found)." >&2
+  else
+    CURL_CONFIG="$MEASURE_DIR/curl_headers"
+    printf 'header = "apikey: %s"\nheader = "Authorization: Bearer %s"\n' "$DR_APP_ANON_KEY" "$DR_APP_ANON_KEY" > "$CURL_CONFIG"
+    chmod 600 "$CURL_CONFIG"
+    PGRST_ENV_FILE="$MEASURE_DIR/pgrst.env"
+    {
+      printf 'PGRST_DB_URI=postgres://supabase_admin:%s@drilldb:5432/%s\n' "$DRILL_PASSWORD" "$DRILL_DB_NAME"
+      printf 'PGRST_DB_SCHEMAS=public\n'
+      printf 'PGRST_DB_ANON_ROLE=anon\n'
+      printf 'PGRST_JWT_SECRET=%s\n' "$DR_APP_JWT_SECRET"
+      printf 'PGRST_DB_USE_LEGACY_GUCS=false\n'
+      printf 'PGRST_SERVER_PORT=3000\n'
+    } > "$PGRST_ENV_FILE"
+    chmod 600 "$PGRST_ENV_FILE"
+    PGRST_CONTAINER_NAME="que_drill_pgrst_${RAND_SUFFIX}"
+    echo "Launching disposable PostgREST container ($PGRST_IMAGE)..."
+    if ! PGRST_RUN_OUT="$(docker run -d --name "$PGRST_CONTAINER_NAME" \
+      --network "$NETWORK_NAME" --network-alias rest \
+      --env-file "$PGRST_ENV_FILE" \
+      -p 127.0.0.1::3000 \
+      "$PGRST_IMAGE" 2>&1)"; then
+      PGRST_CHECK="failed"
+      echo "Application check: data-plane tier failed (PostgREST container failed to launch)." >&2
+      echo "$PGRST_RUN_OUT" >&2
+    else
+      PGRST_PORT_LINE="$(docker port "$PGRST_CONTAINER_NAME" 3000 2>/dev/null | head -n 1)"
+      case "$PGRST_PORT_LINE" in
+        127.0.0.1:*) PGRST_PORT="${PGRST_PORT_LINE##*:}" ;;
+        *) PGRST_PORT="" ;;
+      esac
+      if [ -z "$PGRST_PORT" ]; then
+        PGRST_CHECK="failed"
+        echo "Application check: data-plane tier failed (PostgREST port is not bound to 127.0.0.1)." >&2
+      else
+        PGRST_BODY="$MEASURE_DIR/pgrst.json"
+        PGRST_DEADLINE=$(( $(date +%s) + ${DR_PGRST_TIMEOUT_SECONDS:-30} ))
+        if [ "$(poll_json_array "http://127.0.0.1:$PGRST_PORT/plans?select=id&limit=1" "$PGRST_DEADLINE" "$PGRST_BODY" "auth")" = "ok" ]; then
+          PGRST_CHECK="passed"
+          LAST_OK_EPOCH="$(date +%s)"
+          echo "Application check: data-plane tier passed (PostgREST served the plans query from the restored database)."
+        else
+          PGRST_CHECK="failed"
+          echo "Application check: data-plane tier failed (no valid plans response within the timeout)." >&2
+        fi
+      fi
+    fi
+  fi
+
+  # --- Tier 2: Kong + application server (only when configured). ---
+  if [ "$PGRST_CHECK" = "passed" ]; then
+    if [ -n "${DR_APP_DIR:-}" ] && [ -n "${DR_KONG_CONFIG:-}" ]; then
+      KONG_CHECK="not_run"
+      APP_SERVER_CHECK="not_run"
+      if [ ! -f "$DR_KONG_CONFIG" ]; then
+        KONG_CHECK="failed"
+        echo "Application check: Kong tier failed (DR_KONG_CONFIG file not found)." >&2
+      else
+        KONG_CONTAINER_NAME="que_drill_kong_${RAND_SUFFIX}"
+        echo "Launching disposable Kong container ($KONG_IMAGE, DB-less)..."
+        if ! KONG_RUN_OUT="$(docker run -d --name "$KONG_CONTAINER_NAME" \
+          --network "$NETWORK_NAME" \
+          -e KONG_DATABASE=off \
+          -e KONG_DECLARATIVE_CONFIG=/usr/local/kong/kong.yml \
+          -e KONG_PROXY_LISTEN=0.0.0.0:8000 \
+          -e "KONG_PLUGINS=request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function,rate-limiting" \
+          -v "$DR_KONG_CONFIG:/usr/local/kong/kong.yml:ro" \
+          -p 127.0.0.1::8000 \
+          "$KONG_IMAGE" 2>&1)"; then
+          KONG_CHECK="failed"
+          echo "Application check: Kong tier failed (Kong container failed to launch)." >&2
+          echo "$KONG_RUN_OUT" >&2
+        else
+          KONG_PORT_LINE="$(docker port "$KONG_CONTAINER_NAME" 8000 2>/dev/null | head -n 1)"
+          case "$KONG_PORT_LINE" in
+            127.0.0.1:*) KONG_PORT="${KONG_PORT_LINE##*:}" ;;
+            *) KONG_PORT="" ;;
+          esac
+          if [ -z "$KONG_PORT" ]; then
+            KONG_CHECK="failed"
+            echo "Application check: Kong tier failed (Kong port is not bound to 127.0.0.1)." >&2
+          else
+            KONG_BODY="$MEASURE_DIR/kong.json"
+            KONG_DEADLINE=$(( $(date +%s) + ${DR_KONG_TIMEOUT_SECONDS:-30} ))
+            if [ "$(poll_json_array "http://127.0.0.1:$KONG_PORT/rest/v1/plans?select=id&limit=1" "$KONG_DEADLINE" "$KONG_BODY" "auth")" = "ok" ]; then
+              KONG_CHECK="passed"
+              LAST_OK_EPOCH="$(date +%s)"
+              echo "Application check: Kong tier passed (Kong routed /rest/v1 to PostgREST)."
+            else
+              KONG_CHECK="failed"
+              echo "Application check: Kong tier failed (no valid plans response through Kong within the timeout)." >&2
+            fi
+          fi
+        fi
+      fi
+      if [ "$KONG_CHECK" = "passed" ]; then
+        APP_ENTRY="$DR_APP_DIR/.output/server/index.mjs"
+        if [ ! -f "$APP_ENTRY" ]; then
+          APP_SERVER_CHECK="failed"
+          echo "Application check: app-server tier failed (entry not found: $APP_ENTRY)." >&2
+        elif ! command -v "${DR_APP_NODE:-node}" >/dev/null 2>&1; then
+          APP_SERVER_CHECK="failed"
+          echo "Application check: app-server tier failed (node binary not found: ${DR_APP_NODE:-node})." >&2
+        else
+          APP_PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
+          APP_LOG="$MEASURE_DIR/app.log"
+          echo "Booting the application server against the restored database (127.0.0.1:$APP_PORT)..."
+          (cd "$DR_APP_DIR" && exec env RUNTIME=node NODE_ENV=production PORT="$APP_PORT" HOST=127.0.0.1 \
+            SUPABASE_URL="http://127.0.0.1:$KONG_PORT" VITE_SUPABASE_URL="http://127.0.0.1:$KONG_PORT" \
+            SUPABASE_PUBLISHABLE_KEY="$DR_APP_ANON_KEY" VITE_SUPABASE_PUBLISHABLE_KEY="$DR_APP_ANON_KEY" \
+            SUPABASE_ANON_KEY="$DR_APP_ANON_KEY" \
+            ${DR_APP_SERVICE_KEY:+SUPABASE_SERVICE_ROLE_KEY="$DR_APP_SERVICE_KEY"} \
+            "${DR_APP_NODE:-node}" "$APP_ENTRY" >"$APP_LOG" 2>&1) &
+          APP_PID=$!
+          APP_DEADLINE=$(( $(date +%s) + ${DR_APP_TIMEOUT_SECONDS:-90} ))
+          HEALTHZ_BODY="$MEASURE_DIR/healthz.json"
+          while [ "$(date +%s)" -lt "$APP_DEADLINE" ]; do
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              APP_SERVER_CHECK="failed"
+              echo "Application check: app-server tier failed (the server exited before becoming healthy)." >&2
+              break
+            fi
+            if curl -fsS "http://127.0.0.1:$APP_PORT/api/public/healthz" -o "$HEALTHZ_BODY" 2>/dev/null && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$HEALTHZ_BODY" 2>/dev/null; then
+              APP_SERVER_CHECK="passed"
+              LAST_OK_EPOCH="$(date +%s)"
+              echo "Application check: app-server tier passed (health endpoint answered against the restored database)."
+              break
+            fi
+            sleep 2
+          done
+          if [ "$APP_SERVER_CHECK" = "not_run" ]; then
+            APP_SERVER_CHECK="failed"
+            echo "Application check: app-server tier failed (no healthy response within the timeout)." >&2
+          fi
+          if kill -0 "$APP_PID" 2>/dev/null; then kill "$APP_PID" 2>/dev/null || true; fi
+          APP_PID=""
+          if [ "$APP_SERVER_CHECK" = "failed" ]; then
+            cp "$APP_LOG" "$EVIDENCE_DIR/app_${TIMESTAMP}_${RAND_SUFFIX}.log" 2>/dev/null || true
+            echo "Application server log preserved next to the drill evidence."
+          fi
+        fi
+      fi
+    fi
+  else
+    # Tier 1 failed: Tier 2 cannot run against a dead data plane.
+    if [ -n "${DR_APP_DIR:-}" ] && [ -n "${DR_KONG_CONFIG:-}" ]; then
+      KONG_CHECK="not_run"
+      APP_SERVER_CHECK="not_run"
+    fi
+  fi
+
+  if [ "$PGRST_CHECK" = "passed" ] && [ "$KONG_CHECK" != "failed" ] && [ "$APP_SERVER_CHECK" != "failed" ] && [ -n "$LAST_OK_EPOCH" ]; then
+    APP_RECOVERY="passed"
+    SERVICE_RECOVERY_SECONDS=$((LAST_OK_EPOCH - START_TIME))
+  fi
+  echo "Application recovery: $APP_RECOVERY (data plane: $PGRST_CHECK, Kong: $KONG_CHECK, app server: $APP_SERVER_CHECK; service recovery: ${SERVICE_RECOVERY_SECONDS:-unmeasured}s)"
+fi
+# The legacy smoke_probe field mirrors the application outcome: passed,
+# failed, or not_run when the check was explicitly skipped.
+SMOKE_PROBE="$APP_RECOVERY"
 
 END_TIME="$(date +%s)"
 DURATION_SECONDS=$((END_TIME - START_TIME))
@@ -397,10 +698,23 @@ fi
 # compliance is reported separately and never changes the verdict: a slow
 # restore is a breach to report, not a failed restore. The RTO target is
 # the tier_0 constant (300s); it measures the restore script's duration,
-# not recovery of the service.
+# not recovery of the service. The application outcome in section 6 is
+# recorded separately and never changes this verdict either.
 STATUS="FAILURE"
 if [ "$RESTORE_EXIT" -eq 0 ] && [ "$TABLE_COUNT_OK" = true ] && [ "$TABLE_COUNT" -gt 0 ] && [ "$MISSING_COUNT" -eq 0 ] && [ "$UNVERIFIED_COUNT" -eq 0 ] && [ "$ALL_COUNTS_NUMERIC" = true ] && [ "$CHECKSUM_VERIFIED" = "true" ]; then
   STATUS="SUCCESS"
+fi
+
+# Service-RTO compliance exists only when an approved target was supplied
+# AND the service recovery was measured. Anything else is null, never a
+# claim in either direction.
+SERVICE_RTO_COMPLIANT=""
+if [ -n "$SERVICE_RTO_TARGET" ] && [ -n "$SERVICE_RECOVERY_SECONDS" ]; then
+  if [ "$SERVICE_RECOVERY_SECONDS" -le "$SERVICE_RTO_TARGET" ]; then
+    SERVICE_RTO_COMPLIANT="true"
+  else
+    SERVICE_RTO_COMPLIANT="false"
+  fi
 fi
 
 # 8. Serialize evidence with a real JSON serializer and publish atomically:
@@ -418,6 +732,11 @@ RTO_COMPLIANT="$RTO_COMPLIANT" RESTORE_EXIT="$RESTORE_EXIT" \
 CHECKSUM_VERIFIED="$CHECKSUM_VERIFIED" TABLE_COUNT="$TABLE_COUNT" \
 TABLES_VERIFIED_COUNT="${#TABLES_VERIFIED[@]}" \
 FK_SET_NULL_COUNT="$FK_SET_NULL_COUNT" SMOKE_PROBE="$SMOKE_PROBE" \
+APP_RECOVERY="$APP_RECOVERY" PGRST_CHECK="$PGRST_CHECK" \
+KONG_CHECK="$KONG_CHECK" APP_SERVER_CHECK="$APP_SERVER_CHECK" \
+SERVICE_RECOVERY_SECONDS="$SERVICE_RECOVERY_SECONDS" \
+SERVICE_RTO_TARGET="$SERVICE_RTO_TARGET" \
+SERVICE_RTO_COMPLIANT="$SERVICE_RTO_COMPLIANT" \
 IMAGE_REF="$IMAGE_REF" IMAGE_ID="$IMAGE_ID" \
 POSTGRES_VERSION="$POSTGRES_VERSION" TOOL_DOCKER="$TOOL_DOCKER" \
 TOOL_PSQL="$TOOL_PSQL" TOOL_PG_RESTORE="$TOOL_PG_RESTORE" \
@@ -452,7 +771,7 @@ def lines(name):
         return [ln.rstrip("\n") for ln in f if ln.strip()]
 
 evidence = {
-    "schema_version": 1,
+    "schema_version": 2,
     "drill_id": req("DRILL_ID"),
     "timestamp": req("TIMESTAMP"),
     "commit_sha": req("COMMIT_SHA"),
@@ -471,6 +790,19 @@ evidence = {
     "row_counts": counts,
     "fk_set_null_count": opt_int("FK_SET_NULL_COUNT"),
     "smoke_probe": req("SMOKE_PROBE"),
+    "app_recovery": req("APP_RECOVERY"),
+    "app_check_detail": {
+        "postgrest": req("PGRST_CHECK"),
+        "kong": req("KONG_CHECK"),
+        "app_server": req("APP_SERVER_CHECK"),
+    },
+    "service_recovery_seconds": opt_int("SERVICE_RECOVERY_SECONDS"),
+    "service_rto_target_seconds": opt_int("SERVICE_RTO_TARGET"),
+    "service_rto_compliant": (
+        None
+        if os.environ.get("SERVICE_RTO_COMPLIANT", "") == ""
+        else req("SERVICE_RTO_COMPLIANT") == "true"
+    ),
     "image": req("IMAGE_REF"),
     "image_id": opt_str("IMAGE_ID"),
     "postgres_version": opt_str("POSTGRES_VERSION"),
@@ -510,7 +842,9 @@ md.append("- **Tables Missing:** " + fmt(evidence["tables_missing"]))
 md.append("- **Tables Unverified:** " + fmt(evidence["tables_unverified"]))
 md.append("- **Row Counts (measured):** `" + fmt(evidence["row_counts"]) + "`")
 md.append("- **ON DELETE SET NULL FKs (conversation tables, measured):** " + fmt(evidence["fk_set_null_count"]))
-md.append("- **Smoke Probe:** `" + evidence["smoke_probe"] + "` (no application check was performed)")
+md.append("- **Smoke Probe:** `" + evidence["smoke_probe"] + "` (mirrors the application recovery outcome)")
+md.append("- **Application Recovery:** `" + evidence["app_recovery"] + "` (data plane: `" + evidence["app_check_detail"]["postgrest"] + "`, Kong: `" + evidence["app_check_detail"]["kong"] + "`, app server: `" + evidence["app_check_detail"]["app_server"] + "`)")
+md.append("- **Service Recovery:** " + fmt(evidence["service_recovery_seconds"]) + "s from drill start to the last configured tier answering healthy (target: " + fmt(evidence["service_rto_target_seconds"]) + "s; compliant: `" + fmt(evidence["service_rto_compliant"]) + "`; null target means no approved target was supplied)")
 md.append("")
 md.append("All values above were measured during this run. No value is hardcoded.")
 md.append("")
@@ -528,10 +862,15 @@ python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$EVIDENCE_JSON" || 
 echo "=================================================================="
 echo "Disaster Recovery Drill Complete: $STATUS"
 echo "Duration:        ${DURATION_SECONDS}s (RTO Target: ${RTO_TARGET_SECONDS}s)"
+echo "Application recovery: $APP_RECOVERY (service recovery: ${SERVICE_RECOVERY_SECONDS:-unmeasured}s)"
 echo "Evidence Logged: $EVIDENCE_JSON"
 echo "=================================================================="
 
-if [ "$STATUS" = "SUCCESS" ]; then
+# Exit contract: 0 iff the database restore succeeded AND the application
+# check passed or was explicitly skipped. A failed application check
+# fails the drill even when the database restore succeeded; the two
+# outcomes stay recorded separately in the evidence.
+if [ "$STATUS" = "SUCCESS" ] && [ "$APP_RECOVERY" != "failed" ]; then
   exit 0
 else
   exit 1

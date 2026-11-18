@@ -15,7 +15,7 @@
 #
 # Usage:
 #   DATABASE_URL=postgresql://... bash scripts/ops/time-machine-snapshot.sh [COMMIT_SHA]
-#   BACKUP_TARGET_DIR=/path/to/backups (default /tmp/que_backups)
+#   BACKUP_TARGET_DIR=/path/to/backups (default /var/lib/que/backups)
 #   OFFSITE_BACKUP_DIR=/path/to/offsite (optional replication target)
 # ==============================================================================
 
@@ -27,7 +27,7 @@ if ! printf '%s' "$COMMIT_SHA" | grep -qE '^[0-9a-zA-Z._-]+$'; then
   exit 1
 fi
 TIMESTAMP="$(date -u +"%Y%m%d_%H%M%SZ")"
-BACKUP_DIR="${BACKUP_TARGET_DIR:-/tmp/que_backups}"
+BACKUP_DIR="${BACKUP_TARGET_DIR:-/var/lib/que/backups}"
 SNAPSHOT_NAME="snapshot_${COMMIT_SHA}_${TIMESTAMP}"
 
 if [ -z "${DATABASE_URL:-}" ]; then

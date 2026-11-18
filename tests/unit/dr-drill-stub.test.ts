@@ -3,11 +3,16 @@
  * under controlled command stubs (no docker daemon, no live database).
  *
  * The stubs replace docker, psql, and pg_restore with scripts that answer
- * canned results and record their invocations. The drill's own verdict
- * logic, checksum/manifest validation, port binding, evidence
- * serialization, and cleanup are all exercised for real. The Docker-backed
- * integration drill remains separately environment-dependent (see the
- * skipped test in dr-restore-rehearsal.test.ts).
+ * canned results and record their invocations. A fake HTTP listener stands
+ * in for the PostgREST + Kong data plane (it binds real loopback ports
+ * and answers real curl requests, checking the anon key the drill sends),
+ * and a fake application server stands in for the booted app (it checks
+ * the Supabase URL the drill passes it). The drill's own verdict logic,
+ * checksum/manifest validation, port binding, application-check
+ * orchestration, evidence serialization, and cleanup are all exercised
+ * for real. The Docker-backed integration drill remains separately
+ * environment-dependent (see the skipped test in
+ * dr-restore-rehearsal.test.ts).
  *
  * Negative controls: every failure case below asserts the drill reports
  * FAILURE (or aborts with no evidence) while the valid-path test proves
@@ -15,7 +20,7 @@
  * pass merely because the harness is broken.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach } from "vitest";
 import { execSync, spawn } from "node:child_process";
 import { chmodSync, writeFileSync } from "node:fs";
 import * as fs from "node:fs";
@@ -35,17 +40,153 @@ describe("DR drill contract under stubs", () => {
 
   const DOCKER_STUB = `#!/usr/bin/env bash
 echo "docker $*" >> "\${DOCKER_LOG:?}"
+kill_listener() {
+  if [ -n "\${LISTENER_PID_FILE:-}" ] && [ -f "$LISTENER_PID_FILE" ]; then
+    pid="$(cat "$LISTENER_PID_FILE" 2>/dev/null || echo "")"
+    if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
+    rm -f "$LISTENER_PID_FILE"
+  fi
+}
 case "$1" in
   --version) echo "Docker version 99.0-stub"; exit 0 ;;
   info) exit 0 ;;
   image) echo "sha256:stubimageid0123456789abcdef"; exit 0 ;;
   inspect) echo "running"; exit 0 ;;
-  port) echo "127.0.0.1:35555"; exit 0 ;;
-  run) echo "stubcontainerid"; exit 0 ;;
+  network)
+    case "$2" in
+      create) echo "stubnetworkid"; exit 0 ;;
+      rm) exit 0 ;;
+    esac
+    exit 0 ;;
+  port)
+    case "$2" in
+      *pgrst*) echo "127.0.0.1:35556"; exit 0 ;;
+      *kong*) echo "127.0.0.1:35557"; exit 0 ;;
+      *) echo "127.0.0.1:35555"; exit 0 ;;
+    esac ;;
+  run)
+    last="\${@: -1}"
+    if [[ "$last" == *postgrest/postgrest* ]] && [ -n "\${LISTENER_PY:-}" ]; then
+      if [ -z "\${LISTENER_PID_FILE:-}" ] || [ ! -f "$LISTENER_PID_FILE" ]; then
+        nohup python3 "$LISTENER_PY" >/dev/null 2>&1 &
+        echo $! > "\${LISTENER_PID_FILE:?}"
+      fi
+    fi
+    echo "stubcontainerid"; exit 0 ;;
   logs) exit 0 ;;
-  stop|rm) exit 0 ;;
+  stop|rm) kill_listener; exit 0 ;;
   *) exit 0 ;;
 esac
+`;
+
+  // Fake PostgREST + Kong data plane: binds real loopback ports and
+  // answers real curl requests. 35556 serves /plans (PostgREST);
+  // 35557 serves /rest/v1/plans (Kong). Modes via the drill's env:
+  // PGRST_MODE=fail -> 500; KONG_MODE=fail -> 500 on /rest/v1/*;
+  // KONG_MODE=down -> the Kong port is never bound; PGRST_EXPECT_TOKEN
+  // set -> the Authorization header must match or the answer is 401.
+  const LISTENER_PY = `import json, os, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PGRST_MODE = os.environ.get("PGRST_MODE", "ok")
+KONG_MODE = os.environ.get("KONG_MODE", "ok")
+EXPECT_TOKEN = os.environ.get("PGRST_EXPECT_TOKEN", "")
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        port = self.server.server_address[1]
+        path = self.path
+        if port == 35557:
+            if not path.startswith("/rest/v1/"):
+                self.send_response(404)
+                self.end_headers()
+                return
+            if KONG_MODE == "fail":
+                self.send_response(500)
+                self.end_headers()
+                self.wfile.write(b"kong fail")
+                return
+            path = path[len("/rest/v1"):]
+        if EXPECT_TOKEN:
+            auth = self.headers.get("Authorization", "")
+            if auth != "Bearer " + EXPECT_TOKEN:
+                self.send_response(401)
+                self.end_headers()
+                self.wfile.write(b"unauthorized")
+                return
+        if PGRST_MODE == "fail":
+            self.send_response(500)
+            self.end_headers()
+            self.wfile.write(b"pgrst fail")
+            return
+        if path.startswith("/plans"):
+            body = json.dumps([{"id": 1}]).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self.send_response(404)
+        self.end_headers()
+
+servers = [ThreadingHTTPServer(("127.0.0.1", 35556), H)]
+if KONG_MODE != "down":
+    servers.append(ThreadingHTTPServer(("127.0.0.1", 35557), H))
+threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in servers]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+`;
+
+  // Fake application server: answers the health endpoint only when the
+  // drill passed it the expected Supabase URL (the Kong address).
+  // FAKE_APP_MODE=fail -> 500; =die -> exit before serving.
+  const FAKE_APP_PY = `import json, os, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+MODE = os.environ.get("FAKE_APP_MODE", "ok")
+EXPECT_URL = os.environ.get("FAKE_APP_EXPECT_URL", "")
+if MODE == "die":
+    sys.exit(3)
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "0"))
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        if self.path == "/api/public/healthz":
+            if MODE == "fail":
+                self.send_response(500)
+                self.end_headers()
+                self.wfile.write(b"unhealthy")
+                return
+            if EXPECT_URL and os.environ.get("SUPABASE_URL", "") != EXPECT_URL:
+                self.send_response(500)
+                self.end_headers()
+                self.wfile.write(b"wrong supabase url")
+                return
+            body = json.dumps({"status": "ok"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self.send_response(404)
+        self.end_headers()
+
+ThreadingHTTPServer((HOST, PORT), H).serve_forever()
+`;
+
+  const NODE_STUB = `#!/usr/bin/env bash
+exec python3 "\${FAKE_APP_PY:?}" "$@"
 `;
 
   const PSQL_STUB = `#!/usr/bin/env bash
@@ -86,7 +227,38 @@ if [ -n "\${PG_RESTORE_ARGV_LOG:-}" ]; then echo "pg_restore $*" >> "$PG_RESTORE
 exit "\${PG_RESTORE_EXIT:-0}"
 `;
 
+  const listenerPidFile = path.join(tmpRoot, "listener.pid");
+  const appFixtureDir = path.join(tmpRoot, "app-fixture");
+  const kongFixture = path.join(tmpRoot, "kong-fixture.yml");
+
+  function killListener() {
+    try {
+      if (fs.existsSync(listenerPidFile)) {
+        const pid = Number(fs.readFileSync(listenerPidFile, "utf8").trim());
+        if (pid > 0) {
+          try {
+            process.kill(pid, "SIGKILL");
+          } catch {
+            // Already gone.
+          }
+        }
+        fs.rmSync(listenerPidFile, { force: true });
+      }
+    } catch {
+      // Ignore cleanup error.
+    }
+  }
+
   beforeAll(() => {
+    // A crashed earlier run can leave a fake listener holding the fixed
+    // stub ports; reclaim them so this run's listener binds cleanly.
+    for (const pattern of ["listener\\.py", "fake-app\\.py"]) {
+      try {
+        execSync(`pkill -f "${pattern}"`, { stdio: "ignore" });
+      } catch {
+        // Nothing matched (pkill exits 1) — the ports are free.
+      }
+    }
     fs.mkdirSync(stubDir, { recursive: true });
     for (const [name, content] of [
       ["docker", DOCKER_STUB],
@@ -97,9 +269,30 @@ exit "\${PG_RESTORE_EXIT:-0}"
       writeFileSync(stubPath, content);
       chmodSync(stubPath, 0o755);
     }
+    // The node stub lives OUTSIDE stubDir (which is first on PATH): only
+    // the drill's Tier-2 launch may resolve node to the fake app server.
+    const nodeStubPath = path.join(tmpRoot, "node-stub");
+    writeFileSync(nodeStubPath, NODE_STUB);
+    chmodSync(nodeStubPath, 0o755);
+    writeFileSync(path.join(stubDir, "listener.py"), LISTENER_PY);
+    writeFileSync(path.join(stubDir, "fake-app.py"), FAKE_APP_PY);
+    // Tier-2 fixtures: the drill checks the app entry and the Kong
+    // config exist; the stubs never read their contents.
+    fs.mkdirSync(path.join(appFixtureDir, ".output", "server"), { recursive: true });
+    writeFileSync(path.join(appFixtureDir, ".output", "server", "index.mjs"), "");
+    writeFileSync(kongFixture, "# fixture kong config\n");
+  });
+
+  beforeEach(() => {
+    killListener();
+  });
+
+  afterEach(() => {
+    killListener();
   });
 
   afterAll(() => {
+    killListener();
     try {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     } catch {
@@ -176,12 +369,35 @@ exit "\${PG_RESTORE_EXIT:-0}"
 
   function drillEnv(extra: Record<string, string | undefined>, runDir: string) {
     const { DATABASE_URL: _d, RESTORE_CONFIRM_TARGET: _r, ...rest } = process.env;
-    return {
+    const env: Record<string, string | undefined> = {
       ...rest,
       PATH: `${stubDir}:${process.env.PATH ?? ""}`,
       DOCKER_LOG: path.join(runDir, "docker.log"),
-      ...extra,
+      LISTENER_PY: path.join(stubDir, "listener.py"),
+      LISTENER_PID_FILE: listenerPidFile,
+      FAKE_APP_PY: path.join(stubDir, "fake-app.py"),
+      // Application-check defaults: every test runs the full drill
+      // unless it overrides these. Short timeouts keep failure-path
+      // tests fast; the poll loops still exercise the real logic.
+      DR_APP_JWT_SECRET: "test-jwt-secret",
+      DR_APP_ANON_KEY: "test-anon-key",
+      PGRST_EXPECT_TOKEN: "test-anon-key",
+      DR_APP_DIR: appFixtureDir,
+      DR_KONG_CONFIG: kongFixture,
+      DR_APP_NODE: path.join(tmpRoot, "node-stub"),
+      FAKE_APP_EXPECT_URL: "http://127.0.0.1:35557",
+      DR_PGRST_TIMEOUT_SECONDS: "3",
+      DR_KONG_TIMEOUT_SECONDS: "3",
+      DR_APP_TIMEOUT_SECONDS: "5",
     };
+    for (const [key, value] of Object.entries(extra)) {
+      if (value === undefined) {
+        delete env[key];
+      } else {
+        env[key] = value;
+      }
+    }
+    return env;
   }
 
   function runDrill(
@@ -229,7 +445,7 @@ exit "\${PG_RESTORE_EXIT:-0}"
     expect(files.filter((f) => f.endsWith(".json"))).toHaveLength(1);
     expect(files.filter((f) => f.endsWith(".md"))).toHaveLength(1);
     const doc = readEvidence(evidence);
-    expect(doc.schema_version).toBe(1);
+    expect(doc.schema_version).toBe(2);
     expect(doc.status).toBe("SUCCESS");
     expect(doc.restore_exit).toBe(0);
     expect(doc.checksum_verified).toBe("true");
@@ -240,8 +456,20 @@ exit "\${PG_RESTORE_EXIT:-0}"
       expect(typeof value).toBe("number");
     }
     expect(doc.fk_set_null_count).toBe(8);
-    // The smoke check was not performed: never recorded as passed.
-    expect(doc.smoke_probe).toBe("not_run");
+    // The application check ran against the stub data plane and app
+    // server: every tier passed, and the service recovery was measured.
+    expect(doc.smoke_probe).toBe("passed");
+    expect(doc.app_recovery).toBe("passed");
+    expect(doc.app_check_detail).toEqual({
+      postgrest: "passed",
+      kong: "passed",
+      app_server: "passed",
+    });
+    expect(typeof doc.service_recovery_seconds).toBe("number");
+    expect(doc.service_recovery_seconds).toBeGreaterThanOrEqual(0);
+    // No approved service-RTO target was supplied: no claim either way.
+    expect(doc.service_rto_target_seconds).toBeNull();
+    expect(doc.service_rto_compliant).toBeNull();
     expect(doc.commit_sha).toBe("fixture11");
     expect(doc.image).toBe("supabase/postgres:17.6.1.136");
     expect(doc.image_id).toBe("sha256:stubimageid0123456789abcdef");
@@ -270,11 +498,16 @@ exit "\${PG_RESTORE_EXIT:-0}"
       }),
     ).toBe("HEALTHY_OPTIMAL");
 
-    // The container port was published loopback-only on a dynamic port,
-    // and cleanup stopped and removed the container.
+    // The container ports were published loopback-only on dynamic ports,
+    // the private network was created and removed, and cleanup stopped
+    // and removed the containers.
     const dockerLog = fs.readFileSync(path.join(runDir, "docker.log"), "utf8");
     expect(dockerLog).toContain("-p 127.0.0.1::5432");
+    expect(dockerLog).toContain("-p 127.0.0.1::3000");
+    expect(dockerLog).toContain("-p 127.0.0.1::8000");
     expect(dockerLog).not.toMatch(/(^|\s)-P(\s|$)/);
+    expect(dockerLog).toContain("docker network create ");
+    expect(dockerLog).toContain("docker network rm ");
     expect(dockerLog).toContain("docker stop ");
     expect(dockerLog).toContain("docker rm ");
   });
@@ -294,10 +527,12 @@ exit "\${PG_RESTORE_EXIT:-0}"
     expect(doc.status).toBe("FAILURE");
     expect(doc.restore_exit).toBe(1);
     // The tables ARE there (the stub queries answer normally); the failed
-    // restore still gates the verdict.
+    // restore still gates the verdict. The application check passed
+    // against the stub data plane: the two outcomes stay separate.
     expect(doc.table_count).toBe(150);
     expect(doc.tables_missing).toEqual([]);
-    expect(doc.smoke_probe).toBe("not_run");
+    expect(doc.app_recovery).toBe("passed");
+    expect(doc.smoke_probe).toBe("passed");
     const parsed = parseDrillEvidenceFile(JSON.stringify(doc));
     expect(parsed).not.toBeNull();
     expect(
@@ -445,7 +680,7 @@ exit "\${PG_RESTORE_EXIT:-0}"
         JSON.parse(fs.readFileSync(path.join(evidence, f), "utf8")).drill_id,
     );
     expect(new Set(ids).size).toBe(2);
-  });
+  }, 20000);
 
   it("the drill never inherits a production target from the environment", () => {
     const { runDir, backups, evidence } = freshDirs();
@@ -512,4 +747,216 @@ exit "\${PG_RESTORE_EXIT:-0}"
     expect(dockerLog).toContain("docker rm ");
     expect(fs.readdirSync(evidence)).toEqual([]);
   }, 20000);
+
+  it("records service-RTO compliance only against an approved target", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(
+      archive,
+      evidence,
+      { DR_SERVICE_RTO_TARGET_SECONDS: "300" },
+      runDir,
+    );
+    expect(status).toBe(0);
+    const doc = readEvidence(evidence);
+    expect(doc.service_rto_target_seconds).toBe(300);
+    expect(doc.service_rto_compliant).toBe(true);
+  });
+
+  it("rejects an invalid service-RTO target before any container work", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status, output } = runDrill(
+      archive,
+      evidence,
+      { DR_SERVICE_RTO_TARGET_SECONDS: "0" },
+      runDir,
+    );
+    expect(status).toBe(1);
+    expect(output).toContain("positive integer");
+    expect(fs.readdirSync(evidence)).toEqual([]);
+    // Docker was never invoked at all: the stub log was never created.
+    expect(fs.existsSync(path.join(runDir, "docker.log"))).toBe(false);
+  });
+
+  it("an explicitly skipped application check is recorded as not_run", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(archive, evidence, { DR_APP_CHECK: "0" }, runDir);
+    expect(status).toBe(0);
+    const doc = readEvidence(evidence);
+    expect(doc.status).toBe("SUCCESS");
+    expect(doc.app_recovery).toBe("not_run");
+    expect(doc.app_check_detail).toEqual({
+      postgrest: "not_run",
+      kong: "not_configured",
+      app_server: "not_configured",
+    });
+    expect(doc.service_recovery_seconds).toBeNull();
+    expect(doc.service_rto_compliant).toBeNull();
+    expect(doc.smoke_probe).toBe("not_run");
+    const dockerLog = fs.readFileSync(path.join(runDir, "docker.log"), "utf8");
+    expect(dockerLog).not.toContain("postgrest/postgrest");
+    expect(dockerLog).not.toContain("kong:3.9.1");
+  });
+
+  it("a data-plane-only drill passes without the application server configured", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(
+      archive,
+      evidence,
+      { DR_APP_DIR: undefined, DR_KONG_CONFIG: undefined },
+      runDir,
+    );
+    expect(status).toBe(0);
+    const doc = readEvidence(evidence);
+    expect(doc.app_recovery).toBe("passed");
+    expect(doc.app_check_detail).toEqual({
+      postgrest: "passed",
+      kong: "not_configured",
+      app_server: "not_configured",
+    });
+    expect(typeof doc.service_recovery_seconds).toBe("number");
+  });
+
+  it("a failed data plane fails the drill without rewriting the database verdict", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(archive, evidence, { PGRST_MODE: "fail" }, runDir);
+    expect(status).toBe(1);
+    const doc = readEvidence(evidence);
+    // The database restore succeeded; the application check did not.
+    expect(doc.status).toBe("SUCCESS");
+    expect(doc.restore_exit).toBe(0);
+    expect(doc.table_count).toBe(150);
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail).toEqual({
+      postgrest: "failed",
+      kong: "not_run",
+      app_server: "not_run",
+    });
+    expect(doc.service_recovery_seconds).toBeNull();
+    expect(doc.smoke_probe).toBe("failed");
+    // The document parses (the database fields are consistent); vault
+    // health is database-scoped and the console shows the failed
+    // application check separately.
+    const parsed = parseDrillEvidenceFile(JSON.stringify(doc));
+    expect(parsed).not.toBeNull();
+    expect(parsed).toMatchObject({ status: "SUCCESS", appRecovery: "failed" });
+    expect(
+      deriveVaultHealthStatus({
+        countsAvailable: true,
+        lastDrillEvidence: parsed,
+        nowMs: Date.now(),
+      }),
+    ).toBe("HEALTHY_OPTIMAL");
+  });
+
+  it("a failed Kong tier fails the drill while the data plane passes", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(archive, evidence, { KONG_MODE: "fail" }, runDir);
+    expect(status).toBe(1);
+    const doc = readEvidence(evidence);
+    expect(doc.status).toBe("SUCCESS");
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail).toEqual({
+      postgrest: "passed",
+      kong: "failed",
+      app_server: "not_run",
+    });
+  });
+
+  it("an unreachable Kong fails the drill", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(archive, evidence, { KONG_MODE: "down" }, runDir);
+    expect(status).toBe(1);
+    const doc = readEvidence(evidence);
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail.kong).toBe("failed");
+    expect(doc.app_check_detail.postgrest).toBe("passed");
+  });
+
+  it("a failed application server fails the drill and preserves its log", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(
+      archive,
+      evidence,
+      { FAKE_APP_MODE: "fail" },
+      runDir,
+    );
+    expect(status).toBe(1);
+    const doc = readEvidence(evidence);
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail).toEqual({
+      postgrest: "passed",
+      kong: "passed",
+      app_server: "failed",
+    });
+    const logs = fs
+      .readdirSync(evidence)
+      .filter((f) => f.startsWith("app_") && f.endsWith(".log"));
+    expect(logs).toHaveLength(1);
+  }, 20000);
+
+  it("an application server that exits early fails the drill", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(archive, evidence, { FAKE_APP_MODE: "die" }, runDir);
+    expect(status).toBe(1);
+    const doc = readEvidence(evidence);
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail.app_server).toBe("failed");
+  });
+
+  it("a missing JWT secret fails the application check before launching PostgREST", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(
+      archive,
+      evidence,
+      { DR_APP_JWT_SECRET: undefined },
+      runDir,
+    );
+    expect(status).toBe(1);
+    const doc = readEvidence(evidence);
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail.postgrest).toBe("failed");
+    const dockerLog = fs.readFileSync(path.join(runDir, "docker.log"), "utf8");
+    expect(dockerLog).not.toContain("postgrest/postgrest");
+  });
+
+  it("a wrong anon key is rejected by the data plane", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(
+      archive,
+      evidence,
+      { PGRST_EXPECT_TOKEN: "someone-else" },
+      runDir,
+    );
+    expect(status).toBe(1);
+    const doc = readEvidence(evidence);
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail.postgrest).toBe("failed");
+  });
+
+  it("DR_KEEP_CONTAINERS leaves drill containers running", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(
+      archive,
+      evidence,
+      { DR_KEEP_CONTAINERS: "1" },
+      runDir,
+    );
+    expect(status).toBe(0);
+    const dockerLog = fs.readFileSync(path.join(runDir, "docker.log"), "utf8");
+    expect(dockerLog).not.toContain("docker stop ");
+    expect(dockerLog).not.toContain("docker rm ");
+    expect(dockerLog).not.toContain("docker network rm ");
+  });
 });

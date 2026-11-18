@@ -45,6 +45,18 @@ export interface VaultMetrics {
     durationSeconds?: number;
     rtoCompliant?: boolean;
     status?: string;
+    /** Application-recovery outcome (schema v2); null when not recorded. */
+    appRecovery?: string | null;
+    appCheckDetail?: {
+      postgrest?: string;
+      kong?: string;
+      appServer?: string;
+    } | null;
+    /** Drill start to last healthy tier; null when unmeasured. */
+    serviceRecoverySeconds?: number | null;
+    /** Approved service-RTO target; null when none was supplied. */
+    serviceRtoTargetSeconds?: number | null;
+    serviceRtoCompliant?: boolean | null;
   } | null;
   /** True when the newest drill evidence is older than the 30-day freshness bound. */
   lastDrillStale: boolean;
@@ -185,7 +197,11 @@ function isCountOrNull(value: unknown): value is number | null {
  *
  * Schema versions: documents without schema_version are legacy (written
  * before versioning) and are validated by the same field rules; a
- * present schema_version must be exactly 1. Any other version is
+ * present schema_version must be 1 or 2. Version 2 documents must carry
+ * the application-recovery fields (outcome, per-tier detail, measured
+ * service-recovery time, RTO target and compliance), validated with the
+ * same strictness including consistency between the outcome, the tiers,
+ * the measurement, and the compliance claim. Any other version is
  * unsupported and rejected.
  */
 export function parseDrillEvidenceFile(
@@ -202,7 +218,11 @@ export function parseDrillEvidenceFile(
   }
   const record = parsed as Record<string, unknown>;
 
-  if ("schema_version" in record && record.schema_version !== 1) {
+  if (
+    "schema_version" in record &&
+    record.schema_version !== 1 &&
+    record.schema_version !== 2
+  ) {
     return null;
   }
   if (
@@ -305,6 +325,124 @@ export function parseDrillEvidenceFile(
     return null;
   }
 
+  // Application-recovery fields (schema version 2). Version 1 documents
+  // may omit them; version 2 documents must carry them. Whenever any
+  // of them is present, all of them must be present and valid, and the
+  // outcome, the per-tier detail, the measurement, and the compliance
+  // claim must agree with each other.
+  const appFieldsPresent =
+    "app_recovery" in record ||
+    "app_check_detail" in record ||
+    "service_recovery_seconds" in record ||
+    "service_rto_target_seconds" in record ||
+    "service_rto_compliant" in record;
+  if (record.schema_version === 2 && !appFieldsPresent) {
+    return null;
+  }
+  let appRecovery: string | null = null;
+  let appCheckDetail: {
+    postgrest: string;
+    kong: string;
+    appServer: string;
+  } | null = null;
+  let serviceRecoverySeconds: number | null = null;
+  let serviceRtoTargetSeconds: number | null = null;
+  let serviceRtoCompliant: boolean | null = null;
+  if (appFieldsPresent) {
+    if (
+      record.app_recovery !== "passed" &&
+      record.app_recovery !== "failed" &&
+      record.app_recovery !== "not_run"
+    ) {
+      return null;
+    }
+    const detail = record.app_check_detail;
+    if (!detail || typeof detail !== "object" || Array.isArray(detail)) {
+      return null;
+    }
+    const detailRecord = detail as Record<string, unknown>;
+    if (
+      detailRecord.postgrest !== "passed" &&
+      detailRecord.postgrest !== "failed" &&
+      detailRecord.postgrest !== "not_run"
+    ) {
+      return null;
+    }
+    if (
+      detailRecord.kong !== "passed" &&
+      detailRecord.kong !== "failed" &&
+      detailRecord.kong !== "not_run" &&
+      detailRecord.kong !== "not_configured"
+    ) {
+      return null;
+    }
+    if (
+      detailRecord.app_server !== "passed" &&
+      detailRecord.app_server !== "failed" &&
+      detailRecord.app_server !== "not_run" &&
+      detailRecord.app_server !== "not_configured"
+    ) {
+      return null;
+    }
+    if (!isCountOrNull(record.service_recovery_seconds)) {
+      return null;
+    }
+    const target = record.service_rto_target_seconds;
+    if (
+      target !== null &&
+      (typeof target !== "number" || !Number.isFinite(target) || target <= 0)
+    ) {
+      return null;
+    }
+    const compliant = record.service_rto_compliant;
+    if (compliant !== null && typeof compliant !== "boolean") {
+      return null;
+    }
+    const seconds = record.service_recovery_seconds as number | null;
+    const tiersFailed =
+      detailRecord.postgrest === "failed" ||
+      detailRecord.kong === "failed" ||
+      detailRecord.app_server === "failed";
+    if (record.app_recovery === "passed") {
+      if (
+        typeof seconds !== "number" ||
+        tiersFailed ||
+        detailRecord.postgrest === "not_run"
+      ) {
+        return null;
+      }
+    } else if (record.app_recovery === "failed") {
+      if (!tiersFailed || seconds !== null) {
+        return null;
+      }
+    } else if (
+      detailRecord.postgrest !== "not_run" ||
+      (detailRecord.kong !== "not_run" &&
+        detailRecord.kong !== "not_configured") ||
+      (detailRecord.app_server !== "not_run" &&
+        detailRecord.app_server !== "not_configured") ||
+      seconds !== null
+    ) {
+      return null;
+    }
+    if (typeof target === "number" && typeof seconds === "number") {
+      if (compliant !== (seconds <= target)) {
+        return null;
+      }
+    } else if (compliant !== null) {
+      return null;
+    }
+    appRecovery = record.app_recovery as string;
+    appCheckDetail = {
+      postgrest: detailRecord.postgrest as string,
+      kong: detailRecord.kong as string,
+      appServer: detailRecord.app_server as string,
+    };
+    serviceRecoverySeconds = seconds;
+    serviceRtoTargetSeconds = target as number | null;
+    serviceRtoCompliant = compliant as boolean | null;
+  }
+
   // Consistency: the stored status must equal the verdict the measured
   // fields imply. SUCCESS requires a zero restore exit, a verified
   // checksum, no missing or unverifiable tables, a positive measured
@@ -331,17 +469,23 @@ export function parseDrillEvidenceFile(
     durationSeconds: record.duration_seconds,
     rtoCompliant: record.rto_compliant,
     status: record.status,
+    appRecovery,
+    appCheckDetail,
+    serviceRecoverySeconds,
+    serviceRtoTargetSeconds,
+    serviceRtoCompliant,
   };
 }
 
-const BACKUP_DIR = process.env.BACKUP_TARGET_DIR || "/tmp/que_backups";
+const BACKUP_DIR = process.env.BACKUP_TARGET_DIR || "/var/lib/que/backups";
 // Honor EVIDENCE_TARGET_DIR (the drill script's variable): an operator who
 // drills to a persistent path produces evidence this surface must read.
-// The default lives inside the git checkout, where drill evidence is
-// untracked by design and does not survive a fresh deploy or git clean.
+// The default is the durable host path, shared with the deployed
+// application: it survives fresh deploys and git clean, unlike the
+// checkout directory, and is not subject to /tmp reaping.
 const EVIDENCE_DIR = path.resolve(
   process.cwd(),
-  process.env.EVIDENCE_TARGET_DIR || "docs/evidence/dr-rehearsals",
+  process.env.EVIDENCE_TARGET_DIR || "/var/lib/que/dr-evidence",
 );
 
 async function assertSuperAdmin(
