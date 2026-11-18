@@ -105,6 +105,7 @@ exit 0
 `;
 
   const PSQL_STUB = `#!/usr/bin/env bash
+if [ -n "\${PSQL_MARKER:-}" ]; then touch "$PSQL_MARKER"; fi
 for arg in "$@"; do
   if [ "$arg" = "-c" ]; then echo "42"; exit 0; fi
 done
@@ -353,11 +354,13 @@ exit 0
   it("refuses restore without target confirmation, before touching the database", () => {
     const archivePath = findArchive();
     const markerPath = path.join(tmpDir, `pg_restore_marker_noconfirm_${Date.now()}`);
+    const psqlMarkerPath = path.join(tmpDir, `psql_marker_noconfirm_${Date.now()}`);
     const { RESTORE_CONFIRM_TARGET: _dropped, ...envBase } = stubEnv();
     const env = {
       ...envBase,
       BACKUP_TARGET_DIR: tmpDir,
       PG_RESTORE_MARKER: markerPath,
+      PSQL_MARKER: psqlMarkerPath,
     };
     let failed = false;
     try {
@@ -376,7 +379,9 @@ exit 0
       );
     }
     expect(failed).toBe(true);
+    // Neither destructive command ran: no pg_restore, no psql invocation.
     expect(fs.existsSync(markerPath)).toBe(false);
+    expect(fs.existsSync(psqlMarkerPath)).toBe(false);
   });
 
   it("refuses restore with a mismatched target confirmation", () => {
@@ -606,6 +611,9 @@ exit 0
   it("fails closed with exit code 1 if snapshot checksum is tampered", () => {
     const archivePath = findArchive();
     const checksumPath = `${archivePath}.sha256`;
+    const originalSidecar = fs.readFileSync(checksumPath, "utf8");
+    const markerPath = path.join(tmpDir, `pg_restore_marker_tamper_${Date.now()}`);
+    const psqlMarkerPath = path.join(tmpDir, `psql_marker_tamper_${Date.now()}`);
 
     // Tamper with checksum file (mismatched 64-character hash)
     fs.writeFileSync(
@@ -614,8 +622,10 @@ exit 0
     );
 
     const env = {
-      ...process.env,
+      ...stubEnv(),
       BACKUP_TARGET_DIR: tmpDir,
+      PG_RESTORE_MARKER: markerPath,
+      PSQL_MARKER: psqlMarkerPath,
     };
 
     let failed = false;
@@ -625,8 +635,235 @@ exit 0
     } catch (err: any) {
       failed = true;
       expect(err.status).toBe(1);
+    } finally {
+      // Restore the genuine sidecar: later tests share this archive.
+      fs.writeFileSync(checksumPath, originalSidecar);
     }
 
     expect(failed).toBe(true);
+    // The tamper abort happens before any database command runs.
+    expect(fs.existsSync(markerPath)).toBe(false);
+    expect(fs.existsSync(psqlMarkerPath)).toBe(false);
+  });
+
+  it("refuses restore when the checksum sidecar is malformed", () => {
+    const archivePath = findArchive();
+    const checksumPath = `${archivePath}.sha256`;
+    const originalSidecar = fs.readFileSync(checksumPath, "utf8");
+    const markerPath = path.join(tmpDir, `pg_restore_marker_malformed_${Date.now()}`);
+    fs.writeFileSync(checksumPath, "this is not a checksum entry\n");
+    try {
+      let failed = false;
+      try {
+        execSync(
+          `bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}" "${archivePath}"`,
+          {
+            cwd: projectRoot,
+            env: {
+              ...stubEnv(),
+              BACKUP_TARGET_DIR: tmpDir,
+              PG_RESTORE_MARKER: markerPath,
+            },
+            encoding: "utf8",
+            stdio: "pipe",
+          },
+        );
+      } catch (err: any) {
+        failed = true;
+        expect(err.status).toBe(1);
+        expect(String(err.stdout ?? "") + String(err.stderr ?? "")).toContain(
+          "malformed checksum sidecar",
+        );
+      }
+      expect(failed).toBe(true);
+      expect(fs.existsSync(markerPath)).toBe(false);
+    } finally {
+      fs.writeFileSync(checksumPath, originalSidecar);
+    }
+  });
+
+  it("refuses restore when the sidecar has multiple entries", () => {
+    const archivePath = findArchive();
+    const checksumPath = `${archivePath}.sha256`;
+    const originalSidecar = fs.readFileSync(checksumPath, "utf8");
+    fs.writeFileSync(checksumPath, originalSidecar + originalSidecar);
+    try {
+      let failed = false;
+      try {
+        execSync(
+          `bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}" "${archivePath}"`,
+          {
+            cwd: projectRoot,
+            env: { ...stubEnv(), BACKUP_TARGET_DIR: tmpDir },
+            encoding: "utf8",
+            stdio: "pipe",
+          },
+        );
+      } catch (err: any) {
+        failed = true;
+        expect(err.status).toBe(1);
+        expect(String(err.stdout ?? "") + String(err.stderr ?? "")).toContain(
+          "exactly one entry",
+        );
+      }
+      expect(failed).toBe(true);
+    } finally {
+      fs.writeFileSync(checksumPath, originalSidecar);
+    }
+  });
+
+  it("refuses restore when the sidecar names a different archive", () => {
+    const archivePath = findArchive();
+    const checksumPath = `${archivePath}.sha256`;
+    const originalSidecar = fs.readFileSync(checksumPath, "utf8");
+    // A second archive with its own genuine sidecar line. Attaching the
+    // second archive's line to the first archive's sidecar is well-formed
+    // (valid hash, existing file) but identifies the wrong bytes:
+    // sha256sum -c alone would pass it. The identity check must reject it.
+    const otherPath = path.join(tmpDir, `snapshot_other_${Date.now()}.tar.zst`);
+    fs.copyFileSync(archivePath, otherPath);
+    const otherLine = execSync(`sha256sum "${otherPath}"`, { encoding: "utf8" });
+    const markerPath = path.join(tmpDir, `pg_restore_marker_wrongfile_${Date.now()}`);
+    fs.writeFileSync(checksumPath, otherLine);
+    try {
+      let failed = false;
+      try {
+        execSync(
+          `bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}" "${archivePath}"`,
+          {
+            cwd: projectRoot,
+            env: {
+              ...stubEnv(),
+              BACKUP_TARGET_DIR: tmpDir,
+              PG_RESTORE_MARKER: markerPath,
+            },
+            encoding: "utf8",
+            stdio: "pipe",
+          },
+        );
+      } catch (err: any) {
+        failed = true;
+        expect(err.status).toBe(1);
+        expect(String(err.stdout ?? "") + String(err.stderr ?? "")).toContain(
+          "not the archive being restored",
+        );
+      }
+      expect(failed).toBe(true);
+      expect(fs.existsSync(markerPath)).toBe(false);
+    } finally {
+      fs.writeFileSync(checksumPath, originalSidecar);
+      fs.rmSync(otherPath, { force: true });
+    }
+  });
+
+  // Craft an archive with hostile members via python tarfile (tar itself
+  // refuses to create some of these shapes). Returns the archive path.
+  function craftHostileArchive(kind: "escape" | "symlink"): {
+    archivePath: string;
+    escapeTarget: string;
+  } {
+    const hostileDir = fs.mkdtempSync(path.join(os.tmpdir(), "que_test_tm_hostile_"));
+    const scriptPath = path.join(hostileDir, "craft.py");
+    const escapeName = `que_test_escape_probe_${Date.now()}.txt`;
+    const escapeTarget = path.join(os.tmpdir(), escapeName);
+    const archivePath = path.join(
+      hostileDir,
+      `snapshot_hostile_${Date.now()}.tar.gz`,
+    );
+    const program = [
+      "import io, json, tarfile, sys",
+      "kind, out, escape = sys.argv[1], sys.argv[2], sys.argv[3]",
+      "manifest = json.dumps({'commit_sha': 'hostile1', 'dump_file': 'db_fallback.sql'}).encode()",
+      "dump = b'-- hostile dump --'",
+      "with tarfile.open(out, 'w:gz') as tf:",
+      "    for name, data in [('./manifest.json', manifest), ('./db_fallback.sql', dump)]:",
+      "        info = tarfile.TarInfo(name); info.size = len(data)",
+      "        tf.addfile(info, io.BytesIO(data))",
+      "    if kind == 'escape':",
+      "        info = tarfile.TarInfo('../' + escape); info.size = 4",
+      "        tf.addfile(info, io.BytesIO(b'evil'))",
+      "    else:",
+      "        info = tarfile.TarInfo('./evil-link'); info.type = tarfile.SYMTYPE; info.linkname = '/etc/passwd'",
+      "        tf.addfile(info)",
+      "",
+    ].join("\n");
+    writeFileSync(scriptPath, program);
+    execSync(`python3 "${scriptPath}" "${kind}" "${archivePath}" "${escapeName}"`, {
+      encoding: "utf8",
+    });
+    const sidecar = execSync(`sha256sum "${archivePath}"`, { encoding: "utf8" });
+    fs.writeFileSync(`${archivePath}.sha256`, sidecar);
+    return { archivePath, escapeTarget };
+  }
+
+  it("refuses to extract an archive with a parent-directory member", () => {
+    const { archivePath, escapeTarget } = craftHostileArchive("escape");
+    const markerPath = path.join(tmpDir, `pg_restore_marker_escape_${Date.now()}`);
+    expect(fs.existsSync(escapeTarget)).toBe(false);
+    try {
+      let failed = false;
+      try {
+        execSync(
+          `bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}" "${archivePath}"`,
+          {
+            cwd: projectRoot,
+            env: {
+              ...stubEnv(),
+              BACKUP_TARGET_DIR: tmpDir,
+              PG_RESTORE_MARKER: markerPath,
+            },
+            encoding: "utf8",
+            stdio: "pipe",
+          },
+        );
+      } catch (err: any) {
+        failed = true;
+        expect(err.status).toBe(1);
+        expect(String(err.stdout ?? "") + String(err.stderr ?? "")).toContain(
+          "escaping member",
+        );
+      }
+      expect(failed).toBe(true);
+      expect(fs.existsSync(markerPath)).toBe(false);
+      // Nothing escaped: the member was rejected before extraction.
+      expect(fs.existsSync(escapeTarget)).toBe(false);
+    } finally {
+      fs.rmSync(escapeTarget, { force: true });
+      fs.rmSync(path.dirname(archivePath), { recursive: true, force: true });
+    }
+  });
+
+  it("refuses to extract an archive with a symlink member", () => {
+    const { archivePath, escapeTarget } = craftHostileArchive("symlink");
+    const markerPath = path.join(tmpDir, `pg_restore_marker_symlink_${Date.now()}`);
+    try {
+      let failed = false;
+      try {
+        execSync(
+          `bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}" "${archivePath}"`,
+          {
+            cwd: projectRoot,
+            env: {
+              ...stubEnv(),
+              BACKUP_TARGET_DIR: tmpDir,
+              PG_RESTORE_MARKER: markerPath,
+            },
+            encoding: "utf8",
+            stdio: "pipe",
+          },
+        );
+      } catch (err: any) {
+        failed = true;
+        expect(err.status).toBe(1);
+        expect(String(err.stdout ?? "") + String(err.stderr ?? "")).toContain(
+          "link member",
+        );
+      }
+      expect(failed).toBe(true);
+      expect(fs.existsSync(markerPath)).toBe(false);
+    } finally {
+      fs.rmSync(escapeTarget, { force: true });
+      fs.rmSync(path.dirname(archivePath), { recursive: true, force: true });
+    }
   });
 });

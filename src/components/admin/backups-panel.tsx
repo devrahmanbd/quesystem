@@ -161,7 +161,7 @@ export function BackupsPanel() {
               : ""}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            RTO:{" "}
+            Restore-script RTO:{" "}
             {drill?.rtoCompliant === undefined
               ? "—"
               : drill.rtoCompliant

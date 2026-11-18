@@ -114,6 +114,24 @@ cat <<META >"${WORK_DIR}/manifest.json"
 }
 META
 
+# The drill validates the manifest strictly before trusting provenance;
+# validate at write time too, so a malformed manifest never becomes an
+# archive. Without a JSON tool the write proceeds (the drill fails
+# closed later) and the operator is told.
+if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "${WORK_DIR}/manifest.json" || {
+    echo "ERROR: generated manifest.json is invalid JSON; no snapshot written." >&2
+    exit 1
+  }
+elif command -v jq >/dev/null 2>&1; then
+  jq -e . "${WORK_DIR}/manifest.json" >/dev/null || {
+    echo "ERROR: generated manifest.json is invalid JSON; no snapshot written." >&2
+    exit 1
+  }
+else
+  echo "WARNING: no JSON tool available; manifest.json was not validated at write time." >&2
+fi
+
 # 5. Pack and compress. Build under a dot-prefixed staging name, then move
 # atomically into place: a partial archive must never be visible to the
 # restore auto-select glob, and a failed run leaves only a dot-prefixed

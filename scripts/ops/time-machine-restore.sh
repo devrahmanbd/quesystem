@@ -7,10 +7,12 @@
 # point-in-time recovery: WAL archiving is not configured on any QUE stack,
 # so PITR targets are refused rather than pretended.
 #
-# FAILS CLOSED: a missing archive, a failed checksum, a missing database
-# URL, missing pg_restore/psql, or an archive with no database dump all
-# abort with a non-zero exit. There is no simulation mode and no mock
-# archive. (The previous revision created an empty tar when no snapshot
+# FAILS CLOSED: a missing archive, a failed checksum, a malformed sidecar
+# or a sidecar naming a different archive, an archive whose members could
+# escape the extraction directory, a missing database URL, missing
+# pg_restore/psql, or an archive with no database dump all abort with a
+# non-zero exit. There is no simulation mode and no mock archive.
+# (The previous revision created an empty tar when no snapshot
 # existed, ran meaningless ALTER SYSTEM recovery-target statements against
 # a live database, and reported success regardless.)
 #
@@ -63,9 +65,49 @@ echo "=================================================================="
 # 1. Verify checksum integrity when a sidecar exists (failure aborts, before
 # any database is touched). A missing sidecar aborts too: restoring an
 # unverified archive is allowed only with an explicit override.
+#
+# The sidecar itself is validated before it is trusted: it must contain
+# exactly one entry, a 64-hex digest, and a path that resolves to the
+# archive being restored. A sidecar naming a different file (or a
+# malformed sidecar) must never make sha256sum -c pass for the wrong bytes.
+validate_checksum_sidecar() {
+  local sidecar="$1" archive="$2"
+  local line_count line digest recorded_path resolved_recorded resolved_archive
+  line_count="$(grep -c . "$sidecar" 2>/dev/null || echo 0)"
+  if [ "$line_count" != "1" ]; then
+    echo "ERROR: malformed checksum sidecar: expected exactly one entry, found $line_count non-empty lines." >&2
+    return 1
+  fi
+  line="$(head -n 1 "$sidecar")"
+  if [[ ! "$line" =~ ^([0-9a-fA-F]{64})[[:space:]]+(\*)?(.+)$ ]]; then
+    echo "ERROR: malformed checksum sidecar: expected '<64-hex digest> <path>'." >&2
+    return 1
+  fi
+  digest="${BASH_REMATCH[1]}"
+  recorded_path="${BASH_REMATCH[3]}"
+  recorded_path="${recorded_path%$'\r'}"
+  if [ -z "$recorded_path" ]; then
+    echo "ERROR: malformed checksum sidecar: no file path recorded." >&2
+    return 1
+  fi
+  # Resolve the recorded path the way sha256sum -c would see it: relative
+  # names resolve against the sidecar's directory.
+  case "$recorded_path" in
+    /*) resolved_recorded="$(readlink -f "$recorded_path" 2>/dev/null || echo "$recorded_path")" ;;
+    *) resolved_recorded="$(readlink -f "$(dirname "$sidecar")/$recorded_path" 2>/dev/null || echo "$recorded_path")" ;;
+  esac
+  resolved_archive="$(readlink -f "$archive" 2>/dev/null || echo "$archive")"
+  if [ "$resolved_recorded" != "$resolved_archive" ]; then
+    echo "ERROR: checksum sidecar names '$recorded_path', not the archive being restored; refusing to verify the wrong bytes." >&2
+    return 1
+  fi
+  return 0
+}
+
 CHECKSUM_FILE="${SNAPSHOT_ARCHIVE}.sha256"
 if [ -f "$CHECKSUM_FILE" ]; then
   echo "Verifying SHA-256 integrity checksum..."
+  validate_checksum_sidecar "$CHECKSUM_FILE" "$SNAPSHOT_ARCHIVE" || exit 1
   if command -v sha256sum >/dev/null 2>&1; then
     sha256sum --strict -c "$CHECKSUM_FILE" || { echo "ERROR: checksum verification failed." >&2; exit 1; }
   elif command -v shasum >/dev/null 2>&1; then
@@ -108,15 +150,84 @@ command -v psql >/dev/null 2>&1 || {
   exit 1
 }
 
-# 2. Extract archive to an ephemeral workspace (failure aborts)
+# 2. Extract archive to an ephemeral workspace (failure aborts).
+# Before extracting, validate every member: absolute paths, parent-
+# directory (..) components, and symlink/hardlink members can escape
+# the workspace (a link planted inside the archive would let a later
+# member write outside it). Rejection happens before any byte is
+# written. The listing uses the same decompression path as extraction.
+validate_archive_members() {
+  local archive="$1"
+  local report_file
+  report_file="$(mktemp -t que_members_XXXXXX)"
+  local -a st
+  # The listing pipeline must not trigger set -e: a corrupt archive is a
+  # validation failure to report, not a bare exit. Capture per-command
+  # statuses explicitly (PIPESTATUS is lost across command substitution).
+  set +e
+  local list_failed=0 awk_failed=0
+  if [[ "$archive" == *.zst ]] && command -v zstd >/dev/null 2>&1; then
+    zstd -dc "$archive" 2>/dev/null | tar -tvf - 2>/dev/null | awk '
+      {
+        type = substr($1, 1, 1)
+        name = $6; for (i = 7; i <= NF; i++) name = name " " $i
+        sub(/ -> .*/, "", name)
+        if (type == "l" || type == "h") { print "link member: " name; bad = 1 }
+        else if (name ~ /^\// || name == ".." || name ~ /(^|\/)\.\.(\/|$)/) { print "escaping member: " name; bad = 1 }
+      }
+      END { if (bad) exit 1 }
+    ' > "$report_file"
+    st=("${PIPESTATUS[@]}")
+    [ "${st[0]:-1}" -ne 0 ] || [ "${st[1]:-1}" -ne 0 ] && list_failed=1
+    [ "${st[2]:-1}" -ne 0 ] && awk_failed=1
+  else
+    tar -tvzf "$archive" 2>/dev/null | awk '
+      {
+        type = substr($1, 1, 1)
+        name = $6; for (i = 7; i <= NF; i++) name = name " " $i
+        sub(/ -> .*/, "", name)
+        if (type == "l" || type == "h") { print "link member: " name; bad = 1 }
+        else if (name ~ /^\// || name == ".." || name ~ /(^|\/)\.\.(\/|$)/) { print "escaping member: " name; bad = 1 }
+      }
+      END { if (bad) exit 1 }
+    ' > "$report_file"
+    st=("${PIPESTATUS[@]}")
+    [ "${st[0]:-1}" -ne 0 ] && list_failed=1
+    [ "${st[1]:-1}" -ne 0 ] && awk_failed=1
+  fi
+  set -e
+  if [ "$list_failed" -ne 0 ]; then
+    echo "ERROR: archive member listing failed (archive unreadable or corrupt); refusing to extract." >&2
+    rm -f "$report_file"
+    return 1
+  fi
+  if [ "$awk_failed" -ne 0 ]; then
+    echo "ERROR: archive member validation failed; refusing to extract." >&2
+    cat "$report_file" >&2
+    rm -f "$report_file"
+    return 1
+  fi
+  rm -f "$report_file"
+  return 0
+}
+
 RESTORE_WORK_DIR="$(mktemp -d -t que_restore_XXXXXX)"
 trap 'rm -rf "$RESTORE_WORK_DIR"' EXIT
+
+validate_archive_members "$SNAPSHOT_ARCHIVE" || exit 1
 
 echo "Extracting snapshot to workspace..."
 if [[ "$SNAPSHOT_ARCHIVE" == *.zst ]] && command -v zstd >/dev/null 2>&1; then
   zstd -dc "$SNAPSHOT_ARCHIVE" | tar --no-same-owner -xf - -C "$RESTORE_WORK_DIR"
 else
   tar --no-same-owner -xzf "$SNAPSHOT_ARCHIVE" -C "$RESTORE_WORK_DIR"
+fi
+
+# Defense in depth: extraction must not have left links behind. A symlink
+# inside the workspace could redirect a later read/write outside it.
+if [ -n "$(find "$RESTORE_WORK_DIR" -type l -print -quit 2>/dev/null)" ]; then
+  echo "ERROR: archive extraction produced symlinks inside the workspace; refusing to restore." >&2
+  exit 1
 fi
 
 # 3. Read manifest

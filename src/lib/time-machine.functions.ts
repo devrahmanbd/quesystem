@@ -85,19 +85,36 @@ export function byNewestFirst(
 /** A drill is fresh for 30 days. Older evidence is displayed as stale, never as current health. */
 export const DRILL_FRESHNESS_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** Parse a drill timestamp (YYYYMMDD_HHMMSSZ) to epoch milliseconds, or null. */
+/** Parse a drill timestamp (YYYYMMDD_HHMMSSZ) to epoch milliseconds, or null.
+ * Ranges are validated and the parsed date must round-trip: Date.UTC
+ * normalizes out-of-range components (month 13, February 30), so a
+ * normalize-and-compare step rejects non-calendar timestamps. */
 export function parseDrillTimestamp(timestamp: string): number | null {
   const match = /^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})Z$/.exec(timestamp);
   if (!match) return null;
-  const ms = Date.UTC(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-    Number(match[4]),
-    Number(match[5]),
-    Number(match[6]),
-  );
-  return Number.isFinite(ms) ? ms : null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  if (month < 1 || month > 12) return null;
+  if (day < 1 || day > 31) return null;
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  const ms = Date.UTC(year, month - 1, day, hour, minute, second);
+  if (!Number.isFinite(ms)) return null;
+  const roundTrip = new Date(ms);
+  if (
+    roundTrip.getUTCFullYear() !== year ||
+    roundTrip.getUTCMonth() !== month - 1 ||
+    roundTrip.getUTCDate() !== day ||
+    roundTrip.getUTCHours() !== hour ||
+    roundTrip.getUTCMinutes() !== minute ||
+    roundTrip.getUTCSeconds() !== second
+  ) {
+    return null;
+  }
+  return ms;
 }
 
 export function isDrillEvidenceFresh(
@@ -130,12 +147,46 @@ export function deriveVaultHealthStatus(input: {
   return "HEALTHY_OPTIMAL";
 }
 
+/** Tables the drill must measure. A document missing any of them is incomplete. */
+const REQUIRED_DRILL_TABLES = [
+  "companies",
+  "customer_accounts",
+  "bookings",
+  "services",
+  "staff_members",
+  "conversation_sessions",
+  "conversation_messages",
+  "visitor_personas",
+] as const;
+
+const COMMIT_ID_PATTERN = /^[0-9a-zA-Z._-]+$/;
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isCountOrNull(value: unknown): value is number | null {
+  return value === null || isNonNegativeInteger(value);
+}
+
 /**
  * Parse one drill-evidence JSON document, validating the complete schema.
  * Returns null for malformed content, a non-object document, an empty
- * file, a missing or mistyped field, or a status outside the known
- * vocabulary: unusable evidence is no evidence. In particular, a bare
- * {"status": "SUCCESS"} must never read as a healthy drill.
+ * file, a missing or mistyped field, an unknown status, an invalid
+ * commit identifier, an unsupported schema version, or any inconsistency
+ * between the stored status and the measured fields: unusable evidence
+ * is no evidence. In particular, a bare {"status": "SUCCESS"} must never
+ * read as a healthy drill, and a document claiming SUCCESS while its
+ * restore exit, checksum, missing-table, unverified-table, table-count,
+ * or row-count fields say otherwise is rejected outright. The same rule
+ * runs in reverse: a FAILURE document whose measured fields are all
+ * green is equally inconsistent, because the drill's verdict is computed
+ * from exactly these fields. The stored status is never trusted alone.
+ *
+ * Schema versions: documents without schema_version are legacy (written
+ * before versioning) and are validated by the same field rules; a
+ * present schema_version must be exactly 1. Any other version is
+ * unsupported and rejected.
  */
 export function parseDrillEvidenceFile(
   content: string,
@@ -150,7 +201,15 @@ export function parseDrillEvidenceFile(
     return null;
   }
   const record = parsed as Record<string, unknown>;
-  if (typeof record.drill_id !== "string" || record.drill_id.length === 0) {
+
+  if ("schema_version" in record && record.schema_version !== 1) {
+    return null;
+  }
+  if (
+    typeof record.drill_id !== "string" ||
+    !record.drill_id.startsWith("drill_") ||
+    record.drill_id.length <= "drill_".length
+  ) {
     return null;
   }
   if (
@@ -160,9 +219,26 @@ export function parseDrillEvidenceFile(
     return null;
   }
   if (
-    typeof record.duration_seconds !== "number" ||
-    !Number.isFinite(record.duration_seconds) ||
-    record.duration_seconds < 0
+    typeof record.commit_sha !== "string" ||
+    record.commit_sha === "unknown" ||
+    record.commit_sha.length > 128 ||
+    !COMMIT_ID_PATTERN.test(record.commit_sha)
+  ) {
+    return null;
+  }
+  if (typeof record.snapshot_archive !== "string" || record.snapshot_archive.length === 0) {
+    return null;
+  }
+  if (typeof record.environment !== "string" || record.environment.length === 0) {
+    return null;
+  }
+  if (!isNonNegativeInteger(record.duration_seconds)) {
+    return null;
+  }
+  if (
+    typeof record.rto_target_seconds !== "number" ||
+    !Number.isFinite(record.rto_target_seconds) ||
+    record.rto_target_seconds <= 0
   ) {
     return null;
   }
@@ -172,6 +248,83 @@ export function parseDrillEvidenceFile(
   if (record.status !== "SUCCESS" && record.status !== "FAILURE") {
     return null;
   }
+  if (!isNonNegativeInteger(record.restore_exit)) {
+    return null;
+  }
+  const checksum = record.checksum_verified;
+  if (
+    checksum !== true &&
+    checksum !== false &&
+    checksum !== "true" &&
+    checksum !== "false" &&
+    checksum !== "no_sidecar"
+  ) {
+    return null;
+  }
+  if (!isCountOrNull(record.table_count)) {
+    return null;
+  }
+  if (!isNonNegativeInteger(record.tables_verified_count)) {
+    return null;
+  }
+  if (
+    !Array.isArray(record.tables_missing) ||
+    !record.tables_missing.every((t) => typeof t === "string" && t.length > 0)
+  ) {
+    return null;
+  }
+  if (
+    !Array.isArray(record.tables_unverified) ||
+    !record.tables_unverified.every((t) => typeof t === "string" && t.length > 0)
+  ) {
+    return null;
+  }
+  if (
+    !record.row_counts ||
+    typeof record.row_counts !== "object" ||
+    Array.isArray(record.row_counts)
+  ) {
+    return null;
+  }
+  const rowCounts = record.row_counts as Record<string, unknown>;
+  for (const table of REQUIRED_DRILL_TABLES) {
+    if (!(table in rowCounts)) return null;
+  }
+  for (const value of Object.values(rowCounts)) {
+    if (!isCountOrNull(value)) return null;
+  }
+  if (!isCountOrNull(record.fk_set_null_count)) {
+    return null;
+  }
+  if (
+    record.smoke_probe !== "not_run" &&
+    record.smoke_probe !== "not_applicable" &&
+    record.smoke_probe !== "passed" &&
+    record.smoke_probe !== "failed"
+  ) {
+    return null;
+  }
+
+  // Consistency: the stored status must equal the verdict the measured
+  // fields imply. SUCCESS requires a zero restore exit, a verified
+  // checksum, no missing or unverifiable tables, a positive measured
+  // table count, and a numeric count for every required table.
+  const checksumVerified = checksum === true || checksum === "true";
+  const countsNumeric = REQUIRED_DRILL_TABLES.every(
+    (table) => isNonNegativeInteger(rowCounts[table]),
+  );
+  const checksGreen =
+    record.restore_exit === 0 &&
+    checksumVerified &&
+    (record.tables_missing as unknown[]).length === 0 &&
+    (record.tables_unverified as unknown[]).length === 0 &&
+    typeof record.table_count === "number" &&
+    record.table_count > 0 &&
+    countsNumeric;
+  if ((record.status === "SUCCESS") !== checksGreen) {
+    return null;
+  }
+
   return {
     drillId: record.drill_id,
     timestamp: record.timestamp,
@@ -329,7 +482,11 @@ export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
     // 3. Query visitor personas
     const visitorPersonasCount = await exactCount("visitor_personas");
 
-    // 4. Latest drill evidence (newest well-formed rehearsal JSON, else null)
+    // 4. Latest drill evidence: the NEWEST rehearsal JSON only. If the
+    // newest file is malformed or inconsistent, there is no usable
+    // current evidence — falling back to an older SUCCESS would report
+    // stale health as current. A malformed newest file yields null
+    // (DEGRADED), never an older file's verdict.
     let lastDrillEvidence: VaultMetrics["lastDrillEvidence"] = null;
     if (fs.existsSync(EVIDENCE_DIR)) {
       const evidenceFiles = fs
@@ -338,17 +495,14 @@ export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
         .sort()
         .reverse();
 
-      for (const file of evidenceFiles) {
+      const newest = evidenceFiles[0];
+      if (newest) {
         try {
-          const parsed = parseDrillEvidenceFile(
-            fs.readFileSync(path.join(EVIDENCE_DIR, file), "utf8"),
+          lastDrillEvidence = parseDrillEvidenceFile(
+            fs.readFileSync(path.join(EVIDENCE_DIR, newest), "utf8"),
           );
-          if (parsed) {
-            lastDrillEvidence = parsed;
-            break;
-          }
         } catch {
-          // Ignore unreadable files; an older well-formed file may follow.
+          lastDrillEvidence = null;
         }
       }
     }

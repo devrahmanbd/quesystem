@@ -110,7 +110,14 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
           typeof evidence.fk_set_null_count === "number",
       ).toBe(true);
       expect(typeof evidence.checksum_verified).toBe("string");
-      expect(["not_applicable"]).toContain(evidence.smoke_probe);
+      expect(["not_run"]).toContain(evidence.smoke_probe);
+      expect(evidence.schema_version).toBe(1);
+      expect(typeof evidence.image).toBe("string");
+      expect(
+        evidence.postgres_version === null ||
+          typeof evidence.postgres_version === "string",
+      ).toBe(true);
+      expect(evidence.tool_versions).toBeTypeOf("object");
       expect(evidence).toHaveProperty("tables_unverified");
       expect(Array.isArray(evidence.tables_unverified)).toBe(true);
       expect(evidence.row_counts).toBeTypeOf("object");
