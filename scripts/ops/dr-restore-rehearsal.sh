@@ -64,6 +64,12 @@
 #   DR_APP_DIR + DR_KONG_CONFIG: required for the Tier-2 application
 #   server check (checkout dir holding .output/server/index.mjs, and a
 #   Kong declarative config file, mounted read-only).
+#   DR_KONG_ENTRYPOINT: optional stack entrypoint script. Set it when
+#   the Kong config is a template holding $VAR placeholders: the drill
+#   then mounts the template at /home/kong/temp.yml, runs the
+#   entrypoint as the container command, and passes the substitution
+#   keys via a mode-600 env file. Without it the config is mounted
+#   directly as the declarative config.
 #   DR_APP_NODE (default node), DR_PGRST_IMAGE, DR_KONG_IMAGE,
 #   DR_PGRST_TIMEOUT_SECONDS (default 30), DR_KONG_TIMEOUT_SECONDS
 #   (default 30), DR_APP_TIMEOUT_SECONDS (default 90),
@@ -582,20 +588,52 @@ if [ "$DR_APP_CHECK" != "0" ]; then
       else
         KONG_CONTAINER_NAME="que_drill_kong_${RAND_SUFFIX}"
         echo "Launching disposable Kong container ($KONG_IMAGE, DB-less)..."
-        if ! KONG_RUN_OUT="$(docker run -d --name "$KONG_CONTAINER_NAME" \
-          --network "$NETWORK_NAME" \
-          -e KONG_DATABASE=off \
-          -e KONG_DECLARATIVE_CONFIG=/usr/local/kong/kong.yml \
-          -e KONG_ROUTER_FLAVOR=expressions \
-          -e KONG_PROXY_LISTEN=0.0.0.0:8000 \
-          -e "KONG_PLUGINS=request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function,rate-limiting" \
-          -v "$DR_KONG_CONFIG:/usr/local/kong/kong.yml:ro" \
-          -p 127.0.0.1::8000 \
-          "$KONG_IMAGE" 2>&1)"; then
-          KONG_CHECK="failed"
-          echo "Application check: Kong tier failed (Kong container failed to launch)." >&2
-          echo "$KONG_RUN_OUT" >&2
+        KONG_DOCKER_ARGS=(
+          -d --name "$KONG_CONTAINER_NAME"
+          --network "$NETWORK_NAME"
+          -e KONG_DATABASE=off
+          -e KONG_DECLARATIVE_CONFIG=/usr/local/kong/kong.yml
+          -e KONG_ROUTER_FLAVOR=expressions
+          -e KONG_PROXY_LISTEN=0.0.0.0:8000
+          -e "KONG_PLUGINS=request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function,rate-limiting"
+        )
+        KONG_CMD_SUFFIX=()
+        if [ -n "${DR_KONG_ENTRYPOINT:-}" ]; then
+          if [ ! -f "$DR_KONG_ENTRYPOINT" ]; then
+            KONG_CHECK="failed"
+            echo "Application check: Kong tier failed (DR_KONG_ENTRYPOINT file not found)." >&2
+          else
+            # The stack's Kong template holds $VAR placeholders (API keys,
+            # dashboard credentials) that only the stack's own entrypoint
+            # substitutes. Mounting the raw template as the declarative
+            # config makes Kong reject every real key, so reproduce the
+            # stack's launch: template at /home/kong/temp.yml, the
+            # entrypoint as the container command, and the substitution
+            # keys via a mode-600 env file, never on the docker argv.
+            KONG_ENV_FILE="$MEASURE_DIR/kong.env"
+            printf 'SUPABASE_ANON_KEY=%s\n' "$DR_APP_ANON_KEY" > "$KONG_ENV_FILE"
+            if [ -n "${DR_APP_SERVICE_KEY:-}" ]; then
+              printf 'SUPABASE_SERVICE_KEY=%s\n' "$DR_APP_SERVICE_KEY" >> "$KONG_ENV_FILE"
+            fi
+            chmod 600 "$KONG_ENV_FILE"
+            KONG_DOCKER_ARGS+=(
+              --entrypoint /bin/sh
+              -v "$DR_KONG_CONFIG:/home/kong/temp.yml:ro"
+              -v "$DR_KONG_ENTRYPOINT:/home/kong/kong-entrypoint.sh:ro"
+              --env-file "$KONG_ENV_FILE"
+            )
+            KONG_CMD_SUFFIX=(/home/kong/kong-entrypoint.sh)
+          fi
         else
+          KONG_DOCKER_ARGS+=(-v "$DR_KONG_CONFIG:/usr/local/kong/kong.yml:ro")
+        fi
+        if [ "$KONG_CHECK" != "failed" ]; then
+          KONG_DOCKER_ARGS+=(-p 127.0.0.1::8000)
+          if ! KONG_RUN_OUT="$(docker run "${KONG_DOCKER_ARGS[@]}" "$KONG_IMAGE" "${KONG_CMD_SUFFIX[@]}" 2>&1)"; then
+            KONG_CHECK="failed"
+            echo "Application check: Kong tier failed (Kong container failed to launch)." >&2
+            echo "$KONG_RUN_OUT" >&2
+          else
           KONG_PORT_LINE="$(docker port "$KONG_CONTAINER_NAME" 8000 2>/dev/null | head -n 1)"
           case "$KONG_PORT_LINE" in
             127.0.0.1:*) KONG_PORT="${KONG_PORT_LINE##*:}" ;;
@@ -616,6 +654,7 @@ if [ "$DR_APP_CHECK" != "0" ]; then
               echo "Application check: Kong tier failed (no valid plans response through Kong within the timeout)." >&2
             fi
           fi
+        fi
         fi
       fi
       if [ "$KONG_CHECK" = "passed" ]; then

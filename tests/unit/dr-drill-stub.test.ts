@@ -230,6 +230,7 @@ exit "\${PG_RESTORE_EXIT:-0}"
   const listenerPidFile = path.join(tmpRoot, "listener.pid");
   const appFixtureDir = path.join(tmpRoot, "app-fixture");
   const kongFixture = path.join(tmpRoot, "kong-fixture.yml");
+  const entrypointFixture = path.join(tmpRoot, "kong-entrypoint-fixture.sh");
 
   function killListener() {
     try {
@@ -281,6 +282,7 @@ exit "\${PG_RESTORE_EXIT:-0}"
     fs.mkdirSync(path.join(appFixtureDir, ".output", "server"), { recursive: true });
     writeFileSync(path.join(appFixtureDir, ".output", "server", "index.mjs"), "");
     writeFileSync(kongFixture, "# fixture kong config\n");
+    writeFileSync(entrypointFixture, "#!/bin/sh\n# fixture kong entrypoint\n");
   });
 
   beforeEach(() => {
@@ -961,5 +963,49 @@ exit "\${PG_RESTORE_EXIT:-0}"
     expect(dockerLog).not.toContain("docker stop ");
     expect(dockerLog).not.toContain("docker rm ");
     expect(dockerLog).not.toContain("docker network rm ");
+  });
+
+  it("entrypoint mode mounts the template and passes keys via an env file", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status } = runDrill(
+      archive,
+      evidence,
+      { DR_KONG_ENTRYPOINT: entrypointFixture },
+      runDir,
+    );
+    expect(status).toBe(0);
+    const doc = readEvidence(evidence);
+    expect(doc.app_recovery).toBe("passed");
+    const dockerLog = fs.readFileSync(path.join(runDir, "docker.log"), "utf8");
+    expect(dockerLog).toContain("/home/kong/temp.yml");
+    expect(dockerLog).toContain("/home/kong/kong-entrypoint.sh");
+    expect(dockerLog).toContain("--entrypoint");
+    expect(dockerLog).toContain("--env-file");
+    // The substitution keys travel via the env file, never on argv.
+    expect(dockerLog).not.toContain("test-anon-key");
+  });
+
+  it("a missing entrypoint file fails the Kong tier without launching it", () => {
+    const { runDir, backups, evidence } = freshDirs();
+    const archive = buildFixture({ dir: backups });
+    const { status, output } = runDrill(
+      archive,
+      evidence,
+      { DR_KONG_ENTRYPOINT: path.join(runDir, "no-such-entrypoint.sh") },
+      runDir,
+    );
+    expect(status).toBe(1);
+    expect(output).toContain("DR_KONG_ENTRYPOINT file not found");
+    const doc = readEvidence(evidence);
+    expect(doc.status).toBe("SUCCESS");
+    expect(doc.app_recovery).toBe("failed");
+    expect(doc.app_check_detail).toEqual({
+      postgrest: "passed",
+      kong: "failed",
+      app_server: "not_run",
+    });
+    const dockerLog = fs.readFileSync(path.join(runDir, "docker.log"), "utf8");
+    expect(dockerLog).not.toContain("kong:3.9.1");
   });
 });
