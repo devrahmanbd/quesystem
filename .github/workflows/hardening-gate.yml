@@ -70,7 +70,10 @@ jobs:
         env:
           PUBLIC_SITE_URL: http://localhost:4321
         run: |
-          bash scripts/abuse-war-game.sh http://localhost:4321 || true
+          # No preview server is started by this job yet: the war-game has
+          # no live target and fails visibly until one is wired (17.3 §4).
+          # Its failure must never be suppressed back to green.
+          bash scripts/abuse-war-game.sh http://localhost:4321
 
       - name: Upload war-game report
         if: always()
@@ -172,7 +175,7 @@ jobs:
 
   # ── Production launch gate (Phase 31) ──────────────────────────────────────
   launch-gate:
-    name: Production launch gate (Phase 31 — 32 gates)
+    name: Production launch gate (Phase 31 — 37 gates)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -211,7 +214,9 @@ jobs:
     if: always()
     steps:
       - name: Check gate status
+        shell: bash
         run: |
+          set -euo pipefail
           echo "Gate status: ${{ needs.gate.result }}"
           echo "War-game status: ${{ needs.war-game.result }}"
           echo "Security-ops status: ${{ needs.security-ops.result }}"
@@ -220,3 +225,11 @@ jobs:
           echo "Rate-limit status: ${{ needs.rate-limit-tiers.result }}"
           echo "Tenant-isolation status: ${{ needs.tenant-isolation.result }}"
           echo "Launch-gate status: ${{ needs.launch-gate.result }}"
+          [[ "${{ needs.gate.result }}" == "success" ]]
+          [[ "${{ needs.war-game.result }}" == "success" ]]
+          [[ "${{ needs.security-ops.result }}" == "success" ]]
+          [[ "${{ needs.compliance.result }}" == "success" ]]
+          [[ "${{ needs.failure-matrices.result }}" == "success" ]]
+          [[ "${{ needs.rate-limit-tiers.result }}" == "success" ]]
+          [[ "${{ needs.tenant-isolation.result }}" == "success" ]]
+          [[ "${{ needs.launch-gate.result }}" == "success" ]]

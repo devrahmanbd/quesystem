@@ -25,7 +25,6 @@ jobs:
         run: k6 run --summary-export=k6-summary.json tests/load/api-admin.k6.js
       - name: Run booking k6 suite
         run: k6 run --summary-export=k6-booking.json tests/load/booking.k6.js
-        continue-on-error: true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -8,7 +8,7 @@
 |------|---------|
 | Dev server | `bun run dev` (http://localhost:8080) |
 | Lint | `bunx eslint .` |
-| Typecheck | `bunx tsc --noEmit` (non-blocking in CI — `|| true`) |
+| Typecheck | `bash scripts/check-tsc-baseline.sh` (blocking in CI: the real compiler runs, diagnostics are preserved, and any error site beyond the committed baseline fails) |
 | Unit tests | `bun run test` → `vitest run tests/unit` |
 | Formal spec | `bun run test:spec` (TLC model check; skips cleanly without Java) |
 | UI exploration | `bun run test:bombadil` (Bombadil vs staging, 2m, read-only) |
@@ -21,7 +21,7 @@
 | Release gate | `bun run test:release:gate` (contracts + build + git diff check; not the full launch gate) |
 | Full launch evidence | `bun run tests/scripts/run-launch-gate.ts` (37 checks; required skips/failures must block) |
 
-**Package manager:** `bun` for local dev. `pnpm@9.15.5` for Docker/CI production builds (`package.json` declares `packageManager: "pnpm@9.15.5"`). The Dockerfile uses `pnpm install --frozen-lockfile`. Do not mix.
+**Package manager:** `bun` for local dev and CI (`bun install --frozen-lockfile` against `bun.lock`). `pnpm@9.15.5` for Docker production builds only (the Dockerfile uses `pnpm install --frozen-lockfile` against `pnpm-lock.yaml`; `package.json` declares `packageManager: "pnpm@9.15.5"`). Do not mix. The pnpm lockfile is stale (Sep 10) and its refresh is TODO 0.12; CI does not use it.
 
 **Node:** `>=22.0.0 <23`
 

@@ -37,14 +37,17 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: TypeScript validation
-        run: bunx tsc --noEmit || true
+      - name: TypeScript validation (baseline — regressions fail)
+        run: bash scripts/check-tsc-baseline.sh
 
       - name: Lint
         run: bunx eslint .
 
       - name: Unit and security contract tests
-        run: bun run test -- --reporter=dot
+        run: |
+          set -euo pipefail
+          mkdir -p tests/.artifacts
+          bun run test -- --reporter=dot 2>&1 | tee tests/.artifacts/unit-tests.log
 
       - name: Dependency audit
         run: bun pm audit
@@ -69,6 +72,8 @@ jobs:
           path: |
             /tmp/que-review/*.log
             docs/security-*.md
+            tests/.artifacts/unit-tests.log
+            tests/.artifacts/tsc-diagnostics.log
           if-no-files-found: ignore
           retention-days: 14
 
@@ -138,12 +143,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in VITE_SUPABASE_URL; do
+          missing=0
+          for name in VITE_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Missing required test secret: $name"
-              echo "::warning::Skipping tests dependent on $name" && continue
+              missing=1
             fi
           done
+          if [[ "$missing" -ne 0 ]]; then
+            echo "::error::Seeded E2E gate cannot run without its test secrets."
+            exit 1
+          fi
 
       - name: Seed disposable multi-tenant database
         run: bun run tests/scripts/seed-test-data.ts
@@ -161,8 +171,9 @@ jobs:
             fi
             sleep 1
           done
+          echo "::error::Production-style server did not become healthy within 30s; see the server log."
           cat /tmp/que-e2e-server.log
-          echo "::warning::Skipping tests dependent on $name" && continue
+          exit 1
 
       - name: Run release smoke gate
         run: bun run test:e2e:release-smoke
@@ -209,6 +220,7 @@ jobs:
             if [[ "${{ needs.e2e-security-gate.result }}" == "skipped" && "${{ github.event_name }}" == "pull_request" && "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]]; then
               echo "E2E security gate skipped for an untrusted fork because GitHub does not expose repository secrets."
             else
-              echo "::warning::Skipping tests dependent on $name" && continue
+              echo "::error::E2E security gate result is '${{ needs.e2e-security-gate.result }}'; required gate did not succeed."
+              exit 1
             fi
           fi
