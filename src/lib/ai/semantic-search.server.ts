@@ -7,7 +7,7 @@
  * - Returns top-k relevant knowledge chunks with source attribution and confidence score.
  */
 
-import { generateNemotronEmbedding, cosineSimilarity } from "@/lib/ai/openrouter-client.server";
+import { generateGatewayEmbedding, cosineSimilarity } from "@/lib/ai/gateway-client.server";
 
 export interface SemanticMatchResult {
   id: string;
@@ -31,7 +31,7 @@ export async function searchSemanticKnowledge(
   }
 
   // 1. Generate dense query embedding vector
-  const [queryVector] = await generateNemotronEmbedding([query.trim()]);
+  const [queryVector] = await generateGatewayEmbedding(companyId, [query.trim()]);
   if (!queryVector || queryVector.length === 0) {
     return { matches: [], topConfidence: 0.0 };
   }

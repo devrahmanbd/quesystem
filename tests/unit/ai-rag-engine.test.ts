@@ -3,9 +3,9 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mock OpenRouter embedding generator
-vi.mock("@/lib/ai/openrouter-client.server", () => ({
-  generateNemotronEmbedding: vi.fn(),
+// Mock gateway embedding generator (RAG routes through the gateway)
+vi.mock("@/lib/ai/gateway-client.server", () => ({
+  generateGatewayEmbedding: vi.fn(),
   cosineSimilarity: vi.fn((a: number[], b: number[]) => {
     if (a.length !== b.length || a.length === 0) return 0;
     let dot = 0, normA = 0, normB = 0;
@@ -19,7 +19,7 @@ vi.mock("@/lib/ai/openrouter-client.server", () => ({
   }),
 }));
 
-import { generateNemotronEmbedding } from "@/lib/ai/openrouter-client.server";
+import { generateGatewayEmbedding } from "@/lib/ai/gateway-client.server";
 import {
   formatServiceKnowledgeChunk,
   formatStaffKnowledgeChunk,
@@ -64,7 +64,7 @@ describe("RAG Engine — Knowledge Base Indexer", () => {
   });
 
   it("prepares records and calls embedding generator", async () => {
-    (generateNemotronEmbedding as any).mockResolvedValueOnce([[0.1, 0.2], [0.3, 0.4]]);
+    (generateGatewayEmbedding as any).mockResolvedValueOnce([[0.1, 0.2], [0.3, 0.4]]);
 
     const items = [
       { title: "T1", content: "C1", category: "faq" as const },
@@ -86,7 +86,7 @@ describe("RAG Engine — Semantic Vector Search", () => {
 
   it("computes cosine similarities and returns top-k ordered matches", async () => {
     // Mock query embedding: unit vector [1, 0]
-    (generateNemotronEmbedding as any).mockResolvedValueOnce([[1, 0]]);
+    (generateGatewayEmbedding as any).mockResolvedValueOnce([[1, 0]]);
 
     const mockRows = [
       { id: "k1", title: "Cancellation Policy", content: "Free cancellation up to 24h", category: "policy", embedding: [0.9, 0.1] },

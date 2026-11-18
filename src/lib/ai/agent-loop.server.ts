@@ -2,7 +2,7 @@
  * Autonomous ReAct Execution Loop (Track 2: Phase 8.2)
  *
  * Responsibilities:
- * - Coordinates multi-turn reasoning and tool invocation loops using `nvidia/nemotron-3-ultra-550b-a55b:free`.
+ * - Coordinates multi-turn reasoning and tool invocation loops using the resolved gateway/direct model (default `nvidia/nemotron-3-ultra-550b-a55b:free`).
  * - Enforces hard ceiling of 5 iterations per turn to eliminate runaway loops.
  * - Circuit breaker: immediately halts execution if `agent_paused = true` (human takeover active).
  * - Integrates Atropos pre-execution guardrails (injection & distress detection).
@@ -10,9 +10,9 @@
  */
 
 import {
-  callOpenRouterChat,
+  callGatewayChat,
   type ChatMessage,
-} from "@/lib/ai/openrouter-client.server";
+} from "@/lib/ai/gateway-client.server";
 import {
   ACTION_TOOLS,
   executeActionTool,
@@ -150,7 +150,7 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
   while (iteration < maxIterations) {
     iteration++;
 
-    const completion = await callOpenRouterChat({
+    const completion = await callGatewayChat(companyId, {
       messages,
       tools: ACTION_TOOLS,
       tool_choice: "auto",
