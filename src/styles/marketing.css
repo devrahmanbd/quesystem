@@ -7,6 +7,9 @@
 /* Hallmark · waive 77 · close bands are one line and an action once per page, and questions sections hold three or more disclosure rows in the narrow booking container · the QUE sections keep reading measure instead of stretching to fill the container */
 /* Hallmark · waive 79 · sections separate at the locked 96px rhythm across the QUE pages · DESIGN.md locks the section spacing, so the booking sections separate by surface and rule rather than by varied air */
 /* Hallmark · waive 44c · hero: custom named in the stamp · the QUE text heroes carry the headline, one sentence, and the action, and the booking content follows at the locked rhythm */
+/* v2 · direction: the working floor · hero: book-led full-width · rail: time-anchored narrative · views: split ledger on dark */
+/* v2 · heading restructure: the v1 section headings were restructured into the time-rail and views compositions; every link, field, handler, and claim is preserved and mapped in the v2 handoff */
+/* v2 · motion: none on the first build · CSS hover transitions only; the hero entrance is deferred, not needed for the static premium test */
 /*
  * QUE marketing stylesheet. DESIGN.md is the locked system: every colour and
  * face below is its token, under --mkt-* names, because the monolith's --que-*
@@ -881,15 +884,22 @@ body {
 }
 
 /* Links. Text links take the darkest blue in the family, which passes
-   4.5:1 on white; the action blue is reserved for filled controls. */
+   4.5:1 on white; the action blue is reserved for filled controls. The
+   hover underline draws from the left (hand-rolled line-hover pattern);
+   the static state is unchanged. */
 .mkt-link {
   color: var(--mkt-blue-active);
   font-weight: 600;
   text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .mkt-link:hover {
-  text-decoration: underline;
+  background-size: 100% 1px;
 }
 
 /* Icons. One library, currentColor, never in a colored tile. Status
@@ -1567,6 +1577,216 @@ body {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-1) var(--space-3);
+}
+
+/* v2: the working floor. Book-led hero, time-rail narrative, split views.
+   All v2 classes use the --mkt-* tokens above; no new palette, no new faces. */
+
+/* Hero. Copy first, then the book at full container width. */
+.mkt-v2-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.mkt-v2-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 800px;
+  min-width: 0;
+}
+
+.mkt-v2-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .mkt-v2-hero-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* The demo note sets the expectation the v1 button did not: the demo
+   action opens the contact form. */
+.mkt-v2-demo-note {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mkt-muted);
+  max-width: 60ch;
+  margin: 0;
+}
+
+.mkt-v2-hero > figure {
+  min-width: 0;
+}
+
+/* The book carries the one restrained elevation on the page. */
+.mkt-v2-book {
+  box-shadow: var(--mkt-shadow-soft);
+}
+
+/* Workline. The real product's three signal segments, as the book's
+   header strip: Now, Next, At risk. Sentence case, never tracked caps. */
+.mkt-v2-workline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-bottom: 1px solid var(--mkt-hairline);
+}
+
+@media (min-width: 768px) {
+  .mkt-v2-workline {
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mkt-v2-workline-label {
+  display: flex;
+  align-items: center;
+  padding: var(--space-4) var(--space-6);
+  font-family: var(--mkt-font-display);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mkt-ink);
+}
+
+.mkt-v2-workline-seg {
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+@media (min-width: 768px) {
+  .mkt-v2-workline-seg {
+    border-top: 0;
+    border-left: 1px solid var(--mkt-hairline);
+  }
+}
+
+.mkt-v2-workline-seg-name {
+  display: block;
+  font-family: var(--mkt-font-data);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mkt-ink);
+}
+
+.mkt-v2-workline-seg-name--risk {
+  color: var(--mkt-warning-text);
+}
+
+.mkt-v2-workline-seg-entry {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--mkt-body);
+  overflow-wrap: break-word;
+}
+
+/* Time rail. A genuine ordered sequence: time, title, mechanism. The
+   mono time column is the rail; no decorative rule is drawn. */
+.mkt-v2-rail {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+.mkt-v2-rail-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2) var(--space-8);
+  padding-block: var(--space-8);
+  border-bottom: 1px solid var(--mkt-hairline);
+}
+
+@media (min-width: 768px) {
+  .mkt-v2-rail-item {
+    grid-template-columns: 88px minmax(0, 4fr) minmax(0, 8fr);
+    align-items: baseline;
+  }
+}
+
+.mkt-v2-rail-time {
+  font-family: var(--mkt-font-data);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--mkt-ink);
+}
+
+.mkt-v2-rail-note {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mkt-muted);
+}
+
+/* Views. Statement left (sticky on desktop), ledger rows right, on dark. */
+.mkt-v2-views {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+}
+
+@media (min-width: 1024px) {
+  .mkt-v2-views {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-16);
+    align-items: start;
+  }
+
+  .mkt-v2-views-intro {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+.mkt-v2-views-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.mkt-v2-views-rows {
+  border-top: 1px solid var(--mkt-dark-2);
+}
+
+.mkt-v2-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-8);
+  border-bottom: 1px solid var(--mkt-dark-2);
+}
+
+@media (min-width: 768px) {
+  .mkt-v2-view {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-8);
+    align-items: start;
+  }
+}
+
+.mkt-v2-view .mkt-title {
+  color: var(--mkt-on-dark);
+}
+
+.mkt-v2-view-surface {
+  margin: var(--space-1) 0 0;
+  font-family: var(--mkt-font-data);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mkt-on-dark-muted);
 }
 
 /* Reduced motion collapses every transition to nothing. */
