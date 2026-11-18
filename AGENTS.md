@@ -85,6 +85,67 @@ gate that runs `check.sh`. A missing Java/TLC toolchain is reported as
 skipped in the artifact but is NOT release evidence: required skipped
 gates block the overall verdict. A skipped check is never a pass.
 
+
+## AI-assisted engineering (model- and vendor-neutral)
+
+These instructions apply equally to human contributors and to every AI
+coding agent, IDE assistant, model, CLI, or autonomous software agent.
+QUE does not mandate Gemini, Codex, Muse, Claude, or any particular
+provider, model family, editor, or agent runtime. Use whichever approved
+tool is effective for the task; the engineering and evidence requirements
+do not change with the tool.
+
+- **Canonical instructions:** This file is the repository-wide source of
+  engineering rules. An agent may also read tool-specific instruction
+  files, but must not let them weaken or contradict this file. Keep any
+  tool-specific adapter short and refer back to `AGENTS.md`; do not fork
+  the engineering policy into vendor-specific copies.
+- **Treat generated work as untrusted:** Model output, code, tests,
+  migrations, shell commands, package changes, configuration, summaries,
+  and claimed test results are proposals until independently inspected
+  or executed. Fluency and confidence are not evidence.
+- **Understand before editing:** Read this file and the relevant source,
+  callers, migrations, policies, tests, TODO/roadmap entries, and
+  operational documentation. Establish the requested behavior,
+  invariants, affected boundaries, failure modes, and acceptance tests
+  before changing code.
+- **Plan proportionately:** For a small isolated change, state the
+  intended change and test. For a cross-cutting or Class A change, write
+  down the invariants, threat/failure scenarios, migration and rollback
+  plan, and verification matrix before implementation.
+- **Tests must be discriminating:** Add regression tests that fail on
+  the defect being fixed. Prefer independent oracles and real boundaries
+  where required. Do not test only that a mock returns what the test
+  configured it to return. Do not weaken assertions, security controls,
+  CSP, RLS, or release gates to obtain a green result.
+- **Independent review:** For important changes, request an adversarial
+  review that starts from the requirement and diff, not the implementer's
+  explanation. A second model/provider can add diversity but is optional;
+  different model names do not guarantee independent reasoning. Humans
+  remain responsible for review and release authorization.
+- **Respect tool and environment boundaries:** Use least privilege.
+  Read-only inspection is the default. Do not access, expose, copy, or
+  place secrets in prompts, source, fixtures, logs, or reports. Do not
+  mutate production data, run destructive commands, change protected
+  infrastructure, merge, or deploy without explicit authorization for
+  that operation. Never assume a tool is available or that an action
+  succeeded; verify its actual result.
+- **Report execution honestly:** For every relevant check, report its
+  exact command, target commit, environment, exit status, and artifact
+  location. Distinguish passed, failed, skipped, flaky, blocked, and
+  not-run. Do not infer execution from a file's existence or from a
+  previous run. A skipped required check is not a pass.
+- **No self-certification:** An agent may propose code and summarize
+  evidence, but cannot approve its own work, waive required checks, or
+  authorize a production release. Human owners retain those decisions.
+- **Finish with a useful handoff:** Summarize changed files, behavioral
+  impact, tests actually run, results, known limitations, unresolved
+  risks, and commit/PR reference. Do not claim completion beyond the
+  evidence collected.
+
+The model or agent can change from task to task. These requirements,
+security boundaries, and release standards cannot.
+
 ## Architecture
 
 - **Framework:** TanStack Start (React 19, Vite 8, Nitro SSR)
