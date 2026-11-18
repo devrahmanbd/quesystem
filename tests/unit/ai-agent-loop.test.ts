@@ -3,13 +3,12 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mock OpenRouter client
-vi.mock("@/lib/ai/openrouter-client.server", () => ({
-  callOpenRouterChat: vi.fn(),
-  DEFAULT_CHAT_MODEL: "nvidia/nemotron-3-ultra-550b-a55b:free",
+// Mock gateway client (agent loop routes through the gateway)
+vi.mock("@/lib/ai/gateway-client.server", () => ({
+  callGatewayChat: vi.fn(),
 }));
 
-import { callOpenRouterChat } from "@/lib/ai/openrouter-client.server";
+import { callGatewayChat } from "@/lib/ai/gateway-client.server";
 import { executeActionTool, isValidPhone } from "../../src/lib/ai/action-tools.server";
 import { runAgentTurn } from "../../src/lib/ai/agent-loop.server";
 
@@ -123,7 +122,7 @@ describe("ReAct Execution Loop", () => {
 
     expect(result.paused).toBe(true);
     expect(result.finalContent).toContain("A human representative has taken over");
-    expect(callOpenRouterChat).not.toHaveBeenCalled();
+    expect(callGatewayChat).not.toHaveBeenCalled();
   });
 
   it("intercepts prompt injection attempts without calling LLM", async () => {
@@ -148,7 +147,7 @@ describe("ReAct Execution Loop", () => {
     });
 
     expect(result.finalContent).toContain("unable to process requests that attempt to override system policies");
-    expect(callOpenRouterChat).not.toHaveBeenCalled();
+    expect(callGatewayChat).not.toHaveBeenCalled();
   });
 
   it("executes ReAct reasoning loop with tool call and returns grounded answer", async () => {
@@ -170,7 +169,7 @@ describe("ReAct Execution Loop", () => {
     };
 
     // 1st LLM turn calls tool check_availability_slots
-    (callOpenRouterChat as any)
+    (callGatewayChat as any)
       .mockResolvedValueOnce({
         choices: [
           {

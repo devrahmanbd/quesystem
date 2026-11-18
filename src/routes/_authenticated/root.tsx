@@ -78,6 +78,14 @@ import {
   seedPlatformSettings,
   testAiProviderConnection,
 } from "@/lib/platform-settings.functions";
+import {
+  addGatewayModelFn,
+  deleteGatewayModelFn,
+  getGatewayConsoleState,
+  grantCompanyCreditFn,
+  revokeCompanyKeyFn,
+  setCompanyAiModelsFn,
+} from "@/lib/ai/gateway.functions";
 import { useSupportRealtime } from "@/hooks/use-support-realtime";
 import { findNewUserMessages, playSupportChime } from "@/lib/support-chime";
 
@@ -1321,7 +1329,7 @@ function SettingsPanel() {
           <div>
             <h3 className="font-display text-lg">AI Provider & Autonomous Agent Status</h3>
             <p className="text-xs text-muted-foreground">
-              Powered by OpenRouter Free Tier: Nvidia Nemotron-3 Ultra 550B (Reasoning & ReAct) and Llama Nemotron Embed VL 1B (Embeddings).
+              Routed through the LiteLLM gateway when configured (Claude, ChatGPT, OpenRouter, QUE-provided credits, bring-your-own keys); otherwise direct OpenRouter. The probe reports the active path.
             </p>
           </div>
           <button
@@ -1333,7 +1341,7 @@ function SettingsPanel() {
               testAiMut.mutate();
             }}
           >
-            {testAiMut.isPending ? "Testing Connection…" : "Test OpenRouter Connection"}
+            {testAiMut.isPending ? "Testing Connection…" : "Test AI Connection"}
           </button>
         </div>
 
@@ -1349,7 +1357,7 @@ function SettingsPanel() {
               <div className="space-y-1">
                 <div className="font-semibold flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
-                  Connection Successful! OpenRouter API key is active.
+                  Connection Successful! {aiTestResult.provider === "gateway" ? "LiteLLM gateway" : "Direct OpenRouter"} is active.
                 </div>
                 <div>Chat Model: <span className="font-mono">{aiTestResult.chatModel}</span> ({aiTestResult.chatLatencyMs}ms)</div>
                 <div>Embedding Model: <span className="font-mono">{aiTestResult.embeddingModel}</span> ({aiTestResult.embeddingLatencyMs}ms)</div>
@@ -1369,6 +1377,8 @@ function SettingsPanel() {
           </div>
         )}
       </div>
+
+      <GatewayPanel />
 
       {Object.entries(groups).map(([cat, rows]) => (
         <div key={cat} className="space-y-2">
@@ -1511,6 +1521,410 @@ function SettingsPanel() {
           Add setting
         </button>
       </div>
+    </div>
+  );
+}
+
+function GatewayPanel() {
+  const qc = useQueryClient();
+  const getState = useServerFn(getGatewayConsoleState);
+  const addModel = useServerFn(addGatewayModelFn);
+  const delModel = useServerFn(deleteGatewayModelFn);
+  const grant = useServerFn(grantCompanyCreditFn);
+  const revoke = useServerFn(revokeCompanyKeyFn);
+  const setModels = useServerFn(setCompanyAiModelsFn);
+  const { data: state, isLoading } = useQuery({
+    queryKey: ["gateway-console-state"],
+    queryFn: () => getState(),
+    refetchInterval: 30_000,
+  });
+  const [notice, setNotice] = useState<string | null>(null);
+  const [modelForm, setModelForm] = useState({
+    modelName: "",
+    providerModel: "",
+    apiKey: "",
+    apiBase: "",
+    customProvider: "",
+  });
+  const [grantForm, setGrantForm] = useState({ companyId: "", budgetUsd: "" });
+  const [overrideForm, setOverrideForm] = useState({
+    companyId: "",
+    chatModel: "",
+    embeddingModel: "",
+  });
+  const invalidate = () =>
+    qc.invalidateQueries({ queryKey: ["gateway-console-state"] });
+  const addMut = useMutation({
+    mutationFn: (input: {
+      modelName: string;
+      providerModel: string;
+      apiKey: string;
+      apiBase?: string | null;
+      customProvider?: string | null;
+    }) => addModel({ data: input }),
+    onSuccess: (r: any) => {
+      setNotice(`Model ${r?.modelName} added to the gateway.`);
+      setModelForm({
+        modelName: "",
+        providerModel: "",
+        apiKey: "",
+        apiBase: "",
+        customProvider: "",
+      });
+      invalidate();
+    },
+    onError: (err: any) => setNotice(err.message || "Add model failed"),
+  });
+  const delMut = useMutation({
+    mutationFn: (modelId: string) => delModel({ data: { modelId } }),
+    onSuccess: () => {
+      setNotice("Model deleted from the gateway.");
+      invalidate();
+    },
+    onError: (err: any) => setNotice(err.message || "Delete model failed"),
+  });
+  const grantMut = useMutation({
+    mutationFn: (input: { companyId: string; budgetUsd: number }) =>
+      grant({ data: input }),
+    onSuccess: (r: any) => {
+      setNotice(
+        `Credit granted: $${r?.budgetUsd} budget${r?.previousKeyOrphaned ? " (previous undecryptable key could not be revoked; it stays orphaned in the gateway)" : ""}.`,
+      );
+      invalidate();
+    },
+    onError: (err: any) => setNotice(err.message || "Grant failed"),
+  });
+  const revokeMut = useMutation({
+    mutationFn: (companyId: string) => revoke({ data: { companyId } }),
+    onSuccess: () => {
+      setNotice("Company key revoked.");
+      invalidate();
+    },
+    onError: (err: any) => setNotice(err.message || "Revoke failed"),
+  });
+  const modelsMut = useMutation({
+    mutationFn: (input: {
+      companyId: string;
+      chatModel: string | null;
+      embeddingModel: string | null;
+    }) => setModels({ data: input }),
+    onSuccess: () => {
+      setNotice("Company models saved.");
+      invalidate();
+    },
+    onError: (err: any) => setNotice(err.message || "Save failed"),
+  });
+
+  if (isLoading)
+    return (
+      <p className="text-sm text-muted-foreground">Loading gateway state…</p>
+    );
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+      <div>
+        <h3 className="font-display text-lg">LiteLLM Gateway &amp; AI Credits</h3>
+        <p className="text-xs text-muted-foreground">
+          {state?.gatewayConfigured
+            ? state.live
+              ? "Gateway is live. Provider models below are served through it; per-company credit grants create LiteLLM virtual keys with budgets."
+              : "Gateway is configured (AI_GATEWAY_URL) but unreachable. Check the gateway deployment."
+            : "No gateway configured (AI_GATEWAY_URL unset): QUE uses direct OpenRouter. Set the gateway URL in the deployment environment to enable routing, credits, and bring-your-own keys."}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Platform defaults — chat:{" "}
+          <span className="font-mono">{state?.platformChatModel}</span> · embedding:{" "}
+          <span className="font-mono">{state?.platformEmbeddingModel}</span>
+        </p>
+      </div>
+
+      {notice && (
+        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs">
+          {notice}
+        </div>
+      )}
+
+      {state?.gatewayConfigured && state.live && (
+        <>
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium">Gateway models</h4>
+            {state.models.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No deployments. Add one below.
+              </p>
+            ) : (
+              <div className="overflow-hidden rounded-xl border border-border">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/30 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2">Name</th>
+                      <th className="px-3 py-2">Provider model</th>
+                      <th className="px-3 py-2">API base</th>
+                      <th className="px-3 py-2 w-24">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.models.map((m: any) => (
+                      <tr key={m.id} className="border-t border-border">
+                        <td className="px-3 py-2 font-mono text-xs">{m.name}</td>
+                        <td className="px-3 py-2 font-mono text-xs">
+                          {m.providerModel}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-xs">
+                          {m.apiBase ?? "—"}
+                        </td>
+                        <td className="px-3 py-2">
+                          <button
+                            type="button"
+                            className="rounded border border-border px-2 py-1 text-xs text-destructive"
+                            onClick={() => {
+                              if (confirm(`Delete gateway model ${m.name}?`))
+                                delMut.mutate(m.id);
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <input
+                className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                placeholder="Model name (e.g. gpt-4o-mini)"
+                value={modelForm.modelName}
+                onChange={(e) =>
+                  setModelForm({ ...modelForm, modelName: e.target.value })
+                }
+              />
+              <input
+                className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                placeholder="Provider model (e.g. openai/gpt-4o-mini)"
+                value={modelForm.providerModel}
+                onChange={(e) =>
+                  setModelForm({ ...modelForm, providerModel: e.target.value })
+                }
+              />
+              <input
+                type="password"
+                className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                placeholder="Provider API key"
+                value={modelForm.apiKey}
+                onChange={(e) =>
+                  setModelForm({ ...modelForm, apiKey: e.target.value })
+                }
+              />
+              <input
+                className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                placeholder="API base (optional, custom endpoints)"
+                value={modelForm.apiBase}
+                onChange={(e) =>
+                  setModelForm({ ...modelForm, apiBase: e.target.value })
+                }
+              />
+              <input
+                className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                placeholder="Provider (optional, e.g. anthropic)"
+                value={modelForm.customProvider}
+                onChange={(e) =>
+                  setModelForm({ ...modelForm, customProvider: e.target.value })
+                }
+              />
+              <button
+                type="button"
+                className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                disabled={
+                  addMut.isPending ||
+                  !modelForm.modelName ||
+                  !modelForm.providerModel ||
+                  !modelForm.apiKey
+                }
+                onClick={() =>
+                  addMut.mutate({
+                    modelName: modelForm.modelName.trim(),
+                    providerModel: modelForm.providerModel.trim(),
+                    apiKey: modelForm.apiKey,
+                    apiBase: modelForm.apiBase.trim() || null,
+                    customProvider: modelForm.customProvider.trim() || null,
+                  })
+                }
+              >
+                {addMut.isPending ? "Adding…" : "Add model"}
+              </button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Provider keys are stored in the gateway only, never in QUE. The
+              gateway model name is what companies request; keep it identical
+              to the provider model id when the deployment is the platform
+              default.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium">
+              Per-company credits &amp; models
+            </h4>
+            {state.grants.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No companies yet.</p>
+            ) : (
+              <div className="overflow-hidden rounded-xl border border-border">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/30 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2">Company</th>
+                      <th className="px-3 py-2">Key</th>
+                      <th className="px-3 py-2">Budget (USD)</th>
+                      <th className="px-3 py-2">Spent (USD)</th>
+                      <th className="px-3 py-2">Chat model</th>
+                      <th className="px-3 py-2">Embedding model</th>
+                      <th className="px-3 py-2">BYO</th>
+                      <th className="px-3 py-2 w-28">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.grants.map((g: any) => (
+                      <tr key={g.companyId} className="border-t border-border">
+                        <td className="px-3 py-2">
+                          {g.companyName ?? g.companyId.slice(0, 8)}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-xs">
+                          {g.keyPrefix ?? "—"}
+                        </td>
+                        <td className="px-3 py-2">{g.creditBudget ?? "—"}</td>
+                        <td className="px-3 py-2">{g.spend ?? "—"}</td>
+                        <td className="px-3 py-2 font-mono text-xs">
+                          {g.chatModel ?? "default"}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-xs">
+                          {g.embeddingModel ?? "default"}
+                        </td>
+                        <td className="px-3 py-2 text-xs">
+                          {g.byoProvider ?? "—"}
+                        </td>
+                        <td className="px-3 py-2">
+                          {g.keyPrefix && (
+                            <button
+                              type="button"
+                              className="rounded border border-border px-2 py-1 text-xs text-destructive"
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    `Revoke the AI key for ${g.companyName ?? g.companyId.slice(0, 8)}?`,
+                                  )
+                                )
+                                  revokeMut.mutate(g.companyId);
+                              }}
+                            >
+                              Revoke key
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <select
+                className="rounded border border-border bg-background px-2 py-1.5 text-xs"
+                value={grantForm.companyId}
+                onChange={(e) =>
+                  setGrantForm({ ...grantForm, companyId: e.target.value })
+                }
+              >
+                <option value="">Select company…</option>
+                {state.grants.map((g: any) => (
+                  <option key={g.companyId} value={g.companyId}>
+                    {g.companyName ?? g.companyId.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                placeholder="Budget USD"
+                inputMode="decimal"
+                value={grantForm.budgetUsd}
+                onChange={(e) =>
+                  setGrantForm({ ...grantForm, budgetUsd: e.target.value })
+                }
+              />
+              <button
+                type="button"
+                className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                disabled={
+                  grantMut.isPending ||
+                  !grantForm.companyId ||
+                  !(Number(grantForm.budgetUsd) > 0)
+                }
+                onClick={() =>
+                  grantMut.mutate({
+                    companyId: grantForm.companyId,
+                    budgetUsd: Number(grantForm.budgetUsd),
+                  })
+                }
+              >
+                {grantMut.isPending ? "Granting…" : "Grant / update budget"}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <select
+                className="rounded border border-border bg-background px-2 py-1.5 text-xs"
+                value={overrideForm.companyId}
+                onChange={(e) =>
+                  setOverrideForm({
+                    ...overrideForm,
+                    companyId: e.target.value,
+                  })
+                }
+              >
+                <option value="">Select company…</option>
+                {state.grants.map((g: any) => (
+                  <option key={g.companyId} value={g.companyId}>
+                    {g.companyName ?? g.companyId.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                placeholder="Chat model (empty = platform default)"
+                value={overrideForm.chatModel}
+                onChange={(e) =>
+                  setOverrideForm({ ...overrideForm, chatModel: e.target.value })
+                }
+              />
+              <input
+                className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                placeholder="Embedding model (empty = platform default)"
+                value={overrideForm.embeddingModel}
+                onChange={(e) =>
+                  setOverrideForm({
+                    ...overrideForm,
+                    embeddingModel: e.target.value,
+                  })
+                }
+              />
+              <button
+                type="button"
+                className="rounded bg-foreground px-3 py-1.5 text-xs text-background disabled:opacity-50"
+                disabled={modelsMut.isPending || !overrideForm.companyId}
+                onClick={() =>
+                  modelsMut.mutate({
+                    companyId: overrideForm.companyId,
+                    chatModel: overrideForm.chatModel.trim() || null,
+                    embeddingModel: overrideForm.embeddingModel.trim() || null,
+                  })
+                }
+              >
+                {modelsMut.isPending ? "Saving…" : "Save company models"}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

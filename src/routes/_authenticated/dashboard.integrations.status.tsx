@@ -8,9 +8,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { useState } from "react";
 
 import { DashboardShell } from "@/components/dashboard-shell";
 import { disconnectStaffCalendar, getIntegrationStatus } from "@/lib/integrations.functions";
+import {
+  getTenantAiSettingsFn,
+  listTenantGatewayModelsFn,
+  removeTenantByoKeyFn,
+  saveTenantByoKeyFn,
+  setTenantChatModelFn,
+} from "@/lib/ai/gateway.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/integrations/status")({
   head: () => ({ meta: [{ title: "Integration status — Que" }] }),
@@ -90,7 +98,258 @@ function StatusPage() {
             <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[38rem] text-sm"><thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground"><tr><th className="p-3">Label</th><th className="p-3">Kind</th><th className="p-3">Status</th><th className="p-3">Last sync</th><th className="p-3">Events</th></tr></thead><tbody>{data.feeds.map((feed: any) => <tr key={feed.id} className="border-t border-border"><td className="p-3">{feed.label}</td><td className="p-3 text-muted-foreground uppercase">{feed.kind}</td><td className="p-3"><StatusBadge status={feed.sync_status} error={feed.last_sync_error} /></td><td className="p-3 text-muted-foreground">{timeAgo(feed.last_sync_at)}</td><td className="p-3">{feed.last_sync_event_count}</td></tr>)}</tbody></table></div>
           )}
         </section>
+        <AiProviderSection />
       </div>
     </DashboardShell>
+  );
+}
+
+const BYO_MODEL_HINTS: Record<string, string> = {
+  openrouter: "OpenRouter model id, e.g. openai/gpt-4o-mini",
+  openai: "OpenAI model id, e.g. gpt-4o-mini",
+  anthropic: "Anthropic model id, e.g. claude-sonnet-4-5",
+  custom: "Model id served by your endpoint",
+};
+
+function AiProviderSection() {
+  const getSettings = useServerFn(getTenantAiSettingsFn);
+  const listModels = useServerFn(listTenantGatewayModelsFn);
+  const saveByo = useServerFn(saveTenantByoKeyFn);
+  const removeByo = useServerFn(removeTenantByoKeyFn);
+  const setModel = useServerFn(setTenantChatModelFn);
+  const queryClient = useQueryClient();
+  const settingsQuery = useQuery({
+    queryKey: ["tenant-ai-settings"],
+    queryFn: () => getSettings(),
+    refetchInterval: 30_000,
+  });
+  const modelsQuery = useQuery({
+    queryKey: ["tenant-gateway-models"],
+    queryFn: () => listModels(),
+  });
+  const [byo, setByo] = useState({
+    provider: "openrouter",
+    apiKey: "",
+    model: "",
+    baseUrl: "",
+  });
+  const [chatModel, setChatModel] = useState<string | null>(null);
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ["tenant-ai-settings"] });
+    void queryClient.invalidateQueries({ queryKey: ["tenant-gateway-models"] });
+  };
+  const saveByoMut = useMutation({
+    mutationFn: () =>
+      saveByo({
+        data: {
+          provider: byo.provider as "openrouter" | "openai" | "anthropic" | "custom",
+          apiKey: byo.apiKey,
+          model: byo.model.trim(),
+          baseUrl: byo.baseUrl.trim() || null,
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Bring-your-own key saved");
+      setByo({ provider: "openrouter", apiKey: "", model: "", baseUrl: "" });
+      invalidate();
+    },
+    onError: (error: Error) => toast.error(error.message || "Save failed"),
+  });
+  const removeByoMut = useMutation({
+    mutationFn: () => removeByo(),
+    onSuccess: () => {
+      toast.success("Bring-your-own key removed");
+      invalidate();
+    },
+    onError: (error: Error) => toast.error(error.message || "Remove failed"),
+  });
+  const modelMut = useMutation({
+    mutationFn: (value: string | null) =>
+      setModel({ data: { chatModel: value } }),
+    onSuccess: () => {
+      toast.success("Chat model saved");
+      setChatModel(null);
+      invalidate();
+    },
+    onError: (error: Error) => toast.error(error.message || "Save failed"),
+  });
+
+  if (settingsQuery.isLoading)
+    return (
+      <p className="text-sm text-muted-foreground">Loading AI settings…</p>
+    );
+  const settings = settingsQuery.data;
+  if (!settings?.companyId) return null;
+  const models: string[] = modelsQuery.data?.models ?? [];
+  const selectedModel =
+    chatModel ?? (settings.chatModelOverridden ? settings.chatModel : "");
+
+  return (
+    <section>
+      <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        AI provider
+      </h2>
+      <div className="space-y-3 rounded-xl border border-border p-4 text-sm">
+        <p className="text-muted-foreground">
+          {settings.byoProvider ? (
+            <>
+              Bring your own key is active (
+              <span className="capitalize">{settings.byoProvider}</span>). The
+              support agent chats through your provider key.
+            </>
+          ) : (
+            <>
+              QUE-provided AI
+              {settings.keyPrefix ? (
+                <>
+                  {" "}
+                  with a credit grant (key{" "}
+                  <span className="font-mono text-xs">
+                    {settings.keyPrefix}
+                  </span>
+                  )
+                </>
+              ) : null}
+              . The support agent chats through the platform default models.
+            </>
+          )}
+        </p>
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <div>
+            Chat model:{" "}
+            <span className="font-mono text-foreground">
+              {settings.chatModel}
+            </span>
+          </div>
+          <div>
+            Embedding model:{" "}
+            <span className="font-mono text-foreground">
+              {settings.embeddingModel}
+            </span>
+          </div>
+          {settings.creditBudget != null && (
+            <div>
+              Credit budget: ${settings.creditBudget}
+              {settings.spend != null ? <> · spent: ${settings.spend}</> : null}
+            </div>
+          )}
+          {!settings.gatewayConfigured && (
+            <div>
+              No AI gateway is configured for this deployment; the agent uses
+              direct OpenRouter.
+            </div>
+          )}
+        </div>
+
+        {settings.canManage && (
+          <>
+            <div className="space-y-2 border-t border-border pt-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Bring your own key
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Your provider key is stored in the AI gateway only, never in
+                QUE. Saving replaces any previous bring-your-own key.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <select
+                  className="rounded border border-border bg-background px-2 py-1.5 text-xs"
+                  value={byo.provider}
+                  onChange={(e) =>
+                    setByo({ ...byo, provider: e.target.value })
+                  }
+                >
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="openai">OpenAI (ChatGPT)</option>
+                  <option value="anthropic">Anthropic (Claude)</option>
+                  <option value="custom">Custom (OpenAI-compatible)</option>
+                </select>
+                <input
+                  type="password"
+                  className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                  placeholder="Provider API key"
+                  value={byo.apiKey}
+                  onChange={(e) => setByo({ ...byo, apiKey: e.target.value })}
+                />
+                <input
+                  className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                  placeholder={BYO_MODEL_HINTS[byo.provider]}
+                  value={byo.model}
+                  onChange={(e) => setByo({ ...byo, model: e.target.value })}
+                />
+                {byo.provider === "custom" && (
+                  <input
+                    className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
+                    placeholder="Base URL, e.g. https://api.example.com/v1"
+                    value={byo.baseUrl}
+                    onChange={(e) =>
+                      setByo({ ...byo, baseUrl: e.target.value })
+                    }
+                  />
+                )}
+                <button
+                  type="button"
+                  className="rounded bg-foreground px-3 py-1.5 text-xs text-background disabled:opacity-50"
+                  disabled={
+                    saveByoMut.isPending ||
+                    !byo.apiKey ||
+                    !byo.model.trim() ||
+                    (byo.provider === "custom" && !byo.baseUrl.trim())
+                  }
+                  onClick={() => saveByoMut.mutate()}
+                >
+                  {saveByoMut.isPending ? "Saving…" : "Save bring-your-own key"}
+                </button>
+                {settings.byoProvider && (
+                  <button
+                    type="button"
+                    className="rounded border border-border px-3 py-1.5 text-xs text-destructive disabled:opacity-50"
+                    disabled={removeByoMut.isPending}
+                    onClick={() => removeByoMut.mutate()}
+                  >
+                    Remove bring-your-own key
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-border pt-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                QUE-provided chat model
+              </h3>
+              {settings.byoProvider ? (
+                <p className="text-xs text-muted-foreground">
+                  Remove your bring-your-own key first: while BYO is active
+                  the chat model is your BYO deployment.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    className="rounded border border-border bg-background px-2 py-1.5 text-xs"
+                    value={selectedModel}
+                    onChange={(e) => setChatModel(e.target.value)}
+                  >
+                    <option value="">Platform default</option>
+                    {models.map((m: string) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="rounded bg-foreground px-3 py-1.5 text-xs text-background disabled:opacity-50"
+                    disabled={modelMut.isPending}
+                    onClick={() => modelMut.mutate(selectedModel || null)}
+                  >
+                    {modelMut.isPending ? "Saving…" : "Save chat model"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

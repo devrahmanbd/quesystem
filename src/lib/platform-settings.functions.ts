@@ -390,7 +390,7 @@ export const testAiProviderConnection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
-    const { testOpenRouterConnection } = await import("@/lib/ai/openrouter-client.server");
-    return await testOpenRouterConnection();
+    const { testAiConnection } = await import("@/lib/ai/gateway-client.server");
+    return await testAiConnection();
   });
 

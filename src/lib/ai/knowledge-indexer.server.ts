@@ -7,7 +7,7 @@
  * - Upserts knowledge vectors into `company_knowledge_base` with publication status.
  */
 
-import { generateNemotronEmbedding } from "@/lib/ai/openrouter-client.server";
+import { generateGatewayEmbedding } from "@/lib/ai/gateway-client.server";
 
 export interface KnowledgeItemInput {
   title: string;
@@ -85,7 +85,7 @@ export async function prepareKnowledgeRecords(
   if (items.length === 0) return [];
 
   const textPayloads = items.map((it) => `${it.title}\n${it.content}`);
-  const embeddings = await generateNemotronEmbedding(textPayloads);
+  const embeddings = await generateGatewayEmbedding(companyId, textPayloads);
 
   return items.map((item, idx) => ({
     company_id: companyId,
