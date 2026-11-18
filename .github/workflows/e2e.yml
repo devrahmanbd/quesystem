@@ -33,12 +33,46 @@ jobs:
       - name: Install Playwright browsers
         run: bunx playwright install --with-deps chromium
 
+      - name: Check test secrets
+        id: secrets
+        run: |
+          set -euo pipefail
+          if [[ -n "${VITE_SUPABASE_URL:-}" && -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Test secrets are missing; the seeded E2E gate cannot run on this event."
+          fi
+
       - name: Seed multi-tenant test data
+        if: steps.secrets.outputs.available == 'true'
         run: bun run tests/scripts/seed-test-data.ts
-        continue-on-error: true
 
       - name: Run E2E via smoke.sh
+        if: steps.secrets.outputs.available == 'true'
         run: bash scripts/ops/smoke.sh --reporter=list
+
+      - name: E2E gate verdict
+        if: always()
+        env:
+          IS_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+          SECRETS_AVAILABLE: ${{ steps.secrets.outputs.available }}
+        run: |
+          set -euo pipefail
+          if [[ "${SECRETS_AVAILABLE:-}" == "true" ]]; then
+            echo "E2E gate executed (secrets present); its own step result stands."
+            exit 0
+          fi
+          if [[ "${IS_FORK_PR:-}" == "true" ]]; then
+            echo "::warning::E2E gate did not run: fork PRs cannot access repository secrets. Static checks only."
+            {
+              echo "## E2E gate: NOT RUN"
+              echo "This is a fork pull request, so repository secrets were unavailable and the seeded E2E gate did not execute."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::E2E gate did not run: required test secrets are missing on a same-repository run."
+          exit 1
 
       - name: Upload Playwright HTML report
         if: always()
@@ -46,6 +80,7 @@ jobs:
         with:
           name: playwright-report
           path: tests/.artifacts/report
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Upload JUnit + JSON results
@@ -56,6 +91,7 @@ jobs:
           path: |
             tests/.artifacts/junit.xml
             tests/.artifacts/results.json
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Upload traces, screenshots, videos
@@ -64,6 +100,7 @@ jobs:
         with:
           name: playwright-failures
           path: tests/.artifacts/results
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Publish JUnit summary
