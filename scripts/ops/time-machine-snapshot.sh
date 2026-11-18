@@ -66,17 +66,22 @@ if [ -f ".env.example" ]; then
   cp .env.example "${WORK_DIR}/config/" 2>/dev/null || true
 fi
 
-# 3. Dump the database (real dump only; both formats failing aborts, no archive)
+# 3. Dump the database (real dump only; both formats failing aborts, no archive).
+# pg_dump diagnostics are echoed on failure, sanitized so a URL-embedded
+# credential can never leak into the log (the redirect order matters: stdout
+# must be duplicated to stderr BEFORE stderr is silenced, or the diagnostic
+# is discarded).
 DUMP_FILE=""
 if pg_dump "$DATABASE_URL" -F c -b -f "${WORK_DIR}/db_cluster.dump" 2>"${WORK_DIR}/pg_dump.err"; then
   DUMP_FILE="db_cluster.dump"
   echo "Database dumped (custom format)."
 elif pg_dump "$DATABASE_URL" >"${WORK_DIR}/db_fallback.sql" 2>"${WORK_DIR}/pg_dump_fallback.err"; then
   DUMP_FILE="db_fallback.sql"
-  echo "Database dumped (plain-text fallback; custom format failed)."
+  echo "Database dumped (plain-text fallback; custom format failed):" >&2
+  sed -E 's#://[^/@]+@#://***@#g' "${WORK_DIR}/pg_dump.err" >&2 || true
 else
   echo "ERROR: pg_dump failed in both formats; no snapshot written." >&2
-  cat "${WORK_DIR}/pg_dump.err" "${WORK_DIR}/pg_dump_fallback.err" 2>/dev/null >&2 || true
+  sed -E 's#://[^/@]+@#://***@#g' "${WORK_DIR}/pg_dump.err" "${WORK_DIR}/pg_dump_fallback.err" >&2 || true
   exit 1
 fi
 DUMP_BYTES="$(wc -c <"${WORK_DIR}/${DUMP_FILE}" | tr -d ' ')"
