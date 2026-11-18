@@ -1,16 +1,24 @@
 /**
  * Super-Admin Time-Machine & Disaster Recovery Server Functions (Phase 17.2)
  *
- * Exposes server functions for:
- * - Listing Time-Machine atomic snapshots (SHA, size, timestamp, checksum)
- * - Triggering manual atomic cluster snapshots
- * - Executing automated restore dry-run drills with ephemeral replica verification
- * - Querying ML Training Vault immortality metrics and GDPR pseudonymization status
+ * READ-ONLY evidence surface. Snapshot, restore, and drill actions run
+ * outside the application boundary (Phase 9 design): operators run the
+ * scripts under scripts/ops/ from the host with a database URL. This module
+ * lists recorded snapshot archives and vault metrics, and reports the
+ * absence of evidence as absence — never as health.
+ *
+ * History (2026-11-18, 17.2 discovery): the previous revision executed the
+ * shell scripts from the app server. That path always produced simulated
+ * snapshots (no DATABASE_URL exists in any service env, so the script wrote
+ * a placeholder file and reported success) and fabricated drill evidence
+ * (hardcoded row counts, unconditional SUCCESS). The execution functions are
+ * retired below; the scripts themselves now fail closed instead of
+ * simulating.
  */
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { execSync } from "node:child_process";
+import { retiredDisasterRecoveryOperation } from "./disaster-recovery-retirement";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -41,7 +49,7 @@ export interface VaultMetrics {
   } | null;
 }
 
-function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 B";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB", "TB"];
@@ -49,23 +57,103 @@ function formatBytes(bytes: number): string {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
+/**
+ * Parse a snapshot archive filename. Well-formed names are
+ * snapshot_<commitSha>_<YYYYMMDD>_<HHMMSSZ>.tar.<ext>. Returns null for
+ * anything else; callers fall back to the file's modification time.
+ */
+export function parseSnapshotFilename(filename: string): {
+  commitSha: string;
+  timestamp: string;
+} | null {
+  const match = /^snapshot_([^_]+)_(\d{8}_\d{6}Z)\.tar\.(zst|gz|xz|bz2)$/.exec(
+    filename,
+  );
+  if (!match) return null;
+  return { commitSha: match[1], timestamp: match[2] };
+}
+
+/** Newest first, by filesystem modification time (the ground truth). */
+export function byNewestFirst(
+  a: { mtimeMs: number },
+  b: { mtimeMs: number },
+): number {
+  return b.mtimeMs - a.mtimeMs;
+}
+
+/**
+ * Derive the vault health label from what was actually observed. Optimal
+ * requires readable counts AND a recorded drill that measured SUCCESS.
+ * Anything else — unreadable counts, no drill evidence, a failed drill —
+ * is DEGRADED. Health is never assumed.
+ */
+export function deriveVaultHealthStatus(input: {
+  countsAvailable: boolean;
+  lastDrillEvidence: { status?: string } | null;
+}): VaultMetrics["vaultHealthStatus"] {
+  if (!input.countsAvailable) return "DEGRADED";
+  if (input.lastDrillEvidence?.status !== "SUCCESS") return "DEGRADED";
+  return "HEALTHY_OPTIMAL";
+}
+
+/**
+ * Parse one drill-evidence JSON document, validating the shape. Returns null
+ * for malformed content, a non-object document, or an empty file: unusable
+ * evidence is no evidence.
+ */
+export function parseDrillEvidenceFile(
+  content: string,
+): VaultMetrics["lastDrillEvidence"] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+  const record = parsed as Record<string, unknown>;
+  return {
+    drillId: typeof record.drill_id === "string" ? record.drill_id : undefined,
+    timestamp:
+      typeof record.timestamp === "string" ? record.timestamp : undefined,
+    durationSeconds:
+      typeof record.duration_seconds === "number"
+        ? record.duration_seconds
+        : undefined,
+    rtoCompliant:
+      typeof record.rto_compliant === "boolean"
+        ? record.rto_compliant
+        : undefined,
+    status: typeof record.status === "string" ? record.status : undefined,
+  };
+}
+
 const BACKUP_DIR = process.env.BACKUP_TARGET_DIR || "/tmp/que_backups";
 const EVIDENCE_DIR = path.resolve(process.cwd(), "docs/evidence/dr-rehearsals");
 
+async function assertSuperAdmin(
+  context: { userId: string; supabase: any },
+): Promise<void> {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "super_admin",
+  });
+  if (!isAdmin) throw new Error("Forbidden: Super Admin access required");
+}
+
 /**
- * List existing Time-Machine snapshots on platform storage.
+ * List recorded Time-Machine snapshot archives on platform storage.
+ * Presence in this list is not a restore guarantee: an archive is only
+ * evidence once a drill has restored it and measured the result.
  */
 export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    // Assert super admin access
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "super_admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden: Super Admin access required");
+    await assertSuperAdmin(context as any);
 
-    const snapshots: SnapshotMeta[] = [];
+    const snapshots: Array<SnapshotMeta & { mtimeMs: number }> = [];
 
     if (fs.existsSync(BACKUP_DIR)) {
       const files = fs.readdirSync(BACKUP_DIR);
@@ -84,20 +172,17 @@ export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
             checksum = fs.readFileSync(checksumPath, "utf8").trim().split(/\s+/)[0] || "N/A";
           }
 
-          // Parse parts from filename: snapshot_<commit>_<timestamp>.tar.<ext>
-          const parts = archive.replace(/\.tar\..*$/, "").split("_");
-          const commitSha = parts[1] || "unknown";
-          const timestamp = parts.slice(2).join("_") || new Date(stat.mtime).toISOString();
-
+          const parsed = parseSnapshotFilename(archive);
           snapshots.push({
             filename: archive,
             filepath: fullPath,
-            commitSha,
-            timestamp,
+            commitSha: parsed?.commitSha ?? "unknown",
+            timestamp: parsed?.timestamp ?? stat.mtime.toISOString(),
             sizeBytes: stat.size,
             sizeFormatted: formatBytes(stat.size),
             hasChecksum,
             checksum,
+            mtimeMs: stat.mtimeMs,
           });
         } catch {
           // Ignore unreadable entries
@@ -105,145 +190,86 @@ export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
       }
     }
 
-    // Sort descending by timestamp/modification time
-    snapshots.sort((a, b) => b.sizeBytes - a.sizeBytes);
+    snapshots.sort(byNewestFirst);
 
-    return { snapshots };
+    return {
+      snapshots: snapshots.map(({ mtimeMs: _mtimeMs, ...meta }) => meta),
+    };
   });
 
 /**
- * Trigger an atomic Time-Machine snapshot.
+ * RETIRED (17.2): snapshot execution runs outside the application boundary.
+ * Kept as an export so stale callers get the explicit 410 instead of a
+ * missing-function error. Operators run scripts/ops/time-machine-snapshot.sh
+ * from the host with DATABASE_URL set.
  */
 export const triggerTimeMachineSnapshot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "super_admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden: Super Admin access required");
-
-    try {
-      const scriptPath = path.resolve(process.cwd(), "scripts/ops/time-machine-snapshot.sh");
-      const currentCommit = execSync("git rev-parse HEAD 2>/dev/null || echo 'manual_admin'", {
-        encoding: "utf8",
-      }).trim();
-
-      const output = execSync(`bash "${scriptPath}" "${currentCommit}"`, {
-        cwd: process.cwd(),
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          BACKUP_TARGET_DIR: BACKUP_DIR,
-        },
-      });
-
-      return {
-        success: true,
-        commitSha: currentCommit,
-        output: output.slice(-500),
-      };
-    } catch (err: any) {
-      return {
-        success: false,
-        error: err.message,
-      };
-    }
+    await assertSuperAdmin(context as any);
+    return retiredDisasterRecoveryOperation();
   });
 
 /**
- * Execute an automated Disaster Recovery restore dry-run drill.
+ * RETIRED (17.2): drill execution runs outside the application boundary.
+ * Kept as an export so stale callers get the explicit 410 instead of a
+ * missing-function error. Operators run scripts/ops/dr-restore-rehearsal.sh
+ * from the host; its evidence JSON is read by getVaultPreservationMetrics.
  */
 export const runRestoreDryRunDrill = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "super_admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden: Super Admin access required");
-
-    try {
-      const scriptPath = path.resolve(process.cwd(), "scripts/ops/dr-restore-rehearsal.sh");
-      const output = execSync(`bash "${scriptPath}"`, {
-        cwd: process.cwd(),
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          BACKUP_TARGET_DIR: BACKUP_DIR,
-        },
-      });
-
-      // Find latest evidence JSON
-      let evidence = null;
-      if (fs.existsSync(EVIDENCE_DIR)) {
-        const evidenceFiles = fs
-          .readdirSync(EVIDENCE_DIR)
-          .filter((f) => f.startsWith("rehearsal_") && f.endsWith(".json"))
-          .sort()
-          .reverse();
-
-        if (evidenceFiles.length > 0) {
-          evidence = JSON.parse(
-            fs.readFileSync(path.join(EVIDENCE_DIR, evidenceFiles[0]), "utf8"),
-          );
-        }
-      }
-
-      return {
-        success: true,
-        evidence,
-        output: output.slice(-600),
-      };
-    } catch (err: any) {
-      return {
-        success: false,
-        error: err.message,
-      };
-    }
+    await assertSuperAdmin(context as any);
+    return retiredDisasterRecoveryOperation();
   });
 
 /**
  * Query ML Training Vault immortality metrics and GDPR pseudonymization status.
+ * Every count query must succeed: a failed read throws instead of returning
+ * manufactured numbers. Drill evidence comes from the newest well-formed
+ * rehearsal JSON, or null when none exists.
  */
 export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "super_admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden: Super Admin access required");
+    await assertSuperAdmin(context as any);
 
     const supabase = context.supabase;
 
-    // 1. Query counts from conversation_sessions
-    const { count: totalSessions } = await supabase
-      .from("conversation_sessions")
-      .select("id", { count: "exact", head: true });
+    type VaultTable =
+      | "conversation_sessions"
+      | "conversation_messages"
+      | "visitor_personas";
 
-    const { count: immortalizedSessions } = await supabase
-      .from("conversation_sessions")
-      .select("id", { count: "exact", head: true })
-      .eq("is_immortalized", true);
+    async function exactCount(
+      table: VaultTable,
+      filter?: (query: any) => any,
+    ): Promise<number> {
+      const query = supabase.from(table).select("id", { count: "exact", head: true });
+      const { count, error } = await (filter ? filter(query) : query);
+      if (error) {
+        throw new Error(`Vault metrics unavailable (${table}): ${error.message}`);
+      }
+      return count ?? 0;
+    }
+
+    // 1. Query counts from conversation_sessions
+    const totalSessions = await exactCount("conversation_sessions");
+    const immortalizedSessions = await exactCount("conversation_sessions", (q) =>
+      q.eq("is_immortalized", true),
+    );
 
     // 2. Query counts from conversation_messages
-    const { count: totalMessages } = await supabase
-      .from("conversation_messages")
-      .select("id", { count: "exact", head: true });
-
-    const { count: pseudonymizedMessages } = await supabase
-      .from("conversation_messages")
-      .select("id", { count: "exact", head: true })
-      .eq("is_pseudonymized", true);
+    const totalMessages = await exactCount("conversation_messages");
+    const pseudonymizedMessages = await exactCount("conversation_messages", (q) =>
+      q.eq("is_pseudonymized", true),
+    );
 
     // 3. Query visitor personas
-    const { count: visitorPersonasCount } = await supabase
-      .from("visitor_personas")
-      .select("id", { count: "exact", head: true });
+    const visitorPersonasCount = await exactCount("visitor_personas");
 
-    // 4. Latest drill evidence
-    let lastDrillEvidence = null;
+    // 4. Latest drill evidence (newest well-formed rehearsal JSON, else null)
+    let lastDrillEvidence: VaultMetrics["lastDrillEvidence"] = null;
     if (fs.existsSync(EVIDENCE_DIR)) {
       const evidenceFiles = fs
         .readdirSync(EVIDENCE_DIR)
@@ -251,31 +277,31 @@ export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
         .sort()
         .reverse();
 
-      if (evidenceFiles.length > 0) {
+      for (const file of evidenceFiles) {
         try {
-          const parsed = JSON.parse(
-            fs.readFileSync(path.join(EVIDENCE_DIR, evidenceFiles[0]), "utf8"),
+          const parsed = parseDrillEvidenceFile(
+            fs.readFileSync(path.join(EVIDENCE_DIR, file), "utf8"),
           );
-          lastDrillEvidence = {
-            drillId: parsed.drill_id,
-            timestamp: parsed.timestamp,
-            durationSeconds: parsed.duration_seconds,
-            rtoCompliant: parsed.rto_compliant,
-            status: parsed.status,
-          };
+          if (parsed) {
+            lastDrillEvidence = parsed;
+            break;
+          }
         } catch {
-          // Ignore parse errors
+          // Ignore unreadable files; an older well-formed file may follow.
         }
       }
     }
 
     return {
-      totalSessions: totalSessions ?? 0,
-      immortalizedSessions: immortalizedSessions ?? totalSessions ?? 0,
-      totalMessages: totalMessages ?? 0,
-      pseudonymizedMessages: pseudonymizedMessages ?? 0,
-      visitorPersonasCount: visitorPersonasCount ?? 0,
-      vaultHealthStatus: "HEALTHY_OPTIMAL" as const,
+      totalSessions,
+      immortalizedSessions,
+      totalMessages,
+      pseudonymizedMessages,
+      visitorPersonasCount,
+      vaultHealthStatus: deriveVaultHealthStatus({
+        countsAvailable: true,
+        lastDrillEvidence,
+      }),
       lastDrillEvidence,
     };
   });

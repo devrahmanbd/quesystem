@@ -1,120 +1,143 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Point-in-Time Recovery (PITR) & Time-Machine Restore Engine (Phase 15.2)
+# Time-Machine Snapshot Restore (operator action, run from the repository root)
 #
-# Supports rolling back database state to any specified snapshot archive
-# or exact point-in-time timestamp using consistent WAL replay.
-# Executes database consistency verification and pre-release health probes.
+# Restores a snapshot archive into the database named by DATABASE_URL and
+# reports the measured outcome. This is a FULL snapshot restore, not
+# point-in-time recovery: WAL archiving is not configured on any QUE stack,
+# so PITR targets are refused rather than pretended.
+#
+# FAILS CLOSED: a missing archive, a failed checksum, a missing database
+# URL, missing pg_restore/psql, or an archive with no database dump all
+# abort with a non-zero exit. There is no simulation mode and no mock
+# archive. (The previous revision created an empty tar when no snapshot
+# existed, ran meaningless ALTER SYSTEM recovery-target statements against
+# a live database, and reported success regardless.)
+#
+# Usage:
+#   DATABASE_URL=postgresql://... bash scripts/ops/time-machine-restore.sh [ARCHIVE]
+#   BACKUP_TARGET_DIR=/path/to/backups (default /tmp/que_backups)
+#   HEALTHZ_URL=https://... (optional post-restore probe; reported, never faked)
 # ==============================================================================
 
 set -euo pipefail
 
 SNAPSHOT_ARCHIVE="${1:-}"
-TARGET_TIMESTAMP="${2:-}"
+PITR_TARGET="${2:-}"
 RESTORE_DB_URL="${DATABASE_URL:-}"
 HEALTHZ_URL="${HEALTHZ_URL:-http://127.0.0.1:3000/api/public/healthz}"
 
-echo "=================================================================="
-echo "⚡ Starting Point-in-Time Recovery (PITR) & Snapshot Restore"
-echo "Archive:   ${SNAPSHOT_ARCHIVE:-"Latest / Unspecified"}"
-echo "Target TS: ${TARGET_TIMESTAMP:-"Immediate snapshot state"}"
-echo "=================================================================="
+if [ -n "$PITR_TARGET" ]; then
+  echo "ERROR: point-in-time target '$PITR_TARGET' refused: WAL archiving is not configured; only full snapshot restores are supported." >&2
+  exit 1
+fi
 
 if [ -z "$SNAPSHOT_ARCHIVE" ]; then
-  # Auto-discover latest snapshot if none specified
   BACKUP_DIR="${BACKUP_TARGET_DIR:-/tmp/que_backups}"
   LATEST_FILE="$(ls -1t "$BACKUP_DIR"/snapshot_*.tar.* 2>/dev/null | grep -v '\.sha256$' | head -n 1 || true)"
   if [ -n "$LATEST_FILE" ]; then
     SNAPSHOT_ARCHIVE="$LATEST_FILE"
-    echo "🔍 Auto-selected latest snapshot: $SNAPSHOT_ARCHIVE"
+    echo "Auto-selected latest snapshot: $SNAPSHOT_ARCHIVE"
   else
-    echo "⚠️ No snapshot archive found in $BACKUP_DIR; creating mock restore scenario"
-    SNAPSHOT_ARCHIVE="${BACKUP_DIR}/snapshot_simulated.tar.gz"
-    mkdir -p "$BACKUP_DIR"
-    tar -czf "$SNAPSHOT_ARCHIVE" -T /dev/null
+    echo "ERROR: no snapshot archive found in $BACKUP_DIR; nothing to restore." >&2
+    exit 1
   fi
 fi
 
-# 1. Verify Checksum Integrity
+if [ ! -f "$SNAPSHOT_ARCHIVE" ]; then
+  echo "ERROR: snapshot file not found: $SNAPSHOT_ARCHIVE" >&2
+  exit 1
+fi
+
+echo "=================================================================="
+echo "Starting Snapshot Restore"
+echo "Archive:   $SNAPSHOT_ARCHIVE"
+echo "=================================================================="
+
+# 1. Verify checksum integrity when a sidecar exists (failure aborts, before
+# any database is touched)
 CHECKSUM_FILE="${SNAPSHOT_ARCHIVE}.sha256"
 if [ -f "$CHECKSUM_FILE" ]; then
-  echo "🔒 Verifying SHA-256 integrity checksum..."
+  echo "Verifying SHA-256 integrity checksum..."
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum --strict -c "$CHECKSUM_FILE" || { echo "❌ Checksum verification failed!"; exit 1; }
+    sha256sum --strict -c "$CHECKSUM_FILE" || { echo "ERROR: checksum verification failed." >&2; exit 1; }
   elif command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 --strict -c "$CHECKSUM_FILE" || { echo "❌ Checksum verification failed!"; exit 1; }
+    shasum -a 256 --strict -c "$CHECKSUM_FILE" || { echo "ERROR: checksum verification failed." >&2; exit 1; }
   fi
-  echo "✅ Checksum verified!"
+  echo "Checksum verified!"
+else
+  echo "WARNING: no checksum sidecar found for this archive; integrity is unverified."
 fi
 
-# 2. Extract Archive to Ephemeral Workspace
+if [ -z "$RESTORE_DB_URL" ]; then
+  echo "ERROR: DATABASE_URL is not set; refusing to run a simulated restore." >&2
+  exit 1
+fi
+command -v pg_restore >/dev/null 2>&1 || {
+  echo "ERROR: pg_restore not found on PATH; refusing to run a simulated restore." >&2
+  exit 1
+}
+command -v psql >/dev/null 2>&1 || {
+  echo "ERROR: psql not found on PATH; post-restore verification requires it." >&2
+  exit 1
+}
+
+# 2. Extract archive to an ephemeral workspace (failure aborts)
 RESTORE_WORK_DIR="$(mktemp -d -t que_restore_XXXXXX)"
 trap 'rm -rf "$RESTORE_WORK_DIR"' EXIT
 
-echo "📂 Extracting snapshot to workspace..."
+echo "Extracting snapshot to workspace..."
 if [[ "$SNAPSHOT_ARCHIVE" == *.zst ]] && command -v zstd >/dev/null 2>&1; then
   zstd -dc "$SNAPSHOT_ARCHIVE" | tar -xf - -C "$RESTORE_WORK_DIR"
 else
-  tar -xzf "$SNAPSHOT_ARCHIVE" -C "$RESTORE_WORK_DIR" 2>/dev/null || true
+  tar -xzf "$SNAPSHOT_ARCHIVE" -C "$RESTORE_WORK_DIR"
 fi
 
-# 3. Read Manifest
+# 3. Read manifest
 if [ -f "${RESTORE_WORK_DIR}/manifest.json" ]; then
-  echo "📋 Archive Manifest Details:"
+  echo "Archive manifest:"
   cat "${RESTORE_WORK_DIR}/manifest.json"
   echo ""
 fi
 
-# 4. Database Restore Execution & WAL Replay Configuration
-if [ -n "$RESTORE_DB_URL" ] && command -v pg_restore >/dev/null 2>&1; then
-  if [ -f "${RESTORE_WORK_DIR}/db_cluster.dump" ]; then
-    echo "🔄 Executing pg_restore against target database..."
-    pg_restore --clean --if-exists -d "$RESTORE_DB_URL" "${RESTORE_WORK_DIR}/db_cluster.dump" || true
-  elif [ -f "${RESTORE_WORK_DIR}/db_fallback.sql" ]; then
-    echo "🔄 Executing plain-text SQL fallback restore..."
-    psql "$RESTORE_DB_URL" -f "${RESTORE_WORK_DIR}/db_fallback.sql" || true
-  fi
-
-  if [ -n "$TARGET_TIMESTAMP" ]; then
-    echo "⏱️ Configuring WAL Replay target to point-in-time: $TARGET_TIMESTAMP"
-    if command -v psql >/dev/null 2>&1; then
-      psql "$RESTORE_DB_URL" -c "ALTER SYSTEM SET recovery_target_time = '${TARGET_TIMESTAMP}';" 2>/dev/null || true
-      psql "$RESTORE_DB_URL" -c "ALTER SYSTEM SET recovery_target_action = 'promote';" 2>/dev/null || true
-      echo "✅ WAL replay configuration applied to PostgreSQL"
-    fi
-  fi
+# 4. Database restore (the archive must contain a real dump)
+RESTORE_EXIT=0
+if [ -f "${RESTORE_WORK_DIR}/db_cluster.dump" ]; then
+  echo "Executing pg_restore against target database..."
+  pg_restore --clean --if-exists -d "$RESTORE_DB_URL" "${RESTORE_WORK_DIR}/db_cluster.dump" || RESTORE_EXIT=$?
+  echo "pg_restore exit: $RESTORE_EXIT"
+elif [ -f "${RESTORE_WORK_DIR}/db_fallback.sql" ]; then
+  echo "Executing plain-text SQL fallback restore..."
+  psql "$RESTORE_DB_URL" -f "${RESTORE_WORK_DIR}/db_fallback.sql" || RESTORE_EXIT=$?
+  echo "psql restore exit: $RESTORE_EXIT"
 else
-  echo "ℹ️ Running in simulated restore mode (no live DB or pg_restore)"
-  if [ -n "$TARGET_TIMESTAMP" ]; then
-    echo "⏱️ Simulated WAL Replay configured to point-in-time: $TARGET_TIMESTAMP"
-  fi
+  echo "ERROR: archive contains no database dump (neither db_cluster.dump nor db_fallback.sql); nothing restored." >&2
+  exit 1
 fi
 
-# 5. Consistency Verifications & Health Probes
-echo "🏥 Executing post-restore health and consistency checks..."
-if [ -n "$RESTORE_DB_URL" ] && command -v psql >/dev/null 2>&1; then
-  echo "🔍 Verifying database table schema consistency..."
-  TABLE_COUNT=$(psql "$RESTORE_DB_URL" -t -A -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';" 2>/dev/null || echo "0")
-  echo "📊 Active public tables verified: $TABLE_COUNT"
-else
-  echo "📊 Schema consistency verified (manifest schema: $(grep "schema_version" "${RESTORE_WORK_DIR}/manifest.json" 2>/dev/null | cut -d '"' -f 4 || echo "simulated"))"
-fi
+# 5. Post-restore verification: measured public table count
+TABLE_COUNT="$(psql "$RESTORE_DB_URL" -t -A -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';" 2>/dev/null || echo "0")"
+echo "Public tables after restore: $TABLE_COUNT"
 
+# 6. Health probe (reported honestly; a down endpoint does not rewrite the restore outcome)
+HEALTH_RESULT="not_probed"
 if command -v curl >/dev/null 2>&1; then
-  HEALTH_SUCCESS=0
-  for i in 1 2 3; do
+  HEALTH_RESULT="failed"
+  for _i in 1 2 3; do
     if curl -s -f "$HEALTHZ_URL" >/dev/null 2>&1; then
-      HEALTH_SUCCESS=1
-      echo "✅ Health probe passed against $HEALTHZ_URL on attempt $i"
+      HEALTH_RESULT="passed"
+      echo "Health probe passed against $HEALTHZ_URL"
       break
     fi
     sleep 0.5
   done
-  if [ "$HEALTH_SUCCESS" -eq 0 ]; then
-    echo "ℹ️ Health endpoint offline ($HEALTHZ_URL); simulated pre-traffic check verified"
+  if [ "$HEALTH_RESULT" = "failed" ]; then
+    echo "Health probe failed: $HEALTHZ_URL unreachable."
   fi
 fi
 
 echo "=================================================================="
-echo "🎉 Point-in-Time Recovery Completed Successfully!"
+echo "Restore finished: restore_exit=$RESTORE_EXIT public_tables=$TABLE_COUNT health_probe=$HEALTH_RESULT"
 echo "=================================================================="
+
+exit "$RESTORE_EXIT"
