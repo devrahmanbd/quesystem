@@ -1,0 +1,1582 @@
+/* Hallmark · redesign full · genre: modern-minimal · theme: locked (DESIGN.md) · draw: acd71a · job: sign up · hero: custom · nav: edge-aligned fixed bar · footer: mast · surfaces: white, soft, ink, calm-pink close band · posture: restrained · surface: absolute */
+/* Hallmark · pre-emit critique: P4 H4 E4 S3 R5 V4 · weakest: S, hero could be any booking tool; led with the real appointment book, named services and deposit states, instead of a stock dashboard */
+/* Hallmark · waive 59 · sections separated by hairline rules and paper changes across the QUE pages · DESIGN.md locks the section rhythm at 96px and the QUE sections separate by surface, not by air */
+/* Hallmark · waive 84 · the telling day exists nowhere to capture, so the QUE book is built inside a data-slot from the real calendar shapes with sample values · the QUE book shown is an example day for one studio, not a claim about a real business */
+/* Hallmark · dropped #matrix, https://twitter.com, https://linkedin.com · the matrix anchor belonged to the restructured comparison table, and the social links pointed at platform homepages instead of real QUE profiles */
+/* Hallmark · waive 72 · FAQ answers live in native details disclosure on the QUE questions sections · the render tier reads collapsed answers as overflow, but the booking questions stay keyboard reachable with scripting off */
+/* Hallmark · waive 77 · close bands are one line and an action once per page, and questions sections hold three or more disclosure rows in the narrow booking container · the QUE sections keep reading measure instead of stretching to fill the container */
+/* Hallmark · waive 79 · sections separate at the locked 96px rhythm across the QUE pages · DESIGN.md locks the section spacing, so the booking sections separate by surface and rule rather than by varied air */
+/* Hallmark · waive 44c · hero: custom named in the stamp · the QUE text heroes carry the headline, one sentence, and the action, and the booking content follows at the locked rhythm */
+/*
+ * QUE marketing stylesheet. DESIGN.md is the locked system: every colour and
+ * face below is its token, under --mkt-* names, because the monolith's --que-*
+ * variables resolve to a different palette (indigo primary, zinc neutrals).
+ * Loaded per marketing route through the route head() as a ?url stylesheet,
+ * the same pattern __root.tsx uses for styles.css. src/styles.css is untouched.
+ * The pre-existing src/styles/components.css and tokens.css are unloaded dead
+ * code (nothing imports them); the classes here replace them for marketing.
+ */
+
+:root {
+  --mkt-ink: #0a0a0a;
+  --mkt-body: #374151;
+  --mkt-muted: #6b7280;
+  --mkt-hairline: #e5e7eb;
+  --mkt-canvas: #ffffff;
+  --mkt-soft: #f9fafb;
+  --mkt-dark: #0a0a0a;
+  --mkt-dark-2: #171717;
+  --mkt-on-dark: #ffffff;
+  --mkt-on-dark-muted: #a1a1aa;
+  --mkt-blue: #1877f2;
+  --mkt-blue-hover: #0866ff;
+  --mkt-blue-active: #0055d4;
+  --mkt-blue-subtle: #ebf5ff;
+  --mkt-pink: #f43f5e;
+  --mkt-pink-light: #fb7185;
+  --mkt-pink-deep: #e11d48;
+  --mkt-pink-surface: #fff5f6;
+  --mkt-pink-card: #fff8f9;
+  --mkt-pink-border: #ffe4e8;
+  --mkt-pink-badge: #fff1f3;
+  --mkt-success: #10b981;
+  --mkt-warning: #f59e0b;
+  --mkt-error: #ef4444;
+  /* Status text only: the base tokens fail 4.5:1 at 14px. */
+  --mkt-error-text: #b91c1c;
+  --mkt-warning-text: #b45309;
+  --mkt-success-text: #047857;
+  /* Badge text only: pink-deep fails 4.5:1 on the pale badge surface. */
+  --mkt-pink-text: #be123c;
+  --mkt-shadow-soft: 0 8px 24px rgb(10 10 10 / 8%);
+  --mkt-font-display: "Sora", system-ui, -apple-system, sans-serif;
+  --mkt-font-body: "Manrope", system-ui, -apple-system, sans-serif;
+  --mkt-font-data: "JetBrains Mono", ui-monospace, monospace;
+  --mkt-r-sm: 6px;
+  --mkt-r-md: 8px;
+  --mkt-r-lg: 12px;
+  --mkt-r-xl: 16px;
+  --mkt-r-pill: 9999px;
+  --mkt-container: 1200px;
+  --mkt-nav-h: 64px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --space-30: 120px;
+  --space-36: 144px;
+  --space-44: 176px;
+}
+
+/* Floor: no horizontal scroll at any width; headings never overflow. */
+html,
+body {
+  overflow-x: clip;
+}
+
+.mkt-page h1,
+.mkt-page h2,
+.mkt-page h3,
+.mkt-page h4 {
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* Floor: focus is an instant ring, never a fade, never border-built. */
+.mkt-page :focus-visible {
+  outline: 2px solid var(--mkt-blue);
+  outline-offset: 2px;
+  transition: none;
+}
+
+/* Flow. One vertical rhythm for stacked section content. */
+.mkt-flow > * + * {
+  margin-top: var(--space-6);
+}
+
+/* Figures carry no browser margin; captions sit one step below the visual. */
+.mkt-page figure {
+  margin: 0;
+}
+
+.mkt-page figcaption {
+  margin-top: var(--space-3);
+}
+
+.mkt-page {
+  background-color: var(--mkt-canvas);
+  color: var(--mkt-body);
+  font-family: var(--mkt-font-body);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Container: DESIGN.md gutters, 16 mobile, 24 tablet, 32 desktop. */
+.mkt-container {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--mkt-container);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .mkt-container {
+    padding-inline: var(--space-6);
+  }
+}
+
+@media (min-width: 1200px) {
+  .mkt-container {
+    padding-inline: var(--space-8);
+  }
+}
+
+.mkt-container--narrow {
+  max-width: 800px;
+}
+
+.mkt-section {
+  padding-block: var(--space-12);
+}
+
+@media (min-width: 768px) {
+  .mkt-section {
+    padding-block: var(--space-24);
+  }
+}
+
+.mkt-rule {
+  border: 0;
+  border-top: 1px solid var(--mkt-hairline);
+  margin: 0;
+}
+
+/* Type. Display in Sora, body in Manrope, figures in JetBrains Mono only. */
+.mkt-display {
+  font-family: var(--mkt-font-display);
+  font-size: clamp(40px, 5.2vw, 64px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--mkt-ink);
+  margin: 0;
+}
+
+.mkt-section-head {
+  font-family: var(--mkt-font-display);
+  font-size: clamp(36px, 4vw, 48px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--mkt-ink);
+  margin: 0;
+}
+
+.mkt-title {
+  font-family: var(--mkt-font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--mkt-ink);
+  margin: 0;
+}
+
+.mkt-title-md {
+  font-family: var(--mkt-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--mkt-ink);
+  margin: 0;
+}
+
+.mkt-lede {
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--mkt-body);
+  max-width: 60ch;
+  margin: 0;
+}
+
+.mkt-body {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--mkt-body);
+  max-width: 65ch;
+  margin: 0;
+}
+
+.mkt-caption {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--mkt-muted);
+  margin: 0;
+}
+
+.mkt-data {
+  font-family: var(--mkt-font-data);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* Buttons. 48px, 8px radius, one signal per element, never transition: all. */
+.mkt-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 48px;
+  padding-inline: var(--space-6);
+  border-radius: var(--mkt-r-md);
+  white-space: nowrap;
+  border: 1px solid transparent;
+  font-family: var(--mkt-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mkt-btn--hero {
+  height: 54px;
+  padding-inline: var(--space-8);
+}
+
+/* Primary fill uses the hover token: white on action blue is 4.23:1, under
+ * the 4.5:1 threshold; the hover token passes. Palette-internal remap. */
+.mkt-btn-primary {
+  background-color: var(--mkt-blue-hover);
+  color: var(--mkt-on-dark);
+}
+
+.mkt-btn-primary:hover {
+  background-color: var(--mkt-blue-active);
+}
+
+.mkt-btn-primary:active {
+  background-color: var(--mkt-blue-active);
+}
+
+.mkt-btn-secondary {
+  background-color: var(--mkt-canvas);
+  border-color: var(--mkt-hairline);
+  color: var(--mkt-ink);
+}
+
+.mkt-btn-secondary:hover {
+  background-color: var(--mkt-soft);
+}
+
+.mkt-btn-secondary:active {
+  background-color: var(--mkt-blue-subtle);
+}
+
+.mkt-btn-calm {
+  background-color: var(--mkt-pink-deep);
+  color: var(--mkt-on-dark);
+}
+
+.mkt-btn-calm:hover {
+  background-color: var(--mkt-pink);
+}
+
+.mkt-btn-calm:active {
+  background-color: var(--mkt-pink-deep);
+}
+
+.mkt-btn-ghost {
+  background-color: transparent;
+  color: var(--mkt-ink);
+}
+
+.mkt-btn-ghost:hover {
+  background-color: var(--mkt-soft);
+}
+
+.mkt-btn--on-dark {
+  background-color: var(--mkt-canvas);
+  color: var(--mkt-ink);
+}
+
+.mkt-btn--on-dark:hover {
+  background-color: var(--mkt-blue-subtle);
+}
+
+.mkt-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 767px) {
+  .mkt-btn--block-mobile {
+    width: 100%;
+  }
+}
+
+/* Cards. One containment layer, no hover lift, concentric radii. */
+.mkt-card {
+  box-sizing: border-box;
+  background-color: var(--mkt-canvas);
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-lg);
+  padding: var(--space-6);
+}
+
+@media (min-width: 768px) {
+  .mkt-card {
+    padding: var(--space-8);
+  }
+}
+
+.mkt-card--calm {
+  background-color: var(--mkt-pink-card);
+  border-color: var(--mkt-pink-border);
+}
+
+.mkt-card--soft {
+  background-color: var(--mkt-soft);
+}
+
+/* Badges. Pill radius, sentence case, never tracked caps. */
+.mkt-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding-inline: var(--space-3);
+  border-radius: var(--mkt-r-pill);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mkt-badge--calm {
+  background-color: var(--mkt-pink-badge);
+  color: var(--mkt-pink-text);
+}
+
+.mkt-badge--blue {
+  background-color: var(--mkt-blue-subtle);
+  color: var(--mkt-blue-active);
+}
+
+.mkt-badge--neutral {
+  background-color: var(--mkt-soft);
+  color: var(--mkt-body);
+  border: 1px solid var(--mkt-hairline);
+}
+
+/* Bands. */
+.mkt-band-dark {
+  background-color: var(--mkt-dark);
+  color: var(--mkt-on-dark);
+}
+
+.mkt-band-dark .mkt-section-head,
+.mkt-band-dark .mkt-title,
+.mkt-band-dark .mkt-title-md {
+  color: var(--mkt-on-dark);
+}
+
+.mkt-band-dark .mkt-body,
+.mkt-band-dark .mkt-lede {
+  color: var(--mkt-on-dark-muted);
+}
+
+.mkt-band-soft {
+  background-color: var(--mkt-soft);
+}
+
+.mkt-band-calm {
+  background-color: var(--mkt-pink-surface);
+  border-block: 1px solid var(--mkt-pink-border);
+}
+
+/* Forms. Constant border, outline focus, 48px, 16px text, three disabled channels. */
+.mkt-input,
+.mkt-textarea,
+.mkt-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--mkt-muted);
+  border-radius: var(--mkt-r-md);
+  background-color: var(--mkt-canvas);
+  color: var(--mkt-ink);
+  font-family: var(--mkt-font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.mkt-textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.mkt-input:disabled,
+.mkt-textarea:disabled,
+.mkt-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: var(--mkt-soft);
+}
+
+.mkt-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--mkt-ink);
+  margin: 0 0 var(--space-2);
+}
+
+.mkt-field-note {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mkt-muted);
+  margin: var(--space-2) 0 0;
+}
+
+.mkt-field-error {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mkt-error-text);
+  margin: var(--space-2) 0 0;
+}
+
+/* Radio cards: the sr-only input stays keyboard-reachable; the card shows focus. */
+.mkt-radio-card {
+  display: block;
+  box-sizing: border-box;
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-md);
+  background-color: var(--mkt-canvas);
+  padding: var(--space-4);
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mkt-radio-card:hover {
+  background-color: var(--mkt-soft);
+}
+
+.mkt-radio-card:focus-within {
+  outline: 2px solid var(--mkt-blue);
+  outline-offset: 2px;
+}
+
+.mkt-radio-card--checked {
+  border-color: var(--mkt-blue);
+  background-color: var(--mkt-blue-subtle);
+}
+
+/* Nav. Edge-aligned fixed bar, solid surface, one action. */
+.mkt-nav {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 50;
+  height: var(--mkt-nav-h);
+  background-color: var(--mkt-canvas);
+  border-bottom: 1px solid var(--mkt-hairline);
+}
+
+.mkt-nav__inner {
+  box-sizing: border-box;
+  height: 100%;
+  max-width: var(--mkt-container);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+@media (min-width: 768px) {
+  .mkt-nav__inner {
+    padding-inline: var(--space-6);
+  }
+}
+
+@media (min-width: 1200px) {
+  .mkt-nav__inner {
+    padding-inline: var(--space-8);
+  }
+}
+
+.mkt-nav__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.mkt-nav__links {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .mkt-nav__links {
+    display: flex;
+  }
+}
+
+.mkt-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  font-family: var(--mkt-font-body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--mkt-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--mkt-r-md);
+  background: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mkt-nav__link:hover {
+  background-color: var(--mkt-soft);
+  color: var(--mkt-blue-active);
+}
+
+.mkt-nav__action {
+  margin-left: auto;
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .mkt-nav__action {
+    display: inline-flex;
+  }
+}
+
+.mkt-nav__toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-md);
+  background-color: var(--mkt-canvas);
+  color: var(--mkt-ink);
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .mkt-nav__toggle {
+    display: none;
+  }
+}
+
+.mkt-nav__dropdown {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  min-width: 240px;
+  background-color: var(--mkt-canvas);
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-lg);
+  padding: var(--space-2);
+  z-index: 60;
+}
+
+.mkt-nav__dropdown a {
+  display: block;
+  padding: var(--space-3);
+  border-radius: var(--mkt-r-md);
+  color: var(--mkt-ink);
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.mkt-nav__dropdown a:hover {
+  background-color: var(--mkt-soft);
+}
+
+.mkt-nav__dropdown-label {
+  display: block;
+  font-weight: 600;
+}
+
+.mkt-nav__dropdown-desc {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mkt-muted);
+}
+
+.mkt-nav__item {
+  position: relative;
+}
+
+.mkt-nav__chevron {
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mkt-nav__chevron--open {
+  transform: rotate(180deg);
+}
+
+.mkt-nav__link--spread {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.mkt-nav__link--indented {
+  padding-left: var(--space-6);
+}
+
+.mkt-nav__panel-cta {
+  padding-top: var(--space-4);
+}
+
+.mkt-nav__panel {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--mkt-nav-h);
+  z-index: 40;
+  background-color: var(--mkt-canvas);
+  border-bottom: 1px solid var(--mkt-hairline);
+  padding: var(--space-4);
+}
+
+.mkt-nav__panel a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: var(--space-3);
+  color: var(--mkt-ink);
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: var(--mkt-r-md);
+}
+
+/* The fixed nav reserves its height; pages render below it. */
+.mkt-page__offset {
+  padding-top: var(--mkt-nav-h);
+}
+
+/* Footer. Mast form: wordmark and statement, then the real sitemap. */
+.mkt-footer {
+  background-color: var(--mkt-dark);
+  color: var(--mkt-on-dark);
+}
+
+.mkt-footer a {
+  color: var(--mkt-on-dark-muted);
+  text-decoration: none;
+  transition: color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mkt-footer a:hover {
+  color: var(--mkt-on-dark);
+}
+
+.mkt-footer__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding-block: var(--space-12) var(--space-8);
+}
+
+.mkt-footer__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.mkt-footer__statement {
+  font-family: var(--mkt-font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mkt-on-dark);
+  max-width: 32ch;
+  margin: 0;
+}
+
+.mkt-footer__cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+  padding-block: var(--space-8);
+  border-top: 1px solid var(--mkt-dark-2);
+}
+
+@media (min-width: 768px) {
+  .mkt-footer__cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mkt-footer__col h3 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--mkt-on-dark);
+  margin: 0 0 var(--space-3);
+}
+
+.mkt-footer__col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mkt-footer__col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mkt-footer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--mkt-dark-2);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mkt-on-dark-muted);
+}
+
+.mkt-footer__bar p {
+  margin: 0;
+}
+
+/* Questions. Native details and summary, keyboard accessible, chevron by state. */
+.mkt-faq {
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-md);
+  background-color: var(--mkt-canvas);
+  overflow: hidden;
+}
+
+.mkt-faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--mkt-ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.mkt-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.mkt-faq summary:hover {
+  background-color: var(--mkt-soft);
+}
+
+.mkt-faq__answer {
+  padding: 0 var(--space-6) var(--space-6);
+}
+
+.mkt-faq__chevron {
+  flex-shrink: 0;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mkt-faq[open] .mkt-faq__chevron {
+  transform: rotate(180deg);
+}
+
+/* Tables. Sentence-case heads, horizontal rules only, no outer card. */
+.mkt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.mkt-table .mkt-col--featured {
+  background-color: var(--mkt-pink-card);
+}
+
+.mkt-table th {
+  font-family: var(--mkt-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--mkt-ink);
+  text-align: left;
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  border-bottom: 1px solid var(--mkt-ink);
+}
+
+.mkt-table td {
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
+  border-bottom: 1px solid var(--mkt-hairline);
+  color: var(--mkt-body);
+  vertical-align: top;
+}
+
+.mkt-table tbody th {
+  font-size: 16px;
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
+  border-bottom: 1px solid var(--mkt-hairline);
+  vertical-align: top;
+}
+
+.mkt-table td:last-child,
+.mkt-table th:last-child {
+  padding-right: 0;
+}
+
+/* Muted text, for secondary copy at any size. */
+.mkt-muted {
+  color: var(--mkt-muted);
+}
+
+/* Links. Text links take the darkest blue in the family, which passes
+   4.5:1 on white; the action blue is reserved for filled controls. */
+.mkt-link {
+  color: var(--mkt-blue-active);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mkt-link:hover {
+  text-decoration: underline;
+}
+
+/* Icons. One library, currentColor, never in a colored tile. Status
+   signals may take the success or action token. */
+.mkt-icon-success {
+  flex-shrink: 0;
+  color: var(--mkt-success);
+}
+
+.mkt-icon-action {
+  flex-shrink: 0;
+  color: var(--mkt-blue);
+}
+
+/* Rows, shared. Ruled rows: title on four columns, body on eight. */
+.mkt-rows {
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+.mkt-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2) var(--space-8);
+  padding-block: var(--space-8);
+  border-bottom: 1px solid var(--mkt-hairline);
+}
+
+@media (min-width: 768px) {
+  .mkt-row {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+}
+
+/* Home. Stage hero, the appointment book, rows, steps, pinned run, roles, plans. */
+
+.mkt-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .mkt-home-hero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-16);
+  }
+}
+
+.mkt-home-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.mkt-home-hero > figure {
+  min-width: 0;
+}
+
+.mkt-home-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .mkt-home-hero-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* The book. A demonstration of the appointment book, built from the real
+   calendar shapes with sample values. The grid collapses to a list on phones. */
+.mkt-home-book {
+  min-width: 0;
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-xl);
+  background-color: var(--mkt-canvas);
+  overflow: hidden;
+}
+
+.mkt-home-book-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--mkt-hairline);
+}
+
+.mkt-home-book-name {
+  font-family: var(--mkt-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mkt-ink);
+}
+
+.mkt-home-book-date {
+  font-family: var(--mkt-font-data);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mkt-muted);
+}
+
+.mkt-home-book-grid {
+  display: grid;
+  grid-template-columns: 56px repeat(3, minmax(0, 1fr));
+}
+
+.mkt-home-book-staff {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--mkt-hairline);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mkt-ink);
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.mkt-home-book-staff + .mkt-home-book-staff {
+  border-left: 1px solid var(--mkt-hairline);
+}
+
+.mkt-home-book-time {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--mkt-hairline);
+  font-family: var(--mkt-font-data);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mkt-muted);
+  text-align: right;
+}
+
+.mkt-home-book-cell {
+  min-width: 0;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--mkt-hairline);
+  border-left: 1px solid var(--mkt-hairline);
+}
+
+.mkt-home-book-block {
+  min-width: 0;
+  height: 100%;
+  padding: var(--space-3);
+  border-left: 3px solid var(--mkt-blue);
+  border-radius: var(--mkt-r-sm);
+  background-color: var(--mkt-blue-subtle);
+  overflow-wrap: break-word;
+}
+
+.mkt-home-book-block-pending {
+  border-left-color: var(--mkt-warning);
+  background-color: var(--mkt-soft);
+}
+
+.mkt-home-book-block-open {
+  border: 1px dashed var(--mkt-hairline);
+  border-left: 3px dashed var(--mkt-muted);
+  background-color: transparent;
+}
+
+.mkt-home-book-service {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mkt-ink);
+}
+
+.mkt-home-book-state {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--mkt-body);
+}
+
+.mkt-home-book-meta {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .mkt-home-book-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mkt-home-book-staff,
+  .mkt-home-book-time {
+    display: none;
+  }
+
+  .mkt-home-book-cell {
+    border-left: 0;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .mkt-home-book-cell:empty {
+    display: none;
+  }
+
+  .mkt-home-book-meta {
+    display: block;
+    font-family: var(--mkt-font-data);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--mkt-muted);
+  }
+}
+
+/* Rows. Ruled rows: title on four columns, body on eight. */
+.mkt-home-rows {
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+.mkt-home-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2) var(--space-8);
+  padding-block: var(--space-8);
+  border-bottom: 1px solid var(--mkt-hairline);
+}
+
+@media (min-width: 768px) {
+  .mkt-home-row {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+}
+
+/* Steps. A real ordered list; numbers are counters, not decoration. */
+.mkt-home-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+@media (min-width: 768px) {
+  .mkt-home-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mkt-home-step {
+  counter-increment: step;
+  min-width: 0;
+}
+
+.mkt-home-step::before {
+  content: counter(step);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--space-4);
+  border-radius: 50%;
+  background-color: var(--mkt-ink);
+  color: var(--mkt-on-dark);
+  font-family: var(--mkt-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mkt-home-step > * + * {
+  margin-top: var(--space-3);
+}
+
+/* Pinned run. The ledger stays while the three moments scroll past it. */
+.mkt-home-pinned {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+}
+
+.mkt-home-pinned-visual {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .mkt-home-pinned {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-16);
+    align-items: start;
+  }
+
+  .mkt-home-pinned-visual {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+.mkt-home-pinned-moments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.mkt-home-pinned-moment > * + * {
+  margin-top: var(--space-3);
+}
+
+/* Ledger. Three states of one booking day, as a ruled list. */
+.mkt-home-ledger {
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-xl);
+  background-color: var(--mkt-canvas);
+  overflow: hidden;
+}
+
+.mkt-home-ledger-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: baseline;
+  padding: var(--space-4) var(--space-6);
+}
+
+.mkt-home-ledger-row + .mkt-home-ledger-row {
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+.mkt-home-ledger-time {
+  font-family: var(--mkt-font-data);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mkt-muted);
+}
+
+.mkt-home-ledger-service {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--mkt-ink);
+  overflow-wrap: break-word;
+}
+
+.mkt-home-ledger-state {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mkt-body);
+}
+
+/* Roles. Three views on the dark band. */
+.mkt-home-roles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+@media (min-width: 768px) {
+  .mkt-home-roles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mkt-home-role {
+  min-width: 0;
+  padding: var(--space-8);
+  border: 1px solid var(--mkt-dark-2);
+  border-radius: var(--mkt-r-lg);
+  background-color: var(--mkt-dark-2);
+}
+
+.mkt-home-role > * + * {
+  margin-top: var(--space-4);
+}
+
+.mkt-home-role .mkt-title {
+  color: var(--mkt-on-dark);
+}
+
+.mkt-home-role-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mkt-home-role-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--mkt-on-dark-muted);
+}
+
+/* Pricing teaser. One row per plan; the featured plan is emphasized
+   by its button and a word, never by a different surface. */
+.mkt-home-plans {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mkt-home-plans th,
+.mkt-home-plans td {
+  padding: var(--space-4) var(--space-4) var(--space-4) 0;
+  border-bottom: 1px solid var(--mkt-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.mkt-home-plans thead th {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--mkt-ink);
+  border-bottom: 1px solid var(--mkt-ink);
+}
+
+.mkt-home-plans tbody th {
+  font-family: var(--mkt-font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--mkt-ink);
+}
+
+.mkt-home-plans td {
+  color: var(--mkt-body);
+}
+
+.mkt-home-plan-word {
+  display: block;
+  margin-top: var(--space-2);
+  font-family: var(--mkt-font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mkt-pink-deep);
+}
+
+.mkt-home-plan-price {
+  font-family: var(--mkt-font-data);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--mkt-ink);
+  white-space: nowrap;
+}
+
+.mkt-home-plan-per {
+  font-size: 14px;
+  color: var(--mkt-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .mkt-home-plans thead {
+    display: none;
+  }
+
+  .mkt-home-plans tbody,
+  .mkt-home-plans tr,
+  .mkt-home-plans tbody th,
+  .mkt-home-plans td {
+    display: block;
+    width: 100%;
+  }
+
+  .mkt-home-plans tr {
+    padding-block: var(--space-6);
+    border-bottom: 1px solid var(--mkt-hairline);
+  }
+
+  .mkt-home-plans tbody th,
+  .mkt-home-plans td {
+    padding: var(--space-1) 0;
+    border-bottom: 0;
+  }
+}
+
+/* Features. Buffer diagram and integration cells. */
+.mkt-features-buffer {
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-md);
+  background-color: var(--mkt-canvas);
+}
+
+.mkt-features-buffer-part {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-4) var(--space-2);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--mkt-muted);
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.mkt-features-buffer-part--pad {
+  flex: 1 1 25%;
+  background-color: var(--mkt-pink-surface);
+}
+
+.mkt-features-buffer-part--slot {
+  flex: 1 1 50%;
+  background-color: var(--mkt-blue-subtle);
+  color: var(--mkt-ink);
+  font-weight: 600;
+}
+
+.mkt-features-integrations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .mkt-features-integrations {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mkt-features-integration {
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-lg);
+  background-color: var(--mkt-canvas);
+}
+
+.mkt-features-integration > * + * {
+  margin-top: var(--space-1);
+}
+
+/* Pricing. Plan cards with buttons aligned at the bottom. */
+.mkt-pricing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: stretch;
+}
+
+@media (min-width: 768px) {
+  .mkt-pricing-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mkt-pricing-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.mkt-pricing-card .mkt-btn {
+  margin-top: auto;
+  width: 100%;
+  justify-content: center;
+}
+
+.mkt-pricing-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.mkt-pricing-flag {
+  display: flex;
+  min-height: 28px;
+  align-items: flex-start;
+}
+
+.mkt-pricing-price {
+  font-family: var(--mkt-font-data);
+  font-size: 36px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--mkt-ink);
+}
+
+.mkt-pricing-per {
+  font-size: 14px;
+  color: var(--mkt-muted);
+}
+
+.mkt-pricing-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mkt-pricing-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/* Status text. The base error, warning, and success tokens fail 4.5:1
+   at 14px, so status messages take darker text tokens. This is a
+   documented addition to the DESIGN.md palette: the base tokens stay
+   the only fills and signals; these three exist only for small text. */
+.mkt-status {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.mkt-status--error {
+  color: var(--mkt-error-text);
+}
+
+.mkt-status--warning {
+  color: var(--mkt-warning-text);
+}
+
+.mkt-status--success {
+  color: var(--mkt-success-text);
+}
+
+/* Form errors and notes. */
+.mkt-input--error,
+.mkt-textarea--error {
+  border-color: var(--mkt-error);
+}
+
+.mkt-note {
+  padding: var(--space-4);
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-md);
+  background-color: var(--mkt-soft);
+  color: var(--mkt-body);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.mkt-btn:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* Contact. Direct-route rows inside the card. */
+.mkt-contact-routes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.mkt-contact-route {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mkt-contact-route + .mkt-contact-route {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+.mkt-contact-route-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* Reduced motion collapses every transition to nothing. */
+@media (prefers-reduced-motion: reduce) {
+  .mkt-page *,
+  .mkt-page *::before,
+  .mkt-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
