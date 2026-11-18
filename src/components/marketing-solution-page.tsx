@@ -24,9 +24,10 @@ export type SolutionPageData = {
 };
 
 /**
- * The shared composition for solution and platform pages: a centered hero,
- * ruled capability rows, questions as rows, and a close that repeats the
- * job. Copy is passed in by the route; nothing here invents a claim.
+ * The shared composition for solution and platform pages: a left-aligned
+ * statement, ruled capability rows, questions, and an ink close that
+ * repeats the job. Copy is passed in by the route; nothing here invents
+ * a claim.
  */
 export function MarketingSolutionPage({ page }: { page: SolutionPageData }) {
   const action =
@@ -46,33 +47,33 @@ export function MarketingSolutionPage({ page }: { page: SolutionPageData }) {
   return (
     <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <main id="que-main-content" className="mkt-page__offset">
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-container--narrow mkt-flow text-center">
+      <main id="que-main-content">
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">{page.title}</h1>
-            <p className="mkt-lede mx-auto">{page.lede}</p>
-            <div>{action}</div>
+            <p className="mkt-lede">{page.lede}</p>
+            <div className="mkt-statement__actions">{action}</div>
           </div>
         </section>
 
         <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
+          <div className="mkt-container">
             <h2 className="mkt-section-head">What QUE does</h2>
-            <div className="mkt-rows">
+            <div className="mkt-ruled">
               {page.rows.map((row) => (
-                <div key={row.title} className="mkt-row">
-                  <h3 className="mkt-title">{row.title}</h3>
-                  <p className="mkt-body">{row.body}</p>
+                <div key={row.title} className="mkt-ruled__row">
+                  <h3 className="mkt-ruled__title">{row.title}</h3>
+                  <p className="mkt-ruled__body">{row.body}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-container--narrow mkt-flow">
-            <h2 className="mkt-section-head">Questions, answered</h2>
-            <div className="space-y-4">
+        <section className="mkt-section mkt-section--gap-wide">
+          <div className="mkt-container">
+            <h2 className="mkt-faq-head">Questions, answered</h2>
+            <div className="mkt-faq-list">
               {page.faqs.map((faq) => (
                 <details key={faq.q} className="mkt-faq">
                   <summary>
@@ -86,10 +87,10 @@ export function MarketingSolutionPage({ page }: { page: SolutionPageData }) {
           </div>
         </section>
 
-        <section className="mkt-section mkt-band-calm">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">{page.closeHead}</h2>
-            <div>{action}</div>
+        <section className="mkt-close">
+          <div className="mkt-container">
+            <h2 className="mkt-close__statement">{page.closeHead}</h2>
+            <div className="mkt-close__action">{action}</div>
           </div>
         </section>
       </main>

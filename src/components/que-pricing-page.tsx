@@ -366,7 +366,6 @@ export function QuePricingPage() {
             <div className="que-pricing-page__hero-model">
               <div className="que-pricing-page__hero-model-chips">
                 <span><strong>Free Trial:</strong> 14 days full access</span>
-                <span><strong>No Setup Fees:</strong> Launch in under 10 minutes</span>
                 <span><strong>Guaranteed:</strong> 99.99% booking uptime SLA</span>
               </div>
               <ol className="que-pricing-page__hero-model-flow" aria-label="How QUE's commercial terms are formed">

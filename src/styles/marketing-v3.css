@@ -1,0 +1,1424 @@
+/* Hallmark · shape: decision-led · genre: modern-minimal · theme: custom (DESIGN.md v2.0.0) · redesign: full · job: sign up · idea: "The workspace decides the day: one decision, the evidence for it, and the day's work in order." · vibe: "calm, precise, operational, crafted"
+ * paper: oklch(97.95% 0.0054 275) · accent: oklch(53.44% 0.2367 264.6) · display: Sora · body: Manrope · hero: statement left, Decision Deck demonstration right, focal point in the fold · nav: static wordmark + plain links + one action · footer: designed close, name at full width · imagery: screenshots (2) + one built demonstration from the product's own classes/tokens/copy · signature: the Decision Deck demonstration
+ * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · fold: pass · surface: absolute · v2.0.0 · hero-review: fix · 5 findings · 3 resolved (top-aligned statement, nav wordmark, panel tick removed) · 2 kept with reason (headline plainness is the counterweight to the demonstration; momentum chip is 2px below the decision card in the product's own layout) · finish-review: fix · 1 finding · 1 resolved (tenant crop tightened to the services panel, rust chat circle excluded, narrow crop added for ≤768) */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: S, the demonstration is built, not captured, because the populated deck cannot be captured (dev fixture broken, authenticated deck empty); built from the product's own workspace classes, tokens, and governed copy with labelled sample data, and real captures carry the supporting sections */
+/* Hallmark · kept vs the v1 before record: links 14/14, headings 10/28, figures 4/11 · dropped: steps band, roles band, hand-drawn appointment book (brief §1: repetitive sections, a diagram pretending to demonstrate) · reworded "Stop no-shows. Fill every treatment room." to "Know what the day needs." (brief §1: generic promise copy) · full before/after ledger in the v3 handoff */
+/*
+ * QUE marketing stylesheet v3. DESIGN.md v2.0.0 is the locked system: the
+ * workspace identity (--ws-* tokens, slate-blue ink, one canvas), adopted
+ * wholesale. Loaded per rebuilt marketing route through the route head() as
+ * a ?url stylesheet, the same pattern __root.tsx uses for styles.css.
+ * src/styles.css is untouched; the workspace classes the demonstration uses
+ * come from it (loaded globally). The v1 stylesheet (marketing.css) stays
+ * loaded on unrebuilt routes until they migrate; this file replaces it.
+ */
+
+:root {
+  --mkt-ink: oklch(28.59% 0.0317 256.3);
+  --mkt-muted: oklch(52.24% 0.0318 253.4);
+  --mkt-canvas: oklch(97.95% 0.0054 275);
+  --mkt-surface: oklch(100% 0 89.9);
+  --mkt-surface-muted: oklch(96.63% 0.0074 260.7);
+  --mkt-hairline: rgb(32 43 58 / 13%);
+  --mkt-hairline-strong: rgb(32 43 58 / 22%);
+  --mkt-selection: rgb(36 89 243 / 22%);
+  --mkt-shadow: rgb(32 43 58 / 25%);
+  --mkt-slot-outline: rgb(32 43 58 / 8%);
+  --mkt-on-dark-line: rgb(255 255 255 / 40%);
+  --mkt-action: oklch(53.44% 0.2367 264.6);
+  --mkt-action-strong: oklch(38.3% 0.1628 265.1);
+  --mkt-action-pressed: #1f46c6;
+  --mkt-action-soft: rgb(36 89 243 / 10%);
+  --mkt-on-action: oklch(100% 0 89.9);
+  --mkt-focus: rgb(36 89 243 / 38%);
+  --mkt-on-dark: oklch(100% 0 89.9);
+  --mkt-on-dark-muted: oklch(85.36% 0.0199 252.9);
+  --mkt-coral: oklch(55.83% 0.1401 15);
+  --mkt-live: oklch(54.29% 0.1029 229.1);
+  /* Demo-only legibility overrides: the product's own teal text fails 4.5:1
+     inside the demonstration (measured 3.36:1 and 3.84:1). These darkened
+     tones pass on their backgrounds (5.9:1 and 5.8:1 computed) and apply
+     only inside .mkt-demo; the product itself is untouched. */
+  --mkt-demo-value-teal: #0e5a73;
+  --mkt-demo-time-teal: #3a6a84;
+  --mkt-success: oklch(51.43% 0.099 166.9);
+  --mkt-warning: oklch(54.46% 0.1154 70);
+  --mkt-danger: oklch(51.97% 0.1636 15.3);
+  --mkt-danger-soft: rgb(179 51 73 / 8%);
+  --mkt-success-soft: rgb(22 121 91 / 8%);
+  --mkt-warning-soft: rgb(154 98 8 / 8%);
+  --mkt-font-display: "Sora", system-ui, -apple-system, sans-serif;
+  --mkt-font-body: "Manrope", system-ui, -apple-system, sans-serif;
+  --mkt-font-data: "JetBrains Mono", ui-monospace, monospace;
+  --mkt-r-surface: 12px;
+  --mkt-r-control: 8px;
+  --mkt-container: 1240px;
+  --mkt-gutter: 32px;
+  --mkt-gap: 24px;
+  --mkt-nav-h: 68px;
+  --mkt-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --mkt-section: clamp(2.25rem, 3vw + 1rem, 3.25rem);
+  --mkt-title: clamp(1.375rem, 1vw + 1rem, 1.625rem);
+  --mkt-lead: clamp(1.125rem, 0.35vw + 1rem, 1.25rem);
+  --mkt-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --mkt-dur: 320ms;
+}
+
+/* Floor: no horizontal scroll at any width. */
+html,
+body {
+  overflow-x: clip;
+}
+
+.mkt-page {
+  background: var(--mkt-canvas);
+  color: var(--mkt-ink);
+  font-family: var(--mkt-font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mkt-page ::selection {
+  background: var(--mkt-selection);
+  color: var(--mkt-ink);
+}
+
+.mkt-page :focus-visible {
+  outline: 2px solid var(--mkt-action);
+  outline-offset: 2px;
+}
+
+/* Heading/paragraph reset. Specificity (0,1,1): any rule that gives a
+   margin to an h1/h2/h3/p inside .mkt-page MUST be scoped as
+   `.mkt-page .mkt-...` or the reset wins and the margin silently dies.
+   (Caught 2026-11-19: the FAQ head and footer name gaps were 0px.) */
+.mkt-page h1,
+.mkt-page h2,
+.mkt-page h3 {
+  margin: 0;
+  font-family: var(--mkt-font-display);
+  font-synthesis: none;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.mkt-page p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.mkt-container {
+  width: 100%;
+  max-width: var(--mkt-container);
+  margin-inline: auto;
+  padding-inline: var(--mkt-gutter);
+  box-sizing: border-box;
+}
+
+/* ---------- Buttons: exactly two variants ---------- */
+
+.mkt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: var(--mkt-r-control);
+  font-family: var(--mkt-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  text-decoration: none;
+  cursor: pointer;
+  /* Labels never wrap (gate 49a); the longest label fits 320px. */
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.mkt-btn-primary {
+  background: var(--mkt-action);
+  color: var(--mkt-on-action);
+}
+
+.mkt-btn-primary:hover {
+  background: var(--mkt-action-strong);
+}
+
+.mkt-btn-primary:active {
+  background: var(--mkt-action-pressed);
+}
+
+.mkt-btn-secondary {
+  background: transparent;
+  color: var(--mkt-ink);
+  border-color: var(--mkt-hairline-strong);
+}
+
+.mkt-btn-secondary:hover {
+  background: var(--mkt-surface-muted);
+}
+
+.mkt-btn-secondary:active {
+  background: var(--mkt-action-soft);
+}
+
+.mkt-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mkt-btn--hero {
+  min-height: 54px;
+  padding: 16px 28px;
+}
+
+/* ---------- Navigation: static, no bar chrome ---------- */
+
+.mkt-nav {
+  position: static;
+  background: var(--mkt-canvas);
+}
+
+.mkt-nav__inner {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+  max-width: var(--mkt-container);
+  margin-inline: auto;
+  padding-inline: var(--mkt-gutter);
+  min-height: var(--mkt-nav-h);
+  box-sizing: border-box;
+}
+
+.mkt-nav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--mkt-ink);
+  text-decoration: none;
+}
+
+.mkt-nav__wordmark {
+  font-family: var(--mkt-font-display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--mkt-ink);
+}
+
+.mkt-nav__links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+}
+
+.mkt-nav__item {
+  position: relative;
+}
+
+.mkt-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 12px 16px;
+  color: var(--mkt-ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--mkt-r-control);
+  font-family: var(--mkt-font-body);
+}
+
+.mkt-nav__link:hover {
+  background: var(--mkt-surface-muted);
+}
+
+.mkt-nav__chevron {
+  transition: transform 120ms ease-out;
+}
+
+.mkt-nav__chevron--open {
+  transform: rotate(180deg);
+}
+
+.mkt-nav__dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 100;
+  min-width: 260px;
+  padding: 8px;
+  background: var(--mkt-surface);
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-surface);
+  box-shadow: 0 12px 32px -16px var(--mkt-shadow);
+}
+
+.mkt-nav__dropdown a {
+  display: block;
+  padding: 12px 12px;
+  border-radius: var(--mkt-r-control);
+  text-decoration: none;
+  color: var(--mkt-ink);
+}
+
+.mkt-nav__dropdown a:hover {
+  background: var(--mkt-surface-muted);
+}
+
+.mkt-nav__dropdown-label {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.mkt-nav__dropdown-desc {
+  display: block;
+  font-size: 14px;
+  color: var(--mkt-muted);
+  margin-top: 2px;
+}
+
+.mkt-nav__action {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.mkt-nav__toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  background: none;
+  border: 0;
+  color: var(--mkt-ink);
+  cursor: pointer;
+  border-radius: var(--mkt-r-control);
+}
+
+.mkt-nav__panel {
+  display: none;
+}
+
+/* ---------- Footer: designed close ---------- */
+
+.mkt-footer {
+  background: var(--mkt-canvas);
+  color: var(--mkt-ink);
+  padding: 96px 0 48px;
+}
+
+.mkt-footer__head {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 64px;
+}
+
+.mkt-footer__brand {
+  display: inline-flex;
+  color: var(--mkt-ink);
+  text-decoration: none;
+}
+
+.mkt-footer__statement {
+  font-family: var(--mkt-font-display);
+  font-size: var(--mkt-title);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  max-width: 32ch;
+}
+
+.mkt-footer__cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--mkt-gap);
+  margin-bottom: 80px;
+}
+
+.mkt-footer__col h3 {
+  font-family: var(--mkt-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mkt-muted);
+  margin: 0 0 12px;
+  text-wrap: pretty;
+}
+
+.mkt-footer__col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mkt-footer__col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mkt-ink);
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.mkt-footer__col a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.mkt-page .mkt-footer__name {
+  font-family: var(--mkt-font-display);
+  font-size: clamp(5rem, 18vw, 13rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--mkt-ink);
+  user-select: none;
+  margin: 0 0 32px;
+}
+
+.mkt-footer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--mkt-muted);
+}
+
+.mkt-footer__bar p {
+  margin: 0;
+}
+
+/* ---------- Sections: separation by space, surface, scale, field ---------- */
+
+.mkt-section {
+  padding-top: 144px;
+}
+
+.mkt-section--gap-narrow {
+  padding-top: 120px;
+}
+
+.mkt-section--gap-wide {
+  padding-top: 220px;
+}
+
+.mkt-section--gap-xwide {
+  padding-top: 200px;
+}
+
+.mkt-section--first {
+  padding-top: 48px;
+}
+
+.mkt-section-head {
+  font-size: var(--mkt-section);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -1.25px;
+  max-width: 20ch;
+}
+
+.mkt-lede {
+  font-size: var(--mkt-lead);
+  line-height: 1.5;
+  /* 60ch, not 68ch: at 68ch the longest statement ledes rendered ~91
+     characters a line (gate 25). 60ch keeps prose lines under 88. */
+  max-width: 60ch;
+}
+
+.mkt-body {
+  font-size: 17px;
+  line-height: 1.6;
+  max-width: 68ch;
+}
+
+.mkt-caption {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--mkt-muted);
+  margin-top: 8px;
+}
+
+/* ---------- Hero: statement + demonstration ---------- */
+
+.mkt-hero {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: var(--mkt-gap);
+  align-items: start;
+  min-height: calc(100svh - var(--mkt-nav-h) - 48px);
+}
+
+.mkt-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.mkt-hero__title {
+  font-size: clamp(2.75rem, 4.2vw + 0.75rem, 4rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -1.75px;
+}
+
+.mkt-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.mkt-hero__figure {
+  margin: 0;
+  min-width: 0;
+}
+
+/* The demonstration slot: theme radius + inset outline, no drawn frame. */
+.mkt-slot {
+  position: relative;
+  overflow: hidden;
+  background: var(--mkt-canvas);
+  border-radius: var(--mkt-r-surface);
+  outline: 1px solid var(--mkt-slot-outline);
+  outline-offset: -1px;
+}
+
+.mkt-slot--demo {
+  padding: 20px;
+  animation: mkt-rise var(--mkt-dur) var(--mkt-ease-out) both;
+}
+
+@keyframes mkt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mkt-slot--capture {
+  line-height: 0;
+}
+
+.mkt-slot--capture img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* The demonstration is an illustration: its inner controls are inert. */
+.mkt-demo [aria-hidden="true"] {
+  pointer-events: none;
+}
+
+/* The demonstration adapts the product's own components to narrower widths:
+   the decision card's action wraps below the text when the two cannot share
+   a row. Desktop keeps the product's single-row decision. */
+.mkt-demo .workspace-decision {
+  flex-wrap: wrap;
+}
+
+.mkt-demo .workspace-decision > div:not(.workspace-decision__icon) {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.mkt-demo .workspace-decision .workspace-button--secondary {
+  flex-shrink: 0;
+}
+
+/* The .que-workspace scope carries a viewport-height min-height meant for the
+   app shell; inside the demonstration it leaves dead space below the content.
+   The run-sheet panel's 400px reserve does the same for three rows. Both are
+   removed so the demonstration is exactly its content tall. */
+.mkt-demo.que-workspace {
+  min-height: 0;
+}
+
+.mkt-demo .workspace-panel--schedule {
+  min-height: 0;
+}
+
+/* The panel header's 48px accent tick (::after) reads as a cropped artifact
+   in the demonstration's narrower panel; removing it lets the row counter
+   sit at the header's right edge, as the panel's structure intends. */
+.mkt-demo .workspace-panel__header::after {
+  display: none;
+}
+
+/* Legibility overrides for the demonstration's teal text (see tokens). */
+.mkt-demo .workspace-workline__segment--aqua .workspace-workline__value {
+  color: var(--mkt-demo-value-teal);
+}
+
+.mkt-demo .workspace-run-sheet-row__time,
+.mkt-demo .workspace-run-sheet-row__time time {
+  color: var(--mkt-demo-time-teal);
+}
+
+/* ---------- Tenant section: picture-led ---------- */
+
+.mkt-tenant__head {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 68ch;
+  margin-bottom: 48px;
+}
+
+/* ---------- Mechanism: type-led, ruled rows ---------- */
+
+.mkt-ruled {
+  display: flex;
+  flex-direction: column;
+  margin-top: 56px;
+}
+
+.mkt-ruled--flush {
+  margin-top: 0;
+}
+
+.mkt-ruled__row {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: var(--mkt-gap);
+  padding: 32px 0;
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+.mkt-ruled__row:last-child {
+  border-bottom: 1px solid var(--mkt-hairline);
+}
+
+.mkt-ruled__title {
+  font-size: var(--mkt-title);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.mkt-ruled__body {
+  font-size: 17px;
+  line-height: 1.6;
+  max-width: 68ch;
+}
+
+/* ---------- Operations: queue strip + ruled rows ---------- */
+
+.mkt-strip {
+  margin: 48px 0 0;
+  min-width: 0;
+}
+
+/* ---------- Pricing: one real table ---------- */
+
+.mkt-pricing__head {
+  font-size: var(--mkt-section);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -1.25px;
+  max-width: 22ch;
+  margin-bottom: 48px;
+}
+
+.mkt-plans-wrap {
+  overflow-x: auto;
+  /* contain: paint stops the table's scrollable overflow from leaking 4px
+     into the document scrollWidth at phone widths (measured). The inner
+     horizontal scroll still works: overflow-x: auto is explicit. */
+  contain: paint;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-surface);
+  background: var(--mkt-surface);
+}
+
+.mkt-plans {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.mkt-plans th,
+.mkt-plans td {
+  padding: 20px 24px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.mkt-plans thead th {
+  font-family: var(--mkt-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mkt-muted);
+  border-bottom: 1px solid var(--mkt-hairline);
+}
+
+.mkt-plans tbody th {
+  font-family: var(--mkt-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.mkt-plans tbody tr + tr th,
+.mkt-plans tbody tr + tr td {
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+.mkt-plans__price {
+  font-family: var(--mkt-font-data);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mkt-plans__per {
+  font-size: 14px;
+  color: var(--mkt-muted);
+  white-space: nowrap;
+}
+
+/* The single plans link shown below the table on phones, where the per-row
+   action column is hidden. Desktop keeps the per-row buttons. */
+.mkt-plans__all {
+  display: none;
+}
+
+/* ---------- Questions ---------- */
+
+.mkt-page .mkt-faq-head {
+  font-size: var(--mkt-section);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -1.25px;
+  margin-bottom: 40px;
+}
+
+.mkt-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 860px;
+}
+
+.mkt-faq {
+  background: var(--mkt-surface);
+  border: 1px solid var(--mkt-hairline);
+  border-radius: var(--mkt-r-surface);
+  padding: 8px 24px;
+}
+
+.mkt-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  font-family: var(--mkt-font-display);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.2px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mkt-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.mkt-faq__chevron {
+  flex-shrink: 0;
+  transition: transform 120ms ease-out;
+}
+
+.mkt-faq[open ] .mkt-faq__chevron {
+  transform: rotate(180deg);
+}
+
+.mkt-faq__answer {
+  padding: 4px 0 20px;
+  max-width: 68ch;
+}
+
+/* ---------- Close: the one field change ---------- */
+
+.mkt-close {
+  background: var(--mkt-ink);
+  color: var(--mkt-on-dark);
+  margin-top: 176px;
+  padding: 96px 0;
+}
+
+.mkt-close__statement {
+  font-family: var(--mkt-font-display);
+  font-size: var(--mkt-section);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -1.25px;
+  max-width: 22ch;
+  text-wrap: balance;
+}
+
+.mkt-close__action {
+  margin-top: 40px;
+}
+
+.mkt-close .mkt-btn-primary {
+  background: var(--mkt-on-dark);
+  color: var(--mkt-ink);
+}
+
+.mkt-close .mkt-btn-primary:hover {
+  background: var(--mkt-surface-muted);
+}
+
+/* The action-blue ring is 2.59:1 on the ink band (gate 26a); the ring is
+   drawn over ink (2px offset), so it takes the on-dark colour: 14.3:1. */
+.mkt-close :focus-visible {
+  outline-color: var(--mkt-on-dark);
+}
+
+/* ---------- Subpages: statement, prose, ledger, table, checks ---------- */
+
+/* Subpage statement: the h1 at the hero-title scale (64px cap), left
+   aligned, with the lede and actions stacked below it. No band, no card. */
+.mkt-display {
+  font-size: clamp(2.75rem, 4.2vw + 0.75rem, 4rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -1.75px;
+  max-width: 30ch;
+}
+
+.mkt-statement {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.mkt-statement__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.mkt-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 40rem;
+}
+
+.mkt-title {
+  font-size: var(--mkt-title);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.mkt-link {
+  color: var(--mkt-action);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.mkt-link:hover {
+  color: var(--mkt-action-strong);
+}
+
+.mkt-muted {
+  color: var(--mkt-muted);
+}
+
+/* Ledger: title + body pairs separated by space, never by boxes. Used
+   where a catalogue page needs a second composition beside ruled rows. */
+.mkt-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 56px;
+}
+
+.mkt-ledger__item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Plain name list: integrations and other short enumerations. Type and
+   space only; no rules, no tiles. */
+.mkt-namelist {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-top: 48px;
+}
+
+.mkt-namelist__name {
+  font-family: var(--mkt-font-display);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+}
+
+.mkt-page .mkt-namelist__note {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--mkt-muted);
+  margin-top: 4px;
+}
+
+/* Generic ruled table: capability, comparison, and plan tables. Rules
+   only, on the canvas; the wrapper scrolls on phones and carries the
+   contain: paint leak fix. */
+.mkt-table-wrap {
+  overflow-x: auto;
+  contain: paint;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 48px;
+}
+
+/* Headless tables (pricing: the hero is the head) drop the head-to-table
+   margin, or it stacks on the section gap and reads as a dead band. */
+.mkt-table-wrap--flush {
+  margin-top: 0;
+}
+
+.mkt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.mkt-table th,
+.mkt-table td {
+  padding: 20px 24px 20px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.mkt-table th:last-child,
+.mkt-table td:last-child {
+  padding-right: 0;
+}
+
+.mkt-table thead th {
+  font-family: var(--mkt-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mkt-muted);
+  border-bottom: 1px solid var(--mkt-hairline-strong);
+  white-space: nowrap;
+}
+
+.mkt-table thead th.mkt-table__plan {
+  font-family: var(--mkt-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--mkt-ink);
+  white-space: normal;
+}
+
+.mkt-table tbody th {
+  font-family: var(--mkt-font-display);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+  line-height: 1.3;
+}
+
+.mkt-table tbody tr + tr th,
+.mkt-table tbody tr + tr td {
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+.mkt-table__check {
+  color: var(--mkt-action);
+}
+
+/* The pricing table's CTA row: hidden on phones, where one button below
+   the table carries the same destination for every plan. */
+.mkt-table__mobile-action {
+  display: none;
+}
+
+/* Checklists: an icon plus a line, no tile. Row variant for the pricing
+   assurances; column variant inside ruled rows. */
+.mkt-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mkt-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.mkt-checks svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--mkt-action);
+}
+
+.mkt-checks--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+}
+
+.mkt-checks--row li {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mkt-checks--row svg {
+  margin-top: 0;
+}
+
+/* Buffer diagram: a schematic of a mechanism, not a product mock. Pad
+   segments tinted, the appointment segment plain, hairline dividers. */
+.mkt-buffer {
+  display: flex;
+  height: 56px;
+  border: 1px solid var(--mkt-hairline-strong);
+  border-radius: var(--mkt-r-control);
+  overflow: hidden;
+  background: var(--mkt-surface);
+}
+
+.mkt-buffer__part {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.mkt-buffer__part--pad {
+  flex: 1;
+  background: var(--mkt-surface-muted);
+  color: var(--mkt-muted);
+}
+
+.mkt-buffer__part--slot {
+  flex: 2;
+  font-weight: 650;
+  color: var(--mkt-ink);
+  border-inline: 1px solid var(--mkt-hairline-strong);
+}
+
+/* Close with a lede and a second action: the secondary button inverts
+   for the ink field. */
+.mkt-page .mkt-close__lede {
+  font-size: var(--mkt-lead);
+  line-height: 1.5;
+  color: var(--mkt-on-dark-muted);
+  max-width: 60ch;
+  margin-top: 16px;
+}
+
+.mkt-close__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+.mkt-close .mkt-btn-secondary {
+  color: var(--mkt-on-dark);
+  border-color: var(--mkt-on-dark-line);
+  background: transparent;
+}
+
+.mkt-close .mkt-btn-secondary:hover {
+  border-color: var(--mkt-on-dark);
+  background: transparent;
+}
+
+/* ---------- Forms: contact route ---------- */
+
+.mkt-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.mkt-input,
+.mkt-select,
+.mkt-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px 16px;
+  /* Field edge in --mkt-muted (5.13:1 on canvas): the hairline-strong
+     border measured 1.54:1, under the 3:1 field-edge floor (gate 40). */
+  border: 1px solid var(--mkt-muted);
+  border-radius: var(--mkt-r-control);
+  background: var(--mkt-surface);
+  color: var(--mkt-ink);
+  font-family: var(--mkt-font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.mkt-textarea {
+  min-height: 144px;
+  resize: vertical;
+}
+
+.mkt-input:focus,
+.mkt-select:focus,
+.mkt-textarea:focus {
+  outline: 2px solid var(--mkt-action);
+  outline-offset: 1px;
+  border-color: var(--mkt-action);
+}
+
+.mkt-input--error,
+.mkt-textarea--error {
+  border-color: var(--mkt-danger);
+}
+
+.mkt-page .mkt-field-error {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mkt-danger);
+  margin-top: 8px;
+}
+
+.mkt-input:disabled,
+.mkt-select:disabled,
+.mkt-textarea:disabled {
+  background: var(--mkt-surface-muted);
+  color: var(--mkt-muted);
+  cursor: not-allowed;
+}
+
+.mkt-radio-card {
+  display: block;
+  padding: 16px;
+  /* Same 3:1 field-edge floor as the inputs (gate 40). */
+  border: 1px solid var(--mkt-muted);
+  border-radius: var(--mkt-r-control);
+  background: var(--mkt-surface);
+  cursor: pointer;
+}
+
+/* The radio input is sr-only, so the card itself must show focus. */
+.mkt-radio-card:focus-within {
+  outline: 2px solid var(--mkt-action);
+  outline-offset: 2px;
+}
+
+.mkt-radio-card--checked {
+  border-color: var(--mkt-action);
+  background: var(--mkt-action-soft);
+  box-shadow: inset 0 0 0 1px var(--mkt-action);
+}
+
+.mkt-note {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--mkt-muted);
+  background: var(--mkt-surface-muted);
+  border-radius: var(--mkt-r-control);
+  padding: 16px;
+}
+
+.mkt-note strong {
+  color: var(--mkt-ink);
+}
+
+.mkt-status {
+  font-size: 15px;
+  line-height: 1.6;
+  border-radius: var(--mkt-r-control);
+  padding: 16px 16px;
+}
+
+.mkt-status--error {
+  background: var(--mkt-danger-soft);
+  color: var(--mkt-danger);
+}
+
+.mkt-status--warning {
+  background: var(--mkt-warning-soft);
+  color: var(--mkt-warning);
+}
+
+.mkt-status--success {
+  background: var(--mkt-success-soft);
+  color: var(--mkt-success);
+}
+
+.mkt-contact-routes {
+  display: flex;
+  flex-direction: column;
+}
+
+.mkt-contact-route {
+  padding: 20px 0;
+  border-top: 1px solid var(--mkt-hairline);
+}
+
+.mkt-contact-route:last-child {
+  border-bottom: 1px solid var(--mkt-hairline);
+}
+
+.mkt-contact-route-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1024px) {
+  .mkt-hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    gap: 48px;
+  }
+
+  .mkt-hero__title {
+    font-size: clamp(2.5rem, 7vw, 4rem);
+  }
+
+  .mkt-ruled__row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --mkt-gutter: 24px;
+  }
+
+  .mkt-section {
+    padding-top: 96px;
+  }
+
+  .mkt-section--first {
+    padding-top: 40px;
+  }
+
+  .mkt-nav__links,
+  .mkt-nav__action {
+    display: none;
+  }
+
+  .mkt-nav__toggle {
+    display: inline-flex;
+  }
+
+  .mkt-nav__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px var(--mkt-gutter) 24px;
+    background: var(--mkt-canvas);
+    border-bottom: 1px solid var(--mkt-hairline);
+  }
+
+  .mkt-nav__panel .mkt-nav__link {
+    display: flex;
+    width: 100%;
+    text-align: left;
+  }
+
+  .mkt-nav__link--spread {
+    justify-content: space-between;
+  }
+
+  .mkt-nav__link--indented {
+    padding-left: 28px;
+  }
+
+  .mkt-nav__panel-cta {
+    padding-top: 12px;
+  }
+
+  .mkt-nav__panel-cta .mkt-btn {
+    width: 100%;
+  }
+
+  .mkt-btn--block-mobile {
+    width: 100%;
+  }
+
+  .mkt-slot--demo {
+    padding: 16px;
+  }
+
+  /* The workline's three segments wrap instead of forcing the demo wider
+     than the phone. Desktop keeps the product's single-row strip. */
+  .mkt-demo .workspace-workline {
+    flex-wrap: wrap;
+  }
+
+  .mkt-demo .workspace-workline__segment-wrap {
+    min-width: 0;
+  }
+
+  .mkt-footer {
+    padding: 72px 0 40px;
+  }
+
+  .mkt-footer__cols {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    margin-bottom: 56px;
+  }
+
+  .mkt-close {
+    margin-top: 96px;
+    padding: 72px 0;
+  }
+
+  .mkt-plans th,
+  .mkt-plans td {
+    padding: 16px;
+  }
+
+  /* The pricing table fits the phone without horizontal scrolling: fixed
+     layout over the three content columns. The per-row action column is
+     hidden; the single link below the table carries the same destination.
+     Desktop keeps auto layout with the per-row buttons. */
+  .mkt-plans {
+    table-layout: fixed;
+  }
+
+  .mkt-plans col:nth-child(1) {
+    width: 28%;
+  }
+
+  .mkt-plans col:nth-child(2) {
+    width: 26%;
+  }
+
+  .mkt-plans col:nth-child(3) {
+    width: 46%;
+  }
+
+  .mkt-plans__action {
+    display: none;
+  }
+
+  .mkt-plans__all {
+    display: block;
+    margin-top: 16px;
+  }
+
+  .mkt-ledger {
+    grid-template-columns: 1fr;
+  }
+
+  .mkt-namelist {
+    grid-template-columns: 1fr;
+  }
+
+  .mkt-table th,
+  .mkt-table td {
+    padding: 16px 16px 16px 0;
+    font-size: 15px;
+  }
+
+  .mkt-table tbody th {
+    font-size: 16px;
+  }
+
+  .mkt-table__cta {
+    display: none;
+  }
+
+  .mkt-table__mobile-action {
+    display: block;
+    margin-top: 24px;
+  }
+}
+
+@media (max-width: 390px) {
+  :root {
+    --mkt-gutter: 16px;
+  }
+
+  .mkt-section {
+    padding-top: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkt-slot--demo {
+    animation: none;
+  }
+
+  .mkt-page *,
+  .mkt-page *::before,
+  .mkt-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
