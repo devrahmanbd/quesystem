@@ -131,6 +131,20 @@ pollution. The 2026-11-15 rebuild fixed the roadmap/TODO/README/
 SYSTEM doc set itself; those items are resolved and are not
 re-listed as open work below.
 
+Updated 2026-11-18 (17.3): healthz returns 200 since the 2026-11-16
+key alignment; staging has been live since 2026-11-17 (0.5) and
+now serves commit 1b3bca14; `/status` is wired to the live health
+check (0.9); the static root is fixed (0.6); the shared Supabase
+client shipped (1.3); CI is repaired fail-closed (§2 of 17.3);
+the Bitcart certificate was renewed to 2027-01-22. The 37-gate
+launch gate now executes every gate or names its blocker, with
+verdict FAIL — 21 passed / 12 failed / 0 skipped / 4 blocked —
+recorded in the compliance evidence pack
+(`docs/evidence/compliance-evidence-pack.md`). Secrets rotation
+remains deferred to production by owner decision. Number
+billing, metering, voice runtime, Telegram, Discord, and IVR
+still do not exist in QUE.
+
 ## 5. Phases and exit criteria
 
 ### Phase 0 — Stabilise (Step 0)
@@ -241,7 +255,10 @@ after-hours missed-call volume); WhatsApp provider route; agent
 approve-first default beyond pilots; release deadline and waitlist
 hold length; Canadian number sourcing + CASL wording. Repo
 decisions, not product phases: PR #5 (refactor-public-ui branch,
-"complete marketing site redesign") — merge, rebase, or abandon;
+"complete marketing site redesign") — SETTLED 2026-11-17:
+SUPERSEDED, do not merge (27 of 55 files already absorbed via
+PR #4/#6/#7; merging would resurrect deleted scripts and delete
+newer work; closing the PR on GitHub is the owner's call);
 removing the `skills/` plugin trees (4,836 files) from the repo;
 adding a `docs/` index for the 224 files. Rebuild + restart to serve
 the October code (downtime decision) is the owner's call.
