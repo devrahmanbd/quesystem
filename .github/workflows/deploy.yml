@@ -103,6 +103,8 @@ jobs:
           sleep 5
 
           # Health gate: 3 consecutive successes within 30s.
+          # NOTE: fail with `false`, not `exit 1` — an explicit exit bypasses
+          # the ERR trap, and the rollback below must run on gate failure.
           ok=0
           for i in $(seq 1 30); do
             if curl -fsS --max-time 5 "$HEALTHZ" >/dev/null; then
@@ -113,10 +115,10 @@ jobs:
             fi
             sleep 1
           done
-          [ "$ok" -ge 3 ] || { echo "::error::healthz gate failed"; exit 1; }
+          [ "$ok" -ge 3 ] || { echo "::error::healthz gate failed"; false; }
 
           # Smoke check: the homepage serves.
-          curl -fsS --max-time 10 "$HOME_URL" >/dev/null || { echo "::error::home smoke check failed"; exit 1; }
+          curl -fsS --max-time 10 "$HOME_URL" >/dev/null || { echo "::error::home smoke check failed"; false; }
 
           trap - ERR
           # Keep the last 3 deploy backups; prune older ones.
