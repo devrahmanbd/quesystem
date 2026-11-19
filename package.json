@@ -13,6 +13,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "build:production": "node scripts/build-production.mjs && (python3 patch_chunks.py || node scripts/verify-nitro-ssr.mjs) && node scripts/verify-nitro-ssr.mjs",
+    "build:staging": "node scripts/build-staging.mjs && (python3 patch_chunks.py || node scripts/verify-nitro-ssr.mjs) && node scripts/verify-nitro-ssr.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
