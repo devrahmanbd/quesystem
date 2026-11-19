@@ -22,9 +22,11 @@ const required = [
 // no local file exists.
 if (existsSync(".env")) {
   const { parsed } = loadEnvironment({ path: ".env", processEnv: {}, quiet: true });
+  // Explicit environment wins over .env defaults (owner decision 2026-11-19,
+  // Option A) - see scripts/build-production.mjs.
   for (const name of required) {
     const value = parsed?.[name]?.trim();
-    if (value) process.env[name] = value;
+    if (value && !process.env[name]?.trim()) process.env[name] = value;
   }
 }
 
