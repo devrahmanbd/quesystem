@@ -202,7 +202,11 @@ fi
 
 END_TIME="$(date +%s)"
 DURATION_SECONDS=$((END_TIME - START_TIME))
-RTO_TARGET_SECONDS=300
+# RTO target (owner decision 2026-11-19): 120s initial objective, covering
+# cold restoration + application recovery + health verification. Overridable
+# per-run via DR_SERVICE_RTO_TARGET_SECONDS; the evidence records the target
+# actually used, so compliance is never implied by the default.
+RTO_TARGET_SECONDS="${DR_SERVICE_RTO_TARGET_SECONDS:-120}"
 RTO_COMPLIANT=true
 if [ "$DURATION_SECONDS" -gt "$RTO_TARGET_SECONDS" ]; then
   RTO_COMPLIANT=false
