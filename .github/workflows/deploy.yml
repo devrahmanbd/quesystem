@@ -13,8 +13,11 @@ name: Deploy (blue-green)
 #   APP_ROOT          e.g. /opt/que-app   (must contain releases/, current symlink)
 
 on:
-  push:
-    branches: [main]
+  # Automatic deployment DISABLED 2026-11-19 by owner decision.
+  # The blue-green Docker flow targets an APP_ROOT/releases layout that
+  # does not exist on the live server (production is /opt/quesystem2 +
+  # systemd). Manual runs only until the rewrite is observed end to end.
+  # Do NOT re-add a push trigger without explicit owner approval.
   workflow_dispatch:
 
 concurrency:
