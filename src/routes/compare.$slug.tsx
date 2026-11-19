@@ -5,7 +5,7 @@ import { getCompetitor, listCompetitors, type ComparisonCompetitor } from "@/lib
 import { publicMetaFor } from "@/lib/public-meta";
 import { fitMetaTitle } from "@/lib/public-seo";
 import { Check, ChevronDown } from "lucide-react";
-import marketingCss from "../styles/marketing.css?url";
+import marketingCss from "../styles/marketing-v3.css?url";
 
 export const Route = createFileRoute("/compare/$slug")({
   loader: ({ params }) => {
@@ -101,9 +101,9 @@ export const Route = createFileRoute("/compare/$slug")({
   notFoundComponent: () => (
     <div className="mkt-page">
       <PublicSiteNav />
-      <main id="que-main-content" className="mkt-page__offset">
-        <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
+      <main id="que-main-content">
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Competitor Not Found</h1>
             <p className="mkt-lede">We have not published a comparison for this tool yet.</p>
             <Link to="/compare" className="mkt-btn mkt-btn-primary">
@@ -126,20 +126,20 @@ function CompareSlugPage() {
     <div className="mkt-page">
       <PublicSiteNav />
 
-      <main id="que-main-content" className="mkt-page__offset">
-        <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
+      <main id="que-main-content">
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">QUE vs {competitor.name}</h1>
             <p className="mkt-lede">
               {competitor.tagline} {competitor.positioning}
             </p>
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="mkt-statement__actions">
               <Link
                 to="/auth"
                 search={{ mode: "signup" }}
                 className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
               >
-                Start Free Trial
+                Create your workspace
               </Link>
               <a href="#capabilities" className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile">
                 See What QUE Does
@@ -148,14 +148,14 @@ function CompareSlugPage() {
           </div>
         </section>
 
-        <section id="capabilities" className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-flow">
+        <section id="capabilities" className="mkt-section">
+          <div className="mkt-container">
             <h2 className="mkt-section-head">What QUE does</h2>
-            <p className="mkt-lede">
+            <p className="mkt-lede mt-6">
               Each capability below is stated as a mechanism, not a verdict about {competitor.name}.
             </p>
 
-            <div className="overflow-x-auto">
+            <div className="mkt-table-wrap">
               <table className="mkt-table">
                 <thead>
                   <tr>
@@ -178,44 +178,42 @@ function CompareSlugPage() {
           </div>
         </section>
 
-        <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="mkt-card flex flex-col gap-4">
-                <h3 className="mkt-title-md">Why teams choose QUE</h3>
-                <ul className="space-y-3">
+        <section className="mkt-section mkt-section--gap-wide">
+          <div className="mkt-container">
+            <div className="mkt-ruled mkt-ruled--flush">
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">Why teams choose QUE</h3>
+                <ul className="mkt-checks mkt-ruled__body">
                   {competitor.strengths.map((item) => (
-                    <li key={item} className="flex items-start gap-3 mkt-body">
-                      <Check aria-hidden="true" size={20} className="shrink-0" />
+                    <li key={item}>
+                      <Check aria-hidden="true" size={20} />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="mkt-card flex flex-col gap-4">
-                <h3 className="mkt-title-md">What QUE assumes</h3>
-                <ul className="space-y-3">
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">What QUE assumes</h3>
+                <div className="mkt-ruled__body flex flex-col gap-3">
                   {competitor.fitDifferences.map((item) => (
-                    <li key={item} className="mkt-body">
-                      {item}
-                    </li>
+                    <p key={item}>{item}</p>
                   ))}
-                </ul>
+                </div>
               </div>
-            </div>
 
-            <div className="mkt-card mkt-card--soft flex flex-col gap-4">
-              <h3 className="mkt-title-md">When does {competitor.name} still make sense?</h3>
-              <p className="mkt-body">{competitor.whenToChooseCompetitor}</p>
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">When does {competitor.name} still make sense?</h3>
+                <p className="mkt-ruled__body">{competitor.whenToChooseCompetitor}</p>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Questions about switching</h2>
-            <div className="space-y-4">
+        <section className="mkt-section mkt-section--gap-narrow">
+          <div className="mkt-container">
+            <h2 className="mkt-faq-head">Questions about switching</h2>
+            <div className="mkt-faq-list">
               {competitor.faq.map((item) => (
                 <details key={item.question} className="mkt-faq">
                   <summary>
@@ -230,9 +228,9 @@ function CompareSlugPage() {
         </section>
 
         <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
-            <h3 className="mkt-title-md">Other scheduling comparisons</h3>
-            <div className="flex flex-wrap gap-4">
+          <div className="mkt-container">
+            <h3 className="mkt-title">Other scheduling comparisons</h3>
+            <div className="mt-6 flex flex-wrap gap-4">
               {otherCompetitors.map((other) => (
                 <Link
                   key={other.slug}
@@ -247,20 +245,22 @@ function CompareSlugPage() {
           </div>
         </section>
 
-        <section className="mkt-section mkt-band-calm">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Switch from {competitor.name} to QUE</h2>
-            <p className="mkt-lede">
+        <section className="mkt-close">
+          <div className="mkt-container">
+            <h2 className="mkt-close__statement">Switch from {competitor.name} to QUE</h2>
+            <p className="mkt-close__lede">
               Keep your Google or Outlook calendar synced. Set up deposits, reminders, and your
               booking page on your own domain.
             </p>
-            <Link
-              to="/auth"
-              search={{ mode: "signup" }}
-              className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
-            >
-              Start Free 14-Day Trial
-            </Link>
+            <div className="mkt-close__action">
+              <Link
+                to="/auth"
+                search={{ mode: "signup" }}
+                className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
+              >
+                Create your workspace
+              </Link>
+            </div>
           </div>
         </section>
       </main>

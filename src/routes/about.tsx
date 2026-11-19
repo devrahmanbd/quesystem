@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
-import marketingCss from "../styles/marketing.css?url";
+import marketingCss from "../styles/marketing-v3.css?url";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -22,11 +22,11 @@ function AboutPage() {
   return (
     <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <main id="que-main-content" className="mkt-page__offset">
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-container--narrow mkt-flow text-center">
+      <main id="que-main-content">
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">We build calm tools for businesses that care about craft</h1>
-            <p className="mkt-lede mx-auto">
+            <p className="mkt-lede">
               QUE is a product of Qubickle, Inc. We believe software should stay out of your way
               so you can focus on delivering great service.
             </p>
@@ -34,34 +34,36 @@ function AboutPage() {
         </section>
 
         <section className="mkt-section">
-          <div className="mkt-container mkt-container--narrow mkt-flow">
+          <div className="mkt-container">
             <h2 className="mkt-section-head">Our story</h2>
-            <p className="mkt-body">
-              We started QUE because booking software is bloated, ugly, and slow. We watched
-              appointment businesses juggle four different tools just to run a standard floor:
-              one app for booking, another for deposits, a third for marketing, and a fourth
-              for staff scheduling.
-            </p>
-            <p className="mkt-body">
-              The result? Fragmented calendars, double bookings, and endless phone tag.
-            </p>
-            <p className="mkt-body">
-              We wanted one tool that handled the entire lifecycle, from the moment a client
-              discovers your brand to the moment they walk out your door, without making owners
-              think about software at all.
-            </p>
-            <div className="space-y-6">
-              <div>
-                <h3 className="mkt-title-md">Calm over chaos</h3>
-                <p className="mkt-body">Software should reduce anxiety, not create it.</p>
+            <div className="mkt-prose mt-14">
+              <p className="mkt-body">
+                We started QUE because booking software is bloated, ugly, and slow. We watched
+                appointment businesses juggle four different tools just to run a standard floor:
+                one app for booking, another for deposits, a third for marketing, and a fourth
+                for staff scheduling.
+              </p>
+              <p className="mkt-body">
+                The result? Fragmented calendars, double bookings, and endless phone tag.
+              </p>
+              <p className="mkt-body">
+                We wanted one tool that handled the entire lifecycle, from the moment a client
+                discovers your brand to the moment they walk out your door, without making owners
+                think about software at all.
+              </p>
+            </div>
+            <div className="mkt-ruled">
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">Calm over chaos</h3>
+                <p className="mkt-ruled__body">Software should reduce anxiety, not create it.</p>
               </div>
-              <div>
-                <h3 className="mkt-title-md">Clarity over clutter</h3>
-                <p className="mkt-body">If you need a manual to use it, we designed it wrong.</p>
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">Clarity over clutter</h3>
+                <p className="mkt-ruled__body">If you need a manual to use it, we designed it wrong.</p>
               </div>
-              <div>
-                <h3 className="mkt-title-md">Craft over growth</h3>
-                <p className="mkt-body">
+              <div className="mkt-ruled__row">
+                <h3 className="mkt-ruled__title">Craft over growth</h3>
+                <p className="mkt-ruled__body">
                   We build tools for businesses that care deeply about their work.
                 </p>
               </div>
@@ -69,35 +71,32 @@ function AboutPage() {
           </div>
         </section>
 
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-container--narrow mkt-flow text-center">
+        <section className="mkt-section mkt-section--gap-wide">
+          <div className="mkt-container mkt-statement">
             <h2 className="mkt-section-head">Built by a small team</h2>
-            <p className="mkt-lede mx-auto">
+            <p className="mkt-lede">
               QUE is built by a small team at Qubickle: engineers, designers, and operators
               working on one product, calm booking software for appointment businesses.
             </p>
-            <div className="mkt-card flex flex-col gap-4 text-left">
-              <h3 className="mkt-title">Work with us</h3>
-              <p className="mkt-body">
-                If you care about craft and want to build calm software, write to us.
-              </p>
-              <div>
-                <a
-                  href="mailto:careers@qubickle.com"
-                  className="mkt-btn mkt-btn-secondary whitespace-nowrap"
-                >
-                  Email careers@qubickle.com
-                </a>
-              </div>
+            <p className="mkt-body">
+              If you care about craft and want to build calm software, write to us.
+            </p>
+            <div>
+              <a
+                href="mailto:careers@qubickle.com"
+                className="mkt-btn mkt-btn-secondary whitespace-nowrap"
+              >
+                Email careers@qubickle.com
+              </a>
             </div>
           </div>
         </section>
 
-        <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
+        <section className="mkt-section mkt-section--gap-narrow">
+          <div className="mkt-container">
             <h2 className="mkt-section-head">Contact and legal</h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-              <div className="mkt-flow">
+            <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-2">
+              <div className="flex flex-col gap-4">
                 <h3 className="mkt-title">Get in touch</h3>
                 <p className="mkt-body">
                   <strong>Support:</strong> support@qubickle.com
@@ -109,9 +108,9 @@ function AboutPage() {
                   <strong>Press:</strong> press@qubickle.com
                 </p>
               </div>
-              <div className="mkt-flow">
+              <div className="flex flex-col gap-4">
                 <h3 className="mkt-title">Legal</h3>
-                <ul className="space-y-4">
+                <ul className="flex flex-col gap-4">
                   <li>
                     <Link to="/legal/privacy" className="mkt-link">
                       Privacy Policy

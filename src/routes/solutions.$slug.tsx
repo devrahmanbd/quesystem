@@ -7,7 +7,7 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { keywordsFor } from "@/lib/seo-keywords";
-import marketingCss from "../styles/marketing.css?url";
+import marketingCss from "../styles/marketing-v3.css?url";
 
 const SOLUTIONS_ORIGIN = "https://que.qubickle.com";
 
@@ -50,7 +50,7 @@ const PAGES: Record<string, SolutionPageData & { description: string; breadcrumb
       },
     ],
     closeHead: "Try QUE on your own floor",
-    closeLabel: "Start Free Trial",
+    closeLabel: "Create your workspace",
     closeTo: "/auth",
   },
   "studios-salons": {
@@ -91,7 +91,7 @@ const PAGES: Record<string, SolutionPageData & { description: string; breadcrumb
       },
     ],
     closeHead: "Try QUE on your own floor",
-    closeLabel: "Start Free Trial",
+    closeLabel: "Create your workspace",
     closeTo: "/auth",
   },
   "multi-location-teams": {
@@ -132,7 +132,7 @@ const PAGES: Record<string, SolutionPageData & { description: string; breadcrumb
       },
     ],
     closeHead: "Try QUE on your own floor",
-    closeLabel: "Start Free Trial",
+    closeLabel: "Create your workspace",
     closeTo: "/auth",
   },
   enterprise: {
@@ -248,9 +248,9 @@ export const Route = createFileRoute("/solutions/$slug")({
   notFoundComponent: () => (
     <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <main id="que-main-content" className="mkt-page__offset">
-        <section className="mkt-section">
-          <div className="mkt-container mkt-container--narrow mkt-flow text-center">
+      <main id="que-main-content">
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Page not found</h1>
             <div>
               <Link to="/" className="mkt-btn mkt-btn-secondary">
@@ -266,11 +266,11 @@ export const Route = createFileRoute("/solutions/$slug")({
   errorComponent: ({ error }) => (
     <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <main id="que-main-content" className="mkt-page__offset">
-        <section className="mkt-section">
-          <div className="mkt-container mkt-container--narrow mkt-flow text-center">
+      <main id="que-main-content">
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Something went wrong</h1>
-            <p className="mkt-body mx-auto">{error.message}</p>
+            <p className="mkt-body">{error.message}</p>
           </div>
         </section>
       </main>

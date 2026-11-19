@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown } from "lucide-react";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
-import marketingCss from "../styles/marketing.css?url";
+import marketingCss from "../styles/marketing-v3.css?url";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -22,231 +22,201 @@ export const Route = createFileRoute("/pricing")({
   component: PricingPage,
 });
 
+function Included() {
+  return (
+    <>
+      <Check aria-hidden="true" size={20} className="mkt-table__check" />
+      <span className="sr-only">Included</span>
+    </>
+  );
+}
+
 function PricingPage() {
   return (
     <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <main id="que-main-content" className="mkt-page__offset">
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-container--narrow mkt-flow text-center">
+      <main id="que-main-content">
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Simple pricing, no surprises</h1>
-            <p className="mkt-lede mx-auto">
+            <p className="mkt-lede">
               Stop paying per-booking fees or getting penalized for growing. We charge a flat
               monthly rate for your entire floor.
             </p>
-            <div className="flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-6">
-              <span className="flex items-center gap-2 text-sm font-bold">
-                <Check aria-hidden="true" size={16} className="mkt-icon-success" />
+            <ul className="mkt-checks mkt-checks--row">
+              <li>
+                <Check aria-hidden="true" size={16} />
                 No per-booking fees
-              </span>
-              <span className="flex items-center gap-2 text-sm font-bold">
-                <Check aria-hidden="true" size={16} className="mkt-icon-success" />
+              </li>
+              <li>
+                <Check aria-hidden="true" size={16} />
                 Cancel anytime
-              </span>
-              <span className="flex items-center gap-2 text-sm font-bold">
-                <Check aria-hidden="true" size={16} className="mkt-icon-success" />
+              </li>
+              <li>
+                <Check aria-hidden="true" size={16} />
                 14-day free trial
-              </span>
-            </div>
+              </li>
+            </ul>
           </div>
         </section>
 
         <section className="mkt-section">
           <div className="mkt-container">
-            <div className="mkt-pricing-grid">
-              <div className="mkt-card mkt-pricing-card">
-                <div className="mkt-pricing-flag" />
-                <div className="mkt-pricing-head">
-                  <h2 className="mkt-title">Solo</h2>
-                  <p className="mkt-body">For independent professionals just starting out.</p>
-                  <p>
-                    <span className="mkt-pricing-price">$29</span>{" "}
-                    <span className="mkt-pricing-per">/month</span>
-                  </p>
-                </div>
-                <ul className="mkt-pricing-list">
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>1 Calendar Sync</span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>Stripe Payments</span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>Standard Booking Page</span>
-                  </li>
-                </ul>
-                <Link
-                  to="/auth"
-                  search={{ mode: "signup" }}
-                  className="mkt-btn mkt-btn-secondary"
-                >
-                  Start Free Trial
-                </Link>
-              </div>
-
-              <div className="mkt-card mkt-card--calm mkt-pricing-card">
-                <div className="mkt-pricing-flag">
-                  <span className="mkt-badge mkt-badge--calm">Most popular</span>
-                </div>
-                <div className="mkt-pricing-head">
-                  <h2 className="mkt-title">Floor</h2>
-                  <p className="mkt-body">For growing teams managing a busy floor.</p>
-                  <p>
-                    <span className="mkt-pricing-price">$79</span>{" "}
-                    <span className="mkt-pricing-per">/month</span>
-                  </p>
-                </div>
-                <ul className="mkt-pricing-list">
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>
-                      <strong>Everything in Solo, plus:</strong>
-                    </span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>Unlimited Staff Accounts</span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>Automated SMS Reminders</span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>Role-Based Access</span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>Custom Page Builder</span>
-                  </li>
-                </ul>
-                <Link
-                  to="/auth"
-                  search={{ mode: "signup" }}
-                  className="mkt-btn mkt-btn-calm"
-                >
-                  Start Free Trial
-                </Link>
-              </div>
-
-              <div className="mkt-card mkt-pricing-card">
-                <div className="mkt-pricing-flag" />
-                <div className="mkt-pricing-head">
-                  <h2 className="mkt-title">Multi-Location</h2>
-                  <p className="mkt-body">For enterprises managing multiple storefronts.</p>
-                  <p>
-                    <span className="mkt-pricing-price">$199</span>{" "}
-                    <span className="mkt-pricing-per">/month</span>
-                  </p>
-                </div>
-                <ul className="mkt-pricing-list">
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>
-                      <strong>Everything in Floor, plus:</strong>
-                    </span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>Multi-Storefront Support</span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>Advanced Analytics</span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>API Access &amp; Webhooks</span>
-                  </li>
-                  <li>
-                    <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                    <span>Priority Support</span>
-                  </li>
-                </ul>
-                <Link
-                  to="/auth"
-                  search={{ mode: "signup" }}
-                  className="mkt-btn mkt-btn-secondary"
-                >
-                  Start Free Trial
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Compare features</h2>
-            <div className="overflow-x-auto">
+            <div className="mkt-table-wrap mkt-table-wrap--flush">
               <table className="mkt-table">
                 <thead>
                   <tr>
                     <th scope="col">Feature</th>
-                    <th scope="col">Solo</th>
-                    <th scope="col" className="mkt-col--featured">Floor</th>
-                    <th scope="col">Multi-Location</th>
+                    <th scope="col" className="mkt-table__plan">Solo</th>
+                    <th scope="col" className="mkt-table__plan">Floor</th>
+                    <th scope="col" className="mkt-table__plan">Multi-Location</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
+                    <th scope="row">Monthly rate</th>
+                    <td>
+                      <span className="mkt-plans__price">$29</span>{" "}
+                      <span className="mkt-plans__per">/month</span>
+                    </td>
+                    <td>
+                      <span className="mkt-plans__price">$79</span>{" "}
+                      <span className="mkt-plans__per">/month</span>
+                    </td>
+                    <td>
+                      <span className="mkt-plans__price">$199</span>{" "}
+                      <span className="mkt-plans__per">/month</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">For whom</th>
+                    <td>For independent professionals just starting out.</td>
+                    <td>For growing teams managing a busy floor.</td>
+                    <td>For enterprises managing multiple storefronts.</td>
+                  </tr>
+                  <tr>
                     <th scope="row">Calendar sync</th>
                     <td>1 account</td>
-                    <td className="mkt-col--featured">Unlimited</td>
+                    <td>Unlimited</td>
                     <td>Unlimited</td>
                   </tr>
                   <tr>
                     <th scope="row">Staff accounts</th>
                     <td>Not included</td>
-                    <td className="mkt-col--featured">Unlimited</td>
+                    <td>Unlimited</td>
                     <td>Unlimited</td>
                   </tr>
                   <tr>
                     <th scope="row">Automated SMS</th>
                     <td>Not included</td>
-                    <td className="mkt-col--featured">
-                      <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                      <span className="sr-only">Included</span>
+                    <td>
+                      <Included />
                     </td>
                     <td>
-                      <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                      <span className="sr-only">Included</span>
+                      <Included />
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Custom builder</th>
-                    <td>Not included</td>
-                    <td className="mkt-col--featured">
-                      <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                      <span className="sr-only">Included</span>
+                    <th scope="row">Page builder</th>
+                    <td>Standard page</td>
+                    <td>Custom builder</td>
+                    <td>Custom builder</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Stripe payments</th>
+                    <td>
+                      <Included />
                     </td>
                     <td>
-                      <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                      <span className="sr-only">Included</span>
+                      <Included />
+                    </td>
+                    <td>
+                      <Included />
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Multi-storefront support</th>
+                    <td>Not included</td>
+                    <td>Not included</td>
+                    <td>
+                      <Included />
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Advanced analytics</th>
+                    <td>Not included</td>
+                    <td>Not included</td>
+                    <td>
+                      <Included />
                     </td>
                   </tr>
                   <tr>
                     <th scope="row">API and webhooks</th>
                     <td>Not included</td>
-                    <td className="mkt-col--featured">Not included</td>
+                    <td>Not included</td>
                     <td>
-                      <Check aria-hidden="true" size={20} className="mkt-icon-action" />
-                      <span className="sr-only">Included</span>
+                      <Included />
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Priority support</th>
+                    <td>Not included</td>
+                    <td>Not included</td>
+                    <td>
+                      <Included />
+                    </td>
+                  </tr>
+                  <tr className="mkt-table__cta">
+                    <th scope="row">
+                      <span className="sr-only">Get started</span>
+                    </th>
+                    <td>
+                      <Link
+                        to="/auth"
+                        search={{ mode: "signup" }}
+                        className="mkt-btn mkt-btn-secondary whitespace-nowrap"
+                      >
+                        Create your workspace
+                      </Link>
+                    </td>
+                    <td>
+                      <Link
+                        to="/auth"
+                        search={{ mode: "signup" }}
+                        className="mkt-btn mkt-btn-secondary whitespace-nowrap"
+                      >
+                        Create your workspace
+                      </Link>
+                    </td>
+                    <td>
+                      <Link
+                        to="/auth"
+                        search={{ mode: "signup" }}
+                        className="mkt-btn mkt-btn-secondary whitespace-nowrap"
+                      >
+                        Create your workspace
+                      </Link>
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
+            <div className="mkt-table__mobile-action">
+              <Link
+                to="/auth"
+                search={{ mode: "signup" }}
+                className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
+              >
+                Create your workspace
+              </Link>
+            </div>
           </div>
         </section>
 
-        <section className="mkt-section">
-          <div className="mkt-container mkt-container--narrow mkt-flow">
-            <h2 className="mkt-section-head">Pricing FAQ</h2>
-            <div className="space-y-4">
+        <section className="mkt-section mkt-section--gap-wide">
+          <div className="mkt-container">
+            <h2 className="mkt-faq-head">Pricing FAQ</h2>
+            <div className="mkt-faq-list">
               {[
                 {
                   q: "How does the 14-day free trial work?",
@@ -277,16 +247,16 @@ function PricingPage() {
           </div>
         </section>
 
-        <section className="mkt-section mkt-band-calm">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Start your free trial today</h2>
-            <div>
+        <section className="mkt-close">
+          <div className="mkt-container">
+            <h2 className="mkt-close__statement">Start your free trial today</h2>
+            <div className="mkt-close__action">
               <Link
                 to="/auth"
                 search={{ mode: "signup" }}
                 className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
               >
-                Start 14-Day Free Trial
+                Create your workspace
               </Link>
             </div>
           </div>
