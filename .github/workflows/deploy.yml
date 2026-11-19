@@ -78,6 +78,10 @@ jobs:
           git reset --hard "$TARGET_SHA"
 
           BACKUP=".output.bak-deploy-$TARGET_SHA"
+          # Remove a backup from an earlier deploy of this SHA first: `cp -r`
+          # into an existing directory nests a second .output inside it, which
+          # would corrupt the rollback restore below.
+          rm -rf "$BACKUP"
           cp -r .output "$BACKUP"
           echo "backup: $BACKUP"
 
@@ -97,6 +101,10 @@ jobs:
           trap rollback ERR
 
           if [ "$SKIP_BUILD" != "true" ]; then
+            # Install first (frozen lockfile: a commit that changes dependencies
+            # without updating the lockfile must fail the deploy, not build
+            # against stale node_modules or rewrite the lockfile in place).
+            env PATH=/root/.bun/bin:$PATH bun install --frozen-lockfile
             env PATH=/root/.bun/bin:$PATH bun run build:node
           fi
           systemctl restart que.service
