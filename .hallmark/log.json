@@ -1,0 +1,29 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "theme": "custom (DESIGN.md v2.0.0)",
+  "prompt": "Reject the generic AI-SaaS look. Full redesign of QUE public marketing pages around the real product interface, with a distinctive identity, honest claims only, and the Hallmark 2.0 process.",
+  "shape": "decision-led",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "statement left, Decision Deck demonstration right, focal point in the fold",
+  "nav": "static wordmark + plain links + one action",
+  "footer": "designed close, name at full width",
+  "imagery": "screenshots (2) + one built demonstration from the product own classes/tokens/copy",
+  "entry": "statement + working demonstration",
+  "fingerprint": "Decision Deck demonstration in the workspace slate-blue language; identity-free run-sheet rows; omission-policy workline",
+  "sections": [
+   "hero with Decision Deck demonstration",
+   "customer booking page capture",
+   "correctness ruled rows",
+   "operations bookings-queue capture + ledger",
+   "pricing table",
+   "questions",
+   "ink close",
+   "designed footer"
+  ],
+  "signature": "the Decision Deck demonstration",
+  "date": "2026-11-18"
+ }
+]

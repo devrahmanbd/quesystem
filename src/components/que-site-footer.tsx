@@ -66,6 +66,10 @@ export function QueSiteFooter() {
           </div>
         </div>
 
+        <p className="mkt-footer__name" aria-hidden="true">
+          QUE
+        </p>
+
         <div className="mkt-footer__bar">
           <p>&copy; {currentYear} Qubickle, Inc. All rights reserved.</p>
           <p>QUE is in pre-beta.</p>

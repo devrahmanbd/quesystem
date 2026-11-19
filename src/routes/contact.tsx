@@ -11,7 +11,7 @@ import {
 import { LEAD_ROUTE_ADDRESSES, type LeadRoute } from "@/lib/marketing-conversion";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import marketingCss from "../styles/marketing.css?url";
+import marketingCss from "../styles/marketing-v3.css?url";
 
 const ATTEMPT_STORAGE_KEY = "que.public-lead-attempts";
 const ROUTES: Array<{ id: LeadRoute; label: string; description: string }> = [
@@ -200,9 +200,9 @@ function ContactPage() {
   return (
     <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <main id="que-main-content" tabIndex={-1} className="mkt-page__offset">
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-flow">
+      <main id="que-main-content" tabIndex={-1}>
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Tell us what you’re trying to make easier.</h1>
             <p className="mkt-lede">
               No generic form and no sales wall: every request is routed to the team that can
@@ -214,15 +214,15 @@ function ContactPage() {
         <section className="mkt-section">
           <div className="mkt-container">
             <div className="grid gap-12 lg:grid-cols-5 lg:gap-20">
-              <div className="lg:col-span-2 mkt-flow">
+              <div className="lg:col-span-2 flex flex-col gap-6">
                 <h2 className="mkt-section-head">Make the next conversation useful.</h2>
                 <p className="mkt-lede">
                   We will route the request to the right team, avoid making promises we
                   cannot support, and reply within one business day where the route is
                   monitored.
                 </p>
-                <div className="mkt-card flex flex-col gap-4">
-                  <h3 className="mkt-title-md">Direct routes</h3>
+                <div className="flex flex-col gap-4">
+                  <h3 className="mkt-title">Direct routes</h3>
                   <div className="mkt-contact-routes">
                     {ROUTES.map((item) => (
                       <div key={item.id} className="mkt-contact-route">

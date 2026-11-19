@@ -4,7 +4,7 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
-import marketingCss from "../styles/marketing.css?url";
+import marketingCss from "../styles/marketing-v3.css?url";
 
 const SOLUTIONS = [
   {
@@ -46,11 +46,11 @@ function SolutionsIndexPage() {
   return (
     <div className="mkt-page min-h-dvh">
       <PublicSiteNav />
-      <main id="que-main-content" className="mkt-page__offset">
-        <section className="mkt-section mkt-band-soft">
-          <div className="mkt-container mkt-container--narrow mkt-flow text-center">
+      <main id="que-main-content">
+        <section className="mkt-section mkt-section--first">
+          <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Booking for the way you work</h1>
-            <p className="mkt-lede mx-auto">
+            <p className="mkt-lede">
               One calendar, deposits, and reminders, shaped around clinics, studios, salons, and
               teams with more than one location.
             </p>
@@ -58,22 +58,24 @@ function SolutionsIndexPage() {
         </section>
 
         <section className="mkt-section">
-          <div className="mkt-container mkt-flow">
+          <div className="mkt-container">
             <h2 className="mkt-section-head">Four solutions</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="mkt-ruled">
               {SOLUTIONS.map((solution) => (
-                <div key={solution.slug} className="mkt-card flex flex-col gap-4">
-                  <h3 className="mkt-title">{solution.title}</h3>
-                  <p className="mkt-body">{solution.body}</p>
-                  <div>
-                    <Link
-                      to="/solutions/$slug"
-                      params={{ slug: solution.slug }}
-                      aria-label={`Read more about ${solution.title}`}
-                      className="mkt-btn mkt-btn-secondary"
-                    >
-                      Read more
-                    </Link>
+                <div key={solution.slug} className="mkt-ruled__row">
+                  <h3 className="mkt-ruled__title">{solution.title}</h3>
+                  <div className="mkt-ruled__body">
+                    <p>{solution.body}</p>
+                    <div className="mt-4">
+                      <Link
+                        to="/solutions/$slug"
+                        params={{ slug: solution.slug }}
+                        aria-label={`Read more about ${solution.title}`}
+                        className="mkt-btn mkt-btn-secondary"
+                      >
+                        Read more
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -81,16 +83,16 @@ function SolutionsIndexPage() {
           </div>
         </section>
 
-        <section className="mkt-section mkt-band-calm">
-          <div className="mkt-container mkt-flow">
-            <h2 className="mkt-section-head">Try QUE on your own floor</h2>
-            <div>
+        <section className="mkt-close">
+          <div className="mkt-container">
+            <h2 className="mkt-close__statement">Try QUE on your own floor</h2>
+            <div className="mkt-close__action">
               <Link
                 to="/auth"
                 search={{ mode: "signup" }}
                 className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
               >
-                Start Free Trial
+                Create your workspace
               </Link>
             </div>
           </div>
