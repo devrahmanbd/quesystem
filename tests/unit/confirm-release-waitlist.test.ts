@@ -194,6 +194,37 @@ describe("2.2 source contracts", () => {
     }
   });
 
+  it("planner sets recipient_staff_id only for employee plans (Phase 15 FK bug)", () => {
+    // Staging proof 2026-11-20: planReminderWaves threw
+    // reminders_recipient_staff_id_fkey on the first live call, because
+    // the customer plan's recipientId is the booking id and the appointee
+    // plan's is the appointee id — neither is a staff_members id. The
+    // whole upsert failed, so no waves were planned at all. The fix:
+    // only employee plans (real staff ids) set the column.
+    expect(orchestrator).toContain(
+      'p.role === "employee" && !p.recipientId.startsWith("owner:")',
+    );
+    expect(orchestrator).not.toContain(
+      'recipient_staff_id: p.role === "employee" && p.recipientId.startsWith("owner:") ? null : p.recipientId',
+    );
+    // The plans that prove the old line wrong: customer = booking id.
+    expect(orchestrator).toContain("recipientId: b.id,");
+    expect(orchestrator).toContain("recipientId: a.id,");
+  });
+
+  it("follow-up migration adds reminders.attempts (dispatch retry bookkeeping)", () => {
+    // Staging proof 2026-11-20: two 2.2 email rows failed to send (no
+    // SMTP host) and stayed pending with NULL error and unchanged
+    // scheduled_at — the retry update writes a column that never
+    // existed, so PostgREST rejected it and the rows retry forever.
+    const attemptsMigration = read(
+      "supabase/migrations/20261120020000_phase22_reminder_attempts.sql",
+    );
+    expect(attemptsMigration).toContain("attempts integer NOT NULL DEFAULT 0");
+    const types = read("src/integrations/supabase/types.ts");
+    expect(types).toContain("attempts: number;");
+  });
+
   it("cron route uses the live bearer-secret pattern; the retired route stays retired", () => {
     expect(cronRoute).toContain("NOTIFICATIONS_CRON_SECRET");
     expect(cronRoute).toContain("timingSafeEqual");

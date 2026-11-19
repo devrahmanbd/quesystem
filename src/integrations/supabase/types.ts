@@ -5701,6 +5701,7 @@ export type Database = {
           idempotency_key: string;
           payload: Json;
           provider_message_id: string | null;
+          attempts: number;
         };
         Insert: {
           id?: string;
@@ -5720,6 +5721,7 @@ export type Database = {
           idempotency_key: string;
           payload?: Json;
           provider_message_id?: string | null;
+          attempts?: number;
         };
         Update: {
           id?: string;
@@ -5739,6 +5741,7 @@ export type Database = {
           idempotency_key?: string;
           payload?: Json;
           provider_message_id?: string | null;
+          attempts?: number;
         };
         Relationships: [
           {
