@@ -35,6 +35,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as CompareIndexRouteImport } from './routes/compare.index'
+import { Route as WaitlistTokenRouteImport } from './routes/waitlist.$token'
 import { Route as USlugRouteImport } from './routes/u.$slug'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as PlatformSlugRouteImport } from './routes/platform.$slug'
@@ -155,6 +156,7 @@ import { Route as ApiPublicCronTenantDomainVerifyRouteImport } from './routes/ap
 import { Route as ApiPublicCronRemindersRouteImport } from './routes/api/public/cron.reminders'
 import { Route as ApiPublicCronDomainVerifyRouteImport } from './routes/api/public/cron.domain-verify'
 import { Route as ApiPublicCronDomainRecheckRouteImport } from './routes/api/public/cron.domain-recheck'
+import { Route as ApiPublicCronConfirmReleaseRouteImport } from './routes/api/public/cron.confirm-release'
 import { Route as AuthenticatedDashboardIntegrationsStatusRouteImport } from './routes/_authenticated/dashboard.integrations.status'
 import { Route as AuthenticatedDashboardCmsIdRouteImport } from './routes/_authenticated/dashboard.cms.$id'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
@@ -291,6 +293,11 @@ const DocsIndexRoute = DocsIndexRouteImport.update({
 const CompareIndexRoute = CompareIndexRouteImport.update({
   id: '/compare/',
   path: '/compare/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WaitlistTokenRoute = WaitlistTokenRouteImport.update({
+  id: '/waitlist/$token',
+  path: '/waitlist/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const USlugRoute = USlugRouteImport.update({
@@ -961,6 +968,12 @@ const ApiPublicCronDomainRecheckRoute =
     path: '/api/public/cron/domain-recheck',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicCronConfirmReleaseRoute =
+  ApiPublicCronConfirmReleaseRouteImport.update({
+    id: '/api/public/cron/confirm-release',
+    path: '/api/public/cron/confirm-release',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedDashboardIntegrationsStatusRoute =
   AuthenticatedDashboardIntegrationsStatusRouteImport.update({
     id: '/status',
@@ -1045,6 +1058,7 @@ export interface FileRoutesByFullPath {
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
+  '/waitlist/$token': typeof WaitlistTokenRoute
   '/compare/': typeof CompareIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
@@ -1130,6 +1144,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/api/public/cron/confirm-release': typeof ApiPublicCronConfirmReleaseRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
@@ -1198,6 +1213,7 @@ export interface FileRoutesByTo {
   '/legal/terms': typeof LegalTermsRoute
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/waitlist/$token': typeof WaitlistTokenRoute
   '/compare': typeof CompareIndexRoute
   '/docs': typeof DocsIndexRoute
   '/solutions': typeof SolutionsIndexRoute
@@ -1283,6 +1299,7 @@ export interface FileRoutesByTo {
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/api/public/cron/confirm-release': typeof ApiPublicCronConfirmReleaseRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
@@ -1355,6 +1372,7 @@ export interface FileRoutesById {
   '/platform/$slug': typeof PlatformSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/u/$slug': typeof USlugRouteWithChildren
+  '/waitlist/$token': typeof WaitlistTokenRoute
   '/compare/': typeof CompareIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
@@ -1440,6 +1458,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/_authenticated/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/_authenticated/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/api/public/cron/confirm-release': typeof ApiPublicCronConfirmReleaseRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
   '/api/public/cron/reminders': typeof ApiPublicCronRemindersRoute
@@ -1512,6 +1531,7 @@ export interface FileRouteTypes {
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/u/$slug'
+    | '/waitlist/$token'
     | '/compare/'
     | '/docs/'
     | '/solutions/'
@@ -1597,6 +1617,7 @@ export interface FileRouteTypes {
     | '/dashboard/builder/$id'
     | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
+    | '/api/public/cron/confirm-release'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
@@ -1665,6 +1686,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/platform/$slug'
     | '/solutions/$slug'
+    | '/waitlist/$token'
     | '/compare'
     | '/docs'
     | '/solutions'
@@ -1750,6 +1772,7 @@ export interface FileRouteTypes {
     | '/dashboard/builder/$id'
     | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
+    | '/api/public/cron/confirm-release'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
@@ -1821,6 +1844,7 @@ export interface FileRouteTypes {
     | '/platform/$slug'
     | '/solutions/$slug'
     | '/u/$slug'
+    | '/waitlist/$token'
     | '/compare/'
     | '/docs/'
     | '/solutions/'
@@ -1906,6 +1930,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/builder/$id'
     | '/_authenticated/dashboard/cms/$id'
     | '/_authenticated/dashboard/integrations/status'
+    | '/api/public/cron/confirm-release'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
     | '/api/public/cron/reminders'
@@ -1973,6 +1998,7 @@ export interface RootRouteChildren {
   PlatformSlugRoute: typeof PlatformSlugRoute
   SolutionsSlugRoute: typeof SolutionsSlugRoute
   USlugRoute: typeof USlugRouteWithChildren
+  WaitlistTokenRoute: typeof WaitlistTokenRoute
   CompareIndexRoute: typeof CompareIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
   SolutionsIndexRoute: typeof SolutionsIndexRoute
@@ -1989,6 +2015,7 @@ export interface RootRouteChildren {
   ApiV1WebhooksRoute: typeof ApiV1WebhooksRoute
   EmbedQueEmbedV1Route: typeof EmbedQueEmbedV1Route
   EmbedQueEmbedV2Route: typeof EmbedQueEmbedV2Route
+  ApiPublicCronConfirmReleaseRoute: typeof ApiPublicCronConfirmReleaseRoute
   ApiPublicCronDomainRecheckRoute: typeof ApiPublicCronDomainRecheckRoute
   ApiPublicCronDomainVerifyRoute: typeof ApiPublicCronDomainVerifyRoute
   ApiPublicCronRemindersRoute: typeof ApiPublicCronRemindersRoute
@@ -2197,6 +2224,13 @@ declare module '@tanstack/react-router' {
       path: '/compare'
       fullPath: '/compare/'
       preLoaderRoute: typeof CompareIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/waitlist/$token': {
+      id: '/waitlist/$token'
+      path: '/waitlist/$token'
+      fullPath: '/waitlist/$token'
+      preLoaderRoute: typeof WaitlistTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/u/$slug': {
@@ -3039,6 +3073,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronDomainRecheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/confirm-release': {
+      id: '/api/public/cron/confirm-release'
+      path: '/api/public/cron/confirm-release'
+      fullPath: '/api/public/cron/confirm-release'
+      preLoaderRoute: typeof ApiPublicCronConfirmReleaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/dashboard/integrations/status': {
       id: '/_authenticated/dashboard/integrations/status'
       path: '/status'
@@ -3424,6 +3465,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlatformSlugRoute: PlatformSlugRoute,
   SolutionsSlugRoute: SolutionsSlugRoute,
   USlugRoute: USlugRouteWithChildren,
+  WaitlistTokenRoute: WaitlistTokenRoute,
   CompareIndexRoute: CompareIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
   SolutionsIndexRoute: SolutionsIndexRoute,
@@ -3440,6 +3482,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1WebhooksRoute: ApiV1WebhooksRoute,
   EmbedQueEmbedV1Route: EmbedQueEmbedV1Route,
   EmbedQueEmbedV2Route: EmbedQueEmbedV2Route,
+  ApiPublicCronConfirmReleaseRoute: ApiPublicCronConfirmReleaseRoute,
   ApiPublicCronDomainRecheckRoute: ApiPublicCronDomainRecheckRoute,
   ApiPublicCronDomainVerifyRoute: ApiPublicCronDomainVerifyRoute,
   ApiPublicCronRemindersRoute: ApiPublicCronRemindersRoute,

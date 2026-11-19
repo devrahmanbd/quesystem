@@ -197,7 +197,10 @@ describe("reminder-orchestration contract", () => {
     expect(DEFAULT_WAVE_OFFSETS_MS.day_before).toBe(24 * 3_600_000);
     expect(DEFAULT_WAVE_OFFSETS_MS.two_hours).toBe(2 * 3_600_000);
     expect(MAX_SMS_PER_MINUTE).toBe(20);
-    expect(REMINDER_ORCHESTRATION_CONTRACT_VERSION).toBe("1.0.0");
+    // Phase 2.2 bumped the contract to 1.1.0 (confirm_request /
+    // confirm_nudge / release_notice / waitlist_offer waves). The new
+    // waves are asserted in tests/unit/confirm-release-waitlist.test.ts.
+    expect(REMINDER_ORCHESTRATION_CONTRACT_VERSION).toBe("1.1.0");
   });
 
   it("renders the shared template grammar and swallows unknown variables", () => {

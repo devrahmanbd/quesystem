@@ -11,6 +11,10 @@ export interface RenderContext {
   scheduled_at_local: string;
   scheduled_at_iso: string;
   cancel_url?: string;
+  /** Phase 2.2: link-based confirmation (manage-booking page). */
+  confirm_url?: string;
+  /** Phase 2.2: waitlist offer accept link. */
+  accept_url?: string;
   notes?: string;
 }
 
@@ -107,13 +111,19 @@ export async function sendEmail(opts: {
   throw new Error("No email transport configured (set SMTP_* or provide Resend apiKey).");
 }
 
+/**
+ * Send an SMS via Twilio. Returns the Twilio message SID on success (or
+ * null when Twilio does not return one) so callers can store it for
+ * delivery measurement. Existing callers ignore the return value, so this
+ * is backward compatible. Throws on a non-2xx response, as before.
+ */
 export async function sendSmsTwilio(opts: {
   sid: string;
   token: string;
   from: string;
   to: string;
   body: string;
-}): Promise<void> {
+}): Promise<string | null> {
   const auth = btoa(`${opts.sid}:${opts.token}`);
   const params = new URLSearchParams({ From: opts.from, To: opts.to, Body: opts.body });
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${opts.sid}/Messages.json`, {
@@ -125,6 +135,12 @@ export async function sendSmsTwilio(opts: {
     body: params.toString(),
   });
   if (!r.ok) throw new Error(`Twilio ${r.status}: ${await r.text()}`);
+  try {
+    const data = (await r.json()) as { sid?: unknown };
+    return typeof data.sid === "string" && data.sid.length > 0 ? data.sid : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function sendWhatsAppUltraMsg(opts: {
@@ -183,6 +199,56 @@ export const DEFAULT_TEMPLATES = {
     sms: { body: "New booking: {{customer_name}} — {{service_name}} {{scheduled_at_local}}" },
     whatsapp: {
       body: "New booking: {{customer_name}} — *{{service_name}}* {{scheduled_at_local}}",
+    },
+  },
+  // Phase 2.2 — two-step confirmation (Twilio SMS interim; the templates
+  // are channel-agnostic, so a later adapter swap changes no copy).
+  booking_confirm_request: {
+    email: {
+      subject: "Please confirm your booking — {{company_name}}",
+      body: "Hi {{customer_name}},\n\nYour booking for {{service_name}} with {{staff_name}} is scheduled for {{scheduled_at_local}}.\n\nPlease confirm it here: {{confirm_url}}\n\nIf you don't confirm in time, the slot will be released.\n\n— {{company_name}}",
+    },
+    sms: {
+      body: "Hi {{customer_name}}, please confirm your {{service_name}} on {{scheduled_at_local}}: {{confirm_url}} — {{company_name}}",
+    },
+    whatsapp: {
+      body: "Hi {{customer_name}}, please confirm your *{{service_name}}* on {{scheduled_at_local}}: {{confirm_url}} — {{company_name}}",
+    },
+  },
+  booking_confirm_nudge: {
+    email: {
+      subject: "Reminder: confirm your booking — {{company_name}}",
+      body: "Hi {{customer_name}},\n\nThis is a reminder to confirm your booking for {{service_name}} on {{scheduled_at_local}}. Your confirmation window is closing.\n\nConfirm here: {{confirm_url}}\n\n— {{company_name}}",
+    },
+    sms: {
+      body: "Reminder: please confirm your {{service_name}} on {{scheduled_at_local}}: {{confirm_url}} — {{company_name}}",
+    },
+    whatsapp: {
+      body: "Reminder: please confirm your *{{service_name}}* on {{scheduled_at_local}}: {{confirm_url}} — {{company_name}}",
+    },
+  },
+  booking_release_notice: {
+    email: {
+      subject: "Your booking was released — {{company_name}}",
+      body: "Hi {{customer_name}},\n\nYour booking for {{service_name}} on {{scheduled_at_local}} was released because it wasn't confirmed in time. You can book again any time.\n\n— {{company_name}}",
+    },
+    sms: {
+      body: "Your {{service_name}} on {{scheduled_at_local}} was released because it wasn't confirmed in time. You can book again any time. — {{company_name}}",
+    },
+    whatsapp: {
+      body: "Your *{{service_name}}* on {{scheduled_at_local}} was released because it wasn't confirmed in time. You can book again any time. — {{company_name}}",
+    },
+  },
+  waitlist_offer: {
+    email: {
+      subject: "A spot opened up — {{company_name}}",
+      body: "Hi {{customer_name}},\n\nA spot opened for {{service_name}} on {{scheduled_at_local}}. You can claim it here: {{accept_url}}\n\nThe offer expires in 15 minutes.\n\n— {{company_name}}",
+    },
+    sms: {
+      body: "A spot opened for {{service_name}} on {{scheduled_at_local}} at {{company_name}}. Claim it here: {{accept_url}} (expires in 15 min)",
+    },
+    whatsapp: {
+      body: "A spot opened for *{{service_name}}* on {{scheduled_at_local}} at {{company_name}}. Claim it here: {{accept_url}} (expires in 15 min)",
     },
   },
 } as const;

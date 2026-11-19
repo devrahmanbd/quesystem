@@ -7,6 +7,7 @@ import {
   getBookingByToken,
   cancelByToken,
   rescheduleByToken,
+  confirmBookingByToken,
   getAvailableSlots,
 } from "@/lib/booking.functions";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ function ManageBooking() {
   const fetchSlots = useServerFn(getAvailableSlots);
   const doCancel = useServerFn(cancelByToken);
   const doReschedule = useServerFn(rescheduleByToken);
+  const doConfirm = useServerFn(confirmBookingByToken);
 
   const q = useQuery({
     queryKey: ["booking", token],
@@ -54,6 +56,15 @@ function ManageBooking() {
     dateStyle: "full",
     timeStyle: "short",
   }).format(new Date(b.scheduled_at));
+  // Phase 2.2: two-step confirmation. The deadline comes from the
+  // booking_by_management_token RPC (confirm_deadline column).
+  const deadline = b.confirm_deadline
+    ? new Intl.DateTimeFormat("en-US", {
+        timeZone: b.company?.timezone || "UTC",
+        dateStyle: "full",
+        timeStyle: "short",
+      }).format(new Date(b.confirm_deadline))
+    : null;
 
   async function loadSlots() {
     setBusy(true);
@@ -104,6 +115,20 @@ function ManageBooking() {
     }
   }
 
+  async function confirmBooking() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await doConfirm({ data: { token } });
+      setMsg("Booking confirmed.");
+      await q.refetch();
+    } catch (e: any) {
+      setMsg(e?.message ?? "Could not confirm.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-xl space-y-8 p-8">
       <header>
@@ -129,6 +154,26 @@ function ManageBooking() {
       </section>
 
       {msg && <p className="text-sm">{msg}</p>}
+
+      {/* Phase 2.2: link-based confirmation. Opening this page does NOT
+          confirm — only the button POSTs, so a link opener or preview
+          cannot confirm by accident. */}
+      {b.status === "pending" && (
+        <section className="space-y-3 rounded-lg border bg-card p-6 text-sm">
+          <h2 className="text-lg font-medium">Confirm your booking</h2>
+          <p className="text-muted-foreground">
+            {deadline
+              ? `Please confirm by ${deadline}, or this slot will be released.`
+              : "Please confirm this booking, or the slot may be released."}
+          </p>
+          <Button onClick={confirmBooking} disabled={busy}>
+            Confirm booking
+          </Button>
+        </section>
+      )}
+      {b.status === "confirmed" && (
+        <p className="text-sm text-emerald-600">This booking is confirmed.</p>
+      )}
 
       {!cancelled && !b.service?.is_event && (
         <section className="space-y-3">
