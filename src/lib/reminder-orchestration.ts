@@ -35,14 +35,35 @@
  *   5. Rate limiting per company: no company gets more than MAX_SMS_PER
  *      minute of SMS bursts through any single gateway; transient bursts
  *      from a booking flood wait, they don't get dropped.
+ *
+ * Phase 2.2 (contract 1.1.0) adds the confirm/release vocabulary:
+ * `confirm_request` (at creation, customer only) and `confirm_nudge`
+ * (2h before the confirm deadline, customer only) are planned by
+ * `planReminderWaves` alongside the legacy waves. `release_notice` and
+ * `waitlist_offer` are queued by the confirm-release sweep (they are not
+ * known at creation time) via `queueReminderRow`. All four go through the
+ * same dispatch loop, consent gate, and retry policy as the legacy waves.
  */
 import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
+import type { Json } from "@/integrations/supabase/types";
 
 import { selectSmsAdapter, checkSmsConsent } from "./sms-gateway";
+import {
+  computeNudgeAt,
+  manageBookingUrl,
+  resolvePublicBaseUrl,
+} from "./confirm-release-config";
 
-export const REMINDER_ORCHESTRATION_CONTRACT_VERSION = "1.0.0" as const;
+export const REMINDER_ORCHESTRATION_CONTRACT_VERSION = "1.1.0" as const;
 
-export type ReminderWave = "booking_created" | "day_before" | "two_hours";
+export type ReminderWave =
+  | "booking_created"
+  | "day_before"
+  | "two_hours"
+  | "confirm_request"
+  | "confirm_nudge"
+  | "release_notice"
+  | "waitlist_offer";
 
 export type ReminderRecipientRole = "customer" | "appointee" | "employee";
 
@@ -54,6 +75,23 @@ export const REMINDER_WAVES: readonly ReminderWave[] = [
   "booking_created",
   "day_before",
   "two_hours",
+  "confirm_request",
+  "confirm_nudge",
+  "release_notice",
+  "waitlist_offer",
+] as const;
+
+/**
+ * The waves `planReminderWaves` plans at booking creation. `release_notice`
+ * and `waitlist_offer` are not known at creation time; the confirm-release
+ * sweep queues them with `queueReminderRow` when the event happens.
+ */
+export const PLANNED_WAVES: readonly ReminderWave[] = [
+  "booking_created",
+  "day_before",
+  "two_hours",
+  "confirm_request",
+  "confirm_nudge",
 ] as const;
 
 export const REMINDER_ROLES: readonly ReminderRecipientRole[] = [
@@ -73,8 +111,10 @@ export const REMINDER_CHANNELS: readonly ReminderChannel[] = [
 /** Default wave offsets relative to the booking's scheduled_at. Companies
  *  can override day_before lead via reminder_hours_before (legacy compat:
  *  that column still governs the legacy booking_reminder event; this
- *  orchestration uses the explicit offsets below). */
-export const DEFAULT_WAVE_OFFSETS_MS: Record<Exclude<ReminderWave, "booking_created">, number> = {
+ *  orchestration uses the explicit offsets below). The 2.2 waves do not
+ *  use fixed offsets: confirm_request fires at creation and confirm_nudge
+ *  is deadline-relative, so they are scheduled in `planReminderWaves`. */
+export const DEFAULT_WAVE_OFFSETS_MS: Record<"day_before" | "two_hours", number> = {
   day_before: 24 * 3_600_000,
   two_hours: 2 * 3_600_000,
 };
@@ -113,6 +153,8 @@ interface BookingRow {
   staff_id: string | null;
   assigned_staff_ids: string[] | null;
   notes?: string | null;
+  management_token: string;
+  confirm_deadline: string | null;
 }
 
 interface CompanyRow {
@@ -359,7 +401,7 @@ export async function planReminderWaves(bookingId: string): Promise<{
     plans.push({ role: "employee", recipientId: `owner:${c.id}`, phone: null, email: ownerEmail, smsConsent: false });
   }
 
-  const waves: ReminderWave[] = [...REMINDER_WAVES];
+  const waves: ReminderWave[] = [...PLANNED_WAVES];
   let planned = 0;
   let suppressed = 0;
 
@@ -377,17 +419,54 @@ export async function planReminderWaves(bookingId: string): Promise<{
     error: string | null;
     provider: string;
     idempotency_key: string;
+    payload: Json;
   }> = [];
 
+  // 2.2 confirm links go in the row payload so dispatch can render them
+  // without re-deriving the URL. The base URL comes from env (staging
+  // must point it at the staging host — see confirm-release-config).
+  const confirmUrl =
+    b.management_token && c.slug
+      ? manageBookingUrl(resolvePublicBaseUrl(), c.slug, b.management_token)
+      : "";
+
   for (const wave of waves) {
-    const offset = wave === "booking_created" ? 0 : DEFAULT_WAVE_OFFSETS_MS[wave];
-    const scheduledAt = new Date(scheduled - offset).toISOString();
+    // A confirmed booking never needs a confirm request or nudge
+    // (e.g. a waitlist accept confirms immediately, then plans waves).
+    const isConfirmWave = wave === "confirm_request" || wave === "confirm_nudge";
+    if (isConfirmWave && b.status === "confirmed") continue;
+
+    // 2.2 waves have their own schedule: confirm_request fires at
+    // creation, confirm_nudge 2h before the confirm deadline (never in
+    // the past — a deadline inside the nudge lead sends immediately).
+    // A booking with no confirm deadline gets no nudge.
+    let scheduledAt: string;
+    if (wave === "confirm_request") {
+      scheduledAt = new Date().toISOString();
+    } else if (wave === "confirm_nudge") {
+      if (!b.confirm_deadline) continue;
+      scheduledAt = computeNudgeAt(b.confirm_deadline).toISOString();
+    } else if (wave === "booking_created") {
+      scheduledAt = new Date(scheduled).toISOString();
+    } else if (wave === "day_before" || wave === "two_hours") {
+      scheduledAt = new Date(scheduled - DEFAULT_WAVE_OFFSETS_MS[wave]).toISOString();
+    } else {
+      // release_notice / waitlist_offer are queued by the sweep, never planned.
+      continue;
+    }
 
     for (const p of plans) {
-      // Role-level company opt-out.
+      // 2.2 confirm waves are customer-only: staff/appointees do not
+      // confirm the customer's booking.
+      if (isConfirmWave && p.role !== "customer") continue;
+
+      // Role-level company opt-out. The confirm waves are the booking
+      // lifecycle itself, not a marketing reminder: they are not gated
+      // on reminder_sms_enabled (the channel resolver still falls back
+      // to email / in-app when SMS is unavailable).
       if (p.role === "employee" && !c.reminder_employee_enabled) continue;
       if (p.role === "appointee" && !c.reminder_appointee_enabled) continue;
-      if (p.role === "customer" && !c.reminder_sms_enabled && wave !== "booking_created") continue;
+      if (p.role === "customer" && !c.reminder_sms_enabled && wave !== "booking_created" && !isConfirmWave) continue;
 
       // SMS when gateway available + consent, else email, else in_app record.
       const smsGateway = selectSmsAdapter({
@@ -453,6 +532,7 @@ export async function planReminderWaves(bookingId: string): Promise<{
         error,
         provider,
         idempotency_key: key,
+        payload: isConfirmWave && confirmUrl ? { confirm_url: confirmUrl } : {},
       });
     }
   }
@@ -473,6 +553,80 @@ export async function planReminderWaves(bookingId: string): Promise<{
     else planned += 1;
   }
   return { planned, suppressed };
+}
+
+/**
+ * Queue a single event-driven reminder row (Phase 2.2: release_notice,
+ * waitlist_offer). These are not known at creation time, so the sweep
+ * queues them when the event happens. Idempotent on the same key: a
+ * repeated sweep run upserts nothing new. The payload carries the action
+ * link (accept_url) and any recipient override (e.g. the waiter's name
+ * for a waitlist offer, which differs from the freed booking's customer).
+ * The provider label mirrors `planReminderWaves` (resolved adapter, or
+ * the email/in-app fallback); dispatch resolves the adapter again at
+ * send time, so a label mismatch can never misroute a message.
+ */
+export async function queueReminderRow(opts: {
+  companyId: string;
+  bookingId: string;
+  role: ReminderRecipientRole;
+  channel: ReminderChannel;
+  wave: ReminderWave;
+  recipientPhone: string | null;
+  recipientEmail: string | null;
+  payload?: Json;
+  scheduledAt?: string;
+}): Promise<boolean> {
+  const s = db();
+  const key = idempotencyKey(opts.bookingId, opts.role, opts.channel, opts.wave);
+
+  let provider = "que";
+  if (opts.channel === "sms") {
+    const { data: secrets } = await s
+      .from("company_secrets")
+      .select("twilio_account_sid, ultramsg_instance_id")
+      .eq("company_id", opts.companyId)
+      .maybeSingle();
+    provider =
+      selectSmsAdapter({
+        channel: "sms",
+        secrets: {
+          twilio_account_sid: (secrets as any)?.twilio_account_sid ?? null,
+          ultramsg_instance_id: (secrets as any)?.ultramsg_instance_id ?? null,
+        },
+      }) ?? "none";
+  } else if (opts.channel === "email") {
+    const { data: secrets } = await s
+      .from("company_secrets")
+      .select("resend_api_key")
+      .eq("company_id", opts.companyId)
+      .maybeSingle();
+    provider = (secrets as any)?.resend_api_key ? "resend" : "smtp";
+  }
+
+  const { error } = await s.from("reminders").upsert(
+    {
+      company_id: opts.companyId,
+      booking_id: opts.bookingId,
+      recipient_role: opts.role,
+      recipient_phone_e164: opts.recipientPhone,
+      recipient_email: opts.recipientEmail,
+      recipient_staff_id: null,
+      channel: opts.channel,
+      wave_key: opts.wave,
+      scheduled_at: opts.scheduledAt ?? new Date().toISOString(),
+      status: "pending",
+      error: null,
+      provider,
+      idempotency_key: key,
+      payload: opts.payload ?? {},
+    },
+    { onConflict: "idempotency_key", ignoreDuplicates: true },
+  );
+  if (error) {
+    throw new ReminderOrchestrationError("database_unavailable", error.message);
+  }
+  return true;
 }
 
 /**
@@ -530,8 +684,30 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
       smsCounts.set(companyId, count + 1);
     }
 
+    // 2.2: a confirm request/nudge for a booking that is no longer
+    // pending is stale — the customer already confirmed (or the booking
+    // was cancelled/released). Cancel the row instead of sending a
+    // confusing "please confirm" for a settled booking.
+    if (row.wave_key === "confirm_request" || row.wave_key === "confirm_nudge") {
+      const { data: bk } = await s
+        .from("bookings")
+        .select("status")
+        .eq("id", row.booking_id)
+        .maybeSingle();
+      if (bk && (bk as any).status !== "pending") {
+        await s
+          .from("reminders")
+          .update({ status: "cancelled", error: `booking ${(bk as any).status}` })
+          .eq("id", row.id);
+        outcome.suppressed += 1;
+        continue;
+      }
+    }
+
     try {
-      await dispatchSingleReminder(row);
+      // 2.2: the provider message id (Twilio SID) is the delivery
+      // receipt; it is stored on the row for delivery measurement.
+      const providerMessageId = await dispatchSingleReminder(row);
       await s
         .from("reminders")
         .update({
@@ -539,6 +715,7 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
           sent_at: new Date().toISOString(),
           attempts: attempt,
           error: null,
+          ...(providerMessageId ? { provider_message_id: providerMessageId } : {}),
         })
         .eq("id", row.id);
       outcome.dispatched += 1;
@@ -572,8 +749,10 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
  * Send one reminder row through its resolved channel. Kept narrow on
  * purpose: the orchestration handles scheduling and retry; this function
  * renders and transmits. Throwing marks failure for the retry loop.
+ * Returns the provider message id when the provider supplies one
+ * (Twilio SID for SMS), else null.
  */
-async function dispatchSingleReminder(row: any): Promise<void> {
+async function dispatchSingleReminder(row: any): Promise<string | null> {
   const {
     renderTemplate,
     sendEmail,
@@ -581,6 +760,12 @@ async function dispatchSingleReminder(row: any): Promise<void> {
     sendWhatsAppUltraMsg,
     DEFAULT_TEMPLATES,
   } = await import(/* @vite-ignore */ "./notifications.server");
+
+  const payload = (row.payload ?? {}) as Record<string, unknown>;
+  const payloadStr = (k: string): string | undefined =>
+    typeof payload[k] === "string" && (payload[k] as string).length > 0
+      ? (payload[k] as string)
+      : undefined;
 
   const ctx: Record<string, string> = {
     customer_name: "",
@@ -590,6 +775,8 @@ async function dispatchSingleReminder(row: any): Promise<void> {
     scheduled_at_local: "",
     scheduled_at_iso: row.scheduled_at ?? "",
     cancel_url: "",
+    confirm_url: "",
+    accept_url: "",
     notes: "",
   };
 
@@ -603,7 +790,7 @@ async function dispatchSingleReminder(row: any): Promise<void> {
     )
     .eq("id", row.booking_id)
     .maybeSingle();
-  if (!booking) return; // cancelled/removed booking: reminders simply don't fire
+  if (!booking) return null; // cancelled/removed booking: reminders simply don't fire
   const b = booking as any;
   const { data: company } = await s
     .from("companies")
@@ -617,8 +804,27 @@ async function dispatchSingleReminder(row: any): Promise<void> {
   ctx.scheduled_at_local = localTime(b.scheduled_at, (company as any)?.timezone || "UTC");
   ctx.scheduled_at_iso = b.scheduled_at;
 
+  // 2.2 payload overrides: the row payload wins over booking-derived
+  // values. A waitlist offer is addressed to the waiter, not to the freed
+  // booking's customer, and the action links live in the payload.
+  for (const k of ["customer_name", "confirm_url", "accept_url", "scheduled_at_local"]) {
+    const v = payloadStr(k);
+    if (v !== undefined) ctx[k] = v;
+  }
+
+  // Per-wave template (legacy waves keep booking_reminder, as before).
+  const templateKey =
+    row.wave_key === "confirm_request"
+      ? "booking_confirm_request"
+      : row.wave_key === "confirm_nudge"
+        ? "booking_confirm_nudge"
+        : row.wave_key === "release_notice"
+          ? "booking_release_notice"
+          : row.wave_key === "waitlist_offer"
+            ? "waitlist_offer"
+            : "booking_reminder";
   const template =
-    ((DEFAULT_TEMPLATES as any).booking_reminder?.[row.channel]?.body as string | undefined) ??
+    ((DEFAULT_TEMPLATES as any)[templateKey]?.[row.channel]?.body as string | undefined) ??
     `Reminder: {{customer_name}} has an appointment at {{company_name}} on {{scheduled_at_local}}.`;
   const body = renderTemplate(template, ctx);
 
@@ -634,14 +840,13 @@ async function dispatchSingleReminder(row: any): Promise<void> {
       secrets: { twilio_account_sid: sec?.twilio_account_sid, ultramsg_instance_id: sec?.ultramsg_instance_id },
     });
     if (adapter === "twilio" && sec?.twilio_account_sid && sec?.twilio_auth_token) {
-      await sendSmsTwilio({
+      return await sendSmsTwilio({
         sid: sec.twilio_account_sid,
         token: sec.twilio_auth_token,
         from: sec.twilio_from_number,
         to: row.recipient_phone_e164,
         body,
       });
-      return;
     }
     if (adapter === "ultramsg" && sec?.ultramsg_instance_id && sec?.ultramsg_token) {
       await sendWhatsAppUltraMsg({
@@ -650,7 +855,7 @@ async function dispatchSingleReminder(row: any): Promise<void> {
         to: row.recipient_phone_e164,
         body,
       });
-      return;
+      return null;
     }
     throw new Error(`No SMS adapter configured for company ${row.company_id}`);
   }
@@ -672,20 +877,30 @@ async function dispatchSingleReminder(row: any): Promise<void> {
     const from = (company as any).notify_from_name
       ? `${(company as any).notify_from_name} <${(company as any).notify_from_email}>`
       : (company as any).notify_from_email;
+    const subject =
+      row.wave_key === "confirm_request"
+        ? `Please confirm your booking — ${ctx.company_name}`
+        : row.wave_key === "confirm_nudge"
+          ? `Reminder: confirm your booking — ${ctx.company_name}`
+          : row.wave_key === "release_notice"
+            ? `Your booking was released — ${ctx.company_name}`
+            : row.wave_key === "waitlist_offer"
+              ? `A spot opened up — ${ctx.company_name}`
+              : `Reminder: appointment ${ctx.scheduled_at_local}`;
     await sendEmail({
       apiKey: (secrets as any)?.resend_api_key,
       from,
       to: row.recipient_email,
-      subject: `Reminder: appointment ${ctx.scheduled_at_local}`,
+      subject,
       text: body,
     });
-    return;
+    return null;
   }
 
   if (row.channel === "in_app") {
     // In-app reminders are surfaced by the dashboard reading `reminders`
     // rows for the company. Nothing to transmit; recording IS delivery.
-    return;
+    return null;
   }
 
   throw new Error(`Unsupported reminder channel: ${row.channel}`);
