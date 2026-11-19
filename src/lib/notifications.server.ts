@@ -62,7 +62,15 @@ export async function sendEmailSmtp(opts: {
   const cfg = await smtpConfig();
   if (!cfg.host || !cfg.user || !cfg.pass) throw new Error("SMTP not configured");
   const from = opts.from ?? cfg.from ?? cfg.user;
-  const { WorkerMailer } = await import("worker-mailer");
+  // 2.2: worker-mailer is a Cloudflare-Workers-only SMTP client — it
+  // imports cloudflare:sockets, which Rolldown cannot resolve in the
+  // Node (nitro) build. The import stays dynamic AND bundler-ignored so
+  // the build never tries to bundle it; it is only loaded at runtime when
+  // SMTP is actually used, and in a Node runtime that load fails with a
+  // clear module error (SMTP via worker-mailer cannot work under Node —
+  // use Resend for email in this runtime). The bundler-ignored import
+  // here is load-bearing for the build; do not remove it.
+  const { WorkerMailer } = await import(/* @vite-ignore */ "worker-mailer");
   const mailer = await WorkerMailer.connect({
     credentials: { username: cfg.user, password: cfg.pass },
     authType: "plain",

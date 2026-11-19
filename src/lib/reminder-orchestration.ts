@@ -764,14 +764,24 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
  * (Twilio SID for SMS), else null.
  */
 async function dispatchSingleReminder(row: any): Promise<string | null> {
+  // 2.2 fix (Phase 15 bug, first exposed by 2.2's sweep): this used to
+  // dynamic-import ./notifications.server with a Vite-ignore directive,
+  // which the Nitro build leaves as a path that does not exist in .output
+  // (the module is bundled under a hashed chunk name), so every dispatch
+  // threw "Cannot find module .../notifications.server" and no message
+  // could ever be sent from a built app. The import is dynamic WITHOUT
+  // the ignore directive now, so Rolldown code-splits notifications.server
+  // into its own chunk and rewrites the import to the chunk. (A static
+  // import was tried first and breaks the nitro build: it pulls in
+  // worker-mailer, which needs cloudflare:sockets — see the matching
+  // ignore on the worker-mailer import in notifications.server.ts.)
   const {
     renderTemplate,
     sendEmail,
     sendSmsTwilio,
     sendWhatsAppUltraMsg,
     DEFAULT_TEMPLATES,
-  } = await import(/* @vite-ignore */ "./notifications.server");
-
+  } = await import("./notifications.server");
   const payload = (row.payload ?? {}) as Record<string, unknown>;
   const payloadStr = (k: string): string | undefined =>
     typeof payload[k] === "string" && (payload[k] as string).length > 0

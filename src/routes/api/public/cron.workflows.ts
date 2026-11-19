@@ -21,9 +21,7 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
           return new Response("Unauthorized", { status: 401 });
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { sendEmail, sendSmsTwilio } = await import(
-          /* @vite-ignore */ "@/lib/notifications.server"
-        );
+        const { sendEmail, sendSmsTwilio } = await import("@/lib/notifications.server");
         const { getPlatformSetting } = await import("@/lib/platform-settings.server");
 
         async function send(channel: "email" | "sms", to: string, subject: string, body: string) {
