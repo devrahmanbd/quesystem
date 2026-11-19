@@ -524,7 +524,18 @@ export async function planReminderWaves(bookingId: string): Promise<{
         recipient_role: p.role,
         recipient_phone_e164: phone,
         recipient_email: email,
-        recipient_staff_id: p.role === "employee" && p.recipientId.startsWith("owner:") ? null : p.recipientId,
+        // 2.2 fix (Phase 15 bug, first exposed by 2.2 — the first live
+        // caller of planReminderWaves): recipient_staff_id is a foreign
+        // key to staff_members, so it may only carry a staff id. The
+        // customer plan's recipientId is the booking id and the appointee
+        // plan's is the appointee id; stuffing either into this column
+        // violated reminders_recipient_staff_id_fkey and failed the
+        // whole upsert, so no waves were ever planned. Only employee
+        // plans (real staff ids) set it; everyone else is null.
+        recipient_staff_id:
+          p.role === "employee" && !p.recipientId.startsWith("owner:")
+            ? p.recipientId
+            : null,
         channel,
         wave_key: wave,
         scheduled_at: scheduledAt,
