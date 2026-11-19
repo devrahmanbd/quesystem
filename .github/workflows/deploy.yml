@@ -1,63 +1,46 @@
-name: Deploy (blue-green)
+name: Deploy (systemd)
 
-# 3.2 — Replaces manual `docker compose up -d --build` over SSH.
-# Build → push to GHCR → SSH → atomic symlink swap → /healthz gate → rollback.
+# Production topology (owner decision 2026-11-19):
+#   /opt/quesystem2 checkout on the deploy host, `bun run build:node`
+#   in place, `systemctl restart que.service`, gated on /healthz, with
+#   a .output backup restored on failure. There is no Docker image, no
+#   GHCR push, and no APP_ROOT/releases layout — the old blue-green
+#   workflow targeted a topology that does not exist on the live server.
+#
+# Trigger: workflow_dispatch ONLY. Automatic deployment stays DISABLED
+# until a full manual run is observed end to end and the owner explicitly
+# re-enables it. Do NOT add a push trigger without owner approval.
 #
 # Required repo secrets:
-#   DEPLOY_HOST       SSH host (e.g. flamelearner.com)
-#   DEPLOY_USER       SSH user (e.g. deploy)
+#   DEPLOY_HOST       SSH host (the production server)
+#   DEPLOY_USER       SSH user (root on the live server)
 #   DEPLOY_SSH_KEY    private key (ed25519)
-#   GHCR_TOKEN        PAT with write:packages (or use GITHUB_TOKEN)
 # Required repo vars:
-#   HEALTHZ_URL       e.g. https://app.flamelearner.com/api/public/healthz
-#   APP_ROOT          e.g. /opt/que-app   (must contain releases/, current symlink)
+#   HEALTHZ_URL       e.g. https://que.qubickle.com/api/public/healthz
+#   HOME_URL          e.g. https://que.qubickle.com/
+#
+# The workflow never touches Caddy. OpenResty/HAProxy sit in front of the
+# systemd service and are untouched by the deploy.
 
 on:
-  # Automatic deployment DISABLED 2026-11-19 by owner decision.
-  # The blue-green Docker flow targets an APP_ROOT/releases layout that
-  # does not exist on the live server (production is /opt/quesystem2 +
-  # systemd). Manual runs only until the rewrite is observed end to end.
-  # Do NOT re-add a push trigger without explicit owner approval.
   workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit SHA to deploy (default: origin/main HEAD)"
+        required: false
+        default: ""
+      skip_build:
+        description: "Skip the build and redeploy the current checkout"
+        required: false
+        default: "false"
+        type: boolean
 
 concurrency:
   group: deploy-prod
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      image: ${{ steps.meta.outputs.image }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
-      - id: meta
-        run: echo "image=ghcr.io/${{ github.repository }}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: |
-            ${{ steps.meta.outputs.image }}
-            ghcr.io/${{ github.repository }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          build-args: |
-            VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}
-            VITE_SUPABASE_PUBLISHABLE_KEY=${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-            VITE_SUPABASE_PROJECT_ID=${{ secrets.VITE_SUPABASE_PROJECT_ID }}
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -68,70 +51,75 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
-      - name: Blue-green swap with rollback
+      - name: Deploy with health gate and rollback
         env:
-          IMAGE: ${{ needs.build.outputs.image }}
+          SHA: ${{ inputs.sha }}
+          SKIP_BUILD: ${{ inputs.skip_build }}
           HEALTHZ: ${{ vars.HEALTHZ_URL }}
-          APP_ROOT: ${{ vars.APP_ROOT }}
+          HOME_URL: ${{ vars.HOME_URL }}
         run: |
           ssh ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
-            IMAGE="$IMAGE" HEALTHZ="$HEALTHZ" APP_ROOT="$APP_ROOT" SHA="${{ github.sha }}" bash -se <<'REMOTE'
+            SHA="$SHA" SKIP_BUILD="$SKIP_BUILD" HEALTHZ="$HEALTHZ" HOME_URL="$HOME_URL" bash -se <<'REMOTE'
           set -euo pipefail
+          APP_ROOT=/opt/quesystem2
           cd "$APP_ROOT"
 
-          # Phase 14: Automated Time-Machine Snapshot & Canary Deployment Pipeline
-          if [ -f "scripts/ops/deploy-canary.sh" ]; then
-            bash scripts/ops/deploy-canary.sh "$SHA"
-          fi
-
-          PREV="$(readlink -f current 2>/dev/null || true)"
-          REL="releases/$SHA"
-          mkdir -p "$REL"
-          # Compose file per release (image pinned, never :latest)
-          sed "s|__IMAGE__|$IMAGE|g" docker-compose.template.yml > "$REL/docker-compose.yml"
-          ln -s "$APP_ROOT/.env" "$REL/.env"
-
-          docker compose -f "$REL/docker-compose.yml" pull
-          # Start green on alt port (8081), gate on /healthz, then flip
-          PORT=8081 docker compose -f "$REL/docker-compose.yml" -p green up -d
-
-          ok=0
-          for i in $(seq 1 30); do
-            if curl -fsS --max-time 3 "http://127.0.0.1:8081/api/public/healthz" >/dev/null; then
-              ok=$((ok+1)); [ $ok -ge 3 ] && break
-            else ok=0; fi
-            sleep 1
-          done
-          if [ $ok -lt 3 ]; then
-            echo "::error::green failed healthz — aborting"
-            docker compose -f "$REL/docker-compose.yml" -p green down
+          # Refuse a dirty checkout: a deploy must be a clean, known commit.
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            echo "::error::working tree has uncommitted tracked changes — refusing to deploy"
             exit 1
           fi
 
-          # Atomic swap
-          ln -sfn "$REL" current.new && mv -Tf current.new current
-          # Promote green → blue (production port), stop old blue
-          docker compose -f "$REL/docker-compose.yml" -p blue up -d
-          docker compose -f "$REL/docker-compose.yml" -p green down
+          PREV_SHA="$(git rev-parse HEAD)"
+          git fetch origin
+          TARGET_SHA="${SHA:-$(git rev-parse origin/main)}"
+          echo "deploying $TARGET_SHA (previous: $PREV_SHA)"
+          git checkout main
+          git reset --hard "$TARGET_SHA"
 
-          # Post-swap gate
-          ok=0
-          for i in $(seq 1 30); do
-            if curl -fsS --max-time 3 "$HEALTHZ" >/dev/null; then
-              ok=$((ok+1)); [ $ok -ge 3 ] && break
-            else ok=0; fi
-            sleep 1
-          done
-          if [ $ok -lt 3 ]; then
-            echo "::error::production healthz failed — rolling back"
-            if [ -n "$PREV" ] && [ -d "$PREV" ]; then
-              ln -sfn "$PREV" current.new && mv -Tf current.new current
-              docker compose -f "$PREV/docker-compose.yml" -p blue up -d
+          BACKUP=".output.bak-deploy-$TARGET_SHA"
+          cp -r .output "$BACKUP"
+          echo "backup: $BACKUP"
+
+          rollback() {
+            echo "::error::deploy failed — rolling back to $PREV_SHA"
+            rm -rf .output
+            cp -r "$BACKUP" .output
+            git reset --hard "$PREV_SHA"
+            systemctl restart que.service
+            sleep 5
+            if curl -fsS --max-time 10 "$HEALTHZ" >/dev/null; then
+              echo "rollback healthz OK"
+            else
+              echo "::error::rollback healthz FAILED — manual intervention required"
             fi
-            exit 1
-          fi
+          }
+          trap rollback ERR
 
-          # Prune old releases (keep last 5)
-          ls -1dt releases/*/ | tail -n +6 | xargs -r rm -rf
-          echo "deployed $SHA"
+          if [ "$SKIP_BUILD" != "true" ]; then
+            env PATH=/root/.bun/bin:$PATH bun run build:node
+          fi
+          systemctl restart que.service
+          sleep 5
+
+          # Health gate: 3 consecutive successes within 30s.
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 5 "$HEALTHZ" >/dev/null; then
+              ok=$((ok + 1))
+              [ "$ok" -ge 3 ] && break
+            else
+              ok=0
+            fi
+            sleep 1
+          done
+          [ "$ok" -ge 3 ] || { echo "::error::healthz gate failed"; exit 1; }
+
+          # Smoke check: the homepage serves.
+          curl -fsS --max-time 10 "$HOME_URL" >/dev/null || { echo "::error::home smoke check failed"; exit 1; }
+
+          trap - ERR
+          # Keep the last 3 deploy backups; prune older ones.
+          ls -1dt .output.bak-deploy-* 2>/dev/null | tail -n +4 | xargs -r rm -rf
+          echo "deployed $TARGET_SHA"
           REMOTE
