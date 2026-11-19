@@ -212,6 +212,27 @@ describe("2.2 source contracts", () => {
     expect(orchestrator).toContain("recipientId: a.id,");
   });
 
+  it("orchestrator dynamically imports notifications.server without a Vite-ignore (built app can dispatch)", () => {
+    // Staging proof 2026-11-20: every dispatch from the built app threw
+    // "Cannot find module .../notifications.server" because the import
+    // carried a Vite-ignore directive, which the Nitro build leaves as a
+    // path that does not exist in .output. Without the directive Rolldown
+    // code-splits the module into its own chunk and rewrites the import.
+    // (A static import was tried first: it breaks the nitro build by
+    // pulling in worker-mailer, which needs cloudflare:sockets.)
+    expect(orchestrator).toContain('await import("./notifications.server")');
+    expect(orchestrator).not.toContain("@vite-ignore");
+    // The worker-mailer import in notifications.server MUST stay
+    // bundler-ignored: it is a Cloudflare-Workers-only SMTP client and
+    // the nitro (Node) build cannot resolve cloudflare:sockets.
+    const notifications = read("src/lib/notifications.server.ts");
+    expect(notifications).toContain('import(/* @vite-ignore */ "worker-mailer")');
+    // The live workflows cron had the identical broken import.
+    const workflows = read("src/routes/api/public/cron.workflows.ts");
+    expect(workflows).toContain('await import("@/lib/notifications.server")');
+    expect(workflows).not.toContain("@vite-ignore");
+  });
+
   it("follow-up migration adds reminders.attempts (dispatch retry bookkeeping)", () => {
     // Staging proof 2026-11-20: two 2.2 email rows failed to send (no
     // SMTP host) and stayed pending with NULL error and unchanged
