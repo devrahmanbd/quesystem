@@ -4,7 +4,7 @@
  * and portal-based mobile sheet intentionally have no intermediate
  * "half collapsed" state.
  */
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { type RefObject } from "react";
 import { CalendarDays, Settings2 } from "./icons";
 import { QueLogo } from "./que-logo";
@@ -110,7 +110,6 @@ export function WorkspaceSidebarV2({
   onNavigationOpenChange,
   pathname,
 }: WorkspaceSidebarV2Props) {
-  const navigate = useNavigate();
   const utilityRoute = isManager ? "/dashboard/profile" : "/account/bookings";
   const utilityLabel = isManager ? "Workspace settings" : "My appointments";
   const UtilityIcon = isManager ? Settings2 : CalendarDays;
@@ -132,28 +131,15 @@ export function WorkspaceSidebarV2({
         aria-label="Workspace sidebar"
         data-prism-zone="navigation"
       >
-        <a
-          href="/dashboard"
+        <Link
+          to="/dashboard"
           className="workspace-sidebar-v2__identity"
           aria-label="QUE workspace home"
-          onClick={(event) => {
-            // The brand block is navigation, not a nav item: it must never
-            // carry the router's active/current-page marking. TanStack
-            // marks a /dashboard link active on every /dashboard/* route,
-            // which produced the sidebar double-active (Today + current
-            // page both highlighted). Plain left-clicks navigate
-            // client-side; modified clicks keep native behaviour.
-            if (
-              event.button === 0 &&
-              !event.metaKey &&
-              !event.ctrlKey &&
-              !event.shiftKey &&
-              !event.altKey
-            ) {
-              event.preventDefault();
-              void navigate({ to: "/dashboard" });
-            }
-          }}
+          // The brand block is navigation, not a nav item: exact matching
+          // keeps it current on /dashboard itself and never on sub-routes.
+          // Its __identity class is not a __route, so the workspace CSS
+          // never highlights it as a nav item.
+          activeOptions={{ exact: true }}
         >
           <span className="workspace-sidebar-v2__mark" aria-hidden="true">
             <QueLogo className="h-7 w-7" contextual />
@@ -162,7 +148,7 @@ export function WorkspaceSidebarV2({
             <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
             <p className="workspace-sidebar-v2__workspace-mode">{modeLabel}</p>
           </div>
-        </a>
+        </Link>
         <RouteList groups={groups} links={links} pathname={pathname} variant="desktop" />
         <div className="workspace-sidebar-v2__footer">{utility}</div>
       </aside>
