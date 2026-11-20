@@ -71,7 +71,7 @@ export function QueSiteFooter() {
         </p>
 
         <div className="mkt-footer__bar">
-          <p>&copy; {currentYear} Qubickle, Inc. All rights reserved.</p>
+          <p>&copy;{" "}{currentYear}{" "}Qubickle, Inc. All rights reserved.</p>
           <p>QUE is in pre-beta.</p>
         </div>
       </div>
