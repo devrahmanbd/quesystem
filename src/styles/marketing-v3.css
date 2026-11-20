@@ -603,6 +603,30 @@ body {
   margin-inline: 0;
 }
 
+/* The row's second badge ("On track" / "Review booking") is plain text
+ * in the product — the status badge beside it is a pill — so the two
+ * read as different kinds of thing in the demonstration. In the demo
+ * only, the action takes the same pill shape as the status badge
+ * (same min-height, radius, and padding; a quiet surface so it stays
+ * secondary to the status). The product's run-sheet rows are untouched:
+ * this rule is scoped to .mkt-demo. */
+.mkt-demo .workspace-run-sheet-row__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  border-radius: 999px;
+  /* Same geometry as the status badge beside it: a later .workspace-status
+   * rule (inbox scope, src/styles.css) overrides the base pill padding to
+   * 0.1875rem 0.375rem at 0.625rem, so the action matches those computed
+   * values rather than the base pill's — the two pills are the same size. */
+  padding: 0.1875rem 0.375rem;
+  font-size: 0.625rem;
+  border: 1px solid var(--mkt-hairline);
+  background: var(--mkt-surface-muted);
+  color: var(--mkt-muted);
+  white-space: nowrap;
+}
+
 /* The panel header's 48px accent tick (::after) reads as a cropped artifact
    in the demonstration's narrower panel; removing it lets the row counter
    sit at the header's right edge, as the panel's structure intends. */

@@ -1547,10 +1547,49 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 /* The reminder counts are reminder messages, not bookings — one booking
  * spawns several reminder rows — so the card states its scope up front
  * ("47 reminders across 8 bookings") and the five status tiles below it
- * sum to that total. */
+ * sum to that total. The "due soon" count is NOT a sixth tile: it is a
+ * time-window count that overlaps the statuses, so it lives in its own
+ * separated group below the grid (hairline above, plain text, no tile
+ * background) and is never added to the total. */
 .que-workspace .workspace-booking-operations__scope {
   margin: 0 0 0.75rem;
   font-size: 0.75rem;
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-booking-operations__soon {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ds-line);
+}
+
+.que-workspace .workspace-booking-operations__soon-label {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-booking-operations__soon-value {
+  margin: 0.375rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ds-ink-2);
+}
+
+.que-workspace .workspace-booking-operations__soon-value strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink);
+}
+
+.que-workspace .workspace-booking-operations__soon-note {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
   color: var(--ds-muted);
 }
 
@@ -1732,11 +1771,18 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   opacity: 0.8;
 }
 
-/* --- Billing features: descriptive lines, not "Key: value" --- */
+/* --- Billing features: descriptive lines, not "Key: value" ---
+ * Rows align across cards: every row (allowances + features) takes the
+ * same fixed minimum height, so a card whose allowance line wraps short
+ * cannot shift its feature rows up against a card whose allowance wraps
+ * long. The value covers the longest label + description at the
+ * narrowest four-column card (measured in the preview; see the
+ * follow-up-3 polish report). The mark aligns to the first line. */
 .que-workspace .workspace-billing-feature {
   display: flex;
   gap: 0.375rem;
-  align-items: baseline;
+  align-items: flex-start;
+  min-height: 3.75rem;
 }
 
 .que-workspace .workspace-billing-feature__mark {

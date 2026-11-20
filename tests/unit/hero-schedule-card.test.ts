@@ -51,6 +51,27 @@ describe("hero demo Schedule card badges are never sliced", () => {
     expect(band![0]).toContain(".workspace-deck__atlas");
     expect(band![0]).not.toContain("workspace-run-sheet-row");
   });
+
+  it("gives the second badge the same pill shape as the status badge (demo only)", () => {
+    // Follow-up-3 polish: the status badge is a pill (999px radius,
+    // 1.75rem min-height, 0.25rem 0.625rem padding) while the action
+    // beside it was unpill'd plain text. In the demo the action takes
+    // the same pill geometry on a quiet surface. Scoped to .mkt-demo
+    // so the product's run-sheet rows are untouched.
+    const block = css.match(
+      /\.mkt-demo \.workspace-run-sheet-row__action \{[^}]*\}/,
+    );
+    expect(block).not.toBeNull();
+    expect(block![0]).toContain("border-radius: 999px");
+    expect(block![0]).toContain("min-height: 1.75rem");
+    expect(block![0]).toContain("display: inline-flex");
+    // Same geometry as the status badge beside it: a later
+    // .workspace-status rule overrides the base pill padding to
+    // 0.1875rem 0.375rem at 0.625rem, so the action matches the
+    // badge's computed values, not the base pill's.
+    expect(block![0]).toContain("padding: 0.1875rem 0.375rem");
+    expect(block![0]).toContain("font-size: 0.625rem");
+  });
 });
 
 describe("footer copyright keeps its spaces", () => {
