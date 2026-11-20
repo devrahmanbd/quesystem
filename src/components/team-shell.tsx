@@ -442,7 +442,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     ref={accountMenuRef}
                     role="group"
                     aria-label="Account actions"
-                    className="workspace-account-menu absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
+                    className="workspace-account-menu absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
                   >
                     {/* Phase 4.3: the account menu's customer entry is now
                         governed by the persona authority envelope — the legacy

@@ -28250,7 +28250,7 @@ mark.doc-mark {
  * ("ComfortableCompact"). The group gets its own separated section
  * (hairline above, label, two equal buttons side by side with a gap)
  * and the selected button reads as selected (action tint + border);
- * buttons wrap instead of overflowing the 208px menu. */
+ * buttons wrap instead of overflowing the 256px menu. */
 .workspace-account-menu__preference {
   display: grid;
   gap: 0.375rem;
@@ -28274,10 +28274,9 @@ mark.doc-mark {
 }
 
 .workspace-density-control button {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 auto;
   min-height: 2rem;
-  padding: 0.375rem 0.5rem;
+  padding: 0.375rem 0.75rem;
   border: 1px solid var(--ws-border);
   border-radius: 0.5rem;
   background: var(--ws-surface);
