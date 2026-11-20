@@ -573,11 +573,95 @@ body {
   min-height: 0;
 }
 
+/* The Schedule card's ruled background is the clip the live check kept
+   seeing — measured, not guessed. The panel's repeating-linear-gradient
+   draws one rule every 4.15rem (66.4px); at 1440 the 132.8px rule crosses
+   the first row's "Confirmed" badge (116.4-144.4px from the card top) and
+   the 199.2px rule crosses the second row's badge the same way, so the
+   badges read as sliced mid-row — while every descendant rect sits 25px
+   inside the card edge (no geometric overflow at 1025-1919, real or
+   fallback fonts). The demo is an illustration, so its Schedule panel
+   takes a flat paper surface; the product dashboard keeps its ruled paper.
+   The !important beats the layered .que-workspace !important backgrounds;
+   the (0,3,0) selector beats their (0,2,0). */
+.mkt-demo.que-workspace .workspace-panel--schedule {
+  background-image: none !important;
+  background-color: var(--dr-workspace-paper, #fffefa) !important;
+}
+
+/* The run-sheet row is one flex line whose right cluster (status badge +
+   action) must never be clipped by the card's overflow:hidden. The flex
+   middle shrinks, so nothing overflows at measured widths — but the row's
+   -0.4rem inline margin pulls the cluster toward the card edge, and any
+   wider font or narrower width would clip instead of reflow. In the demo
+   the row wraps at every width (the wrap engages only when the row cannot
+   fit, so the single-row design is unchanged at measured widths) and keeps
+   the panel's full padding, so the badges sit a full padding from the card
+   edge instead of 18.6px inside it. */
+.mkt-demo .workspace-run-sheet-row {
+  flex-wrap: wrap;
+  margin-inline: 0;
+}
+
+/* The row's second badge ("On track" / "Review booking") is plain text
+ * in the product — the status badge beside it is a pill — so the two
+ * read as different kinds of thing in the demonstration. In the demo
+ * only, the action takes the same pill shape as the status badge
+ * (same min-height, radius, and padding; a quiet surface so it stays
+ * secondary to the status). The product's run-sheet rows are untouched:
+ * this rule is scoped to .mkt-demo. */
+.mkt-demo .workspace-run-sheet-row__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  border-radius: 999px;
+  /* Same geometry as the status badge beside it: a later .workspace-status
+   * rule (inbox scope, src/styles.css) overrides the base pill padding to
+   * 0.1875rem 0.375rem at 0.625rem, so the action matches those computed
+   * values rather than the base pill's — the two pills are the same size. */
+  padding: 0.1875rem 0.375rem;
+  font-size: 0.625rem;
+  border: 1px solid var(--mkt-hairline);
+  background: var(--mkt-surface-muted);
+  color: var(--mkt-muted);
+  white-space: nowrap;
+}
+
 /* The panel header's 48px accent tick (::after) reads as a cropped artifact
    in the demonstration's narrower panel; removing it lets the row counter
    sit at the header's right edge, as the panel's structure intends. */
 .mkt-demo .workspace-panel__header::after {
   display: none;
+}
+
+/* Narrow two-column hero (1025–1200px viewports): the hero stays 5fr/7fr
+   above 1024px, so the figure is only ~550–650px wide there — narrower
+   than the demonstration's fixed-width internals (the workline's
+   three-segment min-content is 569px; the decision atlas keeps a 248px
+   aside). The slot's overflow:hidden then clips the illustration's right
+   edge (measured: 22px at 1025px, workline segments past the slot edge;
+   the run-sheet "On track" / "Review booking" actions sit at that same
+   edge). Let the demo wrap and stack in this band only — the wrap engages
+   only when the row cannot fit, so wider viewports keep the single-row
+   design, and the ≤1024px single-column rule below still applies. (The
+   run-sheet row wrap itself is now global for the demo — see above — so
+   the band keeps only the workline wrap and the atlas stack.) */
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .mkt-slot--demo {
+    padding: 16px;
+  }
+
+  .mkt-demo .workspace-workline {
+    flex-wrap: wrap;
+  }
+
+  .mkt-demo .workspace-workline__segment-wrap {
+    min-width: 0;
+  }
+
+  .mkt-demo .workspace-deck__atlas {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Legibility overrides for the demonstration's teal text (see tokens). */

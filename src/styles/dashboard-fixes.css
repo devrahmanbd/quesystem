@@ -1,0 +1,2071 @@
+/**
+ * Dashboard fixes — Phase C (dashboard UI).
+ *
+ * Loaded by the dashboard layout route (`src/routes/_authenticated/dashboard.tsx`)
+ * via `?url` + head link, the same pattern the marketing pages use for
+ * `marketing-v3.css`. It lives OUTSIDE the monolithic `src/styles.css`
+ * (AGENTS.md: do not add to it) and outside CSS modules (none exist in this
+ * repo and the marketing redesign established they do not work here).
+ *
+ * Tokens come from DESIGN.md / the product's own `--ws-*` variables only.
+ * No new colors or fonts. Rules are ordered after the historic layers so
+ * they win ties on equal specificity.
+ */
+
+/* ---------------------------------------------------------------------------
+ * Defect 1 — the decision card crushes to one letter per line at 641–767px.
+ *
+ * Root cause: two media-query blocks disagree in that band. At
+ * `max-width: 767px` (styles.css ~34340) the decision action button gets
+ * `width: 100%` of the flex line, but the `flex-wrap: wrap` that makes a
+ * full-width button safe lives only in the `max-width: 640px` block
+ * (~27977). So at 641–767px the button claims the whole row while the
+ * card is still `flex-wrap: nowrap`, and the `min-w-0 flex-1` text column
+ * is squeezed to 0px — the heading wraps to one character per line and
+ * the card grows to ~582px tall (measured at 733px: title 18 lines,
+ * 0px wide; fine at 768px and at 390px).
+ *
+ * Fix: pair the full-width button with wrapping at 767px, exactly as the
+ * 640px block already does. The guard below makes the crush structurally
+ * impossible even if the wrap is ever removed: the text column keeps a
+ * readable minimum and wraps to its own line instead of collapsing.
+ * --------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .que-workspace .workspace-decision {
+    flex-wrap: wrap;
+  }
+}
+
+.que-workspace .workspace-decision > .min-w-0.flex-1 {
+  min-width: min(16rem, 100%);
+}
+
+/* ---------------------------------------------------------------------------
+ * Workline strip: let segments wrap on narrow screens instead of squeezing.
+ * The strip is a nowrap flex row; with two or three segments plus the
+ * refresh tail it can compress labels below a readable width under ~400px.
+ * --------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .que-workspace .workspace-workline {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Dashboard tabs (calendar / sync settings). Plain underline tabs in the
+ * workspace's own type and tokens; the active tab carries the action color.
+ * --------------------------------------------------------------------------- */
+.ws-dash-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  border-bottom: 1px solid var(--ws-border);
+}
+
+.ws-dash-tabs__tab {
+  padding: 0.625rem 0.875rem;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--ws-muted);
+  font-family: var(--ws-font-display);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.ws-dash-tabs__tab:hover {
+  color: var(--ws-ink);
+}
+
+.ws-dash-tabs__tab--active {
+  border-bottom-color: var(--ws-action);
+  color: var(--ws-ink);
+}
+
+/* ---------------------------------------------------------------------------
+ * Workspace calendar — month grid + selected-day agenda.
+ * --------------------------------------------------------------------------- */
+.ws-cal {
+  margin-top: 1.25rem;
+}
+
+.ws-cal__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ws-cal__month {
+  margin: 0;
+  color: var(--ws-ink);
+  font-family: var(--ws-font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ws-cal__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.ws-cal__nav-button {
+  display: grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.625rem;
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  cursor: pointer;
+}
+
+.ws-cal__nav-button:hover {
+  background: var(--ws-surface-muted);
+}
+
+.ws-cal__nav-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.ws-cal__nav-button--today {
+  padding-inline: 0.875rem;
+  font-family: var(--ws-font-display);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.ws-cal__note {
+  margin-top: 0.75rem;
+  color: var(--ws-muted);
+  font-size: 0.8125rem;
+}
+
+.ws-cal__grid {
+  margin-top: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: var(--ws-surface);
+}
+
+.ws-cal__weekdays,
+.ws-cal__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.ws-cal__weekdays {
+  border-bottom: 1px solid var(--ws-border);
+  background: var(--ws-surface-muted);
+}
+
+.ws-cal__week + .ws-cal__week {
+  border-top: 1px solid var(--ws-border);
+}
+
+.ws-cal__weekday {
+  padding: 0.625rem 0.25rem;
+  color: var(--ws-muted);
+  font-family: var(--ws-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.ws-cal__day {
+  display: flex;
+  min-width: 0;
+  min-height: 5.5rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.5rem 0.375rem;
+  border: 0;
+  border-right: 1px solid var(--ws-border);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ws-cal__day:last-child {
+  border-right: 0;
+}
+
+.ws-cal__day:hover {
+  background: var(--ws-surface-muted);
+}
+
+.ws-cal__day--outside {
+  background: var(--ws-surface-muted);
+  opacity: 0.55;
+}
+
+.ws-cal__day--today .ws-cal__day-number {
+  background: var(--ws-action);
+  color: #fff;
+}
+
+.ws-cal__day--selected {
+  box-shadow: inset 0 0 0 2px var(--ws-action);
+}
+
+.ws-cal__day-number {
+  display: grid;
+  width: 1.625rem;
+  height: 1.625rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--ws-ink);
+  font-family: var(--ws-font-display);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.ws-cal-chip {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.3rem;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.ws-cal-chip__time {
+  flex-shrink: 0;
+  font-family: var(--ws-font-mono);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-cal-chip__service {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-cal-chip--info {
+  background: color-mix(in srgb, var(--ws-live) 12%, var(--ws-surface));
+  color: var(--ws-live);
+}
+
+.ws-cal-chip--warning {
+  background: color-mix(in srgb, var(--ws-warning) 14%, var(--ws-surface));
+  color: var(--ws-warning);
+}
+
+.ws-cal-chip--success {
+  background: color-mix(in srgb, var(--ws-success) 12%, var(--ws-surface));
+  color: var(--ws-success);
+}
+
+.ws-cal-chip--muted {
+  background: var(--ws-surface-muted);
+  color: var(--ws-muted);
+}
+
+.ws-cal-chip--more {
+  background: transparent;
+  color: var(--ws-muted);
+  font-weight: 600;
+}
+
+.ws-cal__agenda {
+  margin-top: 1.25rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: var(--ws-surface);
+  padding: 1.1rem 1.25rem;
+}
+
+.ws-cal__agenda-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.ws-cal__agenda-head h3 {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  color: var(--ws-ink);
+  font-family: var(--ws-font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ws-cal__agenda-head svg {
+  flex-shrink: 0;
+  color: var(--ws-action);
+}
+
+.ws-cal__empty {
+  margin: 0.875rem 0 0;
+  color: var(--ws-muted);
+  font-size: 0.875rem;
+}
+
+.ws-cal__agenda-list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-cal__agenda-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.ws-cal__agenda-row + .ws-cal__agenda-row {
+  border-top: 1px solid var(--ws-border);
+}
+
+.ws-cal__agenda-time {
+  width: 4.75rem;
+  flex-shrink: 0;
+  color: var(--ws-muted);
+  font-family: var(--ws-font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .ws-cal__day {
+    min-height: 3.75rem;
+    padding: 0.375rem 0.25rem;
+  }
+
+  .ws-cal-chip__service {
+    display: none;
+  }
+
+  .ws-cal__agenda-time {
+    width: 4.25rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Shell (Phase C design direction) — one header pattern, centred column.
+ *
+ * The dashboard content was full-bleed to the viewport edge (1919px). The
+ * direction mandates a max-width centred content column; the shell's
+ * `.workspace-route-content` carries Tailwind `max-w-full`, so this rule
+ * wins on specificity (.que-workspace + class beats a single utility).
+ *
+ * The short blue underline fragments under headings are decorative
+ * pseudo-elements: `.workspace-topbar::after` (a 2px gradient bar at the
+ * topbar's bottom-right) and `.workspace-daily-actions::after` (a 1px
+ * vertical gradient line). The direction removes them outright.
+ * --------------------------------------------------------------------------- */
+.que-workspace .workspace-route-content {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+}
+
+.que-workspace .workspace-topbar::after,
+.que-workspace .workspace-daily-actions::after {
+  content: none;
+}
+
+/* ---------------------------------------------------------------------------
+ * Today (Phase C design direction).
+ *
+ * - Quick actions are three SEPARATE equal-height tiles, each its own card
+ *   with its own chevron. The base layer renders them as borderless
+ *   segments inside one shared bordered container (gap 0, divider lines);
+ *   the container is neutralised here and each action becomes a card.
+ * - "Next confirmed" renders as a clean row: the L-shaped corner bracket
+ *   (.workspace-atlas-evidence__line, border-left + border-bottom) is
+ *   removed from the component, and its grid column goes with it.
+ * - The in-content status card (replaces the header chip): full message,
+ *   always fully visible, with a working Refresh action.
+ * --------------------------------------------------------------------------- */
+.que-workspace .workspace-daily-actions {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.que-workspace .workspace-daily-actions__list {
+  gap: 0.75rem;
+}
+
+.que-workspace .workspace-daily-action {
+  min-height: 4.5rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: var(--ws-surface);
+  padding: 0.875rem 1rem;
+}
+
+.que-workspace .workspace-daily-action + .workspace-daily-action {
+  border-left: 1px solid var(--ws-border);
+}
+
+.que-workspace .workspace-daily-action:hover {
+  background: var(--ws-surface);
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .que-workspace .workspace-daily-actions__list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.que-workspace .workspace-atlas-evidence__next {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workspace-deck__status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: var(--ws-surface);
+  padding: 0.875rem 1rem;
+}
+
+.workspace-deck__status p {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  color: var(--ws-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------------
+ * Workspace calendar — Week and Day views (Phase C design direction).
+ *
+ * Week: seven day columns, bookings time-ordered inside each day; on
+ * narrow screens the days stack vertically instead of squeezing (the page
+ * itself never overflows). Day: one lane per staff member for the
+ * selected day, time-ordered, unassigned bookings in their own lane.
+ * --------------------------------------------------------------------------- */
+.ws-cal__toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ws-cal__view-switcher {
+  display: flex;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.625rem;
+  background: var(--ws-surface);
+  padding: 0.2rem;
+}
+
+.ws-cal__view-button {
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  padding: 0.25rem 0.875rem;
+  color: var(--ws-muted);
+  cursor: pointer;
+  font-family: var(--ws-font-display);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.ws-cal__view-button--active {
+  background: var(--ws-action);
+  color: #fff;
+}
+
+.ws-cal__week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.ws-cal__week-day {
+  display: flex;
+  min-width: 0;
+  min-height: 7rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.75rem;
+  background: var(--ws-surface);
+  cursor: pointer;
+  padding: 0.625rem 0.5rem;
+  text-align: left;
+}
+
+.ws-cal__week-day:hover {
+  background: var(--ws-surface-muted);
+}
+
+.ws-cal__week-day--selected {
+  box-shadow: inset 0 0 0 2px var(--ws-action);
+}
+
+.ws-cal__week-day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.ws-cal__week-day-name {
+  color: var(--ws-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ws-cal__week-day-number {
+  display: grid;
+  width: 1.625rem;
+  height: 1.625rem;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--ws-ink);
+  font-family: var(--ws-font-display);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.ws-cal__week-day--today .ws-cal__week-day-number {
+  background: var(--ws-action);
+  color: #fff;
+}
+
+.ws-cal__week-day-empty {
+  color: var(--ws-muted);
+  font-size: 0.75rem;
+}
+
+.ws-cal__lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.ws-cal__lane {
+  min-width: 0;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: var(--ws-surface);
+  padding: 1rem 1.1rem;
+}
+
+.ws-cal__lane-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.ws-cal__lane-head h3 {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  color: var(--ws-ink);
+  font-family: var(--ws-font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ws-cal__lane-list {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-cal__lane-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+}
+
+.ws-cal__lane-row + .ws-cal__lane-row {
+  border-top: 1px solid var(--ws-border);
+}
+
+.ws-cal__lane-time {
+  width: 4.5rem;
+  flex-shrink: 0;
+  color: var(--ws-muted);
+  font-family: var(--ws-font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .ws-cal__week-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ws-cal__week-day {
+    min-height: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Bookings (Phase C design direction).
+ *
+ * - Header: the List / By day toggle sits attached to the heading row,
+ *   next to the title — not as a detached card at the far top-right.
+ * - The count is a proper badge (action-soft pill), never a monospace
+ *   superscript.
+ * - Queue card: title + stat tiles in one coherent row; the lead column
+ *   sizes to its content instead of holding a 1.45fr empty gap. On
+ *   narrow screens the card stacks.
+ * - Operations cards: the grid no longer stretches short cards to the
+ *   tallest one, so Reminder / Follow-up cards have no ~120px void
+ *   below their stat tiles.
+ * - Status is colour-coded beyond a 3px border: each lifecycle state
+ *   gets a calm tinted background on its control.
+ * - Lifecycle rows name the customer and service, so two events in the
+ *   same minute are distinguishable.
+ * --------------------------------------------------------------------------- */
+.que-workspace .workspace-bookings-header--atlas {
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+}
+
+.workspace-count-badge {
+  display: inline-flex;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--ws-action-soft);
+  padding: 0 0.55rem;
+  color: var(--ws-action);
+  font-family: var(--ws-font-display);
+  font-size: 0.875rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.que-workspace .workspace-booking-attention {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+}
+
+.que-workspace .workspace-booking-operations__grid {
+  align-items: start;
+}
+
+.que-workspace .workspace-status-select--pending {
+  background-color: color-mix(in srgb, var(--sig-attention) 14%, var(--ws-surface));
+}
+
+.que-workspace .workspace-status-select--confirmed {
+  background-color: color-mix(in srgb, var(--ws-live) 12%, var(--ws-surface));
+}
+
+.que-workspace .workspace-status-select--completed {
+  background-color: color-mix(in srgb, var(--sig-handled) 12%, var(--ws-surface));
+}
+
+.que-workspace .workspace-status-select--cancelled {
+  background-color: color-mix(in srgb, var(--sig-fault) 10%, var(--ws-surface));
+}
+
+.que-workspace .workspace-status-select--no-show {
+  background-color: color-mix(in srgb, var(--sig-risk) 12%, var(--ws-surface));
+}
+
+.que-workspace .workspace-booking-operations__event {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.que-workspace .workspace-booking-operations__event-name {
+  min-width: 0;
+  color: var(--ws-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .que-workspace .workspace-booking-attention {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+ * Premium polish — design system (Phase C, second pass).
+ *
+ * The approved design system (dashboard-design-direction.md, "Design system
+ * — color, principles, icons, layout") REPLACES the periwinkle palette.
+ * Tokens are defined once here (light + dark) and the workspace's existing
+ * `--ws-*` contract is remapped onto them, so every historic layer that
+ * reads `--ws-action`, `--ws-live`, `--ws-warning`, etc. follows the new
+ * system without edits to the monolithic `src/styles.css`.
+ *
+ * Adaptations for QUE's stack (not silent drift — see the Phase C report):
+ * - Dark is light-only BY DESIGN (not an oversight): the base stylesheet
+ *   pins light surfaces with literals in late layers and `!important`
+ *   cream backgrounds, so a token remap alone renders near-white ink on
+ *   light surfaces in a dark scheme (verified by probe). The dashboard
+ *   renders the light theme in every color scheme until the base layers
+ *   are reworked for dark; the doc's dark values are recorded for that
+ *   future work, not applied here.
+ * - The icon stroke scale (1/1.2/1.5 in the system) is NOT applied: QUE's
+ *   icon adapter (`src/components/icon.tsx`) sanctions 1.8–2.0 by contract,
+ *   and fighting it in CSS would break the adapter. The system's other
+ *   icon rules (16px, monochrome squares, tooltips on icon-only controls)
+ *   ARE applied.
+ * - `--ws-font-mono` is remapped to the UI body face: the system wants
+ *   tabular numerals on the UI face, never monospace. Existing
+ *   `font-variant-numeric: tabular-nums` declarations keep numbers aligned.
+ * - Dashboards grow past 1800px (content to ~1640px); content/form pages
+ *   keep the 80rem cap via the base rule — only the dashboard shell grows.
+ * ========================================================================== */
+
+/* --- Tokens, defined once (light is the default) --- */
+.que-workspace {
+  --ds-page: #f8f8f6;
+  --ds-card: #ffffff;
+  --ds-soft: #f1f1ef;
+  --ds-side: #f3f3f1;
+  --ds-ink: #17171a;
+  --ds-ink-2: #48484d;
+  --ds-muted: #66666d;
+  --ds-line: rgb(0 0 0 / 0.075);
+  --ds-line-strong: rgb(0 0 0 / 0.14);
+  --ds-accent: #3e63dd;
+  --ds-on-accent: #ffffff;
+  --ds-money: #0f7f57;
+  --ds-down: #d23f45;
+  --ds-warn: #c98a00;
+  --ds-tip: #1f2530;
+  --ds-live: #12a150;
+  --ds-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
+  --ds-shadow-popover: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
+  /* Text on a tint needs a darker step than the token itself (warn and down
+     fail 4.5:1 at 12px on their own tints). Computed, not invented. */
+  --ds-warn-strong: color-mix(in srgb, var(--ds-warn) 72%, #000000);
+  --ds-down-strong: color-mix(in srgb, var(--ds-down) 78%, #000000);
+  --ds-accent-strong: color-mix(in srgb, var(--ds-accent) 80%, #000000);
+  --ds-accent-pressed: color-mix(in srgb, var(--ds-accent) 82%, #000000);
+
+  /* Map the workspace contract onto the tokens. */
+  --ws-canvas: var(--ds-page);
+  --ws-surface: var(--ds-card);
+  --ws-surface-muted: var(--ds-soft);
+  --ws-surface-raised: var(--ds-card);
+  --ws-ink: var(--ds-ink);
+  --ws-muted: var(--ds-muted);
+  --ws-subtle: var(--ds-ink-2);
+  --ws-border: var(--ds-line);
+  --ws-border-strong: var(--ds-line-strong);
+  --ws-action: var(--ds-accent);
+  --ws-action-strong: var(--ds-accent-strong);
+  --ws-action-soft: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  --ws-action-pressed: var(--ds-accent-pressed);
+  --ws-action-disabled: color-mix(in srgb, var(--ds-accent) 28%, transparent);
+  /* No second hue: the old violet axis becomes the accent. */
+  --ws-violet: var(--ds-accent);
+  --ws-violet-soft: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  --ws-coral: var(--ds-down);
+  --ws-coral-soft: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
+  --ws-live: var(--ds-live);
+  --ws-live-soft: color-mix(in srgb, var(--ds-live) 10%, var(--ds-card));
+  --ws-success: var(--ds-money);
+  --ws-success-soft: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
+  --ws-warning: var(--ds-warn);
+  --ws-warning-soft: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
+  --ws-danger: var(--ds-down);
+  --ws-danger-soft: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
+  --ws-focus: color-mix(in srgb, var(--ds-accent) 38%, transparent);
+  /* Decorative washes are gone: no aura gradients anywhere. */
+  --ws-aura-blue: transparent;
+  --ws-aura-violet: transparent;
+  --ws-aura-aqua: transparent;
+  --ws-shadow-float: var(--ds-shadow-popover);
+  --ws-shadow-active: var(--ds-shadow-card);
+  --ws-font-mono: var(--ws-font-body);
+  /* Signal tokens follow the same two-hue + warn system. */
+  --sig-attention: var(--ds-down);
+  --sig-attention-soft: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
+  --sig-risk: var(--ds-warn);
+  --sig-risk-soft: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
+  --sig-fault: var(--ds-down);
+  --sig-fault-soft: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
+  --sig-handled: var(--ds-money);
+  --sig-handled-soft: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
+  --sig-action-shadow: color-mix(in srgb, var(--ds-accent) 30%, transparent);
+  --prism-action: var(--ds-accent);
+  --prism-live: var(--ds-live);
+  --prism-attention: var(--ds-down);
+  --prism-risk: var(--ds-warn);
+  --prism-completion: var(--ds-money);
+  --prism-failure: var(--ds-down);
+  --ws-status-healthy: var(--ds-live);
+  --ws-status-degraded: var(--ds-warn);
+  --ws-status-failing: var(--ds-down);
+  --ws-status-unknown: var(--ds-muted);
+}
+
+/* Dark mode is deliberately NOT shipped: the base stylesheet pins light
+   surfaces with literals (a late layer sets the workspace canvas to a
+   light literal) and `!important` cream backgrounds on the topbar, decision
+   card, and panels. A token remap alone cannot reach them — making only
+   the ink dark-aware renders near-white text on light surfaces (verified
+   in a dark-scheme probe: H1, schedule titles, and service names
+   invisible). The dashboard therefore renders the verified light theme
+   in every color scheme until the base layers are reworked for dark.
+   Do NOT re-add a dark-scheme block here without that rework. */
+
+/* --- Shell: flat canvas, no cream topbar, dashboards grow past 1800px --- */
+.que-workspace .workspace-topbar {
+  background: var(--ds-card);
+  backdrop-filter: none;
+}
+
+/* Dashboards grow on big screens (from an 1800px viewport the content may
+   reach ~1640px); the 80rem cap from the earlier section still applies
+   below that. Content/form pages are unaffected — they do not use this
+   shell column. */
+@media (min-width: 112.5rem) {
+  .que-workspace .workspace-route-content {
+    max-width: 102.5rem;
+  }
+}
+
+/* The blue underline under a page title is a focus style for the
+   programmatic focus target (`h1[tabindex="-1"]`) that TanStack Router
+   focuses on navigation so screen readers announce the new page. It is
+   not an interactive control, so the visual underline reads as a stray
+   design element; suppress it (announcement still happens). */
+.que-workspace h1[tabindex="-1"]:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+/* --- Type scale: 12px labels, 14px base, 30px page titles, tabular data --- */
+.que-workspace .workspace-eyebrow,
+.que-workspace .workspace-nav-group-label {
+  font-family: var(--ws-font-body);
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-page-title {
+  color: var(--ds-ink);
+  font-size: 1.875rem;
+  line-height: 1.2;
+}
+
+.que-workspace .workspace-page-subtitle {
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-page-intro::after {
+  content: none;
+}
+
+/* --- Primary action: flat accent, white text, no gradient, no glow, no lift.
+ * Exactly one action per view is primary; everything else is secondary. */
+.que-workspace .workspace-button--primary {
+  background: var(--ds-accent);
+  background-image: none;
+  color: var(--ds-on-accent);
+  box-shadow: none;
+}
+
+.que-workspace .workspace-button--primary:hover:not(:disabled) {
+  background: var(--ds-accent-pressed);
+  background-image: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.que-workspace .workspace-button--primary:focus-visible:not(:disabled) {
+  background: var(--ds-accent);
+  background-image: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-accent) 25%, transparent);
+  outline: none;
+  transform: none;
+}
+
+.que-workspace .workspace-button--primary:active:not(:disabled) {
+  background: var(--ds-accent-pressed);
+  transform: none;
+}
+
+.que-workspace .workspace-button--secondary {
+  background: var(--ds-card);
+  background-image: none;
+  box-shadow: none;
+  border-color: var(--ds-line-strong);
+  color: var(--ds-ink);
+}
+
+/* --- Decision card: flat card surface, tone tints, no lime/violet wash.
+ * Tones (governed): amber = awaiting (warn), coral = conflict (down),
+ * aqua = calm with work (live), blue = empty (accent). */
+.que-workspace .workspace-decision {
+  background: var(--ds-card);
+  background-image: none;
+  border: 1px solid var(--ds-line);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.que-workspace .workspace-decision::before {
+  content: none;
+}
+
+.que-workspace .workspace-decision.workspace-workline__segment--amber {
+  background: color-mix(in srgb, var(--ds-warn) 8%, var(--ds-card));
+}
+
+.que-workspace .workspace-decision.workspace-workline__segment--amber .workspace-decision__icon {
+  color: var(--ds-warn-strong);
+}
+
+.que-workspace .workspace-decision.workspace-workline__segment--coral {
+  background: color-mix(in srgb, var(--ds-down) 8%, var(--ds-card));
+}
+
+.que-workspace .workspace-decision.workspace-workline__segment--coral .workspace-decision__icon {
+  color: var(--ds-down-strong);
+}
+
+.que-workspace .workspace-decision.workspace-workline__segment--aqua {
+  background: color-mix(in srgb, var(--ds-live) 8%, var(--ds-card));
+}
+
+.que-workspace .workspace-decision.workspace-workline__segment--aqua .workspace-decision__icon {
+  color: var(--ds-live);
+}
+
+.que-workspace .workspace-decision.workspace-workline__segment--blue {
+  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
+}
+
+.que-workspace .workspace-decision.workspace-workline__segment--blue .workspace-decision__icon {
+  color: var(--ds-accent);
+}
+
+/* --- Page header row (Today): title left, Updated pill right --- */
+.ws-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.que-workspace .ws-page-header h1 {
+  margin: 0;
+  color: var(--ds-ink);
+  font-family: var(--ws-font-display);
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.ws-page-header__date {
+  margin: 0.375rem 0 0;
+  color: var(--ds-muted);
+  font-size: 0.875rem;
+}
+
+.ws-page-header__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ws-updated-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 999px;
+  background: var(--ds-card);
+  padding: 0 0.875rem;
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* --- KPI strip: one card, tiles divided by hairlines.
+ * Tile = label (14px ink-2) + value (28–32px semibold, tabular).
+ * Phones: two columns on top, the third tile spans full width below —
+ * except the four-tile Today strip, which lays out two-by-two. */
+.ws-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--ds-line);
+  border-radius: 1rem;
+  background: var(--ds-card);
+  box-shadow: var(--ds-shadow-card);
+  overflow: hidden;
+}
+
+/* The Today strip carries a fourth tile (Tomorrow) beside Upcoming,
+ * Awaiting confirmation, and Next confirmed. The bookings strip keeps
+ * three tiles and keeps the base three-column grid above. */
+.ws-kpi-strip--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ws-kpi-tile {
+  min-width: 0;
+  padding: 1.25rem 1.5rem;
+  text-align: left;
+}
+
+.ws-kpi-tile + .ws-kpi-tile {
+  border-left: 1px solid var(--ds-line);
+}
+
+.ws-kpi-tile__label {
+  display: block;
+  margin: 0;
+  color: var(--ds-ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ws-kpi-tile__value {
+  display: block;
+  margin: 0.375rem 0 0;
+  color: var(--ds-ink);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-kpi-tile__sub {
+  display: block;
+  margin: 0.25rem 0 0;
+  color: var(--ds-muted);
+  font-size: 0.75rem;
+}
+
+/* KPI tiles that are also filters (Bookings queue): the pressed tile is
+   the selected pattern — soft tinted fill + faint ring, never an
+   underline or left edge. */
+button.ws-kpi-tile {
+  background: transparent;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+button.ws-kpi-tile:hover {
+  background: var(--ds-soft);
+}
+
+button.ws-kpi-tile[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ds-accent) 6%, var(--ds-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-accent) 20%, transparent);
+}
+
+button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
+  color: var(--ds-accent-strong);
+}
+
+.ws-kpi-tile__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  background: var(--ds-soft);
+  color: var(--ds-ink-2);
+}
+
+.ws-kpi-tile__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .ws-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ws-kpi-tile {
+    padding: 1rem 1.125rem;
+  }
+
+  .ws-kpi-tile__value {
+    font-size: 1.5rem;
+  }
+
+  .ws-kpi-tile:nth-child(3) {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--ds-line);
+  }
+
+  /* Four-tile Today strip: two-by-two. The third tile keeps its row-start
+   * (no left border) and both second-row tiles gain a top hairline; the
+   * base rule above (third tile spans full width) does not apply here. */
+  .ws-kpi-strip--four .ws-kpi-tile:nth-child(3) {
+    grid-column: auto;
+  }
+
+  .ws-kpi-strip--four .ws-kpi-tile:nth-child(4) {
+    border-top: 1px solid var(--ds-line);
+  }
+}
+
+/* --- Panels: flat card, soft shadow, no gradient top line, no voids --- */
+.que-workspace .workspace-panel {
+  background: var(--ds-card);
+  background-image: none;
+  border: 1px solid var(--ds-line);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.que-workspace .workspace-panel::after {
+  content: none;
+}
+
+.que-workspace .workspace-panel--schedule {
+  min-height: 0;
+}
+
+.que-workspace .workspace-panel--schedule .workspace-panel__header::after {
+  content: none;
+}
+
+.que-workspace .workspace-panel__header h2,
+.que-workspace .workspace-panel h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* --- Run sheet: 14px tabular times (never monospace), calm status.
+ * Times never wrap mid-value ("11:00" over "AM" reads as two facts). --- */
+.que-workspace .workspace-run-sheet-row__time {
+  font-family: var(--ws-font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ds-ink-2);
+  white-space: nowrap;
+}
+
+.que-workspace .workspace-counter {
+  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  color: var(--ds-accent-strong);
+  border: 1px solid color-mix(in srgb, var(--ds-accent) 20%, transparent);
+  font-family: var(--ws-font-body);
+}
+
+/* Status pills — soft tints + a shape/icon, never colour alone, never flat
+   grey, never loud red. Confirmed = accent, pending = warn, completed =
+   money, cancelled = muted, no-show = warn. Warn/down text uses the darker
+   -strong step so 12px text keeps contrast on its tint. */
+.que-workspace .workspace-status {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.que-workspace .workspace-status--info {
+  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  color: var(--ds-accent-strong);
+}
+
+.que-workspace .workspace-status--warning {
+  background: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
+  color: var(--ds-warn-strong);
+}
+
+.que-workspace .workspace-status--attention {
+  background: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
+  color: var(--ds-down-strong);
+}
+
+.que-workspace .workspace-status--success {
+  background: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
+  color: var(--ds-money);
+}
+
+.que-workspace .workspace-status--live {
+  background: color-mix(in srgb, var(--ds-live) 10%, var(--ds-card));
+  color: var(--ds-live);
+}
+
+.que-workspace .workspace-status--muted {
+  background: var(--ds-soft);
+  color: var(--ds-muted);
+}
+
+/* --- Breakdowns (bookings by service / by staff): ranked lists.
+ * Row = letter square · name · value (tabular, right) · share % (muted,
+ * fixed width); a 3px track along the row's bottom edge carries the share
+ * in the entity colour at ~75% opacity. */
+.ws-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 767px) {
+  .ws-breakdowns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 112.5rem) {
+  .ws-breakdowns {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ws-breakdown {
+  border: 1px solid var(--ds-line);
+  border-radius: 1rem;
+  background: var(--ds-card);
+  box-shadow: var(--ds-shadow-card);
+  padding: 1.25rem 1.5rem;
+}
+
+.ws-breakdown h2 {
+  margin: 0;
+  color: var(--ds-ink);
+  font-family: var(--ws-font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ws-breakdown__list {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-breakdown__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0 0.875rem;
+}
+
+/* The 3px share bar IS the row separator — no hairline above it. */
+
+.ws-breakdown__row::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--ds-soft);
+}
+
+.ws-breakdown__row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ds-accent) 75%, transparent);
+  width: var(--ws-share, 0%);
+  z-index: 1;
+}
+
+.ws-breakdown__avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  background: var(--ds-soft);
+  color: var(--ds-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ws-breakdown__name {
+  min-width: 0;
+  flex: 1;
+  color: var(--ds-ink);
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-breakdown__value {
+  color: var(--ds-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-breakdown__share {
+  width: 2.75rem;
+  flex-shrink: 0;
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-breakdown__empty {
+  margin: 0.75rem 0 0;
+  color: var(--ds-muted);
+  font-size: 0.875rem;
+}
+
+/* --- Calendar: 12px non-mono labels, accent-tinted confirmed chips,
+ * mobile day cells show the number + a dot (chips hidden below 640px). */
+.que-workspace .ws-cal__weekday {
+  font-family: var(--ws-font-body);
+  font-size: 0.75rem;
+}
+
+.que-workspace .ws-cal-chip__time {
+  font-family: var(--ws-font-body);
+  font-size: 0.75rem;
+}
+
+.que-workspace .ws-cal__agenda-time,
+.que-workspace .ws-cal__lane-time {
+  font-family: var(--ws-font-body);
+}
+
+.que-workspace .ws-cal-chip--info {
+  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  color: var(--ds-accent-strong);
+}
+
+.que-workspace .ws-cal-chip--warning {
+  background: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
+  color: var(--ds-warn-strong);
+}
+
+.que-workspace .ws-cal-chip--success {
+  background: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
+  color: var(--ds-money);
+}
+
+@media (max-width: 640px) {
+  .que-workspace .ws-cal__day {
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .que-workspace .ws-cal__day .ws-cal-chip {
+    display: none;
+  }
+
+  /* A day with bookings keeps one quiet signal: a single accent dot. */
+  .que-workspace .ws-cal__day:has(.ws-cal-chip)::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--ds-accent);
+  }
+}
+
+/* --- Tabs: selected is a soft tint, never an underline --- */
+.que-workspace .ws-dash-tabs__tab {
+  font-size: 0.875rem;
+}
+
+.que-workspace .ws-dash-tabs__tab--active {
+  border-bottom-color: transparent;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
+  color: var(--ds-accent-strong);
+}
+
+/* --- Daily actions + content entry: flat cards, monochrome icon squares --- */
+.que-workspace .workspace-daily-action__icon {
+  background: var(--ds-soft);
+  color: var(--ds-ink-2);
+}
+
+.que-workspace .workspace-content-entry {
+  background: var(--ds-card);
+  background-image: none;
+  border: 1px solid var(--ds-line);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.que-workspace .workspace-content-entry__eyebrow {
+  font-family: var(--ws-font-body);
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-content-entry__icon {
+  background: var(--ds-soft);
+  color: var(--ds-ink-2);
+}
+
+/* --- Empty states: solid border, centred, one clear action --- */
+.que-workspace .workspace-bookings-empty,
+.que-workspace .workspace-empty-state {
+  background: var(--ds-card);
+  background-image: none;
+  border: 1px solid var(--ds-line);
+  box-shadow: var(--ds-shadow-card);
+}
+
+/* (The old `.workspace-bookings-header--atlas` rules were deleted with the
+   header restructure: the bookings header now uses `.ws-page-header`, whose
+   h1 rule above sets the 30px title. The base stylesheet still carries the
+   old class's rules, but no JSX renders that class anymore.) */
+.que-workspace .workspace-count-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The switcher is a row of two buttons, never a stacked grid. The base
+   layer renders it as `display: grid` (single-column auto placement),
+   which is why List sat above By day at 1440px. */
+.que-workspace .workspace-view-switcher {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  width: auto;
+}
+
+.que-workspace .workspace-view-switcher__button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-family: var(--ws-font-body);
+  font-size: 0.8125rem;
+  box-shadow: none;
+}
+
+.que-workspace .workspace-view-switcher__button.is-active {
+  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  color: var(--ds-accent-strong);
+  /* The Daylight Relay layer draws a 2px indigo underline with
+     !important on the active button; only !important beats it. */
+  box-shadow: none !important;
+}
+
+/* --- Bookings queue: the signals ARE the KPI strip (see .ws-kpi-strip).
+ * The routes row stays as a quiet muted link row beneath the strip. */
+
+.que-workspace .workspace-booking-attention__routes {
+  background: transparent;
+  border: 0;
+  padding: 0.75rem 0 0;
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+}
+
+/* --- Operations: flat cards, monochrome glyphs, metric tiles in soft --- */
+.que-workspace .workspace-booking-operations {
+  background: transparent;
+  background-image: none;
+}
+
+.que-workspace .workspace-booking-operations__card {
+  background: var(--ds-card);
+  background-image: none;
+  border: 1px solid var(--ds-line);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.que-workspace .workspace-booking-operations__glyph {
+  background: var(--ds-soft);
+  color: var(--ds-ink-2);
+}
+
+.que-workspace .workspace-booking-operations__card h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.que-workspace .workspace-booking-operations__metrics dt {
+  font-family: var(--ws-font-body);
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-booking-operations__metrics dd {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.que-workspace .workspace-booking-operations__metrics > div {
+  background: var(--ds-soft);
+}
+
+/* The reminder counts are reminder messages, not bookings — one booking
+ * spawns several reminder rows — so the card states its scope up front
+ * ("47 reminders across 8 bookings") and the five status tiles below it
+ * sum to that total. The "due soon" count is NOT a sixth tile: it is a
+ * time-window count that overlaps the statuses, so it lives in its own
+ * separated group below the grid (hairline above, plain text, no tile
+ * background) and is never added to the total. */
+.que-workspace .workspace-booking-operations__scope {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-booking-operations__soon {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ds-line);
+}
+
+.que-workspace .workspace-booking-operations__soon-label {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-booking-operations__soon-value {
+  margin: 0.375rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ds-ink-2);
+}
+
+.que-workspace .workspace-booking-operations__soon-value strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink);
+}
+
+.que-workspace .workspace-booking-operations__soon-note {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ds-muted);
+}
+
+/* Timeline: the status never truncates (it keeps its width; the name
+   truncates instead), and each status carries its semantic tint. */
+.que-workspace .workspace-booking-operations__status {
+  flex-shrink: 0;
+}
+
+.que-workspace .workspace-booking-operations__status.is-pending,
+.que-workspace .workspace-booking-operations__status.is-no_show {
+  background: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
+  color: var(--ds-warn-strong);
+}
+
+.que-workspace .workspace-booking-operations__status.is-confirmed {
+  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  color: var(--ds-accent-strong);
+}
+
+.que-workspace .workspace-booking-operations__status.is-completed {
+  background: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
+  color: var(--ds-money);
+}
+
+.que-workspace .workspace-booking-operations__status.is-cancelled {
+  background: var(--ds-soft);
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-booking-operations__notice {
+  background: color-mix(in srgb, var(--ds-warn) 10%, var(--ds-card));
+  color: var(--ds-warn-strong);
+  border-color: color-mix(in srgb, var(--ds-warn) 25%, transparent);
+}
+
+/* --- Status selects: 13px UI face, semantic tints (never flat grey) --- */
+.que-workspace .workspace-status-select {
+  font-family: var(--ws-font-body);
+  font-size: 0.8125rem;
+}
+
+/* --- Booking status badge (follow-up): the status DISPLAY is a
+ * colour-coded badge — soft tint + a shape/icon + a capitalised label,
+ * never colour alone — while the "Change status" select beside it is only
+ * the action. The old select-as-display read as a plain native dropdown:
+ * the base `.que-workspace .workspace-status-select` rule paints every
+ * select the same cream (#fffdf8, !important), so no per-status tint
+ * could ever show through it. The badge uses its own classes, outside
+ * that rule. Tints follow the design direction: confirmed = accent,
+ * pending = warn, cancelled = muted, completed = money, no-show = down. */
+.que-workspace .workspace-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 0.2rem 0.6rem;
+  font-family: var(--ws-font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.que-workspace .workspace-status-badge__icon {
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.que-workspace .workspace-status-badge--pending {
+  background-color: color-mix(in srgb, var(--ds-warn) 14%, var(--ds-card));
+  color: var(--ds-warn-strong);
+  border-color: color-mix(in srgb, var(--ds-warn) 30%, transparent);
+}
+
+.que-workspace .workspace-status-badge--confirmed {
+  background-color: color-mix(in srgb, var(--ds-accent) 12%, var(--ds-card));
+  color: var(--ds-accent-strong);
+  border-color: color-mix(in srgb, var(--ds-accent) 30%, transparent);
+}
+
+.que-workspace .workspace-status-badge--completed {
+  background-color: color-mix(in srgb, var(--ds-money) 12%, var(--ds-card));
+  color: var(--ds-money);
+  border-color: color-mix(in srgb, var(--ds-money) 30%, transparent);
+}
+
+.que-workspace .workspace-status-badge--cancelled {
+  background-color: var(--ds-soft);
+  color: var(--ds-muted);
+  border-color: color-mix(in srgb, var(--ds-muted) 25%, transparent);
+}
+
+.que-workspace .workspace-status-badge--no-show {
+  background-color: color-mix(in srgb, var(--ds-down) 12%, var(--ds-card));
+  color: var(--ds-down-strong);
+  border-color: color-mix(in srgb, var(--ds-down) 30%, transparent);
+}
+
+/* The change action is a deliberately quiet neutral control: the badge
+ * above it carries the status colour, so this select must not. It is still
+ * a DESIGNED control, not a native one: card surface, a 1px line-strong
+ * border, a custom chevron (appearance: none), accent border on hover and
+ * an accent focus ring. This one rule owns the design on all three call
+ * sites — it explicitly re-asserts border/max-width/text-transform, which
+ * the mobile-card and by-day status classes in src/styles.css otherwise
+ * strip to border:0 / 8.5rem / capitalize. */
+.que-workspace .workspace-status-change {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 2.25rem;
+  max-width: none;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 0.5rem;
+  padding: 0.375rem 1.75rem 0.375rem 0.625rem;
+  font-family: var(--ws-font-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--ds-ink-2);
+  background-color: var(--ds-card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2366666d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+
+.que-workspace .workspace-status-change:hover:not(:disabled) {
+  border-color: var(--ds-accent);
+}
+
+.que-workspace .workspace-status-change:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+  border-color: var(--ds-accent);
+}
+
+.que-workspace .workspace-status-change:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* --- Bookings rows: distinguishable, cancelled visibly retired ---
+ * Two distinct bookings can share customer, service, staff, and time
+ * (cancel → re-book the same slot is legitimate). Each row carries its
+ * short reference and created time (`.workspace-booking-ref`), and a
+ * cancelled row is muted with its customer name struck through — the
+ * cancelled history stays visible, it never reads as a live duplicate. */
+.que-workspace .workspace-booking-ref {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.que-workspace .workspace-booking-row--cancelled {
+  background-color: color-mix(in srgb, var(--ds-muted) 5%, var(--ds-card));
+}
+
+.que-workspace .workspace-booking-row--cancelled td,
+.que-workspace .workspace-booking-mobile-card--cancelled,
+.que-workspace .workspace-day-booking--cancelled {
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-booking-row--cancelled .workspace-booking-customer,
+.que-workspace .workspace-booking-mobile-card--cancelled .workspace-booking-customer,
+.que-workspace .workspace-day-booking--cancelled .workspace-booking-customer {
+  color: var(--ds-muted);
+  text-decoration: line-through;
+}
+
+.que-workspace .workspace-booking-mobile-card--cancelled {
+  opacity: 0.8;
+}
+
+/* --- Billing features: descriptive lines, not "Key: value" ---
+ * Rows align across cards: every row (allowances + features) takes the
+ * same fixed minimum height, so a card whose allowance line wraps short
+ * cannot shift its feature rows up against a card whose allowance wraps
+ * long. The value covers the longest label + description at the
+ * narrowest four-column card (measured in the preview; see the
+ * follow-up-3 polish report). The mark aligns to the first line. */
+.que-workspace .workspace-billing-feature {
+  display: flex;
+  gap: 0.375rem;
+  align-items: flex-start;
+  min-height: 3.75rem;
+}
+
+.que-workspace .workspace-billing-feature__mark {
+  flex: none;
+  width: 1rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.que-workspace .workspace-billing-feature.is-included .workspace-billing-feature__mark {
+  color: var(--ds-money);
+}
+
+.que-workspace .workspace-billing-feature.is-excluded .workspace-billing-feature__mark {
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-billing-feature.is-excluded {
+  opacity: 0.75;
+}
+
+.que-workspace .workspace-status-select:hover:not(:disabled) {
+  border-color: var(--ds-accent);
+}
+
+.que-workspace .workspace-status-select--pending {
+  background-color: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
+  color: var(--ds-warn-strong);
+}
+
+.que-workspace .workspace-status-select--confirmed {
+  background-color: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  color: var(--ds-accent-strong);
+}
+
+.que-workspace .workspace-status-select--completed {
+  background-color: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
+  color: var(--ds-money);
+}
+
+.que-workspace .workspace-status-select--cancelled {
+  background-color: var(--ds-soft);
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-status-select--no-show {
+  background-color: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
+  color: var(--ds-warn-strong);
+}
+
+/* --- Cancel is a destructive action, not a rose decoration. The row
+ * button is quiet at rest — card surface, line-strong outline, ink-2
+ * text, an ✕ affordance glyph — and only reveals the down token on
+ * hover/focus, when the operator is actually considering it. The solid
+ * down confirm in the dialog keeps the real destructive moment. Red is
+ * reserved for a bad change on a meaningful base, and the row button is
+ * not yet that change. */
+.workspace-cancel-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 0.5rem;
+  background: var(--ds-card);
+  padding: 0.375rem 0.625rem;
+  color: var(--ds-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.workspace-cancel-button:hover:not(:disabled),
+.workspace-cancel-button:focus-visible {
+  background: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
+  border-color: color-mix(in srgb, var(--ds-down) 45%, transparent);
+  color: var(--ds-down-strong);
+}
+
+.workspace-cancel-button:focus-visible {
+  outline: 2px solid var(--ds-down);
+  outline-offset: 2px;
+}
+
+.workspace-cancel-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.workspace-cancel-button__icon {
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.workspace-cancel-button--solid {
+  min-height: 2.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background: var(--ds-down);
+  padding: 0.5rem 1rem;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+.workspace-cancel-button--solid:hover:not(:disabled) {
+  background: var(--ds-down-strong);
+}
+
+/* --- Table + data grids: flat card, soft thead, 12px labels, calm hover --- */
+.que-workspace .workspace-table,
+.que-workspace .workspace-data-grid {
+  background: var(--ds-card);
+  background-image: none;
+  box-shadow: var(--ds-shadow-card);
+  border-color: var(--ds-line);
+}
+
+.que-workspace .workspace-table thead {
+  background: var(--ds-soft);
+  background-image: none;
+}
+
+.que-workspace .workspace-table th {
+  font-family: var(--ws-font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-table tbody tr:hover {
+  background: var(--ds-soft);
+  box-shadow: none;
+}
+
+.que-workspace .workspace-table tbody tr:hover::before {
+  content: none;
+}
+
+.que-workspace .workspace-booking-mobile-card {
+  background: var(--ds-card);
+  background-image: none;
+  border: 1px solid var(--ds-line);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.que-workspace .workspace-day-booking__time {
+  font-family: var(--ws-font-body);
+  font-size: 0.875rem;
+  color: var(--ds-ink-2);
+  white-space: nowrap;
+}
+
+/* --- Filter chips: 12px, wrap on phones (never a scrolling tab row) --- */
+.que-workspace .workspace-filter-chip {
+  font-family: var(--ws-font-body);
+  font-size: 0.75rem;
+}
+
+.que-workspace .workspace-filter-chip.is-active {
+  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  background-image: none;
+  border-color: color-mix(in srgb, var(--ds-accent) 25%, transparent);
+  color: var(--ds-accent-strong);
+}
+
+@media (max-width: 640px) {
+  .que-workspace .workspace-filter-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* --- Billing: selected plan = soft tint + faint ring; no dark primary --- */
+.workspace-billing-plan--active {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ds-accent) 6%, var(--ds-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-accent) 25%, transparent);
+}
+
+.workspace-billing-plan__action {
+  font-size: 0.875rem;
+}
+
+.workspace-billing-plan__action:disabled {
+  color: var(--ds-muted);
+}
+
+.workspace-billing-plan__current {
+  display: block;
+  width: 100%;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-accent) 20%, transparent);
+  padding: 0.5rem 0.75rem;
+  color: var(--ds-accent-strong);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.workspace-billing-plan__requested {
+  display: block;
+  width: 100%;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-money) 20%, transparent);
+  padding: 0.5rem 0.75rem;
+  color: var(--ds-money);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* --- Sidebar: flat active state, solid accent bar, 12px group labels --- */
+.que-workspace .workspace-nav-link.is-active {
+  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
+  background-image: none;
+  border-color: color-mix(in srgb, var(--ds-accent) 30%, transparent);
+  box-shadow: none;
+  color: var(--ds-accent-strong);
+}
+
+.que-workspace .workspace-nav-link.is-active::before {
+  background: var(--ds-accent);
+  background-image: none;
+}
+
+.que-workspace .workspace-sidebar-v2__group-label {
+  font-family: var(--ws-font-body);
+  font-size: 0.75rem;
+  color: var(--ds-muted);
+}
+
+/* Phones: the mobile nav sheet opens a grid of all pages — 3 columns,
+   icon over label — not a list and not a sideways-scrolling tab row.
+   (The sheet is a Radix portal, so these rules are intentionally NOT
+   scoped under .que-workspace; the sheet only exists on dashboard routes.) */
+@media (max-width: 1023px) {
+  .workspace-sidebar-v2__nav--mobile .workspace-sidebar-v2__routes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .workspace-sidebar-v2__nav--mobile .workspace-sidebar-v2__route {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 4.5rem;
+    padding: 0.75rem 0.25rem;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .workspace-sidebar-v2__nav--mobile .workspace-sidebar-v2__route.is-active {
+    background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
+    color: var(--ds-accent-strong);
+  }
+}
+
+/* --- Settings / sync surfaces: flat, 12px non-mono status --- */
+.que-workspace .workspace-settings-card {
+  background: var(--ds-card);
+  border-color: var(--ds-line);
+}
+
+.que-workspace .workspace-sync-status {
+  font-family: var(--ws-font-body);
+  font-size: 0.75rem;
+}
+
+.que-workspace .workspace-content-entry {
+  background-image: none;
+}

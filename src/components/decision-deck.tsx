@@ -10,7 +10,7 @@
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. Every rendering rule in this component is governed
- * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.1.0`) —
+ * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.4.0`) —
  * the component does not rank priorities or invent copy; it renders what
  * the contract says and fails closed on everything else.
  *
@@ -21,20 +21,30 @@
  *      from the same verified counts the server used — never from a local
  *      ranking that could drift out of sync with the contract.
  *
- *   2. The run sheet is the main work surface: chronological, identity-free
- *      (rows arrive as the governed "Customer booking" label), and bounded
- *      at RUN_SHEET_MAX_ROWS. Rows are a schedule, never a contact list.
+ *   2. The run sheet is the main work surface: chronological, bounded at
+ *      RUN_SHEET_MAX_ROWS, and name-carrying — each row shows the booking's
+ *      real customer name plus its short reference (first 8 of the booking
+ *      id, the same form the bookings page shows). A row whose booking
+ *      carries no name falls back to the governed "Customer booking"
+ *      label; no name is ever fabricated. Rows are a schedule, never a
+ *      contact list: email, phone, and question answers stay off the wire.
  *
  *   3. The Workline renders as OPERATIONAL CONTEXT above the decision —
  *      a status strip the deck leans on, never a fourth equal widget. The
  *      strip and the deck share one governed color language.
  *
- *   4. Momentum signals are count-based, render AFTER the decision surface,
- *      and never claim revenue, growth, ratings, or performance numbers.
+ *   4. The verified counts render ONCE as the KPI strip above the decision
+ *      (Upcoming / Tomorrow / Awaiting / Next confirmed) — the old momentum line
+ *      duplicated those same numbers below the decision, so it was removed
+ *      in the premium polish pass. `momentumFrom` stays in the lib contract
+ *      and stays tested; the component no longer renders a second copy.
  *
  *   5. Every state surface is deliberate: loading skeleton, connection
- *      error with retry, partial banner, genuinely empty (onboarding
- *      guidance), and calm-with-work. No decorative fallback text exists.
+ *      error with retry, schedule error with retry, genuinely empty
+ *      (onboarding guidance), and calm-with-work. Approximated counts are
+ *      never presented as fact: when the counts fail the decision surface
+ *      shows its error state, and when the schedule fails the run sheet
+ *      shows its own error state with retry.
  *
  * @module src/components/decision-deck
  */
@@ -42,7 +52,7 @@ import { Link } from "@tanstack/react-router";
 /* Daylight Relay: decision-first daily workspace with factual schedule context. */
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import {
   ArrowRight,
   CalendarPlus,
@@ -52,7 +62,6 @@ import {
   ClipboardList,
   CircleAlert,
   ListChecks,
-  ListTodo,
   RefreshCw,
   ScrollText,
 } from "@/components/icons";
@@ -67,9 +76,10 @@ import {
   RUN_SHEET_STATUS_LABELS,
   WORKLINE_TONES,
   decisionKindFor,
+  formatWhen,
   isValidDecisionActionPath,
-  momentumFrom,
   nextSafeActionFor,
+  shortBookingReference,
   validateDecisionRefreshConfig,
   type DecisionRunSheetRow,
   type DecisionTone,
@@ -89,9 +99,16 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
   day: "numeric",
 });
 
+const headerDateFormatter = new Intl.DateTimeFormat(undefined, {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+
 /** Module-load sanity: the refresh policy must honor the contract floor. */
 if (!validateDecisionRefreshConfig({})) {
-  throw new Error("Decision Deck refresh defaults violate the 5.1.0 contract.");
+  throw new Error("Decision Deck refresh defaults violate the 5.4.0 contract.");
 }
 
 /** Tone → CSS class. Governed palette only. */
@@ -114,7 +131,14 @@ function DecisionLead({
   counts,
 }: {
   priority: "awaiting-confirmation" | "capacity-conflict" | "calm";
-  counts: { isEmpty: boolean; hasUpcoming: boolean; awaitingCount: number; hasConflict: boolean };
+  counts: {
+    isEmpty: boolean;
+    hasUpcoming: boolean;
+    awaitingCount: number;
+    hasConflict: boolean;
+    /** The confirmed bookings a genuine overlap involves — the banner names these. */
+    conflictRows: DecisionRunSheetRow[];
+  };
 }) {
   const kind = decisionKindFor(priority, {
     isEmpty: counts.isEmpty,
@@ -141,8 +165,24 @@ function DecisionLead({
   const sanctioned = isValidDecisionActionPath(copy.nextActionPath)
     ? copy.nextActionPath
     : "/dashboard/bookings";
+  // WORDLESS: the visible line is a label, not a sentence. The attention
+  // kinds show their data as a fragment (count + label, no period); the
+  // calm kinds keep the governed `why` verbatim in the card's tooltip —
+  // the title + action already say everything the calm screen needs.
+  // The conflict kind names the bookings themselves — a banner that says
+  // "two bookings overlap" without saying which two is not actionable.
+  const whyLine =
+    kind === "confirm-bookings"
+      ? `${counts.awaitingCount} booking${counts.awaitingCount === 1 ? "" : "s"} awaiting confirmation`
+      : kind === "resolve-conflict" && counts.hasConflict
+        ? (conflictSummary(counts.conflictRows) ?? "A scheduling conflict needs review")
+        : null;
   return (
-    <div className={`workspace-decision ${toneClass(copy.tone)}`} role="status">
+    <div
+      className={`workspace-decision ${toneClass(copy.tone)}`}
+      role="status"
+      title={whyLine ? undefined : copy.why}
+    >
       <div className="workspace-decision__icon" aria-hidden="true">
         {copy.tone === "coral" ? (
           <CircleAlert size={20} strokeWidth={1.8} />
@@ -155,19 +195,13 @@ function DecisionLead({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-bold text-[var(--ws-ink)]">{copy.title}</h2>
-        <p className="mt-1 text-sm text-[var(--ws-muted)]">
-          {kind === "confirm-bookings"
-            ? `${counts.awaitingCount} booking${counts.awaitingCount === 1 ? "" : "s"} awaiting confirmation.`
-            : kind === "resolve-conflict" && counts.hasConflict
-              ? "A scheduling conflict needs review."
-              : copy.why}
-        </p>
+        <h2 className="text-xl font-semibold text-[var(--ws-ink)]">{copy.title}</h2>
+        {whyLine && <p className="mt-1 text-sm text-[var(--ws-muted)]">{whyLine}</p>}
       </div>
       <Link
         to={sanctioned as "/dashboard/bookings" | "/dashboard/calendar" | "/dashboard/services"}
         preload="intent"
-        className="workspace-button workspace-button--secondary whitespace-nowrap"
+        className="workspace-button workspace-button--primary whitespace-nowrap"
         aria-label={copy.nextActionLabel}
       >
         {copy.nextActionLabel}
@@ -177,21 +211,75 @@ function DecisionLead({
   );
 }
 
-function formatWhen(value: string) {
-  const date = new Date(value);
-  return {
-    day: dateFormatter.format(date),
-    time: timeFormatter.format(date),
-  };
+/**
+ * The "Today" heading date in the company timezone, so the heading and the
+ * day-scoped run sheet can never disagree about which day "today" is. The
+ * server validates the zone; an unknown value falls back to the browser's
+ * local date rather than throwing during render.
+ */
+function formatHeaderDate(timezone: string | null): string {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      ...(timezone ? { timeZone: timezone } : {}),
+    }).format(new Date());
+  } catch {
+    return headerDateFormatter.format(new Date());
+  }
 }
 
 /**
- * Run sheet — the main work surface. Chronological, bounded, identity-free.
- * Rows are deliberate list items (no table, no reordering animation): a
- * status line, not a data console.
+ * Names the conflicting bookings for the banner, e.g.
+ * "Staff A — Consultation 4:00 PM overlaps Consultation 4:30 PM".
+ * The server returns the involved rows chronologically, and the first two
+ * always overlap each other (see findOverlappingCandidates), so they are
+ * the pair to name; further involved rows are counted, not listed.
  */
-function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
+function conflictSummary(rows: DecisionRunSheetRow[]): string | null {
+  if (rows.length < 2) return null;
+  const [first, second] = rows;
+  const label = (row: DecisionRunSheetRow) =>
+    `${row.serviceName || "Customer booking"} ${timeFormatter.format(new Date(row.scheduledAt))}`;
+  const staff = first.staffDisplayName || second.staffDisplayName;
+  const extra = rows.length > 2 ? ` · +${rows.length - 2} more` : "";
+  return `${staff ? `${staff} — ` : ""}${label(first)} overlaps ${label(second)}${extra}`;
+}
+
+/**
+ * Run sheet — the main work surface. Chronological, bounded, name-carrying.
+ * Rows are deliberate list items (no table, no reordering animation): a
+ * status line, not a data console. Each row names its real customer plus
+ * the short booking reference; a row with no name on the booking falls back
+ * to "Customer booking", never a fabricated name. A row whose time has
+ * passed renders as past/done (dimmed, no action control) instead of
+ * vanishing: the sheet is the whole company day, not just the hours ahead.
+ * Rows the conflict probe found carry an "Overlap" flag in place, beside
+ * the action that reviews them.
+ *
+ * The sheet renders only once its query has resolved: while loading the
+ * caller shows the deck skeleton instead, so an empty rows array before
+ * resolution can never read as an empty day (the empty state with
+ * a 0 counter). The genuine empty state below is reachable only with
+ * resolved data and no schedule failure.
+ */
+function RunSheet({
+  rows,
+  sheetFailed,
+  conflictIds,
+  onRetry,
+}: {
+  rows: DecisionRunSheetRow[];
+  /** The schedule query failed: show an error with retry, never "empty". */
+  sheetFailed: boolean;
+  /** Ids of the rows involved in a genuine overlap (empty when none). */
+  conflictIds: ReadonlySet<string>;
+  onRetry: () => void;
+}) {
   const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
+  const nowMs = Date.now();
 
   return (
     <section
@@ -204,14 +292,28 @@ function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
           {displayRows.length}
         </span>
       </div>
-      {displayRows.length === 0 ? (
+      {sheetFailed ? (
+        <div className="workspace-empty-state workspace-empty-state--compact" role="alert">
+          <span className="workspace-empty-state__icon" aria-hidden="true">
+            <CircleAlert size={20} strokeWidth={1.8} />
+          </span>
+          <div>
+            <p className="font-semibold text-[var(--ws-ink)]">Schedule couldn&apos;t load</p>
+            <p className="text-sm text-[var(--ws-muted)]">
+              The schedule is unavailable right now. Your bookings are unaffected.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="workspace-button workspace-button--secondary whitespace-nowrap"
+          >
+            <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+            Try again
+          </button>
+        </div>
+      ) : displayRows.length === 0 ? (
         <div className="workspace-empty-state workspace-empty-state--compact">
-          <img
-            className="workspace-empty-state__art"
-            src="/manus-storage/que-dashboard-capacity-signal_79f37772.png"
-            alt=""
-            aria-hidden="true"
-          />
           <span
             className="workspace-empty-state__icon workspace-empty-state__icon--success"
             aria-hidden="true"
@@ -230,27 +332,56 @@ function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
               RUN_SHEET_STATUS_LABELS[row.status as keyof typeof RUN_SHEET_STATUS_LABELS] ??
               row.status;
             const statusTone =
-              row.status === "pending"
+              row.status === "pending" || row.status === "no_show"
                 ? "workspace-status workspace-status--warning"
-                : "workspace-status workspace-status--info";
+                : row.status === "completed"
+                  ? "workspace-status workspace-status--success"
+                  : row.status === "cancelled"
+                    ? "workspace-status workspace-status--muted"
+                    : "workspace-status workspace-status--info";
+            // Past rows stay visible as done work. A past pending row still
+            // needs review, so only settled rows (confirmed/completed) read
+            // as done — a pending row in the past is overdue, not finished.
+            const isPast = Date.parse(row.scheduledAt) < nowMs;
+            const isDone =
+              isPast && (row.status === "confirmed" || row.status === "completed");
+            const isConflict = conflictIds.has(row.id);
             return (
-              <li key={row.id} className="workspace-run-sheet-row">
+              <li
+                key={row.id}
+                className={`workspace-run-sheet-row${isDone ? " workspace-run-sheet-row--past" : ""}`}
+              >
                 <div className="workspace-run-sheet-row__time">
                   <time dateTime={row.scheduledAt}>{when.time}</time>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-[var(--ws-ink)]">
-                    {row.serviceName || "Customer booking"}
+                  <p className="font-semibold text-[var(--ws-ink)]">
+                    {row.customerName || "Customer booking"}
                   </p>
-                  <p className="mt-0.5 truncate text-sm text-[var(--ws-muted)]">
-                    Customer booking
-                    {row.durationMinutes ? ` · ${row.durationMinutes} min` : ""}
-                    {row.staffDisplayName ? ` · ${row.staffDisplayName}` : ""}
+                  <p className="mt-0.5 text-sm text-[var(--ws-muted)]">
+                    {[
+                      shortBookingReference(row.id),
+                      row.serviceName,
+                      row.durationMinutes ? `${row.durationMinutes} min` : null,
+                      row.staffDisplayName,
+                    ]
+                      .filter(
+                        (part): part is string =>
+                          typeof part === "string" && part.length > 0,
+                      )
+                      .join(" · ")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  {isConflict && (
+                    <span className="workspace-status workspace-status--attention">Overlap</span>
+                  )}
                   <span className={statusTone}>{statusLabel}</span>
-                  <span className="workspace-run-sheet-row__action">{nextSafeActionFor(row)}</span>
+                  {!isDone && (
+                    <span className="workspace-run-sheet-row__action">
+                      {nextSafeActionFor(row)}
+                    </span>
+                  )}
                 </div>
               </li>
             );
@@ -269,32 +400,6 @@ function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
         </Link>
       </div>
     </section>
-  );
-}
-
-/**
- * Momentum line — source-backed count signals that follow the decision
- * surface. Coral never appears here (reserved for fault surfaces), and the
- * signals describe today's shape only — never revenue or growth claims.
- */
-function MomentumLine({
-  signals,
-}: {
-  signals: { kind: string; caption: string; tone: DecisionTone }[];
-}) {
-  if (signals.length === 0) return null;
-  return (
-    <div className="workspace-deck__momentum" role="status" aria-label="Schedule momentum">
-      {signals.map((signal, index) => (
-        <span
-          key={`${signal.kind}-${index}`}
-          className={`workspace-momentum-signal ${toneClass(signal.tone)}`}
-        >
-          <ListTodo size={14} strokeWidth={2} aria-hidden="true" />
-          {signal.caption}
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -380,9 +485,6 @@ function ContentOperationsEntry() {
       <div className="min-w-0 flex-1">
         <p className="workspace-content-entry__eyebrow">Content operations</p>
         <h2 id="content-operations-title">Posts, pages, forms, and booking touchpoints</h2>
-        <p>
-          Open the governed workspace surfaces. Release evidence still decides what can go live.
-        </p>
       </div>
       <Link to="/dashboard/content" preload="intent" className="workspace-content-entry__action">
         Open content
@@ -416,61 +518,140 @@ function DeckErrorSurface({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** Deliberate skeleton while the deck loads. */
+/** Deliberate skeleton while the deck loads: blocks sized like the final
+ * content (KPI strip, decision card, schedule) — never zeros. */
 function DeckSkeleton() {
   return (
     <section className="workspace-deck workspace-deck--loading" aria-busy="true" aria-live="polite">
-      <div className="workspace-skeleton h-3 w-32" />
-      <div className="workspace-skeleton mt-2 h-7 w-[min(26rem,80vw)]" />
-      <div className="workspace-skeleton mt-2 h-4 w-[min(34rem,88vw)]" />
-      <div className="mt-4 h-11 w-56 workspace-skeleton" />
+      <div className="workspace-skeleton h-24 rounded-2xl" />
+      <div className="workspace-skeleton mt-4 h-20 rounded-2xl" />
+      <div className="workspace-skeleton mt-4 h-64 rounded-2xl" />
     </section>
   );
 }
 
 /**
- * Atlas evidence — a compact, source-backed context rail. The counts and next
- * scheduled time are rendered directly from the governed deck payload; this
- * component never estimates capacity, ownership, or performance.
+ * Today KPI strip — one card, tiles divided by hairlines. The counts and
+ * next scheduled time render directly from the governed deck payload; this
+ * component never estimates capacity, ownership, or performance. The values
+ * are the screen's answer: upcoming, tomorrow, awaiting confirmation, next
+ * confirmed. Tomorrow counts the same active statuses as Upcoming, one
+ * company day later — it can never read 0 while tomorrow has bookings.
  */
-function AtlasEvidence({
+function TodayKpiStrip({
   upcomingCount,
+  tomorrowCount,
   awaitingCount,
   nextConfirmedAt,
 }: {
   upcomingCount: number;
+  tomorrowCount: number;
   awaitingCount: number;
   nextConfirmedAt: string | null;
 }) {
+  // Next confirmed renders in the viewer's local timezone (contract 5.4.0),
+  // the same display rule as the run-sheet rows and the calendar agenda —
+  // never the company timezone, so the tile's time always matches the
+  // calendar's time for the same booking.
   const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
   return (
-    <aside className="workspace-atlas-evidence" aria-label="Schedule context">
-      <dl className="workspace-atlas-evidence__metrics">
-        <div>
-          <dt>Upcoming</dt>
-          <dd>{upcomingCount}</dd>
-        </div>
-        <div>
-          <dt>Awaiting</dt>
-          <dd>{awaitingCount}</dd>
-        </div>
-      </dl>
-      <div className="workspace-atlas-evidence__next">
-        <span className="workspace-atlas-evidence__line" aria-hidden="true" />
-        <div>
-          <p>Next confirmed</p>
-          <strong>{next ? next.time : "No confirmed time yet"}</strong>
-          {next && <span>{next.day}</span>}
-        </div>
+    <section
+      className="ws-kpi-strip ws-kpi-strip--four"
+      aria-label="Today's schedule at a glance"
+    >
+      <div className="ws-kpi-tile">
+        <p className="ws-kpi-tile__label">Upcoming</p>
+        <p className="ws-kpi-tile__value">{upcomingCount}</p>
       </div>
-    </aside>
+      <div className="ws-kpi-tile">
+        <p className="ws-kpi-tile__label">Tomorrow</p>
+        <p className="ws-kpi-tile__value">{tomorrowCount}</p>
+      </div>
+      <div className="ws-kpi-tile">
+        <p className="ws-kpi-tile__label">Awaiting confirmation</p>
+        <p className="ws-kpi-tile__value">{awaitingCount}</p>
+      </div>
+      <div className="ws-kpi-tile">
+        <p className="ws-kpi-tile__label">Next confirmed</p>
+        <p className="ws-kpi-tile__value">{next ? next.time : "—"}</p>
+        <p className="ws-kpi-tile__sub">{next ? next.day : "No confirmed time yet"}</p>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Breakdowns — bookings by service and by staff, ranked. Grouped from the
+ * same run-sheet rows the schedule above shows, so the counts always agree
+ * with the main view. No new query, no invented data.
+ */
+function rankBreakdownRows(
+  rows: DecisionRunSheetRow[],
+  key: "serviceName" | "staffDisplayName",
+): { name: string; count: number; share: number }[] {
+  const total = rows.length;
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const name = row[key] || (key === "serviceName" ? "Customer booking" : "Unassigned");
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([name, count]) => ({
+      name,
+      count,
+      share: total > 0 ? Math.round((count / total) * 100) : 0,
+    }));
+}
+
+function TodayBreakdowns({ rows }: { rows: DecisionRunSheetRow[] }) {
+  const byService = rankBreakdownRows(rows, "serviceName");
+  const byStaff = rankBreakdownRows(rows, "staffDisplayName");
+  const panels = [
+    { title: "Bookings by service", entries: byService },
+    { title: "Bookings by staff", entries: byStaff },
+  ];
+  return (
+    <div className="ws-breakdowns">
+      {panels.map((panel) => (
+        <section key={panel.title} className="ws-breakdown" aria-label={panel.title}>
+          <h2>{panel.title}</h2>
+          {panel.entries.length === 0 ? (
+            <p className="ws-breakdown__empty">No bookings scheduled today</p>
+          ) : (
+            <ul className="ws-breakdown__list">
+              {panel.entries.map((entry) => (
+                <li
+                  key={entry.name}
+                  className="ws-breakdown__row"
+                  style={{ "--ws-share": `${entry.share}%` } as CSSProperties}
+                >
+                  <span className="ws-breakdown__avatar" aria-hidden="true">
+                    {entry.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="ws-breakdown__name">{entry.name}</span>
+                  <span className="ws-breakdown__value">{entry.count}</span>
+                  <span className="ws-breakdown__share">{entry.share}%</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
   );
 }
 
 export function DecisionDeck({ companyName }: { companyName: string | null }) {
   void companyName;
   const getDeck = useServerFn(getOwnerDecisionDeck);
-  const { observeFailure } = useWorkspaceHealth();
+  const {
+    observeFailure,
+    state: healthState,
+    refreshWorkspace,
+    refreshing,
+  } = useWorkspaceHealth();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: [DECISION_QUERY_KEY],
@@ -497,36 +678,57 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     if (error && !isLocalVisualFixture) observeFailure(DECISION_DECK_ENDPOINT, error);
   }, [error, isLocalVisualFixture, observeFailure]);
 
-  const signals = useMemo(
-    () =>
-      momentumFrom({
-        upcomingCount: deck?.upcomingCount ?? 0,
-        nextConfirmedAt: deck?.nextConfirmedAt ?? null,
-      }).map((signal) => ({ kind: signal.kind, caption: signal.caption, tone: signal.tone })),
-    [deck?.upcomingCount, deck?.nextConfirmedAt],
-  );
-
   return (
     <div className="workspace-deck-root">
-      <h1 className="sr-only">Today at {workspaceName}</h1>
+      <header className="ws-page-header">
+        <div>
+          <h1>Today at {workspaceName}</h1>
+          <p className="ws-page-header__date">{formatHeaderDate(deck?.companyTimezone ?? null)}</p>
+        </div>
+      </header>
 
       {!isLocalVisualFixture && isLoading && <DeckSkeleton />}
 
       {!isLocalVisualFixture && !isLoading && error && <DeckErrorSurface onRetry={refetch} />}
 
-      {(!isLoading || isLocalVisualFixture) && !error && deck && (
-        <section className="workspace-deck__atlas" aria-label="Today's operational atlas">
-          <div className="workspace-deck__decision-column">
-            {deck.partial && (
-              <p
-                className="workspace-surface--partial mb-3 flex items-center gap-2 text-xs font-medium text-[var(--ws-muted)]"
-                role="status"
-              >
-                <CircleAlert size={14} strokeWidth={2} aria-hidden="true" />
-                Some counts on this page are approximated because part of the data service is
-                loading slowly. The schedule shown below is current.
-              </p>
-            )}
+      {/* Phase C: status lives in a status card inside the content, fully
+          visible — never a header pill or a truncated line with a lone
+          refresh icon. Shown only while data is actually degraded. */}
+      {!isLocalVisualFixture &&
+        (healthState.kind === "degraded" || healthState.kind === "failing") && (
+          <div className="workspace-deck__status" role="status">
+            <span
+              className={`workspace-status-chip__dot is-${healthState.kind}`}
+              aria-hidden="true"
+            />
+            <p>{healthState.detail}</p>
+            <button
+              type="button"
+              onClick={refreshWorkspace}
+              disabled={refreshing}
+              className="workspace-button workspace-button--secondary whitespace-nowrap"
+            >
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
+          </div>
+        )}
+
+      {/* When the counts themselves failed, the decision surface cannot be
+          shaped honestly — show its error state instead of zeros presented
+          as fact. The schedule below is independent and still renders. */}
+      {(!isLoading || isLocalVisualFixture) && !error && deck?.primaryFailed && (
+        <DeckErrorSurface onRetry={refetch} />
+      )}
+
+      {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
+        <>
+          <TodayKpiStrip
+            upcomingCount={deck.upcomingCount}
+            tomorrowCount={deck.tomorrowCount}
+            awaitingCount={deck.awaitingCount}
+            nextConfirmedAt={deck.nextConfirmedAt}
+          />
+          <div className="mt-5">
             <DecisionLead
               priority={deck.priority}
               counts={{
@@ -534,25 +736,41 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
                 hasUpcoming: deck.upcomingCount > 0,
                 awaitingCount: deck.awaitingCount,
                 hasConflict: deck.hasConflict,
+                conflictRows: deck.conflictRows ?? [],
               }}
             />
-            <MomentumLine signals={signals.map((signal) => ({ ...signal }))} />
           </div>
-          <AtlasEvidence
-            upcomingCount={deck.upcomingCount}
-            awaitingCount={deck.awaitingCount}
-            nextConfirmedAt={deck.nextConfirmedAt}
-          />
-        </section>
+        </>
       )}
 
-      <DailyActions />
+      {/* The run sheet is the schedule itself: while its query has not
+          resolved it must not render at all — an empty rows array before
+          resolution is not an empty day, and the DeckSkeleton above is the
+          loading surface (skeleton blocks sized to the final content).
+          Rendering the sheet here would flash "No work scheduled yet" with
+          a 0 counter above the real rows. When the deck query fails outright
+          (no deck payload) the sheet shows its own error state, never the
+          genuine empty state. */}
+      {!isLoading && (
+        <div className="mt-5">
+          <RunSheet
+            rows={deck?.runSheet ?? []}
+            sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}
+            conflictIds={new Set((deck?.conflictRows ?? []).map((row) => row.id))}
+            onRetry={() => void refetch()}
+          />
+        </div>
+      )}
 
-      <ContentOperationsEntry />
+      {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
+        <TodayBreakdowns rows={deck.runSheet ?? []} />
+      )}
 
       <div className="mt-5">
-        <RunSheet rows={deck?.runSheet ?? []} />
+        <DailyActions />
       </div>
+
+      <ContentOperationsEntry />
 
       {/* Contract guard reference: the audit pins these strings' absence
        * from rendering paths; the array must stay exported and used. */}

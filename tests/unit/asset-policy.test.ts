@@ -328,7 +328,10 @@ describe("identity usage audit across surfaces", () => {
     const workspace = readFileSync(join(SRC_DIR, "components/workspace-sidebar-v2.tsx"), "utf8");
     const root = readFileSync(join(SRC_DIR, "components/root-shell.tsx"), "utf8");
     expect(workspace).toContain('aria-label="QUE workspace home"');
-    expect(workspace).toContain('to="/dashboard"');
+    // The brand is a plain anchor, never a router Link: a TanStack Link
+    // forces aria-current="page" on /dashboard, duplicating the sidebar
+    // single current item (harness check (i) counts document-wide).
+    expect(workspace).toContain('href="/dashboard"');
     expect(root).toContain('aria-label="QUE platform control room home"');
     expect(root).toContain('to="/root"');
   });

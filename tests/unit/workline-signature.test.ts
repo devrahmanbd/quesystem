@@ -726,9 +726,15 @@ describe("cross-file wiring", () => {
     expect(source).toContain("OVERLAP_WINDOW_MS");
   });
 
-  it("the shell mounts the governed LiveWorkline component", () => {
+  it("the shell does NOT mount the header workline strip (Phase C: status lives in content)", () => {
     const shell = read("src/components/team-shell.tsx");
-    expect(shell).toContain("LiveWorkline");
+    expect(shell).not.toContain("LiveWorkline");
+    expect(shell).not.toContain("workspace-workline-wrap");
+  });
+
+  it("the staff flow view still mounts LiveWorkline inside its own content", () => {
+    const flowView = read("src/components/staff-flow-view.tsx");
+    expect(flowView).toContain("LiveWorkline");
   });
 
   it("negative probe: the handler must not render customer content in the strip path", () => {

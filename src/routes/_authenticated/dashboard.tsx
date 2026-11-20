@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import dashboardFixesCss from "../../styles/dashboard-fixes.css?url";
 import { TeamShell } from "@/components/team-shell";
 import { WorkspaceErrorState } from "@/components/workspace-error-state";
 import { IntentPrefetcher } from "@/components/intent-prefetcher";
@@ -8,7 +9,9 @@ import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixt
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
   pendingComponent: DashboardPending,
-  pendingMs: 180,
+  // Phase C: show the skeleton immediately — holding the previous page
+  // at the new URL for ~5s was the stale-page flash defect.
+  pendingMs: 0,
   errorComponent: ({ error, reset }) => <WorkspaceErrorState error={error} reset={reset} />,
   head: () => ({
     meta: [
@@ -19,6 +22,17 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       },
       { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "googlebot", content: "noindex, nofollow, noarchive" },
+    ],
+    // Phase C dashboard fixes (responsive decision card, workline wrap,
+    // calendar grid): a separate stylesheet, never added to styles.css.
+    links: [
+      {
+        rel: "stylesheet",
+        href: dashboardFixesCss,
+        media: "print",
+        fetchPriority: "high",
+        "data-que-deferred-css": "true",
+      },
     ],
   }),
 });

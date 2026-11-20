@@ -177,7 +177,7 @@ function NextAppointmentCard({
       </div>
       <Link
         to="/dashboard/calendar"
-        search={{} as { connected: string | undefined }}
+        search={{ connected: undefined, tab: "calendar" }}
         preload="intent"
         className="workspace-flow-appointment__action"
         aria-label="Open the calendar for this appointment"

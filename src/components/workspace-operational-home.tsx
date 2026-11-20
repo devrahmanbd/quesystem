@@ -189,7 +189,7 @@ export function OwnerWorkspaceHome({ pulse }: { pulse: OwnerPulse }) {
         <div className="flex flex-wrap gap-3">
           <Link
             to="/dashboard/calendar"
-            search={{ connected: undefined }}
+            search={{ connected: undefined, tab: "calendar" }}
             preload="intent"
             className="workspace-button workspace-button--secondary"
           >
@@ -480,7 +480,7 @@ export function StaffWorkspaceHome({ pulse }: { pulse: StaffPulse }) {
             </Link>
             <Link
               to="/dashboard/calendar"
-              search={{ connected: undefined }}
+              search={{ connected: undefined, tab: "calendar" }}
               preload="intent"
               className="workspace-button workspace-button--secondary"
             >
