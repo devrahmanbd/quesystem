@@ -1,7 +1,7 @@
 /**
  * QUE Phase 5.1 — Decision Deck contract.
  *
- * DECISION_DECK_CONTRACT_VERSION "5.2.0"
+ * DECISION_DECK_CONTRACT_VERSION "5.3.0"
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. This contract owns the entire composition so that
@@ -56,7 +56,7 @@
 // surfaces speak in one color language — coral/aqua/amber/blue, closed.
 export { WORKLINE_TONES } from "./workline-signature";
 
-export const DECISION_DECK_CONTRACT_VERSION = "5.2.0";
+export const DECISION_DECK_CONTRACT_VERSION = "5.3.0";
 
 // ---------------------------------------------------------------------------
 // 1. Decision priorities — closed set of three, all source-backed.
@@ -390,7 +390,8 @@ function zonedMidnightUtc(timezone: string, year: number, month: number, day: nu
  * An invalid or missing timezone falls back to UTC; an invalid `now` falls
  * back to the current instant. The bounds are what day-scope the run sheet,
  * the upcoming count, and the conflict probe — one shared definition, so the
- * schedule and the counts can never disagree about which day "today" is.
+ * schedule and the counts can never disagree about which day "today" is. The
+ * next company day (companyTomorrowBounds) scopes the tomorrow count the same way.
  */
 export function companyDayBounds(timezone: string | null, now: Date): CompanyDayBounds {
   let tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
@@ -423,6 +424,50 @@ export function companyDayBounds(timezone: string | null, now: Date): CompanyDay
     nextDay.getUTCDate(),
   );
   return { startIso: start.toISOString(), endIso: end.toISOString(), timezone: tz };
+}
+
+/**
+ * The company calendar day AFTER the one containing `now`, as absolute
+ * [start, end) bounds. Built by re-anchoring on today's end (the next
+ * local midnight), so a 23- or 25-hour DST day still bounds exactly one
+ * local date. This is what the "Tomorrow" KPI counts: tomorrow's active
+ * bookings in the company timezone — never the viewer's local tomorrow
+ * and never a rolling 24-hour window — so the Tomorrow tile and the run
+ * sheet can never disagree about which day tomorrow is.
+ */
+export function companyTomorrowBounds(timezone: string | null, now: Date): CompanyDayBounds {
+  const today = companyDayBounds(timezone, now);
+  return companyDayBounds(timezone, new Date(today.endIso));
+}
+
+/**
+ * The `YYYY-MM-DD` calendar date of `now` in `timezone` — the company
+ * date, not the UTC date and not the viewer's local date. An invalid or
+ * missing timezone falls back to UTC; an invalid `now` falls back to the
+ * current instant. Same fallback rule as companyDayBounds, so the two can
+ * never disagree about which day "today" is.
+ */
+export function companyLocalDateString(timezone: string | null, now: Date): string {
+  let tz =
+    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  const instant = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  try {
+    // Throws RangeError for an unknown zone — fall back to UTC.
+    new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(instant);
+  } catch {
+    tz = "UTC";
+  }
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(instant);
+  const get = (type: Intl.DateTimeFormatPartTypes): string => {
+    const part = parts.find((p) => p.type === type);
+    return part ? part.value : "00";
+  };
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -569,6 +614,7 @@ export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "conflictRows",
   "companyTimezone",
   "upcomingCount",
+  "tomorrowCount",
   "nextConfirmedAt",
   "runSheet",
   "partial",

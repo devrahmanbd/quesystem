@@ -45,6 +45,7 @@ import { recordWorkspaceDiagnostic } from "@/lib/workspace-diagnostics.server";
 import { PENDING_AT_RISK_MS } from "@/lib/workspace-pulse.functions";
 import {
   companyDayBounds,
+  companyTomorrowBounds,
   deriveTopDecision,
   findOverlappingCandidates,
   DECISION_QUERY_KEY,
@@ -85,6 +86,8 @@ export interface OwnerDecisionDeck {
   conflictRows: DecisionRunSheetRow[];
   /** Count of active bookings scheduled today in the company timezone — the same set the run sheet shows, so the KPI and the schedule agree. */
   upcomingCount: number;
+  /** Count of active bookings scheduled TOMORROW in the company timezone — the same active statuses as the upcoming count, in tomorrow's company-day bounds (companyTomorrowBounds), so the "Tomorrow" KPI can never read 0 while tomorrow has bookings, and can never count a day that is not the company's tomorrow. */
+  tomorrowCount: number;
   /** Next confirmed booking's scheduled_at, or null. No customer content. May point past today: the run sheet is day-scoped, the KPI is the next upcoming booking. */
   nextConfirmedAt: string | null;
   /** True when there is nothing today and nothing awaiting — the genuinely empty surface. */
@@ -198,6 +201,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         hasConflict: false,
         conflictRows: [],
         upcomingCount: 0,
+        tomorrowCount: 0,
         nextConfirmedAt: null,
         isEmpty: true,
         runSheet: [],
@@ -218,6 +222,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         hasConflict: false,
         conflictRows: [],
         upcomingCount: 0,
+        tomorrowCount: 0,
         nextConfirmedAt: null,
         isEmpty: true,
         runSheet: [],
@@ -237,23 +242,33 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     // tomorrow.
     const now = new Date();
     const day = companyDayBounds(companyTimezone, now);
+    // Tomorrow is the NEXT company day, not the viewer's local tomorrow and
+    // not now+24h: the same day-bound rule, re-anchored on today's end, so
+    // the Tomorrow KPI counts exactly the bookings the next company day
+    // holds (DST-safe: a 23- or 25-hour today still yields one local date).
+    const tomorrow = companyTomorrowBounds(companyTimezone, now);
     const nowIso = now.toISOString();
 
-    // 3. Primary counts: pending, pending-overdue, upcoming. These are the
-    //    deck's authority — if they fail, the whole deck degrades. The
-    //    upcoming count is day-scoped, not "from now onward": it counts the
-    //    same active bookings the run sheet shows, including bookings
-    //    earlier today (they render as past/done, they do not vanish), so
-    //    the KPI and the schedule are the same number.
+    // 3. Primary counts: pending, pending-overdue, upcoming, tomorrow.
+    //    These are the deck's authority — if they fail, the whole deck
+    //    degrades. The upcoming count is day-scoped, not "from now onward":
+    //    it counts the same active bookings the run sheet shows, including
+    //    bookings earlier today (they render as past/done, they do not
+    //    vanish), so the KPI and the schedule are the same number. The
+    //    tomorrow count is the same rule one company day later: the same
+    //    active statuses inside tomorrow's company-day bounds, so the
+    //    Tomorrow KPI and the next day's schedule are the same number.
     let awaitingCount = 0;
     let pendingOverdueCount = 0;
     let upcomingCount = 0;
+    let tomorrowCount = 0;
     let primaryFailed = false;
     try {
       await resilientWorkspaceCall(
         DECISION_DECK_ENDPOINT,
         async () => {
-          const [pendingResult, overdueResult, upcomingResult] = await Promise.all([
+          const [pendingResult, overdueResult, upcomingResult, tomorrowResult] =
+            await Promise.all([
             context.supabase
               .from("bookings")
               .select("id", { count: "exact", head: true })
@@ -272,14 +287,23 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               .gte("scheduled_at", day.startIso)
               .lt("scheduled_at", day.endIso)
               .in("status", DECISION_ACTIVE_STATUSES),
+            context.supabase
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .eq("company_id", companyId as string)
+              .gte("scheduled_at", tomorrow.startIso)
+              .lt("scheduled_at", tomorrow.endIso)
+              .in("status", DECISION_ACTIVE_STATUSES),
           ]);
           if (pendingResult.error) throw pendingResult.error;
           if (overdueResult.error) throw overdueResult.error;
           if (upcomingResult.error) throw upcomingResult.error;
+          if (tomorrowResult.error) throw tomorrowResult.error;
           awaitingCount = pendingResult.count ?? 0;
           pendingOverdueCount = overdueResult.count ?? 0;
           upcomingCount = upcomingResult.count ?? 0;
-          return { awaitingCount, pendingOverdueCount, upcomingCount };
+          tomorrowCount = tomorrowResult.count ?? 0;
+          return { awaitingCount, pendingOverdueCount, upcomingCount, tomorrowCount };
         },
         { maxAttempts: 3 },
       );
@@ -547,6 +571,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       hasConflict,
       conflictRows,
       upcomingCount,
+      tomorrowCount,
       nextConfirmedAt,
       isEmpty,
       runSheet: rows,
