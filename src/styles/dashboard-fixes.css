@@ -881,6 +881,8 @@
 
 .que-workspace .workspace-page-title {
   color: var(--ds-ink);
+  font-size: 1.875rem;
+  line-height: 1.2;
 }
 
 .que-workspace .workspace-page-subtitle {
