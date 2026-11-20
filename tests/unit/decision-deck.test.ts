@@ -68,13 +68,13 @@ const codeOnly = (source: string): string =>
  * --------------------------------------------------------------------------- */
 
 describe("DECISION_DECK_CONTRACT_VERSION", () => {
-  it("declares the 5.2.0 version", () => {
-    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.2.0");
+  it("declares the 5.3.0 version", () => {
+    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.3.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/decision-deck.ts");
-    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.2\.0"/);
+    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.3\.0"/);
   });
 
   it("matches the release-readiness registry entry for decisionDeck", () => {
@@ -499,6 +499,9 @@ describe("content-free wire", () => {
     // conflict banner names the bookings it flags, so both ride the wire.
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("companyTimezone");
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("conflictRows");
+    // Follow-up-3: the Tomorrow KPI counts tomorrow's company day, so
+    // the count rides the wire beside the upcoming count.
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowCount");
     // Follow-up-2: the customer NAME rides the run-sheet rows (owner
     // surface), so it is no longer forbidden; email, phone, notes, and
     // question answers stay forbidden.
@@ -694,5 +697,39 @@ describe("source-of-truth release evidence", () => {
     // Follow-up-2: customer names now ride the run-sheet rows, so the
     // prohibition names the fields that stay off the wire.
     expect(document).toContain("Email addresses, phone numbers, notes, question answers");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 13. Tomorrow KPI — the company day after today, counted like Upcoming.
+ * --------------------------------------------------------------------------- */
+
+describe("tomorrow KPI (follow-up-3)", () => {
+  it("rides the wire as a governed count", () => {
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowCount");
+  });
+
+  it("is computed server-side from the next company day, not a rolling window", () => {
+    const server = codeOnly(read("src/lib/decision-deck.functions.ts"));
+    expect(server).toContain("companytomorrowbounds");
+    expect(server).toContain("tomorrowcount");
+    expect(server).toContain("tomorrow.startiso");
+    expect(server).toContain("tomorrow.endiso");
+  });
+
+  it("renders as a Tomorrow tile in the Today KPI strip", () => {
+    const component = codeOnly(read("src/components/decision-deck.tsx"));
+    expect(component).toContain("tomorrowcount");
+    expect(component).toContain('ws-kpi-tile__label">tomorrow');
+    expect(component).toContain("ws-kpi-strip--four");
+  });
+
+  it("groups the calendar by the company day, never the viewer's local day", () => {
+    const calendar = codeOnly(read("src/components/workspace-calendar.tsx"));
+    expect(calendar).toContain("companydaykey");
+    expect(calendar).toContain("groupbookingsbydayintimezone");
+    expect(calendar).toContain("getmycompanytimezone");
+    const lib = codeOnly(read("src/lib/workspace-calendar.ts"));
+    expect(lib).toContain("groupbookingsbydayintimezone");
   });
 });
