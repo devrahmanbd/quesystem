@@ -117,6 +117,7 @@ export const LOCAL_VISUAL_DECISION_DECK = {
   conflictRows: [],
   isEmpty: false,
   upcomingCount: 3,
+  tomorrowCount: 1,
   nextConfirmedAt: runSheet[1].scheduledAt,
   runSheet,
   partial: false,

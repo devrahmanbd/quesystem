@@ -3,11 +3,15 @@
  *
  * The calendar renders real bookings from `listMyBookings` (at most the 100
  * most recent rows, the sanctioned query bound). All grouping uses the
- * operator's LOCAL calendar day: a booking's `scheduled_at` is an absolute
- * timestamp, and the day it lands on is the day the operator sees on their
- * own clock. No events are invented — a day with no loaded bookings renders
+ * COMPANY calendar day: a booking's `scheduled_at` is an absolute
+ * timestamp, and the day it lands on is the day in the company timezone —
+ * the same company day the Today page reads, so the calendar default, the
+ * today marker, and the run sheet can never disagree about which day
+ * "today" is. No events are invented — a day with no loaded bookings renders
  * empty, and a truncated load says so.
  */
+
+import { companyLocalDateString } from "./decision-deck";
 
 /** The subset of a booking row the calendar reads. */
 export interface CalendarBookingLike {
@@ -32,6 +36,19 @@ export function dayKeyOf(date: Date): string {
 /** Local `yyyy-mm-dd` key for an ISO timestamp. */
 export function dayKeyOfIso(iso: string): string {
   return dayKeyOf(new Date(iso));
+}
+
+/**
+ * Company-timezone `yyyy-mm-dd` key for an instant — the company day, not
+ * the UTC date and not the viewer's local date. One implementation shared
+ * with the decision deck (companyLocalDateString), so the calendar and the
+ * Today page can never disagree about which day "today" is.
+ */
+export const companyDayKey = companyLocalDateString;
+
+/** Company-timezone `yyyy-mm-dd` key for an ISO timestamp. */
+export function dayKeyOfIsoInTimezone(iso: string, timezone: string | null): string {
+  return companyLocalDateString(timezone, new Date(iso));
 }
 
 /** "November 2026" for a month cursor. */
@@ -174,6 +191,35 @@ export function groupBookingsByDay<T extends CalendarBookingLike>(
     const when = Date.parse(row.scheduled_at);
     if (Number.isNaN(when)) continue;
     const key = dayKeyOf(new Date(when));
+    const list = byDay.get(key);
+    if (list) list.push(row);
+    else byDay.set(key, [row]);
+  }
+  for (const list of byDay.values()) {
+    list.sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
+  }
+  return byDay;
+}
+
+/**
+ * Group bookings by their COMPANY day (the booking's `scheduled_at` in the
+ * company timezone). This is the dashboard grouping rule: the month grid,
+ * the selected-day agenda, and the Today run sheet all read the same
+ * company day. Rows inside a day sort by scheduled time ascending. Rows
+ * with an unparseable timestamp are dropped (they cannot be placed on a
+ * calendar honestly). The local-day variant (groupBookingsByDay) remains
+ * for callers that genuinely need the viewer's own clock.
+ */
+export function groupBookingsByDayInTimezone<T extends CalendarBookingLike>(
+  rows: readonly T[],
+  timezone: string | null,
+): Map<string, T[]> {
+  const byDay = new Map<string, T[]>();
+  for (const row of rows) {
+    if (!row || typeof row.scheduled_at !== "string") continue;
+    const when = Date.parse(row.scheduled_at);
+    if (Number.isNaN(when)) continue;
+    const key = dayKeyOfIsoInTimezone(row.scheduled_at, timezone);
     const list = byDay.get(key);
     if (list) list.push(row);
     else byDay.set(key, [row]);

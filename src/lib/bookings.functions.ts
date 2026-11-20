@@ -36,6 +36,28 @@ export const listMyBookings = createServerFn({ method: "GET" })
     return rows ?? [];
   });
 
+/**
+ * The caller's company timezone (owner or member), for day-scoping
+ * dashboard surfaces in the company day. The dashboard calendar defaults
+ * to the company day, never the viewer's local day; a missing or invalid
+ * stored timezone resolves to null here and every consumer falls back to
+ * UTC (the companyDayBounds rule). Read-only, tenant-scoped by the same
+ * company resolution listMyBookings uses.
+ */
+export const getMyCompanyTimezone = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const companyId = await myCompanyId(context.supabase, context.userId);
+    const { data, error } = await context.supabase
+      .from("companies")
+      .select("timezone")
+      .eq("id", companyId)
+      .maybeSingle();
+    if (error) throw error;
+    const timezone = (data as { timezone?: unknown } | null)?.timezone;
+    return { timezone: typeof timezone === "string" ? timezone : null };
+  });
+
 const statusSchema = z.enum(BOOKING_LIFECYCLE_STATUSES);
 
 const transitionInput = z.object({

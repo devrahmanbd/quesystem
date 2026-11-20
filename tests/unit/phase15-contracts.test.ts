@@ -374,16 +374,19 @@ describe("followup-tasks contract", () => {
 });
 
 describe("ops-briefing contract", () => {
-  it("anchors the window to today (UTC) with tomorrow's end", () => {
+  it("anchors the window to today (UTC) with tomorrow's company-day end", () => {
+    // Follow-up-3: the window is company-day bounds, so the ends are the
+    // next local midnights (exclusive), not 23:59:59.999Z. The no-argument
+    // form keeps the UTC fallback.
     const w = briefingWindow();
     expect(w.todayDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(w.todayStart).toBe(`${w.todayDate}T00:00:00.000Z`);
-    expect(w.todayEnd).toBe(`${w.todayDate}T23:59:59.999Z`);
-    const next = new Date(Date.now() + 48 * 3_600_000);
-    const ny = next.getUTCFullYear();
-    const nm = String(next.getUTCMonth() + 1).padStart(2, "0");
-    const nd = String(next.getUTCDate()).padStart(2, "0");
-    expect(w.nextEnd).toBe(`${ny}-${nm}-${nd}T23:59:59.999Z`);
-    expect(OPS_BRIEFING_CONTRACT_VERSION).toBe("1.0.0");
+    const dayAfter = new Date(`${w.todayDate}T00:00:00.000Z`);
+    dayAfter.setUTCDate(dayAfter.getUTCDate() + 1);
+    expect(w.todayEnd).toBe(dayAfter.toISOString());
+    const twoDays = new Date(`${w.todayDate}T00:00:00.000Z`);
+    twoDays.setUTCDate(twoDays.getUTCDate() + 2);
+    expect(w.nextEnd).toBe(twoDays.toISOString());
+    expect(OPS_BRIEFING_CONTRACT_VERSION).toBe("1.1.0");
   });
 });
