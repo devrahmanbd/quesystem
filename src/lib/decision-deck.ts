@@ -1,7 +1,7 @@
 /**
  * QUE Phase 5.1 — Decision Deck contract.
  *
- * DECISION_DECK_CONTRACT_VERSION "5.1.0"
+ * DECISION_DECK_CONTRACT_VERSION "5.2.0"
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. This contract owns the entire composition so that
@@ -41,9 +41,13 @@
  *      next, queue momentum). They render AFTER the decision surface and
  *      never as revenue or growth claims.
  *
- *   6. Run sheet rows omit customer identity (name/email/phone/notes) on the
- *      wire. Rows render as "Customer booking" with service, staff, time,
- *      and state — the schedule is a work surface, not a contact list.
+ *   6. Run sheet rows carry the booking's real customer name and booking id
+ *      (owner surface only: the deck is owner-authenticated, and the owner
+ *      already sees every customer name on the bookings page and the
+ *      calendar day panel). Email, phone, and question answers stay off the
+ *      wire — a name and a short reference identify the work; a contact
+ *      list is not the schedule's job. A row whose booking carries no name
+ *      renders the "Customer booking" fallback, never a fabricated name.
  *
  * @module src/lib/decision-deck
  */
@@ -52,7 +56,7 @@
 // surfaces speak in one color language — coral/aqua/amber/blue, closed.
 export { WORKLINE_TONES } from "./workline-signature";
 
-export const DECISION_DECK_CONTRACT_VERSION = "5.1.0";
+export const DECISION_DECK_CONTRACT_VERSION = "5.2.0";
 
 // ---------------------------------------------------------------------------
 // 1. Decision priorities — closed set of three, all source-backed.
@@ -257,16 +261,30 @@ export function isMetricNameForbidden(name: string): boolean {
 
 export const RUN_SHEET_MAX_ROWS = 10;
 
-/** The wire-safe run sheet row. No customer identity ever crosses. */
+/** The wire-safe run sheet row. The owner surface carries the booking's
+ * real customer name (and the booking id, from which the short reference is
+ * derived) — the owner already sees both on the bookings page and the
+ * calendar day panel. Email, phone, and question answers never cross. A
+ * null name renders the "Customer booking" fallback, never a fabricated
+ * name. */
 export interface DecisionRunSheetRow {
   id: string;
-  /** Rendered label; the wire carries no name — "Customer booking" minimum. */
-  customerLabel: "Customer booking";
+  /** Real customer name from bookings.customer_name; null when the booking carries none. */
+  customerName: string | null;
   scheduledAt: string;
   status: "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
   serviceName: string | null;
   durationMinutes: number | null;
   staffDisplayName: string | null;
+}
+
+/**
+ * The short booking reference, first 8 of the booking id — the same form
+ * the bookings page shows (e.g. `#f3dedd7a`). Pure. The row id is the
+ * booking id, so the reference needs no extra wire field.
+ */
+export function shortBookingReference(id: string): string {
+  return `#${String(id ?? "").slice(0, 8)}`;
 }
 
 export const RUN_SHEET_STATUS_LABELS: Record<DecisionRunSheetRow["status"], string> = {
@@ -541,7 +559,8 @@ export function validateDecisionRefreshConfig(config: {
 /** Query-key isolation: the deck's cache never collides with pulse caches. */
 export const DECISION_QUERY_KEY = "decision-deck";
 
-/** The wire payload fields — counts, labels, stamps. Never customer content. */
+/** The wire payload fields — counts, labels, stamps. The customer name rides
+ * the run-sheet rows only; email, phone, and question answers never cross. */
 export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "priority",
   "kind",
@@ -559,7 +578,6 @@ export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
 ] as const;
 
 export const DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS = [
-  "customer_name",
   "customer_email",
   "customer_phone",
   "notes",

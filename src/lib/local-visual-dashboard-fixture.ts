@@ -81,7 +81,7 @@ function inHours(hours: number) {
 const runSheet: DecisionRunSheetRow[] = [
   {
     id: "00000000-0000-4000-8000-000000000001",
-    customerLabel: "Customer booking",
+    customerName: "Preview customer A",
     scheduledAt: inHours(2),
     status: "pending",
     serviceName: "Strategy session",
@@ -90,7 +90,7 @@ const runSheet: DecisionRunSheetRow[] = [
   },
   {
     id: "00000000-0000-4000-8000-000000000002",
-    customerLabel: "Customer booking",
+    customerName: "Preview customer B",
     scheduledAt: inHours(4),
     status: "confirmed",
     serviceName: "Product consult",
@@ -99,7 +99,7 @@ const runSheet: DecisionRunSheetRow[] = [
   },
   {
     id: "00000000-0000-4000-8000-000000000003",
-    customerLabel: "Customer booking",
+    customerName: "Preview customer C",
     scheduledAt: inHours(6),
     status: "confirmed",
     serviceName: "Implementation review",
