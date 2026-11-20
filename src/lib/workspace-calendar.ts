@@ -52,6 +52,74 @@ export function dayTitle(key: string): string {
   });
 }
 
+/** Shift a day key by delta days (operator-local). */
+export function addDays(key: string, delta: number): string {
+  const d = new Date(`${key}T12:00:00`);
+  d.setDate(d.getDate() + delta);
+  return dayKeyOf(d);
+}
+
+/** Monday-first week containing a day key: 7 day keys, Mon-Sun. */
+export function weekKeysOf(key: string): string[] {
+  const d = new Date(`${key}T12:00:00`);
+  const offset = (d.getDay() + 6) % 7; // Mon 0 … Sun 6
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - offset);
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(monday);
+    day.setDate(monday.getDate() + i);
+    return dayKeyOf(day);
+  });
+}
+
+/** "Nov 16 – 22, 2026" for a week; a week spanning months reads both. */
+export function weekTitle(keys: readonly string[]): string {
+  const first = new Date(`${keys[0]}T12:00:00`);
+  const last = new Date(`${keys[keys.length - 1]}T12:00:00`);
+  const sameMonth =
+    first.getMonth() === last.getMonth() && first.getFullYear() === last.getFullYear();
+  const firstPart = first.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const lastPart = last.toLocaleDateString(
+    undefined,
+    sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" },
+  );
+  return `${firstPart} – ${lastPart}, ${last.getFullYear()}`;
+}
+
+export interface StaffLane<T extends CalendarBookingLike> {
+  staffName: string;
+  rows: T[];
+}
+
+/**
+ * Group a day's bookings into staff lanes, time-ordered within each lane.
+ * Bookings without staff go in an "Unassigned" lane, always last; named
+ * lanes sort alphabetically.
+ */
+export function staffLanes<T extends CalendarBookingLike>(
+  rows: readonly T[],
+): StaffLane<T>[] {
+  const lanes = new Map<string, T[]>();
+  for (const row of rows) {
+    const name = row.staff?.display_name?.trim() || "Unassigned";
+    const list = lanes.get(name);
+    if (list) list.push(row);
+    else lanes.set(name, [row]);
+  }
+  const out = [...lanes.entries()].map(([staffName, laneRows]) => ({
+    staffName,
+    rows: [...laneRows].sort(
+      (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at),
+    ),
+  }));
+  out.sort(
+    (a, b) =>
+      (a.staffName === "Unassigned" ? 1 : 0) - (b.staffName === "Unassigned" ? 1 : 0) ||
+      a.staffName.localeCompare(b.staffName),
+  );
+  return out;
+}
+
 /** Shift a {year, month} cursor by delta months (month is 0-based). */
 export function addMonths(
   year: number,

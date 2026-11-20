@@ -143,6 +143,32 @@ describe("dashboard UI fixes", () => {
     expect(css).toContain("grid-template-columns: minmax(0, 1fr)");
   });
 
+  it("the calendar offers Month, Week, and Day views over the same real bookings", () => {
+    const cal = read("src/components/workspace-calendar.tsx");
+    expect(cal).toContain('useState<"month" | "week" | "day">("month")');
+    expect(cal).toContain("ws-cal__view-switcher");
+    expect(cal).toContain("weekKeysOf(selectedKey)");
+    expect(cal).toContain("staffLanes(selectedRows)");
+    expect(cal).toContain("ws-cal__week-grid");
+    expect(cal).toContain("ws-cal__lanes");
+    expect(cal).toContain("shiftPeriod");
+    const helpers = read("src/lib/workspace-calendar.ts");
+    expect(helpers).toContain("export function weekKeysOf");
+    expect(helpers).toContain("export function staffLanes");
+    expect(helpers).toContain("export function weekTitle");
+    expect(helpers).toContain("export function addDays");
+  });
+
+  it("Add feed always shows its label, even while the form is incomplete", () => {
+    const integrations = read(
+      "src/routes/_authenticated/-dashboard.calendar-integrations.tsx",
+    );
+    expect(integrations).toContain("Add feed");
+    expect(integrations).toContain(
+      'variant={saving || !staffId || !label || !url ? "outline" : "default"}',
+    );
+  });
+
   it("the fixes stylesheet introduces no new colors (only #fff, the sanctioned text-on-action)", () => {
     const css = read("src/styles/dashboard-fixes.css");
     const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
