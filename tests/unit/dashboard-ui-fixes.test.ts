@@ -277,7 +277,12 @@ describe("dashboard UI fixes", () => {
     expect(bookings).toContain("event.serviceName");
     expect(bookings).toContain("workspace-booking-operations__event-name");
     const ops = read("src/lib/booking-operations.functions.ts");
-    expect(ops).toContain('select("status, updated_at, customer_name, service:services(name)")');
+    // Follow-up: the lifecycle signal reads the event ledger so each row
+    // carries its own event time — it used to read bookings.updated_at,
+    // whose batch stamp rendered as one shared timestamp on every row.
+    expect(ops).toContain(
+      'select("created_at, next_status, booking:bookings(customer_name, service:services(name))")',
+    );
     expect(ops).not.toContain("identity-free lifecycle signal");
   });
 
