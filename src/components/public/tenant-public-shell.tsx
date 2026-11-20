@@ -293,7 +293,7 @@ export function TenantPublicShell({
                 href={`/u/${company.slug}/book`}
                 className={`rounded-lg px-5 py-2 text-sm font-semibold transition-all ${
                   isPathActive(`/u/${company.slug}/book`, pathname, company.slug)
-                    ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 ring-offset-background"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-primary text-primary-foreground hover:opacity-90"
                 }`}
               >
@@ -374,7 +374,7 @@ export function TenantPublicShell({
                   href={`/u/${company.slug}/book`}
                   className={`block w-full rounded-lg px-5 py-3 text-center text-sm font-semibold transition-all ${
                     isPathActive(`/u/${company.slug}/book`, pathname, company.slug)
-                      ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 ring-offset-background"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-primary text-primary-foreground hover:opacity-90"
                   }`}
                 >

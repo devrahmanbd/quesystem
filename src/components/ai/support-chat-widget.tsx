@@ -162,7 +162,7 @@ export function SupportChatWidget({
         <button
           onClick={() => setIsOpen(true)}
           aria-label="Open support chat"
-          className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
+          className="flex h-14 w-14 items-center justify-center rounded-full bg-[#2459F3] text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
         >
           <MessageSquare className="h-6 w-6" />
         </button>
