@@ -370,6 +370,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   onClick={() => setMobileNavigationOpen(true)}
                   className="workspace-sidebar-v2__mobile-trigger inline-flex min-h-11 min-w-11 items-center justify-center focus-visible:outline-none lg:hidden"
                   aria-label="Open workspace navigation"
+                  title="Open workspace navigation"
                   aria-controls="workspace-sidebar-v2-mobile"
                   aria-expanded={mobileNavigationOpen}
                 >
@@ -394,6 +395,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <Link
                     to="/u/$slug/book"
                     params={{ slug: bookSlug }}
+                    search={{ embed: undefined, publication: undefined }}
                     preload="intent"
                     className="workspace-button workspace-button--primary whitespace-nowrap"
                   >
