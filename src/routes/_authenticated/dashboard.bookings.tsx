@@ -376,10 +376,6 @@ function BookingOperationsSummary({
             </p>
             <dl className="workspace-booking-operations__metrics">
               <div>
-                <dt>Scheduled in {reminders.windowHours}h</dt>
-                <dd>{reminders.scheduledSoon}</dd>
-              </div>
-              <div>
                 <dt>Pending</dt>
                 <dd>{reminders.pending}</dd>
               </div>
@@ -400,6 +396,30 @@ function BookingOperationsSummary({
                 <dd>{reminders.cancelled}</dd>
               </div>
             </dl>
+            {/*
+             * Due soon is a DIFFERENT measure from the five status tiles
+             * above: a time-window count (scheduled in the next N hours),
+             * not a delivery status. Those five tiles sum to the total in
+             * the scope line; this count overlaps them (a due-soon
+             * reminder is also pending, sent, etc.), so it must never sit
+             * in the same grid — adding all six tiles gave 59 against a
+             * total of 47. It lives in its own separated group below the
+             * grid, labelled as a different axis, and is not added to the
+             * total.
+             */}
+            <div className="workspace-booking-operations__soon">
+              <p className="workspace-booking-operations__soon-label">
+                Due soon — a different count
+              </p>
+              <p className="workspace-booking-operations__soon-value">
+                <strong>{reminders.scheduledSoon}</strong> scheduled in the
+                next {reminders.windowHours}h
+              </p>
+              <p className="workspace-booking-operations__soon-note">
+                These reminders are also counted in the status tiles above,
+                so this number is not added to the total.
+              </p>
+            </div>
             </>
           )}
         </article>

@@ -28244,6 +28244,66 @@ mark.doc-mark {
   color: var(--ws-danger) !important;
 }
 
+/* Account menu "Workspace view" density control. It shipped with no CSS
+ * at all: the two radio buttons were bare inline buttons with no gap,
+ * padding, or border, so they rendered jammed together
+ * ("ComfortableCompact"). The group gets its own separated section
+ * (hairline above, label, two equal buttons side by side with a gap)
+ * and the selected button reads as selected (action tint + border);
+ * buttons wrap instead of overflowing the 208px menu. */
+.workspace-account-menu__preference {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+  padding: 0.625rem 0.75rem 0.75rem;
+  border-top: 1px solid var(--ws-border);
+}
+
+.workspace-account-menu__preference > p {
+  margin: 0;
+  color: var(--ws-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.workspace-density-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.workspace-density-control button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.5rem;
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.workspace-density-control button:hover {
+  border-color: color-mix(in srgb, var(--ws-action) 42%, var(--ws-border));
+}
+
+.workspace-density-control button.is-selected {
+  border-color: color-mix(in srgb, var(--ws-action) 55%, var(--ws-border));
+  background: var(--ws-action-soft);
+  color: var(--ws-action-strong);
+}
+
+.workspace-density-control button:focus-visible {
+  outline: 2px solid var(--ws-action);
+  outline-offset: 1px;
+}
+
 @keyframes workspace-menu-enter {
   from {
     opacity: 0;
