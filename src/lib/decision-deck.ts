@@ -1,7 +1,7 @@
 /**
  * QUE Phase 5.1 — Decision Deck contract.
  *
- * DECISION_DECK_CONTRACT_VERSION "5.4.0"
+ * DECISION_DECK_CONTRACT_VERSION "5.5.0"
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. This contract owns the entire composition so that
@@ -56,7 +56,15 @@
 // surfaces speak in one color language — coral/aqua/amber/blue, closed.
 export { WORKLINE_TONES } from "./workline-signature";
 
-export const DECISION_DECK_CONTRACT_VERSION = "5.4.0";
+export const DECISION_DECK_CONTRACT_VERSION = "5.5.0";
+
+// Contract 5.5.0 (Phase C follow-up-5 iteration 2): the deck also carries
+// tomorrowRows - tomorrow's active bookings in the run-sheet row shape,
+// chronological and bounded, so the Tomorrow preview and the Tomorrow KPI
+// count the same bookings; tomorrowFailed marks a failed tomorrow query so
+// the preview never renders "Nothing booked tomorrow" for a failed fetch.
+// The calm lead's action is relabelled "Open the calendar" (same
+// /dashboard/calendar destination).
 
 // ---------------------------------------------------------------------------
 // 1. Decision priorities — closed set of three, all source-backed.
@@ -184,7 +192,7 @@ export const DECISION_COPY: Record<
   "calm-with-work": {
     title: "Nothing is blocked",
     why: "The schedule is clear of pending review and overlaps. The run sheet holds today's confirmed work.",
-    nextActionLabel: "Open today's run sheet",
+    nextActionLabel: "Open the calendar",
     nextActionPath: "/dashboard/calendar",
     tone: "aqua",
   },
@@ -672,6 +680,8 @@ export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "companyTimezone",
   "upcomingCount",
   "tomorrowCount",
+  "tomorrowRows",
+  "tomorrowFailed",
   "nextConfirmedAt",
   "runSheet",
   "partial",

@@ -1,6 +1,6 @@
 /**
  * Phase C follow-up-4 (Worker A) — "Next confirmed" renders in the viewer's
- * local timezone, never the company timezone (contract 5.4.0).
+ * local timezone, never the company timezone (contract 5.5.0).
  *
  * Regression background: follow-up-3 rendered the tile in the company
  * timezone (UTC), so Amara Diallo's 10:00Z booking read "10:00 AM /
@@ -44,7 +44,7 @@ const LUCAS = "2026-11-21T13:00:00.000Z"; // cancelled -> 7:00 PM Dhaka
 const SOFIA = "2026-11-20T14:00:00.000Z"; // confirmed, today -> 8:00 PM Dhaka
 const DHAKA = "Asia/Dhaka";
 
-describe("Next confirmed renders in the viewer's local timezone (5.4.0)", () => {
+describe("Next confirmed renders in the viewer's local timezone (5.5.0)", () => {
   it("renders Amara's 10:00Z booking as the calendar does in Dhaka: 4:00 PM, Saturday, November 21", () => {
     expect(formatWhen(AMARA, DHAKA)).toEqual({ day: "Saturday, November 21", time: "4:00 PM" });
   });
@@ -80,7 +80,7 @@ describe("Next confirmed renders in the viewer's local timezone (5.4.0)", () => 
   });
 
   it("is the contract version that carries the viewer-local rule", () => {
-    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.4.0");
+    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.5.0");
   });
 });
 
