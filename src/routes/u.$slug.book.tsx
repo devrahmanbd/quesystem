@@ -886,8 +886,15 @@ function BookingPage() {
               </div>
               <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
                 <p>
-                  <span className="text-muted-foreground">Service:</span> {service?.name}
+                  <span className="text-muted-foreground">Service:</span>{" "}
+                  {service?.name}
                 </p>
+                {staffName && (
+                  <p>
+                    <span className="text-muted-foreground">Provider:</span>{" "}
+                    {staffName}
+                  </p>
+                )}
                 <p>
                   <span className="text-muted-foreground">When:</span>{" "}
                   {(service?.is_event ? service.event_start_at : slot) &&
@@ -897,13 +904,14 @@ function BookingPage() {
 
                 {service?.allow_group && (
                   <p>
-                    <span className="text-muted-foreground">Party:</span> {partySize}
+                    <span className="text-muted-foreground">Party:</span>{" "}
+                    {partySize}
                   </p>
                 )}
                 {!service?.is_event && repeatCount > 0 && (
                   <p>
-                    <span className="text-muted-foreground">Repeats:</span> +{repeatCount} every{" "}
-                    {repeatIntervalDays}d
+                    <span className="text-muted-foreground">Repeats:</span>{" "}
+                    +{repeatCount} every {repeatIntervalDays}d
                   </p>
                 )}
               </div>
@@ -929,6 +937,7 @@ function BookingPage() {
               <h2 className="mt-3 font-display text-3xl">You're booked.</h2>
               <p className="mt-3 text-sm text-muted-foreground">
                 {fmtDateTime(confirmation.scheduled_at)} ({timezone}) · {service?.name}
+                {staffName ? ` · ${staffName}` : ""}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
                 Reference: {confirmation.id.slice(0, 8)}

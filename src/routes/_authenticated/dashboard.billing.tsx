@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { getMySubscription, listPlans, openBillingPortal } from "@/lib/admin.functions";
 import { createTenantTicket, getMyPrimaryCompany } from "@/lib/tickets.functions";
-import { planFeatureLabel } from "@/lib/plan-features";
+import { planFeatureDescription, planFeatureLabel, planBookingsLine, planStaffLine } from "@/lib/plan-features";
 
 export const Route = createFileRoute("/_authenticated/dashboard/billing")({
   component: BillingPage,
@@ -126,12 +126,24 @@ function BillingPage() {
                   ${(p.price_cents / 100).toFixed(0)}
                   <span className="text-sm font-normal text-muted-foreground">/mo</span>
                 </p>
-                <ul className="mt-4 space-y-1 text-sm text-muted-foreground">
-                  <li>Bookings: {p.max_bookings_per_month ?? "Unlimited"}</li>
-                  <li>Staff: {p.max_staff ?? "Unlimited"}</li>
+                <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+                  <li className="workspace-billing-feature">{planBookingsLine(p.max_bookings_per_month)}</li>
+                  <li className="workspace-billing-feature">{planStaffLine(p.max_staff)}</li>
                   {Object.entries(p.features ?? {}).map(([k, v]) => (
-                    <li key={k}>
-                      {planFeatureLabel(k)}: {v ? "✓" : "—"}
+                    <li
+                      key={k}
+                      className={`workspace-billing-feature ${v ? "is-included" : "is-excluded"}`}
+                    >
+                      <span aria-hidden="true" className="workspace-billing-feature__mark">
+                        {v ? "✓" : "—"}
+                      </span>
+                      <span>
+                        <strong className="font-medium text-foreground">
+                          {planFeatureLabel(k)}
+                        </strong>
+                        {" — "}
+                        {planFeatureDescription(k, Boolean(v))}
+                      </span>
                     </li>
                   ))}
                 </ul>
