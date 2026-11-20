@@ -1,7 +1,7 @@
 /**
  * QUE Phase 15 — Ops briefing contract.
  *
- * OPS_BRIEFING_CONTRACT_VERSION 1.0.0 — single source of truth for the
+ * OPS_BRIEFING_CONTRACT_VERSION 1.1.0 — single source of truth for the
  * daily-operations briefing vocabulary. The briefing is the productivity
  * layer's answer to "what should I do right now?": a single deterministic
  * view composed from live fleet data, split into Now / Next / At risk.
@@ -9,8 +9,10 @@
  *   NOW     — today's incoming work: confirmed bookings for the rest of
  *             today, open urgent/high follow-up tasks, open high-priority
  *             follow-ups due today.
- *   NEXT    — tomorrow's load: upcoming confirmed bookings in the next
- *             48h, pending follow-ups beyond today, open low-priority queue.
+ *   NEXT    — tomorrow's load: confirmed bookings on tomorrow's company
+ *             day (the 48h horizon from the start of today, in the company
+ *             timezone), pending follow-ups beyond today, open low-priority
+ *             queue.
  *   AT RISK — the no-show forecast: today's at-risk bookings (medium/high
  *             risk bucket per noshow-risk.ts) plus overdue follow-ups.
  *
@@ -37,8 +39,13 @@ import {
 } from "./noshow-risk";
 import type { FollowUpTaskRow } from "./followup-tasks";
 import { listFollowUpTasks } from "./followup-tasks";
+import {
+  companyDayBounds,
+  companyLocalDateString,
+  companyTomorrowBounds,
+} from "./decision-deck";
 
-export const OPS_BRIEFING_CONTRACT_VERSION = "1.0.0" as const;
+export const OPS_BRIEFING_CONTRACT_VERSION = "1.1.0" as const;
 
 export interface BriefingBooking {
   id: string;
@@ -268,28 +275,34 @@ async function scoreBookings(
   return scored;
 }
 
-/** ISO date (UTC) of today and tomorrow — the briefing's anchor. */
-export function briefingWindow(): {
+/**
+ * The briefing's anchor: today and tomorrow as company-day bounds.
+ * `todayStart`/`todayEnd` are the company day's [start, end) instants and
+ * `nextEnd` is the end of the NEXT company day, so NEXT covers exactly
+ * tomorrow's company day (the 48h horizon from the start of today, in the
+ * company timezone — for a 24-hour day the two are the same span). A null
+ * or invalid timezone falls back to UTC (the companyDayBounds rule); the
+ * no-argument form keeps that UTC fallback. The old form anchored on the
+ * UTC calendar date, so a company west of UTC briefed on the wrong "today"
+ * for hours every day, and NEXT was a rolling 48h window rather than
+ * tomorrow's day.
+ */
+export function briefingWindow(
+  timezone: string | null = null,
+  now: Date = new Date(),
+): {
   todayStart: string;
   todayEnd: string;
   nextEnd: string;
   todayDate: string;
 } {
-  const now = new Date();
-  const y = now.getUTCFullYear();
-  const m = String(now.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(now.getUTCDate()).padStart(2, "0");
-  const todayStart = `${y}-${m}-${d}T00:00:00.000Z`;
-  const todayEnd = `${y}-${m}-${d}T23:59:59.999Z`;
-  const next = new Date(now.getTime() + 48 * 3_600_000);
-  const ny = next.getUTCFullYear();
-  const nm = String(next.getUTCMonth() + 1).padStart(2, "0");
-  const nd = String(next.getUTCDate()).padStart(2, "0");
+  const today = companyDayBounds(timezone, now);
+  const tomorrow = companyTomorrowBounds(timezone, now);
   return {
-    todayStart,
-    todayEnd,
-    nextEnd: `${ny}-${nm}-${nd}T23:59:59.999Z`,
-    todayDate: `${y}-${m}-${d}`,
+    todayStart: today.startIso,
+    todayEnd: today.endIso,
+    nextEnd: tomorrow.endIso,
+    todayDate: companyLocalDateString(timezone, now),
   };
 }
 
@@ -298,7 +311,22 @@ export function briefingWindow(): {
  * honestly — one dead join never blanks the whole briefing.
  */
 export async function buildOpsBriefing(companyId: string): Promise<OpsBriefing> {
-  const window = briefingWindow();
+  // The company timezone anchors the briefing's today/tomorrow. A missing
+  // row or an unreadable value degrades to the UTC fallback (the
+  // companyDayBounds rule) rather than failing the briefing.
+  let companyTimezone: string | null = null;
+  try {
+    const { data } = await db()
+      .from("companies")
+      .select("timezone")
+      .eq("id", companyId)
+      .maybeSingle();
+    const tz = (data as { timezone?: unknown } | null)?.timezone;
+    if (typeof tz === "string") companyTimezone = tz;
+  } catch {
+    companyTimezone = null;
+  }
+  const window = briefingWindow(companyTimezone);
 
   const [todayBookings, upcoming, openQueue, riskyCandidates] = await Promise.all([
     fetchBookings({

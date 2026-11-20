@@ -1,7 +1,7 @@
 /**
  * QUE Phase 5.1 — Decision Deck contract.
  *
- * DECISION_DECK_CONTRACT_VERSION "5.1.0"
+ * DECISION_DECK_CONTRACT_VERSION "5.4.0"
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. This contract owns the entire composition so that
@@ -14,10 +14,13 @@
  *   1. Exactly three decision priorities exist, and all three are backed by
  *      verified sources. "awaiting-confirmation" comes from the pending
  *      bookings count (owner's own company, exact count query).
- *      "capacity-conflict" comes from overlapping confirmed bookings in the
- *      governed overlap window (count > 1). "calm" is the residual state —
- *      it only renders when both real counts are clear, never as a
- *      decorative default.
+ *      "capacity-conflict" comes from genuinely overlapping confirmed
+ *      bookings in today's company-day window: same staff, intersecting
+ *      [start, start+duration) windows, more than one booking involved.
+ *      Bookings that merely sit near each other in a rolling window — or
+ *      cancelled ones — are not a conflict; counting them is a false
+ *      positive. "calm" is the residual state — it only renders when both
+ *      real counts are clear, never as a decorative default.
  *
  *   2. Two TODO-listed kinds are deliberately absent: "unanswered customer
  *      inquiry" and "payment exception". There is no owner-level source for
@@ -38,9 +41,13 @@
  *      next, queue momentum). They render AFTER the decision surface and
  *      never as revenue or growth claims.
  *
- *   6. Run sheet rows omit customer identity (name/email/phone/notes) on the
- *      wire. Rows render as "Customer booking" with service, staff, time,
- *      and state — the schedule is a work surface, not a contact list.
+ *   6. Run sheet rows carry the booking's real customer name and booking id
+ *      (owner surface only: the deck is owner-authenticated, and the owner
+ *      already sees every customer name on the bookings page and the
+ *      calendar day panel). Email, phone, and question answers stay off the
+ *      wire — a name and a short reference identify the work; a contact
+ *      list is not the schedule's job. A row whose booking carries no name
+ *      renders the "Customer booking" fallback, never a fabricated name.
  *
  * @module src/lib/decision-deck
  */
@@ -49,7 +56,7 @@
 // surfaces speak in one color language — coral/aqua/amber/blue, closed.
 export { WORKLINE_TONES } from "./workline-signature";
 
-export const DECISION_DECK_CONTRACT_VERSION = "5.1.0";
+export const DECISION_DECK_CONTRACT_VERSION = "5.4.0";
 
 // ---------------------------------------------------------------------------
 // 1. Decision priorities — closed set of three, all source-backed.
@@ -80,7 +87,7 @@ export const DECISION_PRIORITY_ORDER = [
 export interface DecisionInput {
   /** Exact count of bookings with status "pending" for the owner's company. */
   awaitingCount: number;
-  /** True when two or more confirmed bookings overlap the governed window. */
+  /** True when two or more confirmed bookings genuinely overlap today (same staff, intersecting windows). */
   hasConflict: boolean;
   /** True when no bookings exist at all (the genuinely empty surface). */
   isEmpty: boolean;
@@ -254,16 +261,30 @@ export function isMetricNameForbidden(name: string): boolean {
 
 export const RUN_SHEET_MAX_ROWS = 10;
 
-/** The wire-safe run sheet row. No customer identity ever crosses. */
+/** The wire-safe run sheet row. The owner surface carries the booking's
+ * real customer name (and the booking id, from which the short reference is
+ * derived) — the owner already sees both on the bookings page and the
+ * calendar day panel. Email, phone, and question answers never cross. A
+ * null name renders the "Customer booking" fallback, never a fabricated
+ * name. */
 export interface DecisionRunSheetRow {
   id: string;
-  /** Rendered label; the wire carries no name — "Customer booking" minimum. */
-  customerLabel: "Customer booking";
+  /** Real customer name from bookings.customer_name; null when the booking carries none. */
+  customerName: string | null;
   scheduledAt: string;
   status: "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
   serviceName: string | null;
   durationMinutes: number | null;
   staffDisplayName: string | null;
+}
+
+/**
+ * The short booking reference, first 8 of the booking id — the same form
+ * the bookings page shows (e.g. `#f3dedd7a`). Pure. The row id is the
+ * booking id, so the reference needs no extra wire field.
+ */
+export function shortBookingReference(id: string): string {
+  return `#${String(id ?? "").slice(0, 8)}`;
 }
 
 export const RUN_SHEET_STATUS_LABELS: Record<DecisionRunSheetRow["status"], string> = {
@@ -296,6 +317,279 @@ export function sortRunSheetChronologically(rows: DecisionRunSheetRow[]): Decisi
     if (Number.isNaN(tb)) return -1;
     return ta - tb;
   });
+}
+
+// ---------------------------------------------------------------------------
+// 5b. The company day — Today is one calendar day in the company timezone.
+// ---------------------------------------------------------------------------
+
+/** The company calendar day as an absolute [start, end) window. */
+export interface CompanyDayBounds {
+  /** Inclusive lower bound (local midnight in the company timezone). */
+  startIso: string;
+  /** Exclusive upper bound (next local midnight). */
+  endIso: string;
+  /** The timezone actually used (an invalid or missing input falls back to UTC). */
+  timezone: string;
+}
+
+/**
+ * Zone offset (local wall time minus UTC, in ms) for one instant. Reads the
+ * wall-clock fields of `date` in `timezone` and re-reads them as UTC; the
+ * difference is the offset at that instant, DST included.
+ */
+function tzOffsetMs(timezone: string, date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes): number => {
+    const part = parts.find((p) => p.type === type);
+    return part ? Number(part.value) : 0;
+  };
+  // hourCycle h24 renders midnight as 24 — normalize before rebuilding.
+  const asUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour") % 24,
+    get("minute"),
+    get("second"),
+  );
+  return asUtc - date.getTime();
+}
+
+/**
+ * The UTC instant of a local midnight (year/month/day in `timezone`).
+ * Guesses the wall time as UTC, corrects by the zone offset at the guess,
+ * then re-checks the offset at the corrected instant once — two passes are
+ * exact for every real zone (the offset can change at most once across the
+ * correction, and local midnight never falls inside a transition gap except
+ * on a skipped calendar day, where the result stays deterministic).
+ */
+function zonedMidnightUtc(timezone: string, year: number, month: number, day: number): Date {
+  const wallAsUtc = Date.UTC(year, month - 1, day, 0, 0, 0);
+  const firstOffset = tzOffsetMs(timezone, new Date(wallAsUtc));
+  const corrected = new Date(wallAsUtc - firstOffset);
+  const secondOffset = tzOffsetMs(timezone, corrected);
+  return secondOffset === firstOffset
+    ? corrected
+    : new Date(wallAsUtc - secondOffset);
+}
+
+/**
+ * The calendar day containing `now` in the company timezone, as absolute
+ * [start, end) bounds. Pure and DST-aware: the end is the next local
+ * midnight, so a 23- or 25-hour DST day still bounds exactly one local date.
+ * An invalid or missing timezone falls back to UTC; an invalid `now` falls
+ * back to the current instant. The bounds are what day-scope the run sheet,
+ * the upcoming count, and the conflict probe — one shared definition, so the
+ * schedule and the counts can never disagree about which day "today" is. The
+ * next company day (companyTomorrowBounds) scopes the tomorrow count the same way.
+ */
+export function companyDayBounds(timezone: string | null, now: Date): CompanyDayBounds {
+  let tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  try {
+    // Throws RangeError for an unknown zone — fall back to UTC.
+    new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(now);
+  } catch {
+    tz = "UTC";
+  }
+  const instant = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(instant);
+  const get = (type: Intl.DateTimeFormatPartTypes): number => {
+    const part = parts.find((p) => p.type === type);
+    return part ? Number(part.value) : 0;
+  };
+  const year = get("year");
+  const month = get("month");
+  const day = get("day");
+  const nextDay = new Date(Date.UTC(year, month - 1, day) + 86_400_000);
+  const start = zonedMidnightUtc(tz, year, month, day);
+  const end = zonedMidnightUtc(
+    tz,
+    nextDay.getUTCFullYear(),
+    nextDay.getUTCMonth() + 1,
+    nextDay.getUTCDate(),
+  );
+  return { startIso: start.toISOString(), endIso: end.toISOString(), timezone: tz };
+}
+
+/**
+ * The company calendar day AFTER the one containing `now`, as absolute
+ * [start, end) bounds. Built by re-anchoring on today's end (the next
+ * local midnight), so a 23- or 25-hour DST day still bounds exactly one
+ * local date. This is what the "Tomorrow" KPI counts: tomorrow's active
+ * bookings in the company timezone — never the viewer's local tomorrow
+ * and never a rolling 24-hour window — so the Tomorrow tile and the run
+ * sheet can never disagree about which day tomorrow is.
+ */
+export function companyTomorrowBounds(timezone: string | null, now: Date): CompanyDayBounds {
+  const today = companyDayBounds(timezone, now);
+  return companyDayBounds(timezone, new Date(today.endIso));
+}
+
+/**
+ * The `YYYY-MM-DD` calendar date of `now` in `timezone` — the company
+ * date, not the UTC date and not the viewer's local date. An invalid or
+ * missing timezone falls back to UTC; an invalid `now` falls back to the
+ * current instant. Same fallback rule as companyDayBounds, so the two can
+ * never disagree about which day "today" is.
+ */
+export function companyLocalDateString(timezone: string | null, now: Date): string {
+  let tz =
+    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  const instant = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  try {
+    // Throws RangeError for an unknown zone — fall back to UTC.
+    new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(instant);
+  } catch {
+    tz = "UTC";
+  }
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(instant);
+  const get = (type: Intl.DateTimeFormatPartTypes): string => {
+    const part = parts.find((p) => p.type === type);
+    return part ? part.value : "00";
+  };
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+const viewerDayFormatter = new Intl.DateTimeFormat(undefined, {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
+const viewerTimeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/**
+ * Short day + time for an instant, in the VIEWER's local timezone — the
+ * established display rule shared with the run-sheet rows and the calendar
+ * agenda, so the tile's time always matches the calendar's time for the
+ * same booking.
+ *
+ * Contract 5.4.0 (Phase C follow-up-4): the company timezone governs day
+ * bounds, day-scoped counts, the Tomorrow count, and the heading date —
+ * never a displayed time. Follow-up-3 rendered this tile in the company
+ * timezone, so Amara Diallo's 10:00Z booking read "10:00 AM" on the tile
+ * while the calendar showed the same booking at "4:00 PM" (Asia/Dhaka);
+ * "10:00 AM" appears nowhere on the Nov 21 calendar, so the tile named a
+ * time the owner could not find on the page. The optional `viewerTimezone`
+ * exists only so tests can pin a named viewer zone; the component passes
+ * nothing and the browser's local zone applies. An unknown zone falls back
+ * to the browser-local formatters rather than throwing during render.
+ */
+export function formatWhen(
+  value: string,
+  viewerTimezone?: string | null,
+): { day: string; time: string } {
+  const date = new Date(value);
+  if (viewerTimezone) {
+    try {
+      return {
+        day: new Intl.DateTimeFormat(undefined, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          timeZone: viewerTimezone,
+        }).format(date),
+        time: new Intl.DateTimeFormat(undefined, {
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: viewerTimezone,
+        }).format(date),
+      };
+    } catch {
+      // Unknown zone: fall through to the browser-local formatters below.
+    }
+  }
+  return {
+    day: viewerDayFormatter.format(date),
+    time: viewerTimeFormatter.format(date),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 5c. Genuine overlap — same staff, intersecting windows, nothing else.
+// ---------------------------------------------------------------------------
+
+/** A booking window a genuine-overlap check can reason about. */
+export interface OverlapCandidate {
+  id: string;
+  scheduledAt: string;
+  /** Service duration in minutes; null falls back to the 30-minute default. */
+  durationMinutes: number | null;
+  /** Staff identity; null means the staff is unknown — such a booking can never prove a same-staff overlap. */
+  staffKey: string | null;
+}
+
+/** Fallback window when a booking carries no service duration (the workline's 30-minute fallback). */
+export const DEFAULT_OVERLAP_DURATION_MINUTES = 30;
+
+/**
+ * Returns the candidates involved in at least one genuine overlap, in
+ * chronological order. Two windows overlap only when they intersect with
+ * non-zero length: [startA, endA) ∩ [startB, endB) is non-empty. Adjacent
+ * slots (endA === startB) do NOT overlap; different staff never overlap;
+ * an unknown staff never proves a same-staff collision; a cancelled
+ * booking never reaches this helper (the probe selects confirmed only).
+ * Pure: no I/O, no randomness. A single candidate can never be involved —
+ * a conflict needs more than one booking, so `involved.length > 1` is the
+ * conflict test and the first two returned rows always overlap each other
+ * (with chronological sorting, the second row starts inside the first row's
+ * window whenever the first row overlaps anything at all).
+ */
+export function findOverlappingCandidates(
+  candidates: OverlapCandidate[],
+): OverlapCandidate[] {
+  const parsed = candidates
+    .map((candidate) => {
+      const start = Date.parse(candidate.scheduledAt);
+      const duration =
+        typeof candidate.durationMinutes === "number" && candidate.durationMinutes > 0
+          ? candidate.durationMinutes
+          : DEFAULT_OVERLAP_DURATION_MINUTES;
+      return { candidate, start, end: start + duration * 60_000 };
+    })
+    .filter(
+      (entry) =>
+        Number.isFinite(entry.start) &&
+        typeof entry.candidate.staffKey === "string" &&
+        entry.candidate.staffKey.length > 0,
+    )
+    .sort((a, b) => a.start - b.start);
+  const involved = new Map<string, OverlapCandidate>();
+  for (let i = 0; i < parsed.length; i++) {
+    for (let j = i + 1; j < parsed.length; j++) {
+      if (parsed[j].candidate.staffKey !== parsed[i].candidate.staffKey) continue;
+      // Sorted by start: once a later row starts at or after row i's end,
+      // no further row can overlap row i either.
+      if (parsed[j].start >= parsed[i].end) break;
+      involved.set(parsed[i].candidate.id, parsed[i].candidate);
+      involved.set(parsed[j].candidate.id, parsed[j].candidate);
+    }
+  }
+  return [...involved.values()].sort(
+    (a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -367,21 +661,26 @@ export function validateDecisionRefreshConfig(config: {
 /** Query-key isolation: the deck's cache never collides with pulse caches. */
 export const DECISION_QUERY_KEY = "decision-deck";
 
-/** The wire payload fields — counts, labels, stamps. Never customer content. */
+/** The wire payload fields — counts, labels, stamps. The customer name rides
+ * the run-sheet rows only; email, phone, and question answers never cross. */
 export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "priority",
   "kind",
   "awaitingCount",
   "hasConflict",
+  "conflictRows",
+  "companyTimezone",
   "upcomingCount",
+  "tomorrowCount",
   "nextConfirmedAt",
   "runSheet",
   "partial",
+  "primaryFailed",
+  "sheetFailed",
   "fetchedAt",
 ] as const;
 
 export const DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS = [
-  "customer_name",
   "customer_email",
   "customer_phone",
   "notes",

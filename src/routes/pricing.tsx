@@ -17,7 +17,15 @@ export const Route = createFileRoute("/pricing")({
           "Simple, flat monthly rates starting at $29/mo with zero percentage take-rates or per-booking penalties. 14-day free trial on all plans.",
       }),
     ],
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [
+      {
+        rel: "stylesheet",
+        href: marketingCss,
+        media: "print",
+        fetchPriority: "high",
+        "data-que-deferred-css": "true",
+      },
+    ],
   }),
   component: PricingPage,
 });

@@ -1,0 +1,1 @@
+{"entries":[],"note":"Replay-vs-live policy drift reviewed and accepted. Entries are added ONLY for pre-existing, reviewed drift — never for a policy a Phase B fix protects (oauth_tokens, checkout_sessions, platform_payment_settings). An empty list means the migration chain currently replays exactly to live staging (302/302 policies).","version":1}

@@ -149,7 +149,9 @@ describe("brand metadata policy", () => {
 describe("first-viewport preload set (R3)", () => {
   it("pins the first-viewport fonts to the minimal weight set", () => {
     expect(publicSeo).toMatch(/FIRST_VIEWPORT_FONTS/);
-    // Sora 600, Manrope 400/600, JetBrainsMono 500 — nothing heavier.
+    // Sora 600, Manrope 400/600 — nothing heavier, no mono. JetBrains
+    // Mono 500 was removed from the preload set in the Phase C follow-up
+    // (perf): no visible first-viewport text uses it.
     const m = publicSeo.match(/export const FIRST_VIEWPORT_FONTS[\s\S]*?\};/);
     expect(m).not.toBeNull();
     const block = m![0];
@@ -157,8 +159,7 @@ describe("first-viewport preload set (R3)", () => {
     expect(block).toContain("weight: 600");
     expect(block).toContain('family: "Manrope"');
     expect(block).toContain("weights: [400, 600]");
-    expect(block).toContain('family: "JetBrains Mono"');
-    expect(block).toContain("weight: 500");
+    expect(block).not.toContain('family: "JetBrains Mono"');
     // No heavier weights sneak in.
     expect(block).not.toMatch(/weight: (700|800|900)/);
     expect(block).not.toMatch(/weights: \[[^\]]*(700|800|900)/);
@@ -175,10 +176,11 @@ describe("first-viewport preload set (R3)", () => {
     const m = publicSeo.match(/export function computePreloadLinks\([\s\S]*?\n\}/);
     expect(m).not.toBeNull();
     const body = m![0];
-    // The inline mark needs no network preload; only the four first-viewport
+    // The inline mark needs no network preload; only the three first-viewport
     // font faces enter this closed set.
     expect(body).not.toContain("FIRST_VIEWPORT_LOGO");
     expect((body.match(/FIRST_VIEWPORT_FONTS/g) ?? []).length).toBeGreaterThan(0);
+    expect(body).not.toContain(".mono");
   });
 
   it("isSanctionedPreloadHref() exists as a closed-set gate", () => {
@@ -543,9 +545,8 @@ describe("per-object SEO fields and narrative interplay (Step 186)", () => {
   });
 
   it("metadataForRoute applies canonical override and per-object robots directives", async () => {
-    const { metadataForRoute, AUTHENTICATED_ROBOTS_DIRECTIVE, PUBLIC_ROBOTS_DIRECTIVE } = await import(
-      "@/lib/public-seo"
-    );
+    const { metadataForRoute, AUTHENTICATED_ROBOTS_DIRECTIVE, PUBLIC_ROBOTS_DIRECTIVE } =
+      await import("@/lib/public-seo");
 
     const normal = metadataForRoute(
       { path: "/pricing", title: "QUE Pricing — Modern Operating System" },

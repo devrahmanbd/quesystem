@@ -39,10 +39,9 @@ import { canDiscoverCapabilityRequirement, routePolicyForPath } from "@/lib/capa
 import { PersonaSwitcher } from "@/components/persona-switcher";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
-import { LiveWorkline } from "@/components/live-workline";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
 import { WorkspaceSidebarV2 } from "@/components/workspace-sidebar-v2";
-import { WorkspaceHealthProvider, WorkspaceStatusChip } from "@/components/workspace-health";
+import { WorkspaceHealthProvider } from "@/components/workspace-health";
 // Phase 8 — the shell hosts the coalesced live region and mirrors OS motion
 // preferences onto the workspace root's data attributes.
 import { LiveAnnouncer, useWorkspaceMotion } from "@/components/accessibility-layer";
@@ -53,6 +52,7 @@ import {
   readWorkspaceDensityPreference,
 } from "@/components/workspace-foundation";
 import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-shell";
+import { getMyPrimaryCompany } from "@/lib/tickets.functions";
 
 /* The contract governs identity, group taxonomy, and order. Phase 4.1. */
 export type TeamLink = {
@@ -105,11 +105,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
     accessUnavailable,
   } = useRoles();
   const isManager = isOwner || isSuperAdmin;
-  // The top-level health chip and live workline describe an authorized
-  // workspace, not account linkage. Rendering either before access resolves—or
-  // beside the dashboard's explicit unlinked/recovery surface—creates two
-  // contradictory answers for the same person. Keep those operational signals
-  // exclusive to a verified manager or staff workspace.
+  // Phase C design direction: the header carries identity, role, the
+  // account control, and one primary action — never status pills. The
+  // health chip and the live workline strip left the header; status now
+  // lives in a status card inside the page content. Keep the remaining
+  // header signals exclusive to a verified manager or staff workspace.
   const hasVerifiedWorkspaceAccess =
     !loading &&
     !accessError &&
@@ -123,6 +123,18 @@ export function TeamShell({ children }: { children: ReactNode }) {
     error: permissionsError,
   } = usePermissions({ enabled: hasVerifiedWorkspaceAccess });
   const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
+  // Phase C: the Today header's single primary action links to the
+  // company's public book page. Resolved lazily on /dashboard only; the
+  // action renders only once a slug is known (never a dead link).
+  const getPrimaryCompany = useServerFn(getMyPrimaryCompany);
+  const { data: primaryCompany } = useQuery({
+    queryKey: ["my-primary-company"],
+    queryFn: () => getPrimaryCompany(),
+    enabled: hasVerifiedWorkspaceAccess && isManager && pathname === "/dashboard",
+    staleTime: 5 * 60_000,
+  });
+  const bookSlug =
+    (primaryCompany?.company as { slug?: string | null } | null)?.slug ?? null;
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -195,12 +207,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
       (link) =>
         pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`)),
     )?.label ?? "Workspace";
-  const showLiveWorkline =
-    hasVerifiedWorkspaceAccess &&
-    !localVisualFixture &&
-    DAILY_NAV_ORDER.some(
-      ({ to }) => pathname === to || (to !== "/dashboard" && pathname.startsWith(`${to}/`)),
-    );
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
   // drift between contract and component is visible in the module graph.
@@ -364,6 +370,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   onClick={() => setMobileNavigationOpen(true)}
                   className="workspace-sidebar-v2__mobile-trigger inline-flex min-h-11 min-w-11 items-center justify-center focus-visible:outline-none lg:hidden"
                   aria-label="Open workspace navigation"
+                  title="Open workspace navigation"
                   aria-controls="workspace-sidebar-v2-mobile"
                   aria-expanded={mobileNavigationOpen}
                 >
@@ -383,12 +390,17 @@ export function TeamShell({ children }: { children: ReactNode }) {
               </div>
             </div>
             <div className="workspace-topbar__controls flex items-center gap-2">
-              {hasVerifiedWorkspaceAccess && (
-                <span
-                  className="workspace-topbar__status"
-                  data-cluster-member="contextual-live-signal"
-                >
-                  <WorkspaceStatusChip />
+              {isManager && pathname === "/dashboard" && bookSlug && (
+                <span data-cluster-member="primary-action">
+                  <Link
+                    to="/u/$slug/book"
+                    params={{ slug: bookSlug }}
+                    search={{ embed: undefined, publication: undefined }}
+                    preload="intent"
+                    className="workspace-button workspace-button--primary whitespace-nowrap"
+                  >
+                    Book
+                  </Link>
                 </span>
               )}
               {/* Phase 4.3 named persona switcher — invisible until the deferred,
@@ -430,7 +442,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     ref={accountMenuRef}
                     role="group"
                     aria-label="Account actions"
-                    className="workspace-account-menu absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
+                    className="workspace-account-menu absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
                   >
                     {/* Phase 4.3: the account menu's customer entry is now
                         governed by the persona authority envelope — the legacy
@@ -507,21 +519,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          {showLiveWorkline && (
-            <div className="workspace-workline-wrap min-w-0" suppressHydrationWarning>
-              {/* Hydration guard: on the server the workline renders its pending
-                  skeleton while the client hydrates with live data (or the
-                  reverse when a fresh query resolves server-side). Both shapes
-                  are legitimate; suppressing hydration on this wrap keeps the
-                  React error boundary out of ordinary loading transitions. */}
-              <LiveWorkline />
-            </div>
-          )}
 
           <main
             id="workspace-main"
             data-shell="team"
-            data-cluster="company-identity,active-role,account-profile-control,contextual-live-signal"
+            data-cluster="company-identity,active-role,account-profile-control,primary-action"
             className={`relative min-h-[calc(100dvh-4rem)] min-w-0 w-full max-w-full workspace-main-grid workspace-main-grid--sidebar ${
               hasVerifiedWorkspaceAccess ? "" : "workspace-main-grid--onboarding"
             }`}
@@ -541,19 +543,37 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   const active =
                     pathname === link.to ||
                     (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+                  // Plain anchor, not a router Link: a TanStack Link forces
+                  // the router current-page marker on its active route,
+                  // which would duplicate the sidebar single current item
+                  // (harness check (i) counts document-wide). The dock
+                  // keeps its visual is-active state only; navigation
+                  // stays client-side via navigate().
                   return (
-                    <Link
+                    <a
                       key={link.to}
-                      to={link.to as "/dashboard"}
-                      preload="intent"
-                      aria-current={active ? "page" : undefined}
+                      href={link.to}
+                      onClick={(event) => {
+                        if (
+                          event.defaultPrevented ||
+                          event.metaKey ||
+                          event.ctrlKey ||
+                          event.shiftKey ||
+                          event.altKey ||
+                          event.button !== 0
+                        ) {
+                          return;
+                        }
+                        event.preventDefault();
+                        navigate({ to: link.to as "/dashboard" });
+                      }}
                       className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
                       data-prism-signal={active ? "action" : "neutral"}
                       data-prism-priority={active ? "selected" : undefined}
                     >
                       <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
                       <span>{link.label}</span>
-                    </Link>
+                    </a>
                   );
                 })}
               </nav>

@@ -40,6 +40,7 @@ import {
   isValidDecisionActionPath,
   momentumFrom,
   sortRunSheetChronologically,
+  shortBookingReference,
   validateDecisionInput,
   validateDecisionRefreshConfig,
 } from "@/lib/decision-deck";
@@ -67,13 +68,22 @@ const codeOnly = (source: string): string =>
  * --------------------------------------------------------------------------- */
 
 describe("DECISION_DECK_CONTRACT_VERSION", () => {
-  it("declares the 5.1.0 version", () => {
-    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.1.0");
+  it("declares the 5.4.0 version", () => {
+    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.4.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/decision-deck.ts");
-    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.1\.0"/);
+    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.4\.0"/);
+  });
+
+  it("matches the release-readiness registry entry for decisionDeck", () => {
+    // Follow-up-2: the 5.1.0 -> 5.2.0 bump was missed in the registry on the
+    // first pass; the registry must track the contract constant.
+    const registry = read("src/lib/release-readiness.ts");
+    expect(registry).toContain(
+      `{ id: "decisionDeck", version: "${DECISION_DECK_CONTRACT_VERSION}", section: "5.1" }`,
+    );
   });
 
   it("keeps the Decision Deck under current RG-5 governance without backfilling a historical delivery claim", () => {
@@ -297,7 +307,7 @@ describe("run sheet", () => {
     const rows = [
       {
         id: "b",
-        customerLabel: "Customer booking",
+        customerName: "Priya Nair",
         scheduledAt: "2026-08-16T12:00:00Z",
         status: "confirmed",
         serviceName: null,
@@ -306,7 +316,7 @@ describe("run sheet", () => {
       },
       {
         id: "a",
-        customerLabel: "Customer booking",
+        customerName: null,
         scheduledAt: "2026-08-15T09:00:00Z",
         status: "pending",
         serviceName: null,
@@ -325,23 +335,79 @@ describe("run sheet", () => {
     expect(RUN_SHEET_STATUS_LABELS.completed).toBe("Completed");
   });
 
-  it("negative probe: the server run-sheet query must select no customer contact field", () => {
+  it("the server run-sheet query is day-scoped to the company day, not from now−1h", () => {
+    // Regression: the run sheet selected from now−1h onward, so this
+    // morning's bookings vanished once the hour passed while tomorrow's
+    // bookings showed under today's heading. Today is one calendar day in
+    // the company timezone (companyDayBounds); past rows render as done.
     const server = read("src/lib/decision-deck.functions.ts");
-    expect(() => {
-      expect(server).toContain("customer_name");
-    }).toThrow();
+    expect(server).toContain("companyDayBounds");
+    expect(server).toContain("day.startIso");
+    expect(server).toContain("day.endIso");
+    expect(server).not.toContain("Date.now() - 60 * 60 * 1000");
+  });
+
+  it("the server run-sheet query selects the customer name only — no other customer contact field", () => {
+    // Follow-up-2: the run sheet names its real customer (owner surface;
+    // the bookings page and the calendar day panel already show the name),
+    // but email, phone, notes, and question answers stay off the wire.
+    const server = read("src/lib/decision-deck.functions.ts");
+    expect(server).toContain("customer_name");
     expect(server).not.toContain("customer_email");
     expect(server).not.toContain("customer_phone");
     expect(server).not.toContain("question_answers");
   });
 
-  it("negative probe: the component must never render 'Customer booking' with identity context", () => {
+  it("the server run-sheet query embeds staff from the real staff_members table", () => {
+    // Regression: the query embedded `staff:staff(...)` but no `staff`
+    // table exists — bookings.staff_id references staff_members, so
+    // PostgREST rejected the whole run-sheet query (PGRST200), the deck
+    // rendered "0 schedule rows" with the partial banner, while the
+    // join-free counts still showed the upcoming bookings. The sibling
+    // workline and bookings queries already use staff_members.
+    const server = read("src/lib/decision-deck.functions.ts");
+    expect(server).toContain("staff:staff_members(display_name)");
+    expect(server).not.toContain("staff:staff(display_name)");
+  });
+
+  it("the run sheet renders the booking's real customer name plus its short reference", () => {
+    // Follow-up-2: rows are name-carrying — the title is the real customer
+    // name (never fabricated; "Customer booking" only when the booking has
+    // no name) and the muted line leads with the short reference, the same
+    // first-8 form the bookings page shows.
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("Customer booking");
+    expect(component).toContain('{row.customerName || "Customer booking"}');
+    expect(component).toContain("shortBookingReference(row.id)");
     const wire = read("src/lib/decision-deck.functions.ts");
-    expect(() => {
-      expect(wire.slice(wire.indexOf("runSheet"))).toContain("customer_name");
-    }).toThrow();
+    expect(wire.slice(wire.indexOf("runSheet"))).toContain("customer_name");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 6b. Follow-up-2 — name-carrying rows, done as a state, no freshness pill.
+ * --------------------------------------------------------------------------- */
+
+describe("follow-up-2 today rows", () => {
+  it("shortBookingReference is the first 8 of the booking id, the bookings-page form", () => {
+    expect(shortBookingReference("f3dedd7a-1234-5678-9abc-def012345678")).toBe("#f3dedd7a");
+    expect(shortBookingReference("80b1fd56")).toBe("#80b1fd56");
+  });
+
+  it("a past done row carries no action control — done is a state, not a button", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).not.toContain('{isDone ? "Done"');
+    // The action slot renders only for rows that are not done.
+    expect(component).toContain("{!isDone && (");
+  });
+
+  it("the Today header carries no 'Updated' freshness pill", () => {
+    // Follow-up-2: the pill showed the server generation stamp as "Data
+    // refreshed at …" — a fetch stamp, not a data-freshness claim. Removed
+    // rather than relabelled; the header is title + date only.
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).not.toContain("ws-updated-pill");
+    expect(component).not.toContain("Data refreshed at");
+    expect(component).not.toContain("updatedTimeFormatter");
   });
 });
 
@@ -429,7 +495,17 @@ describe("content-free wire", () => {
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("priority");
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("awaitingCount");
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("runSheet");
-    expect(DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_name");
+    // Follow-up: the heading date renders in the company timezone and the
+    // conflict banner names the bookings it flags, so both ride the wire.
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("companyTimezone");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("conflictRows");
+    // Follow-up-3: the Tomorrow KPI counts tomorrow's company day, so
+    // the count rides the wire beside the upcoming count.
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowCount");
+    // Follow-up-2: the customer NAME rides the run-sheet rows (owner
+    // surface), so it is no longer forbidden; email, phone, notes, and
+    // question answers stay forbidden.
+    expect(DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS).not.toContain("customer_name");
     expect(DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_email");
     expect(DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_phone");
     expect(DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("notes");
@@ -476,17 +552,27 @@ describe("server functions", () => {
     expect(source).toContain("maxAttempts");
   });
 
-  it("the capacity-conflict probe uses the governed overlap window", () => {
+  it("the capacity-conflict probe checks genuine same-staff window overlap, not a count in a rolling window", () => {
     const source = serverSource();
     // The conflict proof joins against confirmed bookings only — a confirmed
-    // overlap is a real scheduling problem; a pending one is not evidence yet.
+    // overlap is a real scheduling problem; a pending one is not evidence
+    // yet, and a cancelled booking never reaches the check.
     expect(source).toContain(`eq("status", "confirmed")`);
+    // Regression: the old probe counted any two confirmed bookings inside
+    // a rolling OVERLAP_WINDOW_MS — two adjacent 30-minute slots, or
+    // tomorrow's bookings, counted as a conflict. The probe is now
+    // day-scoped to the company day and reasons about real windows through
+    // the pure helper (same staff, intersecting [start, start+duration)).
+    expect(source).toContain("findOverlappingCandidates");
+    expect(source).toContain("day.startIso");
+    expect(source).not.toContain("OVERLAP_WINDOW_MS");
   });
 
   it("the conflict proof treats a single booking as 'no conflict'", () => {
     const source = serverSource();
-    // The probe reads > 1: one confirmed row in the window is not a conflict
-    // — capacity-conflict requires at least two overlapping confirmed rows.
+    // The probe reads > 1 involved rows: one confirmed row in the window is
+    // not a conflict — capacity-conflict requires at least two overlapping
+    // confirmed rows (a single row can never overlap itself).
     expect(source).toMatch(/> ?1/);
   });
 });
@@ -541,11 +627,17 @@ describe("cross-file wiring", () => {
     expect(component).toContain("getOwnerDecisionDeck");
   });
 
-  it("keeps the Workline as shell-owned operational context rather than duplicating it inside the decision widget", () => {
+  it("keeps the Workline out of the header and the decision widget (Phase C)", () => {
+    // The strip left the header entirely: status lives in a status card
+    // inside the page content, and the Workline itself still renders only
+    // inside the staff flow view's content. Neither the shell nor the deck
+    // mounts it — the deck must not duplicate it either.
     const component = read("src/components/decision-deck.tsx");
     const shell = read("src/components/team-shell.tsx");
+    const flowView = read("src/components/staff-flow-view.tsx");
     expect(component).not.toContain("LiveWorkline");
-    expect(shell).toContain("LiveWorkline");
+    expect(shell).not.toContain("LiveWorkline");
+    expect(flowView).toContain("LiveWorkline");
     // The deck never demotes the deck into the legacy pulse-card grid.
     expect(component).not.toContain("OwnerWorkspaceHome");
   });
@@ -585,7 +677,7 @@ describe("source-of-truth release evidence", () => {
     expect(document).toContain("Recovery Plan Phase 5.1");
     expect(document).toContain(`DECISION_DECK_CONTRACT_VERSION = \"${DECISION_DECK_CONTRACT_VERSION}\"`);
     expect(document).toContain("one operational decision");
-    expect(document).toContain("identity-free run sheet");
+    expect(document).toContain("name-carrying run sheet");
   });
 
   it("documents every closed priority and sanctioned destination", () => {
@@ -602,6 +694,42 @@ describe("source-of-truth release evidence", () => {
     expect(document).toContain("resilientWorkspaceCall");
     expect(document).toContain("logWorkspaceFailure");
     expect(document).toContain("thirty-to-ninety-second refresh band");
-    expect(document).toContain("Customer names, email addresses, phone numbers");
+    // Follow-up-2: customer names now ride the run-sheet rows, so the
+    // prohibition names the fields that stay off the wire.
+    expect(document).toContain("Email addresses, phone numbers, notes, question answers");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 13. Tomorrow KPI — the company day after today, counted like Upcoming.
+ * --------------------------------------------------------------------------- */
+
+describe("tomorrow KPI (follow-up-3)", () => {
+  it("rides the wire as a governed count", () => {
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowCount");
+  });
+
+  it("is computed server-side from the next company day, not a rolling window", () => {
+    const server = codeOnly(read("src/lib/decision-deck.functions.ts"));
+    expect(server).toContain("companytomorrowbounds");
+    expect(server).toContain("tomorrowcount");
+    expect(server).toContain("tomorrow.startiso");
+    expect(server).toContain("tomorrow.endiso");
+  });
+
+  it("renders as a Tomorrow tile in the Today KPI strip", () => {
+    const component = codeOnly(read("src/components/decision-deck.tsx"));
+    expect(component).toContain("tomorrowcount");
+    expect(component).toContain('ws-kpi-tile__label">tomorrow');
+    expect(component).toContain("ws-kpi-strip--four");
+  });
+
+  it("groups the calendar by the company day, never the viewer's local day", () => {
+    const calendar = codeOnly(read("src/components/workspace-calendar.tsx"));
+    expect(calendar).toContain("companydaykey");
+    expect(calendar).toContain("groupbookingsbydayintimezone");
+    expect(calendar).toContain("getmycompanytimezone");
+    const lib = codeOnly(read("src/lib/workspace-calendar.ts"));
+    expect(lib).toContain("groupbookingsbydayintimezone");
   });
 });

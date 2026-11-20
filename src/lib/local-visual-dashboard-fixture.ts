@@ -81,7 +81,7 @@ function inHours(hours: number) {
 const runSheet: DecisionRunSheetRow[] = [
   {
     id: "00000000-0000-4000-8000-000000000001",
-    customerLabel: "Customer booking",
+    customerName: "Preview customer A",
     scheduledAt: inHours(2),
     status: "pending",
     serviceName: "Strategy session",
@@ -90,7 +90,7 @@ const runSheet: DecisionRunSheetRow[] = [
   },
   {
     id: "00000000-0000-4000-8000-000000000002",
-    customerLabel: "Customer booking",
+    customerName: "Preview customer B",
     scheduledAt: inHours(4),
     status: "confirmed",
     serviceName: "Product consult",
@@ -99,7 +99,7 @@ const runSheet: DecisionRunSheetRow[] = [
   },
   {
     id: "00000000-0000-4000-8000-000000000003",
-    customerLabel: "Customer booking",
+    customerName: "Preview customer C",
     scheduledAt: inHours(6),
     status: "confirmed",
     serviceName: "Implementation review",
@@ -110,14 +110,19 @@ const runSheet: DecisionRunSheetRow[] = [
 
 export const LOCAL_VISUAL_DECISION_DECK = {
   companyName: "Atlas Preview Workspace",
+  companyTimezone: "UTC",
   priority: "awaiting-confirmation" as const,
   awaitingCount: 1,
   hasConflict: false,
+  conflictRows: [],
   isEmpty: false,
   upcomingCount: 3,
+  tomorrowCount: 1,
   nextConfirmedAt: runSheet[1].scheduledAt,
   runSheet,
   partial: false,
+  primaryFailed: false,
+  sheetFailed: false,
   fetchedAt: new Date().toISOString(),
 };
 
@@ -302,8 +307,13 @@ export const LOCAL_VISUAL_BOOKING_OPERATIONS = {
     unavailableReason: null,
     scheduledSoon: 3,
     pending: 3,
+    sent: 2,
     failed: 0,
     suppressed: 1,
+    cancelled: 0,
+    total: 6,
+    bookingsWithReminders: 4,
+    capped: false,
     earliestScheduledAt: inHours(2),
     windowHours: 48,
   },

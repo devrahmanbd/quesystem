@@ -2,16 +2,25 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
 import { resolveGovernedBookingEmbedFramePolicy } from "@/lib/governed-booking-embeds.functions";
 import { track } from "@/lib/analytics";
 import { makeT, resolveLocale, BOOKER_LOCALES, type BookerLocale } from "@/lib/i18n-booker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { TenantPublicShell } from "@/components/public/tenant-public-shell";
+import { BrandStyle } from "@/components/brand-style";
+import {
+  addMonths,
+  buildMonthGrid,
+  dayTitle,
+  monthTitle,
+  WEEKDAY_HEADERS,
+} from "@/lib/workspace-calendar";
 import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.server";
 
 type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
@@ -38,14 +47,17 @@ export const Route = createFileRoute("/u/$slug/book")({ // @ts-nocheck
         ? search.publication
         : undefined,
   }),
-  loader: async ({ params, search }) => {
+  loaderDeps: ({ search }) => ({
+    publication: search.publication,
+  }),
+  loader: async ({ params, deps }) => {
     const [config, navItems] = await Promise.all([
       getBookingConfig({ data: { slug: params.slug } }),
       getPublicTenantNav({ data: { companySlug: params.slug } }).catch(() => [] as PublicNavItem[]),
     ]);
     if (!config) throw notFound();
     const embedPolicy = await resolveGovernedBookingEmbedFramePolicy({
-      data: { bookingSlug: params.slug, publicationId: search.publication },
+      data: { bookingSlug: params.slug, publicationId: deps.publication },
     });
     await applyEmbedFrameAncestors(embedPolicy.frameAncestors);
     return { config, embedPolicy, navItems: navItems ?? [] };
@@ -90,7 +102,122 @@ function Centered({ title, body }: { title: string; body: string }) {
 
 function todayISO() {
   const d = new Date();
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/**
+ * cal.com-style day picker: a Monday-first month grid beside the time
+ * slots. Past days are disabled; the selected day is a solid accent
+ * circle; adjacent-month days navigate the view instead of selecting.
+ * Picking a day clears the chosen slot (slots refetch by date).
+ */
+function BookDayPicker({
+  selectedDate,
+  onSelect,
+}: {
+  selectedDate: string;
+  onSelect: (dayKey: string) => void;
+}) {
+  const [cursor, setCursor] = useState(() => {
+    const [y, m] = selectedDate.split("-").map(Number);
+    return { year: y, month: m - 1 };
+  });
+  const today = new Date();
+  const todayKey = todayISO();
+  const isCurrentMonth =
+    cursor.year === today.getFullYear() && cursor.month === today.getMonth();
+  const weeks = buildMonthGrid(cursor.year, cursor.month, today);
+  const shift = (delta: number) => setCursor((c) => addMonths(c.year, c.month, delta));
+
+  return (
+    <div role="group" aria-label="Choose a day">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => shift(-1)}
+          disabled={isCurrentMonth}
+          aria-label="Previous month"
+          title="Previous month"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          ‹
+        </button>
+        <p className="text-sm font-semibold tabular-nums">
+          {monthTitle(cursor.year, cursor.month)}
+        </p>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setCursor({ year: today.getFullYear(), month: today.getMonth() })}
+            disabled={isCurrentMonth}
+            className="rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => shift(1)}
+            aria-label="Next month"
+            title="Next month"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-muted-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-7 gap-1" aria-hidden="true">
+        {WEEKDAY_HEADERS.map((d) => (
+          <span key={d} className="flex h-9 items-center justify-center text-xs text-muted-foreground">
+            {d}
+          </span>
+        ))}
+      </div>
+      <div className="grid gap-1">
+        {weeks.map((week, wi) => (
+          <div key={wi} className="grid grid-cols-7 gap-1">
+            {week.map((cell) => {
+              const past = cell.key < todayKey;
+              const selected = cell.key === selectedDate;
+              if (!cell.inMonth) {
+                return (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    aria-label={`Go to ${monthTitle(cell.date.getFullYear(), cell.date.getMonth())}`}
+                    onClick={() =>
+                      setCursor({ year: cell.date.getFullYear(), month: cell.date.getMonth() })
+                    }
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-sm text-muted-foreground/50 transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {cell.date.getDate()}
+                  </button>
+                );
+              }
+              return (
+                <button
+                  key={cell.key}
+                  type="button"
+                  disabled={past}
+                  aria-label={dayTitle(cell.key)}
+                  aria-pressed={selected}
+                  onClick={() => onSelect(cell.key)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full text-sm tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 ${
+                    selected
+                      ? "bg-primary font-semibold text-primary-foreground"
+                      : cell.isToday
+                        ? "font-semibold ring-1 ring-inset ring-primary hover:bg-muted"
+                        : "hover:bg-muted"
+                  }`}
+                >
+                  {cell.date.getDate()}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 type Step = "service" | "staff" | "slot" | "details" | "done";
@@ -238,6 +365,11 @@ function BookingPage() {
     return config.staff.filter((s) => ids.has(s.id));
   }, [config.staff, config.availability]);
 
+  const staffName = useMemo(
+    () => config.staff.find((s) => s.id === staffId)?.display_name ?? null,
+    [config.staff, staffId],
+  );
+
   const slotsQuery = useQuery({
     queryKey: ["slots", config.company.id, staffId, serviceId, date, partySize],
     queryFn: () =>
@@ -257,8 +389,6 @@ function BookingPage() {
     }
     priorScheduleVersionRef.current = scheduleVersion;
   }, [scheduleVersion, slot]);
-
-  const accent = config.company.accent_color || "#af3003";
 
   function pickService(s: any) {
     setServiceId(s.id);
@@ -328,35 +458,69 @@ function BookingPage() {
     }
   }
 
+  const stepOrder: Step[] = ["service", "staff", "slot", "details"];
+  const stepIndex = step === "done" ? stepOrder.length : stepOrder.indexOf(step);
+
   const bookingContent = (
     <main
       className={
         isEmbed ? "container-editorial max-w-3xl py-6" : "container-editorial max-w-3xl py-12"
       }
+      // Inline --primary/--ring on the booking flow itself: the nearest
+      // ancestor that sets the variable wins for its subtree, so this holds
+      // regardless of <style>-tag order with the shell's tenant-accent rule.
+      style={{ "--primary": "#3e63dd", "--ring": "#3e63dd" } as CSSProperties}
     >
-        <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
+      {/*
+        Book page only: the design-system accent (#3e63dd) replaces the
+        tenant accent here. The shell's BrandStyle sets --primary from the
+        tenant accent on its own div, which beats this route's inherited
+        override — this later rule wins for the booking flow. The profile
+        page keeps the tenant accent (it has no override).
+      */}
+      <BrandStyle accent="#3e63dd" />
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
           {t("book.reservation")}
         </p>
         <h1 className="mt-3 font-display text-4xl">{t("book.title")}</h1>
 
-        <ol
-          className="mt-8 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground"
-          aria-label="Booking progress"
-        >
-          {(["service", "staff", "slot", "details"] as Step[]).map((s, i) => (
-            <li
-              key={s}
-              className={step === s ? "text-foreground" : ""}
-              aria-current={step === s ? "step" : undefined}
-            >
-              {i + 1}. {t(`book.step.${s}` as any)}
-              {i < 3 && (
-                <span className="mx-2" aria-hidden="true">
-                  /
+        <ol className="mt-8 flex items-center text-xs" aria-label="Booking progress">
+          {stepOrder.map((s, i) => {
+            const done = i < stepIndex;
+            const current = step === s;
+            return (
+              <li
+                key={s}
+                className={i < 3 ? "flex flex-1 items-center" : "flex items-center"}
+                aria-current={current ? "step" : undefined}
+              >
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
+                    current
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : done
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-background text-muted-foreground"
+                  }`}
+                >
+                  {done ? "✓" : i + 1}
                 </span>
-              )}
-            </li>
-          ))}
+                <span
+                  className={`ml-2 hidden whitespace-nowrap sm:inline ${
+                    current ? "font-semibold text-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  {t(`book.step.${s}` as any)}
+                </span>
+                {i < 3 && (
+                  <span
+                    className={`mx-2 h-px flex-1 ${done ? "bg-primary" : "bg-border"}`}
+                    aria-hidden="true"
+                  />
+                )}
+              </li>
+            );
+          })}
         </ol>
 
         <div className="mt-8 rounded-2xl border border-border bg-card p-6 md:p-8">
@@ -392,7 +556,7 @@ function BookingPage() {
                           )}
                           {s.is_event && s.event_start_at ? (
                             <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
-                              {new Date(s.event_start_at).toLocaleString()}
+                              {fmtDateTime(s.event_start_at)}
                             </p>
                           ) : (
                             <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
@@ -451,101 +615,101 @@ function BookingPage() {
           {step === "slot" && (
             <section>
               <h2 className="font-display text-2xl">Choose a time</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <p className="mt-2 text-sm text-muted-foreground">
+                {service?.name}
+                {staffName ? ` · ${staffName}` : ""}
+                {service?.duration_minutes ? ` · ${service.duration_minutes} min` : ""}
+              </p>
+              <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
                 <div>
-                  <Label htmlFor="date">Date</Label>
-                  <Input
-                    id="date"
-                    type="date"
-                    value={date}
-                    min={todayISO()}
-                    onChange={(e) => {
-                      setDate(e.target.value);
+                  <BookDayPicker
+                    selectedDate={date}
+                    onSelect={(key) => {
+                      setDate(key);
                       setSlot("");
                     }}
-                    className="mt-1 min-h-[44px]"
                   />
-                </div>
-                <div>
-                  <Label htmlFor="tz">Your timezone</Label>
-                  <select
-                    id="tz"
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    className="mt-1 w-full min-h-[44px] rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    {[
-                      timezone,
-                      "UTC",
-                      "America/New_York",
-                      "America/Los_Angeles",
-                      "Europe/London",
-                      "Europe/Berlin",
-                      "Asia/Kolkata",
-                      "Asia/Tokyo",
-                      "Australia/Sydney",
-                    ]
-                      .filter((tz, i, a) => a.indexOf(tz) === i)
-                      .map((tz) => (
-                        <option key={tz} value={tz}>
-                          {tz}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="mt-6">
-                {slotsQuery.isLoading && (
-                  <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-                    {t("book.loading_slots")}
-                  </p>
-                )}
-                {slotsQuery.isError && (
-                  <div className="flex items-center gap-3" role="status" aria-live="polite">
-                    <p className="text-sm text-muted-foreground">
-                      Availability is temporarily unavailable.
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void slotsQuery.refetch()}
+                  <div className="mt-4">
+                    <Label htmlFor="tz">Your timezone</Label>
+                    <select
+                      id="tz"
+                      value={timezone}
+                      onChange={(e) => setTimezone(e.target.value)}
+                      className="mt-1 w-full min-h-[44px] rounded-md border border-input bg-background px-3 py-2 text-sm"
                     >
-                      Try again
-                    </Button>
+                      {[
+                        timezone,
+                        "UTC",
+                        "America/New_York",
+                        "America/Los_Angeles",
+                        "Europe/London",
+                        "Europe/Berlin",
+                        "Asia/Kolkata",
+                        "Asia/Tokyo",
+                        "Australia/Sydney",
+                      ]
+                        .filter((tz, i, a) => a.indexOf(tz) === i)
+                        .map((tz) => (
+                          <option key={tz} value={tz}>
+                            {tz}
+                          </option>
+                        ))}
+                    </select>
                   </div>
-                )}
-                {slotsQuery.data && availableSlots.length === 0 && (
-                  <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-                    {t("book.no_avail")}
-                  </p>
-                )}
-                {slotsQuery.data && availableSlots.length > 0 && (
-                  <div
-                    role="radiogroup"
-                    aria-label={t("book.choose_time")}
-                    className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5"
-                  >
-                    {availableSlots.map((iso) => {
-                      const label = fmtTime(iso);
-                      const selected = slot === iso;
-                      return (
-                        <button
-                          key={iso}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          aria-label={fmtDateTime(iso)}
-                          onClick={() => setSlot(iso)}
-                          className={`min-h-[44px] flex items-center justify-center rounded-lg border p-3 text-sm tabular-nums transition active:scale-[0.97] hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground ${selected ? "border-foreground bg-muted font-semibold" : "border-border"}`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                </div>
+
+                <div>
+                  {slotsQuery.isLoading && (
+                    <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+                      {t("book.loading_slots")}
+                    </p>
+                  )}
+                  {slotsQuery.isError && (
+                    <div className="flex items-center gap-3" role="status" aria-live="polite">
+                      <p className="text-sm text-muted-foreground">
+                        Availability is temporarily unavailable.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void slotsQuery.refetch()}
+                      >
+                        Try again
+                      </Button>
+                    </div>
+                  )}
+                  {slotsQuery.data && availableSlots.length === 0 && (
+                    <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+                      {t("book.no_avail")}
+                    </p>
+                  )}
+                  {slotsQuery.data && availableSlots.length > 0 && (
+                    <div
+                      role="radiogroup"
+                      aria-label={t("book.choose_time")}
+                      className="grid grid-cols-3 gap-3"
+                    >
+                      {availableSlots.map((iso) => {
+                        const label = fmtTime(iso);
+                        const selected = slot === iso;
+                        return (
+                          <button
+                            key={iso}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            aria-label={fmtDateTime(iso)}
+                            onClick={() => setSlot(iso)}
+                            className={`min-h-[44px] flex items-center justify-center rounded-lg border p-3 text-sm tabular-nums transition active:scale-[0.97] hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? "border-primary bg-primary font-semibold text-primary-foreground" : "border-border"}`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="mt-6 flex items-center justify-between">
                 <Button variant="ghost" onClick={() => setStep("staff")}>
@@ -722,8 +886,15 @@ function BookingPage() {
               </div>
               <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
                 <p>
-                  <span className="text-muted-foreground">Service:</span> {service?.name}
+                  <span className="text-muted-foreground">Service:</span>{" "}
+                  {service?.name}
                 </p>
+                {staffName && (
+                  <p>
+                    <span className="text-muted-foreground">Provider:</span>{" "}
+                    {staffName}
+                  </p>
+                )}
                 <p>
                   <span className="text-muted-foreground">When:</span>{" "}
                   {(service?.is_event ? service.event_start_at : slot) &&
@@ -733,13 +904,14 @@ function BookingPage() {
 
                 {service?.allow_group && (
                   <p>
-                    <span className="text-muted-foreground">Party:</span> {partySize}
+                    <span className="text-muted-foreground">Party:</span>{" "}
+                    {partySize}
                   </p>
                 )}
                 {!service?.is_event && repeatCount > 0 && (
                   <p>
-                    <span className="text-muted-foreground">Repeats:</span> +{repeatCount} every{" "}
-                    {repeatIntervalDays}d
+                    <span className="text-muted-foreground">Repeats:</span>{" "}
+                    +{repeatCount} every {repeatIntervalDays}d
                   </p>
                 )}
               </div>
@@ -759,15 +931,13 @@ function BookingPage() {
 
           {step === "done" && confirmation && (
             <section className="text-center">
-              <p
-                className="text-xs font-semibold uppercase tracking-[0.2em]"
-                style={{ color: accent }}
-              >
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
                 Confirmed
               </p>
               <h2 className="mt-3 font-display text-3xl">You're booked.</h2>
               <p className="mt-3 text-sm text-muted-foreground">
                 {fmtDateTime(confirmation.scheduled_at)} ({timezone}) · {service?.name}
+                {staffName ? ` · ${staffName}` : ""}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
                 Reference: {confirmation.id.slice(0, 8)}
@@ -785,12 +955,22 @@ function BookingPage() {
       </main>
     );
 
+    // Book page only: the booking flow uses the design-system accent
+    // (#3e63dd) for its primary actions instead of the tenant accent (the
+    // tenant accent still applies on the public profile page, which has no
+    // override). The <BrandStyle> inside the booking content wins over the
+    // shell's tenant-accent rule; this inline value covers the embed
+    // branch, where there is no shell.
     return (
-      <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
+      <div
+        ref={rootRef}
+        className={isEmbed ? "bg-background" : "min-h-screen bg-background"}
+        style={{ "--primary": "#3e63dd", "--ring": "#3e63dd" } as CSSProperties}
+      >
         {isEmbed && !embedPolicy.isActive ? (
           <main className="container-editorial max-w-xl py-10" aria-labelledby="embed-unavailable-title">
             <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-signature-coral">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 Booking frame unavailable
               </p>
               <h1 id="embed-unavailable-title" className="mt-2 font-display text-2xl">

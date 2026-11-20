@@ -188,7 +188,15 @@ export const Route = createFileRoute("/platform/$slug")({
     if (!loaderData)
       return {
         meta: [{ title: "Not found — QUE" }],
-        links: [{ rel: "stylesheet", href: marketingCss }],
+        links: [
+          {
+            rel: "stylesheet",
+            href: marketingCss,
+            media: "print",
+            fetchPriority: "high",
+            "data-que-deferred-css": "true",
+          },
+        ],
       };
     const url = `${PLATFORM_ORIGIN}/platform/${params.slug}`;
     const keywords = keywordsFor(`/platform/${params.slug}`).join(", ");
@@ -210,7 +218,13 @@ export const Route = createFileRoute("/platform/$slug")({
       ],
       links: [
         { rel: "canonical", href: url },
-        { rel: "stylesheet", href: marketingCss },
+        {
+          rel: "stylesheet",
+          href: marketingCss,
+          media: "print",
+          fetchPriority: "high",
+          "data-que-deferred-css": "true",
+        },
       ],
       scripts:
         typeof window !== "undefined"

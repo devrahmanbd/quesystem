@@ -24,7 +24,10 @@ describe("authenticated Signal Atlas component contract", () => {
     const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
     const runway = read("src/components/owner-workspace-runway.tsx");
 
-    expect(bookings).toContain("workspace-status-select--confirmed");
+    // Follow-up: the status display is a colour-coded badge now, not the
+    // plain native select (its cream !important base painted every status
+    // the same); the select beside it is only the "Change status" action.
+    expect(bookings).toContain("workspace-status-badge--${booking.status}");
     expect(bookings).toContain("workspace-control-bar");
     expect(bookings).toContain("workspace-booking-table");
     expect(bookings).not.toContain("bg-blue-500/15");
@@ -54,11 +57,14 @@ describe("authenticated Signal Atlas component contract", () => {
     const styles = read("src/styles.css");
 
     expect(bookings).toContain("BookingOperationsSummary");
-    expect(bookings).toContain("Read-only operations visibility");
+    // WORDLESS (design system): the subtitle is the bare label, and the
+    // safety-note sentence is gone — the read-only nature is the subtitle,
+    // not a paragraph.
+    expect(bookings).toContain("<p>Read-only</p>");
+    expect(bookings).not.toContain("workspace-booking-operations__safety-note");
     expect(bookings).toContain("Recent lifecycle activity");
     expect(bookings).toContain("Reminder delivery overview");
     expect(bookings).toContain("Follow-up queue");
-    expect(bookings).toContain("This view cannot send, replay, or change anything.");
     expect(bookings).toContain("No replacement figures are shown");
     expect(bookings).toContain("LOCAL_VISUAL_BOOKING_OPERATIONS");
     expect(styles).toContain("Daylight Relay — P1 booking operations");

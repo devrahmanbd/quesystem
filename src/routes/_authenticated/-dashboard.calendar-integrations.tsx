@@ -170,8 +170,22 @@ function AddFeedForm({
             </div>
           </>
         )}
-        <div className="md:col-span-5 flex justify-end">
+        <div className="md:col-span-5 flex flex-wrap items-center justify-end gap-3">
+          {(!staffId || !label || !url) && (
+            <p className="mr-auto text-xs text-muted-foreground">
+              Choose a staff member, a label, and a feed URL to add a feed.
+            </p>
+          )}
           <Button
+            // The label must always stay legible: a disabled primary button
+            // renders at half opacity as a blank periwinkle rectangle, so
+            // an incomplete form gets the outline variant instead.
+            variant={saving || !staffId || !label || !url ? "outline" : "default"}
+            title={
+              saving || !staffId || !label || !url
+                ? "Fill in staff, label, and URL to add a feed"
+                : undefined
+            }
             disabled={saving || !staffId || !label || !url}
             onClick={async () => {
               setSaving(true);

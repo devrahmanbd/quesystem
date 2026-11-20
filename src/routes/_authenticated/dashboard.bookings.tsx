@@ -62,13 +62,40 @@ export const Route = createFileRoute("/_authenticated/dashboard/bookings")({
 
 type Status = BookingLifecycleStatus;
 
-const statusStyle: Record<Status, string> = {
-  pending: "workspace-status-select workspace-status-select--pending",
-  confirmed: "workspace-status-select workspace-status-select--confirmed",
-  completed: "workspace-status-select workspace-status-select--completed",
-  cancelled: "workspace-status-select workspace-status-select--cancelled",
-  no_show: "workspace-status-select workspace-status-select--no-show",
+/**
+ * Booking status display (design direction: colour-coded soft tint + a
+ * shape/icon, never colour alone, never a plain native select). The badge
+ * is the status display; the "Change status" select beside it is the
+ * action, listing only the statuses the booking can move to next.
+ */
+const STATUS_BADGE: Record<Status, { label: string; icon: string }> = {
+  pending: { label: "Pending", icon: "○" },
+  confirmed: { label: "Confirmed", icon: "●" },
+  completed: { label: "Completed", icon: "✓" },
+  cancelled: { label: "Cancelled", icon: "✕" },
+  no_show: { label: "No show", icon: "!" },
 };
+
+/**
+ * Short booking reference: the first 8 of the booking id, the same form
+ * the public confirmation page shows ("Reference: f3dedd7a"). Two bookings
+ * at the same slot are distinct bookings — same customer, service, staff,
+ * and time — and the reference is what tells them apart.
+ */
+function bookingReference(id: string): string {
+  return `#${String(id ?? "").slice(0, 8)}`;
+}
+
+/** When the booking was created, without seconds ("Nov 20, 8:07 PM"). */
+function formatBookedAt(iso: string | null | undefined): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 type BookingRow =
   Awaited<ReturnType<typeof listMyBookings>> extends ReadonlyArray<infer R> ? R : never;
@@ -94,30 +121,50 @@ function BookingStatusControl({
   // a dedicated confirmed command so it cannot bypass its reason, capability,
   // audit, and durable-work boundary.
   const next = operatorNextStatuses(booking.status as Status);
-  const options = [booking.status as Status, ...next];
   const isTerminal = next.length === 0;
+  const badge = STATUS_BADGE[booking.status as Status] ?? {
+    label: (booking.status as string).replace("_", " "),
+    icon: "•",
+  };
+  const customer = booking.customer_name || "booking";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select
-        value={booking.status}
-        onChange={(event) => onTransition(event.target.value as Status)}
-        disabled={disabled || isTerminal}
-        aria-busy={isPending || undefined}
-        aria-describedby="booking-status-effect"
-        aria-label={`Update lifecycle status for ${booking.customer_name || "booking"}`}
-        className={className}
+      <span
+        className={`workspace-status-badge workspace-status-badge--${booking.status}`}
       >
-        {options.map((status) => (
-          <option key={status} value={status}>
-            {status.replace("_", " ")}
+        <span className="workspace-status-badge__icon" aria-hidden="true">
+          {badge.icon}
+        </span>
+        {badge.label}
+      </span>
+      {!isTerminal && (
+        <select
+          value=""
+          onChange={(event) => {
+            const nextStatus = event.target.value as Status;
+            if (nextStatus) onTransition(nextStatus);
+          }}
+          disabled={disabled}
+          aria-busy={isPending || undefined}
+          aria-describedby="booking-status-effect"
+          aria-label={`Change status for ${customer}`}
+          className={className}
+        >
+          <option value="" disabled>
+            Change status
           </option>
-        ))}
-      </select>
+          {next.map((status) => (
+            <option key={status} value={status}>
+              {STATUS_BADGE[status]?.label ?? status.replace("_", " ")}
+            </option>
+          ))}
+        </select>
+      )}
       {canCancel && (
         <button
           type="button"
-          className="min-h-9 rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200 dark:hover:bg-rose-950/50"
+          className="workspace-cancel-button"
           onClick={onCancel}
           // The populated visual fixture may open this dialog to exercise the
           // real destructive-action disclosure, but it can never submit a
@@ -125,6 +172,9 @@ function BookingStatusControl({
           disabled={disabled && !isLocalVisualDashboardFixture()}
           aria-label={`Cancel ${booking.customer_name || "booking"}`}
         >
+          <span className="workspace-cancel-button__icon" aria-hidden="true">
+            ✕
+          </span>
           Cancel
         </button>
       )}
@@ -236,7 +286,7 @@ function BookingOperationsSummary({
       <header className="workspace-booking-operations__header">
         <div>
           <h2 id="booking-operations-title">Booking operations</h2>
-          <p>Read-only operations visibility</p>
+          <p>Read-only</p>
         </div>
         <button
           type="button"
@@ -252,8 +302,7 @@ function BookingOperationsSummary({
 
       {snapshot.partial && (
         <p className="workspace-booking-operations__notice" role="status">
-          Some operational sources are unavailable. Available figures are current; unavailable
-          sections are not estimated.
+          Some sources unavailable
         </p>
       )}
 
@@ -276,8 +325,14 @@ function BookingOperationsSummary({
             <ol className="workspace-booking-operations__timeline">
               {lifecycle.recent.map((event, index) => (
                 <li key={`${event.occurredAt}-${event.status}-${index}`}>
-                  <span className={`workspace-booking-operations__status is-${event.status}`}>
-                    {event.status.replace("_", " ")}
+                  <span className="workspace-booking-operations__event">
+                    <span className={`workspace-booking-operations__status is-${event.status}`}>
+                      {event.status.replace("_", " ")}
+                    </span>
+                    <span className="workspace-booking-operations__event-name">
+                      {event.customerName || "Customer booking"}
+                      {event.serviceName ? ` · ${event.serviceName}` : ""}
+                    </span>
                   </span>
                   <time dateTime={event.occurredAt}>
                     {new Date(event.occurredAt).toLocaleString(undefined, {
@@ -312,14 +367,21 @@ function BookingOperationsSummary({
               message={reminders.unavailableReason}
             />
           ) : (
+            <>
+            <p className="workspace-booking-operations__scope">
+              {reminders.total} {reminders.total === 1 ? "reminder" : "reminders"} across{" "}
+              {reminders.bookingsWithReminders}{" "}
+              {reminders.bookingsWithReminders === 1 ? "booking" : "bookings"}
+              {reminders.capped ? " — first 250 shown" : ""}
+            </p>
             <dl className="workspace-booking-operations__metrics">
-              <div>
-                <dt>Scheduled in {reminders.windowHours}h</dt>
-                <dd>{reminders.scheduledSoon}</dd>
-              </div>
               <div>
                 <dt>Pending</dt>
                 <dd>{reminders.pending}</dd>
+              </div>
+              <div>
+                <dt>Sent</dt>
+                <dd>{reminders.sent}</dd>
               </div>
               <div>
                 <dt>Failed</dt>
@@ -329,7 +391,36 @@ function BookingOperationsSummary({
                 <dt>Suppressed</dt>
                 <dd>{reminders.suppressed}</dd>
               </div>
+              <div>
+                <dt>Cancelled</dt>
+                <dd>{reminders.cancelled}</dd>
+              </div>
             </dl>
+            {/*
+             * Due soon is a DIFFERENT measure from the five status tiles
+             * above: a time-window count (scheduled in the next N hours),
+             * not a delivery status. Those five tiles sum to the total in
+             * the scope line; this count overlaps them (a due-soon
+             * reminder is also pending, sent, etc.), so it must never sit
+             * in the same grid — adding all six tiles gave 59 against a
+             * total of 47. It lives in its own separated group below the
+             * grid, labelled as a different axis, and is not added to the
+             * total.
+             */}
+            <div className="workspace-booking-operations__soon">
+              <p className="workspace-booking-operations__soon-label">
+                Due soon — a different count
+              </p>
+              <p className="workspace-booking-operations__soon-value">
+                <strong>{reminders.scheduledSoon}</strong> scheduled in the
+                next {reminders.windowHours}h
+              </p>
+              <p className="workspace-booking-operations__soon-note">
+                These reminders are also counted in the status tiles above,
+                so this number is not added to the total.
+              </p>
+            </div>
+            </>
           )}
         </article>
 
@@ -364,18 +455,12 @@ function BookingOperationsSummary({
                 </div>
               </dl>
               <p className="workspace-booking-operations__queue-note">
-                {followUps.open === 0
-                  ? "No follow-up work is open."
-                  : "Counts include open and in-progress follow-up work."}
+                {followUps.open === 0 ? "No follow-up work is open." : null}
               </p>
             </>
           )}
         </article>
       </div>
-
-      <p className="workspace-booking-operations__safety-note">
-        This view cannot send, replay, or change anything.
-      </p>
 
       {hasUnavailableSource && !snapshot.partial && (
         <p className="sr-only">An operational source is unavailable.</p>
@@ -398,6 +483,7 @@ function Bookings() {
     data: rows = [],
     error,
     isLoading,
+    dataUpdatedAt: listUpdatedAt,
   } = useQuery({
     queryKey: ["my-bookings"],
     queryFn: () => list({ data: { limit: 100 } }),
@@ -602,6 +688,7 @@ function Bookings() {
         booking.customer_name,
         booking.customer_email,
         booking.customer_phone,
+        booking.id.slice(0, 8),
         booking.service?.name,
         booking.staff?.display_name,
       ]
@@ -642,37 +729,54 @@ function Bookings() {
 
   return (
     <div className="workspace-booking-workbench space-y-6">
-      <header className="workspace-bookings-header workspace-bookings-header--atlas">
+      <header className="ws-page-header">
         <div>
-          <h1 className="workspace-display text-3xl font-bold text-[var(--ws-ink)]">
+          <h1 className="workspace-display text-3xl font-semibold text-[var(--ws-ink)]">
             Bookings{" "}
-            <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">
+            <span
+              className="workspace-count-badge"
+              aria-label={`${filteredRows.length} bookings`}
+            >
               {filteredRows.length}
             </span>
           </h1>
         </div>
-        <div
-          className="workspace-view-switcher"
-          role="group"
-          aria-label="Booking view"
-          data-prism-zone="action-stack"
-        >
-          <button
-            type="button"
-            onClick={() => setView("list")}
-            aria-pressed={view === "list"}
-            className={`workspace-view-switcher__button ${view === "list" ? "is-active" : ""}`}
+        <div className="ws-page-header__pills">
+          {listUpdatedAt > 0 && (
+            <span
+              className="ws-updated-pill"
+              title={`Data refreshed at ${new Date(listUpdatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
+            >
+              Updated{" "}
+              {new Date(listUpdatedAt).toLocaleTimeString([], {
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </span>
+          )}
+          <div
+            className="workspace-view-switcher"
+            role="group"
+            aria-label="Booking view"
+            data-prism-zone="action-stack"
           >
-            <List className="h-4 w-4" aria-hidden="true" /> List
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("calendar")}
-            aria-pressed={view === "calendar"}
-            className={`workspace-view-switcher__button ${view === "calendar" ? "is-active" : ""}`}
-          >
-            <Calendar className="h-4 w-4" aria-hidden="true" /> By day
-          </button>
+            <button
+              type="button"
+              onClick={() => setView("list")}
+              aria-pressed={view === "list"}
+              className={`workspace-view-switcher__button ${view === "list" ? "is-active" : ""}`}
+            >
+              <List className="h-4 w-4" aria-hidden="true" /> List
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("calendar")}
+              aria-pressed={view === "calendar"}
+              className={`workspace-view-switcher__button ${view === "calendar" ? "is-active" : ""}`}
+            >
+              <Calendar className="h-4 w-4" aria-hidden="true" /> By day
+            </button>
+          </div>
         </div>
       </header>
 
@@ -711,7 +815,7 @@ function Bookings() {
               type="button"
               onClick={submitCancellation}
               disabled={isLocalVisualFixture || cancel.isPending || !cancellationReason.trim()}
-              className="inline-flex min-h-10 items-center justify-center rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+              className="workspace-cancel-button--solid inline-flex min-h-10 items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
             >
               {cancel.isPending ? "Cancelling…" : "Cancel appointment"}
             </button>
@@ -727,74 +831,67 @@ function Bookings() {
         />
       </div>
 
-      <section className="workspace-booking-attention" aria-labelledby="booking-attention-title">
-        <div className="workspace-booking-attention__lead">
-          <div>
-            <h2 id="booking-attention-title">Queue</h2>
-          </div>
-        </div>
-
-        <div
-          className="workspace-booking-attention__signals"
-          aria-label="Booking attention summary"
+      <section className="ws-kpi-strip" aria-label="Booking attention summary">
+        <button
+          type="button"
+          className="ws-kpi-tile"
+          onClick={() => setStatusFilter("pending")}
+          aria-pressed={statusFilter === "pending"}
         >
-          <button
-            type="button"
-            className="workspace-booking-signal workspace-booking-signal--pending"
-            onClick={() => setStatusFilter("pending")}
-            aria-pressed={statusFilter === "pending"}
-          >
-            <span className="workspace-booking-signal__icon" aria-hidden="true">
+          <span className="ws-kpi-tile__head">
+            <span className="ws-kpi-tile__label">Awaiting confirmation</span>
+            <span className="ws-kpi-tile__icon" aria-hidden="true">
               <AlertTriangle className="h-4 w-4" />
             </span>
-            <span>
-              <strong>{queueSummary.pending}</strong>
-              <small>Awaiting confirmation</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="workspace-booking-signal workspace-booking-signal--today"
-            onClick={() => {
-              setStatusFilter("confirmed");
-              setView("calendar");
-            }}
-            aria-pressed={statusFilter === "confirmed" && view === "calendar"}
-          >
-            <span className="workspace-booking-signal__icon" aria-hidden="true">
+          </span>
+          <span className="ws-kpi-tile__value">{queueSummary.pending}</span>
+        </button>
+        <button
+          type="button"
+          className="ws-kpi-tile"
+          onClick={() => {
+            setStatusFilter("confirmed");
+            setView("calendar");
+          }}
+          aria-pressed={statusFilter === "confirmed" && view === "calendar"}
+        >
+          <span className="ws-kpi-tile__head">
+            <span className="ws-kpi-tile__label">Confirmed today</span>
+            <span className="ws-kpi-tile__icon" aria-hidden="true">
               <CalendarClock className="h-4 w-4" />
             </span>
-            <span>
-              <strong>{queueSummary.confirmedToday}</strong>
-              <small>Confirmed today</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="workspace-booking-signal workspace-booking-signal--followup"
-            onClick={() => setStatusFilter("no_show")}
-            aria-pressed={statusFilter === "no_show"}
-          >
-            <span className="workspace-booking-signal__icon" aria-hidden="true">
+          </span>
+          <span className="ws-kpi-tile__value">{queueSummary.confirmedToday}</span>
+        </button>
+        <button
+          type="button"
+          className="ws-kpi-tile"
+          onClick={() => setStatusFilter("no_show")}
+          aria-pressed={statusFilter === "no_show"}
+        >
+          <span className="ws-kpi-tile__head">
+            <span className="ws-kpi-tile__label">No-shows to review</span>
+            <span className="ws-kpi-tile__icon" aria-hidden="true">
               <Users className="h-4 w-4" />
             </span>
-            <span>
-              <strong>{queueSummary.noShow}</strong>
-              <small>No-shows to review</small>
-            </span>
-          </button>
-        </div>
-
-        <nav className="workspace-booking-attention__routes" aria-label="Booking workflow context">
-          <span>Schedule context</span>
-          <Link to="/dashboard/calendar" search={{ connected: undefined }} preload="intent">
-            Calendar
-          </Link>
-          <Link to="/dashboard/staff-overrides" preload="intent">
-            Staff exceptions
-          </Link>
-        </nav>
+          </span>
+          <span className="ws-kpi-tile__value">{queueSummary.noShow}</span>
+        </button>
       </section>
+
+      <nav className="workspace-booking-attention__routes" aria-label="Booking workflow context">
+        <span>Schedule context</span>
+        <Link
+          to="/dashboard/calendar"
+          search={{ connected: undefined, tab: "calendar" }}
+          preload="intent"
+        >
+          Calendar
+        </Link>
+        <Link to="/dashboard/staff-overrides" preload="intent">
+          Staff exceptions
+        </Link>
+      </nav>
 
       <BookingOperationsSummary
         snapshot={operationsSnapshot}
@@ -845,7 +942,7 @@ function Bookings() {
         </div>
       </section>
 
-      <p id="booking-status-effect" className="workspace-booking-status-guidance">
+      <p id="booking-status-effect" className="sr-only">
         Only the permitted next lifecycle states are available. This workflow records an auditable,
         version-checked operation; it does not reschedule, send cancellation messaging, replay
         reminders, or trigger any provider action.
@@ -858,6 +955,14 @@ function Bookings() {
             <h2 id="booking-empty-title">No bookings yet</h2>
             <p>Your bookings will appear here as customers schedule with your business.</p>
           </div>
+          <Link
+            to="/dashboard/calendar"
+            search={{ connected: undefined, tab: "calendar" }}
+            preload="intent"
+            className="workspace-button workspace-button--secondary"
+          >
+            Plan availability
+          </Link>
         </section>
       )}
 
@@ -885,17 +990,23 @@ function Bookings() {
         <>
           <div className="workspace-booking-mobile-list md:!hidden" aria-label="Booking list">
             {filteredRows.map((r) => (
-              <article key={r.id} className="workspace-booking-mobile-card">
+              <article
+                key={r.id}
+                className={`workspace-booking-mobile-card${r.status === "cancelled" ? " workspace-booking-mobile-card--cancelled" : ""}`}
+              >
                 <div className="workspace-booking-mobile-card__time">
                   <span>When</span>
-                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString()}</time>
+                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
                 </div>
                 <div className="workspace-booking-mobile-card__identity">
-                  <p>{r.customer_name || "Customer booking"}</p>
-                  <span>{r.customer_email || r.customer_phone || "Contact unavailable"}</span>
+                  <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
+                  <span>{r.customer_phone || "Contact unavailable"}</span>
                   <span>
                     {r.service?.name || "Booking"}
                     {r.staff ? ` · ${r.staff.display_name}` : ""}
+                  </span>
+                  <span className="workspace-booking-ref">
+                    {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
                   </span>
                 </div>
                 <BookingStatusControl
@@ -911,7 +1022,7 @@ function Bookings() {
                     (change.isPending && change.variables?.id === r.id) ||
                     (cancel.isPending && cancel.variables?.id === r.id)
                   }
-                  className={`workspace-booking-mobile-card__status ${statusStyle[r.status as Status]}`}
+                  className="workspace-booking-mobile-card__status workspace-status-change"
                 />
               </article>
             ))}
@@ -932,14 +1043,20 @@ function Bookings() {
               </thead>
               <tbody>
                 {filteredRows.map((r) => (
-                  <tr key={r.id}>
+                  <tr
+                    key={r.id}
+                    className={r.status === "cancelled" ? "workspace-booking-row--cancelled" : undefined}
+                  >
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {new Date(r.scheduled_at).toLocaleString()}
+                      {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                      <div className="workspace-booking-ref">
+                        {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
-                      <div>{r.customer_name}</div>
+                      <div className="workspace-booking-customer">{r.customer_name || "Customer booking"}</div>
                       <div className="text-xs text-muted-foreground">
-                        {r.customer_email || r.customer_phone || ""}
+                        {r.customer_phone || ""}
                       </div>
                     </td>
                     <td className="px-4 py-3">{r.service?.name ?? "—"}</td>
@@ -958,7 +1075,7 @@ function Bookings() {
                           (change.isPending && change.variables?.id === r.id) ||
                           (cancel.isPending && cancel.variables?.id === r.id)
                         }
-                        className={`min-h-9 rounded-md border-0 px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60 ${statusStyle[r.status as Status]}`}
+                        className="workspace-status-change"
                       />
                     </td>
                   </tr>
@@ -981,8 +1098,8 @@ function Bookings() {
               <h2 id="day-schedule-title">By day</h2>
               <p>
                 {visibleDayGroups.reduce((count, [, items]) => count + items.length, 0)}{" "}
-                appointments across {visibleDayGroups.length}{" "}
-                {visibleDayGroups.length === 1 ? "day" : "days"}.
+                appointments · {visibleDayGroups.length}{" "}
+                {visibleDayGroups.length === 1 ? "day" : "days"}
               </p>
             </div>
             <button
@@ -1027,7 +1144,10 @@ function Bookings() {
                     </header>
                     <ul className="workspace-day-group__list">
                       {items.map((r) => (
-                        <li key={r.id} className="workspace-day-booking">
+                        <li
+                          key={r.id}
+                          className={`workspace-day-booking${r.status === "cancelled" ? " workspace-day-booking--cancelled" : ""}`}
+                        >
                           <time dateTime={r.scheduled_at} className="workspace-day-booking__time">
                             {new Date(r.scheduled_at).toLocaleTimeString([], {
                               hour: "2-digit",
@@ -1035,10 +1155,13 @@ function Bookings() {
                             })}
                           </time>
                           <div className="min-w-0 flex-1">
-                            <p>{r.customer_name || "Customer booking"}</p>
+                            <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
                             <span>
                               {r.service?.name || "Booking"}
                               {r.staff ? ` · ${r.staff.display_name}` : ""}
+                            </span>
+                            <span className="workspace-booking-ref">
+                              {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
                             </span>
                           </div>
                           <BookingStatusControl
@@ -1058,7 +1181,7 @@ function Bookings() {
                               (change.isPending && change.variables?.id === r.id) ||
                               (cancel.isPending && cancel.variables?.id === r.id)
                             }
-                            className={`workspace-day-booking__status ${statusStyle[r.status as Status]}`}
+                            className="workspace-day-booking__status workspace-status-change"
                           />
                         </li>
                       ))}

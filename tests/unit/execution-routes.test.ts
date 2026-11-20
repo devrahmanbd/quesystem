@@ -211,15 +211,15 @@ describe("evidence map coverage", () => {
 describe("P0 TeamShell evidence", () => {
   const artifact = EXECUTION_PROOF_ARTIFACTS.find((a) => a.routeKey === "p0-teamshell")!;
 
-  it("carries the TeamShell and LiveWorkline identities", () => {
-    // The TeamShell is carried by the shell file, the Workline by its own;
-    // each file must carry at least one of the pair, and both tokens must
-    // appear across the artifact's files together.
+  it("carries the TeamShell identity (the workline strip left the header in Phase C)", () => {
+    // The shell file must carry TeamShell; LiveWorkline must NOT be in the
+    // shell's proof files — the strip now lives in the staff flow view's
+    // content, not the header.
     const sources = artifact.files.map((file) => codeOnly(read(file)));
     const carries = (token: string) =>
       sources.some((source) => source.includes(token.toLowerCase()));
     expect(carries("TeamShell")).toBe(true);
-    expect(carries("LiveWorkline")).toBe(true);
+    expect(carries("LiveWorkline")).toBe(false);
   });
 
   it("carries the prism contract version and the daily navigation order", () => {

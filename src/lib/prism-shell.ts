@@ -68,17 +68,18 @@ export const WORKSPACE_NAVIGATION_MODES = ["fixed-desktop-rail", "mobile-sheet"]
  *
  * Exactly four responsibilities, one per element group. Anything else in the
  * header is decorative at most and interactive at worst — both are audited.
+ *
+ * Phase C design direction: status pills left the header entirely. The
+ * fourth member is now the page's single primary action (Book on Today);
+ * workspace status lives in a status card inside the page content.
  * --------------------------------------------------------------------------- */
 
 export const HEADER_CLUSTER_MEMBERS = [
   "company-identity",
   "active-role",
   "account-profile-control",
-  "contextual-live-signal",
+  "primary-action",
 ] as const;
-
-/** The live signal is the workspace health/status chip (Phase 1.2 contract). */
-export const LIVE_SIGNAL_COMPONENT = "WorkspaceStatusChip";
 
 /* ---------------------------------------------------------------------------
  * 4. Content surfaces — mineral panels, not glass.

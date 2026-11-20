@@ -1,0 +1,236 @@
+/**
+ * Workspace calendar helpers — pure date math for the dashboard month grid.
+ *
+ * The calendar renders real bookings from `listMyBookings` (at most the 100
+ * most recent rows, the sanctioned query bound). All grouping uses the
+ * COMPANY calendar day: a booking's `scheduled_at` is an absolute
+ * timestamp, and the day it lands on is the day in the company timezone —
+ * the same company day the Today page reads, so the calendar default, the
+ * today marker, and the run sheet can never disagree about which day
+ * "today" is. No events are invented — a day with no loaded bookings renders
+ * empty, and a truncated load says so.
+ */
+
+import { companyLocalDateString } from "./decision-deck";
+
+/** The subset of a booking row the calendar reads. */
+export interface CalendarBookingLike {
+  id: string;
+  scheduled_at: string;
+  status: string;
+  customer_name?: string | null;
+  service?: { name?: string | null; duration_minutes?: number | null } | null;
+  staff?: { display_name?: string | null } | null;
+}
+
+export const WEEKDAY_HEADERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+/** Local `yyyy-mm-dd` key for a Date (operator-local day). */
+export function dayKeyOf(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** Local `yyyy-mm-dd` key for an ISO timestamp. */
+export function dayKeyOfIso(iso: string): string {
+  return dayKeyOf(new Date(iso));
+}
+
+/**
+ * Company-timezone `yyyy-mm-dd` key for an instant — the company day, not
+ * the UTC date and not the viewer's local date. One implementation shared
+ * with the decision deck (companyLocalDateString), so the calendar and the
+ * Today page can never disagree about which day "today" is.
+ */
+export const companyDayKey = companyLocalDateString;
+
+/** Company-timezone `yyyy-mm-dd` key for an ISO timestamp. */
+export function dayKeyOfIsoInTimezone(iso: string, timezone: string | null): string {
+  return companyLocalDateString(timezone, new Date(iso));
+}
+
+/** "November 2026" for a month cursor. */
+export function monthTitle(year: number, month: number): string {
+  return new Date(year, month, 1).toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+}
+
+/** "Thursday, November 20, 2026" for a day key. */
+export function dayTitle(key: string): string {
+  return new Date(`${key}T12:00:00`).toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+/** Shift a day key by delta days (operator-local). */
+export function addDays(key: string, delta: number): string {
+  const d = new Date(`${key}T12:00:00`);
+  d.setDate(d.getDate() + delta);
+  return dayKeyOf(d);
+}
+
+/** Monday-first week containing a day key: 7 day keys, Mon-Sun. */
+export function weekKeysOf(key: string): string[] {
+  const d = new Date(`${key}T12:00:00`);
+  const offset = (d.getDay() + 6) % 7; // Mon 0 … Sun 6
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - offset);
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(monday);
+    day.setDate(monday.getDate() + i);
+    return dayKeyOf(day);
+  });
+}
+
+/** "Nov 16 – 22, 2026" for a week; a week spanning months reads both. */
+export function weekTitle(keys: readonly string[]): string {
+  const first = new Date(`${keys[0]}T12:00:00`);
+  const last = new Date(`${keys[keys.length - 1]}T12:00:00`);
+  const sameMonth =
+    first.getMonth() === last.getMonth() && first.getFullYear() === last.getFullYear();
+  const firstPart = first.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const lastPart = last.toLocaleDateString(
+    undefined,
+    sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" },
+  );
+  return `${firstPart} – ${lastPart}, ${last.getFullYear()}`;
+}
+
+export interface StaffLane<T extends CalendarBookingLike> {
+  staffName: string;
+  rows: T[];
+}
+
+/**
+ * Group a day's bookings into staff lanes, time-ordered within each lane.
+ * Bookings without staff go in an "Unassigned" lane, always last; named
+ * lanes sort alphabetically.
+ */
+export function staffLanes<T extends CalendarBookingLike>(
+  rows: readonly T[],
+): StaffLane<T>[] {
+  const lanes = new Map<string, T[]>();
+  for (const row of rows) {
+    const name = row.staff?.display_name?.trim() || "Unassigned";
+    const list = lanes.get(name);
+    if (list) list.push(row);
+    else lanes.set(name, [row]);
+  }
+  const out = [...lanes.entries()].map(([staffName, laneRows]) => ({
+    staffName,
+    rows: [...laneRows].sort(
+      (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at),
+    ),
+  }));
+  out.sort(
+    (a, b) =>
+      (a.staffName === "Unassigned" ? 1 : 0) - (b.staffName === "Unassigned" ? 1 : 0) ||
+      a.staffName.localeCompare(b.staffName),
+  );
+  return out;
+}
+
+/** Shift a {year, month} cursor by delta months (month is 0-based). */
+export function addMonths(
+  year: number,
+  month: number,
+  delta: number,
+): { year: number; month: number } {
+  const total = year * 12 + month + delta;
+  return { year: Math.floor(total / 12), month: ((total % 12) + 12) % 12 };
+}
+
+export interface MonthCell {
+  date: Date;
+  key: string;
+  inMonth: boolean;
+  isToday: boolean;
+}
+
+/**
+ * Monday-first month grid. Returns 5 or 6 weeks of 7 cells; leading and
+ * trailing cells belong to the adjacent months. Weeks start on Monday, the
+ * working week's first day for appointment businesses.
+ */
+export function buildMonthGrid(year: number, month: number, today = new Date()): MonthCell[][] {
+  const first = new Date(year, month, 1);
+  // JS getDay: 0 = Sunday. Monday-first offset: Mon 0 … Sun 6.
+  const leadDays = (first.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const totalCells = Math.ceil((leadDays + daysInMonth) / 7) * 7;
+  const todayKey = dayKeyOf(today);
+  const cells: MonthCell[] = [];
+  for (let i = 0; i < totalCells; i++) {
+    const date = new Date(year, month, 1 - leadDays + i);
+    const key = dayKeyOf(date);
+    cells.push({ date, key, inMonth: date.getMonth() === month, isToday: key === todayKey });
+  }
+  const weeks: MonthCell[][] = [];
+  for (let w = 0; w < cells.length; w += 7) weeks.push(cells.slice(w, w + 7));
+  return weeks;
+}
+
+/**
+ * Group bookings by their operator-local day. Rows inside a day sort by
+ * scheduled time ascending. Rows with an unparseable timestamp are dropped
+ * (they cannot be placed on a calendar honestly).
+ */
+export function groupBookingsByDay<T extends CalendarBookingLike>(
+  rows: readonly T[],
+): Map<string, T[]> {
+  const byDay = new Map<string, T[]>();
+  for (const row of rows) {
+    if (!row || typeof row.scheduled_at !== "string") continue;
+    const when = Date.parse(row.scheduled_at);
+    if (Number.isNaN(when)) continue;
+    const key = dayKeyOf(new Date(when));
+    const list = byDay.get(key);
+    if (list) list.push(row);
+    else byDay.set(key, [row]);
+  }
+  for (const list of byDay.values()) {
+    list.sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
+  }
+  return byDay;
+}
+
+/**
+ * Group bookings by their COMPANY day (the booking's `scheduled_at` in the
+ * company timezone). This is the dashboard grouping rule: the month grid,
+ * the selected-day agenda, and the Today run sheet all read the same
+ * company day. Rows inside a day sort by scheduled time ascending. Rows
+ * with an unparseable timestamp are dropped (they cannot be placed on a
+ * calendar honestly). The local-day variant (groupBookingsByDay) remains
+ * for callers that genuinely need the viewer's own clock.
+ */
+export function groupBookingsByDayInTimezone<T extends CalendarBookingLike>(
+  rows: readonly T[],
+  timezone: string | null,
+): Map<string, T[]> {
+  const byDay = new Map<string, T[]>();
+  for (const row of rows) {
+    if (!row || typeof row.scheduled_at !== "string") continue;
+    const when = Date.parse(row.scheduled_at);
+    if (Number.isNaN(when)) continue;
+    const key = dayKeyOfIsoInTimezone(row.scheduled_at, timezone);
+    const list = byDay.get(key);
+    if (list) list.push(row);
+    else byDay.set(key, [row]);
+  }
+  for (const list of byDay.values()) {
+    list.sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
+  }
+  return byDay;
+}
+
+/** Local short time for a booking timestamp, e.g. "2:00 PM". */
+export function formatBookingTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}

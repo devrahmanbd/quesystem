@@ -1,10 +1,25 @@
 /**
  * Booking operations visibility — P1 read-only facade.
  *
- * This endpoint deliberately returns only tenant-scoped aggregates and a
- * bounded, identity-free lifecycle signal. It never returns booking ids,
- * customer data, reminder delivery targets, provider details, task content,
- * task references, or controls that change operational state.
+ * This endpoint returns only tenant-scoped aggregates and a bounded
+ * lifecycle signal. It never returns booking ids, reminder delivery
+ * targets, provider details, task content, task references, or controls
+ * that change operational state.
+ *
+ * Phase C: the lifecycle signal names the customer and service of each
+ * recent event. The surface is owner-only (see
+ * resolveBookingOperationsCompanyId), and the same owner already sees
+ * customer names in the bookings table on the same page — naming the
+ * rows only makes identical-looking events distinguishable (two
+ * cancellations in the same minute rendered as the same row twice).
+ * Reminder and follow-up sections stay aggregate-only.
+ *
+ * Phase C follow-up: the lifecycle signal reads the event ledger
+ * (`booking_lifecycle_events`), so each row carries its own event time
+ * (`created_at`). It used to read `bookings.updated_at` — a batch touch
+ * (seed/migration) stamps every row with one shared instant, which the
+ * timeline then rendered as the same timestamp on every row. A row with
+ * no recorded event has no row here; times are never fabricated.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -36,15 +51,31 @@ export interface BookingOperationsSnapshot {
   lifecycle: {
     status: BookingOperationsSectionStatus;
     unavailableReason: string | null;
-    recent: Array<{ occurredAt: string; status: LifecycleStatus }>;
+    recent: Array<{
+      occurredAt: string;
+      status: LifecycleStatus;
+      customerName: string | null;
+      serviceName: string | null;
+    }>;
   };
   reminders: {
     status: BookingOperationsSectionStatus;
     unavailableReason: string | null;
     scheduledSoon: number;
     pending: number;
+    sent: number;
     failed: number;
     suppressed: number;
+    cancelled: number;
+    // The unit is reminder messages, not bookings: one booking spawns
+    // several reminder rows (waves × channels), so the five status counts
+    // sum to `total`, and `total` is scoped by `bookingsWithReminders`.
+    // Showing only a subset (as before) made the numbers uncheckable.
+    total: number;
+    bookingsWithReminders: number;
+    // True when the 250-row cap was hit: the counts are then a prefix
+    // sample (oldest scheduled first), not the whole table.
+    capped: boolean;
     earliestScheduledAt: string | null;
     windowHours: number;
   };
@@ -159,8 +190,13 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
         unavailableReason: null,
         scheduledSoon: 0,
         pending: 0,
+        sent: 0,
         failed: 0,
         suppressed: 0,
+        cancelled: 0,
+        total: 0,
+        bookingsWithReminders: 0,
+        capped: false,
         earliestScheduledAt: null,
         windowHours: BOOKING_OPERATIONS_REMINDER_WINDOW_HOURS,
       },
@@ -176,23 +212,48 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
       fetchedAt: now.toISOString(),
     };
 
+    // Lifecycle activity comes from the event ledger, not from bookings:
+    // each event row carries its own created_at (the time the transition
+    // happened), its next_status, and the booking it belongs to (for the
+    // customer/service names). bookings.updated_at is NOT an event time —
+    // one batch touch stamps every booking with the same instant, which is
+    // exactly the shared-timestamp defect this replaced. A booking with no
+    // recorded event simply has no row; no timestamp is ever fabricated.
     try {
       const { data, error } = await supabase
-        .from("bookings")
-        .select("status, updated_at")
+        .from("booking_lifecycle_events")
+        .select("created_at, next_status, booking:bookings(customer_name, service:services(name))")
         .eq("company_id", companyId)
-        .order("updated_at", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(BOOKING_OPERATIONS_LIFECYCLE_LIMIT);
       if (error) throw error;
       snapshot.lifecycle.recent = Array.isArray(data)
         ? data
-            .map((row: Record<string, unknown>) => ({
-              occurredAt: typeof row.updated_at === "string" ? row.updated_at : "",
-              status: row.status,
-            }))
+            .map((row: Record<string, unknown>) => {
+              const booking = row.booking as {
+                customer_name?: string | null;
+                service?: { name?: string | null } | null;
+              } | null;
+              const service = booking?.service as { name?: string | null } | null;
+              return {
+                occurredAt: typeof row.created_at === "string" ? row.created_at : "",
+                status: row.next_status,
+                customerName:
+                  typeof booking?.customer_name === "string"
+                    ? booking.customer_name
+                    : null,
+                serviceName: service?.name ?? null,
+              };
+            })
             .filter(
-              (row): row is { occurredAt: string; status: LifecycleStatus } =>
-                row.occurredAt.length > 0 && isLifecycleStatus(row.status),
+              (
+                row,
+              ): row is {
+                occurredAt: string;
+                status: LifecycleStatus;
+                customerName: string | null;
+                serviceName: string | null;
+              } => row.occurredAt.length > 0 && isLifecycleStatus(row.status),
             )
             .slice(0, BOOKING_OPERATIONS_LIFECYCLE_LIMIT)
         : [];
@@ -205,19 +266,26 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
     try {
       const { data, error } = await supabase
         .from("reminders")
-        .select("status, scheduled_at")
+        .select("status, scheduled_at, booking_id")
         .eq("company_id", companyId)
         .order("scheduled_at", { ascending: true })
         .limit(BOOKING_OPERATIONS_REMINDER_LIMIT);
       if (error) throw error;
       const rows = Array.isArray(data) ? data : [];
       const futureTimes: string[] = [];
+      const reminderBookingIds = new Set<string>();
       for (const row of rows as Array<Record<string, unknown>>) {
         const status = typeof row.status === "string" ? row.status : "";
         const scheduledAt = typeof row.scheduled_at === "string" ? row.scheduled_at : null;
         if (status === "pending") snapshot.reminders.pending += 1;
+        if (status === "sent") snapshot.reminders.sent += 1;
         if (status === "failed") snapshot.reminders.failed += 1;
         if (status === "suppressed") snapshot.reminders.suppressed += 1;
+        if (status === "cancelled") snapshot.reminders.cancelled += 1;
+        snapshot.reminders.total += 1;
+        if (typeof row.booking_id === "string" && row.booking_id) {
+          reminderBookingIds.add(row.booking_id);
+        }
         if (!scheduledAt) continue;
         const scheduledTime = new Date(scheduledAt).getTime();
         if (scheduledTime >= now.getTime() && scheduledTime <= windowEnd.getTime()) {
@@ -225,6 +293,8 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
           futureTimes.push(scheduledAt);
         }
       }
+      snapshot.reminders.bookingsWithReminders = reminderBookingIds.size;
+      snapshot.reminders.capped = rows.length >= BOOKING_OPERATIONS_REMINDER_LIMIT;
       snapshot.reminders.earliestScheduledAt = futureTimes.sort()[0] ?? null;
     } catch {
       snapshot.reminders.status = "unavailable";
