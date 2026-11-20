@@ -1,14 +1,14 @@
 # QUE Decision Deck — Source of Truth
 
 **Release phase:** Recovery Plan Phase 5.1  
-**Contract:** `DECISION_DECK_CONTRACT_VERSION = "5.1.0"`  
+**Contract:** `DECISION_DECK_CONTRACT_VERSION = "5.2.0"`  
 **Primary sources:** `src/lib/decision-deck.ts`, `src/lib/decision-deck.functions.ts`, `src/components/decision-deck.tsx`, `src/routes/_authenticated/dashboard.index.tsx`, `src/lib/workspace-buckets.server.ts`, `src/lib/workspace-diagnostics.server.ts`, `src/lib/workspace-health.functions.ts`, `src/styles.css`, and `tests/unit/decision-deck.test.ts`.
 
 ## Product question and persona boundary
 
 The Decision Deck is the owner’s home surface. Its question is: **“What is the one operational decision that matters first?”** It is not a reporting dashboard, a revenue forecast, a growth scorecard, or a staff queue. The owner route leads with one real priority and then provides the minimum chronological run sheet needed to execute the day.
 
-The staff persona does not receive owner decision data through this surface. Staff use the separate Flow View contract. Customer records remain in the customer context. The owner deck’s server function resolves the authorized owner company before reading booking evidence and returns a content-free, identity-free operational wire.
+The staff persona does not receive owner decision data through this surface. Staff use the separate Flow View contract. Customer records remain in the customer context. The owner deck’s server function resolves the authorized owner company before reading booking evidence and returns a name-carrying operational wire: the run-sheet rows carry the booking's real customer name and booking id, and nothing else customer-identifying.
 
 ## Decision derivation contract
 
@@ -26,9 +26,9 @@ The deck does not expose revenue, growth, ratings, income, profit, conversion, o
 
 ## Privacy-safe wire and run sheet
 
-The server payload is bounded to decision priority and kind, verified counts, conflict state, timestamps, partial-data state, and an identity-free run sheet. Run-sheet rows are capped at `RUN_SHEET_MAX_ROWS`, sorted chronologically, and carry only the literal `Customer booking` label, service name, duration, staff display name, schedule, and sanctioned status. The run sheet and the upcoming count are scoped to the company calendar day, and the heading date renders in the company timezone, so the schedule and the counts can never disagree about which day "today" is. Customer names, email addresses, phone numbers, notes, question answers, and similar contact fields are prohibited from both the server select and component render path.
+The server payload is bounded to decision priority and kind, verified counts, conflict state, timestamps, partial-data state, and a name-carrying run sheet. Run-sheet rows are capped at `RUN_SHEET_MAX_ROWS`, sorted chronologically, and carry the booking's real customer name (null when the booking has none — the component falls back to the literal `Customer booking` label, never a fabricated name), the booking id (the short reference is the first 8, the same form the bookings page shows), service name, duration, staff display name, schedule, and sanctioned status. The run sheet and the upcoming count are scoped to the company calendar day, and the heading date renders in the company timezone, so the schedule and the counts can never disagree about which day "today" is. Email addresses, phone numbers, notes, question answers, and similar contact fields are prohibited from both the server select and component render path.
 
-A pending row receives the safe action **Review booking**. A confirmed row receives **On track**. Other statuses receive **No action**. A confirmed or completed row whose time has passed reads **Done** instead of vanishing from the day; a pending row in the past still reads **Review booking**. The conflict banner names the overlapping bookings (staff, service, times), and the involved run-sheet rows carry an **Overlap** flag. No row creates a contact workflow or invents an operation that the backend does not authorize.
+A pending row receives the safe action **Review booking**. A confirmed row receives **On track**. Other statuses receive **No action**. A confirmed or completed row whose time has passed renders dimmed with no action control instead of vanishing from the day (done is a state, not a button); a pending row in the past still reads **Review booking**. The conflict banner names the overlapping bookings (staff, service, times), and the involved run-sheet rows carry an **Overlap** flag. No row creates a contact workflow or invents an operation that the backend does not authorize.
 
 ## Resilience, rate limits, and diagnostics
 
@@ -42,7 +42,7 @@ The owner must be able to identify the lead decision, why it matters, the single
 
 ## Acceptance evidence
 
-Phase 5.1 is accepted when the typed contract remains versioned at `5.1.0`; the dashboard home leads with `DecisionDeck` for owners; the owner endpoint is authenticated, rate-limited, retried, classified, and logged; the wire is privacy-safe and bounded; the decision priorities and route destinations remain closed; vanity metrics cannot enter the deck; the run sheet is chronological and capped; refresh remains within the governed band; the Workline is context rather than a pulse-card grid; and the five primary surfaces are deliberate: loading, partial/error, empty onboarding, calm with work, and actionable decision states.
+Phase 5.1 is accepted when the typed contract remains versioned at `5.2.0`; the dashboard home leads with `DecisionDeck` for owners; the owner endpoint is authenticated, rate-limited, retried, classified, and logged; the wire is privacy-safe and bounded; the decision priorities and route destinations remain closed; vanity metrics cannot enter the deck; the run sheet is chronological and capped; refresh remains within the governed band; the Workline is context rather than a pulse-card grid; and the five primary surfaces are deliberate: loading, partial/error, empty onboarding, calm with work, and actionable decision states.
 
 `tests/unit/decision-deck.test.ts` is the release gate. It audits the contract, copy, tone vocabulary, route closure, vanity-metric exclusion, privacy fields, run-sheet rules, momentum derivation, refresh policy, server resilience wiring, rate-limit registration, health diagnostics, component wiring, stylesheet surface, and TODO attribution.
 
