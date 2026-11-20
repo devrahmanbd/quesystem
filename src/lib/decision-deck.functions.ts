@@ -171,6 +171,9 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       });
       // Without a company there is no deck: an empty surface beats a
       // fabricated one, and the health layer gets the failure class.
+      // primaryFailed/sheetFailed stay false — the deck is empty, not
+      // failed (there is nothing to count or schedule); partial: true
+      // already marks it incomplete.
       return {
         companyName: null,
         priority: "calm" as DecisionPriority,
@@ -182,6 +185,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         isEmpty: true,
         runSheet: [],
         partial: true,
+        primaryFailed: false,
+        sheetFailed: false,
         fetchedAt: new Date().toISOString(),
       } satisfies OwnerDecisionDeck;
     }
@@ -198,6 +203,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         isEmpty: true,
         runSheet: [],
         partial: true,
+        primaryFailed: false,
+        sheetFailed: false,
         fetchedAt: new Date().toISOString(),
       } satisfies OwnerDecisionDeck;
     }
