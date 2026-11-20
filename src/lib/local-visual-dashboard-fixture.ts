@@ -118,6 +118,8 @@ export const LOCAL_VISUAL_DECISION_DECK = {
   nextConfirmedAt: runSheet[1].scheduledAt,
   runSheet,
   partial: false,
+  primaryFailed: false,
+  sheetFailed: false,
   fetchedAt: new Date().toISOString(),
 };
 

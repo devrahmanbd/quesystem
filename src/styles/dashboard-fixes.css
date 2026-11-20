@@ -385,3 +385,75 @@
 .que-workspace .workspace-daily-actions::after {
   content: none;
 }
+
+/* ---------------------------------------------------------------------------
+ * Today (Phase C design direction).
+ *
+ * - Quick actions are three SEPARATE equal-height tiles, each its own card
+ *   with its own chevron. The base layer renders them as borderless
+ *   segments inside one shared bordered container (gap 0, divider lines);
+ *   the container is neutralised here and each action becomes a card.
+ * - "Next confirmed" renders as a clean row: the L-shaped corner bracket
+ *   (.workspace-atlas-evidence__line, border-left + border-bottom) is
+ *   removed from the component, and its grid column goes with it.
+ * - The in-content status card (replaces the header chip): full message,
+ *   always fully visible, with a working Refresh action.
+ * --------------------------------------------------------------------------- */
+.que-workspace .workspace-daily-actions {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.que-workspace .workspace-daily-actions__list {
+  gap: 0.75rem;
+}
+
+.que-workspace .workspace-daily-action {
+  min-height: 4.5rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: var(--ws-surface);
+  padding: 0.875rem 1rem;
+}
+
+.que-workspace .workspace-daily-action + .workspace-daily-action {
+  border-left: 1px solid var(--ws-border);
+}
+
+.que-workspace .workspace-daily-action:hover {
+  background: var(--ws-surface);
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .que-workspace .workspace-daily-actions__list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.que-workspace .workspace-atlas-evidence__next {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workspace-deck__status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: var(--ws-surface);
+  padding: 0.875rem 1rem;
+}
+
+.workspace-deck__status p {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  color: var(--ws-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
