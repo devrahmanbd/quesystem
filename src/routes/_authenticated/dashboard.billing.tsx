@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { getMySubscription, listPlans, openBillingPortal } from "@/lib/admin.functions";
+import { planFeatureLabel } from "@/lib/plan-features";
 
 export const Route = createFileRoute("/_authenticated/dashboard/billing")({
   component: BillingPage,
@@ -78,7 +79,7 @@ function BillingPage() {
                   <li>Staff: {p.max_staff ?? "Unlimited"}</li>
                   {Object.entries(p.features ?? {}).map(([k, v]) => (
                     <li key={k}>
-                      {k}: {v ? "✓" : "—"}
+                      {planFeatureLabel(k)}: {v ? "✓" : "—"}
                     </li>
                   ))}
                 </ul>
