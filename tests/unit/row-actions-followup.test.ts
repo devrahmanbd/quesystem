@@ -179,3 +179,69 @@ describe("billing marks are consistent across all four cards", () => {
     expect(css).toContain("color: var(--ds-muted);");
   });
 });
+
+/**
+ * Phase C follow-up-3 (Worker C, polish): the five status tiles sum to
+ * the total, but the "Scheduled in 48h" tile sat in the same grid, so
+ * adding all six tiles gave 59 against a total of 47. The due-soon
+ * count is a time-window count that overlaps the statuses, not a sixth
+ * status — it now lives in its own separated group below the grid.
+ * Billing rows likewise drifted card to card because descriptions wrap
+ * to different lengths (and the allowance lines differ per plan), so
+ * every billing row now takes the same fixed minimum height.
+ */
+describe("reminder due-soon count is a separate axis from the status tiles", () => {
+  const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
+  const css = read("src/styles/dashboard-fixes.css");
+
+  it("keeps exactly the five status tiles in the metrics grid", () => {
+    const grid = bookings.split(
+      '<dl className="workspace-booking-operations__metrics">',
+    )[1];
+    expect(grid).toBeDefined();
+    const gridBody = grid.split("</dl>")[0];
+    for (const label of ["Pending", "Sent", "Failed", "Suppressed", "Cancelled"]) {
+      expect(gridBody).toContain(`<dt>${label}</dt>`);
+    }
+    expect(gridBody).not.toContain("Scheduled in");
+    expect(gridBody).not.toContain("scheduledSoon");
+  });
+
+  it("renders the due-soon count in its own labelled group, not added to the total", () => {
+    expect(bookings).toContain("workspace-booking-operations__soon");
+    expect(bookings).toContain("Due soon — a different count");
+    expect(bookings).toContain("{reminders.scheduledSoon}");
+    expect(bookings).toContain("{reminders.windowHours}h");
+    expect(bookings).toContain("not added to the total");
+    // The scope line and the five status values are untouched.
+    expect(bookings).toContain("reminders.total");
+    expect(bookings).toContain("reminders.bookingsWithReminders");
+  });
+
+  it("separates the due-soon group visually from the tile grid", () => {
+    const block = css.split(
+      ".que-workspace .workspace-booking-operations__soon {",
+    )[1];
+    expect(block).toBeDefined();
+    expect(block.split("}")[0]).toContain("border-top: 1px solid var(--ds-line);");
+    expect(css).toContain(
+      ".que-workspace .workspace-booking-operations__soon-label {",
+    );
+    expect(css).toContain(
+      ".que-workspace .workspace-booking-operations__soon-note {",
+    );
+  });
+});
+
+describe("billing feature rows align across cards", () => {
+  const css = read("src/styles/dashboard-fixes.css");
+
+  it("gives every billing row the same fixed minimum height", () => {
+    const block = css.split(".que-workspace .workspace-billing-feature {")[1];
+    expect(block).toBeDefined();
+    const body = block.split("}")[0];
+    expect(body).toContain("min-height:");
+    // The mark aligns to the first line of a wrapped row.
+    expect(body).toContain("align-items: flex-start;");
+  });
+});
