@@ -55,6 +55,29 @@ describe("dashboard UI fixes", () => {
     expect(billing).not.toContain("{k}:");
   });
 
+  it("the book page uses brand blue, a real step indicator, and no seconds", () => {
+    const book = read("src/routes/u.$slug.book.tsx");
+    // Scoped to the book page root only: the tenant accent stays on the
+    // public profile page.
+    expect(book).toContain('"--primary": "#2459F3"');
+    expect(book).toContain('"--ring": "#2459F3"');
+    // Numbered steps with a connecting line, not slash-separated text.
+    expect(book).toContain('aria-label="Booking progress"');
+    expect(book).toContain("rounded-full border");
+    expect(book).toContain("h-px flex-1");
+    expect(book).not.toContain("{i + 1}. {t(`book.step.${s}` as any)}");
+    // Event dates without seconds.
+    expect(book).toContain("fmtDateTime(s.event_start_at)");
+    expect(book).not.toContain("new Date(s.event_start_at).toLocaleString()");
+  });
+
+  it("the public shell Book Now button has no double ring, and the chat launcher is brand blue", () => {
+    const shell = read("src/components/public/tenant-public-shell.tsx");
+    expect(shell).not.toContain("ring-2 ring-primary ring-offset-2 ring-offset-background");
+    const chat = read("src/components/ai/support-chat-widget.tsx");
+    expect(chat).toContain("rounded-full bg-[#2459F3]");
+  });
+
   it("billing cards align CTAs and offer a real upgrade path", () => {
     const billing = read("src/routes/_authenticated/dashboard.billing.tsx");
     // Equal-height cards with the CTA pinned to the bottom.

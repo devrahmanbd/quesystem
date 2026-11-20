@@ -2,7 +2,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
 import { resolveGovernedBookingEmbedFramePolicy } from "@/lib/governed-booking-embeds.functions";
 import { track } from "@/lib/analytics";
@@ -332,6 +332,9 @@ function BookingPage() {
     }
   }
 
+  const stepOrder: Step[] = ["service", "staff", "slot", "details"];
+  const stepIndex = step === "done" ? stepOrder.length : stepOrder.indexOf(step);
+
   const bookingContent = (
     <main
       className={
@@ -343,24 +346,43 @@ function BookingPage() {
         </p>
         <h1 className="mt-3 font-display text-4xl">{t("book.title")}</h1>
 
-        <ol
-          className="mt-8 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground"
-          aria-label="Booking progress"
-        >
-          {(["service", "staff", "slot", "details"] as Step[]).map((s, i) => (
-            <li
-              key={s}
-              className={step === s ? "text-foreground" : ""}
-              aria-current={step === s ? "step" : undefined}
-            >
-              {i + 1}. {t(`book.step.${s}` as any)}
-              {i < 3 && (
-                <span className="mx-2" aria-hidden="true">
-                  /
+        <ol className="mt-8 flex items-center text-xs" aria-label="Booking progress">
+          {stepOrder.map((s, i) => {
+            const done = i < stepIndex;
+            const current = step === s;
+            return (
+              <li
+                key={s}
+                className={i < 3 ? "flex flex-1 items-center" : "flex items-center"}
+                aria-current={current ? "step" : undefined}
+              >
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
+                    current
+                      ? "border-[#2459F3] bg-[#2459F3] text-white"
+                      : done
+                        ? "border-[#2459F3] bg-[#2459F3]/10 text-[#2459F3]"
+                        : "border-border bg-background text-muted-foreground"
+                  }`}
+                >
+                  {done ? "✓" : i + 1}
                 </span>
-              )}
-            </li>
-          ))}
+                <span
+                  className={`ml-2 whitespace-nowrap ${
+                    current ? "font-semibold text-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  {t(`book.step.${s}` as any)}
+                </span>
+                {i < 3 && (
+                  <span
+                    className={`mx-2 h-px flex-1 ${done ? "bg-[#2459F3]" : "bg-border"}`}
+                    aria-hidden="true"
+                  />
+                )}
+              </li>
+            );
+          })}
         </ol>
 
         <div className="mt-8 rounded-2xl border border-border bg-card p-6 md:p-8">
@@ -396,7 +418,7 @@ function BookingPage() {
                           )}
                           {s.is_event && s.event_start_at ? (
                             <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
-                              {new Date(s.event_start_at).toLocaleString()}
+                              {fmtDateTime(s.event_start_at)}
                             </p>
                           ) : (
                             <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">
@@ -789,8 +811,15 @@ function BookingPage() {
       </main>
     );
 
+    // Book page only: the booking flow uses the QUE brand blue for its
+    // primary actions instead of the tenant accent (the tenant accent still
+    // applies on the public profile page, which has no override).
     return (
-      <div ref={rootRef} className={isEmbed ? "bg-background" : "min-h-screen bg-background"}>
+      <div
+        ref={rootRef}
+        className={isEmbed ? "bg-background" : "min-h-screen bg-background"}
+        style={{ "--primary": "#2459F3", "--ring": "#2459F3" } as CSSProperties}
+      >
         {isEmbed && !embedPolicy.isActive ? (
           <main className="container-editorial max-w-xl py-10" aria-labelledby="embed-unavailable-title">
             <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
