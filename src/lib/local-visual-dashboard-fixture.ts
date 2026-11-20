@@ -110,9 +110,11 @@ const runSheet: DecisionRunSheetRow[] = [
 
 export const LOCAL_VISUAL_DECISION_DECK = {
   companyName: "Atlas Preview Workspace",
+  companyTimezone: "UTC",
   priority: "awaiting-confirmation" as const,
   awaitingCount: 1,
   hasConflict: false,
+  conflictRows: [],
   isEmpty: false,
   upcomingCount: 3,
   nextConfirmedAt: runSheet[1].scheduledAt,

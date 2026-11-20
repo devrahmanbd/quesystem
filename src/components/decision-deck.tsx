@@ -130,7 +130,14 @@ function DecisionLead({
   counts,
 }: {
   priority: "awaiting-confirmation" | "capacity-conflict" | "calm";
-  counts: { isEmpty: boolean; hasUpcoming: boolean; awaitingCount: number; hasConflict: boolean };
+  counts: {
+    isEmpty: boolean;
+    hasUpcoming: boolean;
+    awaitingCount: number;
+    hasConflict: boolean;
+    /** The confirmed bookings a genuine overlap involves — the banner names these. */
+    conflictRows: DecisionRunSheetRow[];
+  };
 }) {
   const kind = decisionKindFor(priority, {
     isEmpty: counts.isEmpty,
@@ -161,11 +168,13 @@ function DecisionLead({
   // kinds show their data as a fragment (count + label, no period); the
   // calm kinds keep the governed `why` verbatim in the card's tooltip —
   // the title + action already say everything the calm screen needs.
+  // The conflict kind names the bookings themselves — a banner that says
+  // "two bookings overlap" without saying which two is not actionable.
   const whyLine =
     kind === "confirm-bookings"
       ? `${counts.awaitingCount} booking${counts.awaitingCount === 1 ? "" : "s"} awaiting confirmation`
       : kind === "resolve-conflict" && counts.hasConflict
-        ? "A scheduling conflict needs review"
+        ? (conflictSummary(counts.conflictRows) ?? "A scheduling conflict needs review")
         : null;
   return (
     <div
@@ -210,21 +219,65 @@ function formatWhen(value: string) {
 }
 
 /**
+ * The "Today" heading date in the company timezone, so the heading and the
+ * day-scoped run sheet can never disagree about which day "today" is. The
+ * server validates the zone; an unknown value falls back to the browser's
+ * local date rather than throwing during render.
+ */
+function formatHeaderDate(timezone: string | null): string {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      ...(timezone ? { timeZone: timezone } : {}),
+    }).format(new Date());
+  } catch {
+    return headerDateFormatter.format(new Date());
+  }
+}
+
+/**
+ * Names the conflicting bookings for the banner, e.g.
+ * "Staff A — Consultation 4:00 PM overlaps Consultation 4:30 PM".
+ * The server returns the involved rows chronologically, and the first two
+ * always overlap each other (see findOverlappingCandidates), so they are
+ * the pair to name; further involved rows are counted, not listed.
+ */
+function conflictSummary(rows: DecisionRunSheetRow[]): string | null {
+  if (rows.length < 2) return null;
+  const [first, second] = rows;
+  const label = (row: DecisionRunSheetRow) =>
+    `${row.serviceName || "Customer booking"} ${timeFormatter.format(new Date(row.scheduledAt))}`;
+  const staff = first.staffDisplayName || second.staffDisplayName;
+  const extra = rows.length > 2 ? ` · +${rows.length - 2} more` : "";
+  return `${staff ? `${staff} — ` : ""}${label(first)} overlaps ${label(second)}${extra}`;
+}
+
+/**
  * Run sheet — the main work surface. Chronological, bounded, identity-free.
  * Rows are deliberate list items (no table, no reordering animation): a
- * status line, not a data console.
+ * status line, not a data console. A row whose time has passed renders as
+ * past/done ("Done", dimmed) instead of vanishing: the sheet is the whole
+ * company day, not just the hours ahead. Rows the conflict probe found
+ * carry an "Overlap" flag in place, beside the action that reviews them.
  */
 function RunSheet({
   rows,
   sheetFailed,
+  conflictIds,
   onRetry,
 }: {
   rows: DecisionRunSheetRow[];
   /** The schedule query failed: show an error with retry, never "empty". */
   sheetFailed: boolean;
+  /** Ids of the rows involved in a genuine overlap (empty when none). */
+  conflictIds: ReadonlySet<string>;
   onRetry: () => void;
 }) {
   const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
+  const nowMs = Date.now();
 
   return (
     <section
@@ -284,8 +337,18 @@ function RunSheet({
                   : row.status === "cancelled"
                     ? "workspace-status workspace-status--muted"
                     : "workspace-status workspace-status--info";
+            // Past rows stay visible as done work. A past pending row still
+            // needs review, so only settled rows (confirmed/completed) read
+            // as done — a pending row in the past is overdue, not finished.
+            const isPast = Date.parse(row.scheduledAt) < nowMs;
+            const isDone =
+              isPast && (row.status === "confirmed" || row.status === "completed");
+            const isConflict = conflictIds.has(row.id);
             return (
-              <li key={row.id} className="workspace-run-sheet-row">
+              <li
+                key={row.id}
+                className={`workspace-run-sheet-row${isDone ? " workspace-run-sheet-row--past" : ""}`}
+              >
                 <div className="workspace-run-sheet-row__time">
                   <time dateTime={row.scheduledAt}>{when.time}</time>
                 </div>
@@ -300,8 +363,13 @@ function RunSheet({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  {isConflict && (
+                    <span className="workspace-status workspace-status--attention">Overlap</span>
+                  )}
                   <span className={statusTone}>{statusLabel}</span>
-                  <span className="workspace-run-sheet-row__action">{nextSafeActionFor(row)}</span>
+                  <span className="workspace-run-sheet-row__action">
+                    {isDone ? "Done" : nextSafeActionFor(row)}
+                  </span>
                 </div>
               </li>
             );
@@ -590,7 +658,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
       <header className="ws-page-header">
         <div>
           <h1>Today at {workspaceName}</h1>
-          <p className="ws-page-header__date">{headerDateFormatter.format(new Date())}</p>
+          <p className="ws-page-header__date">{formatHeaderDate(deck?.companyTimezone ?? null)}</p>
         </div>
         {updatedAt && (
           <div className="ws-page-header__pills">
@@ -652,6 +720,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
                 hasUpcoming: deck.upcomingCount > 0,
                 awaitingCount: deck.awaitingCount,
                 hasConflict: deck.hasConflict,
+                conflictRows: deck.conflictRows ?? [],
               }}
             />
           </div>
@@ -662,6 +731,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
         <RunSheet
           rows={deck?.runSheet ?? []}
           sheetFailed={deck?.sheetFailed ?? false}
+          conflictIds={new Set((deck?.conflictRows ?? []).map((row) => row.id))}
           onRetry={() => void refetch()}
         />
       </div>

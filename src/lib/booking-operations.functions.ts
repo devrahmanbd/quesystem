@@ -13,6 +13,13 @@
  * rows only makes identical-looking events distinguishable (two
  * cancellations in the same minute rendered as the same row twice).
  * Reminder and follow-up sections stay aggregate-only.
+ *
+ * Phase C follow-up: the lifecycle signal reads the event ledger
+ * (`booking_lifecycle_events`), so each row carries its own event time
+ * (`created_at`). It used to read `bookings.updated_at` — a batch touch
+ * (seed/migration) stamps every row with one shared instant, which the
+ * timeline then rendered as the same timestamp on every row. A row with
+ * no recorded event has no row here; times are never fabricated.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -189,23 +196,36 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
       fetchedAt: now.toISOString(),
     };
 
+    // Lifecycle activity comes from the event ledger, not from bookings:
+    // each event row carries its own created_at (the time the transition
+    // happened), its next_status, and the booking it belongs to (for the
+    // customer/service names). bookings.updated_at is NOT an event time —
+    // one batch touch stamps every booking with the same instant, which is
+    // exactly the shared-timestamp defect this replaced. A booking with no
+    // recorded event simply has no row; no timestamp is ever fabricated.
     try {
       const { data, error } = await supabase
-        .from("bookings")
-        .select("status, updated_at, customer_name, service:services(name)")
+        .from("booking_lifecycle_events")
+        .select("created_at, next_status, booking:bookings(customer_name, service:services(name))")
         .eq("company_id", companyId)
-        .order("updated_at", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(BOOKING_OPERATIONS_LIFECYCLE_LIMIT);
       if (error) throw error;
       snapshot.lifecycle.recent = Array.isArray(data)
         ? data
             .map((row: Record<string, unknown>) => {
-              const service = row.service as { name?: string | null } | null;
+              const booking = row.booking as {
+                customer_name?: string | null;
+                service?: { name?: string | null } | null;
+              } | null;
+              const service = booking?.service as { name?: string | null } | null;
               return {
-                occurredAt: typeof row.updated_at === "string" ? row.updated_at : "",
-                status: row.status,
+                occurredAt: typeof row.created_at === "string" ? row.created_at : "",
+                status: row.next_status,
                 customerName:
-                  typeof row.customer_name === "string" ? row.customer_name : null,
+                  typeof booking?.customer_name === "string"
+                    ? booking.customer_name
+                    : null,
                 serviceName: service?.name ?? null,
               };
             })
