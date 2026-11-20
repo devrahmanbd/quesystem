@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import { TenantHomeInline } from "@/components/tenant-host-render";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import { isPlatformHost } from "@/lib/public-host";
@@ -24,7 +24,34 @@ import {
 } from "lucide-react";
 import marketingCss from "../styles/marketing-v3.css?url";
 
+// Phase C follow-up (perf): the tenant branch (CMS block renderer +
+// markdown, ~353 kB) is lazy so it never enters the platform home's
+// static import graph — it loads only when the request host is actually
+// a tenant custom domain.
+const TenantHomeInline = lazy(() =>
+  import("@/components/tenant-host-render").then((m) => ({
+    default: m.TenantHomeInline,
+  })),
+);
+
 export const Route = createFileRoute("/")({
+  // Phase C follow-up (perf): resolve the request host on the server so SSR
+  // renders the same branch the client will (platform home vs tenant home).
+  // Reading window.location.host during SSR yields "" and the server always
+  // took the tenant branch — an empty shell plus React #419 on every
+  // platform visit. Same pattern as the root loader (dynamic import of a
+  // server-function module, called directly). On failure the host is ""
+  // and HomeRoute falls back to window.location.host on the client.
+  loader: async () => {
+    try {
+      const { getRequestOrigin } = await import("@/lib/origin.functions");
+      const origin = await getRequestOrigin();
+      if (!origin) return { host: "" };
+      return { host: new URL(origin).host };
+    } catch {
+      return { host: "" };
+    }
+  },
   head: () => {
     // Generate JSON-LD SSR-only
     let structuredData: Record<string, unknown>[] = [];
@@ -60,10 +87,19 @@ export const Route = createFileRoute("/")({
 });
 
 function HomeRoute() {
-  const host = typeof window !== "undefined" ? window.location.host : "";
+  const { host: loaderHost } = Route.useLoaderData();
+  // Server: the loader's request host. Client: the real location host.
+  // Identical on both sides for a given request, so hydration matches.
+  const host = typeof window !== "undefined" ? window.location.host : (loaderHost ?? "");
 
   if (!isPlatformHost(host)) {
-    return <TenantHomeInline />;
+    return (
+      <Suspense
+        fallback={<div className="mkt-page min-h-dvh" aria-busy="true" aria-label="Loading" />}
+      >
+        <TenantHomeInline />
+      </Suspense>
+    );
   }
 
   return (
@@ -167,8 +203,7 @@ function HomeRoute() {
                           </div>
                           <div className="workspace-deck__momentum">
                             <span className="workspace-momentum-signal workspace-workline__segment--blue">
-                              <ListTodo size={14} strokeWidth={2} aria-hidden="true" />
-                              6 upcoming
+                              <ListTodo size={14} strokeWidth={2} aria-hidden="true" />6 upcoming
                             </span>
                           </div>
                         </div>
@@ -225,7 +260,9 @@ function HomeRoute() {
                                 <time dateTime="2026-06-09T10:00:00-04:00">10:00 AM</time>
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="truncate font-semibold text-[var(--ws-ink)]">Massage</p>
+                                <p className="truncate font-semibold text-[var(--ws-ink)]">
+                                  Massage
+                                </p>
                                 <p className="mt-0.5 truncate text-sm text-[var(--ws-muted)]">
                                   Customer booking, 45 min, Priya
                                 </p>
@@ -251,9 +288,7 @@ function HomeRoute() {
                     </div>
                   </div>
                 </div>
-                <figcaption className="mkt-caption">
-                  Illustration with sample data.
-                </figcaption>
+                <figcaption className="mkt-caption">Illustration with sample data.</figcaption>
               </figure>
             </div>
           </div>
@@ -267,9 +302,7 @@ function HomeRoute() {
               <p className="mkt-lede">
                 Build booking pages in the page builder, without code, on your own domain.
               </p>
-              <p className="mkt-lede">
-                Clients book at any hour; the team delivers the service.
-              </p>
+              <p className="mkt-lede">Clients book at any hour; the team delivers the service.</p>
             </div>
             <figure>
               <div
@@ -314,8 +347,8 @@ function HomeRoute() {
               <div className="mkt-ruled__row">
                 <h3 className="mkt-ruled__title">Cancelled slots return to the book</h3>
                 <p className="mkt-ruled__body">
-                  When a booking is cancelled, the slot is released and the cancellation is
-                  recorded once.
+                  When a booking is cancelled, the slot is released and the cancellation is recorded
+                  once.
                 </p>
               </div>
               <div className="mkt-ruled__row">
@@ -447,10 +480,7 @@ function HomeRoute() {
               </table>
             </div>
             <p className="mkt-plans__all">
-              <Link
-                to="/pricing"
-                className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile"
-              >
+              <Link to="/pricing" className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile">
                 See all plans
               </Link>
             </p>

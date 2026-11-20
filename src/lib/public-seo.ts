@@ -253,7 +253,8 @@ export function metadataForRoute(input: PerRouteMetaInput, base: string): Public
     effectiveTitle = fitMetaTitle(effectiveTitle, META_TITLE_MAX);
     if (!effectiveTitle.includes(BRAND_NAME)) {
       const candidate = `${effectiveTitle} — ${BRAND_NAME}`;
-      effectiveTitle = candidate.length <= META_TITLE_MAX ? candidate : fitMetaTitle(candidate, META_TITLE_MAX);
+      effectiveTitle =
+        candidate.length <= META_TITLE_MAX ? candidate : fitMetaTitle(candidate, META_TITLE_MAX);
     }
     if (effectiveDesc.length > META_DESCRIPTION_MAX) {
       effectiveDesc = truncatedAtWordBoundary(effectiveDesc, META_DESCRIPTION_MAX);
@@ -267,8 +268,8 @@ export function metadataForRoute(input: PerRouteMetaInput, base: string): Public
     input.robotsIndex === false
       ? AUTHENTICATED_ROBOTS_DIRECTIVE
       : input.robotsFollow === false
-      ? "index, nofollow"
-      : PUBLIC_ROBOTS_DIRECTIVE;
+        ? "index, nofollow"
+        : PUBLIC_ROBOTS_DIRECTIVE;
 
   const twitterCard = input.twitterCard ?? BRAND_TWITTER_CARD;
 
@@ -307,17 +308,21 @@ export interface PreloadEntry {
 export interface FirstViewportFonts {
   display: { family: string; weight: number };
   reading: { family: string; weights: number[] };
-  mono: { family: string; weight: number };
 }
 
 /** The first viewport of every public surface renders the hero display
- *  face (Sora 600), the reading face at body and heading weights
- *  (Manrope 400/600), and the mono face for status chips (JetBrains Mono
- *  500). Everything else waits for CSS @font-face to self-host fetch. */
+ *  face (Sora 600) and the reading face at body and heading weights
+ *  (Manrope 400/600). JetBrains Mono 500 was removed from this set in the
+ *  Phase C follow-up (perf): its only first-viewport consumers were the
+ *  visually-hidden skip link and the home hero's demo pill, both now on
+ *  the UI face — preloading it spent ~112 kB of first-paint bandwidth on
+ *  every page for a font no visible first-viewport text uses. The
+ *  @font-face rules stay, so surfaces that genuinely render mono
+ *  (compare table, editor) still fetch it on demand. Everything else
+ *  waits for CSS @font-face to self-host fetch. */
 export const FIRST_VIEWPORT_FONTS: FirstViewportFonts = {
   display: { family: "Sora", weight: 600 },
   reading: { family: "Manrope", weights: [400, 600] },
-  mono: { family: "JetBrains Mono", weight: 500 },
 };
 
 /** Sanitize a font family name into its public asset stem. The audit pins
@@ -352,13 +357,6 @@ export function computePreloadLinks(): PreloadEntry[] {
       crossOrigin: "anonymous",
     });
   }
-  links.push({
-    rel: "preload",
-    href: fontFileStem(FIRST_VIEWPORT_FONTS.mono.family, FIRST_VIEWPORT_FONTS.mono.weight),
-    as: "font",
-    type: "font/ttf",
-    crossOrigin: "anonymous",
-  });
   return links;
 }
 

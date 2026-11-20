@@ -45,4 +45,29 @@ describe("isPlatformHost", () => {
     expect(source).toContain("isPlatformHost(host)");
     expect(source).not.toContain('host.includes("que.qubickle.com")');
   });
+
+  it("the home route resolves the request host in a loader (SSR renders the platform branch)", () => {
+    // Phase C follow-up (perf): the server read window.location.host as ""
+    // and always took the tenant branch — an empty SSR shell plus React
+    // #419 on every platform visit. The loader resolves the host from the
+    // request so SSR and the client decide the same branch.
+    const source = readFileSync(join(process.cwd(), "src", "routes", "index.tsx"), "utf8");
+    expect(source).toContain("loader: async");
+    expect(source).toContain("getRequestOrigin");
+    expect(source).toContain("new URL(origin).host");
+    expect(source).toContain("Route.useLoaderData()");
+    expect(source).not.toContain('? window.location.host : ""');
+  });
+
+  it("the tenant branch is lazy — its CMS/markdown weight is not in the platform home's static graph", () => {
+    // Phase C follow-up (perf): the tenant branch pulls in the CMS block
+    // renderer + markdown (~353 kB), which was preloaded on every platform
+    // home visit even though that branch never renders there.
+    const source = readFileSync(join(process.cwd(), "src", "routes", "index.tsx"), "utf8");
+    expect(source).toContain("lazy(() =>");
+    expect(source).toContain('import("@/components/tenant-host-render")');
+    expect(source).not.toContain(
+      'import { TenantHomeInline } from "@/components/tenant-host-render"',
+    );
+  });
 });
