@@ -55,6 +55,29 @@ describe("dashboard UI fixes", () => {
     expect(billing).not.toContain("{k}:");
   });
 
+  it("billing cards align CTAs and offer a real upgrade path", () => {
+    const billing = read("src/routes/_authenticated/dashboard.billing.tsx");
+    // Equal-height cards with the CTA pinned to the bottom.
+    expect(billing).toContain("flex flex-col rounded-xl border p-5");
+    expect(billing).toContain("mt-auto pt-4");
+    // The plan CTA is never washed out by disabled opacity (the old
+    // plan button carried disabled:opacity-50; the new one is solid).
+    expect(billing).not.toContain(
+      "mt-4 w-full rounded-md border border-border px-3 py-2 text-xs disabled:opacity-50",
+    );
+    expect(billing).toContain("disabled:cursor-default");
+    expect(billing).toContain("bg-foreground text-background");
+    // Pro/Premium choose, Enterprise contacts sales — both record a tenant
+    // ticket (Stripe is parked, so no payment is taken by this action).
+    expect(billing).toContain("createTenantTicket");
+    expect(billing).toContain("Choose ${p.name}");
+    expect(billing).toContain("Contact sales");
+    expect(billing).toContain("Plan upgrade request: ${p.name}");
+    expect(billing).toContain("Requested ✓");
+    // A failed billing-portal open is an honest toast, not a silent no-op.
+    expect(billing).toContain("The billing portal isn't available yet");
+  });
+
   it("the shell carries no header status pill and exactly one primary action", () => {
     const shell = read("src/components/team-shell.tsx");
     expect(shell).not.toContain("WorkspaceStatusChip");
