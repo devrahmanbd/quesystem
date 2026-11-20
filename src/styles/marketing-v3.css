@@ -580,6 +580,38 @@ body {
   display: none;
 }
 
+/* Narrow two-column hero (1025–1200px viewports): the hero stays 5fr/7fr
+   above 1024px, so the figure is only ~550–650px wide there — narrower
+   than the demonstration's fixed-width internals (the workline's
+   three-segment min-content is 569px; the decision atlas keeps a 248px
+   aside). The slot's overflow:hidden then clips the illustration's right
+   edge (measured: 22px at 1025px, workline segments past the slot edge;
+   the run-sheet "On track" / "Review booking" actions sit at that same
+   edge). Let the demo wrap and stack in this band only — the wrap engages
+   only when the row cannot fit, so wider viewports keep the single-row
+   design, and the ≤1024px single-column rule below still applies. */
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .mkt-slot--demo {
+    padding: 16px;
+  }
+
+  .mkt-demo .workspace-workline {
+    flex-wrap: wrap;
+  }
+
+  .mkt-demo .workspace-workline__segment-wrap {
+    min-width: 0;
+  }
+
+  .mkt-demo .workspace-deck__atlas {
+    grid-template-columns: 1fr;
+  }
+
+  .mkt-demo .workspace-run-sheet-row {
+    flex-wrap: wrap;
+  }
+}
+
 /* Legibility overrides for the demonstration's teal text (see tokens). */
 .mkt-demo .workspace-workline__segment--aqua .workspace-workline__value {
   color: var(--mkt-demo-value-teal);
