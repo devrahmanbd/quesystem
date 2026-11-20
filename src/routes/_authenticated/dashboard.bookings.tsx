@@ -1000,7 +1000,7 @@ function Bookings() {
                 </div>
                 <div className="workspace-booking-mobile-card__identity">
                   <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
-                  <span>{r.customer_email || r.customer_phone || "Contact unavailable"}</span>
+                  <span>{r.customer_phone || "Contact unavailable"}</span>
                   <span>
                     {r.service?.name || "Booking"}
                     {r.staff ? ` · ${r.staff.display_name}` : ""}
@@ -1056,7 +1056,7 @@ function Bookings() {
                     <td className="px-4 py-3">
                       <div className="workspace-booking-customer">{r.customer_name || "Customer booking"}</div>
                       <div className="text-xs text-muted-foreground">
-                        {r.customer_email || r.customer_phone || ""}
+                        {r.customer_phone || ""}
                       </div>
                     </td>
                     <td className="px-4 py-3">{r.service?.name ?? "—"}</td>
