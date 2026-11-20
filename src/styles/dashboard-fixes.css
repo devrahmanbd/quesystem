@@ -2281,3 +2281,28 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   background: transparent;
   color: var(--ds-accent-strong);
 }
+
+/* --- Sidebar active state: soft accent tint + ink text, NO left bar.
+ * styles.css stacks half a dozen theme layers that each re-add the bar
+ * (inset shadows, ::before/::after markers on .workspace-nav-link), so
+ * this last-loaded layer removes them all with more specific selectors.
+ * Scoped to the sidebar nav: the mobile dock keeps its own styling. --- */
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"],
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active {
+  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--ds-ink) !important;
+}
+
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"]::before,
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"]::after,
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::before,
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::after {
+  content: none !important;
+}
+
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"] .workspace-sidebar-v2__route-icon,
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active .workspace-sidebar-v2__route-icon {
+  color: var(--ds-ink) !important;
+}
