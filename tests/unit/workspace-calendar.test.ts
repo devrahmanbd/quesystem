@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   WEEKDAY_HEADERS,
+  addDays,
   addMonths,
   buildMonthGrid,
   dayKeyOf,
@@ -14,6 +15,9 @@ import {
   formatBookingTime,
   groupBookingsByDay,
   monthTitle,
+  staffLanes,
+  weekKeysOf,
+  weekTitle,
 } from "@/lib/workspace-calendar";
 
 describe("workspace calendar helpers", () => {
@@ -73,6 +77,53 @@ describe("workspace calendar helpers", () => {
   it("addMonths crosses the year boundary", () => {
     expect(addMonths(2026, 11, 1)).toEqual({ year: 2027, month: 0 });
     expect(addMonths(2026, 0, -1)).toEqual({ year: 2025, month: 11 });
+  });
+
+  it("weekKeysOf returns the Monday-first week containing the day", () => {
+    // 2026-11-20 is a Friday; 2026-11-16 is the Monday of its week.
+    expect(weekKeysOf("2026-11-20")).toEqual([
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+    ]);
+    expect(weekKeysOf("2026-11-16")).toEqual(weekKeysOf("2026-11-20"));
+    // 2026-11-01 is a Sunday: its week starts the previous Monday.
+    expect(weekKeysOf("2026-11-01")[0]).toBe("2026-10-26");
+    expect(weekKeysOf("2026-11-01")[6]).toBe("2026-11-01");
+  });
+
+  it("addDays crosses month boundaries", () => {
+    expect(addDays("2026-11-30", 1)).toBe("2026-12-01");
+    expect(addDays("2026-12-01", -1)).toBe("2026-11-30");
+    expect(addDays("2026-11-20", 7)).toBe("2026-11-27");
+  });
+
+  it("weekTitle reads the week span, naming both months when it spans", () => {
+    const title = weekTitle(weekKeysOf("2026-11-20"));
+    expect(title).toContain("16");
+    expect(title).toContain("22");
+    expect(title).toContain("2026");
+    const spanning = weekTitle(weekKeysOf("2026-11-30"));
+    expect(spanning).toContain("Nov");
+    expect(spanning).toContain("Dec");
+    expect(spanning).toContain("2026");
+  });
+
+  it("staffLanes groups a day by staff, time-ordered, unassigned last", () => {
+    const rows = [
+      { id: "u1", scheduled_at: "2026-11-20T09:00:00Z", status: "confirmed", staff: null },
+      { id: "b", scheduled_at: "2026-11-20T14:00:00Z", status: "confirmed", staff: { display_name: "Staff B" } },
+      { id: "a2", scheduled_at: "2026-11-20T11:00:00Z", status: "pending", staff: { display_name: "Staff A" } },
+      { id: "a1", scheduled_at: "2026-11-20T10:00:00Z", status: "confirmed", staff: { display_name: "Staff A" } },
+    ];
+    const lanes = staffLanes(rows);
+    expect(lanes.map((l) => l.staffName)).toEqual(["Staff A", "Staff B", "Unassigned"]);
+    expect(lanes[0].rows.map((r) => r.id)).toEqual(["a1", "a2"]);
+    expect(lanes[2].rows.map((r) => r.id)).toEqual(["u1"]);
   });
 
   it("titles read as plain dates", () => {

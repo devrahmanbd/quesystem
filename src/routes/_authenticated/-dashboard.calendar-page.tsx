@@ -33,8 +33,8 @@ export function CalendarPage() {
         <p className="workspace-eyebrow">Operations</p>
         <h1 className="workspace-page-title">Calendar</h1>
         <p className="workspace-page-subtitle">
-          Your bookings on a month grid. Sync settings connect Google Calendar and external
-          feeds for conflict-free booking.
+          Your bookings on a month, week, or day grid, by staff. Sync settings connect
+          Google Calendar and external feeds for conflict-free booking.
         </p>
       </header>
 
