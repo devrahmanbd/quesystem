@@ -31529,7 +31529,7 @@ mark.doc-mark {
 }
 
 .que-workspace .workspace-sidebar-v2 {
-  width: 15.75rem;
+  width: 14.5rem;
   border-right-color: rgba(38, 61, 75, 0.14);
   background:
     linear-gradient(
@@ -34495,14 +34495,14 @@ mark.doc-mark {
 }
 
 .que-workspace .workspace-sidebar-v2 {
-  width: 16rem;
+  width: 14.5rem;
   border-right-color: var(--ws-border);
   background: #ffffff;
   box-shadow: 0.85rem 0 2.25rem -2rem rgba(32, 43, 58, 0.28);
 }
 
 .que-workspace .workspace-sidebar-v2__identity {
-  min-height: 4.75rem;
+  min-height: 4.5rem;
   margin: 0;
   border: 0;
   border-bottom: 1px solid var(--ws-border);
@@ -34513,8 +34513,8 @@ mark.doc-mark {
 }
 
 .que-workspace .workspace-sidebar-v2__mark {
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 2rem;
+  height: 2rem;
   border-color: rgba(36, 89, 243, 0.14);
   border-radius: 0.56rem;
   background: #eaf0ff;
@@ -34522,11 +34522,11 @@ mark.doc-mark {
 }
 
 .que-workspace .workspace-sidebar-v2__workspace-name {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 760;
 }
 .que-workspace .workspace-sidebar-v2__workspace-mode {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .que-workspace .workspace-sidebar-v2__nav {
@@ -34557,18 +34557,18 @@ mark.doc-mark {
 }
 
 .que-workspace .workspace-sidebar-v2__route {
-  min-height: 2.65rem;
-  gap: 0.62rem;
+  min-height: 2.5rem;
+  gap: 0.625rem;
   border-radius: 0.55rem;
-  padding-inline: 0.55rem;
-  color: #4f5f72;
-  font-size: 0.8rem;
+  padding-inline: 0.625rem;
+  color: var(--ds-ink-2, #4f5f72);
+  font-size: 0.875rem;
   font-weight: 660;
 }
 
 .que-workspace .workspace-sidebar-v2__route-icon {
-  width: 1.7rem;
-  height: 1.7rem;
+  width: 1.5rem;
+  height: 1.5rem;
   border: 0;
   border-radius: 0.48rem;
   background: #f3f5f9;
@@ -34586,12 +34586,12 @@ mark.doc-mark {
   border-color: transparent;
   background: #eaf0ff;
   box-shadow: none;
-  color: #1f46c6;
+  color: var(--ws-ink);
 }
 
 .que-workspace .workspace-sidebar-v2__route.is-active .workspace-sidebar-v2__route-icon {
   background: #dce7ff;
-  color: #1f46c6;
+  color: var(--ws-ink);
 }
 
 .que-workspace .workspace-sidebar-v2__footer {
