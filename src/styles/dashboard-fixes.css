@@ -633,3 +633,89 @@
     min-height: 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Bookings (Phase C design direction).
+ *
+ * - Header: the List / By day toggle sits attached to the heading row,
+ *   next to the title — not as a detached card at the far top-right.
+ * - The count is a proper badge (action-soft pill), never a monospace
+ *   superscript.
+ * - Queue card: title + stat tiles in one coherent row; the lead column
+ *   sizes to its content instead of holding a 1.45fr empty gap. On
+ *   narrow screens the card stacks.
+ * - Operations cards: the grid no longer stretches short cards to the
+ *   tallest one, so Reminder / Follow-up cards have no ~120px void
+ *   below their stat tiles.
+ * - Status is colour-coded beyond a 3px border: each lifecycle state
+ *   gets a calm tinted background on its control.
+ * - Lifecycle rows name the customer and service, so two events in the
+ *   same minute are distinguishable.
+ * --------------------------------------------------------------------------- */
+.que-workspace .workspace-bookings-header--atlas {
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+}
+
+.workspace-count-badge {
+  display: inline-flex;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--ws-action-soft);
+  padding: 0 0.55rem;
+  color: var(--ws-action);
+  font-family: var(--ws-font-display);
+  font-size: 0.875rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.que-workspace .workspace-booking-attention {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+}
+
+.que-workspace .workspace-booking-operations__grid {
+  align-items: start;
+}
+
+.que-workspace .workspace-status-select--pending {
+  background-color: color-mix(in srgb, var(--sig-attention) 14%, var(--ws-surface));
+}
+
+.que-workspace .workspace-status-select--confirmed {
+  background-color: color-mix(in srgb, var(--ws-live) 12%, var(--ws-surface));
+}
+
+.que-workspace .workspace-status-select--completed {
+  background-color: color-mix(in srgb, var(--sig-handled) 12%, var(--ws-surface));
+}
+
+.que-workspace .workspace-status-select--cancelled {
+  background-color: color-mix(in srgb, var(--sig-fault) 10%, var(--ws-surface));
+}
+
+.que-workspace .workspace-status-select--no-show {
+  background-color: color-mix(in srgb, var(--sig-risk) 12%, var(--ws-surface));
+}
+
+.que-workspace .workspace-booking-operations__event {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.que-workspace .workspace-booking-operations__event-name {
+  min-width: 0;
+  color: var(--ws-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .que-workspace .workspace-booking-attention {
+    grid-template-columns: 1fr;
+  }
+}

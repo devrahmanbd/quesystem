@@ -169,6 +169,33 @@ describe("dashboard UI fixes", () => {
     );
   });
 
+  it("Bookings shows the count as a badge, dates without seconds, and named lifecycle rows", () => {
+    const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
+    expect(bookings).toContain("workspace-count-badge");
+    expect(bookings).not.toContain("font-mono text-base font-semibold");
+    expect(bookings).not.toContain("new Date(r.scheduled_at).toLocaleString()");
+    expect(bookings).toContain('month: "short", day: "numeric", hour: "numeric"');
+    expect(bookings).toContain('{r.customer_name || "Customer booking"}');
+    expect(bookings).toContain("event.customerName");
+    expect(bookings).toContain("event.serviceName");
+    expect(bookings).toContain("workspace-booking-operations__event-name");
+    const ops = read("src/lib/booking-operations.functions.ts");
+    expect(ops).toContain('select("status, updated_at, customer_name, service:services(name)")');
+    expect(ops).not.toContain("identity-free lifecycle signal");
+  });
+
+  it("the bookings header, queue card, and operations grid have no detached gaps or voids", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(".que-workspace .workspace-bookings-header--atlas");
+    expect(css).toContain("justify-content: start");
+    expect(css).toContain(".workspace-count-badge");
+    expect(css).toContain(".que-workspace .workspace-booking-attention");
+    expect(css).toContain("grid-template-columns: minmax(0, auto) minmax(0, 1fr)");
+    expect(css).toContain(".que-workspace .workspace-booking-operations__grid");
+    expect(css).toContain("align-items: start");
+    expect(css).toContain(".que-workspace .workspace-status-select--confirmed");
+  });
+
   it("the fixes stylesheet introduces no new colors (only #fff, the sanctioned text-on-action)", () => {
     const css = read("src/styles/dashboard-fixes.css");
     const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];

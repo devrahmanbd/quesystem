@@ -276,8 +276,14 @@ function BookingOperationsSummary({
             <ol className="workspace-booking-operations__timeline">
               {lifecycle.recent.map((event, index) => (
                 <li key={`${event.occurredAt}-${event.status}-${index}`}>
-                  <span className={`workspace-booking-operations__status is-${event.status}`}>
-                    {event.status.replace("_", " ")}
+                  <span className="workspace-booking-operations__event">
+                    <span className={`workspace-booking-operations__status is-${event.status}`}>
+                      {event.status.replace("_", " ")}
+                    </span>
+                    <span className="workspace-booking-operations__event-name">
+                      {event.customerName || "Customer booking"}
+                      {event.serviceName ? ` · ${event.serviceName}` : ""}
+                    </span>
                   </span>
                   <time dateTime={event.occurredAt}>
                     {new Date(event.occurredAt).toLocaleString(undefined, {
@@ -646,7 +652,10 @@ function Bookings() {
         <div>
           <h1 className="workspace-display text-3xl font-bold text-[var(--ws-ink)]">
             Bookings{" "}
-            <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">
+            <span
+              className="workspace-count-badge"
+              aria-label={`${filteredRows.length} bookings`}
+            >
               {filteredRows.length}
             </span>
           </h1>
@@ -888,7 +897,7 @@ function Bookings() {
               <article key={r.id} className="workspace-booking-mobile-card">
                 <div className="workspace-booking-mobile-card__time">
                   <span>When</span>
-                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString()}</time>
+                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
                 </div>
                 <div className="workspace-booking-mobile-card__identity">
                   <p>{r.customer_name || "Customer booking"}</p>
@@ -934,10 +943,10 @@ function Bookings() {
                 {filteredRows.map((r) => (
                   <tr key={r.id}>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {new Date(r.scheduled_at).toLocaleString()}
+                      {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                     </td>
                     <td className="px-4 py-3">
-                      <div>{r.customer_name}</div>
+                      <div>{r.customer_name || "Customer booking"}</div>
                       <div className="text-xs text-muted-foreground">
                         {r.customer_email || r.customer_phone || ""}
                       </div>

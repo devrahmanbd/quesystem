@@ -18,13 +18,18 @@ describe("P1 booking operations facade contract", () => {
     expect(source).not.toContain('"bookings.view"');
   });
 
-  it("uses bounded, tenant-scoped, redacted source reads only", () => {
+  it("uses bounded, tenant-scoped source reads; lifecycle names customer and service (owner-only), the rest stays aggregate", () => {
     const source = read("src/lib/booking-operations.functions.ts");
     const selectPayloads = Array.from(source.matchAll(/\.select\("([^"]+)"\)/g)).map(
       (match) => match[1],
     );
 
-    expect(source).toContain('select("status, updated_at")');
+    // Phase C: the lifecycle signal names the customer and service so
+    // identical-looking events stay distinguishable. The surface is
+    // owner-only and the same owner already sees these names in the
+    // bookings table on the same page. Reminder/follow-up reads stay
+    // aggregate-only; no contact details are ever selected.
+    expect(source).toContain('select("status, updated_at, customer_name, service:services(name)")');
     expect(source).toContain('select("status, scheduled_at")');
     expect(source).toContain('select("kind, priority, status, due_at")');
     expect(source).toContain("BOOKING_OPERATIONS_LIFECYCLE_LIMIT = 12");
@@ -32,7 +37,6 @@ describe("P1 booking operations facade contract", () => {
     expect(source).toContain("BOOKING_OPERATIONS_REMINDER_LIMIT = 250");
     expect(source).toContain('.eq("company_id", companyId)');
     for (const forbiddenField of [
-      "customer_name",
       "customer_email",
       "recipient_email",
       "recipient_phone_e164",
