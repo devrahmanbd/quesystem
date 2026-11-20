@@ -33,15 +33,14 @@ export function CalendarPage() {
         <p className="workspace-eyebrow">Operations</p>
         <h1 className="workspace-page-title">Calendar</h1>
         <p className="workspace-page-subtitle">
-          Your bookings on a month, week, or day grid, by staff. Sync settings connect
-          Google Calendar and external feeds for conflict-free booking.
+          Bookings by staff, on a month, week, or day grid.
         </p>
       </header>
 
       <nav className="ws-dash-tabs" aria-label="Calendar sections">
         <Link
           to="/dashboard/calendar"
-          search={{ tab: "calendar" }}
+          search={{ tab: "calendar", connected: search.connected }}
           preload="intent"
           className={`ws-dash-tabs__tab ${tab === "calendar" ? "ws-dash-tabs__tab--active" : ""}`}
           aria-current={tab === "calendar" ? "page" : undefined}
@@ -50,7 +49,7 @@ export function CalendarPage() {
         </Link>
         <Link
           to="/dashboard/calendar"
-          search={{ tab: "sync" }}
+          search={{ tab: "sync", connected: search.connected }}
           preload="intent"
           className={`ws-dash-tabs__tab ${tab === "sync" ? "ws-dash-tabs__tab--active" : ""}`}
           aria-current={tab === "sync" ? "page" : undefined}
