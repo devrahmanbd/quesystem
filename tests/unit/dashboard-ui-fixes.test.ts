@@ -1,0 +1,63 @@
+/**
+ * Dashboard UI fixes (Phase C) — static pins for the responsive repairs.
+ *
+ * Follows the repo's audit-test pattern (source-text probes): the defect-1
+ * CSS fix, the calendar route's primary view, and the billing label fix
+ * are pinned here so a later stylesheet re-layering cannot silently
+ * reintroduce the 641–767px crush or the raw feature keys.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = resolve(import.meta.dirname, "../..");
+const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
+
+describe("dashboard UI fixes", () => {
+  it("the decision card wraps at 767px, pairing the full-width button with wrapping", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const mq767 = css.slice(css.indexOf("@media (max-width: 767px)"));
+    expect(mq767).toContain(".que-workspace .workspace-decision");
+    expect(mq767).toContain("flex-wrap: wrap");
+  });
+
+  it("the decision text column keeps a readable minimum so it can never crush to 0px", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(".que-workspace .workspace-decision > .min-w-0.flex-1");
+    expect(css).toContain("min-width: min(16rem, 100%)");
+  });
+
+  it("the dashboard layout loads the fixes stylesheet for every dashboard route", () => {
+    const layout = read("src/routes/_authenticated/dashboard.tsx");
+    expect(layout).toContain("dashboard-fixes.css?url");
+    expect(layout).toContain('rel: "stylesheet"');
+  });
+
+  it("the calendar page leads with the month grid and keeps sync under a tab", () => {
+    const page = read("src/routes/_authenticated/-dashboard.calendar-page.tsx");
+    expect(page).toContain("WorkspaceCalendar");
+    expect(page).toContain("Sync settings");
+    expect(page).toContain("CalendarIntegrations");
+    // The grid is the default tab, not the sync panel.
+    expect(page.indexOf("WorkspaceCalendar")).toBeLessThan(
+      page.indexOf("CalendarIntegrationsLazy"),
+    );
+    // The route shell itself stays thin (the perceived-speed audit caps
+    // shells at 50 code lines) and lazy-loads the page.
+    const shell = read("src/routes/_authenticated/dashboard.calendar.tsx");
+    expect(shell).toContain("CalendarPage");
+    expect(shell).toContain("lazyRouteComponent");
+  });
+
+  it("the billing page renders feature labels, never raw feature keys", () => {
+    const billing = read("src/routes/_authenticated/dashboard.billing.tsx");
+    expect(billing).toContain("planFeatureLabel(k)");
+    expect(billing).not.toContain("{k}:");
+  });
+
+  it("the fixes stylesheet introduces no new colors (only #fff, the sanctioned text-on-action)", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
+    expect(hexes.every((h) => h.toLowerCase() === "#fff")).toBe(true);
+  });
+});

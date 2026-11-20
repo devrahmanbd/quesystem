@@ -1,0 +1,363 @@
+/**
+ * Dashboard fixes — Phase C (dashboard UI).
+ *
+ * Loaded by the dashboard layout route (`src/routes/_authenticated/dashboard.tsx`)
+ * via `?url` + head link, the same pattern the marketing pages use for
+ * `marketing-v3.css`. It lives OUTSIDE the monolithic `src/styles.css`
+ * (AGENTS.md: do not add to it) and outside CSS modules (none exist in this
+ * repo and the marketing redesign established they do not work here).
+ *
+ * Tokens come from DESIGN.md / the product's own `--ws-*` variables only.
+ * No new colors or fonts. Rules are ordered after the historic layers so
+ * they win ties on equal specificity.
+ */
+
+/* ---------------------------------------------------------------------------
+ * Defect 1 — the decision card crushes to one letter per line at 641–767px.
+ *
+ * Root cause: two media-query blocks disagree in that band. At
+ * `max-width: 767px` (styles.css ~34340) the decision action button gets
+ * `width: 100%` of the flex line, but the `flex-wrap: wrap` that makes a
+ * full-width button safe lives only in the `max-width: 640px` block
+ * (~27977). So at 641–767px the button claims the whole row while the
+ * card is still `flex-wrap: nowrap`, and the `min-w-0 flex-1` text column
+ * is squeezed to 0px — the heading wraps to one character per line and
+ * the card grows to ~582px tall (measured at 733px: title 18 lines,
+ * 0px wide; fine at 768px and at 390px).
+ *
+ * Fix: pair the full-width button with wrapping at 767px, exactly as the
+ * 640px block already does. The guard below makes the crush structurally
+ * impossible even if the wrap is ever removed: the text column keeps a
+ * readable minimum and wraps to its own line instead of collapsing.
+ * --------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .que-workspace .workspace-decision {
+    flex-wrap: wrap;
+  }
+}
+
+.que-workspace .workspace-decision > .min-w-0.flex-1 {
+  min-width: min(16rem, 100%);
+}
+
+/* ---------------------------------------------------------------------------
+ * Workline strip: let segments wrap on narrow screens instead of squeezing.
+ * The strip is a nowrap flex row; with two or three segments plus the
+ * refresh tail it can compress labels below a readable width under ~400px.
+ * --------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .que-workspace .workspace-workline {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Dashboard tabs (calendar / sync settings). Plain underline tabs in the
+ * workspace's own type and tokens; the active tab carries the action color.
+ * --------------------------------------------------------------------------- */
+.ws-dash-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  border-bottom: 1px solid var(--ws-border);
+}
+
+.ws-dash-tabs__tab {
+  padding: 0.625rem 0.875rem;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--ws-muted);
+  font-family: var(--ws-font-display);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.ws-dash-tabs__tab:hover {
+  color: var(--ws-ink);
+}
+
+.ws-dash-tabs__tab--active {
+  border-bottom-color: var(--ws-action);
+  color: var(--ws-ink);
+}
+
+/* ---------------------------------------------------------------------------
+ * Workspace calendar — month grid + selected-day agenda.
+ * --------------------------------------------------------------------------- */
+.ws-cal {
+  margin-top: 1.25rem;
+}
+
+.ws-cal__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ws-cal__month {
+  margin: 0;
+  color: var(--ws-ink);
+  font-family: var(--ws-font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ws-cal__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.ws-cal__nav-button {
+  display: grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.625rem;
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  cursor: pointer;
+}
+
+.ws-cal__nav-button:hover {
+  background: var(--ws-surface-muted);
+}
+
+.ws-cal__nav-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.ws-cal__nav-button--today {
+  padding-inline: 0.875rem;
+  font-family: var(--ws-font-display);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.ws-cal__note {
+  margin-top: 0.75rem;
+  color: var(--ws-muted);
+  font-size: 0.8125rem;
+}
+
+.ws-cal__grid {
+  margin-top: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: var(--ws-surface);
+}
+
+.ws-cal__weekdays,
+.ws-cal__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.ws-cal__weekdays {
+  border-bottom: 1px solid var(--ws-border);
+  background: var(--ws-surface-muted);
+}
+
+.ws-cal__week + .ws-cal__week {
+  border-top: 1px solid var(--ws-border);
+}
+
+.ws-cal__weekday {
+  padding: 0.625rem 0.25rem;
+  color: var(--ws-muted);
+  font-family: var(--ws-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.ws-cal__day {
+  display: flex;
+  min-width: 0;
+  min-height: 5.5rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.5rem 0.375rem;
+  border: 0;
+  border-right: 1px solid var(--ws-border);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ws-cal__day:last-child {
+  border-right: 0;
+}
+
+.ws-cal__day:hover {
+  background: var(--ws-surface-muted);
+}
+
+.ws-cal__day--outside {
+  background: var(--ws-surface-muted);
+  opacity: 0.55;
+}
+
+.ws-cal__day--today .ws-cal__day-number {
+  background: var(--ws-action);
+  color: #fff;
+}
+
+.ws-cal__day--selected {
+  box-shadow: inset 0 0 0 2px var(--ws-action);
+}
+
+.ws-cal__day-number {
+  display: grid;
+  width: 1.625rem;
+  height: 1.625rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--ws-ink);
+  font-family: var(--ws-font-display);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.ws-cal-chip {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.3rem;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.ws-cal-chip__time {
+  flex-shrink: 0;
+  font-family: var(--ws-font-mono);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-cal-chip__service {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-cal-chip--info {
+  background: color-mix(in srgb, var(--ws-live) 12%, var(--ws-surface));
+  color: var(--ws-live);
+}
+
+.ws-cal-chip--warning {
+  background: color-mix(in srgb, var(--ws-warning) 14%, var(--ws-surface));
+  color: var(--ws-warning);
+}
+
+.ws-cal-chip--success {
+  background: color-mix(in srgb, var(--ws-success) 12%, var(--ws-surface));
+  color: var(--ws-success);
+}
+
+.ws-cal-chip--muted {
+  background: var(--ws-surface-muted);
+  color: var(--ws-muted);
+}
+
+.ws-cal-chip--more {
+  background: transparent;
+  color: var(--ws-muted);
+  font-weight: 600;
+}
+
+.ws-cal__agenda {
+  margin-top: 1.25rem;
+  border: 1px solid var(--ws-border);
+  border-radius: 0.85rem;
+  background: var(--ws-surface);
+  padding: 1.1rem 1.25rem;
+}
+
+.ws-cal__agenda-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.ws-cal__agenda-head h3 {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  color: var(--ws-ink);
+  font-family: var(--ws-font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ws-cal__agenda-head svg {
+  flex-shrink: 0;
+  color: var(--ws-action);
+}
+
+.ws-cal__empty {
+  margin: 0.875rem 0 0;
+  color: var(--ws-muted);
+  font-size: 0.875rem;
+}
+
+.ws-cal__agenda-list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ws-cal__agenda-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.ws-cal__agenda-row + .ws-cal__agenda-row {
+  border-top: 1px solid var(--ws-border);
+}
+
+.ws-cal__agenda-time {
+  width: 4.75rem;
+  flex-shrink: 0;
+  color: var(--ws-muted);
+  font-family: var(--ws-font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .ws-cal__day {
+    min-height: 3.75rem;
+    padding: 0.375rem 0.25rem;
+  }
+
+  .ws-cal-chip__service {
+    display: none;
+  }
+
+  .ws-cal__agenda-time {
+    width: 4.25rem;
+  }
+}

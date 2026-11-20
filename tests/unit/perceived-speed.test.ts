@@ -299,11 +299,18 @@ describe("HEAVY_SPLIT_ROUTES", () => {
     const route = read("src/routes/_authenticated/dashboard.calendar.tsx");
     const code = codeOnly(route);
     expect(code).toContain("lazyroutecomponent");
-    expect(code).toContain('import("./-dashboard.calendar-integrations")');
+    expect(code).toContain('import("./-dashboard.calendar-page")');
     expect(code).toContain("validatesearch");
     expect(code).toContain("connected");
     // OAuth/CalDAV plumbing is no longer in the shell.
     expect(code).not.toContain("caldav");
+    // Phase C: the route gained a second primary view (the month grid), so
+    // the page module owns the tabs and the integrations panel stays split
+    // one level down — the same shell → page pattern as the analytics route.
+    const page = codeOnly(read("src/routes/_authenticated/-dashboard.calendar-page.tsx"));
+    expect(page).toContain('import("./-dashboard.calendar-integrations")');
+    expect(page).toContain("workspacecalendar");
+    expect(page).not.toContain("caldav");
   });
 
   it("the extracted integrations panel carries the export the shell expects", () => {
