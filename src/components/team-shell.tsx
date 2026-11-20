@@ -202,11 +202,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
     const link = visibleLinks.find((candidate) => candidate.to === to);
     return link ? [link] : [];
   });
-  const activeRouteLabel =
-    visibleLinks.find(
-      (link) =>
-        pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`)),
-    )?.label ?? "Workspace";
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
   // drift between contract and component is visible in the module graph.
@@ -378,9 +373,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
                 </button>
               )}
               <div className="workspace-topbar__context min-w-0">
-                <p className="workspace-topbar__route truncate">
-                  {hasVerifiedWorkspaceAccess ? activeRouteLabel : modeLabel}
-                </p>
                 <p className="workspace-topbar__meta truncate">
                   <span data-cluster-member="company-identity">{companyIdentityLabel}</span>
                   <span className="workspace-topbar__role" data-cluster-member="active-role">

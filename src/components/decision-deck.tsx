@@ -63,7 +63,6 @@ import {
   CircleAlert,
   ListChecks,
   RefreshCw,
-  ScrollText,
 } from "@/components/icons";
 import {
   DECISION_COPY,
@@ -125,6 +124,12 @@ function toneClass(tone: DecisionTone): string {
  * copy (title/why/next action) and governed tone; the action link resolves
  * only to a sanctioned route. The kind is derived from the same verified
  * counts the server used, so client and contract cannot disagree.
+ *
+ * Follow-up-5: the lead is no longer a card with a large action competing
+ * with the schedule. Calm kinds demote to a slim inline row (small icon +
+ * title, no card, no button — their sanctioned action moves to the
+ * schedule header). Attention kinds stay an inline alert row with a quiet
+ * secondary action, never a large one.
  */
 function DecisionLead({
   priority,
@@ -177,9 +182,28 @@ function DecisionLead({
       : kind === "resolve-conflict" && counts.hasConflict
         ? (conflictSummary(counts.conflictRows) ?? "A scheduling conflict needs review")
         : null;
+  const isCalm = kind === "calm-with-work" || kind === "calm-empty";
+  if (isCalm) {
+    return (
+      <div
+        className={`workspace-decision workspace-decision--calm ${toneClass(copy.tone)}`}
+        role="status"
+        title={copy.why}
+      >
+        <span className="workspace-decision__icon" aria-hidden="true">
+          {copy.tone === "aqua" ? (
+            <CheckCircle2 size={16} strokeWidth={1.8} />
+          ) : (
+            <CalendarDays size={16} strokeWidth={1.8} />
+          )}
+        </span>
+        <p className="workspace-decision__title">{copy.title}</p>
+      </div>
+    );
+  }
   return (
     <div
-      className={`workspace-decision ${toneClass(copy.tone)}`}
+      className={`workspace-decision workspace-decision--alert ${toneClass(copy.tone)}`}
       role="status"
       title={whyLine ? undefined : copy.why}
     >
@@ -201,7 +225,7 @@ function DecisionLead({
       <Link
         to={sanctioned as "/dashboard/bookings" | "/dashboard/calendar" | "/dashboard/services"}
         preload="intent"
-        className="workspace-button workspace-button--primary whitespace-nowrap"
+        className="workspace-button workspace-button--secondary whitespace-nowrap"
         aria-label={copy.nextActionLabel}
       >
         {copy.nextActionLabel}
@@ -270,6 +294,7 @@ function RunSheet({
   sheetFailed,
   conflictIds,
   onRetry,
+  headerAction,
 }: {
   rows: DecisionRunSheetRow[];
   /** The schedule query failed: show an error with retry, never "empty". */
@@ -277,6 +302,14 @@ function RunSheet({
   /** Ids of the rows involved in a genuine overlap (empty when none). */
   conflictIds: ReadonlySet<string>;
   onRetry: () => void;
+  /** The calm lead's sanctioned action, as a quiet text link in the
+   * header — the calm screen's only action, kept beside the work it
+   * opens. Undefined for attention leads (their action stays in the
+   * alert row) and for failed or loading decks. */
+  headerAction?: {
+    label: string;
+    path: "/dashboard/bookings" | "/dashboard/calendar" | "/dashboard/services";
+  };
 }) {
   const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
   const nowMs = Date.now();
@@ -288,8 +321,21 @@ function RunSheet({
     >
       <div className="workspace-panel__header">
         <h2 id="run-sheet-title">Schedule</h2>
-        <span className="workspace-counter" aria-label={`${displayRows.length} schedule rows`}>
-          {displayRows.length}
+        <span className="workspace-panel__header-actions">
+          <span className="workspace-counter" aria-label={`${displayRows.length} schedule rows`}>
+            {displayRows.length}
+          </span>
+          {headerAction && (
+            <Link
+              to={headerAction.path}
+              preload="intent"
+              className="workspace-panel__link"
+              aria-label={headerAction.label}
+            >
+              {headerAction.label}
+              <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+            </Link>
+          )}
         </span>
       </div>
       {sheetFailed ? (
@@ -355,10 +401,10 @@ function RunSheet({
                   <time dateTime={row.scheduledAt}>{when.time}</time>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-[var(--ws-ink)]">
+                  <p className="workspace-run-sheet-row__name">
                     {row.customerName || "Customer booking"}
                   </p>
-                  <p className="mt-0.5 text-sm text-[var(--ws-muted)]">
+                  <p className="workspace-run-sheet-row__meta">
                     {[
                       shortBookingReference(row.id),
                       row.serviceName,
@@ -440,7 +486,7 @@ function DailyActions() {
               className="workspace-daily-action"
             >
               <span className="workspace-daily-action__icon" aria-hidden="true">
-                <Icon size={18} strokeWidth={1.9} />
+                <Icon size={16} strokeWidth={1.9} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="workspace-daily-action__label">{action.label}</span>
@@ -463,6 +509,8 @@ function DailyActions() {
  * A single permission-aware content entry, deliberately not a second set of
  * dashboard counters. This is navigation only: route authority and every
  * feature's release gate remain enforced by their existing destination.
+ * Follow-up-5: a quiet footer line (small muted text + text link), not a
+ * card — content is not today's work, so it must not compete with it.
  */
 function ContentOperationsEntry() {
   const { hasAny, loading } = usePermissions();
@@ -478,14 +526,10 @@ function ContentOperationsEntry() {
   if (loading || !canOpenContent) return null;
 
   return (
-    <section className="workspace-content-entry" aria-labelledby="content-operations-title">
-      <span className="workspace-content-entry__icon" aria-hidden="true">
-        <ScrollText size={18} strokeWidth={1.9} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="workspace-content-entry__eyebrow">Content operations</p>
-        <h2 id="content-operations-title">Posts, pages, forms, and booking touchpoints</h2>
-      </div>
+    <section className="workspace-content-entry" aria-label="Content operations">
+      <p className="workspace-content-entry__text">
+        Posts, pages, forms, and booking touchpoints
+      </p>
       <Link to="/dashboard/content" preload="intent" className="workspace-content-entry__action">
         Open content
         <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
@@ -556,7 +600,7 @@ function TodayKpiStrip({
   const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
   return (
     <section
-      className="ws-kpi-strip ws-kpi-strip--four"
+      className="ws-kpi-strip ws-kpi-strip--four ws-kpi-strip--plain"
       aria-label="Today's schedule at a glance"
     >
       <div className="ws-kpi-tile">
@@ -608,35 +652,36 @@ function rankBreakdownRows(
 function TodayBreakdowns({ rows }: { rows: DecisionRunSheetRow[] }) {
   const byService = rankBreakdownRows(rows, "serviceName");
   const byStaff = rankBreakdownRows(rows, "staffDisplayName");
+  // Follow-up-5: a breakdown earns its panel only when it says something —
+  // more than one distinct entry. A single category at 100% communicates
+  // nothing, so with seed data both panels disappear; they return when
+  // real data carries multiple services or staff.
   const panels = [
     { title: "Bookings by service", entries: byService },
     { title: "Bookings by staff", entries: byStaff },
-  ];
+  ].filter((panel) => panel.entries.length > 1);
+  if (panels.length === 0) return null;
   return (
     <div className="ws-breakdowns">
       {panels.map((panel) => (
         <section key={panel.title} className="ws-breakdown" aria-label={panel.title}>
           <h2>{panel.title}</h2>
-          {panel.entries.length === 0 ? (
-            <p className="ws-breakdown__empty">No bookings scheduled today</p>
-          ) : (
-            <ul className="ws-breakdown__list">
-              {panel.entries.map((entry) => (
-                <li
-                  key={entry.name}
-                  className="ws-breakdown__row"
-                  style={{ "--ws-share": `${entry.share}%` } as CSSProperties}
-                >
-                  <span className="ws-breakdown__avatar" aria-hidden="true">
-                    {entry.name.charAt(0).toUpperCase()}
-                  </span>
-                  <span className="ws-breakdown__name">{entry.name}</span>
-                  <span className="ws-breakdown__value">{entry.count}</span>
-                  <span className="ws-breakdown__share">{entry.share}%</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="ws-breakdown__list">
+            {panel.entries.map((entry) => (
+              <li
+                key={entry.name}
+                className="ws-breakdown__row"
+                style={{ "--ws-share": `${entry.share}%` } as CSSProperties}
+              >
+                <span className="ws-breakdown__avatar" aria-hidden="true">
+                  {entry.name.charAt(0).toUpperCase()}
+                </span>
+                <span className="ws-breakdown__name">{entry.name}</span>
+                <span className="ws-breakdown__value">{entry.count}</span>
+                <span className="ws-breakdown__share">{entry.share}%</span>
+              </li>
+            ))}
+          </ul>
         </section>
       ))}
     </div>
@@ -662,6 +707,26 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
   });
   const deck = isLocalVisualFixture ? LOCAL_VISUAL_DECISION_DECK : data;
   const workspaceName = deck?.companyName || companyName || "Your workspace";
+  // Follow-up-5: the calm lead's sanctioned action moves out of the lead
+  // itself and into the schedule header as a quiet text link, so the calm
+  // screen never competes with the schedule. Derived from the same
+  // verified counts DecisionLead uses, so the two cannot disagree.
+  const leadKind =
+    deck && !deck.primaryFailed
+      ? decisionKindFor(deck.priority, {
+          isEmpty: deck.isEmpty,
+          hasUpcoming: deck.upcomingCount > 0,
+        })
+      : null;
+  const leadCopy = leadKind ? DECISION_COPY[leadKind as keyof typeof DECISION_COPY] : null;
+  const leadSanctioned =
+    leadCopy && isValidDecisionActionPath(leadCopy.nextActionPath)
+      ? (leadCopy.nextActionPath as
+          | "/dashboard/bookings"
+          | "/dashboard/calendar"
+          | "/dashboard/services")
+      : null;
+  const isCalmLead = leadKind === "calm-with-work" || leadKind === "calm-empty";
 
   // Contract sanity at module use: the forbidden metric list pins the
   // component's vocabulary; adding a vanity-metric label to JSX trips the
@@ -758,6 +823,11 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
             sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}
             conflictIds={new Set((deck?.conflictRows ?? []).map((row) => row.id))}
             onRetry={() => void refetch()}
+            headerAction={
+              isCalmLead && leadCopy && leadSanctioned
+                ? { label: leadCopy.nextActionLabel, path: leadSanctioned }
+                : undefined
+            }
           />
         </div>
       )}
