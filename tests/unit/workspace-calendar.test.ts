@@ -1,7 +1,9 @@
 /**
  * Workspace calendar helpers — pure date math for the dashboard month grid.
- * Bookings group by the operator's LOCAL day; the grid is Monday-first;
- * unparseable timestamps never render as invented events.
+ * Dashboard bookings group by the COMPANY day (groupBookingsByDayInTimezone);
+ * the local-day helper (groupBookingsByDay) remains for callers that need
+ * the viewer's own clock. The grid is Monday-first; unparseable timestamps
+ * never render as invented events.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -9,8 +11,11 @@ import {
   addDays,
   addMonths,
   buildMonthGrid,
+  companyDayKey,
   dayKeyOf,
   dayKeyOfIso,
+  dayKeyOfIsoInTimezone,
+  groupBookingsByDayInTimezone,
   dayTitle,
   formatBookingTime,
   groupBookingsByDay,
@@ -130,5 +135,45 @@ describe("workspace calendar helpers", () => {
     expect(monthTitle(2026, 10)).toBe("November 2026");
     expect(dayTitle("2026-11-20")).toContain("November 20, 2026");
     expect(formatBookingTime("2026-11-20T14:00:00Z")).toMatch(/\d{1,2}:\d{2}/);
+  });
+});
+
+describe("company-day grouping (follow-up-3)", () => {
+  it("keys an instant by the company date, not the UTC or viewer date", () => {
+    // 19:15 UTC Nov 20 is Nov 20 in UTC and Nov 21 in Dhaka.
+    expect(companyDayKey("UTC", new Date("2026-11-20T19:15:00Z"))).toBe("2026-11-20");
+    expect(companyDayKey("Asia/Dhaka", new Date("2026-11-20T19:15:00Z"))).toBe("2026-11-21");
+    expect(companyDayKey(null, new Date("2026-11-20T19:15:00Z"))).toBe("2026-11-20");
+    // 20:00 UTC Nov 20 is 02:00 Dhaka Nov 21 — the same instant lands on
+    // different company days.
+    expect(dayKeyOfIsoInTimezone("2026-11-20T20:00:00.000Z", "Asia/Dhaka")).toBe("2026-11-21");
+    expect(dayKeyOfIsoInTimezone("2026-11-20T20:00:00.000Z", "UTC")).toBe("2026-11-20");
+  });
+
+  it("groups seed-shaped bookings by the company day", () => {
+    const rows = [
+      { id: "priya", scheduled_at: "2026-11-20T12:00:00.000Z", status: "confirmed" },
+      { id: "late", scheduled_at: "2026-11-20T20:00:00.000Z", status: "confirmed" },
+      { id: "liam", scheduled_at: "2026-11-21T09:30:00.000Z", status: "cancelled" },
+      { id: "amara", scheduled_at: "2026-11-21T10:00:00.000Z", status: "confirmed" },
+      { id: "broken", scheduled_at: "not-a-date", status: "confirmed" },
+    ];
+    const utc = groupBookingsByDayInTimezone(rows, "UTC");
+    expect([...utc.get("2026-11-20")!].map((r) => r.id)).toEqual(["priya", "late"]);
+    expect([...utc.get("2026-11-21")!].map((r) => r.id)).toEqual(["liam", "amara"]);
+    // In Dhaka the 20:00Z booking is already Nov 21 (02:00), so it moves.
+    const dhaka = groupBookingsByDayInTimezone(rows, "Asia/Dhaka");
+    expect([...dhaka.get("2026-11-20")!].map((r) => r.id)).toEqual(["priya"]);
+    expect([...dhaka.get("2026-11-21")!].map((r) => r.id)).toEqual(["late", "liam", "amara"]);
+    expect([...utc.values()].flat().some((r) => r.id === "broken")).toBe(false);
+  });
+
+  it("marks the company day as today in the month grid", () => {
+    // The component passes the company day as a noon-local Date; the grid
+    // must mark that day, not the viewer's local day.
+    const grid = buildMonthGrid(2026, 10, new Date("2026-11-21T12:00:00"));
+    const todayCells = grid.flat().filter((cell) => cell.isToday);
+    expect(todayCells).toHaveLength(1);
+    expect(todayCells[0].key).toBe("2026-11-21");
   });
 });

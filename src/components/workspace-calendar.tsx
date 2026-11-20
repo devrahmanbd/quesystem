@@ -12,23 +12,30 @@
  * Honesty rules: days with no loaded bookings render empty; the load is
  * bounded at the query's 100 most recent rows, and a truncated load says
  * so instead of silently dropping older months. No events are invented.
+ *
+ * The grid's "today" is the company day (company timezone), never the
+ * viewer's local day: the month cursor, the today marker, the default
+ * selected day, and the day grouping all read the same company day as the
+ * Today page. Row times stay viewer-local (the established display rule,
+ * same as the Today run sheet).
  */
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "@/components/icons";
-import { listMyBookings } from "@/lib/bookings.functions";
+import { getMyCompanyTimezone, listMyBookings } from "@/lib/bookings.functions";
 import { RUN_SHEET_STATUS_LABELS } from "@/lib/decision-deck";
 import {
   WEEKDAY_HEADERS,
   addDays,
   addMonths,
   buildMonthGrid,
+  companyDayKey,
   dayKeyOf,
   dayTitle,
   formatBookingTime,
-  groupBookingsByDay,
+  groupBookingsByDayInTimezone,
   monthTitle,
   staffLanes,
   weekKeysOf,
@@ -53,9 +60,44 @@ function statusLabel(status: string): string {
   );
 }
 
+/**
+ * Outer shell: resolves the company timezone first, then mounts the grid.
+ * The grid's "today" is the company day, so its state (month cursor,
+ * selected day) must be initialised with the timezone known — mounting
+ * the inner component only after the timezone resolves is what guarantees
+ * that, with no flash of the viewer's local day. A failed timezone load
+ * falls back to UTC (the companyDayBounds rule), the same fallback the
+ * decision deck uses.
+ */
 export function WorkspaceCalendar() {
+  const getCompanyTimezone = useServerFn(getMyCompanyTimezone);
+  const { data: tzData, isLoading: tzLoading } = useQuery({
+    queryKey: ["my-company-timezone"],
+    queryFn: () => getCompanyTimezone(),
+    staleTime: 300_000,
+    retry: 1,
+  });
+  if (tzLoading) {
+    return (
+      <section className="ws-cal" aria-busy="true" aria-live="polite" aria-label="Loading calendar">
+        <div className="workspace-skeleton h-9 w-56" />
+        <div className="workspace-skeleton mt-4 min-h-96 rounded-2xl" />
+      </section>
+    );
+  }
+  return <WorkspaceCalendarGrid companyTimezone={tzData?.timezone ?? null} />;
+}
+
+function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | null }) {
   const list = useServerFn(listMyBookings);
-  const today = useMemo(() => new Date(), []);
+  // The company day, as a noon-local Date: its LOCAL parts are the company
+  // calendar day, so every local-date helper below (dayKeyOf,
+  // buildMonthGrid, month/day titles) reads the company day, never the
+  // viewer's local day. Noon avoids any midnight/DST edge in construction.
+  const today = useMemo(
+    () => new Date(`${companyDayKey(companyTimezone, new Date())}T12:00:00`),
+    [companyTimezone],
+  );
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [selectedKey, setSelectedKey] = useState<string>(() => dayKeyOf(today));
   const [view, setView] = useState<"month" | "week" | "day">("month");
@@ -73,8 +115,8 @@ export function WorkspaceCalendar() {
   });
 
   const byDay = useMemo(
-    () => groupBookingsByDay((rows as BookingRow[]) ?? []),
-    [rows],
+    () => groupBookingsByDayInTimezone((rows as BookingRow[]) ?? [], companyTimezone),
+    [rows, companyTimezone],
   );
   const weeks = useMemo(
     () => buildMonthGrid(cursor.year, cursor.month, today),

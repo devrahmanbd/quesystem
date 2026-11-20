@@ -1025,7 +1025,8 @@
 
 /* --- KPI strip: one card, tiles divided by hairlines.
  * Tile = label (14px ink-2) + value (28–32px semibold, tabular).
- * Phones: two columns on top, the third tile spans full width below. */
+ * Phones: two columns on top, the third tile spans full width below —
+ * except the four-tile Today strip, which lays out two-by-two. */
 .ws-kpi-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1034,6 +1035,13 @@
   background: var(--ds-card);
   box-shadow: var(--ds-shadow-card);
   overflow: hidden;
+}
+
+/* The Today strip carries a fourth tile (Tomorrow) beside Upcoming,
+ * Awaiting confirmation, and Next confirmed. The bookings strip keeps
+ * three tiles and keeps the base three-column grid above. */
+.ws-kpi-strip--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .ws-kpi-tile {
@@ -1131,6 +1139,17 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   .ws-kpi-tile:nth-child(3) {
     grid-column: 1 / -1;
     border-left: 0;
+    border-top: 1px solid var(--ds-line);
+  }
+
+  /* Four-tile Today strip: two-by-two. The third tile keeps its row-start
+   * (no left border) and both second-row tiles gain a top hairline; the
+   * base rule above (third tile spans full width) does not apply here. */
+  .ws-kpi-strip--four .ws-kpi-tile:nth-child(3) {
+    grid-column: auto;
+  }
+
+  .ws-kpi-strip--four .ws-kpi-tile:nth-child(4) {
     border-top: 1px solid var(--ds-line);
   }
 }
