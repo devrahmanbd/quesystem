@@ -197,6 +197,21 @@ describe("dashboard UI fixes", () => {
     expect(css).toContain("content: none");
   });
 
+  it("Today never flashes the empty schedule while the deck query is still loading", () => {
+    const deck = read("src/components/decision-deck.tsx");
+    // While loading the DeckSkeleton is the only loading surface: the run
+    // sheet — and with it the "No work scheduled yet" empty state and the
+    // "0 schedule rows" counter — renders only once the query has resolved.
+    expect(deck).toContain("!isLocalVisualFixture && isLoading && <DeckSkeleton />");
+    expect(deck).toContain("{!isLoading && (");
+    expect(deck).toContain("<RunSheet");
+    // A failed deck query with no payload at all must surface the schedule
+    // error state, never the genuine empty state.
+    expect(deck).toContain("sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}");
+    // The genuine empty state itself stays, gated behind resolved rows.
+    expect(deck).toContain("No work scheduled yet");
+  });
+
   it("Today never presents approximated counts: the banner is gone and failures surface honestly", () => {
     const deck = read("src/components/decision-deck.tsx");
     expect(deck).not.toContain("are approximated because part of the data service");
