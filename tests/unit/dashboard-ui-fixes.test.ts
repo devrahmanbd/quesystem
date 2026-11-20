@@ -55,6 +55,51 @@ describe("dashboard UI fixes", () => {
     expect(billing).not.toContain("{k}:");
   });
 
+  it("the shell carries no header status pill and exactly one primary action", () => {
+    const shell = read("src/components/team-shell.tsx");
+    expect(shell).not.toContain("WorkspaceStatusChip");
+    expect(shell).not.toContain("LiveWorkline");
+    expect(shell).toContain('data-cluster-member="primary-action"');
+    expect(shell).toContain('to="/u/$slug/book"');
+  });
+
+  it("the Today link is exact-active so it cannot stay highlighted on sub-routes", () => {
+    // Root cause of the sidebar double-active: TanStack marks a
+    // /dashboard link active (aria-current="page") on every
+    // /dashboard/* route, and the workspace CSS highlights any
+    // [aria-current="page"] route link. Exact matching confines the
+    // Today highlight to /dashboard itself.
+    const sidebar = read("src/components/workspace-sidebar-v2.tsx");
+    expect(sidebar).toContain(
+      'activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}',
+    );
+    // The brand block must never carry active marking at all: it is a
+    // plain anchor with client-side navigation, not a router Link.
+    expect(sidebar).toContain('href="/dashboard"');
+    expect(sidebar).not.toContain('to="/dashboard"\n          preload="intent"');
+    const shell = read("src/components/team-shell.tsx");
+    expect(shell).toContain(
+      'activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}',
+    );
+  });
+
+  it("navigation shows the pending skeleton immediately, never the previous page", () => {
+    const router = read("src/router.tsx");
+    expect(router).toContain("defaultPendingMs: 0");
+    const layout = read("src/routes/_authenticated/dashboard.tsx");
+    expect(layout).toContain("pendingMs: 0");
+  });
+
+  it("the content column is centred at a max width and the stray underlines are gone", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(".que-workspace .workspace-route-content");
+    expect(css).toContain("max-width: 80rem");
+    expect(css).toContain("margin-inline: auto");
+    expect(css).toContain(".que-workspace .workspace-topbar::after");
+    expect(css).toContain(".que-workspace .workspace-daily-actions::after");
+    expect(css).toContain("content: none");
+  });
+
   it("the fixes stylesheet introduces no new colors (only #fff, the sanctioned text-on-action)", () => {
     const css = read("src/styles/dashboard-fixes.css");
     const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];

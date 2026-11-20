@@ -226,12 +226,11 @@ export const EXECUTION_PROOF_ARTIFACTS: readonly ExecutionProofArtifact[] = [
   {
     routeKey: "p0-teamshell",
     proofFor: "P0",
-    files: [
-      "src/components/team-shell.tsx",
-      "src/components/live-workline.tsx",
-      "src/lib/prism-shell.ts",
-    ],
-    mustContain: ["TeamShell", "LiveWorkline", "PRISM_SHELL_CONTRACT_VERSION", "DAILY_NAV_ORDER"],
+    // Phase C: the LiveWorkline strip left the header (status now lives
+    // in a status card inside the page content). The component itself
+    // still exists and still renders inside the staff flow view.
+    files: ["src/components/team-shell.tsx", "src/lib/prism-shell.ts"],
+    mustContain: ["TeamShell", "PRISM_SHELL_CONTRACT_VERSION", "DAILY_NAV_ORDER"],
     /** The halo is the TeamShell's own reserved decoration — exempted here,
      *  and asserted absent everywhere else by the other artifacts. */
     mustNotContain: ["workspace-route-enter"],

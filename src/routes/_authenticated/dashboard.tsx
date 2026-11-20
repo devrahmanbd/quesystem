@@ -9,7 +9,9 @@ import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixt
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
   pendingComponent: DashboardPending,
-  pendingMs: 180,
+  // Phase C: show the skeleton immediately — holding the previous page
+  // at the new URL for ~5s was the stale-page flash defect.
+  pendingMs: 0,
   errorComponent: ({ error, reset }) => <WorkspaceErrorState error={error} reset={reset} />,
   head: () => ({
     meta: [

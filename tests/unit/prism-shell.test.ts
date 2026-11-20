@@ -266,22 +266,32 @@ describe("header cluster", () => {
   const teamShell = read("src/components/team-shell.tsx");
 
   it("pins the four governed cluster members", () => {
+    // Phase C: status pills left the header; the fourth member is the
+    // page's single primary action (Book on Today). Status lives in a
+    // status card inside the page content.
     expect([...HEADER_CLUSTER_MEMBERS]).toEqual([
       "company-identity",
       "active-role",
       "account-profile-control",
-      "contextual-live-signal",
+      "primary-action",
     ]);
   });
 
   it("declares the cluster membership on the main region", () => {
     expect(teamShell).toContain(
-      'data-cluster="company-identity,active-role,account-profile-control,contextual-live-signal"',
+      'data-cluster="company-identity,active-role,account-profile-control,primary-action"',
     );
   });
 
-  it("renders the live signal (WorkspaceStatusChip) in the header", () => {
-    expect(teamShell).toContain("WorkspaceStatusChip");
+  it("renders no status pill in the header (chip and workline strip moved to content)", () => {
+    expect(teamShell).not.toContain("WorkspaceStatusChip");
+    expect(teamShell).not.toContain("LiveWorkline");
+    expect(teamShell).not.toContain("workspace-workline-wrap");
+  });
+
+  it("renders the primary Book action in the header on Today", () => {
+    expect(teamShell).toContain('data-cluster-member="primary-action"');
+    expect(teamShell).toContain('to="/u/$slug/book"');
   });
 
   it("shows the active role through the mode label (Manage workspace / My operations)", () => {

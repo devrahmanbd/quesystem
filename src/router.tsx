@@ -31,6 +31,11 @@ export const getRouter = () => {
     trailingSlash: "never",
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
+    // Phase C: show the pending skeleton immediately on navigation instead
+    // of holding the previous page at the new URL. The dashboard layout's
+    // DashboardPending is the skeleton; routes without a pending component
+    // keep the previous behaviour.
+    defaultPendingMs: 0,
   });
 
   return router;
