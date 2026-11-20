@@ -3,10 +3,18 @@
  *
  * Verifies:
  * 1. Existence and executable status of `scripts/ops/deploy-canary.sh`, `scripts/ops/time-machine-snapshot.sh`, and `scripts/ops/smoke-test.sh`.
- * 2. Pre-deployment time-machine snapshot integrity (manifest, schema dump, checksums).
+ * 2. (Retired 2026-11-19, deploy.yml rewrite 88bc656c/9091d8e4) The canary
+ *    pipeline is gone: deploy.yml is now the systemd workflow — see the
+ *    "Deploy Workflow Contract" describe below, which asserts the new
+ *    contract instead of the old canary invocation.
  * 3. 4-Stage Progressive traffic shifting (1% -> 5% -> 25% -> 100%) with soak monitoring.
  * 4. Hot-standby Blue fleet preservation (2-hour TTL).
  * 5. Simulation execution of deploy-canary.sh exiting with code 0.
+ *
+ * Items 1, 3, 4, 5 still test the (retained) canary scripts themselves;
+ * only the workflow-integration assertion changed, because the workflow
+ * no longer calls them. If the scripts are ever deleted, delete this
+ * whole file rather than reviving the old 14.2 assertion.
  *
  * The simulation stubs the dump boundary (a stub pg_dump + a stub
  * DATABASE_URL + a temp backup dir), the same way SIMULATE_FLEET stubs the
@@ -72,15 +80,40 @@ describe("Phase 14.1 — Master Canary Deployment Script Contract", () => {
   });
 });
 
-describe("Phase 14.2 — GitHub Actions Canary Workflow Integration", () => {
+describe("Deploy Workflow Contract — systemd, workflow_dispatch-only (replaces Phase 14.2)", () => {
   const workflowPath = resolve(__dirname, "../../.github/workflows/deploy.yml");
 
-  it("invokes deploy-canary.sh pipeline inside remote deployment step", () => {
+  it("is manual-only and never invokes the retired canary pipeline", () => {
     expect(existsSync(workflowPath)).toBe(true);
     const workflow = readFileSync(workflowPath, "utf8");
 
-    expect(workflow).toContain("scripts/ops/deploy-canary.sh");
-    expect(workflow).toContain("Phase 14: Automated Time-Machine Snapshot & Canary Deployment Pipeline");
+    expect(workflow).toContain("workflow_dispatch:");
+    // The trigger block must not contain a push trigger. ("push" also
+    // appears in comments, so match the `on:` block, not the word.)
+    expect(workflow).not.toMatch(/on:\s*\n\s+push:/);
+    expect(workflow).not.toContain("scripts/ops/deploy-canary.sh");
+    expect(workflow).not.toContain("Phase 14: Automated Time-Machine Snapshot & Canary Deployment Pipeline");
+    expect(workflow).not.toContain("GHCR_TOKEN");
+  });
+
+  it("deploys in place via systemd with a health gate and rollback", () => {
+    const workflow = readFileSync(
+      resolve(__dirname, "../../.github/workflows/deploy.yml"),
+      "utf8",
+    );
+
+    expect(workflow).toContain("bun install --frozen-lockfile");
+    expect(workflow).toContain("bun run build:node");
+    expect(workflow).toContain("systemctl restart que.service");
+    // Health gate: 3 consecutive successes within 30s.
+    expect(workflow).toContain("Health gate: 3 consecutive successes");
+    // Rollback restores the .output backup and the previous SHA, then restarts.
+    expect(workflow).toContain("rollback()");
+    expect(workflow).toContain('cp -r "$BACKUP" .output');
+    expect(workflow).toContain('git reset --hard "$PREV_SHA"');
+    // Homepage smoke check after the health gate.
+    expect(workflow).toContain("HOME_URL");
+    expect(workflow).toContain("HEALTHZ_URL");
   });
 });
 

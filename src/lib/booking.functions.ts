@@ -7,6 +7,7 @@ import { checkBookingQuota } from "@/lib/tenant-quotas.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 import { CompanyLocalDateSchema } from "./availability-contract";
 import { queryAuthoritativeSlots } from "./availability-authority.server";
+import { computeConfirmDeadline, getConfirmReleaseConfig } from "./confirm-release-config";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -110,6 +111,10 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         // Recurring: book this same slot N more times, every `repeatIntervalDays` days.
         repeatCount: z.number().int().min(0).max(52).optional(),
         repeatIntervalDays: z.number().int().min(1).max(180).optional(),
+        // Phase 2.2: client-generated idempotency key (uuid). The same key
+        // twice replays the original booking instead of erroring; a key
+        // reused for a different service/time is a client error.
+        idempotencyKey: z.string().uuid().optional(),
       })
       .parse(data),
   )
@@ -152,7 +157,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
 
     const { data: company } = await sb
       .from("companies")
-      .select("id, is_published")
+      .select("id, is_published, confirm_deadline_hours")
       .eq("id", data.companyId)
       .maybeSingle();
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
@@ -173,6 +178,33 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       .eq("company_id", data.companyId)
       .maybeSingle();
     if (!st) throw new Error("Staff member not available.");
+
+    // Phase 2.2 idempotency: a retry carrying the same key replays the
+    // original booking instead of erroring on overlap with itself (the
+    // overlap pre-check below is what made retries fail — 1.2 proved it).
+    // The lookup RPC is keyed by (company, key) and returns only the
+    // booking's id, time, and service; possession of the key authorizes
+    // it, as with a management token. A key reused for a different
+    // service or time is a client error. The admission RPC re-checks
+    // under its advisory lock, so a race between this lookup and
+    // admission still admits exactly one booking.
+    const requestedAt =
+      svc.is_event && svc.event_start_at ? svc.event_start_at : data.scheduledAt;
+    if (data.idempotencyKey) {
+      const { data: replay } = await (sb as any).rpc("find_booking_by_idempotency_key", {
+        _company_id: data.companyId,
+        _idempotency_key: data.idempotencyKey,
+      });
+      if (replay?.id) {
+        if (
+          replay.service_id !== data.serviceId ||
+          new Date(replay.scheduled_at).getTime() !== new Date(requestedAt).getTime()
+        ) {
+          throw new Error("This idempotency key was already used for a different booking.");
+        }
+        return { id: replay.id, scheduled_at: replay.scheduled_at };
+      }
+    }
 
     const partySize = data.partySize ?? 1;
     const capacity = Math.max(1, svc.capacity ?? 1);
@@ -359,6 +391,14 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // The database function is the authoritative admission boundary. It holds
     // transaction-scoped advisory locks, re-checks quota/availability/capacity,
     // and inserts the booking in the same transaction.
+    // Phase 2.2: the confirm deadline travels with the booking. Default
+    // 24h before the appointment (per-company override), never sooner
+    // than now + 60m grace for bookings made inside the window.
+    const confirmConfig = getConfirmReleaseConfig(company);
+    const confirmDeadline = computeConfirmDeadline(
+      scheduledAt,
+      confirmConfig.confirmDeadlineHours,
+    );
     const { data: created, error: admissionError } = await (sb as any).rpc(
       "create_public_booking_serialized",
       {
@@ -374,6 +414,8 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         _party_size: partySize,
         _question_answers: answers,
         _customer_account_id: customerAccountId,
+        _idempotency_key: data.idempotencyKey ?? null,
+        _confirm_deadline: confirmDeadline.toISOString(),
       },
     );
     if (admissionError) throw admissionError;
@@ -387,6 +429,11 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       const siblingPromises = Array.from({ length: repeatCount }, (_, index) => {
         const i = index + 1;
         return (async () => {
+          // Phase 2.2: siblings get derived idempotency keys (a retry of
+          // the parent replays the parent; siblings are keyed per
+          // recurrence so a repeated parent request never duplicates
+          // them) and their own confirm deadlines.
+          const siblingAt = new Date(slotStart + i * repeatInterval * 86_400_000).toISOString();
           const { data: sibling, error: siblingError } = await (sb as any).rpc(
             "create_public_booking_serialized",
             {
@@ -394,7 +441,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
               _service_id: data.serviceId,
               _staff_id: primaryStaffId,
               _assigned_staff_ids: assignedStaffIds,
-              _scheduled_at: new Date(slotStart + i * repeatInterval * 86_400_000).toISOString(),
+              _scheduled_at: siblingAt,
               _customer_name: data.customerName,
               _customer_email: data.customerEmail ?? null,
               _customer_phone: data.customerPhone ?? null,
@@ -402,6 +449,13 @@ export const createPublicBooking = createServerFn({ method: "POST" })
               _party_size: partySize,
               _question_answers: answers,
               _customer_account_id: customerAccountId,
+              _idempotency_key: data.idempotencyKey
+                ? `${data.idempotencyKey}:recurrence:${i}`
+                : null,
+              _confirm_deadline: computeConfirmDeadline(
+                siblingAt,
+                confirmConfig.confirmDeadlineHours,
+              ).toISOString(),
             },
           );
           // A recurrence must not bypass capacity/quota checks. Preserve the
@@ -420,9 +474,19 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     }
 
     // Phase 7: the booking transaction emits a durable, redacted
-    // `delivery_disabled` intent through the database trigger. This public
-    // booking boundary deliberately performs no provider dispatch, calendar
-    // write-back, reminder planning, webhook fan-out, or background scheduling.
+    // `delivery_disabled` intent through the database trigger.
+    // Phase 2.2: this boundary now also plans the reminder waves
+    // (including the confirm request + nudge) for the admitted booking.
+    // Planning is best-effort and non-fatal — it never fails a booking
+    // that was already admitted, and the rows are idempotent, so a later
+    // pass can re-plan. It still performs no provider dispatch, calendar
+    // write-back, webhook fan-out, or background scheduling.
+    try {
+      const { planReminderWaves } = await import("@/lib/reminder-orchestration");
+      await planReminderWaves(created.id);
+    } catch (e) {
+      console.error("[2.2] planReminderWaves failed for booking", created.id, e);
+    }
     return created;
   });
 
@@ -497,6 +561,25 @@ export const cancelByToken = createServerFn({ method: "POST" })
     });
     if (error) throw error;
     return { ok: true, fee: result?.fee ?? 0 };
+  });
+
+/**
+ * Confirm a pending booking using its management token (Phase 2.2).
+ * Link-based confirmation: the manage-booking page POSTs the token.
+ * Idempotent — confirming an already-confirmed booking replays ok.
+ * A booking past its confirm deadline is released by the sweep instead;
+ * confirming it returns the deadline error from the RPC.
+ */
+export const confirmBookingByToken = createServerFn({ method: "POST" })
+  .middleware([attachOptionalSupabaseContext])
+  .inputValidator((data: unknown) => z.object({ token: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    const { data: result, error } = await (sb as any).rpc("confirm_booking_by_management_token", {
+      _token: data.token,
+    });
+    if (error) throw error;
+    return { ok: true, alreadyConfirmed: result?.already_confirmed ?? false };
   });
 
 /** Reschedule a booking using its management token. Re-validates capacity + notice. */
