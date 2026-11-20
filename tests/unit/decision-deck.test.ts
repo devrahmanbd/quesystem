@@ -733,3 +733,71 @@ describe("tomorrow KPI (follow-up-3)", () => {
     expect(lib).toContain("groupbookingsbydayintimezone");
   });
 });
+
+/* ---------------------------------------------------------------------------
+ * 14. Follow-up-5 — Today hierarchy: one primary surface (the schedule).
+ * --------------------------------------------------------------------------- */
+
+describe("follow-up-5 today hierarchy", () => {
+  it("the KPI strip is an unboxed at-a-glance line that still renders all four numbers", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("ws-kpi-strip--plain");
+    expect(component).toContain("ws-kpi-strip--four");
+    for (const label of ["Upcoming", "Tomorrow", "Awaiting confirmation", "Next confirmed"]) {
+      expect(component).toContain(`ws-kpi-tile__label">${label}`);
+    }
+    const css = read("src/styles/dashboard-fixes.css");
+    const start = css.indexOf(".ws-kpi-strip--plain {");
+    expect(start).toBeGreaterThan(-1);
+    const rule = css.slice(start, css.indexOf("}", start));
+    expect(rule).toContain("background: transparent");
+    expect(rule).toContain("border: 0");
+  });
+
+  it("the calm lead is a slim inline row with no button; its action moves to the schedule header", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("workspace-decision--calm");
+    expect(component).toContain("workspace-decision__title");
+    expect(component).toContain("headerAction={");
+    expect(component).toContain("leadCopy.nextActionLabel");
+    // The sanctioned destination still comes from the contract map, never
+    // an invented route.
+    expect(component).toContain("isValidDecisionActionPath(leadCopy.nextActionPath)");
+  });
+
+  it("attention leads keep an alert row with a quiet secondary action", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("workspace-decision--alert");
+    expect(component).toContain("workspace-button--secondary");
+  });
+
+  it("breakdown panels render only with more than one distinct entry", () => {
+    // A single category at 100% communicates nothing: with seed data both
+    // panels disappear, and they return when real data has variety.
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("panel.entries.length > 1");
+    expect(component).toContain("if (panels.length === 0) return null;");
+  });
+
+  it("run-sheet rows lead with time and name in ink, meta in ink-2", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("workspace-run-sheet-row__name");
+    expect(component).toContain("workspace-run-sheet-row__meta");
+    // The pinned name + short-reference rendering is untouched.
+    expect(component).toContain('{row.customerName || "Customer booking"}');
+    const css = read("src/styles/dashboard-fixes.css");
+    const timeStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__time {");
+    expect(timeStart).toBeGreaterThan(-1);
+    const timeRule = css.slice(timeStart, css.indexOf("}", timeStart));
+    expect(timeRule).toContain("font-size: 1.125rem");
+    expect(timeRule).toContain("color: var(--ds-ink)");
+  });
+
+  it("content operations demote to a quiet footer line with no card heading", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("workspace-content-entry__text");
+    expect(component).not.toContain("workspace-content-entry__eyebrow");
+    expect(component).not.toContain("content-operations-title");
+    expect(component).toContain('aria-label="Content operations"');
+  });
+});

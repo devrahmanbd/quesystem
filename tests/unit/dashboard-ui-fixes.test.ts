@@ -246,13 +246,47 @@ describe("dashboard UI fixes", () => {
     expect(css).toContain(".workspace-deck__status");
   });
 
-  it("quick actions are three separate equal-height tiles, each its own card", () => {
+  it("quick actions are one quiet row, not three cards (follow-up-5)", () => {
+    // Follow-up-5: the three action cards competed with the schedule. The
+    // actions are now a single quiet row — text actions separated by
+    // hairlines on the page background, no card backgrounds.
     const css = read("src/styles/dashboard-fixes.css");
-    expect(css).toContain(".que-workspace .workspace-daily-action {");
-    expect(css).toContain("border: 1px solid var(--ws-border)");
-    expect(css).toContain("background: var(--ws-surface)");
+    const start = css.indexOf(".que-workspace .workspace-daily-action {");
+    expect(start).toBeGreaterThan(-1);
+    const rule = css.slice(start, css.indexOf("}", start));
+    expect(rule).toContain("background: transparent");
+    expect(rule).toContain("border: 0");
+    expect(rule).not.toContain("border: 1px solid");
+    // Hairline separators between the three text actions.
+    expect(css).toContain(".que-workspace .workspace-daily-action + .workspace-daily-action {");
+    expect(css).toContain("border-left: 1px solid var(--ds-line)");
+    // The "Next confirmed" L-bracket removal stays pinned.
     expect(css).toContain(".que-workspace .workspace-atlas-evidence__next");
     expect(css).toContain("grid-template-columns: minmax(0, 1fr)");
+    // The quiet row keeps all three links.
+    const deck = read("src/components/decision-deck.tsx");
+    for (const label of ["Plan availability", "Review bookings", "Refine services"]) {
+      expect(deck).toContain(label);
+    }
+  });
+
+  it("the topbar carries no route label and the sidebar no group labels (follow-up-5)", () => {
+    // Follow-up-5: the page H1 is the only route label — the topbar repeats
+    // nothing — and the sidebar groups separate with a hairline, not
+    // uppercase labels. The group taxonomy stays for aria-labels.
+    const shell = read("src/components/team-shell.tsx");
+    expect(shell).not.toContain("workspace-topbar__route");
+    expect(shell).not.toContain("activeRouteLabel");
+    expect(shell).toContain("workspace-topbar__meta");
+    const sidebar = read("src/components/workspace-sidebar-v2.tsx");
+    expect(sidebar).not.toContain("workspace-sidebar-v2__group-heading");
+    expect(sidebar).not.toContain("workspace-sidebar-v2__group-label");
+    expect(sidebar).toContain("groupDetails");
+    expect(sidebar).toContain("aria-label={details.label}");
+    // Narrow rail: 14.5rem sidebar, matching content offsets.
+    const css = read("src/styles.css");
+    expect(css).toContain("width: 14.5rem");
+    expect(css).toContain("padding-left: 15.25rem");
   });
 
   it("the calendar offers Month, Week, and Day views over the same real bookings", () => {
