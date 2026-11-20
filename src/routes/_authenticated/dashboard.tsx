@@ -25,7 +25,15 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     ],
     // Phase C dashboard fixes (responsive decision card, workline wrap,
     // calendar grid): a separate stylesheet, never added to styles.css.
-    links: [{ rel: "stylesheet", href: dashboardFixesCss }],
+    links: [
+      {
+        rel: "stylesheet",
+        href: dashboardFixesCss,
+        media: "print",
+        fetchPriority: "high",
+        "data-que-deferred-css": "true",
+      },
+    ],
   }),
 });
 

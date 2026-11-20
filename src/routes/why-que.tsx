@@ -14,7 +14,15 @@ export const Route = createFileRoute("/why-que")({
       description:
         "The cost of fragmented calendars: no-shows, double bookings, and endless phone tag. How unified floor management holds the day together.",
     }),
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [
+      {
+        rel: "stylesheet",
+        href: marketingCss,
+        media: "print",
+        fetchPriority: "high",
+        "data-que-deferred-css": "true",
+      },
+    ],
   }),
   component: WhyQuePage,
 });

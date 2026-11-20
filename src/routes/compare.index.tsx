@@ -23,7 +23,15 @@ export const Route = createFileRoute("/compare/")({
         "QUBICKLE",
       ],
     }),
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [
+      {
+        rel: "stylesheet",
+        href: marketingCss,
+        media: "print",
+        fetchPriority: "high",
+        "data-que-deferred-css": "true",
+      },
+    ],
     scripts:
       typeof window !== "undefined"
         ? []

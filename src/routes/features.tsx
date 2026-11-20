@@ -14,7 +14,15 @@ export const Route = createFileRoute("/features")({
       description:
         "Schedules, deposits, reminders, and booking pages in one floor view: calendar sync, buffers, Stripe deposits, and the page builder.",
     }),
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [
+      {
+        rel: "stylesheet",
+        href: marketingCss,
+        media: "print",
+        fetchPriority: "high",
+        "data-que-deferred-css": "true",
+      },
+    ],
   }),
   component: FeaturesPage,
 });

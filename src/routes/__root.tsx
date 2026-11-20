@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -12,6 +13,7 @@ import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { activateDeferredStylesheets, observeDeferredStylesheets } from "@/lib/deferred-stylesheet";
 import { supabase } from "@/integrations/supabase/client";
 import { ErrorTracker } from "@/components/error-tracker";
 import { CookieConsent } from "@/components/cookie-consent";
@@ -138,7 +140,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "twitter:image", content: "/og-preview.jpg" },
       ],
       links: [
-        { rel: "stylesheet", href: appCss },
+        {
+          rel: "stylesheet",
+          href: appCss,
+          media: "print",
+          fetchPriority: "high",
+          "data-que-deferred-css": "true",
+        },
         { rel: "icon", type: "image/svg+xml", sizes: "any", href: "/favicon.svg" },
         {
           rel: "icon",
@@ -181,11 +189,53 @@ function RootShell({ children }: { children: ReactNode }) {
   // downloading, parsing and hydrating: ~19 s on a 150 ms-RTT link. This
   // skeleton paints with the HTML itself: it needs no JS and no stylesheet
   // (all styles are inline), renders identically on the server and on the
-  // first client render so hydration matches, and React removes it once
-  // the client has mounted. It is a loading state, never fake content.
+  // first client render so hydration matches. It is a loading state, never
+  // fake content.
+  //
+  // Phase C follow-up 2 (hard reload): the skeleton was in the served HTML
+  // but still never painted on a hard reload — measured throttled
+  // (1.6 Mbps / 150 ms RTT, cache disabled): skeleton in the DOM at
+  // ~220 ms, first paint at 13,380 ms, the 906 KB app stylesheet's
+  // responseEnd at 13,247 ms. A render-blocking stylesheet in <head>
+  // blocks ALL painting, inline styles included. The app stylesheet (and
+  // every route stylesheet) is therefore deferred — `media="print"` so it
+  // never blocks first paint, swapped to `media="all"` by
+  // activateDeferredStylesheets once loaded — and the skeleton stays up
+  // until the sheets are applied AND the router has resolved the first
+  // navigation (loaders / auth for `ssr: false` routes), so it also covers
+  // the window between hydration and the route chunk arriving. A 30 s
+  // safety net lifts it regardless, so a hung loader or sheet can never
+  // leave a permanent skeleton.
   const [booted, setBooted] = useState(false);
+  const [cssReady, setCssReady] = useState(false);
+  const routerStatus = useRouterState({ select: (s) => s.status });
   useEffect(() => {
-    setBooted(true);
+    let cancelled = false;
+    void activateDeferredStylesheets(document).then(() => {
+      if (!cancelled) setCssReady(true);
+    });
+    const stopObserving = observeDeferredStylesheets(document);
+    return () => {
+      cancelled = true;
+      stopObserving();
+    };
+  }, []);
+  useEffect(() => {
+    if (booted || !cssReady || routerStatus !== "idle") return;
+    // Two frames: the resolved route (or its pending skeleton) has painted
+    // before the boot skeleton lifts, so there is no blank frame between.
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setBooted(true));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [booted, cssReady, routerStatus]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setBooted(true), 30_000);
+    return () => window.clearTimeout(timer);
   }, []);
   return (
     <html lang="en">

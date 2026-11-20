@@ -188,7 +188,15 @@ export const Route = createFileRoute("/solutions/$slug")({
     if (!loaderData)
       return {
         meta: [{ title: "Not found — QUE" }],
-        links: [{ rel: "stylesheet", href: marketingCss }],
+        links: [
+          {
+            rel: "stylesheet",
+            href: marketingCss,
+            media: "print",
+            fetchPriority: "high",
+            "data-que-deferred-css": "true",
+          },
+        ],
       };
     const url = `${SOLUTIONS_ORIGIN}/solutions/${params.slug}`;
     const keywords = keywordsFor(`/solutions/${params.slug}`).join(", ");
@@ -210,7 +218,13 @@ export const Route = createFileRoute("/solutions/$slug")({
       ],
       links: [
         { rel: "canonical", href: url },
-        { rel: "stylesheet", href: marketingCss },
+        {
+          rel: "stylesheet",
+          href: marketingCss,
+          media: "print",
+          fetchPriority: "high",
+          "data-que-deferred-css": "true",
+        },
       ],
       // Breadcrumb + FAQ structured data. SSR-only guard: the client-side
       // head re-run would otherwise append a second copy of each block.
