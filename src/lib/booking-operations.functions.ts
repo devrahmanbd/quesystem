@@ -63,8 +63,19 @@ export interface BookingOperationsSnapshot {
     unavailableReason: string | null;
     scheduledSoon: number;
     pending: number;
+    sent: number;
     failed: number;
     suppressed: number;
+    cancelled: number;
+    // The unit is reminder messages, not bookings: one booking spawns
+    // several reminder rows (waves × channels), so the five status counts
+    // sum to `total`, and `total` is scoped by `bookingsWithReminders`.
+    // Showing only a subset (as before) made the numbers uncheckable.
+    total: number;
+    bookingsWithReminders: number;
+    // True when the 250-row cap was hit: the counts are then a prefix
+    // sample (oldest scheduled first), not the whole table.
+    capped: boolean;
     earliestScheduledAt: string | null;
     windowHours: number;
   };
@@ -179,8 +190,13 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
         unavailableReason: null,
         scheduledSoon: 0,
         pending: 0,
+        sent: 0,
         failed: 0,
         suppressed: 0,
+        cancelled: 0,
+        total: 0,
+        bookingsWithReminders: 0,
+        capped: false,
         earliestScheduledAt: null,
         windowHours: BOOKING_OPERATIONS_REMINDER_WINDOW_HOURS,
       },
@@ -250,19 +266,26 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
     try {
       const { data, error } = await supabase
         .from("reminders")
-        .select("status, scheduled_at")
+        .select("status, scheduled_at, booking_id")
         .eq("company_id", companyId)
         .order("scheduled_at", { ascending: true })
         .limit(BOOKING_OPERATIONS_REMINDER_LIMIT);
       if (error) throw error;
       const rows = Array.isArray(data) ? data : [];
       const futureTimes: string[] = [];
+      const reminderBookingIds = new Set<string>();
       for (const row of rows as Array<Record<string, unknown>>) {
         const status = typeof row.status === "string" ? row.status : "";
         const scheduledAt = typeof row.scheduled_at === "string" ? row.scheduled_at : null;
         if (status === "pending") snapshot.reminders.pending += 1;
+        if (status === "sent") snapshot.reminders.sent += 1;
         if (status === "failed") snapshot.reminders.failed += 1;
         if (status === "suppressed") snapshot.reminders.suppressed += 1;
+        if (status === "cancelled") snapshot.reminders.cancelled += 1;
+        snapshot.reminders.total += 1;
+        if (typeof row.booking_id === "string" && row.booking_id) {
+          reminderBookingIds.add(row.booking_id);
+        }
         if (!scheduledAt) continue;
         const scheduledTime = new Date(scheduledAt).getTime();
         if (scheduledTime >= now.getTime() && scheduledTime <= windowEnd.getTime()) {
@@ -270,6 +293,8 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
           futureTimes.push(scheduledAt);
         }
       }
+      snapshot.reminders.bookingsWithReminders = reminderBookingIds.size;
+      snapshot.reminders.capped = rows.length >= BOOKING_OPERATIONS_REMINDER_LIMIT;
       snapshot.reminders.earliestScheduledAt = futureTimes.sort()[0] ?? null;
     } catch {
       snapshot.reminders.status = "unavailable";
