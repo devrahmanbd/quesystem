@@ -29,7 +29,7 @@ import {
   MAX_REFRESH_INTERVAL_MS,
   MIN_STALE_TIME_MS,
   NONCRITICAL_HEAD_TOKENS,
-  PERCEIVED_ICON_LAZY_MARKER,
+  PERCEIVED_ICON_STATIC_MARKER,
   PERCEIVED_SPEED_CONTRACT_VERSION,
   SKELETON_CLASS_FAMILY,
   findBlurSelectors,
@@ -96,8 +96,12 @@ describe("PERCEIVED_SPEED_CONTRACT_VERSION", () => {
 
   it("the PLAN ledger labels itself as engineering evidence, not deployment evidence", () => {
     const ledger = read("docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md");
-    expect(ledger).toContain("**Status:** Active engineering ledger; it is not deployment evidence.");
-    expect(ledger).toContain("No PBX, automatic reschedule, customer contact, restore, provider replay, or queue-worker claim");
+    expect(ledger).toContain(
+      "**Status:** Active engineering ledger; it is not deployment evidence.",
+    );
+    expect(ledger).toContain(
+      "No PBX, automatic reschedule, customer contact, restore, provider replay, or queue-worker claim",
+    );
   });
 });
 
@@ -233,13 +237,17 @@ describe("EARLY_TYPE_FONT_FAMILIES", () => {
     }
   });
 
-  it("FIRST_VIEWPORT_PRELOAD_SET has four sanctioned font entries", () => {
-    expect(FIRST_VIEWPORT_PRELOAD_SET).toHaveLength(4);
+  it("FIRST_VIEWPORT_PRELOAD_SET has three sanctioned font entries (no mono)", () => {
+    expect(FIRST_VIEWPORT_PRELOAD_SET).toHaveLength(3);
     expect(FIRST_VIEWPORT_PRELOAD_SET).toContain("/fonts/sora-600.ttf");
     expect(FIRST_VIEWPORT_PRELOAD_SET).toContain("/fonts/manrope-400.ttf");
     expect(FIRST_VIEWPORT_PRELOAD_SET).toContain("/fonts/manrope-600.ttf");
-    expect(FIRST_VIEWPORT_PRELOAD_SET).toContain("/fonts/jetbrains-mono-500.ttf");
-    expect(MAX_FIRST_VIEWPORT_PRELOADS).toBe(4);
+    // Phase C follow-up (perf): JetBrains Mono is not a first-viewport
+    // font — its only first-viewport consumers were the visually-hidden
+    // skip link and the home demo pill, both now on the UI face. Preloading
+    // it spent ~112 kB of first-paint bandwidth on every page.
+    expect(FIRST_VIEWPORT_PRELOAD_SET).not.toContain("/fonts/jetbrains-mono-500.ttf");
+    expect(MAX_FIRST_VIEWPORT_PRELOADS).toBe(3);
   });
 
   it("computePreloadLinks() and isSanctionedPreloadHref agree with the contract set", () => {
@@ -256,11 +264,16 @@ describe("EARLY_TYPE_FONT_FAMILIES", () => {
     expect(isSanctionedPreloadHref("https://fonts.googleapis.com/css")).toBe(false);
   });
 
-  it("the icon map resolves glyphs through dynamic imports (PERCEIVED_ICON_LAZY_MARKER)", () => {
+  it("the icon map resolves glyphs through static imports (PERCEIVED_ICON_STATIC_MARKER)", () => {
     const icons = read("src/components/icon.tsx");
     const code = codeOnly(icons);
-    expect(code).toContain(PERCEIVED_ICON_LAZY_MARKER);
-    expect(code).toContain("import(");
+    expect(code).toContain(PERCEIVED_ICON_STATIC_MARKER);
+    // Static, never dynamic: one request per glyph (~104 chunks, ~17 s on
+    // a 150 ms-RTT link) was the dominant first-paint cost, and the old
+    // eager preload already fetched every glyph on every page, so the
+    // split bought no bytes.
+    expect(code).not.toContain("import(");
+    expect(code).toMatch(/import\s+\w+icon\s+from\s+"@hugeicons\/core-free-icons\/\w+"/);
   });
 });
 
@@ -623,7 +636,9 @@ describe("current release-governance evidence", () => {
   it("keeps current certification and evidence items open", () => {
     const todo = read("TODO-PHASES-1-12.md");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
-    expect(todo).toContain("- [ ] Re-run the exact-revision Node production build and complete browser gate after RG-5 repairs");
+    expect(todo).toContain(
+      "- [ ] Re-run the exact-revision Node production build and complete browser gate after RG-5 repairs",
+    );
   });
 
   it("does not backfill an R7.1 completion claim", () => {
@@ -633,11 +648,14 @@ describe("current release-governance evidence", () => {
 
   it("requires the active PLAN ledger to reject deployment-evidence overclaims", () => {
     const ledger = read("docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md");
-    expect(ledger).toContain("**Status:** Active engineering ledger; it is not deployment evidence.");
-    expect(ledger).toContain("It must never mark the whole PLAN complete merely because code foundations exist.");
+    expect(ledger).toContain(
+      "**Status:** Active engineering ledger; it is not deployment evidence.",
+    );
+    expect(ledger).toContain(
+      "It must never mark the whole PLAN complete merely because code foundations exist.",
+    );
   });
 });
-
 
 /* ---------------------------------------------------------------------------
  * 9. Release evidence — source of truth stays synchronized with the contract.

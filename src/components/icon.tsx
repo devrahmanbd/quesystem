@@ -6,8 +6,12 @@
  * `@hugeicons/react`), verified before adoption:
  *   - License: MIT renderer; free icon pack allows unlimited personal AND
  *     commercial use; Pro styles (not used here) require a paid license.
- *   - Tree-shaking: `sideEffects: false`, per-icon ESM imports; bundler
- *     includes only referenced glyphs.
+ *   - Bundling: per-icon ESM imports, statically referenced by the
+ *     closed GLYPH_MAP below, so all 104 glyphs ship in ONE shared
+ *     chunk instead of ~104 per-glyph requests (Phase C follow-up:
+ *     dynamic import() cost ~17 s of first-paint time on a 150 ms-RTT
+ *     link while buying no bytes, because the old eager preload already
+ *     fetched every glyph on every page).
  *   - SSR: renders a ReactElement SVG with no window/DOM side effects,
  *     so it works identically on the Cloudflare and Node presets.
  *   - Accessibility: glyphs carry no implicit role; this adapter owns the
@@ -33,8 +37,116 @@
  *      generated library code, not product surfaces).
  */
 
-import { useEffect, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import Activity01Icon from "@hugeicons/core-free-icons/Activity01Icon";
+import Alert01Icon from "@hugeicons/core-free-icons/Alert01Icon";
+import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon";
+import ArchiveIcon from "@hugeicons/core-free-icons/ArchiveIcon";
+import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
+import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
+import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
+import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
+import BadgeIcon from "@hugeicons/core-free-icons/BadgeIcon";
+import BarChartIcon from "@hugeicons/core-free-icons/BarChartIcon";
+import BellIcon from "@hugeicons/core-free-icons/BellIcon";
+import BellOffIcon from "@hugeicons/core-free-icons/BellOffIcon";
+import Building01Icon from "@hugeicons/core-free-icons/Building01Icon";
+import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
+import CalendarCheckIcon from "@hugeicons/core-free-icons/CalendarCheckIcon";
+import CalendarClockIcon from "@hugeicons/core-free-icons/CalendarClockIcon";
+import CalendarDaysIcon from "@hugeicons/core-free-icons/CalendarDaysIcon";
+import CalendarHeartIcon from "@hugeicons/core-free-icons/CalendarHeartIcon";
+import CalendarLove01Icon from "@hugeicons/core-free-icons/CalendarLove01Icon";
+import CalendarPlusIcon from "@hugeicons/core-free-icons/CalendarPlusIcon";
+import CalendarRangeIcon from "@hugeicons/core-free-icons/CalendarRangeIcon";
+import CalendarXIcon from "@hugeicons/core-free-icons/CalendarXIcon";
+import Chat01Icon from "@hugeicons/core-free-icons/Chat01Icon";
+import CheckIcon from "@hugeicons/core-free-icons/CheckIcon";
+import ChevronDownIcon from "@hugeicons/core-free-icons/ChevronDownIcon";
+import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
+import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
+import ChevronUpIcon from "@hugeicons/core-free-icons/ChevronUpIcon";
+import CircleCheckIcon from "@hugeicons/core-free-icons/CircleCheckIcon";
+import CircleDotIcon from "@hugeicons/core-free-icons/CircleDotIcon";
+import CircleIcon from "@hugeicons/core-free-icons/CircleIcon";
+import CircleXIcon from "@hugeicons/core-free-icons/CircleXIcon";
+import ClipboardListIcon from "@hugeicons/core-free-icons/ClipboardListIcon";
+import Clock01Icon from "@hugeicons/core-free-icons/Clock01Icon";
+import CommandIcon from "@hugeicons/core-free-icons/CommandIcon";
+import CornerDownRightIcon from "@hugeicons/core-free-icons/CornerDownRightIcon";
+import CpuIcon from "@hugeicons/core-free-icons/CpuIcon";
+import CreditCardIcon from "@hugeicons/core-free-icons/CreditCardIcon";
+import CrossIcon from "@hugeicons/core-free-icons/CrossIcon";
+import Database01Icon from "@hugeicons/core-free-icons/Database01Icon";
+import DatabaseBackupIcon from "@hugeicons/core-free-icons/DatabaseBackupIcon";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
+import Dollar01Icon from "@hugeicons/core-free-icons/Dollar01Icon";
+import EllipsisIcon from "@hugeicons/core-free-icons/EllipsisIcon";
+import ExternalLinkIcon from "@hugeicons/core-free-icons/ExternalLinkIcon";
+import File02Icon from "@hugeicons/core-free-icons/File02Icon";
+import GaugeIcon from "@hugeicons/core-free-icons/GaugeIcon";
+import GithubIcon from "@hugeicons/core-free-icons/GithubIcon";
+import Globe02Icon from "@hugeicons/core-free-icons/Globe02Icon";
+import Grid02Icon from "@hugeicons/core-free-icons/Grid02Icon";
+import GripHorizontalIcon from "@hugeicons/core-free-icons/GripHorizontalIcon";
+import GripVerticalIcon from "@hugeicons/core-free-icons/GripVerticalIcon";
+import HeartIcon from "@hugeicons/core-free-icons/HeartIcon";
+import HelpCircleIcon from "@hugeicons/core-free-icons/HelpCircleIcon";
+import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
+import InboxIcon from "@hugeicons/core-free-icons/InboxIcon";
+import InboxUnreadIcon from "@hugeicons/core-free-icons/InboxUnreadIcon";
+import LandmarkIcon from "@hugeicons/core-free-icons/LandmarkIcon";
+import LaptopIcon from "@hugeicons/core-free-icons/LaptopIcon";
+import Layers01Icon from "@hugeicons/core-free-icons/Layers01Icon";
+import Layout01Icon from "@hugeicons/core-free-icons/Layout01Icon";
+import LayoutTopIcon from "@hugeicons/core-free-icons/LayoutTopIcon";
+import Link01Icon from "@hugeicons/core-free-icons/Link01Icon";
+import Linkedin01Icon from "@hugeicons/core-free-icons/Linkedin01Icon";
+import ListStartIcon from "@hugeicons/core-free-icons/ListStartIcon";
+import LockIcon from "@hugeicons/core-free-icons/LockIcon";
+import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
+import Megaphone01Icon from "@hugeicons/core-free-icons/Megaphone01Icon";
+import Menu01Icon from "@hugeicons/core-free-icons/Menu01Icon";
+import Message01Icon from "@hugeicons/core-free-icons/Message01Icon";
+import MinusSignIcon from "@hugeicons/core-free-icons/MinusSignIcon";
+import MobileNavigator01Icon from "@hugeicons/core-free-icons/MobileNavigator01Icon";
+import PaintBoardIcon from "@hugeicons/core-free-icons/PaintBoardIcon";
+import PanelLeftCloseIcon from "@hugeicons/core-free-icons/PanelLeftCloseIcon";
+import PanelLeftIcon from "@hugeicons/core-free-icons/PanelLeftIcon";
+import PanelLeftOpenIcon from "@hugeicons/core-free-icons/PanelLeftOpenIcon";
+import PercentIcon from "@hugeicons/core-free-icons/PercentIcon";
+import PlusSignIcon from "@hugeicons/core-free-icons/PlusSignIcon";
+import QuoteDownIcon from "@hugeicons/core-free-icons/QuoteDownIcon";
+import QuotesIcon from "@hugeicons/core-free-icons/QuotesIcon";
+import ReceiptCentIcon from "@hugeicons/core-free-icons/ReceiptCentIcon";
+import ReceiptDollarIcon from "@hugeicons/core-free-icons/ReceiptDollarIcon";
+import Refresh01Icon from "@hugeicons/core-free-icons/Refresh01Icon";
+import RefreshDotIcon from "@hugeicons/core-free-icons/RefreshDotIcon";
+import SaveIcon from "@hugeicons/core-free-icons/SaveIcon";
+import Scroll01Icon from "@hugeicons/core-free-icons/Scroll01Icon";
+import ScrollIcon from "@hugeicons/core-free-icons/ScrollIcon";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
+import SearchMinusIcon from "@hugeicons/core-free-icons/SearchMinusIcon";
+import ServerStack01Icon from "@hugeicons/core-free-icons/ServerStack01Icon";
+import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
+import Shield01Icon from "@hugeicons/core-free-icons/Shield01Icon";
+import Shield02Icon from "@hugeicons/core-free-icons/Shield02Icon";
+import SparklesIcon from "@hugeicons/core-free-icons/SparklesIcon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import Tablet01Icon from "@hugeicons/core-free-icons/Tablet01Icon";
+import Task01Icon from "@hugeicons/core-free-icons/Task01Icon";
+import TaskDone01Icon from "@hugeicons/core-free-icons/TaskDone01Icon";
+import TelegramIcon from "@hugeicons/core-free-icons/TelegramIcon";
+import TwitterIcon from "@hugeicons/core-free-icons/TwitterIcon";
+import UserAdd01Icon from "@hugeicons/core-free-icons/UserAdd01Icon";
+import UserCheck01Icon from "@hugeicons/core-free-icons/UserCheck01Icon";
+import UserIcon from "@hugeicons/core-free-icons/UserIcon";
+import UserMultipleIcon from "@hugeicons/core-free-icons/UserMultipleIcon";
+import Video01Icon from "@hugeicons/core-free-icons/Video01Icon";
+import Wallet01Icon from "@hugeicons/core-free-icons/Wallet01Icon";
+import WebhookIcon from "@hugeicons/core-free-icons/WebhookIcon";
+import ZapIcon from "@hugeicons/core-free-icons/ZapIcon";
 import { QUE_ICON_POLICY_NAMES, strokeForPolicySize } from "../lib/icon-policy";
 
 export type { QueIconPolicyName as QueIconName } from "../lib/icon-policy";
@@ -68,111 +180,120 @@ type QueIconName = (typeof QUE_ICON_NAMES)[number];
  * (e.g. a refresh variant) is a documented decision, not an accident:
  * update the table and the audit test will enforce the new shape.
  */
-const GLYPH_MAP: Record<QueIconName, () => Promise<{ default: IconSvgElement }>> = {
-  home: () => import("@hugeicons/core-free-icons/Home01Icon"),
-  activity: () => import("@hugeicons/core-free-icons/Activity01Icon"),
-  "calendar-check": () => import("@hugeicons/core-free-icons/CalendarCheckIcon"),
-  "clipboard-list": () => import("@hugeicons/core-free-icons/ClipboardListIcon"),
-  "file-text": () => import("@hugeicons/core-free-icons/File02Icon"),
-  "layout-grid": () => import("@hugeicons/core-free-icons/Grid02Icon"),
-  "layout-panel-top": () => import("@hugeicons/core-free-icons/LayoutTopIcon"),
-  "list-checks": () => import("@hugeicons/core-free-icons/TaskDone01Icon"),
-  megaphone: () => import("@hugeicons/core-free-icons/Megaphone01Icon"),
-  "message-square-text": () => import("@hugeicons/core-free-icons/Chat01Icon"),
-  "panel-left-close": () => import("@hugeicons/core-free-icons/PanelLeftCloseIcon"),
-  "panel-left-open": () => import("@hugeicons/core-free-icons/PanelLeftOpenIcon"),
-  percent: () => import("@hugeicons/core-free-icons/PercentIcon"),
-  wallet: () => import("@hugeicons/core-free-icons/Wallet01Icon"),
-  dollar: () => import("@hugeicons/core-free-icons/Dollar01Icon"),
-  "message-quote": () => import("@hugeicons/core-free-icons/QuoteDownIcon"),
-  building: () => import("@hugeicons/core-free-icons/Building01Icon"),
-  "database-backup": () => import("@hugeicons/core-free-icons/DatabaseBackupIcon"),
-  "list-todo": () => import("@hugeicons/core-free-icons/Task01Icon"),
-  gauge: () => import("@hugeicons/core-free-icons/GaugeIcon"),
-  landmark: () => import("@hugeicons/core-free-icons/LandmarkIcon"),
-  badge: () => import("@hugeicons/core-free-icons/BadgeIcon"),
-  "badge-dollar-sign": () => import("@hugeicons/core-free-icons/Dollar01Icon"),
-  "receipt-text": () => import("@hugeicons/core-free-icons/ReceiptCentIcon"),
-  receipt: () => import("@hugeicons/core-free-icons/ReceiptDollarIcon"),
-  "scroll-text": () => import("@hugeicons/core-free-icons/Scroll01Icon"),
-  scroll: () => import("@hugeicons/core-free-icons/ScrollIcon"),
-  settings: () => import("@hugeicons/core-free-icons/Settings01Icon"),
-  heart: () => import("@hugeicons/core-free-icons/HeartIcon"),
-  "calendar-heart": () => import("@hugeicons/core-free-icons/CalendarHeartIcon"),
-  "calendar-love": () => import("@hugeicons/core-free-icons/CalendarLove01Icon"),
-  "users-round": () => import("@hugeicons/core-free-icons/UserMultipleIcon"),
-  calendar: () => import("@hugeicons/core-free-icons/Calendar01Icon"),
-  "calendar-range": () => import("@hugeicons/core-free-icons/CalendarRangeIcon"),
-  inbox: () => import("@hugeicons/core-free-icons/InboxIcon"),
-  mail: () => import("@hugeicons/core-free-icons/Mail01Icon"),
-  search: () => import("@hugeicons/core-free-icons/Search01Icon"),
-  plus: () => import("@hugeicons/core-free-icons/PlusSignIcon"),
-  close: () => import("@hugeicons/core-free-icons/CrossIcon"),
-  check: () => import("@hugeicons/core-free-icons/CheckIcon"),
-  "check-circle": () => import("@hugeicons/core-free-icons/CircleCheckIcon"),
-  "chevron-left": () => import("@hugeicons/core-free-icons/ChevronLeftIcon"),
-  "chevron-right": () => import("@hugeicons/core-free-icons/ChevronRightIcon"),
-  "chevron-up": () => import("@hugeicons/core-free-icons/ChevronUpIcon"),
-  "chevron-down": () => import("@hugeicons/core-free-icons/ChevronDownIcon"),
-  "arrow-left": () => import("@hugeicons/core-free-icons/ArrowLeft01Icon"),
-  "arrow-right": () => import("@hugeicons/core-free-icons/ArrowRight01Icon"),
-  "arrow-up": () => import("@hugeicons/core-free-icons/ArrowUp01Icon"),
-  "arrow-down": () => import("@hugeicons/core-free-icons/ArrowDown01Icon"),
-  menu: () => import("@hugeicons/core-free-icons/Menu01Icon"),
-  bell: () => import("@hugeicons/core-free-icons/BellIcon"),
-  user: () => import("@hugeicons/core-free-icons/UserIcon"),
-  users: () => import("@hugeicons/core-free-icons/UserMultipleIcon"),
-  clock: () => import("@hugeicons/core-free-icons/Clock01Icon"),
-  trash: () => import("@hugeicons/core-free-icons/Delete02Icon"),
-  dashboard: () => import("@hugeicons/core-free-icons/Layout01Icon"),
-  "panel-left": () => import("@hugeicons/core-free-icons/PanelLeftIcon"),
-  circle: () => import("@hugeicons/core-free-icons/CircleIcon"),
-  "circle-dot": () => import("@hugeicons/core-free-icons/CircleDotIcon"),
-  alert: () => import("@hugeicons/core-free-icons/Alert01Icon"),
-  "alert-circle": () => import("@hugeicons/core-free-icons/AlertCircleIcon"),
-  more: () => import("@hugeicons/core-free-icons/EllipsisIcon"),
-  "grip-vertical": () => import("@hugeicons/core-free-icons/GripVerticalIcon"),
-  "grip-horizontal": () => import("@hugeicons/core-free-icons/GripHorizontalIcon"),
-  layers: () => import("@hugeicons/core-free-icons/Layers01Icon"),
-  star: () => import("@hugeicons/core-free-icons/StarIcon"),
-  sparkles: () => import("@hugeicons/core-free-icons/SparklesIcon"),
-  shield: () => import("@hugeicons/core-free-icons/Shield01Icon"),
-  "shield-check": () => import("@hugeicons/core-free-icons/Shield02Icon"),
-  lock: () => import("@hugeicons/core-free-icons/LockIcon"),
-  globe: () => import("@hugeicons/core-free-icons/Globe02Icon"),
-  database: () => import("@hugeicons/core-free-icons/Database01Icon"),
-  server: () => import("@hugeicons/core-free-icons/ServerStack01Icon"),
-  cpu: () => import("@hugeicons/core-free-icons/CpuIcon"),
-  "credit-card": () => import("@hugeicons/core-free-icons/CreditCardIcon"),
-  message: () => import("@hugeicons/core-free-icons/Message01Icon"),
-  send: () => import("@hugeicons/core-free-icons/TelegramIcon"),
-  save: () => import("@hugeicons/core-free-icons/SaveIcon"),
-  "external-link": () => import("@hugeicons/core-free-icons/ExternalLinkIcon"),
-  list: () => import("@hugeicons/core-free-icons/ListStartIcon"),
-  archive: () => import("@hugeicons/core-free-icons/ArchiveIcon"),
-  refresh: () => import("@hugeicons/core-free-icons/Refresh01Icon"),
-  "corner-down-right": () => import("@hugeicons/core-free-icons/CornerDownRightIcon"),
-  quotes: () => import("@hugeicons/core-free-icons/QuotesIcon"),
-  chart: () => import("@hugeicons/core-free-icons/BarChartIcon"),
-  network: () => import("@hugeicons/core-free-icons/WebhookIcon"),
-  help: () => import("@hugeicons/core-free-icons/HelpCircleIcon"),
-  github: () => import("@hugeicons/core-free-icons/GithubIcon"),
-  linkedin: () => import("@hugeicons/core-free-icons/Linkedin01Icon"),
-  twitter: () => import("@hugeicons/core-free-icons/TwitterIcon"),
-  smartphone: () => import("@hugeicons/core-free-icons/MobileNavigator01Icon"),
-  zap: () => import("@hugeicons/core-free-icons/ZapIcon"),
-  minus: () => import("@hugeicons/core-free-icons/MinusSignIcon"),
-  "x-circle": () => import("@hugeicons/core-free-icons/CircleXIcon"),
-  "calendar-clock": () => import("@hugeicons/core-free-icons/CalendarClockIcon"),
-  "calendar-days": () => import("@hugeicons/core-free-icons/CalendarDaysIcon"),
-  "user-add": () => import("@hugeicons/core-free-icons/UserAdd01Icon"),
-  "user-check": () => import("@hugeicons/core-free-icons/UserCheck01Icon"),
-  "bell-off": () => import("@hugeicons/core-free-icons/BellOffIcon"),
-  "calendar-plus": () => import("@hugeicons/core-free-icons/CalendarPlusIcon"),
-  "calendar-x": () => import("@hugeicons/core-free-icons/CalendarXIcon"),
-  "inbox-unread": () => import("@hugeicons/core-free-icons/InboxUnreadIcon"),
-  "search-minus": () => import("@hugeicons/core-free-icons/SearchMinusIcon"),
-  "refresh-dot": () => import("@hugeicons/core-free-icons/RefreshDotIcon"),
+const GLYPH_MAP: Record<QueIconName, IconSvgElement> = {
+  home: Home01Icon,
+  activity: Activity01Icon,
+  "calendar-check": CalendarCheckIcon,
+  "clipboard-list": ClipboardListIcon,
+  "file-text": File02Icon,
+  "layout-grid": Grid02Icon,
+  "layout-panel-top": LayoutTopIcon,
+  "list-checks": TaskDone01Icon,
+  megaphone: Megaphone01Icon,
+  "message-square-text": Chat01Icon,
+  "panel-left-close": PanelLeftCloseIcon,
+  "panel-left-open": PanelLeftOpenIcon,
+  percent: PercentIcon,
+  wallet: Wallet01Icon,
+  dollar: Dollar01Icon,
+  "message-quote": QuoteDownIcon,
+  building: Building01Icon,
+  "database-backup": DatabaseBackupIcon,
+  "list-todo": Task01Icon,
+  gauge: GaugeIcon,
+  landmark: LandmarkIcon,
+  badge: BadgeIcon,
+  "badge-dollar-sign": Dollar01Icon,
+  "receipt-text": ReceiptCentIcon,
+  receipt: ReceiptDollarIcon,
+  "scroll-text": Scroll01Icon,
+  scroll: ScrollIcon,
+  settings: Settings01Icon,
+  heart: HeartIcon,
+  "calendar-heart": CalendarHeartIcon,
+  "calendar-love": CalendarLove01Icon,
+  "users-round": UserMultipleIcon,
+  calendar: Calendar01Icon,
+  "calendar-range": CalendarRangeIcon,
+  inbox: InboxIcon,
+  mail: Mail01Icon,
+  search: Search01Icon,
+  plus: PlusSignIcon,
+  close: CrossIcon,
+  check: CheckIcon,
+  "check-circle": CircleCheckIcon,
+  "chevron-left": ChevronLeftIcon,
+  "chevron-right": ChevronRightIcon,
+  "chevron-up": ChevronUpIcon,
+  "chevron-down": ChevronDownIcon,
+  "arrow-left": ArrowLeft01Icon,
+  "arrow-right": ArrowRight01Icon,
+  "arrow-up": ArrowUp01Icon,
+  "arrow-down": ArrowDown01Icon,
+  menu: Menu01Icon,
+  bell: BellIcon,
+  user: UserIcon,
+  users: UserMultipleIcon,
+  clock: Clock01Icon,
+  trash: Delete02Icon,
+  dashboard: Layout01Icon,
+  "panel-left": PanelLeftIcon,
+  circle: CircleIcon,
+  "circle-dot": CircleDotIcon,
+  alert: Alert01Icon,
+  "alert-circle": AlertCircleIcon,
+  more: EllipsisIcon,
+  "grip-vertical": GripVerticalIcon,
+  "grip-horizontal": GripHorizontalIcon,
+  layers: Layers01Icon,
+  star: StarIcon,
+  sparkles: SparklesIcon,
+  shield: Shield01Icon,
+  "shield-check": Shield02Icon,
+  lock: LockIcon,
+  globe: Globe02Icon,
+  database: Database01Icon,
+  server: ServerStack01Icon,
+  cpu: CpuIcon,
+  "credit-card": CreditCardIcon,
+  message: Message01Icon,
+  send: TelegramIcon,
+  save: SaveIcon,
+  "external-link": ExternalLinkIcon,
+  list: ListStartIcon,
+  archive: ArchiveIcon,
+  refresh: Refresh01Icon,
+  "corner-down-right": CornerDownRightIcon,
+  quotes: QuotesIcon,
+  chart: BarChartIcon,
+  network: WebhookIcon,
+  help: HelpCircleIcon,
+  github: GithubIcon,
+  linkedin: Linkedin01Icon,
+  twitter: TwitterIcon,
+  smartphone: MobileNavigator01Icon,
+  zap: ZapIcon,
+  minus: MinusSignIcon,
+  "x-circle": CircleXIcon,
+  "calendar-clock": CalendarClockIcon,
+  "calendar-days": CalendarDaysIcon,
+  "user-add": UserAdd01Icon,
+  "user-check": UserCheck01Icon,
+  "bell-off": BellOffIcon,
+  "calendar-plus": CalendarPlusIcon,
+  "calendar-x": CalendarXIcon,
+  "inbox-unread": InboxUnreadIcon,
+  "search-minus": SearchMinusIcon,
+  "refresh-dot": RefreshDotIcon,
+  // Phase C follow-up (perf): names product surfaces already rendered at
+  // runtime but never entered the closed set (see icon-policy.ts).
+  video: Video01Icon,
+  command: CommandIcon,
+  x: CrossIcon,
+  laptop: LaptopIcon,
+  tablet: Tablet01Icon,
+  palette: PaintBoardIcon,
+  link: Link01Icon,
 };
 
 // ---------------------------------- scale -----------------------------------
@@ -214,42 +335,17 @@ const ICON_SIZE_MAX = 48;
 
 // --------------------------------- render -----------------------------------
 
-let glyphCache: Record<string, IconSvgElement> | null = null;
-
-/**
- * Resolve every pending glyph import up front. Static imports would defeat
- * the per-icon tree-shake path; dynamic imports keep only referenced
- * glyphs in the bundle while preloading them before first paint.
- */
-async function preloadGlyphs(): Promise<Record<string, IconSvgElement>> {
-  if (glyphCache) return glyphCache;
-  const entries = await Promise.all(
-    (Object.keys(GLYPH_MAP) as QueIconName[]).map(
-      async (name) => [name, await GLYPH_MAP[name]()] as const,
-    ),
-  );
-  const resolved: Record<string, IconSvgElement> = {};
-  for (const [name, mod] of entries) {
-    const glyph = (mod as { default?: IconSvgElement }).default ?? null;
-    if (!glyph) {
-      // Fail loudly: a broken glyph mapping is a visible product defect,
-      // and silently dropping icons is worse than surfacing the failure.
-      throw new Error(`[QueIcon] glyph module for "${name}" did not export a default glyph`);
-    }
-    resolved[name] = glyph;
-  }
-  glyphCache = resolved;
-  return resolved;
-}
-
-// Start loading immediately so glyphs are cached before first paint. Rendering
-// must not read this cache during the initial SSR/client render, though: the
-// server can resolve a dynamic glyph before it emits HTML while the browser
-// cannot, which produces an SVG-versus-placeholder hydration mismatch. Each
-// icon adopts its glyph after mount below, making the initial markup identical
-// on both sides while preserving the shared preload.
-const glyphsPromise = preloadGlyphs();
-
+// --------------------------------- loading ----------------------------------
+// Phase C follow-up (perf): glyphs are STATIC imports, not dynamic import().
+// The old lazy map fired one HTTP request per glyph (~104 chunks, ~17 s of
+// icon traffic on a 150 ms-RTT link — the dominant cost of every first
+// paint). That laziness bought nothing: the old eager preloader already imported
+// every glyph in the map up front on every page, so the bundle already
+// contained all 104 glyphs; the split only multiplied the request count.
+// Static imports collapse them into the shared chunk (~150 kB raw,
+// ~50 kB gzip) and render synchronously on first paint, identically on
+// the server and the client — so there is no placeholder, no post-mount
+// adoption, and no SSR/client mismatch to guard against.
 /**
  * `<QueIcon>` — the only sanctioned icon component in product surfaces.
  *
@@ -282,21 +378,37 @@ export function QueIcon({
     lineHeight: 0,
   };
 
-  // Deliberately initialize as null even when the module cache is warm. React
-  // must hydrate the same LoadingBox markup that SSR emitted; the ready glyph
-  // is committed only after hydration has completed.
-  const [glyph, setGlyph] = useState<IconSvgElement | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    setGlyph(null);
-    void glyphsPromise.then((cache) => {
-      if (mounted) setGlyph(cache[name] ?? null);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [name]);
+  // Static map: the glyph is present on first render, server and client
+  // alike, for every name in the closed set. There is no loading state.
+  // Call sites outside the set still exist at runtime (CMS block data,
+  // `as any` casts — the icon widget's `props.name`, the container
+  // picker's `icon`), so an unknown name must degrade to an inert slot,
+  // never a crash: passing `undefined` to HugeiconsIcon throws React #520
+  // ("currentIcon is not iterable"). The slot keeps the old lazy map's
+  // runtime behaviour for unknown names (invisible, same geometry).
+  const glyph = GLYPH_MAP[name];
+  if (!glyph) {
+    console.error(`[QueIcon] unknown icon name "${name}" — rendering an inert slot`);
+    if (label) {
+      return (
+        <span
+          className={className}
+          role="img"
+          aria-label={label}
+          style={box}
+          data-que-icon={name}
+          data-que-icon-labeled
+        >
+          <UnknownIconSlot name={name} size={size} />
+        </span>
+      );
+    }
+    return (
+      <span className={className} aria-hidden="true" style={box} data-que-icon={name}>
+        <UnknownIconSlot name={name} size={size} />
+      </span>
+    );
+  }
 
   if (label) {
     return (
@@ -308,36 +420,29 @@ export function QueIcon({
         data-que-icon={name}
         data-que-icon-labeled
       >
-        {glyph ? (
-          <HugeiconsIcon icon={glyph} size={size} color={color} strokeWidth={stroke} />
-        ) : (
-          <LoadingBox name={name} size={size} />
-        )}
+        <HugeiconsIcon icon={glyph} size={size} color={color} strokeWidth={stroke} />
       </span>
     );
   }
 
   return (
     <span className={className} aria-hidden="true" style={box} data-que-icon={name}>
-      {glyph ? (
-        <HugeiconsIcon icon={glyph} size={size} color={color} strokeWidth={stroke} />
-      ) : (
-        <LoadingBox name={name} size={size} />
-      )}
+      <HugeiconsIcon icon={glyph} size={size} color={color} strokeWidth={stroke} />
     </span>
   );
 }
 
 /**
- * Reserved layout slot rendered until the glyph module resolves. An empty
- * span would let surrounding content reflow when the glyph arrives; the
- * box holds the slot and stays invisible.
+ * Inert layout slot for names outside the closed set (CMS data, `as any`
+ * casts). Same geometry as a rendered glyph so surrounding content never
+ * reflows; invisible; never a crash. This is an ERROR fallback, not a
+ * loading state — known names always render their glyph synchronously.
  */
-function LoadingBox({ name, size }: { name: string; size: number }) {
+function UnknownIconSlot({ name, size }: { name: string; size: number }) {
   return (
     <span
       aria-hidden="true"
-      data-que-icon-loading={name}
+      data-que-icon-unknown={name}
       style={{ display: "inline-block", width: size, height: size, visibility: "hidden" }}
     />
   );
