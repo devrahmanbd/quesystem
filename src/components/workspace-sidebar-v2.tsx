@@ -4,7 +4,7 @@
  * and portal-based mobile sheet intentionally have no intermediate
  * "half collapsed" state.
  */
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type RefObject } from "react";
 import { CalendarDays, Settings2 } from "./icons";
 import { QueLogo } from "./que-logo";
@@ -79,6 +79,7 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
                     key={link.to}
                     to={link.to as "/dashboard"}
                     preload="intent"
+                    activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
                     aria-current={active ? "page" : undefined}
                     className={`workspace-sidebar-v2__route workspace-nav-link ${active ? "is-active" : ""}`}
                     onClick={onRouteChange}
@@ -109,6 +110,7 @@ export function WorkspaceSidebarV2({
   onNavigationOpenChange,
   pathname,
 }: WorkspaceSidebarV2Props) {
+  const navigate = useNavigate();
   const utilityRoute = isManager ? "/dashboard/profile" : "/account/bookings";
   const utilityLabel = isManager ? "Workspace settings" : "My appointments";
   const UtilityIcon = isManager ? Settings2 : CalendarDays;
@@ -130,11 +132,28 @@ export function WorkspaceSidebarV2({
         aria-label="Workspace sidebar"
         data-prism-zone="navigation"
       >
-        <Link
-          to="/dashboard"
-          preload="intent"
+        <a
+          href="/dashboard"
           className="workspace-sidebar-v2__identity"
           aria-label="QUE workspace home"
+          onClick={(event) => {
+            // The brand block is navigation, not a nav item: it must never
+            // carry the router's active/current-page marking. TanStack
+            // marks a /dashboard link active on every /dashboard/* route,
+            // which produced the sidebar double-active (Today + current
+            // page both highlighted). Plain left-clicks navigate
+            // client-side; modified clicks keep native behaviour.
+            if (
+              event.button === 0 &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey
+            ) {
+              event.preventDefault();
+              void navigate({ to: "/dashboard" });
+            }
+          }}
         >
           <span className="workspace-sidebar-v2__mark" aria-hidden="true">
             <QueLogo className="h-7 w-7" contextual />
@@ -143,7 +162,7 @@ export function WorkspaceSidebarV2({
             <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
             <p className="workspace-sidebar-v2__workspace-mode">{modeLabel}</p>
           </div>
-        </Link>
+        </a>
         <RouteList groups={groups} links={links} pathname={pathname} variant="desktop" />
         <div className="workspace-sidebar-v2__footer">{utility}</div>
       </aside>

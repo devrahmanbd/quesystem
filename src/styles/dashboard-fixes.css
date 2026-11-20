@@ -361,3 +361,27 @@
     width: 4.25rem;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Shell (Phase C design direction) — one header pattern, centred column.
+ *
+ * The dashboard content was full-bleed to the viewport edge (1919px). The
+ * direction mandates a max-width centred content column; the shell's
+ * `.workspace-route-content` carries Tailwind `max-w-full`, so this rule
+ * wins on specificity (.que-workspace + class beats a single utility).
+ *
+ * The short blue underline fragments under headings are decorative
+ * pseudo-elements: `.workspace-topbar::after` (a 2px gradient bar at the
+ * topbar's bottom-right) and `.workspace-daily-actions::after` (a 1px
+ * vertical gradient line). The direction removes them outright.
+ * --------------------------------------------------------------------------- */
+.que-workspace .workspace-route-content {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+}
+
+.que-workspace .workspace-topbar::after,
+.que-workspace .workspace-daily-actions::after {
+  content: none;
+}
