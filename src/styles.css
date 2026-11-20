@@ -3851,6 +3851,10 @@ mark.doc-mark {
   border-radius: 0.5rem;
   transition: background-color 140ms var(--ws-ease-out);
 }
+/* Past rows stay in the sheet as done work — dimmed, never vanished. */
+.workspace-run-sheet-row--past {
+  opacity: 0.62;
+}
 .workspace-run-sheet-row:hover {
   background: rgba(210, 255, 63, 0.02);
 }
