@@ -119,10 +119,12 @@ describe("dashboard UI fixes", () => {
     expect(sidebar).toContain(
       'activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}',
     );
-    // The brand block must never carry active marking at all: it is a
-    // plain anchor with client-side navigation, not a router Link.
-    expect(sidebar).toContain('href="/dashboard"');
-    expect(sidebar).not.toContain('to="/dashboard"\n          preload="intent"');
+    // The brand block is a router Link home, exact-active only: it is
+    // current on /dashboard itself and never on sub-routes. Its
+    // __identity class is not a __route, so the workspace CSS never
+    // highlights it as a nav item.
+    expect(sidebar).toContain('to="/dashboard"');
+    expect(sidebar).toContain("activeOptions={{ exact: true }}");
     const shell = read("src/components/team-shell.tsx");
     expect(shell).toContain(
       'activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}',
