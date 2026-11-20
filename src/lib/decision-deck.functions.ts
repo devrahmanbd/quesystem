@@ -303,7 +303,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, scheduled_at, status, service:services(name, duration_minutes), staff:staff(display_name)",
+              "id, scheduled_at, status, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .gte("scheduled_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
