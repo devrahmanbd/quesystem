@@ -2211,12 +2211,15 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .que-workspace .workspace-panel--schedule .workspace-panel__header h2 {
   font-size: 1.0625rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .que-workspace .workspace-panel__header-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 0.75rem;
 }
 
 .que-workspace .workspace-run-sheet-row {

@@ -791,6 +791,16 @@ describe("follow-up-5 today hierarchy", () => {
     const timeRule = css.slice(timeStart, css.indexOf("}", timeStart));
     expect(timeRule).toContain("font-size: 1.125rem");
     expect(timeRule).toContain("color: var(--ds-ink)");
+    // The schedule title never breaks mid-word on narrow screens: the
+    // header-actions span wraps internally instead.
+    expect(css).toContain(
+      ".que-workspace .workspace-panel--schedule .workspace-panel__header h2 {",
+    );
+    const headStart = css.indexOf(
+      ".que-workspace .workspace-panel--schedule .workspace-panel__header h2 {",
+    );
+    const headRule = css.slice(headStart, css.indexOf("}", headStart));
+    expect(headRule).toContain("white-space: nowrap");
   });
 
   it("content operations demote to a quiet footer line with no card heading", () => {
