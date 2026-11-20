@@ -79,6 +79,43 @@ export function planBookingsLine(maxBookingsPerMonth: number | null | undefined)
     : `Up to ${maxBookingsPerMonth} bookings a month`;
 }
 
+/**
+ * Canonical feature order for the billing page. Every plan card renders
+ * the SAME rows in the SAME order — the union of keys across all plans —
+ * so the ✓/— marks line up card to card and a plan is comparable at a
+ * glance. A key present in no plan never renders; an unknown key sorts
+ * after the known ones, alphabetically, so a future key can never
+ * silently reorder the list.
+ */
+export const PLAN_FEATURE_ORDER: ReadonlyArray<string> = [
+  "ai",
+  "page_builder",
+  "custom_domain",
+  "sso",
+  "white_label",
+  "analytics",
+  "team_capacity",
+  "branding",
+];
+
+/** Union of feature keys across plans, in canonical order. */
+export function orderedPlanFeatureKeys(
+  // `features` is a Supabase Json column, not a typed record: accept any
+  // JSON value and only read keys off a plain object.
+  plans: ReadonlyArray<{ features?: unknown }>,
+): string[] {
+  const seen = new Set<string>();
+  for (const plan of plans) {
+    const features = plan.features;
+    if (features && typeof features === "object" && !Array.isArray(features)) {
+      for (const key of Object.keys(features)) seen.add(key);
+    }
+  }
+  const known = PLAN_FEATURE_ORDER.filter((key) => seen.has(key));
+  const unknown = [...seen].filter((key) => !PLAN_FEATURE_ORDER.includes(key)).sort();
+  return [...known, ...unknown];
+}
+
 /** Descriptive line for a plan's staff allowance. */
 export function planStaffLine(maxStaff: number | null | undefined): string {
   return maxStaff == null

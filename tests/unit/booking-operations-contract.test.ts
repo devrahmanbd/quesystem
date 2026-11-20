@@ -37,7 +37,7 @@ describe("P1 booking operations facade contract", () => {
     expect(source).toContain(
       'select("created_at, next_status, booking:bookings(customer_name, service:services(name))")',
     );
-    expect(source).toContain('select("status, scheduled_at")');
+    expect(source).toContain('select("status, scheduled_at, booking_id")');
     expect(source).toContain('select("kind, priority, status, due_at")');
     expect(source).toContain("BOOKING_OPERATIONS_LIFECYCLE_LIMIT = 12");
     expect(source).toContain("BOOKING_OPERATIONS_FOLLOW_UP_LIMIT = 100");

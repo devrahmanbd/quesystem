@@ -132,7 +132,7 @@ describe("billing copy is descriptive, never Key: value", () => {
   });
 
   it("renders feature lines as label plus description, not label colon mark", () => {
-    expect(billing).toContain("planFeatureDescription(k, Boolean(v))");
+    expect(billing).toContain("planFeatureDescription(k, v)");
     expect(billing).toContain("workspace-billing-feature");
     expect(billing).not.toContain("{planFeatureLabel(k)}:");
   });

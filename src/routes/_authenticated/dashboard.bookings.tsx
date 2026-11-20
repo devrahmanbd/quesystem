@@ -164,7 +164,7 @@ function BookingStatusControl({
       {canCancel && (
         <button
           type="button"
-          className="workspace-cancel-button min-h-9 px-2 py-1 text-xs font-semibold"
+          className="workspace-cancel-button"
           onClick={onCancel}
           // The populated visual fixture may open this dialog to exercise the
           // real destructive-action disclosure, but it can never submit a
@@ -172,6 +172,9 @@ function BookingStatusControl({
           disabled={disabled && !isLocalVisualDashboardFixture()}
           aria-label={`Cancel ${booking.customer_name || "booking"}`}
         >
+          <span className="workspace-cancel-button__icon" aria-hidden="true">
+            ✕
+          </span>
           Cancel
         </button>
       )}
@@ -364,6 +367,13 @@ function BookingOperationsSummary({
               message={reminders.unavailableReason}
             />
           ) : (
+            <>
+            <p className="workspace-booking-operations__scope">
+              {reminders.total} {reminders.total === 1 ? "reminder" : "reminders"} across{" "}
+              {reminders.bookingsWithReminders}{" "}
+              {reminders.bookingsWithReminders === 1 ? "booking" : "bookings"}
+              {reminders.capped ? " — first 250 shown" : ""}
+            </p>
             <dl className="workspace-booking-operations__metrics">
               <div>
                 <dt>Scheduled in {reminders.windowHours}h</dt>
@@ -374,6 +384,10 @@ function BookingOperationsSummary({
                 <dd>{reminders.pending}</dd>
               </div>
               <div>
+                <dt>Sent</dt>
+                <dd>{reminders.sent}</dd>
+              </div>
+              <div>
                 <dt>Failed</dt>
                 <dd>{reminders.failed}</dd>
               </div>
@@ -381,7 +395,12 @@ function BookingOperationsSummary({
                 <dt>Suppressed</dt>
                 <dd>{reminders.suppressed}</dd>
               </div>
+              <div>
+                <dt>Cancelled</dt>
+                <dd>{reminders.cancelled}</dd>
+              </div>
             </dl>
+            </>
           )}
         </article>
 
@@ -1036,7 +1055,7 @@ function Bookings() {
                           (change.isPending && change.variables?.id === r.id) ||
                           (cancel.isPending && cancel.variables?.id === r.id)
                         }
-                        className="workspace-status-change min-h-9 rounded-md border px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60"
+                        className="workspace-status-change"
                       />
                     </td>
                   </tr>
