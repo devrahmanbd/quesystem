@@ -287,6 +287,14 @@ describe("dashboard UI fixes", () => {
     const css = read("src/styles.css");
     expect(css).toContain("width: 14.5rem");
     expect(css).toContain("padding-left: 15.25rem");
+    // The active state has no left bar: half a dozen historic layers
+    // re-add it (inset shadows, ::before/::after markers), so the fixes
+    // layer — loaded last — removes them all with more specific selectors.
+    const fixes = read("src/styles/dashboard-fixes.css");
+    expect(fixes).toContain(
+      ".que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::before",
+    );
+    expect(fixes).toContain("content: none !important");
   });
 
   it("the calendar offers Month, Week, and Day views over the same real bookings", () => {
