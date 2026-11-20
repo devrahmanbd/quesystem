@@ -13,6 +13,20 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
 
+/** Probes only code lines — comments (JSDoc, //, CSS block) are stripped. */
+const codeOnly = (source: string): string =>
+  source
+    .split("\n")
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (trimmed === "") return false;
+      if (trimmed.startsWith("* ") || (trimmed.startsWith("*") && !trimmed.startsWith("*/")))
+        return false;
+      if (trimmed.startsWith("/*") || trimmed.startsWith("//")) return false;
+      return true;
+    })
+    .join("\n");
+
 describe("dashboard UI fixes", () => {
   it("the decision card wraps at 767px, pairing the full-width button with wrapping", () => {
     const css = read("src/styles/dashboard-fixes.css");
@@ -55,12 +69,13 @@ describe("dashboard UI fixes", () => {
     expect(billing).not.toContain("{k}:");
   });
 
-  it("the book page uses brand blue, a real step indicator, and no seconds", () => {
+  it("the book page uses the design-system accent, a real step indicator, and no seconds", () => {
     const book = read("src/routes/u.$slug.book.tsx");
     // Scoped to the book page root only: the tenant accent stays on the
-    // public profile page.
-    expect(book).toContain('"--primary": "#2459F3"');
-    expect(book).toContain('"--ring": "#2459F3"');
+    // public profile page. The accent is the design-system token (#3e63dd),
+    // superseding the old periwinkle #2459F3.
+    expect(book).toContain('"--primary": "#3e63dd"');
+    expect(book).toContain('"--ring": "#3e63dd"');
     // Numbered steps with a connecting line, not slash-separated text.
     expect(book).toContain('aria-label="Booking progress"');
     expect(book).toContain("rounded-full border");
@@ -89,7 +104,10 @@ describe("dashboard UI fixes", () => {
       "mt-4 w-full rounded-md border border-border px-3 py-2 text-xs disabled:opacity-50",
     );
     expect(billing).toContain("disabled:cursor-default");
-    expect(billing).toContain("bg-foreground text-background");
+    // The current plan is a selected-pattern span (soft tint + ring),
+    // never a dark button with washed-out blue text.
+    expect(billing).toContain("workspace-billing-plan__current");
+    expect(billing).not.toContain("bg-foreground text-background");
     // Pro/Premium choose, Enterprise contacts sales — both record a tenant
     // ticket (Stripe is parked, so no payment is taken by this action).
     expect(billing).toContain("createTenantTicket");
@@ -234,7 +252,12 @@ describe("dashboard UI fixes", () => {
 
   it("the bookings header, queue card, and operations grid have no detached gaps or voids", () => {
     const css = read("src/styles/dashboard-fixes.css");
-    expect(css).toContain(".que-workspace .workspace-bookings-header--atlas");
+    // The bookings header uses the shared page-header row; its h1 is 30px.
+    // (The old `.workspace-bookings-header--atlas` rules were deleted with
+    // the header restructure — the base `.workspace-display` clamp would
+    // otherwise render the title at ~56px.)
+    expect(css).toContain(".que-workspace .ws-page-header h1");
+    expect(css).toContain("font-size: 1.875rem;");
     expect(css).toContain("justify-content: start");
     expect(css).toContain(".workspace-count-badge");
     expect(css).toContain(".que-workspace .workspace-booking-attention");
@@ -244,9 +267,27 @@ describe("dashboard UI fixes", () => {
     expect(css).toContain(".que-workspace .workspace-status-select--confirmed");
   });
 
-  it("the fixes stylesheet introduces no new colors (only #fff, the sanctioned text-on-action)", () => {
-    const css = read("src/styles/dashboard-fixes.css");
+  it("the fixes stylesheet uses only the approved design-system token colours", () => {
+    // Supersedes the old "only #fff" rule: the design system defines the
+    // palette once as --ds-* tokens (light only — dark is out until the
+    // base layers are reworked; see the tokens test). Any hex outside that
+    // set is an ad-hoc colour and fails here. Code lines only: comments
+    // may cite other values as examples.
+    const css = codeOnly(read("src/styles/dashboard-fixes.css"));
     const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
-    expect(hexes.every((h) => h.toLowerCase() === "#fff")).toBe(true);
+    const approved = new Set([
+      // Light tokens (the dashboard is light-only by design — see the
+      // tokens test; dark values stay out until the base layers are
+      // reworked for dark).
+      "#f8f8f6", "#ffffff", "#f1f1ef", "#f3f3f1", "#17171a", "#48484d", "#66666d",
+      "#3e63dd", "#0f7f57", "#d23f45", "#c98a00", "#1f2530", "#12a150",
+      // Sanctioned text-on-action (pre-existing rules) and the color-mix
+      // target for the -strong text variants.
+      "#fff", "#000000",
+    ]);
+    const unknown = [...new Set(hexes.map((h) => h.toLowerCase()))].filter(
+      (h) => !approved.has(h),
+    );
+    expect(unknown).toEqual([]);
   });
 });
