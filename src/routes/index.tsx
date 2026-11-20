@@ -5,6 +5,7 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 import { TenantHomeInline } from "@/components/tenant-host-render";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
+import { isPlatformHost } from "@/lib/public-host";
 import {
   buildOrganizationJsonLd,
   buildProductJsonLd,
@@ -60,10 +61,8 @@ export const Route = createFileRoute("/")({
 
 function HomeRoute() {
   const host = typeof window !== "undefined" ? window.location.host : "";
-  const isPlatform =
-    host.includes("que.qubickle.com") || host.includes("localhost:") || host.includes("127.0.0.1:");
 
-  if (!isPlatform) {
+  if (!isPlatformHost(host)) {
     return <TenantHomeInline />;
   }
 
