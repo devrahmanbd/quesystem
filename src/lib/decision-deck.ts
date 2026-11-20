@@ -377,6 +377,8 @@ export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "nextConfirmedAt",
   "runSheet",
   "partial",
+  "primaryFailed",
+  "sheetFailed",
   "fetchedAt",
 ] as const;
 

@@ -553,11 +553,17 @@ describe("cross-file wiring", () => {
     expect(component).toContain("getOwnerDecisionDeck");
   });
 
-  it("keeps the Workline as shell-owned operational context rather than duplicating it inside the decision widget", () => {
+  it("keeps the Workline out of the header and the decision widget (Phase C)", () => {
+    // The strip left the header entirely: status lives in a status card
+    // inside the page content, and the Workline itself still renders only
+    // inside the staff flow view's content. Neither the shell nor the deck
+    // mounts it — the deck must not duplicate it either.
     const component = read("src/components/decision-deck.tsx");
     const shell = read("src/components/team-shell.tsx");
+    const flowView = read("src/components/staff-flow-view.tsx");
     expect(component).not.toContain("LiveWorkline");
-    expect(shell).toContain("LiveWorkline");
+    expect(shell).not.toContain("LiveWorkline");
+    expect(flowView).toContain("LiveWorkline");
     // The deck never demotes the deck into the legacy pulse-card grid.
     expect(component).not.toContain("OwnerWorkspaceHome");
   });

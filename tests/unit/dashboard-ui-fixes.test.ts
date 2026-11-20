@@ -100,6 +100,49 @@ describe("dashboard UI fixes", () => {
     expect(css).toContain("content: none");
   });
 
+  it("Today never presents approximated counts: the banner is gone and failures surface honestly", () => {
+    const deck = read("src/components/decision-deck.tsx");
+    expect(deck).not.toContain("are approximated because part of the data service");
+    expect(deck).not.toContain("workspace-surface--partial");
+    // The counts failure shows the decision error surface; the schedule
+    // failure shows the run sheet's own error state with retry.
+    expect(deck).toContain("deck?.primaryFailed");
+    expect(deck).toContain("sheetFailed");
+    expect(deck).toContain("Schedule couldn&apos;t load");
+    const server = read("src/lib/decision-deck.functions.ts");
+    expect(server).toContain("primaryFailed");
+    expect(server).toContain("sheetFailed: sheetPartial");
+    const contract = read("src/lib/decision-deck.ts");
+    expect(contract).toContain('"primaryFailed"');
+    expect(contract).toContain('"sheetFailed"');
+  });
+
+  it("Today has no broken image, no L-bracket, and no truncation in the run sheet", () => {
+    const deck = read("src/components/decision-deck.tsx");
+    expect(deck).not.toContain("manus-storage");
+    expect(deck).not.toContain("workspace-atlas-evidence__line");
+    expect(deck).not.toContain("truncate font-semibold");
+    expect(deck).not.toContain("mt-0.5 truncate");
+  });
+
+  it("Today surfaces degraded data as a full status card inside the content", () => {
+    const deck = read("src/components/decision-deck.tsx");
+    expect(deck).toContain("workspace-deck__status");
+    expect(deck).toContain("healthState.kind");
+    expect(deck).toContain("refreshWorkspace");
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(".workspace-deck__status");
+  });
+
+  it("quick actions are three separate equal-height tiles, each its own card", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(".que-workspace .workspace-daily-action {");
+    expect(css).toContain("border: 1px solid var(--ws-border)");
+    expect(css).toContain("background: var(--ws-surface)");
+    expect(css).toContain(".que-workspace .workspace-atlas-evidence__next");
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr)");
+  });
+
   it("the fixes stylesheet introduces no new colors (only #fff, the sanctioned text-on-action)", () => {
     const css = read("src/styles/dashboard-fixes.css");
     const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];

@@ -33,8 +33,11 @@
  *      and never claim revenue, growth, ratings, or performance numbers.
  *
  *   5. Every state surface is deliberate: loading skeleton, connection
- *      error with retry, partial banner, genuinely empty (onboarding
- *      guidance), and calm-with-work. No decorative fallback text exists.
+ *      error with retry, schedule error with retry, genuinely empty
+ *      (onboarding guidance), and calm-with-work. Approximated counts are
+ *      never presented as fact: when the counts fail the decision surface
+ *      shows its error state, and when the schedule fails the run sheet
+ *      shows its own error state with retry.
  *
  * @module src/components/decision-deck
  */
@@ -190,7 +193,16 @@ function formatWhen(value: string) {
  * Rows are deliberate list items (no table, no reordering animation): a
  * status line, not a data console.
  */
-function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
+function RunSheet({
+  rows,
+  sheetFailed,
+  onRetry,
+}: {
+  rows: DecisionRunSheetRow[];
+  /** The schedule query failed: show an error with retry, never "empty". */
+  sheetFailed: boolean;
+  onRetry: () => void;
+}) {
   const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
 
   return (
@@ -204,14 +216,28 @@ function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
           {displayRows.length}
         </span>
       </div>
-      {displayRows.length === 0 ? (
+      {sheetFailed ? (
+        <div className="workspace-empty-state workspace-empty-state--compact" role="alert">
+          <span className="workspace-empty-state__icon" aria-hidden="true">
+            <CircleAlert size={20} strokeWidth={1.8} />
+          </span>
+          <div>
+            <p className="font-semibold text-[var(--ws-ink)]">Schedule couldn&apos;t load</p>
+            <p className="text-sm text-[var(--ws-muted)]">
+              The schedule is unavailable right now. Your bookings are unaffected.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="workspace-button workspace-button--secondary whitespace-nowrap"
+          >
+            <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+            Try again
+          </button>
+        </div>
+      ) : displayRows.length === 0 ? (
         <div className="workspace-empty-state workspace-empty-state--compact">
-          <img
-            className="workspace-empty-state__art"
-            src="/manus-storage/que-dashboard-capacity-signal_79f37772.png"
-            alt=""
-            aria-hidden="true"
-          />
           <span
             className="workspace-empty-state__icon workspace-empty-state__icon--success"
             aria-hidden="true"
@@ -239,10 +265,10 @@ function RunSheet({ rows }: { rows: DecisionRunSheetRow[] }) {
                   <time dateTime={row.scheduledAt}>{when.time}</time>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-[var(--ws-ink)]">
+                  <p className="font-semibold text-[var(--ws-ink)]">
                     {row.serviceName || "Customer booking"}
                   </p>
-                  <p className="mt-0.5 truncate text-sm text-[var(--ws-muted)]">
+                  <p className="mt-0.5 text-sm text-[var(--ws-muted)]">
                     Customer booking
                     {row.durationMinutes ? ` · ${row.durationMinutes} min` : ""}
                     {row.staffDisplayName ? ` · ${row.staffDisplayName}` : ""}
@@ -456,7 +482,6 @@ function AtlasEvidence({
         </div>
       </dl>
       <div className="workspace-atlas-evidence__next">
-        <span className="workspace-atlas-evidence__line" aria-hidden="true" />
         <div>
           <p>Next confirmed</p>
           <strong>{next ? next.time : "No confirmed time yet"}</strong>
@@ -470,7 +495,12 @@ function AtlasEvidence({
 export function DecisionDeck({ companyName }: { companyName: string | null }) {
   void companyName;
   const getDeck = useServerFn(getOwnerDecisionDeck);
-  const { observeFailure } = useWorkspaceHealth();
+  const {
+    observeFailure,
+    state: healthState,
+    refreshWorkspace,
+    refreshing,
+  } = useWorkspaceHealth();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: [DECISION_QUERY_KEY],
@@ -514,19 +544,38 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
 
       {!isLocalVisualFixture && !isLoading && error && <DeckErrorSurface onRetry={refetch} />}
 
-      {(!isLoading || isLocalVisualFixture) && !error && deck && (
+      {/* Phase C: status lives in a status card inside the content, fully
+          visible — never a header pill or a truncated line with a lone
+          refresh icon. Shown only while data is actually degraded. */}
+      {!isLocalVisualFixture &&
+        (healthState.kind === "degraded" || healthState.kind === "failing") && (
+          <div className="workspace-deck__status" role="status">
+            <span
+              className={`workspace-status-chip__dot is-${healthState.kind}`}
+              aria-hidden="true"
+            />
+            <p>{healthState.detail}</p>
+            <button
+              type="button"
+              onClick={refreshWorkspace}
+              disabled={refreshing}
+              className="workspace-button workspace-button--secondary whitespace-nowrap"
+            >
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
+          </div>
+        )}
+
+      {/* When the counts themselves failed, the decision surface cannot be
+          shaped honestly — show its error state instead of zeros presented
+          as fact. The schedule below is independent and still renders. */}
+      {(!isLoading || isLocalVisualFixture) && !error && deck?.primaryFailed && (
+        <DeckErrorSurface onRetry={refetch} />
+      )}
+
+      {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
         <section className="workspace-deck__atlas" aria-label="Today's operational atlas">
           <div className="workspace-deck__decision-column">
-            {deck.partial && (
-              <p
-                className="workspace-surface--partial mb-3 flex items-center gap-2 text-xs font-medium text-[var(--ws-muted)]"
-                role="status"
-              >
-                <CircleAlert size={14} strokeWidth={2} aria-hidden="true" />
-                Some counts on this page are approximated because part of the data service is
-                loading slowly. The schedule shown below is current.
-              </p>
-            )}
             <DecisionLead
               priority={deck.priority}
               counts={{
@@ -551,7 +600,11 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
       <ContentOperationsEntry />
 
       <div className="mt-5">
-        <RunSheet rows={deck?.runSheet ?? []} />
+        <RunSheet
+          rows={deck?.runSheet ?? []}
+          sheetFailed={deck?.sheetFailed ?? false}
+          onRetry={() => void refetch()}
+        />
       </div>
 
       {/* Contract guard reference: the audit pins these strings' absence

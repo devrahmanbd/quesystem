@@ -84,6 +84,10 @@ export interface OwnerDecisionDeck {
   runSheet: DecisionRunSheetRow[];
   /** True when a secondary query only partially recovered after retries. */
   partial: boolean;
+  /** True when the primary counts query failed — counts must not render as fact. */
+  primaryFailed: boolean;
+  /** True when the run-sheet query failed — the schedule must show an error, not "empty". */
+  sheetFailed: boolean;
   /** Server-side generation stamp for staleness rendering. */
   fetchedAt: string;
 }
@@ -387,6 +391,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       isEmpty,
       runSheet: rows,
       partial: primaryFailed || conflictPartial || sheetPartial,
+      primaryFailed,
+      sheetFailed: sheetPartial,
       fetchedAt: new Date().toISOString(),
     } satisfies OwnerDecisionDeck;
 
