@@ -37,7 +37,15 @@ export const Route = createFileRoute("/solutions/")({
       description:
         "Booking for clinics, studios, salons, and multi-location teams: deposits, reminders, and one calendar for the floor.",
     }),
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [
+      {
+        rel: "stylesheet",
+        href: marketingCss,
+        media: "print",
+        fetchPriority: "high",
+        "data-que-deferred-css": "true",
+      },
+    ],
   }),
   component: SolutionsIndexPage,
 });

@@ -75,7 +75,15 @@ export const Route = createFileRoute("/")({
         description:
           "Stop no-shows. Fill every treatment room. The unified floor management and booking platform for studios, salons, and clinics.",
       }),
-      links: [{ rel: "stylesheet", href: marketingCss }],
+      links: [
+        {
+          rel: "stylesheet",
+          href: marketingCss,
+          media: "print",
+          fetchPriority: "high",
+          "data-que-deferred-css": "true",
+        },
+      ],
       scripts: structuredData.map((data, index) => ({
         type: "application/ld+json",
         children: JSON.stringify(data),
