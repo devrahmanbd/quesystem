@@ -62,13 +62,40 @@ export const Route = createFileRoute("/_authenticated/dashboard/bookings")({
 
 type Status = BookingLifecycleStatus;
 
-const statusStyle: Record<Status, string> = {
-  pending: "workspace-status-select workspace-status-select--pending",
-  confirmed: "workspace-status-select workspace-status-select--confirmed",
-  completed: "workspace-status-select workspace-status-select--completed",
-  cancelled: "workspace-status-select workspace-status-select--cancelled",
-  no_show: "workspace-status-select workspace-status-select--no-show",
+/**
+ * Booking status display (design direction: colour-coded soft tint + a
+ * shape/icon, never colour alone, never a plain native select). The badge
+ * is the status display; the "Change status" select beside it is the
+ * action, listing only the statuses the booking can move to next.
+ */
+const STATUS_BADGE: Record<Status, { label: string; icon: string }> = {
+  pending: { label: "Pending", icon: "○" },
+  confirmed: { label: "Confirmed", icon: "●" },
+  completed: { label: "Completed", icon: "✓" },
+  cancelled: { label: "Cancelled", icon: "✕" },
+  no_show: { label: "No show", icon: "!" },
 };
+
+/**
+ * Short booking reference: the first 8 of the booking id, the same form
+ * the public confirmation page shows ("Reference: f3dedd7a"). Two bookings
+ * at the same slot are distinct bookings — same customer, service, staff,
+ * and time — and the reference is what tells them apart.
+ */
+function bookingReference(id: string): string {
+  return `#${String(id ?? "").slice(0, 8)}`;
+}
+
+/** When the booking was created, without seconds ("Nov 20, 8:07 PM"). */
+function formatBookedAt(iso: string | null | undefined): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 type BookingRow =
   Awaited<ReturnType<typeof listMyBookings>> extends ReadonlyArray<infer R> ? R : never;
@@ -94,26 +121,46 @@ function BookingStatusControl({
   // a dedicated confirmed command so it cannot bypass its reason, capability,
   // audit, and durable-work boundary.
   const next = operatorNextStatuses(booking.status as Status);
-  const options = [booking.status as Status, ...next];
   const isTerminal = next.length === 0;
+  const badge = STATUS_BADGE[booking.status as Status] ?? {
+    label: (booking.status as string).replace("_", " "),
+    icon: "•",
+  };
+  const customer = booking.customer_name || "booking";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select
-        value={booking.status}
-        onChange={(event) => onTransition(event.target.value as Status)}
-        disabled={disabled || isTerminal}
-        aria-busy={isPending || undefined}
-        aria-describedby="booking-status-effect"
-        aria-label={`Update lifecycle status for ${booking.customer_name || "booking"}`}
-        className={className}
+      <span
+        className={`workspace-status-badge workspace-status-badge--${booking.status}`}
       >
-        {options.map((status) => (
-          <option key={status} value={status}>
-            {status.replace("_", " ")}
+        <span className="workspace-status-badge__icon" aria-hidden="true">
+          {badge.icon}
+        </span>
+        {badge.label}
+      </span>
+      {!isTerminal && (
+        <select
+          value=""
+          onChange={(event) => {
+            const nextStatus = event.target.value as Status;
+            if (nextStatus) onTransition(nextStatus);
+          }}
+          disabled={disabled}
+          aria-busy={isPending || undefined}
+          aria-describedby="booking-status-effect"
+          aria-label={`Change status for ${customer}`}
+          className={className}
+        >
+          <option value="" disabled>
+            Change status
           </option>
-        ))}
-      </select>
+          {next.map((status) => (
+            <option key={status} value={status}>
+              {STATUS_BADGE[status]?.label ?? status.replace("_", " ")}
+            </option>
+          ))}
+        </select>
+      )}
       {canCancel && (
         <button
           type="button"
@@ -602,6 +649,7 @@ function Bookings() {
         booking.customer_name,
         booking.customer_email,
         booking.customer_phone,
+        booking.id.slice(0, 8),
         booking.service?.name,
         booking.staff?.display_name,
       ]
@@ -903,17 +951,23 @@ function Bookings() {
         <>
           <div className="workspace-booking-mobile-list md:!hidden" aria-label="Booking list">
             {filteredRows.map((r) => (
-              <article key={r.id} className="workspace-booking-mobile-card">
+              <article
+                key={r.id}
+                className={`workspace-booking-mobile-card${r.status === "cancelled" ? " workspace-booking-mobile-card--cancelled" : ""}`}
+              >
                 <div className="workspace-booking-mobile-card__time">
                   <span>When</span>
                   <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
                 </div>
                 <div className="workspace-booking-mobile-card__identity">
-                  <p>{r.customer_name || "Customer booking"}</p>
+                  <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
                   <span>{r.customer_email || r.customer_phone || "Contact unavailable"}</span>
                   <span>
                     {r.service?.name || "Booking"}
                     {r.staff ? ` · ${r.staff.display_name}` : ""}
+                  </span>
+                  <span className="workspace-booking-ref">
+                    {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
                   </span>
                 </div>
                 <BookingStatusControl
@@ -929,7 +983,7 @@ function Bookings() {
                     (change.isPending && change.variables?.id === r.id) ||
                     (cancel.isPending && cancel.variables?.id === r.id)
                   }
-                  className={`workspace-booking-mobile-card__status ${statusStyle[r.status as Status]}`}
+                  className="workspace-booking-mobile-card__status workspace-status-change"
                 />
               </article>
             ))}
@@ -950,12 +1004,18 @@ function Bookings() {
               </thead>
               <tbody>
                 {filteredRows.map((r) => (
-                  <tr key={r.id}>
+                  <tr
+                    key={r.id}
+                    className={r.status === "cancelled" ? "workspace-booking-row--cancelled" : undefined}
+                  >
                     <td className="px-4 py-3 whitespace-nowrap">
                       {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                      <div className="workspace-booking-ref">
+                        {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
-                      <div>{r.customer_name || "Customer booking"}</div>
+                      <div className="workspace-booking-customer">{r.customer_name || "Customer booking"}</div>
                       <div className="text-xs text-muted-foreground">
                         {r.customer_email || r.customer_phone || ""}
                       </div>
@@ -976,7 +1036,7 @@ function Bookings() {
                           (change.isPending && change.variables?.id === r.id) ||
                           (cancel.isPending && cancel.variables?.id === r.id)
                         }
-                        className={`min-h-9 rounded-md border-0 px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60 ${statusStyle[r.status as Status]}`}
+                        className="workspace-status-change min-h-9 rounded-md border px-2 py-1 text-xs font-medium disabled:cursor-wait disabled:opacity-60"
                       />
                     </td>
                   </tr>
@@ -1045,7 +1105,10 @@ function Bookings() {
                     </header>
                     <ul className="workspace-day-group__list">
                       {items.map((r) => (
-                        <li key={r.id} className="workspace-day-booking">
+                        <li
+                          key={r.id}
+                          className={`workspace-day-booking${r.status === "cancelled" ? " workspace-day-booking--cancelled" : ""}`}
+                        >
                           <time dateTime={r.scheduled_at} className="workspace-day-booking__time">
                             {new Date(r.scheduled_at).toLocaleTimeString([], {
                               hour: "2-digit",
@@ -1053,10 +1116,13 @@ function Bookings() {
                             })}
                           </time>
                           <div className="min-w-0 flex-1">
-                            <p>{r.customer_name || "Customer booking"}</p>
+                            <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
                             <span>
                               {r.service?.name || "Booking"}
                               {r.staff ? ` · ${r.staff.display_name}` : ""}
+                            </span>
+                            <span className="workspace-booking-ref">
+                              {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
                             </span>
                           </div>
                           <BookingStatusControl
@@ -1076,7 +1142,7 @@ function Bookings() {
                               (change.isPending && change.variables?.id === r.id) ||
                               (cancel.isPending && cancel.variables?.id === r.id)
                             }
-                            className={`workspace-day-booking__status ${statusStyle[r.status as Status]}`}
+                            className="workspace-day-booking__status workspace-status-change"
                           />
                         </li>
                       ))}

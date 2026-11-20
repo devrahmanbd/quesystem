@@ -24,7 +24,10 @@ describe("authenticated Signal Atlas component contract", () => {
     const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
     const runway = read("src/components/owner-workspace-runway.tsx");
 
-    expect(bookings).toContain("workspace-status-select--confirmed");
+    // Follow-up: the status display is a colour-coded badge now, not the
+    // plain native select (its cream !important base painted every status
+    // the same); the select beside it is only the "Change status" action.
+    expect(bookings).toContain("workspace-status-badge--${booking.status}");
     expect(bookings).toContain("workspace-control-bar");
     expect(bookings).toContain("workspace-booking-table");
     expect(bookings).not.toContain("bg-blue-500/15");
