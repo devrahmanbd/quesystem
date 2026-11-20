@@ -38,14 +38,17 @@ export const Route = createFileRoute("/u/$slug/book")({ // @ts-nocheck
         ? search.publication
         : undefined,
   }),
-  loader: async ({ params, search }) => {
+  loaderDeps: ({ search }) => ({
+    publication: search.publication,
+  }),
+  loader: async ({ params, deps }) => {
     const [config, navItems] = await Promise.all([
       getBookingConfig({ data: { slug: params.slug } }),
       getPublicTenantNav({ data: { companySlug: params.slug } }).catch(() => [] as PublicNavItem[]),
     ]);
     if (!config) throw notFound();
     const embedPolicy = await resolveGovernedBookingEmbedFramePolicy({
-      data: { bookingSlug: params.slug, publicationId: search.publication },
+      data: { bookingSlug: params.slug, publicationId: deps.publication },
     });
     await applyEmbedFrameAncestors(embedPolicy.frameAncestors);
     return { config, embedPolicy, navItems: navItems ?? [] };
