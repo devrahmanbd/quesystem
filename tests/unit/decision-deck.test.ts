@@ -335,6 +335,18 @@ describe("run sheet", () => {
     expect(server).not.toContain("question_answers");
   });
 
+  it("the server run-sheet query embeds staff from the real staff_members table", () => {
+    // Regression: the query embedded `staff:staff(...)` but no `staff`
+    // table exists — bookings.staff_id references staff_members, so
+    // PostgREST rejected the whole run-sheet query (PGRST200), the deck
+    // rendered "0 schedule rows" with the partial banner, while the
+    // join-free counts still showed the upcoming bookings. The sibling
+    // workline and bookings queries already use staff_members.
+    const server = read("src/lib/decision-deck.functions.ts");
+    expect(server).toContain("staff:staff_members(display_name)");
+    expect(server).not.toContain("staff:staff(display_name)");
+  });
+
   it("negative probe: the component must never render 'Customer booking' with identity context", () => {
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain("Customer booking");
