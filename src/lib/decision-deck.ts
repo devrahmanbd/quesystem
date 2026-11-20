@@ -14,10 +14,13 @@
  *   1. Exactly three decision priorities exist, and all three are backed by
  *      verified sources. "awaiting-confirmation" comes from the pending
  *      bookings count (owner's own company, exact count query).
- *      "capacity-conflict" comes from overlapping confirmed bookings in the
- *      governed overlap window (count > 1). "calm" is the residual state —
- *      it only renders when both real counts are clear, never as a
- *      decorative default.
+ *      "capacity-conflict" comes from genuinely overlapping confirmed
+ *      bookings in today's company-day window: same staff, intersecting
+ *      [start, start+duration) windows, more than one booking involved.
+ *      Bookings that merely sit near each other in a rolling window — or
+ *      cancelled ones — are not a conflict; counting them is a false
+ *      positive. "calm" is the residual state — it only renders when both
+ *      real counts are clear, never as a decorative default.
  *
  *   2. Two TODO-listed kinds are deliberately absent: "unanswered customer
  *      inquiry" and "payment exception". There is no owner-level source for
@@ -80,7 +83,7 @@ export const DECISION_PRIORITY_ORDER = [
 export interface DecisionInput {
   /** Exact count of bookings with status "pending" for the owner's company. */
   awaitingCount: number;
-  /** True when two or more confirmed bookings overlap the governed window. */
+  /** True when two or more confirmed bookings genuinely overlap today (same staff, intersecting windows). */
   hasConflict: boolean;
   /** True when no bookings exist at all (the genuinely empty surface). */
   isEmpty: boolean;
@@ -299,6 +302,177 @@ export function sortRunSheetChronologically(rows: DecisionRunSheetRow[]): Decisi
 }
 
 // ---------------------------------------------------------------------------
+// 5b. The company day — Today is one calendar day in the company timezone.
+// ---------------------------------------------------------------------------
+
+/** The company calendar day as an absolute [start, end) window. */
+export interface CompanyDayBounds {
+  /** Inclusive lower bound (local midnight in the company timezone). */
+  startIso: string;
+  /** Exclusive upper bound (next local midnight). */
+  endIso: string;
+  /** The timezone actually used (an invalid or missing input falls back to UTC). */
+  timezone: string;
+}
+
+/**
+ * Zone offset (local wall time minus UTC, in ms) for one instant. Reads the
+ * wall-clock fields of `date` in `timezone` and re-reads them as UTC; the
+ * difference is the offset at that instant, DST included.
+ */
+function tzOffsetMs(timezone: string, date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes): number => {
+    const part = parts.find((p) => p.type === type);
+    return part ? Number(part.value) : 0;
+  };
+  // hourCycle h24 renders midnight as 24 — normalize before rebuilding.
+  const asUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour") % 24,
+    get("minute"),
+    get("second"),
+  );
+  return asUtc - date.getTime();
+}
+
+/**
+ * The UTC instant of a local midnight (year/month/day in `timezone`).
+ * Guesses the wall time as UTC, corrects by the zone offset at the guess,
+ * then re-checks the offset at the corrected instant once — two passes are
+ * exact for every real zone (the offset can change at most once across the
+ * correction, and local midnight never falls inside a transition gap except
+ * on a skipped calendar day, where the result stays deterministic).
+ */
+function zonedMidnightUtc(timezone: string, year: number, month: number, day: number): Date {
+  const wallAsUtc = Date.UTC(year, month - 1, day, 0, 0, 0);
+  const firstOffset = tzOffsetMs(timezone, new Date(wallAsUtc));
+  const corrected = new Date(wallAsUtc - firstOffset);
+  const secondOffset = tzOffsetMs(timezone, corrected);
+  return secondOffset === firstOffset
+    ? corrected
+    : new Date(wallAsUtc - secondOffset);
+}
+
+/**
+ * The calendar day containing `now` in the company timezone, as absolute
+ * [start, end) bounds. Pure and DST-aware: the end is the next local
+ * midnight, so a 23- or 25-hour DST day still bounds exactly one local date.
+ * An invalid or missing timezone falls back to UTC; an invalid `now` falls
+ * back to the current instant. The bounds are what day-scope the run sheet,
+ * the upcoming count, and the conflict probe — one shared definition, so the
+ * schedule and the counts can never disagree about which day "today" is.
+ */
+export function companyDayBounds(timezone: string | null, now: Date): CompanyDayBounds {
+  let tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  try {
+    // Throws RangeError for an unknown zone — fall back to UTC.
+    new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(now);
+  } catch {
+    tz = "UTC";
+  }
+  const instant = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(instant);
+  const get = (type: Intl.DateTimeFormatPartTypes): number => {
+    const part = parts.find((p) => p.type === type);
+    return part ? Number(part.value) : 0;
+  };
+  const year = get("year");
+  const month = get("month");
+  const day = get("day");
+  const nextDay = new Date(Date.UTC(year, month - 1, day) + 86_400_000);
+  const start = zonedMidnightUtc(tz, year, month, day);
+  const end = zonedMidnightUtc(
+    tz,
+    nextDay.getUTCFullYear(),
+    nextDay.getUTCMonth() + 1,
+    nextDay.getUTCDate(),
+  );
+  return { startIso: start.toISOString(), endIso: end.toISOString(), timezone: tz };
+}
+
+// ---------------------------------------------------------------------------
+// 5c. Genuine overlap — same staff, intersecting windows, nothing else.
+// ---------------------------------------------------------------------------
+
+/** A booking window a genuine-overlap check can reason about. */
+export interface OverlapCandidate {
+  id: string;
+  scheduledAt: string;
+  /** Service duration in minutes; null falls back to the 30-minute default. */
+  durationMinutes: number | null;
+  /** Staff identity; null means the staff is unknown — such a booking can never prove a same-staff overlap. */
+  staffKey: string | null;
+}
+
+/** Fallback window when a booking carries no service duration (the workline's 30-minute fallback). */
+export const DEFAULT_OVERLAP_DURATION_MINUTES = 30;
+
+/**
+ * Returns the candidates involved in at least one genuine overlap, in
+ * chronological order. Two windows overlap only when they intersect with
+ * non-zero length: [startA, endA) ∩ [startB, endB) is non-empty. Adjacent
+ * slots (endA === startB) do NOT overlap; different staff never overlap;
+ * an unknown staff never proves a same-staff collision; a cancelled
+ * booking never reaches this helper (the probe selects confirmed only).
+ * Pure: no I/O, no randomness. A single candidate can never be involved —
+ * a conflict needs more than one booking, so `involved.length > 1` is the
+ * conflict test and the first two returned rows always overlap each other
+ * (with chronological sorting, the second row starts inside the first row's
+ * window whenever the first row overlaps anything at all).
+ */
+export function findOverlappingCandidates(
+  candidates: OverlapCandidate[],
+): OverlapCandidate[] {
+  const parsed = candidates
+    .map((candidate) => {
+      const start = Date.parse(candidate.scheduledAt);
+      const duration =
+        typeof candidate.durationMinutes === "number" && candidate.durationMinutes > 0
+          ? candidate.durationMinutes
+          : DEFAULT_OVERLAP_DURATION_MINUTES;
+      return { candidate, start, end: start + duration * 60_000 };
+    })
+    .filter(
+      (entry) =>
+        Number.isFinite(entry.start) &&
+        typeof entry.candidate.staffKey === "string" &&
+        entry.candidate.staffKey.length > 0,
+    )
+    .sort((a, b) => a.start - b.start);
+  const involved = new Map<string, OverlapCandidate>();
+  for (let i = 0; i < parsed.length; i++) {
+    for (let j = i + 1; j < parsed.length; j++) {
+      if (parsed[j].candidate.staffKey !== parsed[i].candidate.staffKey) continue;
+      // Sorted by start: once a later row starts at or after row i's end,
+      // no further row can overlap row i either.
+      if (parsed[j].start >= parsed[i].end) break;
+      involved.set(parsed[i].candidate.id, parsed[i].candidate);
+      involved.set(parsed[j].candidate.id, parsed[j].candidate);
+    }
+  }
+  return [...involved.values()].sort(
+    (a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt),
+  );
+}
+
+// ---------------------------------------------------------------------------
 // 6. Momentum signals — source-backed, count-based, after the decision.
 // ---------------------------------------------------------------------------
 
@@ -373,6 +547,8 @@ export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "kind",
   "awaitingCount",
   "hasConflict",
+  "conflictRows",
+  "companyTimezone",
   "upcomingCount",
   "nextConfirmedAt",
   "runSheet",

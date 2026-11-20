@@ -325,6 +325,18 @@ describe("run sheet", () => {
     expect(RUN_SHEET_STATUS_LABELS.completed).toBe("Completed");
   });
 
+  it("the server run-sheet query is day-scoped to the company day, not from now−1h", () => {
+    // Regression: the run sheet selected from now−1h onward, so this
+    // morning's bookings vanished once the hour passed while tomorrow's
+    // bookings showed under today's heading. Today is one calendar day in
+    // the company timezone (companyDayBounds); past rows render as done.
+    const server = read("src/lib/decision-deck.functions.ts");
+    expect(server).toContain("companyDayBounds");
+    expect(server).toContain("day.startIso");
+    expect(server).toContain("day.endIso");
+    expect(server).not.toContain("Date.now() - 60 * 60 * 1000");
+  });
+
   it("negative probe: the server run-sheet query must select no customer contact field", () => {
     const server = read("src/lib/decision-deck.functions.ts");
     expect(() => {
@@ -441,6 +453,10 @@ describe("content-free wire", () => {
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("priority");
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("awaitingCount");
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("runSheet");
+    // Follow-up: the heading date renders in the company timezone and the
+    // conflict banner names the bookings it flags, so both ride the wire.
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("companyTimezone");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("conflictRows");
     expect(DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_name");
     expect(DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_email");
     expect(DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_phone");
@@ -488,17 +504,27 @@ describe("server functions", () => {
     expect(source).toContain("maxAttempts");
   });
 
-  it("the capacity-conflict probe uses the governed overlap window", () => {
+  it("the capacity-conflict probe checks genuine same-staff window overlap, not a count in a rolling window", () => {
     const source = serverSource();
     // The conflict proof joins against confirmed bookings only — a confirmed
-    // overlap is a real scheduling problem; a pending one is not evidence yet.
+    // overlap is a real scheduling problem; a pending one is not evidence
+    // yet, and a cancelled booking never reaches the check.
     expect(source).toContain(`eq("status", "confirmed")`);
+    // Regression: the old probe counted any two confirmed bookings inside
+    // a rolling OVERLAP_WINDOW_MS — two adjacent 30-minute slots, or
+    // tomorrow's bookings, counted as a conflict. The probe is now
+    // day-scoped to the company day and reasons about real windows through
+    // the pure helper (same staff, intersecting [start, start+duration)).
+    expect(source).toContain("findOverlappingCandidates");
+    expect(source).toContain("day.startIso");
+    expect(source).not.toContain("OVERLAP_WINDOW_MS");
   });
 
   it("the conflict proof treats a single booking as 'no conflict'", () => {
     const source = serverSource();
-    // The probe reads > 1: one confirmed row in the window is not a conflict
-    // — capacity-conflict requires at least two overlapping confirmed rows.
+    // The probe reads > 1 involved rows: one confirmed row in the window is
+    // not a conflict — capacity-conflict requires at least two overlapping
+    // confirmed rows (a single row can never overlap itself).
     expect(source).toMatch(/> ?1/);
   });
 });

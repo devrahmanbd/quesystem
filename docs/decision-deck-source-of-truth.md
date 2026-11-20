@@ -18,7 +18,7 @@ Two possible priorities remain intentionally unclaimed: unanswered customer inqu
 
 | Priority | Verified source | Tone | Governed destination |
 |---|---|---|---|
-| `capacity-conflict` | Confirmed booking overlap inside `OVERLAP_WINDOW_MS`, requiring more than one booking | Coral | `/dashboard/calendar` |
+| `capacity-conflict` | Genuine overlap of confirmed bookings in today's company day: same staff, intersecting [start, start+duration) windows, more than one booking involved | Coral | `/dashboard/calendar` |
 | `awaiting-confirmation` | Exact pending booking count, including the shared `PENDING_AT_RISK_MS` window for risk context | Amber | `/dashboard/bookings` |
 | `calm` | Both decision signals clear; empty and with-work surfaces are distinguished | Aqua or blue | `/dashboard/calendar` or `/dashboard/services` |
 
@@ -26,9 +26,9 @@ The deck does not expose revenue, growth, ratings, income, profit, conversion, o
 
 ## Privacy-safe wire and run sheet
 
-The server payload is bounded to decision priority and kind, verified counts, conflict state, timestamps, partial-data state, and an identity-free run sheet. Run-sheet rows are capped at `RUN_SHEET_MAX_ROWS`, sorted chronologically, and carry only the literal `Customer booking` label, service name, duration, staff display name, schedule, and sanctioned status. Customer names, email addresses, phone numbers, notes, question answers, and similar contact fields are prohibited from both the server select and component render path.
+The server payload is bounded to decision priority and kind, verified counts, conflict state, timestamps, partial-data state, and an identity-free run sheet. Run-sheet rows are capped at `RUN_SHEET_MAX_ROWS`, sorted chronologically, and carry only the literal `Customer booking` label, service name, duration, staff display name, schedule, and sanctioned status. The run sheet and the upcoming count are scoped to the company calendar day, and the heading date renders in the company timezone, so the schedule and the counts can never disagree about which day "today" is. Customer names, email addresses, phone numbers, notes, question answers, and similar contact fields are prohibited from both the server select and component render path.
 
-A pending row receives the safe action **Review booking**. A confirmed row receives **On track**. Other statuses receive **No action**. No row creates a contact workflow or invents an operation that the backend does not authorize.
+A pending row receives the safe action **Review booking**. A confirmed row receives **On track**. Other statuses receive **No action**. A confirmed or completed row whose time has passed reads **Done** instead of vanishing from the day; a pending row in the past still reads **Review booking**. The conflict banner names the overlapping bookings (staff, service, times), and the involved run-sheet rows carry an **Overlap** flag. No row creates a contact workflow or invents an operation that the backend does not authorize.
 
 ## Resilience, rate limits, and diagnostics
 

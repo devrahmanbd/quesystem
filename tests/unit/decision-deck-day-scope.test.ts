@@ -1,0 +1,197 @@
+/**
+ * Phase C follow-up (Today page) — the company day and genuine overlap.
+ *
+ * Pure-function behaviour tests for the two helpers the day-scope fix is
+ * built on. These run without a database: the server function wires the
+ * same helpers to the live queries (pinned by source in
+ * tests/unit/decision-deck.test.ts), so a green run here plus the static
+ * pins means the probe and the run sheet agree about what "today" and
+ * "overlap" mean.
+ *
+ * Regression background: the run sheet selected from now−1h onward, so
+ * this morning's bookings vanished once the hour passed while tomorrow's
+ * bookings showed under today's heading; and the conflict probe counted
+ * any two confirmed bookings inside a rolling 2-hour window, so adjacent
+ * 30-minute slots (and cancelled bookings' neighbours) raised a "Two
+ * bookings overlap" banner that named no bookings.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  companyDayBounds,
+  DEFAULT_OVERLAP_DURATION_MINUTES,
+  findOverlappingCandidates,
+  type OverlapCandidate,
+} from "@/lib/decision-deck";
+
+function candidate(
+  id: string,
+  scheduledAt: string,
+  staffKey: string | null,
+  durationMinutes: number | null = 30,
+): OverlapCandidate {
+  return { id, scheduledAt, durationMinutes, staffKey };
+}
+
+describe("companyDayBounds", () => {
+  it("bounds the UTC calendar day for a UTC company", () => {
+    const bounds = companyDayBounds("UTC", new Date("2026-11-20T16:36:00Z"));
+    expect(bounds).toEqual({
+      startIso: "2026-11-20T00:00:00.000Z",
+      endIso: "2026-11-21T00:00:00.000Z",
+      timezone: "UTC",
+    });
+  });
+
+  it("bounds the local day for Asia/Dhaka (UTC+6, no DST)", () => {
+    // 16:36 UTC is 22:36 in Dhaka on Nov 20 — the Dhaka day started at
+    // 18:00 UTC on Nov 19 and ends at 18:00 UTC on Nov 20.
+    const bounds = companyDayBounds("Asia/Dhaka", new Date("2026-11-20T16:36:00Z"));
+    expect(bounds).toEqual({
+      startIso: "2026-11-19T18:00:00.000Z",
+      endIso: "2026-11-20T18:00:00.000Z",
+      timezone: "Asia/Dhaka",
+    });
+  });
+
+  it("bounds the 25-hour DST fall-back day in America/Toronto", () => {
+    // 2026-11-01: clocks go back 02:00 EDT → 01:00 EST. 06:30 UTC is
+    // 01:30 EDT on Nov 1; local midnight was 04:00 UTC (EDT) and the
+    // next local midnight is 05:00 UTC (EST).
+    const bounds = companyDayBounds("America/Toronto", new Date("2026-11-01T06:30:00Z"));
+    expect(bounds).toEqual({
+      startIso: "2026-11-01T04:00:00.000Z",
+      endIso: "2026-11-02T05:00:00.000Z",
+      timezone: "America/Toronto",
+    });
+  });
+
+  it("bounds the 23-hour DST spring-forward day in America/Toronto", () => {
+    // 2026-03-08: clocks jump 02:00 EST → 03:00 EDT. Noon UTC is 08:00
+    // EDT on Mar 8; local midnight was 05:00 UTC (EST) and the next
+    // local midnight is 04:00 UTC (EDT).
+    const bounds = companyDayBounds("America/Toronto", new Date("2026-03-08T12:00:00Z"));
+    expect(bounds).toEqual({
+      startIso: "2026-03-08T05:00:00.000Z",
+      endIso: "2026-03-09T04:00:00.000Z",
+      timezone: "America/Toronto",
+    });
+  });
+
+  it("falls back to UTC for a missing or unknown timezone", () => {
+    const now = new Date("2026-11-20T16:36:00Z");
+    expect(companyDayBounds(null, now).timezone).toBe("UTC");
+    expect(companyDayBounds("Mars/Olympus", now)).toEqual({
+      startIso: "2026-11-20T00:00:00.000Z",
+      endIso: "2026-11-21T00:00:00.000Z",
+      timezone: "UTC",
+    });
+  });
+
+  it("always contains the instant it was computed from", () => {
+    for (const [tz, iso] of [
+      ["UTC", "2026-11-20T00:00:00Z"],
+      ["UTC", "2026-11-20T23:59:59Z"],
+      ["Asia/Dhaka", "2026-11-20T17:59:59Z"],
+      ["Asia/Dhaka", "2026-11-20T18:00:00Z"],
+      ["America/Toronto", "2026-11-01T03:59:59Z"],
+      ["America/Toronto", "2026-11-02T04:59:59Z"],
+      ["Australia/Sydney", "2026-10-04T15:30:00Z"],
+    ] as const) {
+      const bounds = companyDayBounds(tz, new Date(iso));
+      expect(Date.parse(bounds.startIso) <= Date.parse(iso)).toBe(true);
+      expect(Date.parse(iso) < Date.parse(bounds.endIso)).toBe(true);
+    }
+  });
+});
+
+describe("findOverlappingCandidates", () => {
+  it("returns no overlap for adjacent slots on the same staff (the false positive)", () => {
+    // The staging shape: 30-minute Consultation slots an hour apart —
+    // 10:00, 11:00, 12:00 on one staff member — must not raise a banner.
+    const rows = [
+      candidate("a", "2026-11-21T10:00:00Z", "staff-a"),
+      candidate("b", "2026-11-21T11:00:00Z", "staff-a"),
+      candidate("c", "2026-11-21T12:00:00Z", "staff-a"),
+    ];
+    expect(findOverlappingCandidates(rows)).toEqual([]);
+  });
+
+  it("returns no overlap when the second slot starts exactly as the first ends", () => {
+    const rows = [
+      candidate("a", "2026-11-21T10:00:00Z", "staff-a"),
+      candidate("b", "2026-11-21T10:30:00Z", "staff-a"),
+    ];
+    expect(findOverlappingCandidates(rows)).toEqual([]);
+  });
+
+  it("returns both bookings for a genuine same-staff overlap", () => {
+    const rows = [
+      candidate("a", "2026-11-21T10:00:00Z", "staff-a"),
+      candidate("b", "2026-11-21T10:15:00Z", "staff-a"),
+    ];
+    expect(findOverlappingCandidates(rows).map((row) => row.id)).toEqual(["a", "b"]);
+  });
+
+  it("returns no overlap for overlapping times on different staff", () => {
+    const rows = [
+      candidate("a", "2026-11-21T10:00:00Z", "staff-a"),
+      candidate("b", "2026-11-21T10:15:00Z", "staff-b"),
+    ];
+    expect(findOverlappingCandidates(rows)).toEqual([]);
+  });
+
+  it("never proves an overlap for an unknown staff", () => {
+    const rows = [
+      candidate("a", "2026-11-21T10:00:00Z", null),
+      candidate("b", "2026-11-21T10:15:00Z", null),
+    ];
+    expect(findOverlappingCandidates(rows)).toEqual([]);
+  });
+
+  it("falls back to a 30-minute window when the duration is missing", () => {
+    expect(DEFAULT_OVERLAP_DURATION_MINUTES).toBe(30);
+    const rows = [
+      candidate("a", "2026-11-21T10:00:00Z", "staff-a", null),
+      candidate("b", "2026-11-21T10:15:00Z", "staff-a", 30),
+    ];
+    expect(findOverlappingCandidates(rows).map((row) => row.id)).toEqual(["a", "b"]);
+  });
+
+  it("returns only the involved rows, chronologically, when a third booking is clear", () => {
+    const rows = [
+      candidate("clear", "2026-11-21T08:00:00Z", "staff-a"),
+      candidate("a", "2026-11-21T10:00:00Z", "staff-a"),
+      candidate("b", "2026-11-21T10:15:00Z", "staff-a"),
+    ];
+    expect(findOverlappingCandidates(rows).map((row) => row.id)).toEqual(["a", "b"]);
+  });
+
+  it("involves every row of an overlap chain, first two always overlapping", () => {
+    const rows = [
+      candidate("a", "2026-11-21T09:00:00Z", "staff-a", 60),
+      candidate("b", "2026-11-21T09:30:00Z", "staff-a", 15),
+      candidate("c", "2026-11-21T09:50:00Z", "staff-a", 40),
+    ];
+    const involved = findOverlappingCandidates(rows);
+    expect(involved.map((row) => row.id)).toEqual(["a", "b", "c"]);
+    // The banner names the first two: they must overlap each other.
+    const [first, second] = involved;
+    expect(Date.parse(second.scheduledAt)).toBeLessThan(
+      Date.parse(first.scheduledAt) + (first.durationMinutes ?? 30) * 60_000,
+    );
+  });
+
+  it("ignores unparseable timestamps instead of inventing an overlap", () => {
+    const rows = [
+      candidate("a", "not-a-date", "staff-a"),
+      candidate("b", "2026-11-21T10:15:00Z", "staff-a"),
+    ];
+    expect(findOverlappingCandidates(rows)).toEqual([]);
+  });
+
+  it("a single booking can never be a conflict", () => {
+    expect(
+      findOverlappingCandidates([candidate("a", "2026-11-21T10:00:00Z", "staff-a")]),
+    ).toEqual([]);
+  });
+});
