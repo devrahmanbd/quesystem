@@ -1,7 +1,7 @@
 /**
  * QUE Phase 5.1 — Decision Deck contract.
  *
- * DECISION_DECK_CONTRACT_VERSION "5.3.0"
+ * DECISION_DECK_CONTRACT_VERSION "5.4.0"
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. This contract owns the entire composition so that
@@ -56,7 +56,7 @@
 // surfaces speak in one color language — coral/aqua/amber/blue, closed.
 export { WORKLINE_TONES } from "./workline-signature";
 
-export const DECISION_DECK_CONTRACT_VERSION = "5.3.0";
+export const DECISION_DECK_CONTRACT_VERSION = "5.4.0";
 
 // ---------------------------------------------------------------------------
 // 1. Decision priorities — closed set of three, all source-backed.
@@ -468,6 +468,63 @@ export function companyLocalDateString(timezone: string | null, now: Date): stri
     return part ? part.value : "00";
   };
   return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+const viewerDayFormatter = new Intl.DateTimeFormat(undefined, {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
+const viewerTimeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/**
+ * Short day + time for an instant, in the VIEWER's local timezone — the
+ * established display rule shared with the run-sheet rows and the calendar
+ * agenda, so the tile's time always matches the calendar's time for the
+ * same booking.
+ *
+ * Contract 5.4.0 (Phase C follow-up-4): the company timezone governs day
+ * bounds, day-scoped counts, the Tomorrow count, and the heading date —
+ * never a displayed time. Follow-up-3 rendered this tile in the company
+ * timezone, so Amara Diallo's 10:00Z booking read "10:00 AM" on the tile
+ * while the calendar showed the same booking at "4:00 PM" (Asia/Dhaka);
+ * "10:00 AM" appears nowhere on the Nov 21 calendar, so the tile named a
+ * time the owner could not find on the page. The optional `viewerTimezone`
+ * exists only so tests can pin a named viewer zone; the component passes
+ * nothing and the browser's local zone applies. An unknown zone falls back
+ * to the browser-local formatters rather than throwing during render.
+ */
+export function formatWhen(
+  value: string,
+  viewerTimezone?: string | null,
+): { day: string; time: string } {
+  const date = new Date(value);
+  if (viewerTimezone) {
+    try {
+      return {
+        day: new Intl.DateTimeFormat(undefined, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          timeZone: viewerTimezone,
+        }).format(date),
+        time: new Intl.DateTimeFormat(undefined, {
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: viewerTimezone,
+        }).format(date),
+      };
+    } catch {
+      // Unknown zone: fall through to the browser-local formatters below.
+    }
+  }
+  return {
+    day: viewerDayFormatter.format(date),
+    time: viewerTimeFormatter.format(date),
+  };
 }
 
 // ---------------------------------------------------------------------------
