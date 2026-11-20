@@ -68,13 +68,13 @@ const codeOnly = (source: string): string =>
  * --------------------------------------------------------------------------- */
 
 describe("DECISION_DECK_CONTRACT_VERSION", () => {
-  it("declares the 5.3.0 version", () => {
-    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.3.0");
+  it("declares the 5.4.0 version", () => {
+    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.4.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/decision-deck.ts");
-    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.3\.0"/);
+    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.4\.0"/);
   });
 
   it("matches the release-readiness registry entry for decisionDeck", () => {

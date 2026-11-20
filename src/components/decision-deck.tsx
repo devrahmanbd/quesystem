@@ -10,7 +10,7 @@
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. Every rendering rule in this component is governed
- * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.3.0`) —
+ * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.4.0`) —
  * the component does not rank priorities or invent copy; it renders what
  * the contract says and fails closed on everything else.
  *
@@ -76,6 +76,7 @@ import {
   RUN_SHEET_STATUS_LABELS,
   WORKLINE_TONES,
   decisionKindFor,
+  formatWhen,
   isValidDecisionActionPath,
   nextSafeActionFor,
   shortBookingReference,
@@ -107,7 +108,7 @@ const headerDateFormatter = new Intl.DateTimeFormat(undefined, {
 
 /** Module-load sanity: the refresh policy must honor the contract floor. */
 if (!validateDecisionRefreshConfig({})) {
-  throw new Error("Decision Deck refresh defaults violate the 5.3.0 contract.");
+  throw new Error("Decision Deck refresh defaults violate the 5.4.0 contract.");
 }
 
 /** Tone → CSS class. Governed palette only. */
@@ -208,39 +209,6 @@ function DecisionLead({
       </Link>
     </div>
   );
-}
-
-/**
- * Short day + time for an instant. KPI times (Next confirmed) render in the
- * company timezone when one is passed, so the KPI's day can never disagree
- * with the company-day heading; run-sheet rows call this without a zone
- * and keep the established viewer-local display.
- */
-function formatWhen(value: string, timezone?: string | null) {
-  const date = new Date(value);
-  if (timezone) {
-    try {
-      return {
-        day: new Intl.DateTimeFormat(undefined, {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-          timeZone: timezone,
-        }).format(date),
-        time: new Intl.DateTimeFormat(undefined, {
-          hour: "numeric",
-          minute: "2-digit",
-          timeZone: timezone,
-        }).format(date),
-      };
-    } catch {
-      // Unknown zone: fall through to the browser-local formatters below.
-    }
-  }
-  return {
-    day: dateFormatter.format(date),
-    time: timeFormatter.format(date),
-  };
 }
 
 /**
@@ -575,15 +543,17 @@ function TodayKpiStrip({
   tomorrowCount,
   awaitingCount,
   nextConfirmedAt,
-  companyTimezone,
 }: {
   upcomingCount: number;
   tomorrowCount: number;
   awaitingCount: number;
   nextConfirmedAt: string | null;
-  companyTimezone: string | null;
 }) {
-  const next = nextConfirmedAt ? formatWhen(nextConfirmedAt, companyTimezone) : null;
+  // Next confirmed renders in the viewer's local timezone (contract 5.4.0),
+  // the same display rule as the run-sheet rows and the calendar agenda —
+  // never the company timezone, so the tile's time always matches the
+  // calendar's time for the same booking.
+  const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
   return (
     <section
       className="ws-kpi-strip ws-kpi-strip--four"
@@ -757,7 +727,6 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
             tomorrowCount={deck.tomorrowCount}
             awaitingCount={deck.awaitingCount}
             nextConfirmedAt={deck.nextConfirmedAt}
-            companyTimezone={deck.companyTimezone}
           />
           <div className="mt-5">
             <DecisionLead
