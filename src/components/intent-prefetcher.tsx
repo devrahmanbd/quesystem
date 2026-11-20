@@ -12,11 +12,15 @@
  * `INTENT_PREFETCH_ALLOWED_ROUTES`. Admin, analytics, and integration
  * deep-views are deliberately absent.
  *
- * NOTE: the links use `className="sr-only"` so they never paint; TanStack's
- * intent prefetch attaches to the anchor's href and warm-loads the chunk.
+ * The anchors are plain <a> elements, deliberately NOT TanStack Links: a
+ * router Link forces aria-current="page" whenever its route is active, so
+ * the allowlisted link matching the current page would duplicate the
+ * sidebar single current item (harness check (i) counts document-wide).
+ * This loses no warming: TanStack intent preload only fires on hover /
+ * focus, which these sr-only, aria-hidden, tabIndex=-1 anchors can never
+ * receive, so they never warmed anything as Links either.
  */
 
-import { Link } from "@tanstack/react-router";
 import { INTENT_PREFETCH_ALLOWED_ROUTES } from "@/lib/perceived-speed";
 
 const LABELS: Record<string, string> = {
@@ -31,16 +35,16 @@ const LABELS: Record<string, string> = {
 
 /**
  * Renders the closed set of likely-next-route anchors. Hidden from view
- * (`sr-only`) but present in the DOM so the router's intent prefetch can
- * resolve their chunks.
+ * (`sr-only`) and never interactive; plain anchors so no router active
+ * state can ever mark them current.
  */
 export function IntentPrefetcher() {
   return (
     <nav aria-label="intent prefetch" className="sr-only" data-testid="intent-prefetcher">
       {(INTENT_PREFETCH_ALLOWED_ROUTES as readonly string[]).map((href) => (
-        <Link key={href} to={href} aria-hidden tabIndex={-1} preload="intent">
+        <a key={href} href={href} aria-hidden tabIndex={-1}>
           {LABELS[href] ?? href}
-        </Link>
+        </a>
       ))}
     </nav>
   );

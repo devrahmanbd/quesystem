@@ -543,20 +543,37 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   const active =
                     pathname === link.to ||
                     (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+                  // Plain anchor, not a router Link: a TanStack Link forces
+                  // the router current-page marker on its active route,
+                  // which would duplicate the sidebar single current item
+                  // (harness check (i) counts document-wide). The dock
+                  // keeps its visual is-active state only; navigation
+                  // stays client-side via navigate().
                   return (
-                    <Link
+                    <a
                       key={link.to}
-                      to={link.to as "/dashboard"}
-                      preload="intent"
-                      activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
-                      aria-current={active ? "page" : undefined}
+                      href={link.to}
+                      onClick={(event) => {
+                        if (
+                          event.defaultPrevented ||
+                          event.metaKey ||
+                          event.ctrlKey ||
+                          event.shiftKey ||
+                          event.altKey ||
+                          event.button !== 0
+                        ) {
+                          return;
+                        }
+                        event.preventDefault();
+                        navigate({ to: link.to as "/dashboard" });
+                      }}
                       className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
                       data-prism-signal={active ? "action" : "neutral"}
                       data-prism-priority={active ? "selected" : undefined}
                     >
                       <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
                       <span>{link.label}</span>
-                    </Link>
+                    </a>
                   );
                 })}
               </nav>

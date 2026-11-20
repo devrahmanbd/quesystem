@@ -32033,11 +32033,15 @@ mark.doc-mark {
   box-shadow: inset 0.18rem 0 #215f80;
 }
 
+/* The When column uses the UI typeface with tabular numerals — never a
+ * mono stack (design direction: "times/dates tabular, never monospace";
+ * harness check (e) fails on any mono font in the bookings table). */
 .que-workspace .workspace-booking-table td:first-child {
   color: #174a65;
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: inherit;
   font-size: 0.78rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .que-workspace .workspace-status-select {

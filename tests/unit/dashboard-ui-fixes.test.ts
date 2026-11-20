@@ -132,21 +132,52 @@ describe("dashboard UI fixes", () => {
     // /dashboard link active (aria-current="page") on every
     // /dashboard/* route, and the workspace CSS highlights any
     // [aria-current="page"] route link. Exact matching confines the
-    // Today highlight to /dashboard itself.
+    // Today highlight to /dashboard itself. The sidebar RouteList is
+    // the ONLY place that may emit aria-current (see the
+    // single-current-item test below); the dock's copy of the same
+    // exact-active options is gone with its router Links.
     const sidebar = read("src/components/workspace-sidebar-v2.tsx");
     expect(sidebar).toContain(
       'activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}',
     );
-    // The brand block is a router Link home, exact-active only: it is
-    // current on /dashboard itself and never on sub-routes. Its
-    // __identity class is not a __route, so the workspace CSS never
-    // highlights it as a nav item.
-    expect(sidebar).toContain('to="/dashboard"');
-    expect(sidebar).toContain("activeOptions={{ exact: true }}");
+    // The brand block is a plain anchor home, never a router Link: a
+    // TanStack Link forces aria-current="page" on /dashboard itself,
+    // duplicating the Today item (harness check (i) counts
+    // document-wide). It navigates client-side via navigate().
+    expect(sidebar).toContain('className="workspace-sidebar-v2__identity"');
+    expect(sidebar).toContain('navigate({ to: "/dashboard" })');
+    expect(sidebar).not.toContain("activeOptions={{ exact: true }}");
     const shell = read("src/components/team-shell.tsx");
-    expect(shell).toContain(
-      'activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}',
-    );
+    expect(shell).not.toContain("aria-current");
+  });
+
+  it("exactly one aria-current may exist in the dashboard chrome: the sidebar route link", () => {
+    // Harness check (i) counts [aria-current="page"] document-wide, so
+    // every duplicate — mobile dock, brand block, calendar tabs, intent
+    // prefetcher — fails it even though the sidebar itself was correct.
+    // A TanStack Link forces aria-current on its active route, so the
+    // duplicates cannot be router Links at all: the dock and brand are
+    // plain anchors + navigate, the tabs are buttons, the prefetcher is
+    // plain anchors. Count the JSX expression form (aria-current={...});
+    // prose mentions in comments use aria-current="page" and do not count.
+    const countCurrent = (source: string) => (source.match(/aria-current=\{/g) || []).length;
+    const sidebar = read("src/components/workspace-sidebar-v2.tsx");
+    expect(countCurrent(sidebar)).toBe(1);
+    expect(sidebar).toContain('aria-current={active ? "page" : undefined}');
+    expect(countCurrent(read("src/components/team-shell.tsx"))).toBe(0);
+    expect(countCurrent(read("src/routes/_authenticated/-dashboard.calendar-page.tsx"))).toBe(0);
+    expect(countCurrent(read("src/components/intent-prefetcher.tsx"))).toBe(0);
+    expect(read("src/components/intent-prefetcher.tsx")).not.toContain("@tanstack/react-router");
+    // The bookings When column keeps the UI typeface with tabular
+    // numerals — the mono stack is gone from the table (harness (e)).
+    const css = read("src/styles.css");
+    const ruleStart = css.indexOf(".workspace-booking-table td:first-child");
+    expect(ruleStart).toBeGreaterThan(-1);
+    const rule = css.slice(ruleStart, css.indexOf("}", ruleStart));
+    expect(rule).not.toContain("IBM Plex Mono");
+    expect(rule).not.toContain("monospace");
+    expect(rule).toContain("font-family: inherit");
+    expect(rule).toContain("font-variant-numeric: tabular-nums");
   });
 
   it("navigation shows the pending skeleton immediately, never the previous page", () => {

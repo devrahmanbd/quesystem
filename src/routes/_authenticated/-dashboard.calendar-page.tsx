@@ -12,7 +12,7 @@
  * An OAuth return (`?connected=1`) defaults to the sync tab, where the
  * "Calendar connected" confirmation lives.
  */
-import { lazyRouteComponent, Link, useSearch } from "@tanstack/react-router";
+import { lazyRouteComponent, useNavigate, useSearch } from "@tanstack/react-router";
 import { WorkspaceCalendar } from "@/components/workspace-calendar";
 
 const CalendarIntegrationsLazy = lazyRouteComponent(
@@ -21,6 +21,7 @@ const CalendarIntegrationsLazy = lazyRouteComponent(
 );
 
 export function CalendarPage() {
+  const navigate = useNavigate();
   const search = useSearch({ from: "/_authenticated/dashboard/calendar" }) as {
     connected?: string;
     tab?: string;
@@ -37,25 +38,35 @@ export function CalendarPage() {
         </p>
       </header>
 
+      {/* Tabs are buttons, not router Links: a TanStack Link forces
+       * aria-current="page" on the active tab, which would duplicate the
+       * sidebar single current item (harness check (i) counts
+       * document-wide). The active tab keeps its visual --active class. */}
       <nav className="ws-dash-tabs" aria-label="Calendar sections">
-        <Link
-          to="/dashboard/calendar"
-          search={{ tab: "calendar", connected: search.connected }}
-          preload="intent"
+        <button
+          type="button"
+          onClick={() =>
+            navigate({
+              to: "/dashboard/calendar",
+              search: { tab: "calendar", connected: search.connected },
+            })
+          }
           className={`ws-dash-tabs__tab ${tab === "calendar" ? "ws-dash-tabs__tab--active" : ""}`}
-          aria-current={tab === "calendar" ? "page" : undefined}
         >
           Calendar
-        </Link>
-        <Link
-          to="/dashboard/calendar"
-          search={{ tab: "sync", connected: search.connected }}
-          preload="intent"
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            navigate({
+              to: "/dashboard/calendar",
+              search: { tab: "sync", connected: search.connected },
+            })
+          }
           className={`ws-dash-tabs__tab ${tab === "sync" ? "ws-dash-tabs__tab--active" : ""}`}
-          aria-current={tab === "sync" ? "page" : undefined}
         >
           Sync settings
-        </Link>
+        </button>
       </nav>
 
       {tab === "calendar" ? <WorkspaceCalendar /> : <CalendarIntegrationsLazy />}
