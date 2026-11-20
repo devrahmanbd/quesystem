@@ -29,8 +29,11 @@
  *      a status strip the deck leans on, never a fourth equal widget. The
  *      strip and the deck share one governed color language.
  *
- *   4. Momentum signals are count-based, render AFTER the decision surface,
- *      and never claim revenue, growth, ratings, or performance numbers.
+ *   4. The verified counts render ONCE as the KPI strip above the decision
+ *      (Upcoming / Awaiting / Next confirmed) — the old momentum line
+ *      duplicated those same numbers below the decision, so it was removed
+ *      in the premium polish pass. `momentumFrom` stays in the lib contract
+ *      and stays tested; the component no longer renders a second copy.
  *
  *   5. Every state surface is deliberate: loading skeleton, connection
  *      error with retry, schedule error with retry, genuinely empty
@@ -45,7 +48,7 @@ import { Link } from "@tanstack/react-router";
 /* Daylight Relay: decision-first daily workspace with factual schedule context. */
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import {
   ArrowRight,
   CalendarPlus,
@@ -55,7 +58,6 @@ import {
   ClipboardList,
   CircleAlert,
   ListChecks,
-  ListTodo,
   RefreshCw,
   ScrollText,
 } from "@/components/icons";
@@ -71,7 +73,6 @@ import {
   WORKLINE_TONES,
   decisionKindFor,
   isValidDecisionActionPath,
-  momentumFrom,
   nextSafeActionFor,
   validateDecisionRefreshConfig,
   type DecisionRunSheetRow,
@@ -90,6 +91,18 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
   weekday: "long",
   month: "long",
   day: "numeric",
+});
+
+const headerDateFormatter = new Intl.DateTimeFormat(undefined, {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+
+const updatedTimeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "2-digit",
 });
 
 /** Module-load sanity: the refresh policy must honor the contract floor. */
@@ -144,8 +157,22 @@ function DecisionLead({
   const sanctioned = isValidDecisionActionPath(copy.nextActionPath)
     ? copy.nextActionPath
     : "/dashboard/bookings";
+  // WORDLESS: the visible line is a label, not a sentence. The attention
+  // kinds show their data as a fragment (count + label, no period); the
+  // calm kinds keep the governed `why` verbatim in the card's tooltip —
+  // the title + action already say everything the calm screen needs.
+  const whyLine =
+    kind === "confirm-bookings"
+      ? `${counts.awaitingCount} booking${counts.awaitingCount === 1 ? "" : "s"} awaiting confirmation`
+      : kind === "resolve-conflict" && counts.hasConflict
+        ? "A scheduling conflict needs review"
+        : null;
   return (
-    <div className={`workspace-decision ${toneClass(copy.tone)}`} role="status">
+    <div
+      className={`workspace-decision ${toneClass(copy.tone)}`}
+      role="status"
+      title={whyLine ? undefined : copy.why}
+    >
       <div className="workspace-decision__icon" aria-hidden="true">
         {copy.tone === "coral" ? (
           <CircleAlert size={20} strokeWidth={1.8} />
@@ -158,19 +185,13 @@ function DecisionLead({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-bold text-[var(--ws-ink)]">{copy.title}</h2>
-        <p className="mt-1 text-sm text-[var(--ws-muted)]">
-          {kind === "confirm-bookings"
-            ? `${counts.awaitingCount} booking${counts.awaitingCount === 1 ? "" : "s"} awaiting confirmation.`
-            : kind === "resolve-conflict" && counts.hasConflict
-              ? "A scheduling conflict needs review."
-              : copy.why}
-        </p>
+        <h2 className="text-xl font-semibold text-[var(--ws-ink)]">{copy.title}</h2>
+        {whyLine && <p className="mt-1 text-sm text-[var(--ws-muted)]">{whyLine}</p>}
       </div>
       <Link
         to={sanctioned as "/dashboard/bookings" | "/dashboard/calendar" | "/dashboard/services"}
         preload="intent"
-        className="workspace-button workspace-button--secondary whitespace-nowrap"
+        className="workspace-button workspace-button--primary whitespace-nowrap"
         aria-label={copy.nextActionLabel}
       >
         {copy.nextActionLabel}
@@ -256,9 +277,13 @@ function RunSheet({
               RUN_SHEET_STATUS_LABELS[row.status as keyof typeof RUN_SHEET_STATUS_LABELS] ??
               row.status;
             const statusTone =
-              row.status === "pending"
+              row.status === "pending" || row.status === "no_show"
                 ? "workspace-status workspace-status--warning"
-                : "workspace-status workspace-status--info";
+                : row.status === "completed"
+                  ? "workspace-status workspace-status--success"
+                  : row.status === "cancelled"
+                    ? "workspace-status workspace-status--muted"
+                    : "workspace-status workspace-status--info";
             return (
               <li key={row.id} className="workspace-run-sheet-row">
                 <div className="workspace-run-sheet-row__time">
@@ -295,32 +320,6 @@ function RunSheet({
         </Link>
       </div>
     </section>
-  );
-}
-
-/**
- * Momentum line — source-backed count signals that follow the decision
- * surface. Coral never appears here (reserved for fault surfaces), and the
- * signals describe today's shape only — never revenue or growth claims.
- */
-function MomentumLine({
-  signals,
-}: {
-  signals: { kind: string; caption: string; tone: DecisionTone }[];
-}) {
-  if (signals.length === 0) return null;
-  return (
-    <div className="workspace-deck__momentum" role="status" aria-label="Schedule momentum">
-      {signals.map((signal, index) => (
-        <span
-          key={`${signal.kind}-${index}`}
-          className={`workspace-momentum-signal ${toneClass(signal.tone)}`}
-        >
-          <ListTodo size={14} strokeWidth={2} aria-hidden="true" />
-          {signal.caption}
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -406,9 +405,6 @@ function ContentOperationsEntry() {
       <div className="min-w-0 flex-1">
         <p className="workspace-content-entry__eyebrow">Content operations</p>
         <h2 id="content-operations-title">Posts, pages, forms, and booking touchpoints</h2>
-        <p>
-          Open the governed workspace surfaces. Release evidence still decides what can go live.
-        </p>
       </div>
       <Link to="/dashboard/content" preload="intent" className="workspace-content-entry__action">
         Open content
@@ -442,24 +438,25 @@ function DeckErrorSurface({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** Deliberate skeleton while the deck loads. */
+/** Deliberate skeleton while the deck loads: blocks sized like the final
+ * content (KPI strip, decision card, schedule) — never zeros. */
 function DeckSkeleton() {
   return (
     <section className="workspace-deck workspace-deck--loading" aria-busy="true" aria-live="polite">
-      <div className="workspace-skeleton h-3 w-32" />
-      <div className="workspace-skeleton mt-2 h-7 w-[min(26rem,80vw)]" />
-      <div className="workspace-skeleton mt-2 h-4 w-[min(34rem,88vw)]" />
-      <div className="mt-4 h-11 w-56 workspace-skeleton" />
+      <div className="workspace-skeleton h-24 rounded-2xl" />
+      <div className="workspace-skeleton mt-4 h-20 rounded-2xl" />
+      <div className="workspace-skeleton mt-4 h-64 rounded-2xl" />
     </section>
   );
 }
 
 /**
- * Atlas evidence — a compact, source-backed context rail. The counts and next
- * scheduled time are rendered directly from the governed deck payload; this
- * component never estimates capacity, ownership, or performance.
+ * Today KPI strip — one card, tiles divided by hairlines. The counts and
+ * next scheduled time render directly from the governed deck payload; this
+ * component never estimates capacity, ownership, or performance. The values
+ * are the screen's answer: upcoming, awaiting confirmation, next confirmed.
  */
-function AtlasEvidence({
+function TodayKpiStrip({
   upcomingCount,
   awaitingCount,
   nextConfirmedAt,
@@ -470,25 +467,84 @@ function AtlasEvidence({
 }) {
   const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
   return (
-    <aside className="workspace-atlas-evidence" aria-label="Schedule context">
-      <dl className="workspace-atlas-evidence__metrics">
-        <div>
-          <dt>Upcoming</dt>
-          <dd>{upcomingCount}</dd>
-        </div>
-        <div>
-          <dt>Awaiting</dt>
-          <dd>{awaitingCount}</dd>
-        </div>
-      </dl>
-      <div className="workspace-atlas-evidence__next">
-        <div>
-          <p>Next confirmed</p>
-          <strong>{next ? next.time : "No confirmed time yet"}</strong>
-          {next && <span>{next.day}</span>}
-        </div>
+    <section className="ws-kpi-strip" aria-label="Today's schedule at a glance">
+      <div className="ws-kpi-tile">
+        <p className="ws-kpi-tile__label">Upcoming</p>
+        <p className="ws-kpi-tile__value">{upcomingCount}</p>
       </div>
-    </aside>
+      <div className="ws-kpi-tile">
+        <p className="ws-kpi-tile__label">Awaiting confirmation</p>
+        <p className="ws-kpi-tile__value">{awaitingCount}</p>
+      </div>
+      <div className="ws-kpi-tile">
+        <p className="ws-kpi-tile__label">Next confirmed</p>
+        <p className="ws-kpi-tile__value">{next ? next.time : "—"}</p>
+        <p className="ws-kpi-tile__sub">{next ? next.day : "No confirmed time yet"}</p>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Breakdowns — bookings by service and by staff, ranked. Grouped from the
+ * same run-sheet rows the schedule above shows, so the counts always agree
+ * with the main view. No new query, no invented data.
+ */
+function rankBreakdownRows(
+  rows: DecisionRunSheetRow[],
+  key: "serviceName" | "staffDisplayName",
+): { name: string; count: number; share: number }[] {
+  const total = rows.length;
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const name = row[key] || (key === "serviceName" ? "Customer booking" : "Unassigned");
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([name, count]) => ({
+      name,
+      count,
+      share: total > 0 ? Math.round((count / total) * 100) : 0,
+    }));
+}
+
+function TodayBreakdowns({ rows }: { rows: DecisionRunSheetRow[] }) {
+  const byService = rankBreakdownRows(rows, "serviceName");
+  const byStaff = rankBreakdownRows(rows, "staffDisplayName");
+  const panels = [
+    { title: "Bookings by service", entries: byService },
+    { title: "Bookings by staff", entries: byStaff },
+  ];
+  return (
+    <div className="ws-breakdowns">
+      {panels.map((panel) => (
+        <section key={panel.title} className="ws-breakdown" aria-label={panel.title}>
+          <h2>{panel.title}</h2>
+          {panel.entries.length === 0 ? (
+            <p className="ws-breakdown__empty">No bookings scheduled today</p>
+          ) : (
+            <ul className="ws-breakdown__list">
+              {panel.entries.map((entry) => (
+                <li
+                  key={entry.name}
+                  className="ws-breakdown__row"
+                  style={{ "--ws-share": `${entry.share}%` } as CSSProperties}
+                >
+                  <span className="ws-breakdown__avatar" aria-hidden="true">
+                    {entry.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="ws-breakdown__name">{entry.name}</span>
+                  <span className="ws-breakdown__value">{entry.count}</span>
+                  <span className="ws-breakdown__share">{entry.share}%</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -527,18 +583,26 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     if (error && !isLocalVisualFixture) observeFailure(DECISION_DECK_ENDPOINT, error);
   }, [error, isLocalVisualFixture, observeFailure]);
 
-  const signals = useMemo(
-    () =>
-      momentumFrom({
-        upcomingCount: deck?.upcomingCount ?? 0,
-        nextConfirmedAt: deck?.nextConfirmedAt ?? null,
-      }).map((signal) => ({ kind: signal.kind, caption: signal.caption, tone: signal.tone })),
-    [deck?.upcomingCount, deck?.nextConfirmedAt],
-  );
+  const updatedAt = deck?.fetchedAt ?? null;
 
   return (
     <div className="workspace-deck-root">
-      <h1 className="sr-only">Today at {workspaceName}</h1>
+      <header className="ws-page-header">
+        <div>
+          <h1>Today at {workspaceName}</h1>
+          <p className="ws-page-header__date">{headerDateFormatter.format(new Date())}</p>
+        </div>
+        {updatedAt && (
+          <div className="ws-page-header__pills">
+            <span
+              className="ws-updated-pill"
+              title={`Data refreshed at ${updatedTimeFormatter.format(new Date(updatedAt))}`}
+            >
+              Updated {updatedTimeFormatter.format(new Date(updatedAt))}
+            </span>
+          </div>
+        )}
+      </header>
 
       {!isLocalVisualFixture && isLoading && <DeckSkeleton />}
 
@@ -574,8 +638,13 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
       )}
 
       {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
-        <section className="workspace-deck__atlas" aria-label="Today's operational atlas">
-          <div className="workspace-deck__decision-column">
+        <>
+          <TodayKpiStrip
+            upcomingCount={deck.upcomingCount}
+            awaitingCount={deck.awaitingCount}
+            nextConfirmedAt={deck.nextConfirmedAt}
+          />
+          <div className="mt-5">
             <DecisionLead
               priority={deck.priority}
               counts={{
@@ -585,19 +654,9 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
                 hasConflict: deck.hasConflict,
               }}
             />
-            <MomentumLine signals={signals.map((signal) => ({ ...signal }))} />
           </div>
-          <AtlasEvidence
-            upcomingCount={deck.upcomingCount}
-            awaitingCount={deck.awaitingCount}
-            nextConfirmedAt={deck.nextConfirmedAt}
-          />
-        </section>
+        </>
       )}
-
-      <DailyActions />
-
-      <ContentOperationsEntry />
 
       <div className="mt-5">
         <RunSheet
@@ -606,6 +665,16 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
           onRetry={() => void refetch()}
         />
       </div>
+
+      {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
+        <TodayBreakdowns rows={deck.runSheet ?? []} />
+      )}
+
+      <div className="mt-5">
+        <DailyActions />
+      </div>
+
+      <ContentOperationsEntry />
 
       {/* Contract guard reference: the audit pins these strings' absence
        * from rendering paths; the array must stay exported and used. */}
