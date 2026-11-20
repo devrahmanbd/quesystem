@@ -841,6 +841,8 @@ export type Database = {
           meeting_id: string | null;
           customer_account_id: string | null;
           operation_version: number;
+          confirm_deadline: string | null;
+          idempotency_key: string | null;
         };
         Insert: {
           id?: string;
@@ -879,6 +881,8 @@ export type Database = {
           meeting_id?: string | null;
           customer_account_id?: string | null;
           operation_version?: number;
+          confirm_deadline?: string | null;
+          idempotency_key?: string | null;
         };
         Update: {
           id?: string;
@@ -917,6 +921,8 @@ export type Database = {
           meeting_id?: string | null;
           customer_account_id?: string | null;
           operation_version?: number;
+          confirm_deadline?: string | null;
+          idempotency_key?: string | null;
         };
         Relationships: [
           {
@@ -1643,6 +1649,8 @@ export type Database = {
           reminder_employee_enabled: boolean;
           reminder_appointee_enabled: boolean;
           telephony_enabled: boolean;
+          confirm_deadline_hours: number | null;
+          waitlist_hold_minutes: number | null;
         };
         Insert: {
           id?: string;
@@ -1690,6 +1698,8 @@ export type Database = {
           reminder_employee_enabled?: boolean;
           reminder_appointee_enabled?: boolean;
           telephony_enabled?: boolean;
+          confirm_deadline_hours?: number | null;
+          waitlist_hold_minutes?: number | null;
         };
         Update: {
           id?: string;
@@ -1737,6 +1747,8 @@ export type Database = {
           reminder_employee_enabled?: boolean;
           reminder_appointee_enabled?: boolean;
           telephony_enabled?: boolean;
+          confirm_deadline_hours?: number | null;
+          waitlist_hold_minutes?: number | null;
         };
         Relationships: [
           {
@@ -5687,6 +5699,9 @@ export type Database = {
           error: string | null;
           provider: string;
           idempotency_key: string;
+          payload: Json;
+          provider_message_id: string | null;
+          attempts: number;
         };
         Insert: {
           id?: string;
@@ -5704,6 +5719,9 @@ export type Database = {
           error?: string | null;
           provider?: string;
           idempotency_key: string;
+          payload?: Json;
+          provider_message_id?: string | null;
+          attempts?: number;
         };
         Update: {
           id?: string;
@@ -5721,6 +5739,9 @@ export type Database = {
           error?: string | null;
           provider?: string;
           idempotency_key?: string;
+          payload?: Json;
+          provider_message_id?: string | null;
+          attempts?: number;
         };
         Relationships: [
           {
@@ -7399,6 +7420,8 @@ export type Database = {
           notify_token: string | null;
           created_at: string;
           updated_at: string;
+          offer_expires_at: string | null;
+          offered_booking_id: string | null;
         };
         Insert: {
           id?: string;
@@ -7415,6 +7438,8 @@ export type Database = {
           notify_token?: string | null;
           created_at?: string;
           updated_at?: string;
+          offer_expires_at?: string | null;
+          offered_booking_id?: string | null;
         };
         Update: {
           id?: string;
@@ -7431,6 +7456,8 @@ export type Database = {
           notify_token?: string | null;
           created_at?: string;
           updated_at?: string;
+          offer_expires_at?: string | null;
+          offered_booking_id?: string | null;
         };
         Relationships: [
           {
@@ -7986,6 +8013,12 @@ export type Database = {
         };
         Returns: Record<string, unknown>[];
       };
+      confirm_booking_by_management_token: {
+        Args: {
+          _token: string;
+        };
+        Returns: Json;
+      };
       capture_governed_booking_communication_intent: {
         Args: {};
         Returns: Json;
@@ -8233,6 +8266,8 @@ export type Database = {
           _party_size: number;
           _question_answers: Json;
           _customer_account_id: string;
+          _idempotency_key?: string;
+          _confirm_deadline?: string;
         };
         Returns: Json;
       };
@@ -8267,6 +8302,13 @@ export type Database = {
           _error: string;
         };
         Returns: undefined;
+      };
+      find_booking_by_idempotency_key: {
+        Args: {
+          _company_id: string;
+          _idempotency_key: string;
+        };
+        Returns: Json;
       };
       get_db_hotspots: {
         Args: {
@@ -8793,6 +8835,13 @@ export type Database = {
           arg3: string;
         };
         Returns: string;
+      };
+      release_unconfirmed_booking: {
+        Args: {
+          _booking_id: string;
+          _reason: string;
+        };
+        Returns: Json;
       };
       reschedule_booking_by_management_token: {
         Args: {
