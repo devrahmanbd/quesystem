@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import dashboardFixesCss from "../../styles/dashboard-fixes.css?url";
 import { TeamShell } from "@/components/team-shell";
 import { WorkspaceErrorState } from "@/components/workspace-error-state";
 import { IntentPrefetcher } from "@/components/intent-prefetcher";
@@ -20,6 +21,9 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "googlebot", content: "noindex, nofollow, noarchive" },
     ],
+    // Phase C dashboard fixes (responsive decision card, workline wrap,
+    // calendar grid): a separate stylesheet, never added to styles.css.
+    links: [{ rel: "stylesheet", href: dashboardFixesCss }],
   }),
 });
 
