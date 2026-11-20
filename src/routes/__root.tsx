@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
@@ -103,15 +103,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     if (ssr && canonicalBase) {
       scripts.push({
         type: "application/ld+json",
-        children: JSON.stringify(
-          buildOrganizationJsonLd({ baseUrl: canonicalBase }),
-        ),
+        children: JSON.stringify(buildOrganizationJsonLd({ baseUrl: canonicalBase })),
       });
       scripts.push({
         type: "application/ld+json",
-        children: JSON.stringify(
-          buildSoftwareApplicationJsonLd({ baseUrl: canonicalBase }),
-        ),
+        children: JSON.stringify(buildSoftwareApplicationJsonLd({ baseUrl: canonicalBase })),
       });
     }
     if (gtmId) {
@@ -178,6 +174,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const { gtmId } = Route.useLoaderData() ?? ({} as { gtmId?: string });
+  // Phase C follow-up (perf): static boot skeleton. The SSR shell contains
+  // no visible content — the skip link is visually hidden and every route
+  // renders client-side (the authenticated subtree is `ssr: false`) — so
+  // every first paint was blank white until the JS bundle finished
+  // downloading, parsing and hydrating: ~19 s on a 150 ms-RTT link. This
+  // skeleton paints with the HTML itself: it needs no JS and no stylesheet
+  // (all styles are inline), renders identically on the server and on the
+  // first client render so hydration matches, and React removes it once
+  // the client has mounted. It is a loading state, never fake content.
+  const [booted, setBooted] = useState(false);
+  useEffect(() => {
+    setBooted(true);
+  }, []);
   return (
     <html lang="en">
       <head>
@@ -201,6 +210,82 @@ function RootShell({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
+        {!booted && (
+          <div
+            data-que-boot
+            aria-hidden="true"
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 60,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 24,
+              background: "#f8f8f6",
+              pointerEvents: "none",
+            }}
+          >
+            <div
+              style={{
+                fontSize: 28,
+                fontWeight: 800,
+                letterSpacing: "0.08em",
+                color: "#17171a",
+                fontFamily: "inherit",
+              }}
+            >
+              QUE
+            </div>
+            <div
+              style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}
+            >
+              <div
+                style={{
+                  width: 280,
+                  maxWidth: "70vw",
+                  height: 12,
+                  borderRadius: 6,
+                  background: "rgba(0,0,0,0.08)",
+                }}
+              />
+              <div
+                style={{
+                  width: 200,
+                  maxWidth: "50vw",
+                  height: 12,
+                  borderRadius: 6,
+                  background: "rgba(0,0,0,0.06)",
+                }}
+              />
+              <div
+                style={{
+                  width: 240,
+                  maxWidth: "60vw",
+                  height: 12,
+                  borderRadius: 6,
+                  background: "rgba(0,0,0,0.06)",
+                }}
+              />
+            </div>
+            <div style={{ fontSize: 13, color: "#66666d", fontFamily: "inherit" }}>Loading…</div>
+          </div>
+        )}
+        <noscript>
+          <div
+            style={{
+              padding: "2rem",
+              textAlign: "center",
+              fontFamily: "inherit",
+              fontSize: 15,
+              color: "#17171a",
+              background: "#f8f8f6",
+            }}
+          >
+            QUE needs JavaScript enabled to run.
+          </div>
+        </noscript>
         {gtmId && (
           <noscript>
             <iframe

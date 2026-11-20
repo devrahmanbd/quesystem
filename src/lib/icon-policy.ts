@@ -138,6 +138,23 @@ export const QUE_ICON_POLICY_NAMES = [
   "message-quote",
   "percent",
   "wallet",
+  // Phase C follow-up (perf): names that product surfaces already rendered
+  // at runtime but never entered the closed set — each rendered an
+  // invisible placeholder under the old lazy map (and crashed the renderer
+  // once the map went static, which passes the glyph straight through).
+  // Glyph choices: video widget fallback (Video01Icon), keyboard-shortcuts
+  // dialog header (CommandIcon) and close button (CrossIcon, alias of
+  // "close"), inspector device switcher (LaptopIcon, Tablet01Icon),
+  // canvas/inspector colour affordance (PaintBoardIcon).
+  "video",
+  "command",
+  "x",
+  "laptop",
+  "tablet",
+  "palette",
+  // Internal-linking panel header (SectionIcon exists but the panel means
+  // a hyperlink, not a page section).
+  "link",
 ] as const;
 
 export type QueIconPolicyName = (typeof QUE_ICON_POLICY_NAMES)[number];

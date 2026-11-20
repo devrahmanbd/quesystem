@@ -1,6 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, resolve } from "node:path";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { QueIcon } from "../../src/components/icon";
 
 /*
  * The audit reads the policy module as a normal ESM import. `icon-policy.ts`
@@ -164,36 +167,67 @@ describe("icon-policy contract integrity", () => {
  * --------------------------------------------------------------------------- */
 
 describe("icon adapter implementation", () => {
-  it("maps every closed policy name to an existing hugeicons module", () => {
+  it("maps every closed policy name to an existing hugeicons module (static imports)", () => {
     const esmRoot = resolve(REPO_ROOT, "node_modules/@hugeicons/core-free-icons/dist/esm");
     // The esm pack names its modules in CamelCase with an `Icon` suffix
     // (e.g. `Home01Icon.js`), so the lookup keeps the suffix.
     const available = new Set(readdirSync(esmRoot).map((f) => basename(f, ".js")));
-    // Parse GLYPH_MAP imports from the renderer source (static, no module load).
-    // NOTE: the dynamic-import matcher is a RegExp() constructor on purpose —
-    // a regex literal containing `import("` trips vite's importAnalysis
-    // scanner, which mangles the transformed test output.
-    const dynamicImportMatcher = new RegExp('import\\("([^"]+)"\\)', "g");
-    const imports = [...adapterSource.matchAll(dynamicImportMatcher)].map((m) => m[1]);
-    // GLYPH_MAP keys may be bare (`home:`) or quoted (`"calendar-check":`),
-    // so the key matcher accepts both shapes on the same line as the glyph
-    // import.
-    const glyphImportMatcher = new RegExp('import\\("@hugeicons/core-free-icons/([^"]+)"\\)');
+    // Parse the static imports: `import XxxIcon from "@hugeicons/core-free-icons/XxxIcon";`
+    // NOTE: the matcher is a RegExp() constructor on purpose — a regex
+    // literal containing `import "` trips vite's importAnalysis scanner,
+    // which mangles the transformed test output.
+    const staticImportMatcher = new RegExp(
+      'import\\s+([A-Za-z0-9_]+)\\s+from\\s+"@hugeicons/core-free-icons/([^"]+)"',
+      "g",
+    );
+    const importedByIdentifier = new Map<string, string>();
+    for (const m of adapterSource.matchAll(staticImportMatcher)) {
+      importedByIdentifier.set(m[1], m[2]);
+    }
+    // GLYPH_MAP entries are `key: Identifier,` — the identifier must be one
+    // of the static imports above. Entries are matched inside the map body
+    // only, so same-shaped lines elsewhere in the file cannot false-match.
+    const mapBody = adapterSource.slice(
+      adapterSource.indexOf("const GLYPH_MAP"),
+      adapterSource.indexOf("};", adapterSource.indexOf("const GLYPH_MAP")),
+    );
+    const referenced = new Set<string>();
     for (const name of QUE_ICON_POLICY_NAMES) {
       // Keys appear as bare words (`home:`) or quoted strings
       // (`"calendar-range":`) — allow an optional quote on either side.
+      // Anchored to a line start (or the previous entry's comma): without
+      // the anchor, a name that is a suffix of a longer key (e.g. "check"
+      // inside "calendar-check") false-matches the longer entry.
       const entryMatcher = new RegExp(
-        `["']?${name}["']?\\s*:\\s*\\(\\)\\s*=>\\s*${glyphImportMatcher.source}`,
+        `(?:^|,)\\s*["']?${name}["']?\\s*:\\s*([A-Za-z0-9_]+)\\s*,`,
+        "m",
       );
-      const m = entryMatcher.exec(adapterSource);
+      const m = entryMatcher.exec(mapBody);
       expect(m, `GLYPH_MAP has no entry mapping role "${name}" to a hugeicons glyph`).toBeTruthy();
-      const glyph = m![1];
+      const identifier = m![1];
+      referenced.add(identifier);
+      const glyph = importedByIdentifier.get(identifier);
       expect(
-        available.has(glyph),
+        glyph,
+        `GLYPH_MAP role "${name}" references "${identifier}", which has no static hugeicons import`,
+      ).toBeTruthy();
+      expect(
+        available.has(glyph!),
         `hugeicons glyph "${glyph}" for role "${name}" does not exist in the installed pack`,
       ).toBe(true);
     }
-    expect(imports.length).toBe(QUE_ICON_POLICY_NAMES.length);
+    // Every static import is referenced by the map (no dead glyph imports).
+    for (const id of importedByIdentifier.keys()) {
+      expect(
+        referenced.has(id),
+        `static hugeicons import "${id}" is not referenced by GLYPH_MAP`,
+      ).toBe(true);
+    }
+    // No dynamic glyph imports remain: one request per glyph (~104 chunks,
+    // ~17 s on a 150 ms-RTT link) was the dominant first-paint cost, and
+    // the old eager preload already fetched every glyph on every page, so
+    // the split bought no bytes (Phase C follow-up).
+    expect(adapterSource).not.toContain('() => import("');
   });
 
   it("declares aria-hidden decorative default and label-led accessible path", () => {
@@ -217,13 +251,44 @@ describe("icon adapter implementation", () => {
     expect(adapterSource).toContain("strokeForSize");
   });
 
-  it("keeps an unresolved glyph as an inert layout slot, never a null Hugeicons descriptor", () => {
-    // Hugeicons expects `icon` to be an iterable icon payload. Passing null
-    // caused the deployed React #520 crash while dynamic glyph imports were
-    // still resolving. The placeholder only needs to reserve geometry.
-    expect(adapterSource).toContain("function LoadingBox");
-    expect(adapterSource).toContain("data-que-icon-loading={name}");
+  it("renders every glyph synchronously — no loading state, no null descriptor", () => {
+    // Static imports (Phase C follow-up) removed the async adoption path
+    // entirely: the old LoadingBox placeholder existed only because dynamic
+    // glyph imports resolved after mount, and passing a null descriptor to
+    // Hugeicons caused the deployed React #520 crash. With the glyph in
+    // hand on first render there is no unresolved state to guard, so the
+    // renderer must never reintroduce one.
+    expect(adapterSource).not.toContain("function LoadingBox");
+    expect(adapterSource).not.toContain("data-que-icon-loading");
+    expect(adapterSource).not.toContain("useState");
+    expect(adapterSource).not.toContain("useEffect");
+    expect(adapterSource).toContain("const glyph = GLYPH_MAP[name]");
+    expect(adapterSource).toContain("icon={glyph}");
     expect(adapterSource).not.toContain("icon={null as never}");
+  });
+
+  it("degrades unknown names to an inert slot — never a crash (React #520)", () => {
+    // Call sites outside the closed set exist at runtime (CMS block data,
+    // `as any` casts). The old lazy map rendered them as the invisible
+    // LoadingBox; the static map passes the glyph straight through, so an
+    // unknown name used to reach HugeiconsIcon as `undefined` and throw
+    // "currentIcon is not iterable" — which broke the video widget, the
+    // keyboard-shortcuts dialog, and every golden snapshot that renders
+    // them. The fallback is an ERROR slot (inert, same geometry), not a
+    // loading state: known names always render their glyph synchronously.
+    expect(adapterSource).toContain("function UnknownIconSlot");
+    expect(adapterSource).toContain("data-que-icon-unknown");
+    expect(adapterSource).toContain("console.error(`[QueIcon] unknown icon name");
+  });
+
+  it("renders a known glyph as SVG and an unknown name as an inert slot, without throwing", () => {
+    const known = renderToString(createElement(QueIcon, { name: "check", size: 14 }));
+    expect(known).toContain("<svg");
+    const unknown = renderToString(
+      createElement(QueIcon, { name: "not-a-real-icon" as never, size: 14 }),
+    );
+    expect(unknown).toContain("data-que-icon-unknown");
+    expect(unknown).not.toContain("<svg");
   });
 });
 
