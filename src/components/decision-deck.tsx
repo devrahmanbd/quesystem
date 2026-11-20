@@ -10,7 +10,7 @@
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. Every rendering rule in this component is governed
- * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.1.0`) —
+ * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.2.0`) —
  * the component does not rank priorities or invent copy; it renders what
  * the contract says and fails closed on everything else.
  *
@@ -21,9 +21,13 @@
  *      from the same verified counts the server used — never from a local
  *      ranking that could drift out of sync with the contract.
  *
- *   2. The run sheet is the main work surface: chronological, identity-free
- *      (rows arrive as the governed "Customer booking" label), and bounded
- *      at RUN_SHEET_MAX_ROWS. Rows are a schedule, never a contact list.
+ *   2. The run sheet is the main work surface: chronological, bounded at
+ *      RUN_SHEET_MAX_ROWS, and name-carrying — each row shows the booking's
+ *      real customer name plus its short reference (first 8 of the booking
+ *      id, the same form the bookings page shows). A row whose booking
+ *      carries no name falls back to the governed "Customer booking"
+ *      label; no name is ever fabricated. Rows are a schedule, never a
+ *      contact list: email, phone, and question answers stay off the wire.
  *
  *   3. The Workline renders as OPERATIONAL CONTEXT above the decision —
  *      a status strip the deck leans on, never a fourth equal widget. The
@@ -74,6 +78,7 @@ import {
   decisionKindFor,
   isValidDecisionActionPath,
   nextSafeActionFor,
+  shortBookingReference,
   validateDecisionRefreshConfig,
   type DecisionRunSheetRow,
   type DecisionTone,
@@ -100,14 +105,9 @@ const headerDateFormatter = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
 });
 
-const updatedTimeFormatter = new Intl.DateTimeFormat(undefined, {
-  hour: "numeric",
-  minute: "2-digit",
-});
-
 /** Module-load sanity: the refresh policy must honor the contract floor. */
 if (!validateDecisionRefreshConfig({})) {
-  throw new Error("Decision Deck refresh defaults violate the 5.1.0 contract.");
+  throw new Error("Decision Deck refresh defaults violate the 5.2.0 contract.");
 }
 
 /** Tone → CSS class. Governed palette only. */
@@ -256,12 +256,15 @@ function conflictSummary(rows: DecisionRunSheetRow[]): string | null {
 }
 
 /**
- * Run sheet — the main work surface. Chronological, bounded, identity-free.
+ * Run sheet — the main work surface. Chronological, bounded, name-carrying.
  * Rows are deliberate list items (no table, no reordering animation): a
- * status line, not a data console. A row whose time has passed renders as
- * past/done ("Done", dimmed) instead of vanishing: the sheet is the whole
- * company day, not just the hours ahead. Rows the conflict probe found
- * carry an "Overlap" flag in place, beside the action that reviews them.
+ * status line, not a data console. Each row names its real customer plus
+ * the short booking reference; a row with no name on the booking falls back
+ * to "Customer booking", never a fabricated name. A row whose time has
+ * passed renders as past/done (dimmed, no action control) instead of
+ * vanishing: the sheet is the whole company day, not just the hours ahead.
+ * Rows the conflict probe found carry an "Overlap" flag in place, beside
+ * the action that reviews them.
  */
 function RunSheet({
   rows,
@@ -354,12 +357,20 @@ function RunSheet({
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-[var(--ws-ink)]">
-                    {row.serviceName || "Customer booking"}
+                    {row.customerName || "Customer booking"}
                   </p>
                   <p className="mt-0.5 text-sm text-[var(--ws-muted)]">
-                    Customer booking
-                    {row.durationMinutes ? ` · ${row.durationMinutes} min` : ""}
-                    {row.staffDisplayName ? ` · ${row.staffDisplayName}` : ""}
+                    {[
+                      shortBookingReference(row.id),
+                      row.serviceName,
+                      row.durationMinutes ? `${row.durationMinutes} min` : null,
+                      row.staffDisplayName,
+                    ]
+                      .filter(
+                        (part): part is string =>
+                          typeof part === "string" && part.length > 0,
+                      )
+                      .join(" · ")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -367,9 +378,11 @@ function RunSheet({
                     <span className="workspace-status workspace-status--attention">Overlap</span>
                   )}
                   <span className={statusTone}>{statusLabel}</span>
-                  <span className="workspace-run-sheet-row__action">
-                    {isDone ? "Done" : nextSafeActionFor(row)}
-                  </span>
+                  {!isDone && (
+                    <span className="workspace-run-sheet-row__action">
+                      {nextSafeActionFor(row)}
+                    </span>
+                  )}
                 </div>
               </li>
             );
@@ -651,8 +664,6 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     if (error && !isLocalVisualFixture) observeFailure(DECISION_DECK_ENDPOINT, error);
   }, [error, isLocalVisualFixture, observeFailure]);
 
-  const updatedAt = deck?.fetchedAt ?? null;
-
   return (
     <div className="workspace-deck-root">
       <header className="ws-page-header">
@@ -660,16 +671,6 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
           <h1>Today at {workspaceName}</h1>
           <p className="ws-page-header__date">{formatHeaderDate(deck?.companyTimezone ?? null)}</p>
         </div>
-        {updatedAt && (
-          <div className="ws-page-header__pills">
-            <span
-              className="ws-updated-pill"
-              title={`Data refreshed at ${updatedTimeFormatter.format(new Date(updatedAt))}`}
-            >
-              Updated {updatedTimeFormatter.format(new Date(updatedAt))}
-            </span>
-          </div>
-        )}
       </header>
 
       {!isLocalVisualFixture && isLoading && <DeckSkeleton />}

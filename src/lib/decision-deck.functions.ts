@@ -20,9 +20,10 @@
  *      lead decision downgrades conservatively and `partial: true` tells
  *      the health layer the story. The failure never invents a count.
  *
- *   4. Identity stays off the wire. Run sheet rows select service and staff
- *      names only; the customer column renders as the governed
- *      "Customer booking" label. The static audit pins these select strings.
+ *   4. Identity is name-only on the wire. Run sheet rows select the
+ *      booking's customer name plus service and staff names; email, phone,
+ *      and question answers stay off the wire. The static audit pins these
+ *      select strings.
  *
  *   5. The lead decision is derived PURELY on the server from the governed
  *      priority model; the client receives the counts and the resolved
@@ -66,7 +67,7 @@ export const { PENDING_AT_RISK_MS: DECISION_PENDING_AT_RISK_MS } = {
   PENDING_AT_RISK_MS,
 };
 
-/** The wire payload — counts, resolved priority, identity-free rows, stamps. */
+/** The wire payload — counts, resolved priority, name-carrying rows, stamps. */
 export interface OwnerDecisionDeck {
   /** Owner workspace name resolved in the same authorized request. */
   companyName: string | null;
@@ -88,7 +89,9 @@ export interface OwnerDecisionDeck {
   nextConfirmedAt: string | null;
   /** True when there is nothing today and nothing awaiting — the genuinely empty surface. */
   isEmpty: boolean;
-  /** Chronological, identity-free run sheet rows for today in the company timezone, bounded. */
+  /** Chronological run sheet rows for today in the company timezone, bounded.
+   * Each row carries the booking's real customer name (null when absent) and
+   * the booking id the short reference derives from. */
   runSheet: DecisionRunSheetRow[];
   /** True when a secondary query only partially recovered after retries. */
   partial: boolean;
@@ -317,7 +320,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data: rows, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, scheduled_at, staff_id, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, staff_id, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .eq("status", "confirmed")
@@ -336,7 +339,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               return {
                 row: {
                   id: String(row.id ?? ""),
-                  customerLabel: "Customer booking" as const,
+                  customerName:
+                    typeof row.customer_name === "string" ? row.customer_name : null,
                   scheduledAt:
                     typeof row.scheduled_at === "string" ? row.scheduled_at : "",
                   status: "confirmed" as const,
@@ -392,11 +396,12 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       });
     }
 
-    // 5. Run sheet: chronological, identity-free, bounded. Selects service
-    //    and staff names only — the customer column is the governed label.
-    //    Day-scoped to the company day: a booking earlier today stays in
-    //    the sheet (rendered past/done), and tomorrow's bookings never
-    //    appear under today's heading.
+    // 5. Run sheet: chronological, bounded, name-carrying. Selects the
+    //    booking's customer name (real name for the owner surface) plus
+    //    service and staff names; email, phone, and question answers stay
+    //    out of the select. Day-scoped to the company day: a booking
+    //    earlier today stays in the sheet (rendered past/done), and
+    //    tomorrow's bookings never appear under today's heading.
     let rows: DecisionRunSheetRow[] = [];
     let sheetPartial = false;
     try {
@@ -406,7 +411,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, scheduled_at, status, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, status, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .gte("scheduled_at", day.startIso)
@@ -426,7 +431,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                   const rowStatus = row.status as string;
                   return {
                     id: String(row.id ?? ""),
-                    customerLabel: "Customer booking" as const,
+                    customerName:
+                      typeof row.customer_name === "string" ? row.customer_name : null,
                     scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
                     status: isActiveStatus(rowStatus) ? rowStatus : "confirmed",
                     serviceName: service?.name ?? null,
